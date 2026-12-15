@@ -62,14 +62,14 @@ V-6.
    Aufteilung in [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
    Nr. 1 und dem Quellschutz aus
    [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
-   [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 trägt die
+   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 trägt die
    fachliche Präzisierung des Portvertrags und deren späteren Beleg. Slice 439 entfernt die unbelegte Zuordnung zu
    `SPEC-356` Nr. 7 aus dem KDoc. Der ausführbare Feldtest bleibt als technische Regression erhalten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung des Portvertrags und der daran gebundene fachliche Nachweis zu Nr. 3 liegen bei
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 - Keine Änderung von `src/main` — ein Fall zu Nr. 1 oder Nr. 2, der gegen die Spezifikation rot wird, bekommt einen
   Träger.
 - Keine Fälle der Mandantenkennung
@@ -97,7 +97,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
       Prüfung. Die unbelegte Tag-Zuordnung ist entfernt und in §3 mit Grund und Träger erfasst. Der fachliche Nachweis
       nach Präzisierung des Vertrags steht in der DoD von
-      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (§1 Nr. 18).
+      [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (§1 Nr. 18).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen
@@ -198,7 +198,7 @@ Der Wortlaut lässt die Vergleichsinformation im Argument offen. Daher hat die r
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5 keine belegte Kennung.
 KDoc und Matrix folgen dieser Zuordnung. Name, Quellsatz, Aufbau und beide Assertions des Falls bleiben erhalten.
 Der spätere fachliche Nachweis liegt bei
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 
 **Vor dem ersten Fall:** Der Implementer prüft am gültigen Start die Satzmatrix und die Testdateien gegen den
 Engine-Stand nach slice-437. Er hält fest, welche offenen Zellen dort bereits einen passenden Fall haben, und
@@ -223,7 +223,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`open` → `next` → `in-progress`):
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und ist auf `main` gemergt. Die Entscheidung zu N-4 steht in §1 Nr. 3 und der Präzisierungsauftrag in
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 Die Closure von
 [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 liegt nach der [Engine-Folge in Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) auf `main`. Die
@@ -258,7 +258,7 @@ dasteht.
   weiter offen.
 - Eine falsche Tag-Zuordnung zu N-4 zählt in der Matrix als fachlicher Beleg. Bei der Closure belegen der erzeugte
   Bericht und die unveränderte ausführbare Prüfung die Korrektur. §7 nennt den offenen fachlichen Nachweis mit
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 als Träger.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18 als Träger.
 
 ## 7. Closure-Notiz
 
