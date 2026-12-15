@@ -428,6 +428,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+**Parallele Gegenprobe auf getrennten Arbeitsbäumen.** Archivvariante 15 auf `8170668f5` lief im
+Scope `openiam-slice-341-pilot-015.scope` mit 4 GiB und 300 % CPU parallel zur getrennten
+Persistenz-Gegenprobe in `openiam-slice-348-pilot-002.scope` mit 5 GiB und 300 % CPU. Der Hostcheck
+am 15. Dezember 2026 um 09:33:41 MEZ beobachtete beide `make test`-Prozesse in den jeweiligen
+Arbeitsbäumen. Beide Gradle-Cache-Pfade waren physisch verschieden. Der Archiv-Make endete nach
+41 s mit Exit 2. Die frischen JUnit-Ausgaben auf JDK 21 und 25 meldeten im erwarteten Fall die
+fehlende Objektkennung. Der gemessene Speicherbedarf erreichte 1.274.904.576 Bytes, die Zähler
+für Speicherlimit und OOM blieben null. Der Archiv-Probenbaum war nach dem Lauf wieder sauber.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
