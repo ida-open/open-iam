@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
 
 **Berührte Spec-Stellen:** `SPEC-026` · `SPEC-094` (lokaler Commit) · `SPEC-300` Nr. 5 und 6 ·
 `SPEC-301` Nr. 1 d) und e) · `SPEC-402` Nr. 3 · `SPEC-441` Nr. 2, Nr. 3 d) bis f), Nr. 4 d) und Nr. 5 ·
@@ -91,14 +92,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       und Sperrintervallen, Versionsvergleich sowie den Abschluss, Rollback und die Fehlergrenzen der Arbeitseinheit.
       Die Integration hält Sperrkonkurrenz, tatsächlichen Commit und den gemeinsamen Rollback.
 - [ ] Policy-Daten: Die Fallmatrix belegt gebundenen Scope, Objekte, Lesegrenzen, beide Relationsrichtungen, ruhende
-      Relationen und die Restfrist mit Wiederherstellung. PostgreSQL-Integration bzw. vorhandener E2E-Fall aus §3
-      belegen den realen Lesestand und die blockierende Datenhaltung.
+      Relationen und die Restfrist mit Wiederherstellung. §3 benennt die Adapterfälle für die Speicherlesung und die
+      E2E-Fälle für den kompositionsweiten Lesestand und die blockierte Graphlesung.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
       oder die begründete Grenze. Die Erwartungen folgen Lastenheft und Spezifikation.
-- [ ] Abdeckung: §7 enthält die Messung auf dem Closure-Stand und 80 % gemäß §1 oder den konkret vermessenen Rest mit
+- [ ] Abdeckung: §7 enthält die Messung auf dem Closure-Stand mit Zielabstand 0 oder den konkret vermessenen Rest mit
       getragener Spec-Lücke. `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` führen dieselbe bestätigte
       Untergrenze. Sie folgt der Sperrklinke gemäß
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7. Eine Erhöhung
@@ -138,6 +139,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (Outbox, TenantRegistry, UnitOfWork, Policy-Lesesicht und Lesefrist) | neu, update | Vertragsorakel aus der Zustands- und Satztabelle |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | bedingt | Fehlendes PostgreSQL-Orakel für einen ausgelagerten Zugriff im Gegenstand |
 | `PostgresOutboxStore.kt` und lokale Naht im Adapterpaket | update | Nach Mandant und Transaktion gebundene Einfüge-, Lese-, Markierungs- und Löschoperationen; rohe Spaltenwerte vom Zugriff trennen |
 | `PostgresStores.kt` (allein `PostgresTenantRegistry`) und lokale Naht | update | Mandantensatz, erwartete Version, Setzen der Sperranforderung und Auswahl des Zustandsfilters |
 | `PostgresUnitOfWork.kt` und lokale Transaktionsnaht | update | Aufruf-/Commit-/Rollback-Klammer, Ergebnisabbildung, Geltungsraum und Lebensdauer des Tokens |
@@ -146,14 +148,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und Sensorbeschreibung | bedingt | Erste tatsächliche JDBC-Klassenausnahme |
 
-**Startabgleich.** Der Bericht von `make coverage-check` nach dem Merge von slice-340 liefert den Ausgangscommit,
-gedeckte und gemessene Modulzeilen, Untergrenze und ungedeckte Zeilen der fünf Klassen in der Dateitabelle.
-`PostgresStores.kt` enthält weitere Speicher; daraus zählt §3 beim Schnitt nur `PostgresTenantRegistry`. Aus den
-Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,8 × gemessene Zeilen) − gedeckte Zeilen`, mindestens 0.
-Der Lauf gleicht sie mit den im Schnitt verbleibenden **vertraglich belegbaren** Zeilen ab, die der Ist-Bericht noch
-nicht deckt. Die historische Klassenliste liefert keine Prognose für diesen Stand. Änderungen der Klassen und
-zulässige Ausnahmen können den Nenner ändern; das Ziel belegt der wirkliche Abschlussbericht. Liegt die erforderliche
-Zahl oberhalb des belegbaren Gegenstands, prüft der Planner §4 vor dem ersten Fall.
+**Startabgleich.** Auf dem Hauptzweigstand nach dem Merge von slice-340 hält §3 den Commit, gedeckte und gemessene
+Modulzeilen, Untergrenze und Abstand zum Ziel aus `make coverage-check` fest. Der Bericht weist Modulwerte aus.
+Die ungedeckten Zeilen im Schnitt ermittelt der Lauf aus denselben JaCoCo-Messdateien und übersetzten Klassen
+des Modulstands. `PostgresStores.kt` enthält weitere Speicher; daraus betrachtet §3 allein `PostgresTenantRegistry`.
+Aus den Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,8 × gemessene Zeilen) − gedeckte Zeilen`,
+mindestens 0. Der Lauf gleicht sie mit den **vertraglich belegbaren** ungedeckten Zeilen im Schnitt ab. Änderungen der
+Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der Abschlussbericht mit Zielabstand 0.
+Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der Planner §4 vor dem ersten Fall.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
@@ -182,11 +184,19 @@ der Integrationsseite.
 |---|---|---|
 | `SPEC-026`, `SPEC-094` (lokaler Teil), `SPEC-441` Nr. 2 a/c/e/f), Nr. 5. Rückkehr, Wurf oder fehlende Commit-Bestätigung. | `work` läuft einmal auf dem gebundenen Träger. Ergebnis erst nach Commit; Wurf unverändert, Rollback und Rückgabe. Outbox-Append verwendet genau die übergebene Transaktion mit unveränderten Nachrichtendaten. | `PERS-CT-01` (`UnitOfWorkContract`, `OutboxStoreContract` in `PersistenzVertragsfaelleTest`) beobachtet Rücknahme. Gemeinsamen Zustellablauf tragen Anwendungsfälle. |
 | `SPEC-441` Nr. 2 b/d/g/h), `SPEC-300` Nr. 5 und 6. Passender und fremder Mandant, Installation, laufendes, verschachteltes und beendetes Token. Leihe fehlt, Konflikt, Verbindungsfehler vor bzw. während Commit. | Je Eingang den Scope und den einzigen Träger beobachten. Falsche Mandantenpaarung erzeugt `ScopeViolation` ohne Kennung und ohne Speicherzugriff. `CONFLICT`, `UNAVAILABLE` und `OUTCOME_UNKNOWN` über getrennte Ereignisse ohne Ergebnis prüfen. Leihfehler ruft `work` nicht auf. | `PERS-CT-03` nutzt `CommitFehler` mit PostgreSQL; `PERS-CT-18` der Outbox und des Registers halten die Geltungsräume. Die Gültigkeit im ausführenden Faden ist Vertragsgrenze ohne zugesagten Fehlertyp. Treiber-SQLSTATE und besondere Poolzweige bleiben bei 448 Nr. 17. |
-| `SPEC-441` Nr. 3 d/e/f), `SPEC-301` Nr. 1 d/e). Fund fehlt oder besteht, drei Sperrmodi, alle vier Zustände und ungefiltert. Version passt, ist alt oder fehlt. Offene und geschlossene Sperrintervalle, optionale Zeit-/Schlüsselwerte fehlen oder sind gesetzt. | Sperrmodus, Filter und Schreibwerte getrennt beobachten. `list` nur in `INSTALLATION`. Versionswert für CAS bleibt getrennt vom zu schreibenden. Bei null Treffern folgt `false`. Kanonischer Mandantensatz behält die optionalen Werte und alle Intervalle. | `TenantRegistryContract` (`PERS-CT-01/11/18`, `ISO-07`) und der Präzisionsfall in `PersistenzVertragsfaelleTest`; Vorrang und Wiedereintritt in `PostgresTenantLockIntegrationTest`. UTF-8-Ordnung ist separat am tatsächlichen DB-Orakel abzuhaken. |
+| `SPEC-441` Nr. 3 d/e/f), `SPEC-301` Nr. 1 d/e). Fund fehlt oder besteht, drei Sperrmodi, alle vier Zustände und ungefiltert. Version passt, ist alt oder fehlt. Offene und geschlossene Sperrintervalle, optionale Zeit-/Schlüsselwerte fehlen oder sind gesetzt. | Sperrmodus, Filter und Schreibwerte getrennt beobachten. `list` nur in `INSTALLATION`. Versionswert für CAS bleibt getrennt vom zu schreibenden. Bei null Treffern folgt `false`. Kanonischer Mandantensatz behält die optionalen Werte und alle Intervalle. | `TenantRegistryContract` (`PERS-CT-01/11/18`, `ISO-07`) und der Präzisionsfall in `PersistenzVertragsfaelleTest`; Vorrang und Wiedereintritt in `PostgresTenantLockIntegrationTest`. `PersistenzSignaturenIntegrationTest` hält den Zustandsfilter und die UTF-8-Byteordnung. |
 | `SPEC-441` Nr. 5, `SPEC-402` Nr. 3 b/g). Ohne Bearbeitung/Versand, bearbeitet, versandt, unbekannte oder nur in B vorhandene Kennung. Älteres, gleiches und neueres `occurredAt`; gleicher Zeitpunkt mit unterschiedlichen Kennungen und Anker. | `unhandled` liest ohne beide Markierungen, `unsent` akzeptiert bearbeitet und erhält die Bearbeitungszeit. `after` und Limit gehen gemeinsam an den Zugriff. Markierung liefert Ergebnis des ersten CAS. Trace liefert vorhandene Prüfwerte und optional `causes`; fehlende oder ungültige Urheber bleiben in der Trace-Antwort abwesend. | `OutboxStoreContract` (`PERS-CT-05/13/18/23`, `ISO-01/03/06`), `PostgresOutboxStoreIntegrationTest` für genaue Seiten-/Zeitwerte, unveränderte Inhalte bis zur Bestätigung und entfernte Nutzdaten danach. |
 | `SPEC-441` Nr. 5 a/b) und Nr. 4 d). Versandzeit vor, auf und nach Fristgrenze bzw. nicht vorhanden. Limit unter Bestand, Rest oder leer. Gleiche fachliche Schlüssel in A und B. | Zeitgrenze, Mandant und Limit an die zuständige Löschoperation reichen. Rückgabe folgt der Löschanzahl. `trace` und wiederholtes Markieren unterscheiden unbekannte und nur fremd vorhandene Kennungen im Ergebnis nicht. | `PERS-CT-23`, `PostgresOutboxStoreIntegrationTest` (exakte Grenze), `OutboxUndNeuberechnungsspeicherIntegrationTest` (begrenztes `eraseTenant` und Trace). Physische Teilspalten und Legacy-Form als technische Integrationsbelege aus 426. |
 | `SPEC-388` Nr. 7 a) bis d), `SPEC-385` Nr. 10 und 11. Mandant A/B mit gleicher Kennung, ungleicher Scope, Installation, unbekannter Typ oder Datensatz, beide Enden, Seite mit/ohne Quelle ruhender Relationen. | Nur die gebundene Transaktion und ihren Mandanten weiterreichen. Installation liefert leeren Objekt-/Relationsbestand. `count` und `relations` erhalten dieselbe Richtung, Anker und Limit bleiben am Seitenaufruf. Ruhend-Markierung gehört der gelieferten Relation. Abbildung erhält `UndeterminedValue` und die Pseudonymform. | `PDS-CT-01` bis `PDS-CT-05` und `ISO-01` über `PolicyDatenSicht` in `PersistenzVertragsfaelleTest`. Der echte Lesestand bei konkurrierendem Commit ist in `TenantPolicyGraphDurchstichTest` beobachtet. |
-| `SPEC-388` Nr. 7 e), `SPEC-385` Nr. 6. Positive Restfrist bzw. Ablauf, kürzere Aufruferfrist, Katalog/Metadaten und Datenlesung, erfolgreiche und abgebrochene Lesung, Transaktionskonflikt. | Ein Budget auf derselben Transaktion begrenzt jeden der drei Zugriffstypen mit seiner Restfrist. Kürzere vorhandene Frist gilt. Bei Ablauf `POLICY_UNAVAILABLE`; Savepoint und Frist sind danach wiederhergestellt. Das Signal des Transaktionsträgers bleibt bei Konflikt erhalten. | `TenantPolicyGraphDurchstichTest` belegt blockierte Graphlesung, kürzere Frist, wieder nutzbare Transaktion und Konflikt. Separate reale Fälle je Katalog- oder Metadatenoperation sind damit nicht belegt; die Unit-Proben prüfen jeweils die Bindung der Restfrist. Fachliche Aufwandszählung bleibt im Policy-Kern. |
+| `SPEC-388` Nr. 7 e), `SPEC-385` Nr. 6. Positive Restfrist bzw. Ablauf, kürzere Aufruferfrist, Katalog/Metadaten und Datenlesung, erfolgreiche und abgebrochene Lesung, Transaktionskonflikt. | Ein Budget auf derselben Transaktion begrenzt jeden der drei Zugriffstypen mit seiner Restfrist. Kürzere vorhandene Frist gilt. Bei Ablauf `POLICY_UNAVAILABLE`; Savepoint und Frist sind danach wiederhergestellt. Das Signal des Transaktionsträgers bleibt bei Konflikt erhalten. | `TenantPolicyGraphDurchstichTest` belegt blockierte Graphlesung, kürzere Frist, wieder nutzbare Transaktion und Konflikt. §3 unten nennt die Grenze der Adapterfälle. Fachliche Aufwandszählung bleibt im Policy-Kern. |
+
+Im Mandantenregister belegen die `list`-Fälle die Byteordnung an Großbuchstaben, `_` und Kleinbuchstaben, die als
+Kennungen nach `SPEC-301` Nr. 1 a) zulässig sind. `PERS-CT-11` prüft zusätzlich die Reihenfolge der gefilterten Liste.
+Die Pflichtfälle `PDS-CT-01` bis `PDS-CT-05` beobachten die Speicherlesung in der PostgreSQL-Integration.
+`PolicyDatenSicht` delegiert die Speicherleser über `PolicyReadView`. Einen Adapterfall für `withinPolicyBudget`
+liefern diese Fälle nicht. Der kompositionsweite Fall beobachtet die Frist der Graphlesung. Für Katalog- und
+Metadatenoperationen prüfen die Unit-Proben je Zugriff die Restfrist; ein PostgreSQL-Adapterorakel ist für diese
+Zugriffe bei einer JDBC-Klassenausnahme nach der folgenden Regel nötig.
 
 **Einzelproben vor Review.** Die Proben ändern je einen tragenden Teil: Mandant oder Scope je Zugriffspfad,
 Weitergabe des Transaktionsträgers, Commit vor `work`, Ergebnis trotz fehlender Bestätigung, veraltete
@@ -196,13 +206,17 @@ Für die DB-Sätze beobachten die echten Träger jede einzelne relevante Markier
 Frist um eine Nanosekunde und beide Schlüssel des Seitenvergleichs. Die Seitenprobe enthält jeweils zwei
 Mandanten. Der Fake rekonstruiert keine PostgreSQL-Ordnung und keine Konkurrenzwirkung.
 
-**Bedingte JDBC-Ausnahme.** Nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 muss
-die konkret übersetzte Zugriffsklasse 0 Zweige nach JaCoCo und einen wirklichen Integrationsträger für ihre
-Operationen haben. Eine logiktragende Klasse, ein ganzes Quelldateibündel und ein Zugriff mit unvollständigem
-Integrationsbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Reihe trägt Eintrag samt
-Quelldateipfad und Grund, Auswertung und Bericht sowie `SPEC-537`/`SPEC-539`. Der Prüfsatz hält eine gültige
-Klasse und Exit 2 für eine Klasse mit Zweig, einen leeren Klassentreffer oder ein unzulässiges Modul.
-Der Startabgleich prüft, ob ein Vorgänger diese Folgepflicht bereits erfüllt hat.
+**Bedingte JDBC-Ausnahme.** Die konkret übersetzte Zugriffsklasse trägt nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 nur Abfragen und Spaltenzuordnung
+und hat nach JaCoCo 0 Zweige. Die Integrationseinheit von `blf-persistence-postgresql` belegt nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 jede ausgelagerte Operation. Der Adapter steht
+in `SPEC-542` Anm. 10 Nr. 9 bei den umgestellten Adaptern. §3 nennt vor Code für jede geplante Ausnahme die
+Quelldatei und je Operation den beobachtenden Adapterfall. Ein fehlender Fall entsteht in der Adapter-Integration,
+soweit der Lauf die Ausnahme für diese Klasse benötigt. Logiktragende Klassen und Klassen ohne vollständigen
+Adapterbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Reihe trägt Eintrag samt Quelldateipfad
+und Grund, Auswertung und Bericht sowie `SPEC-537` und `SPEC-539`. Der Prüfsatz hält eine gültige Klasse und
+Exit 2 für eine Klasse mit Zweig, einen leeren Klassentreffer oder ein unzulässiges Modul. Der Startabgleich prüft,
+ob ein Vorgänger diese Folgepflicht erfüllt hat. Besteht die Bindung auf `main`, prüft sie den begründeten Eintrag.
 
 ## 4. Trigger
 
@@ -233,8 +247,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `blf-persistence-postgresql`
-mindestens 80 % der Zeilen oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
-Verifikation.
+den Zielabstand 0 oder §7 nennt den vermessenen Rest und die getragene Spec-Lücke. Die Closure-Notiz verankert Review
+und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
