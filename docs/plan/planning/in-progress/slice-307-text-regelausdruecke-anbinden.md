@@ -87,6 +87,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Durchstich der Regelauswertung in `referenzanwendung/` | update | Produktive Auswertung und Gegenfälle. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
+Die Zeichenindizes, Suche und Ordnung liegen in `blf-model` (`TextExpressions.kt`).
+`RulePackage.kt` liest die Aufrufe; `RuleChecker.kt` und `ModelPackageReader.kt` prüfen ihre Typen.
+`Evaluator.kt` und `ExpressionValues.kt` verwenden dieselbe Textsemantik. `MutationCondition.kt`
+übernimmt die Semantik fehlender Argumente beim Vergleich. Die Unit-Fälle liegen in
+`RuleCheckerTest.kt`, `EvaluatorTest.kt` und `ModelConditionMatrixTest.kt`.
+Der Leser-Fall in `RulePackageReaderTest.kt` prüft die Ablehnung einer weiterhin ungebundenen Funktion.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
