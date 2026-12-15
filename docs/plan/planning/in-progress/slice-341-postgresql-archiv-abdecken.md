@@ -572,6 +572,20 @@ Arbeitsbäumen. Beide Gradle-Cache-Pfade waren physisch verschieden. Der Archiv-
 fehlende Objektkennung. Der gemessene Speicherbedarf erreichte 1.274.904.576 Bytes, die Zähler
 für Speicherlimit und OOM blieben null. Der Archiv-Probenbaum war nach dem Lauf wieder sauber.
 
+**Prüfstand nach Übernahme von `a6048071d`.** Der Merge `028a92bd2` übernimmt die auf `main` veröffentlichte
+Basis. Die Archiv-Produktions-, Unit- und Integrationsquellen stimmen bytegleich mit dem vorherigen
+Slice-Zweig überein. `repo.mk`, `tools/repo/gradle.sh` und `tools/repo/stempel.sh` ändern den Hash-Rahmen.
+
+`make -j4 contract-test spec-abdeckung coverage-check stempel-check` endete nach 60 s mit Exit 0.
+Der Vertragsbericht meldete 558 bestandene Fälle, die Matrix 2.121 getaggte Fälle und 0 Formbefunde.
+Sie führt den neuen Betriebsfall zu `SPEC-411` Nr. 7 als Unit mit PASS. Die Archivabdeckung beträgt
+291 von 392 Zeilen (74,2 %) bei einer Untergrenze von 70 %. `stempel-check` meldete allein für die
+Archiv-Integration einen ungültigen Stempel.
+
+`make integration-test` endete nach 71 s mit Exit 0 und fünf bestandenen Einheiten. Die Archiv-Integration
+lief nativ mit neuem Hash `3dd82931…`. Der DDL-Generator der Persistenz bestand die reguläre Stichprobe.
+Der Pfadvergleich gegen `a6048071d` enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
