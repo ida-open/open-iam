@@ -27,6 +27,7 @@ Kennung `HEX-nn`. Eine Ausnahme gibt es nicht
 ## Prüfer und Regelquellen
 
 Ein Prüfer, a-check (Image per Digest aus `a-check.mk`, mit der UID des Aufrufers, nur lesend), über den Arbeitsbaum.
+Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanbereichs.
 
 | Regel | Prüft | Ort in `.a-check.yml` |
 |---|---|---|
