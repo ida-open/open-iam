@@ -242,6 +242,17 @@ eine undeklarierte Installationstabelle. Ein `RecordStore`-Schreibauftrag betrif
 Primärschlüssels. Im Ergebnisvergleich sind `== 1` und `> 0` unter dieser Zusage äquivalent. Die Gegensonde
 vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
 
+- **Planpräzisierung 2026-12-15:** `SPEC-446` Nr. 3 b), e) und das `RecordStore.update`-KDoc legen die
+  benannten Änderungen und die Compare-and-Set-Bedingungen fest. Die Behandlung eines leeren `changes` ist eine
+  bestehende Implementierungsvorbedingung in PostgreSQL und im eingebundenen Memory-Double. Der Grenzfall hat
+  derzeit keine eigene Port-Zusage. Der neue Unit-Fall belegt stattdessen Schlüssellänge, Schlüsselschutz,
+  unzulässige Schreibspalten und Werttypen. Der beobachtete ältere Leer-Fall trägt keinen Nachweis der DoD.
+- `SPEC-441` Nr. 2 c), d) und `SPEC-446` Nr. 3 d), f) tragen das erneute Lesen nach Erwerb der Sperren und
+  `CONFLICT` bei fortdauernder Instabilität. Die private Zahl `PAGE_ATTEMPTS` beschreibt die Umsetzung. Das
+  Positivorakel liest die stabilisierte Seite nach dem Rücksprung. Das Konfliktorakel speist für jeden Versuch
+  erneut abweichende Schlüssel ein und erwartet `CONFLICT` nach einem solchen Versuch. Die zwei Varianten zur
+  exakten privaten Wiederholungszahl zählen nicht als normative Gegensonden.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
