@@ -401,6 +401,7 @@ Probe-Basis wiederhergestellt.
 | `ArchiveConnection.checkDatabase` | Unpassenden Datenbankkatalog akzeptiert | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
 | `ArchiveConnection.checkDatabase` | Startprüfung der Löschprotokolltabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
 | `ArchiveConnection.checkDatabase` | Startprüfung der Vermerktabelle ausgelassen | `ArchiveConnectionTest.prueftDatenbankUndBeideTabellenBeimStart` |
+| `ArchiveConnection.classify`, Teilglied `startup` | Die fehlende Datenbank (`3D000`) wird auch im Betrieb als Startfehler klassifiziert. | `ArchiveConnectionTest.meldetFehlendeArchivdatenbankImBetriebAlsAusfall` |
 | `ArchiveConnection.resolve` | Clientkennung aus Leerraum bei nichtleerem Secret zugelassen | `ArchiveConnectionTest.weistFehlendeUnpassendeUndLeereZugangsdatenAb` |
 | `ArchiveConnection.login` | Anweisungsbudget für den Verbindungsaufbau verwendet | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
 | `ArchiveConnection.login` | Verbindungsbudget für Anweisungen verwendet | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
@@ -423,6 +424,9 @@ Probe-Basis wiederhergestellt.
 Die acht restriktiven Proben zum Socketprofil, zu Schlüsselgrenzen, Zertifikatsverwendungen und
 Signaturfamilien verwenden zulässige, synthetische Eingaben. Sie belegen die zugesagte Annahme
 an der jeweils geänderten Stelle. Die gesonderten Abweisungsorakel aus §3 bleiben erforderlich.
+
+Der Einzelbeleg für `3D000` ersetzt Arbeitslistenvariante 54 am selben Teilglied `startup`.
+Der Betriebspfad liefert in der Probe einen Konfigurationsfehler. Der vorhandene Startfall bleibt grün.
 
 ### Einzelproben an inklusiven Untergrenzen
 
@@ -552,7 +556,12 @@ bleibt damit offen. Die Roadmap-Fortschreibung gehört zur Closure.
 **Fehlende Archivdatenbank im Betrieb.** `make test` endete nach 100 s mit Exit 0. Die frischen JUnit-Berichte
 für JDK 21 und JDK 25 enthalten den ergänzten Betriebsfall und melden je 13 bestandene Fälle der Testklasse.
 Der Lauf enthält die auf `main` veröffentlichte Basis `462da8ac2` und die Ergänzung in `ArchiveConnectionTest`.
-Der rote Einzelbeleg der Originalvariante 54 bleibt offen.
+
+**Ersatzbeleg für Arbeitslistenvariante 54.** `make test` lief im getrennten Prüfworktree auf `146d5accd`,
+mit dem Hauptzweigvorgänger `462da8ac2`, und endete nach 50 s mit Exit 2. Der Betriebsfall erhielt
+`ARCHIVE_CONFIGURATION_INVALID` statt `ARCHIVE_UNAVAILABLE` auf beiden JDKs. Der Startfall bestand auf beiden JDKs.
+Der Laufordner `startgrenze-3d000-rot` enthält Patch, frische JUnit-Berichte, Prüfsummen und den Nachweis
+des wiederhergestellten Prüfstands.
 
 **Parallele Gegenprobe auf getrennten Arbeitsbäumen.** Archivvariante 15 auf `8170668f5` lief im
 Scope `openiam-slice-341-pilot-015.scope` mit 4 GiB und 300 % CPU parallel zur getrennten
