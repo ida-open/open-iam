@@ -170,12 +170,9 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
     )
 
     /**
-     * Gibt ein Speicher entgegen seinem Vertrag ein Objekt eines anderen Mandanten, erreicht das Delta den
-     * `RightsChangeGuard` nicht. Der Fall lässt die Form der Antwort offen (`ScopeViolation` nach der Festlegung der
-     * Verträge, `IllegalStateException` der Engine im Ist) und prüft die Wirkung. Der Vertrag verlangt `ScopeViolation`
-     * vom Guard; der Fall hält allein die Abweisung vor dem Guard, deren Form keine Festlegung nennt (Ist).
-     *
-     * @spec SPEC-388 Nr. 1
+     * Erhält die Engine ein Objekt eines anderen Mandanten, scheitert der Aufruf vor `RightsChangeGuard.check`.
+     * Das Orakel lässt `ScopeViolation` und `IllegalStateException` zu. Die Reaktion an der Engine-Grenze
+     * ist Gegenstand von slice-434 Nr. 17.
      */
     @Test
     fun `ein Objekt eines anderen Mandanten im Delta erreicht den Guard nicht`() {

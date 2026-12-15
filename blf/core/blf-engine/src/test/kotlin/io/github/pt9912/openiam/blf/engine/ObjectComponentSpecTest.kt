@@ -75,7 +75,7 @@ class ObjectComponentSpecTest {
      * Der Writer liefert Ergebnis, Subjekt und Auditentwurf. Die Outbox erhält den Eintrag, der Aufrufer erhält das
      * Audit zum Anhängen. Bei gleicher Zeit in der Speicherauflösung liefert der Writer das vorhandene Ergebnis.
      *
-     * @spec SPEC-440 Nr. 6 a), c) und e) Schreibresultat, Auditentwurf vor Append und Subjekt
+     * @spec SPEC-440 Nr. 6 a), c) und e) Schreibresultat, Subjekt und zurückgegebener Auditentwurf ohne Audit-Append
      */
     @Test
     fun `der Writer gibt Subjekt, Aenderung und Auditentwurf vor dem Append an den Aufrufer`() {
@@ -118,8 +118,8 @@ class ObjectComponentSpecTest {
 
     /**
      * Anlage und Änderung mit fremder Snapshot-Version ergeben `UNSUPPORTED_CONTRACT_VERSION`. Nach der ersten
-     * Abweisung sind Objekt- und Outbox-Bestand leer. Die Anlage mit passender Version ist der einzige
-     * Eintrag in der Historie.
+     * Abweisung sind Objekt- und Outbox-Bestand leer. Nach der Anlage und dem abgewiesenen Änderungsversuch
+     * enthält die Historie einen Eintrag.
      *
      * @spec SPEC-440 Nr. 2 g) Fremde und passende schemaVersion
      */

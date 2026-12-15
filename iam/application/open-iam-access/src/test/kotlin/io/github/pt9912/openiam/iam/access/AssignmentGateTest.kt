@@ -392,10 +392,9 @@ class AssignmentGateTest {
     }
 
     /**
-     * Das Ende führt `REVOKED` im Audit und `END` als Übergang. Der Ereignisentwurf führt die neue Version, den
-     * Zeitpunkt des Endes und in `validFrom` den ursprünglichen Beginn der Zuweisung.
+     * Der Entzugsaufruf gibt einen Auditentwurf mit `REVOKED` und Übergang `END` aus. Der Ereignisentwurf nennt
+     * die neue Version, den Zeitpunkt des Endes und in `validFrom` den ursprünglichen Beginn der Zuweisung.
      *
-     * @spec SPEC-309 Nr. 5 Ende der Zuweisung
      * @spec SPEC-314 Nr. 4 b) Auditübergang END mit REVOKED
      * @spec SPEC-465 Nr. 4 Schlüssel und Nutzlast des Endereignisses
      */
@@ -591,10 +590,10 @@ class AssignmentGateTest {
     }
 
     /**
-     * Die Schranke sperrt die Zuordnungen und erhöht die `assignmentRevision` für Dienstidentität und Person,
-     * bevor sie deren Stände liest.
+     * Die Schranke sperrt die Zuordnungen und ruft vor den Lesungen die Revisionserhöhung für Dienstidentität
+     * und Person auf.
      *
-     * @spec SPEC-309 Nr. 3 a) Serialisierung beider Identitäten vor dem Lesen
+     * @spec SPEC-309 Nr. 3 a) Aufruf der Revisionserhöhung für Identität und Person vor den Lesungen
      */
     @Test
     fun `Zuweisen sperrt die Zuordnungen, erhoeht assignmentRevision von Identitaet und Person, dann liest es`() {
@@ -687,10 +686,10 @@ class AssignmentGateTest {
     }
 
     /**
-     * Die Schranke sperrt die Zuordnungen auch bei fehlender Rechteprüfung. Die geplante Zuweisung endet
-     * ohne Änderung einer Relation.
+     * Der Aufruf zum Beenden einer geplanten Zuweisung liefert `APPLIED`. Das Protokoll beginnt mit der Sperre
+     * der Zuordnungen und die Folge der Relationsschreibungen bleibt leer.
      *
-     * @spec SPEC-309 Nr. 5 Ende der SCHEDULED-Zuweisung
+     * @spec SPEC-309 Nr. 5 Annahme eines Entzugsaufrufs für eine SCHEDULED-Zuweisung
      */
     @Test
     fun `Beenden ohne Rechtepruefung sperrt die Zuordnungen, eine SCHEDULED-Zuweisung hat keine Relation`() {

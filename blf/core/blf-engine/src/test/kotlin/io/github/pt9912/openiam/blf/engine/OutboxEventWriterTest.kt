@@ -86,9 +86,10 @@ class OutboxEventWriterTest {
     }
 
     /**
-     * Der Schreiber reicht dieselbe Zeile nach dem Anhängen in derselben Transaktion an `ProcessStarter`.
+     * Der Schreiber hängt die Zeile an und reicht sie danach an `ProcessStarter`. Der Starter erhält die
+     * Transaktion des Aufrufers und dieselbe Zeileninstanz.
      *
-     * @spec SPEC-440 Nr. 6 h) Reihenfolge, Transaktion und Zeile des Starter-Aufrufs
+     * @spec SPEC-440 Nr. 6 h) Append vor Start, Zeilenidentität und Aufrufertransaktion am Starter
      */
     @Test
     fun `mit Prozesskern ruft der Schreiber nach dem Anhaengen in derselben Transaktion ProcessStarter mit derselben Zeile`() {
@@ -125,9 +126,10 @@ class OutboxEventWriterTest {
     }
 
     /**
-     * Version 1 wird angehängt. Version 0 scheitert und fügt keine zweite Zeile hinzu.
+     * Der Aufruf mit Version 1 gelingt. Version 0 ergibt `IllegalArgumentException`. Die Aufrufserie hinterlässt
+     * eine angehängte Zeile.
      *
-     * @spec SPEC-465 Nr. 1 aggregateVersion ab 1
+     * @spec SPEC-465 Nr. 1 Zulässige aggregateVersion 1 und zurückgewiesene Version 0
      */
     @Test
     fun `aggregateVersion ist eine Ganzzahl ab 1, die Null weist der Schreiber ab`() {
@@ -138,9 +140,8 @@ class OutboxEventWriterTest {
     }
 
     /**
-     * Ein Fehler des Starters verlässt den Schreiber. Die Transaktion nimmt die angehängte Zeile zurück.
-     *
-     * @spec SPEC-440 Nr. 6 h) Anhängen und Start in derselben Transaktion
+     * Im Aufbau mit werfendem Starter endet der Aufruf mit `IllegalStateException` und einer leeren Outbox.
+     * Das Orakel liest die Ausnahmeart und den Outbox-Endbestand.
      */
     @Test
     fun `ein Fehler von ProcessStarter verlaesst den Schreiber, die Zeile geht mit der Transaktion zurueck`() {
@@ -155,9 +156,10 @@ class OutboxEventWriterTest {
     }
 
     /**
-     * Ein Append-Fehler beendet den Schreiber vor dem Aufruf des Prozessstarters.
+     * Im Aufbau mit werfendem Append endet der Aufruf mit `IllegalStateException`. Der Starter-Aufrufbestand
+     * bleibt leer.
      *
-     * @spec SPEC-440 Nr. 6 h) Append vor Aufruf des Prozessstarters
+     * @spec SPEC-440 Nr. 6 h) Leerer Starter-Aufrufbestand beim Append-Fehler
      */
     @Test
     fun `scheitert das Anhaengen, laeuft ProcessStarter nicht`() {

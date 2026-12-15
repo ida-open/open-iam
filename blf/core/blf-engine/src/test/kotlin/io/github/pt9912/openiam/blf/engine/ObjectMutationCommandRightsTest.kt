@@ -434,7 +434,7 @@ internal class ObjectMutationCommandRightsTest {
 
     private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal", "Rechte öffnen")
 
-    /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
+    /** Erwarteter geteilter Rechtezähler nach der fachlichen Abweisung (SPEC-442 Nr. 1 c)). */
     private val auditTransaction = listOf("Rechtezähler SHARED")
 
     private val writing = listOf("Lesen", "MutationGuard", "Rechte prüfen", "Schreiben", "Mitschreiben")
@@ -495,10 +495,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Nach der Abweisung des `MutationGuard` läuft die eigene Transaktion der Abweisung. Die Rechteprüfung unterbleibt.
+     * Nach der Abweisung des `MutationGuard` folgt im Protokoll die geteilte Rechtezählersperre.
      *
      * @spec SPEC-440 Nr. 5 d), i) und k) Abweisung des MutationGuard vor der Rechteprüfung
-     * @spec SPEC-442 Nr. 1 c) Abweisungstransaktion mit geteiltem Rechtezähler
+     * @spec SPEC-442 Nr. 1 c) Geteilter Rechtezähler nach Abweisung
      */
     @Test
     fun `Abweisung des MutationGuard endet vor der Rechteprüfung`() {
@@ -514,11 +514,11 @@ internal class ObjectMutationCommandRightsTest {
 
     /**
      * Bei der Abweisung bleiben Objekte, Relationen, Outbox und Befehlsaufzeichnung unverändert.
-     * Das verbleibende Audit trägt den Abweisungsgrund und `rightsChange`.
+     * Das letzte Audit-Ereignis trägt den Abweisungsgrund und `rightsChange`.
      *
      * @spec SPEC-386 Nr. 2 und Nr. 5 Vorteileabweisung mit rightsChange
      * @spec SPEC-440 Nr. 5 i), k) und l) Abweisung nach MutationGuard vor Schreiben
-     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Bestände und Abweisungsaudit mit geteilter Sperre
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Vergleichsbestände, geteilte Sperre und Auditgrund
      */
     @Test
     fun `Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit`() {
@@ -683,8 +683,8 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Der Guard erhält das Objekt und beide entfernten Relationen mit Vorherbild. Die Löschung entfernt sie und
-     * schreibt die Outbox mit geprüftem Urheber.
+     * Der Guard erhält das Objekt und beide entfernten Relationen mit Vorherbild. Die Löschung entfernt sie.
+     * `checked` ist für jeden vorhandenen Urheber der geschriebenen Outbox-Zeilen gesetzt.
      *
      * @spec SPEC-440 Nr. 5 k) und l) Geprüftes Löschdelta und geschriebene Wirkung
      */
@@ -746,8 +746,8 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Die Vorteileprüfung erhält die neue Relation mit abwesendem Vorherbild. Die gespeicherte Relation und der
-     * geprüfte Urheber stehen im Ergebnisorakel.
+     * Die Vorteileprüfung erhält die neue Relation mit abwesendem Vorherbild. Die Relation wird gespeichert.
+     * `checked` ist für jeden vorhandenen Urheber der Outbox-Zeile gesetzt.
      *
      * @spec SPEC-440 Nr. 5 k) und l) Neue Relation im Prüfdelta und im Speicher
      */
@@ -767,7 +767,7 @@ internal class ObjectMutationCommandRightsTest {
 
     /**
      * Das Delta enthält die Relation mit ihrem bisherigen Ruhenszustand und abwesendem Nachherbild.
-     * Die gespeicherte Relation entfällt. Der Urheber des Outbox-Eintrags ist geprüft.
+     * Die gespeicherte Relation entfällt. `checked` ist für jeden vorhandenen Urheber der Outbox-Zeile gesetzt.
      *
      * @spec SPEC-440 Nr. 5 k) und l) Entfernte Relation mit Vorherbild im Prüfdelta
      */
@@ -988,7 +988,7 @@ internal class ObjectMutationCommandRightsTest {
      * kennzeichnet den Typ `note` bzw. die Relation `link` als verwaltet.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `create weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -1002,7 +1002,7 @@ internal class ObjectMutationCommandRightsTest {
      * `update` weist einen verwalteten Typ und eine verwaltete eingebettete Relation ab.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `update weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -1016,7 +1016,7 @@ internal class ObjectMutationCommandRightsTest {
      * `delete` weist einen verwalteten Typ ab.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `delete weist einen verwalteten Typ ab`() {
@@ -1029,7 +1029,7 @@ internal class ObjectMutationCommandRightsTest {
      * `createRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `createRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {
@@ -1042,7 +1042,7 @@ internal class ObjectMutationCommandRightsTest {
      * `deleteRelation` weist eine Relation ab, deren Quelltyp verwaltet ist oder die selbst verwaltet ist.
      *
      * @spec SPEC-440 Nr. 5 f)
-     * @spec SPEC-442 Nr. 1
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Objekte, Relationen, Outbox und Befehlsaufzeichnung, Auditgrund
      */
     @Test
     fun `deleteRelation weist einen verwalteten Typ und eine verwaltete Relation ab`() {

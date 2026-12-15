@@ -139,7 +139,7 @@ class ObjectMutationRightsOrderTest {
 
     private val opening = listOf("Rechtezähler ADVANCE", "Mandant", "Teilnehmersperre", "Principal")
 
-    /** Das Audit einer fachlichen Abweisung schreibt eine eigene Transaktion mit geteilter Sperre (SPEC-442). */
+    /** Erwarteter geteilter Rechtezähler nach der fachlichen Abweisung (SPEC-442 Nr. 1 c)). */
     private val auditTransaction = listOf("Rechtezähler SHARED")
 
     /**
@@ -173,10 +173,10 @@ class ObjectMutationRightsOrderTest {
     }
 
     /**
-     * Bei Abweisung des `MutationGuard` folgt auf ihn die Abweisungstransaktion mit geteiltem Rechtezähler.
+     * Nach der Abweisung des `MutationGuard` folgt im Protokoll die geteilte Rechtezählersperre.
      *
      * @spec SPEC-440 Nr. 5 d), i) und k) Abweisung des MutationGuard vor der Rechteprüfung
-     * @spec SPEC-442 Nr. 1 c) Abweisungstransaktion mit geteiltem Rechtezähler
+     * @spec SPEC-442 Nr. 1 c) Geteilter Rechtezähler nach Abweisung
      */
     @Test
     fun `Abweisung des MutationGuard endet vor der Rechteprüfung`() {
@@ -192,8 +192,8 @@ class ObjectMutationRightsOrderTest {
      * Die Vorteileprüfung weist die Objektänderung ab. Objekte, Historie, Outbox, Mitschreiben und Aufzeichnung
      * bleiben unverändert. Das Audit hält Abweisungsgrund und Kennung des rechtewirksamen Attributs.
      *
-     * @spec SPEC-440 Nr. 5 i), k) und l) Abweisung nach MutationGuard vor Schreiben und Mitschreiben
-     * @spec SPEC-442 Nr. 1 b) und c) Abweisungsaudit mit geteilter Sperre bei unverändertem Fachstand
+     * @spec SPEC-440 Nr. 5 i), k) und l) Abweisung nach MutationGuard, ausbleibendes Mitschreiben
+     * @spec SPEC-442 Nr. 1 b) und c) Unveränderte Vergleichsbestände, geteilte Sperre und Auditgrund
      */
     @Test
     fun `Abweisung zu eigenen Gunsten hinterlässt allein ihr Audit`() {

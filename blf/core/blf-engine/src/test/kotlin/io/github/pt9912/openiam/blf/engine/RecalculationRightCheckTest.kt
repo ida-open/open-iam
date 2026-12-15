@@ -114,8 +114,8 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Bei erstmaliger Bestimmung allein aus der Anlage fehlt das Vorherbild. Der Auftrag aus einer eingebetteten
-     * Relation trägt dieselbe Anlageherkunft.
+     * Bei erstmaliger Bestimmung allein aus der Anlage fehlt das Vorherbild. Die Fälle variieren den unbestimmten
+     * Ausgangswert und die Änderungskennung des Auftrags.
      *
      * @spec SPEC-386 Nr. 4 e) Satz 2 Rückschreiben der Erstbestimmung als Anlage
      */
