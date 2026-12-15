@@ -178,6 +178,29 @@ Anm. 10 Nr. 8 (Gliederung) sowie Grenze 1 und 5 des [Sensors](../../../../harnes
 - **Lesart der Stelle:** Die vom Architect geprüften Formen und ihr Ausgang stehen im
   [Bestandsabgleich](#bestandsabgleich). Der Implementer hält den endgültigen Leser gegen den dann aktuellen Bestand.
 
+
+### Implementierungsweg und Prüfungen
+
+Der Abgleich auf `4de439d32` findet unter den aktiven Plänen allein in Slice 443 einen Schreibpfad des Werkzeugs.
+Die vorhandene Definitionserkennung liefert zusätzlich die Abschnittsbindung und Marker für Anmerkung, Nummer
+und Buchstabe. Die Bindungsprüfung liest diese Marker am gebundenen Tag vor dem Sammeln der Klassen- und Fall-Tags.
+Das Orakel bleibt der Wortlaut von `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 4. Die beiden Sensorzeilen gelten für den
+Bestandslauf und den Selbsttest. Die Ausgaben und die Stempel bleiben bei befundfreiem Bestand bytegleich.
+
+| Selbsttest | Zustände und erwarteter Ausgang |
+|---|---|
+| `voll`, `katalogtabellen` | Vollmatrix und Fallliste mit Stellenangabe wie bisher; gleiche Kennung und gleicher Freitext, nachdem auch die gestellte Spezifikation die unveränderten Stellen definiert |
+| `stellen_gueltig` | Freie, nummerierte und geklammerte Buchstaben, linksbündige Liste nach einer Tabelle, Liste und Bereiche innerhalb eines Kontexts; Anmerkung mit und ohne Nummer, Tabellenbindung in Code-Span, Überschrift hat Vorrang, Freitext und numerische Unterpunkte bleiben erhalten |
+| `stellen_fehlen` | Tote Nummer, toter Buchstabe, Buchstabe aus anderer Nummer, Gliederungsmarker in Zaun, Zitat, Tabelle und Nachbarabschnitt; je Tag genau die erste fehlende Komponente; Kennung ohne Stelle, Lastenheft und Katalog zählen weiter |
+| `stellen_anmerkungen` | Hinweis ohne passende Anmerkung oder Abschnittsbindung, Marker hinter anderer Anmerkung bzw. ohne Anmerkungsangabe, Tabelle ohne eigene Bindung; gleicher Anmerkungsname in Nachbarabschnitt erweitert den Kontext nicht |
+| `stellen_bereiche` | Absteigende Grenzen, Wechsel des Nummernkontexts, Lücken innen und an Enden, Ebenenwechsel, fehlende spätere Stelle der Folge; ganze gescheiterte Spanne in genau einem Befund |
+| `stellen_vorrang` | Eine gültige Zeile der Klasse oder des Falls zählt trotz zweiter fehlerhafter Zeile derselben Kennung; leeres und verwaistes KDoc sowie tote Kennung behalten ihren ersten Grund |
+| `ohne_herkunft` | Ein sonst gebundener Tag mit fehlender Stelle erzeugt bei Exit 2 keine Befundzeile und keine Ausgabe-Datei |
+
+Die Bezugs-ADRs führen für diesen Werkzeug-Slice keine Lastenheftanforderung. Von den Liefer-Punkten bleiben
+Existenzprüfung, Selbsttest und beide Sensorbeschreibungen hier. Testquellkorrekturen, neue Stufenberichte und die
+Zuordnung zum Wortlaut behalten die Träger oder Grenzen aus §1. Keine neue Ausgabeform und kein weiteres Gate.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
