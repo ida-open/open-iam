@@ -399,6 +399,28 @@ Das Versionskonflikt-Kriterium von
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ist in der
 emittierten Fallliste den Fällen zum Versionskonflikt zugeordnet.
 
+### Methodengenaue Tags nach der Verifikation
+
+Die Fallliste auf `757ec790a` zeigt geerbte Klassentags auch bei Fällen, deren Rumpf die bezeichnete Wirkung
+oder Teilfolge nicht beobachtet. Die Zuordnung wird in `ObjectDeletionCleanupTest`, `EngineObjectWriterTest`
+und `ObjectWriteBackTest` für den ganzen Fallbestand gegen die Assertions gelesen. Eine Regel für eine
+beobachtete Teilwirkung steht unmittelbar am Fall. Die Zuordnung in `MutationReadViewTest` folgt den
+beobachteten Vorher- und Nachherständen. Die Scope-Methoden tragen ihren präziseren eigenen Tag.
+
+| Fälle | Zu prüfende Ausgabe der Fallliste |
+|---|---|
+| `ObjectDeletionCleanupTest` · Freigabe und Mandant | `SPEC-240` Nr. 1 an den bezeugten Aufrufen je Token und Version |
+| `ObjectDeletionCleanupTest` · deterministische Form und Aufräumen ohne Tresor | Aufruf zum Entfernen offener Urheber nach `SPEC-388` Nr. 5. Die deterministische Form bezeugt außerdem das Ausbleiben von `release`. |
+| `ObjectDeletionCleanupTest` · fehlender Tresor, gescheiterte Freigabe, fremder Scope | Je Abbruch der beobachtete Fehler, die Rücknahme oder die Scope-Grenze. `SPEC-240` Nr. 1 gehört zur transaktionalen Freigabe im Fall mit werfendem Tresor. |
+| `EngineObjectWriterTest` · direkter Tresoraufruf und fremde Transaktion | Die konkreten Tresor- und Scope-Stellen erscheinen bei den betroffenen Fällen. |
+| `EngineObjectWriterTest` · Schreibpfad | Fehlercodes, unveränderte Objektwerte oder Rücknahme sind je Fall an der beobachteten Stelle zugeordnet. |
+| `ObjectWriteBackTest` · Audit-Kennungen und verlorenes Compare-and-Set | Die Fallliste nennt die Audit-Kennungen bzw. Rücknahme und bedingtes Schreiben. |
+| `ObjectWriteBackTest` · tatsächlich beobachteter Systemhandelnder oder Auftragsmandant | `SPEC-042` e) ist dem jeweiligen beobachteten Audit- oder Mandantenmerkmal zugeordnet. |
+
+Die Korrektur berührt die KDoc-Tags und die Beschreibung ihrer Beobachtungen. Ein Quelldiff zum
+zuletzt vollständig geprüften Stand vergleicht die Testkörper und Assertions. Die früheren Einzelproben
+tragen deren Ergebnisse. Matrix, Stempel und Vollgate belegen den abschließenden Stand.
+
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
 null Treffer im Slice-Diff.
