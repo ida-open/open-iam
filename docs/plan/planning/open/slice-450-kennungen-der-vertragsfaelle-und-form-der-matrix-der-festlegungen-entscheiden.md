@@ -27,7 +27,7 @@ des Lastenhefts.
 `PSEUDO-E2E-nnn`) · `SPEC-283` Nr. 4 und `SPEC-089` (Katalog der Szenarien, nur gelesen) · die Tabellen der
 Katalog-Kennungen der Vertragsfälle (`*-CT-*`, `*-SC-*`, `ISO-*`).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig `slice-450`
 
 **Autor:** Claude (Planner, aus der Frage des Nutzers vom 2026-12-14, was `PSEUDO-E2E-009.10` sei und wo sie stehe).
 **Datum:** 2026-12-14.
@@ -241,6 +241,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 wartet dieser Slice bis zu ihrer Closure oder die drei Architect-Läufe fallen in einen Lauf. Der Planner entscheidet
 das am Start und hält es in §7 fest. Der Slice startet mit dem Architect. Der Werkzeug-Slice beginnt, wenn die
 Entscheidung in §7 steht.
+
+Auf `a6048071d` liegt
+[Slice 464](../done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md)
+in `done/`. Die laufenden Modul-Slices 341 und 348 ändern in der Spezifikation ihre Abdeckungs-Untergrenzen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
