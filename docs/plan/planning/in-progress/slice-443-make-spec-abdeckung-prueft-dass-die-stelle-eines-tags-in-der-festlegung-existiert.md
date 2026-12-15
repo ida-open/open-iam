@@ -17,9 +17,10 @@ slice-371 und slice-407 (§4 der Welle); er zählt nicht gegen das WIP-Limit in 
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 6; ist
 `Accepted` und wird nicht überschrieben, eine Änderung kommt als Folge-ADR) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (Herkunft der Ergebnisse, bleibt
-unberührt).
+unberührt) · [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) (Nr. 4 a), Stempelprüfung).
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie.
+Der E2E-Pfadabgleich folgt `SPEC-542` Anm. 10 Nr. 7 und `SPEC-513` Anm. 6 Satz 3.
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-443-umsetzung`).
 
@@ -88,32 +89,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Entscheidung: Die Antworten zu den vier Fragen stehen in [§7](#entscheidung-und-übergabe).
       [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) ist `Accepted` und steht im
       Index. Die Fassung von `SPEC-545` Anm. 12 Nr. 1 c) und Nr. 4 bis 6 samt Historienzeile ist übernommen.
-- [ ] Werkzeug: `tools/repo/spec-abdeckung.sh` meldet `stelle-nicht-definiert` nach der Entscheidung. Der Selbsttest
+- [x] Werkzeug: `tools/repo/spec-abdeckung.sh` meldet `stelle-nicht-definiert` nach der Entscheidung. Der Selbsttest
       (`make spec-abdeckung-selbsttest`) trägt je Zelle des Zustandsraums in §3 ein Beispiel mit gestelltem Baum und
       genauer Befundmenge, und jede Mutation der Prüfung aus §3 ist in `MUTATIONEN` und macht mindestens ein Beispiel
       rot. Bei einer Eingabe ohne Befund bleiben Fallliste, Matrix und Exit byte-gleich zum Stand davor.
-- [ ] Beschreibung: `harness/sensors/spec-abdeckung.md` (Grenze 1, Ausgabe und Ausgänge, Beispiele) und die Zeile des
+- [x] Beschreibung: `harness/sensors/spec-abdeckung.md` (Grenze 1, Ausgabe und Ausgänge, Beispiele) und die Zeile des
       Targets in `harness/README.md` §Sensors tragen die neue Prüfung im selben Commit wie das Werkzeug; die Zeile nennt
       keine Zahl, die kein Lauf gegen den Bestand hält.
-- [ ] Satztabelle (§7): Jeder Satz der zitierten Stellen — `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 in
+- [x] Satztabelle (§7): Jeder Satz der zitierten Stellen — `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 in
       der neuen Fassung und Grenze 1 und 5 des Sensors — steht mit seinem Ausgang: Zelle mit Fall, Probe mit Träger
       oder Ausnahme mit Grund.
-- [ ] Zustandsraum: §3 nennt je Eingang seine Stände und, wo die Festlegung eine Rangfolge setzt, die Paare; die Fälle
+- [x] Zustandsraum: §3 nennt je Eingang seine Stände und, wo die Festlegung eine Rangfolge setzt, die Paare; die Fälle
       des Selbsttests folgen aus dieser Matrix, nicht aus Einzelbeispielen.
-- [ ] Bestand: `make spec-abdeckung` am Stand nach dem letzten Merge von `main` meldet kein `stelle-nicht-definiert`
+- [x] Bestand: `make spec-abdeckung` am Stand nach dem letzten Merge von `main` meldet kein `stelle-nicht-definiert`
       (§4, Rückführung, falls es eines meldet).
-- [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
+- [x] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
       keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/`, nicht der Rahmen nach
       `SPEC-513` Anm. 6 Satz 3, keines der Skripte der E2E-Targets), also fährt die Closure kein E2E-Target.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Die Liefer-Punkte sind die ersten drei: Entscheidung, Werkzeug, Beschreibung; Satztabelle, Zustandsraum, Bestand und die
@@ -299,15 +300,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Gliederung des Bestands ist nicht einheitlich (nummerierte Absätze, Buchstaben ohne Nummer, `Anm. n`, Unterpunkte
-  `(m)`); eine Lesart, die eine Form falsch liest, meldet Befunde für richtige Tags oder übersieht tote. Gegenmittel:
-  Jede Form des Bestands steht im Zustandsraum, und die Prüfung meldet nicht, was sie nicht lesen kann (Ausnahme mit
-  Grund in der Satztabelle).
-- Der Bestand trägt tote Stellen, die zwischen der Nachschau und dem Start dazugekommen sind; dann ist Exit 1 am
-  Bestand der Grund der Rückführung in §4, nicht ein Fehler des Werkzeugs.
-- Ein Merge von `main` in den Zweig ändert `tools/repo/spec-abdeckung.sh` durch slice-432; die Reihenfolge regelt §4.
-- Die Prüfung der Existenz erweckt den Eindruck, die Stelle sei gelesen. Gegenmittel: Grenze 1 des Sensors sagt
-  ausdrücklich, dass der Satz nicht geprüft wird, und die Satztabelle führt sie als Ausnahme mit Grund.
+- Die Gliederung des Bestands umfasst mehrere Formen. **Ausgang: eingetreten.** Das Review des
+  Zeilenlesers fand drei Fortsetzungsformen, bei denen eine spätere Stelle der Prüfung entging. §7
+  belegt die reproduzierten Befunde und ihre Abdeckung durch die korrigierten Gegenproben.
+- Der aktuelle Tagbestand kann fehlende Stellen enthalten. **Ausgang: entfallen.** Die Schlussmessung
+  in §7 liefert keine Formbefunde und hält die Matrix und Fallliste bytegleich zur Referenz.
+- Die Schreibpfade des Werkzeugs sind mit Slice 432 gekoppelt. **Ausgang: entfallen.** Der Pfadabgleich
+  für den letzten Merge bestätigt die unveränderte Werkzeugbasis. Slice 432 war weiterhin offen.
+- Der fachliche Bezug eines Tags benötigt die Assertion im Test. **Ausgang: entfallen.** Grenze 1 des
+  Sensors und die Satztabelle binden diese Prüfung an das Review.
 
 ## 7. Closure-Notiz
 
@@ -522,6 +523,51 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
 | Nr. 6 und Grenze 5 | Tabellenzeilen und Gliederung zeilenweise, Marker außerhalb von Zitat/Zaun/Tabelle | `katalog_im_beispiel`, `stellen_fehlen` |
 | Grenze 5 | Codezaun am Zeilenbeginn oder Listenmarker und passende eigene Schließmarke | `codezaun_am_listenmarker`, `zaunmarke_nach_text` |
 | Grenze 5 | Nur erste Tabelle unter der Werkzeugüberschrift liefert Werkzeugfestlegungen | `voll` und Mutation `werkzeug-als-ohne-nachweis` |
+
+### Gelieferte Nachweise
+
+- **Entscheidung:** Die in §7 dokumentierte Annahme von Option B steht in
+  [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md). `SPEC-545` Anm. 12 Nr. 1 c)
+  und Nr. 4 bis 6 beschreibt die betroffenen Gliederungsebenen, den Befund und die Grenzen.
+- **Werkzeug:** `make spec-abdeckung` prüft Anmerkung, Nummer, Buchstabe und Bereiche am strukturierten Beginn
+  gebundener `SPEC`-Tags in ihrem Abschnitt. Die erste fehlende Stelle ergibt `stelle-nicht-definiert` mit Pfad
+  und Zeile. Der betreffende Tag entfällt aus Fallliste und Matrix. Eine gültige Zuordnung derselben Kennung zählt.
+- **Gegenproben:** Die Satztabelle oben bindet die Vertragsstellen an konkrete Beispiele. Nach dem Erstbericht
+  belegen die zusätzlichen Fälle Satzzeichen, Folgen nach Anmerkungen und numerische Unterpunkte. Der alte Leser
+  verfehlte auf `a0332b039` 18 der 20 erwarteten Befunde. Der Unicode-Fallblock beobachtet 32 Befunde und 34
+  unveränderte Freitexte. Auf `3d17e24c` bestanden alle 34 Beispiele. Alle 83 Mutationen wurden erkannt.
+- **Bestand und Stempel:** Der unabhängige Lauf auf `c949e3ee1` meldet 2.094 Fälle mit Kennung,
+  511 Festlegungen ohne Nachweis und keinen Formbefund. Fallliste und Matrix stimmen bytegleich mit den
+  gesicherten Referenzen von Slice 347 und des Implementers überein. Alle drei Integrations- und beide
+  DDL-Generatorstempel tragen den passenden Eingang.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-15-slice-443-review.md) in `30901b943`,
+  [erste Nachschau](../../../reviews/2026-12-15-slice-443-review-nachschau.md) in `0e54e9423`,
+  [zweite Nachschau](../../../reviews/2026-12-15-slice-443-review-nachschau-r2.md) in `c949e3ee1` mit
+  Formkorrektur `da702b5d` und [Verifikation](../../../reviews/2026-12-15-slice-443-verifikation.md) in
+  `b8c536e1f`. F-1 bis F-4 sind geschlossen. Für V-1 nennt der Plankopf zusätzlich die beiden Spec-Stellen
+  für den E2E-Pfadabgleich.
+- **Gates:** Das Vollgate des Implementers auf `3d17e24c` endete nach 318 s mit Exit 0. Das Vollgate
+  auf `02f7a1474` endete nach 317 s mit Exit 0. Beide festen Unit-Stichproben PASS.
+  Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7 ergibt keinen E2E-Auslöser. Die Wellen-Closure trägt ihre E2E-Läufe.
+
+### Steering Loop und verbleibende Träger
+
+- **Steering-Loop-Eintrag:** Die mechanische Prüfung hält die Existenz einer strukturierten Stelle. Das Review
+  liest den zitierten Wortlaut gegen das beobachtete Testergebnis. Die Selbsttestproben setzen die Ziffer im Zaun
+  linksbündig und prüfen die Wortgrenze nach einem vollständigen Marker. Die Unicode-Klassifikation gehört
+  zum Tagleser. Der Leser nutzt dieselben Unterpunktgrenzen vor den Trennwörtern in der Folge und nach
+  der eröffnenden Anmerkung.
+- liegt in: `docs/plan/planning/wave-011-testabdeckung.md §5 Regel 3`
+- **Beobachtungs-Register:** Die Formgrenze ist im Register belegt.
+  [BEO-ALL/waechter-zusage-gilt-am-rand-nicht](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-443.md)
+  hält die nachgewiesenen Satzzeichenfälle. Die Beobachtung
+  `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` bleibt für den Wortlaut und das tatsächlich beobachtete Verhalten
+  beim Review. Die Nachschau trägt die in diesem Slice aufgelösten Formbefunde.
+- **Weitere Träger:** Die Matrix-Auswertung der weiteren Teststufen folgt in
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  Die Form und die Verlinkung der Kennungen von Vertragsfällen tragen Slice 450 und Slice 451. Die Stempelbindung
+  des Selbsttests trägt Slice 464.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
