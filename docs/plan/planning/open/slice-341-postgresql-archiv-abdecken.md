@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-542` Anm. 10 (Prüfstufen) ·
 [ARC-102](../../../../spec/architecture.md#arc-102) (PostgreSQL-Adapter der Ablage).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-341-umsetzung`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
