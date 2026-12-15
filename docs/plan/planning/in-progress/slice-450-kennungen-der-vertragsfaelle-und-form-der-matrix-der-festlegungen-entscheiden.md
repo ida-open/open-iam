@@ -310,6 +310,77 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+
+### Messung und Entscheidungsentwurf
+
+Die Ist-Messung gilt für den veröffentlichten Stand `ad940fdd4`. Zwischen `a6048071d` und diesem Stand sind die
+beiden Testkit-Quellbäume, die Spezifikation, das Werkzeug und die Matrix bytegleich. Die 558 Kennungsvorkommen
+der vorhandenen Testkit-Berichte im Hauptcheckout stimmen beim Vergleich sortiert mit dem PASS-Vertragsbericht
+des Archivlaufs auf der Basis `a6048071d` überein.
+
+| Merkmal | Messung auf `ad940fdd4` |
+|---|---|
+| BLF, einfache bisherige Literalform | 309 Vorkommen, 289 Kennungen, 258 verschiedene Basiskennungen. |
+| BLF, Definitionen der 258 Basiskennungen | 94 Katalogzeilen, 28 nur im Text, 136 im Spec-Text nicht gefunden. |
+| IAM, einfache bisherige Literalform | 109 Kennungen, 16 Katalogzeilen, keine nur im Text, 93 im Spec-Text nicht gefunden. |
+| Gesamte Kotlin-Quellen beider Testkits | 482 `ContractCase`-Aufrufe und 376 verschiedene statisch extrahierbare Literale. |
+| PASS-Berichte beider Testkits | 558 Einträge, 489 verschiedene Kennungen, 456 Basiskennungen. 113 Kennungen fehlen als erfasstes Literal. |
+| Fehlende Basisdefinitionen | 335 Werte in 32 Familien. Jede Familie bildet einen durchgehenden zweistelligen Bereich oder einen Einzelwert. |
+| Teile | `PSEUDO-E2E-006` vollständig `1–24`, `PSEUDO-E2E-009` vollständig `1–11` im Bericht. Die frühere Lücke entfällt im Bericht. |
+| Doppelung | Zehn Kennungen an verschiedenen Ports, kein wiederholtes Paar. `ISO-01` erscheint an 24 Ports. |
+| Linkziel | Sechs Katalogkennungen der Matrix unter unterschiedlichen Spec-Überschriften. |
+| Matrix | 1.001 Zeilen mit Code-Span, davon 499 Spec-Zeilen. 214 Linkzeilen, davon 173 fachliche und 41 Qualitätsanforderungen. |
+| Spec-Fundstellen | 495 verschiedene Kennungen in diesen Zeilen, davon 277 mit Überschrift und 218 allein mit Tabellenzeile. |
+| Enger BLF-Abgleich der Literale | Vier wiederholte Kennungen wie zuvor, zusammen 24 Vorkommen. Der Bericht deckt zusätzlich weitere Ports ab. |
+| E2E-Kennungen der drei Suchbäume | Sechs unterschiedliche Quellvorkommen; die Berichtsauswertung folgt ihrer Stufe. |
+| Markdown-Erwähnungen | 3.500 Vorkommen in 342 versionierten Dateien, davon 1.541 in der Spezifikation. |
+
+Die Zeilen des Spec-Katalogs wurden mit dem vorhandenen Definitionsleser von `tools/repo/spec-abdeckung.sh`
+ermittelt. Die Literalmessung und die Berichtsmessung unterscheiden Aufrufvorkommen, vollständige Kennung und
+Basiskennung. Der Rohabgleich und die 32 fehlenden Familienbereiche liegen in der ignorierten
+Laufablage zu Slice 450.
+
+| Frage | Lesart und Gegenbeispiel |
+|---|---|
+| 1 · Teilfälle | B mit expliziter Teilmenge. `PSEUDO-E2E-009.10` führt zu seiner Szenarioüberschrift. `.12` ergibt einen Befund. |
+| 2 · Liste | B mit exakten Bereichen. `PQP-SC-01` bis `PQP-SC-51` sind enthalten, `PQP-SC-52` und die Kurzform `PQP-SC-1` fallen auf. |
+| 3 · Doppelung | B für die Fallidentität. `PERS-CT-01` bleibt je Port auswertbar. Die Matrix summiert die Paare unter der Kennung. |
+| 4 · Reichweite | A für die Berichte beider Testkits. Der Bericht wertet generierte Fallnamen aus, etwa bei `PQP-SC`. |
+| 5 · Richtung | A. Eine geführte Kennung ohne Eintrag im aktuellen Bericht bleibt eine zulässige Festlegung. |
+| 6 · Matrix | B. Eine Zeile ohne eigenen Anker führt zur Überschrift. `ISO-01` erhält ein explizites Ziel wegen zweier Katalogstellen. |
+| 7 · Prüfung | A. Unbekannte Vertragskennungen und wiederholte Paare ergeben einen Formbefund. Ohne Nachweis bleibt Exit 0. |
+| 8 · ADR | Folge-ADR zur Vertrags- und Linkprüfung. Die bestehenden Stellenprüfungen und Teststufen gelten weiter. |
+
+Für die doppelt geführten Kennungen zeigt das Matrixziel auf die Portdefinition beziehungsweise den allgemeinen
+Mandantentrennungsnachweis.
+
+| Kennung | Kanonisches Ziel | Weitere Definition |
+|---|---|---|
+| `AKP-CT-03` | `SPEC-458` | `SPEC-087` |
+| `ISO-01` | `SPEC-304` | `SPEC-458` |
+| `LKP-CT-03` | `SPEC-500` | `SPEC-087` |
+| `PKP-CT-03` | `SPEC-236` | `SPEC-087` |
+| `PRC-CT-06` | `SPEC-454` | `SPEC-087` |
+| `SPV-CT-03` | `SPEC-500` | `SPEC-087` |
+
+Die Folge-ADR ist [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) mit Status `Proposed`.
+Die Annahme gibt die Umsetzung der Spec frei. Der Vorschlag umfasst 32 Familienzeilen, zwei Teilmengenzellen
+an vorhandenen Szenariozeilen und sechs explizite Linkziele.
+
+### Übergabe an Slice 451 nach Annahme
+
+- Berichtsparser: Namen und Reihenfolge der bestehenden Testkit-Eingänge beibehalten, Berichtszeile und
+  `portId` für das eindeutige Paar auswerten. `vertrag-kennung-nicht-definiert` und `vertrag-kennung-doppelt`
+  führen zu Exit 1. Ein unlesbarer Eingang hat mit Exit 2 Vorrang.
+- Definitionsleser und Ausgabe: exakte Kennung oder expliziten geschlossenen Bereich auflösen, Teilnummer
+  an ihrer Szenariozeile prüfen und vorhandene Überschrift für den Matrix-Link verwenden. Die Fallliste
+  führt weiter die volle Kennung und den Port. Vorhandene Ergebnisregeln, Matrixzahlen und Tags bleiben erhalten.
+- Gestellte Prüffälle: gültige Grenze und unmittelbar folgende ungültige Nummer, falsches Padding, Teilnummer
+  außerhalb der Menge, eine Kennung an zwei Ports und ein doppeltes Paar. Ein Beispiel hält die Auflösung
+  einer Tag-Stelle nach [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) unverändert.
+- Regeneration am Bestand und `make docs-check-host` prüfen die Verweise. Die Umsetzung liegt in
+  [Slice 451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
