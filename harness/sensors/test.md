@@ -17,6 +17,10 @@ der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
 Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
 erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
+Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschriebenen Eingaben den Fehlercode
+`POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
+neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
@@ -30,6 +34,12 @@ Der Objektport im Testquellsatz von `blf-testing` bindet die führende Wurzelanl
 den Pseudonymvergleich an die beobachteten Speicherports. Die IAM-Tests verwenden die gebundenen Doubles
 für Zählerschreibung, Teilnehmer und Quellschutz in `open-iam-identity` sowie für Rollendaten, Verantwortung
 und vorgemerkte Zugriffe in `open-iam-access`.
+
+Der Engine-Objektport meldet im Test bei verbleibenden gewöhnlichen Referenzen `OBJECT_REFERENCED`. Werte,
+Versionen und Relationen bleiben im lokalen Testspeicher erhalten. Der Fall prüft auch das Ausbleiben
+erfolgreicher Löschwirkungen in Audit und Outbox. Nach Entfernen der letzten Referenz prüft der erfolgreiche
+Löschfall das fehlende Ziel und die erhaltenen Referenzierer sowie das ausgeführte Audit `OBJECT_DELETE`
+und das löschende `ObjectChanged.v2`.
 
 ## Grenze
 
