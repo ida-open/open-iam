@@ -265,19 +265,22 @@ Die Orakel in den ausgewählten Dateien greifen an folgenden Stellen an:
   Objekten, Aufträgen, Outbox und Audit und das Ausbleiben des Vorteilschecks nach `SPEC-440` Nr. 2 e).
   Ein Aufruf der Mitschreibenden mit leerem Delta hat dieselbe Wirkung.
 - `ObjectWriteBackTest` prüft Wirkungen und Anzahl von Objekt, Outbox, Mitschreiben und Aufruferschritt und das
-  letzte Audit nach ADR-0023 Nr. 1. `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
+  letzte Audit nach [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1. `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
   Nach verlorenem CAS bleiben bestätigte Version, Historie, Outbox, Audit und Mitschreibstand erhalten
   (`SPEC-441` Nr. 2 a), Nr. 4 b)).
 - `RecalculationRightCheckTest` vergleicht die Eingaben mit ihrer Häufigkeit und prüft den übrigen Vermerk
   als vollständigen Datensatz einschließlich der erwarteten Version, nach `SPEC-386` Nr. 9 a) und
   `SPEC-441` Nr. 6 d), i).
 
-Der Vertragsausschnitt von LH-FA-02 (Boundary Versionskonflikt und Löschumfang) behält die Fallträger aus
+Der Vertragsausschnitt von [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
+(Boundary Versionskonflikt und Löschumfang) behält die Fallträger aus
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md); hier werden der bleibende
 Versionsstand und die rückgenommenen Tresorwirkungen beobachtet. Kardinalität, fehlendes Relationsziel,
 Löschvoraussetzungen, Zugang zum autoritativen Writer, Restore, Ablage und Ziel-/Bestandslauf bleiben außerhalb
-dieser Überarbeitung. Die Boundary- und Negative-Kriterien von LH-FA-03 zu doppelter Zustellung und
-Veröffentlichung einer zyklischen Regel sind eigene Wege. Hier trägt LH-FA-03 den Rückschreib- und Vermerkpfad.
+dieser Überarbeitung. Die Boundary- und Negative-Kriterien von
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+zu doppelter Zustellung und Veröffentlichung einer zyklischen Regel sind eigene Wege. In diesem Slice gehört dazu
+der Rückschreib- und Vermerkpfad.
 
 ### Fall → Ziel
 
