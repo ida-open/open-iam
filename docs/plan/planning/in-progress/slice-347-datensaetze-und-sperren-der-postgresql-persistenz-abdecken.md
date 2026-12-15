@@ -266,11 +266,11 @@ vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
 
 ### Durchgeführte Einzelproben
 
-Alle Varianten liefen einzeln im benachbarten Git-Arbeitsbaum. Je Variante bestanden die benannten Fälle auf JDK 21 und 25
-auf dem unveränderten Stand. Der jeweilige Patch erzeugte Make-Exit 2 und einen frischen roten JUnit-Fall auf beiden
-JDKs. Die beiden Belegfarben tragen denselben Fallnamen. Die Tabelle nennt die geprüfte Zusage, die Quellzeile des
-Mutationsstands und den Fall. Die lokale Ablage `mutationen/` unter dem Slice-Laufordner enthält je Variante den
-Git-Stand und Quellblob in `*.git`, den Patch, den Make-Lauf und die JUnit-Protokolle der Ausgangs- und Rotfassung.
+Alle Varianten liefen einzeln im benachbarten Git-Arbeitsbaum. Der unveränderte Stand bestand jeden benannten Fall
+auf JDK 21 und 25. Der jeweilige Patch erzeugte Make-Exit 2 und ließ denselben JUnit-Fall auf beiden JDKs
+fehlschlagen. Die Tabelle nennt die geprüfte Zusage, die Quellzeile des Mutationsstands und den Fall. Die Ablage im
+Slice-Laufordner enthält je Variante den Git-Stand und Quellblob, den Patch, den Make-Lauf und die JUnit-Protokolle
+beider Fassungen.
 
 Die 19 Beobachtungen auf `0fbb12053` betreffen bytegleiche Orakelmethoden und Produktionsquellen. Die Zuordnung
 mit Datei und Methodensumme liegt in `unveraenderte-orakel.tsv`, der zugehörige Testdiff in `korrigierte-orakel.diff`.
