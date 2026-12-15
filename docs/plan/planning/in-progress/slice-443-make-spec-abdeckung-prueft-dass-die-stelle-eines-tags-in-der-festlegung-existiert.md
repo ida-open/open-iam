@@ -226,6 +226,17 @@ Die Satzzuordnung in §7 führt die Fälle bei Markergrenze, Anmerkungsanfang, T
 Die Änderung betrifft weiterhin nur den Freitextbeginn. Der Befundvorrang und die Verknüpfung von Klassen- und
 Fall-Tags verwenden dieselben Ausgänge aus §3.
 
+Der rote Selbsttest auf `a0332b039` endete nach 234 s mit Exit 2 von Make. Bei 38 Tags meldete der Leser
+zwei der 20 erwarteten Befunde. Die Fallliste nahm 18 fehlerhafte Tags zusätzlich auf. Der gesetzte Marker vor
+Satzzeichen, die Folgestelle nach Anmerkung und der Unterpunkt mit Null stehen jeweils im beobachteten Diff.
+
+Die Zusatzproben verbinden Anmerkung und numerischen Unterpunkt vor Komma oder `und`. Ohne Trennwort beginnt
+mit dem Unterpunkt die Fortsetzung im Freitext. `Anm. 1 bis Nr. 999` und `Anm. 1 (01) bis a)` haben zwei
+lesbare Grenzen auf verschiedenen Ebenen. Der Befund nennt den ganzen gescheiterten Bereich. Dieselbe Regel
+hält `Anm. 9 bis Nr. 1` bei fehlender erster Grenze. `Anm. n` steht am Anfang des strukturierten Freitexts.
+Die Fortsetzungen `bis Anm. 9` und `bis Abschnitt Nr. 999` bleiben Freitext. Die Gegenmutation behandelt die
+Ebenenmischung als Freitext. Der erweiterte Fall erwartet 25 Stellenbefunde und 22 akzeptierte Tags.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
