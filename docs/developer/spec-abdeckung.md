@@ -490,6 +490,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
+| `SPEC-001` | 1 | 0 | 0 | 0 |
 | `SPEC-002` | 1 | 0 | 0 | 0 |
 | `SPEC-004` | 9 | 0 | 0 | 9 |
 | `SPEC-005` | 1 | 0 | 0 | 1 |
@@ -548,7 +549,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-244` | 1 | 0 | 0 | 0 |
 | `SPEC-249` | 0 | 0 | 0 | 6 |
 | `SPEC-253` | 71 | 0 | 0 | 0 |
-| `SPEC-254` | 4 | 0 | 2 | 0 |
+| `SPEC-254` | 5 | 0 | 2 | 0 |
 | `SPEC-255` | 41 | 0 | 0 | 0 |
 | `SPEC-256` | 3 | 0 | 6 | 1 |
 | `SPEC-262` | 2 | 0 | 0 | 0 |
@@ -886,7 +887,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-39](../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) |
 | [LH-QA-40](../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) |
 | [LH-QA-41](../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) |
-| `SPEC-001` |
 | `SPEC-003` |
 | `SPEC-007` |
 | `SPEC-008` |
