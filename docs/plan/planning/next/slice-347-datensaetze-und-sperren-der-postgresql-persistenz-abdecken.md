@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-300` Nr. 5 und `SPEC-256` Nr. 11 (Mandantenisolation) · `SPEC-539` (Untergrenzen) ·
 `SPEC-537` (falls eine JDBC-Klasse ausgenommen wird) · `SPEC-542` Anm. 10 Nr. 6 und 7 (Pflichtläufe).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-347-umsetzung`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -150,6 +150,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Startmessung des Moduls.** `make coverage-check` endete auf `125f7b732` mit Exit 0.
+`blf-persistence-postgresql` erreicht 23,6 % der Zeilen (762/3217) und 22,4 % der Zweige (429/1913) bei
+Untergrenze 20. Zwischen Messung und Anspruch änderte der Start von Slice 437 ausschließlich Planungsdokumente.
+Die gemessenen Klassenwerte zum abgegrenzten Gegenstand ergänzt der Implementer vor dem ersten Fall.
 
 - Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
   Klasse): `PostgresRecordStore` (223), `RecordColumn` (51), `PostgresRecordValues` (33), `RecordLocks` (28). Die Liste
