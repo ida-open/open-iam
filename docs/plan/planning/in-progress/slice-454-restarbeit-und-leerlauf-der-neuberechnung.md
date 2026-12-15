@@ -92,12 +92,13 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
-| `harness/README.md`, [Test-Sensor](../../../../harness/sensors/test.md) | update bei geänderter Testbindung | Sätze zum Gegenstand in den Einheiten von `blf-engine` und `blf-testing` nachziehen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
 
-Die Restprobe erfasst weitere fällige Arbeit, ohne die Übernahme einer zweiten Gruppe oder eine zweite Verarbeitung
-auszulösen. Der Architect prüft am Start, welche bestehenden Speicherleser die vom Port zugesagte Sicht auf fällige und
-bearbeitbare Aufträge tragen.
+Nach der Verarbeitung liest `RecalculationStoreJobs.due` höchstens einen Auftrag unter der Mandantensperre. Der
+vorhandene Leser wählt fällige `PENDING`-Aufträge oder Aufträge mit abgelaufener Lease desselben Mandanten und
+überspringt von anderen Transaktionen gesperrte Zeilen. Die Restprobe ändert keinen Auftrag.
+Der Worker übergibt die `Duration` an `Thread.sleep`. Der Unit-Test vergleicht den angeforderten Wert im
+JDK-Laufzeitereignis mit der Konfiguration.
 
 ## 4. Trigger
 
