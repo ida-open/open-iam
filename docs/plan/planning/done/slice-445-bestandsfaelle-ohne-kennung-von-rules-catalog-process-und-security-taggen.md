@@ -189,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und ist auf `main` gemergt (Tags und KDocs der Dateien aus §3 stehen dort), und kein Slice in
 `in-progress/` ändert Testdateien eines dieser vier Module in großem Umfang (Ort: die Pläne in `in-progress/`,
 insbesondere
-[slice-307](../next/slice-307-text-regelausdruecke-anbinden.md),
+[slice-307](../in-progress/slice-307-text-regelausdruecke-anbinden.md),
 [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
 [slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md) für `RuleCheckerTest`).
 
