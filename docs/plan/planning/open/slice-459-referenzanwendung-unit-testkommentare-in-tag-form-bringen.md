@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) (Closure-Läufe).
 
-**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 (Tag-Form) · `SPEC-542` Anm. 10 Nr. 1, 6 und 7 (Closure).
+**Berührte Spec-Stellen:** `SPEC-545` Anm. 12 (Tag-Form) · `SPEC-187` Nr. 13 und `SPEC-253` Nr. 7, 8, 10 und 12 d)
+(Fallzuordnung) · `SPEC-542` Anm. 10 Nr. 1, 6 und 7 (Closure).
 
 **Verantwortlich:** —
 
@@ -64,10 +65,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Festlegung prüft. §7 nennt je Datei die Fälle ohne Kennung und die Abweichungen zwischen Kommentar und Orakel.
 - [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten Merge von `main` erzeugte
       Matrix liegt als Commit vor.
-- [ ] Läufe: `make gates` ist grün; `make stempel-check` nennt keine Integrationseinheit oder Generator-Einheit ohne
-      gültigen Stempel. Falls nötig fährt die Closure `make integration-test` und committet die entstandenen Stempel.
-      Jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1 läuft je einmal nacheinander auf dem Stand, der nach
-      `main` geht. §7 nennt je Target Exit 0 und Commit.
+- [ ] Läufe: `make gates` ist grün. `make stempel-check` belegt am Stand der Verifikation gültige Integrations- und
+      Generatorstempel. Bei einem ungültigen Stempel fährt der Implementer `make integration-test` und committet
+      die erzeugten Stempel. Bei einem Auslöser fährt die Closure die bestehenden E2E-Targets nach `SPEC-542`
+      Anm. 10 Nr. 1 je einmal nacheinander auf dem Stand, der nach `main` geht. §7 nennt je Target Exit 0 und Commit.
 - [ ] Review und Verifikation aus getrennten Rollenkontexten sind in `docs/reviews/` dokumentiert.
       Der Rollenwechsel folgt dem Minimal Agent Workflow (`AGENTS.md` §6, Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -90,7 +91,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` auf dem gemeinsamen Stand neu erzeugen |
 | `stempel/` | update | Stempel der Einheiten, deren Eingang sich mit den Kommentaren ändert (`AGENTS.md` §3.8) |
 
-**Bestand am gepushten Planstand `7a8e195b7`:** Die Dateiliste umfasst 14 Dateien.
+**Bestand am gepushten Planstand `fccc7f678`:** Die Dateiliste umfasst 14 Dateien.
 
 ```bash
 git ls-files -- 'referenzanwendung/src/test/**/*.kt' 'referenzanwendung/src/test/**/*.java'
@@ -100,32 +101,52 @@ Eine Zählung mit
 `rg -c '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'` je Datei ergibt neun Testdateien mit 64 Fällen.
 Vier Dateien mit insgesamt 35 Fällen enthalten Kennungen im Kommentar, fünf Dateien mit insgesamt 29 Fällen
 enthalten keine. Fünf Hilfsdateien tragen keinen Fall, keine Datei trägt ein `@spec`. Die Kennungen der Tabelle
-stammen aus der Kommentar-Inventur des bisherigen Plans. Nach der Closure von Slice 353 misst der Startabgleich
-Dateien, Fälle und verbliebene Kennungen erneut und schreibt Abweichungen in §1, §2 und §3 fort.
+stammen aus der Kommentar-Inventur vor den Modul-Slices 351 bis 353. Der Startabgleich nach Slice 353 misst
+Dateien, Fälle, vorhandene Tags und verbliebene Kommentar-Kennungen neu und schreibt Abweichungen in §1 bis §3 fort.
+Die vier Zuordnungen unten gelten für die am Planstand gelesenen Orakel.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
 | `AuditKopplungCoreTest.kt` | 3 | 0 | — | am Start zu messen |
 | `BasiskompositionTest.kt` | 19 | 0 | — | am Start zu messen |
-| `DateiSecretProviderTest.kt` | 16 | 0 | SPEC-187 | wie Spalte davor; Stelle am Start zu messen |
-| `DdlFixtureCoreTest.kt` | 10 | 0 | SPEC-542 | wie Spalte davor; Stelle am Start zu messen |
+| `DateiSecretProviderTest.kt` | 16 | 0 | SPEC-187 | Nr. 13 a) bis d) je beobachteter Teilzusage |
+| `DdlFixtureCoreTest.kt` | 10 | 0 | SPEC-542 | Bezug im Kopplungskommentar |
 | `DurchstichAltformTest.kt` | 4 | 0 | — | am Start zu messen |
 | `ListenobjektTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PolicyDatenTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `PrincipalpaarKopplungTest.kt` | 1 | 0 | — | am Start zu messen |
 | `ProvisionierungsauftragKopplungTest.kt` | 2 | 0 | — | am Start zu messen |
-| `RealmRechteKopplungTest.kt` | 1 | 0 | SPEC-212 | wie Spalte davor; Stelle am Start zu messen |
+| `RealmRechteKopplungTest.kt` | 1 | 0 | SPEC-212 | Bezug im Kopplungskommentar |
 | `RegistryStoreTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `SchemaAbleitungTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
 | `TestZertifikate.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `TypartefakteTest.kt` | 8 | 0 | SPEC-076 SPEC-253 | wie Spalte davor; Stelle am Start zu messen |
+| `TypartefakteTest.kt` | 8 | 0 | SPEC-076 SPEC-253 | SPEC-253 je Fall, SPEC-076 als Begründung des Testorts |
 
-Jede Änderung unter `referenzanwendung/` löst die E2E-Läufe aus (`SPEC-542` Anm. 10 Nr. 7). Nach dem letzten Merge
-von `main` in den Zweig fährt die Closure `make e2e-embedded` und `make keycloak-e2e-embedded` auf dem Stand, der
-nach `main` geht. Sie fährt sie nacheinander und ohne E2E-Lauf eines anderen Slice
-([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Die Testzuordnung in Slice 431
-hat ihren eigenen Closure-Nachweis. Die Satztabelle und der Zustandsraum für neue Testfälle sind hier entbehrlich,
-weil der Slice vorhandene Kommentare formatiert.
+Ein Klassentag gilt für alle Fälle. Aus den vorhandenen Kommentaren folgen diese Zuordnungsgrenzen nach
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 e) und Nr. 5:
+
+- `DateiSecretProviderTest` belegt in `SPEC-187` Nr. 13 a) das Format der vier Arten und den äußeren Leerraum,
+  in b) die Abweisung der gezeigten Dateifehler und in c) Referenz und Pfad im Fehlertext. Der Dateiinhalt bleibt
+  aus dem Fehlertext ausgespart. Der Dateitausch belegt Nr. 13 d) am
+  nächsten `resolve`. Der direkte `resolve` ohne Pfad belegt den Portausgang.
+  Die Initialisierung mit `PORT_NOT_CONFIGURED` braucht ihren eigenen Aufruf. Die konkrete Byteobergrenze
+  der Implementierung ist keine Zusage dieser Spec-Stelle.
+- `DdlFixtureCoreTest` vergleicht Snapshots ohne Versionshash, ausgewählte neutrale Schemata und Modulkopien
+  mit dem Core. Den Pflichtvergleich aus `SPEC-542` Anm. 10 Nr. 8 a) führt `DdlFixtureTest` im Adapterprojekt.
+  Der Vergleich in der Referenzanwendung belegt die Kopplung und behält den Bezug im Kommentar.
+- `RealmRechteKopplungTest` vergleicht die Rollen und Gruppen zweier Realm-Dateien. `KeycloakIntegrationTest`
+  prüft die Menge der `realm-management`-Rollen aus der Pflichteinrichtung nach `SPEC-212` am laufenden Keycloak.
+- `TypartefakteTest` belegt aus `SPEC-253` die registrierte Typmenge (Nr. 7), Erweiterungen (Nr. 8),
+  deklarierte Attribute und Relationen (Nr. 10) sowie die gelesenen Markierungen (Nr. 10 d) und Nr. 12 d)).
+  `SPEC-076` d) begründet den Testort. Die Kanten der Typmodule prüft `make architecture-check`.
+
+Jede Änderung unter `referenzanwendung/` löst die E2E-Läufe aus (`SPEC-542` Anm. 10 Nr. 7). Am Planstand
+bestehen `make e2e-embedded` und `make keycloak-e2e-embedded`. Die Closure gleicht die vorhandenen Targets
+mit `make help` ab und fährt sie nach dem letzten Merge von `main` in den Zweig je einmal nacheinander auf dem
+Stand, der nach `main` geht. Dabei hält sie den Docker-Slot frei von E2E-Läufen anderer Slices
+([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Ändert sich nach dem Lauf
+bis zum Merge eine Datei außerhalb der Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 b), fährt die Closure alle
+E2E-Targets erneut. Die Unit-Fälle in `src/test/` liefern den Kommentarschnitt. Die E2E-Zuordnung trägt Slice 431.
 
 ## 4. Trigger
 
@@ -204,7 +225,6 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`). Der Slice berührt
 Unit-Testkommentare der Referenzanwendung, die Matrix und davon abhängige Stempel.
-die Schwelle ≥ 2 von 3 Achsen? zu grobe vorher ausdifferenzieren>
 
 **Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-14 gesichtet. Für
 `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` enthält §2 die Neuerzeugung nach dem letzten Merge von `main`.
