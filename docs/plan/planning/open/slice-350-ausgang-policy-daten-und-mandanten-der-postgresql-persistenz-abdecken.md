@@ -213,10 +213,11 @@ und hat nach JaCoCo 0 Zweige. Die Integrationseinheit von `blf-persistence-postg
 in `SPEC-542` Anm. 10 Nr. 9 bei den umgestellten Adaptern. §3 nennt vor Code für jede geplante Ausnahme die
 Quelldatei und je Operation den beobachtenden Adapterfall. Ein fehlender Fall entsteht in der Adapter-Integration,
 soweit der Lauf die Ausnahme für diese Klasse benötigt. Logiktragende Klassen und Klassen ohne vollständigen
-Adapterbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Reihe trägt Eintrag samt Quelldateipfad
+Adapterbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Welle trägt Eintrag samt Quelldateipfad
 und Grund, Auswertung und Bericht sowie `SPEC-537` und `SPEC-539`. Der Prüfsatz hält eine gültige Klasse und
 Exit 2 für eine Klasse mit Zweig, einen leeren Klassentreffer oder ein unzulässiges Modul. Der Startabgleich prüft,
-ob ein Vorgänger diese Folgepflicht erfüllt hat. Besteht die Bindung auf `main`, prüft sie den begründeten Eintrag.
+ob `main` die Auswertung für Klassenausnahmen trägt. Besteht die Bindung, prüft sie den begründeten Eintrag.
+Für den ersten Ausschluss gilt die Zuweisung aus [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
 
 ## 4. Trigger
 

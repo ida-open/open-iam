@@ -176,7 +176,7 @@ Aussagen-Berührung steht hier gar nicht.
   Operation mit Objektzeilensperre gehört die Sperrwirkung zum Adapterbeleg. Der erste tatsächliche Ausschluss
   braucht den Gate-Eintrag, Auswertung und Bericht sowie Fälle in `make coverage-fixtures` und Festlegungen in
   `SPEC-537` und `SPEC-539`. Das Gate meldet Exit 2 bei einem Zweig, einem Eintrag ohne übersetzte Klasse oder in
-  einem unzulässigen Modul. Eine vorhandene Bindung aus slice-347 verwendet dieser Slice für einen zulässigen Eintrag.
+  einem unzulässigen Modul. Eine auf `main` vorhandene Bindung verwendet dieser Slice für einen zulässigen Eintrag.
   Für den heutigen Bestand ist keine Klassenausnahme nachgewiesen.
 
 ### Speicher · Zustands- und Satztabelle
@@ -258,9 +258,10 @@ liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-tes
 [slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/`.
 Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
-ersten Fall entsteht die Startmessung in §3. Hat slice-347 noch keine JDBC-Klasse ausgenommen und plant slice-348
-einen Ausschluss, nimmt §3 vor Code den Gate-Schnitt nach Nr. 8 auf. Fehlt für eine geplante Ausnahme ein realer
-Integrationsträger, bleibt die Klasse in der Messung.
+ersten Fall entsteht die Startmessung in §3. Bei einer geplanten JDBC-Ausnahme prüft §3, ob `main` die Auswertung
+für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Ohne vollständigen Integrationsträger bleibt die Klasse
+in der Messung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
