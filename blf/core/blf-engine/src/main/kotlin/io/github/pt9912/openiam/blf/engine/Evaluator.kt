@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.TextExpressions
 import java.util.Arrays
 import java.util.Locale
 
@@ -134,8 +135,11 @@ object Evaluator {
         "not" -> TypedValue.Bool(!bool(args.single()))
         "eq", "ne" -> TypedValue.Bool(NumericExpressions.equal(args[0], args[1]) == (op == "eq"))
         in NumericExpressions.ordering -> TypedValue.Bool(
-            NumericExpressions.ordered(op, checkNotNull(NumericExpressions.compare(args[0], args[1]))),
+            NumericExpressions.ordered(
+                op, NumericExpressions.compare(args[0], args[1]) ?: TextExpressions.compare(text(args[0]), text(args[1])),
+            ),
         )
+        in TextExpressions.operations -> TextExpressions.evaluate(op, args)
         in NumericExpressions.arithmetic -> NumericExpressions.evaluate(op, args)
         else -> error("Operation ohne Typprüfung: $op")
     }

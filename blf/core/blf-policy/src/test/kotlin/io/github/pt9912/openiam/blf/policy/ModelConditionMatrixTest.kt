@@ -101,6 +101,21 @@ class ModelConditionMatrixTest {
     private fun check(rows: List<Pair<String, (String) -> Map<String, Any>>>, expected: List<String>) =
         rows.forEach { (label, condition) -> assertEquals(expected, row(condition), label) }
 
+    /** @spec SPEC-460 Nr. 6 und Nr. 8 */
+    @Test
+    fun `Textoperationen in Bedingungen lesen Codepunkte und literale Teiltexte`() {
+        val value = text("A😀.B")
+        val checks = listOf(
+            op("eq", op("length", value), integer("4")),
+            op("eq", op("substring", value, integer("1"), integer("2")), text("😀")),
+            op("contains", value, text("😀.")),
+            op("startsWith", value, text("A😀")),
+            op("endsWith", value, text(".B")),
+            op("lt", text("\uE000"), text("😀")),
+        )
+        for (condition in checks) assertEquals("wahr", valueOf(condition, present))
+    }
+
     /**
      * SPEC-460 Nr. 10 a), b) und e), SPEC-340 Nr. 7 b), SPEC-385 Nr. 4: Logik und Vergleich an jeder Stelle.
      * Ein fehlendes Argument macht die Bedingung unbekannt, auch hinter dem Glied, das `and` (falsch) oder `or` (wahr)

@@ -61,6 +61,23 @@ class RuleCheckerTest {
 
     private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
 
+    /** @spec SPEC-460 Nr. 5 und Nr. 6 */
+    @Test
+    fun `Textaufrufe melden ihren Ergebnistyp und den Pfad eines falschen Argumenttyps`() {
+        val count = PropertyDefinition("count", DataType.INTEGER, calculated = true)
+        val schema = identity.copy(propertyDefinitions = identity.propertyDefinitions + count)
+        val expression = call("length", attr("given_name"))
+        val packageWithCount = pkg(rule("text_length", "count", expression))
+        assertEquals("count", RuleChecker.check(packageWithCount, { schema }, declarations).single().writes.attributeId)
+
+        val wrongStart = call("substring", attr("given_name"), literal("TEXT", "eins"))
+        val error = assertThrows<BlfException> {
+            RuleChecker.check(pkg(rule("slice", "display_name", wrongStart)), snapshots, declarations)
+        }
+        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, error.code)
+        assertTrue(error.message.orEmpty().contains(".effect.value.args[1]"))
+    }
+
     /**
      * @spec SPEC-461 Nr. 2 b)
      * @spec SPEC-027

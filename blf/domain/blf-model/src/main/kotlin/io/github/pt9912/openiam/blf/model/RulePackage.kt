@@ -133,17 +133,17 @@ object RulePackageReader {
         "if" to 3..3,
         "eq" to 2..2,
         "ne" to 2..2,
-    ) + NumericExpressions.arithmetic + NumericExpressions.ordering
+    ) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
     private val NOT_SUPPORTED = setOf(
-        "substring", "length", "contains", "startsWith", "endsWith", "replaceLiteral", "size", "isEmpty",
+        "replaceLiteral", "size", "isEmpty",
         "containsItem", "distinct", "dateAdd", "dateDiff", "toText", "in", "result",
     )
 
     private val POLICY_OPERATIONS =
         OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull") } +
-            ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering
+            ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
 
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")

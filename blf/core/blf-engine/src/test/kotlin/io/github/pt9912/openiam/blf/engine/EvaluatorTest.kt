@@ -45,6 +45,43 @@ class EvaluatorTest {
     private fun call(op: String, vararg args: Expr) = Expr.Call(op, args.toList())
     private fun eval(expr: Expr) = Evaluator.evaluate(expr, resource, emptyMap(), emptySet(), ExpressionBudget())
 
+    /** @spec SPEC-460 Nr. 6 und Nr. 8 */
+    @Test
+    fun `laenge und teilstring zaehlen Codepunkte`() {
+        val value = text("A😀B")
+        assertEquals(TypedValue.Integer(3), eval(call("length", value)))
+        assertEquals(TypedValue.Text("😀"), eval(call("substring", value, integer(1), integer(2))))
+        assertEquals(TypedValue.Text("😀B"), eval(call("substring", value, integer(1))))
+        assertEquals(TypedValue.Text("B"), eval(call("substring", value, integer(2), integer(Long.MAX_VALUE))))
+        assertEquals(TypedValue.Text(""), eval(call("substring", value, integer(Long.MAX_VALUE))))
+        assertEquals(TypedValue.Text(""), eval(call("substring", value, integer(1), integer(1))))
+    }
+
+    /** @spec SPEC-460 Nr. 8 */
+    @Test
+    fun `ein ungueltiges Zeichenintervall liefert einen Auswertungsfehler`() {
+        val value = text("A😀B")
+        for ((start, end) in listOf(-1L to 1L, 2L to 1L, Long.MAX_VALUE to 4L)) {
+            val failure = assertThrows<BlfException> { eval(call("substring", value, integer(start), integer(end))) }
+            assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+        }
+    }
+
+    /** @spec SPEC-460 Nr. 8 */
+    @Test
+    fun `Textsuche ist literal und Ordnung folgt Codepunkten`() {
+        assertEquals(TypedValue.Bool(true), eval(call("contains", text("A😀.B"), text("😀."))))
+        assertEquals(TypedValue.Bool(false), eval(call("contains", text("Cafe\u0301"), text("é"))))
+        assertEquals(TypedValue.Bool(true), eval(call("startsWith", text("😀B"), text("😀"))))
+        assertEquals(TypedValue.Bool(false), eval(call("startsWith", text("A😀"), text("😀"))))
+        assertEquals(TypedValue.Bool(true), eval(call("endsWith", text("A😀"), text("😀"))))
+        assertEquals(TypedValue.Bool(false), eval(call("endsWith", text("😀B"), text("😀"))))
+        assertEquals(TypedValue.Bool(true), eval(call("lt", text("\uE000"), text("😀"))))
+        assertEquals(TypedValue.Bool(false), eval(call("lt", text("😀"), text("\uE000"))))
+        assertEquals(TypedValue.Bool(true), eval(call("lt", text("😀"), text("😀B"))))
+        assertEquals(TypedValue.Bool(false), eval(call("eq", text("é"), text("e\u0301"))))
+    }
+
     /**
      * Ein Literal vom Typ `DATETIME` wertet zu seinem Wert aus.
      *

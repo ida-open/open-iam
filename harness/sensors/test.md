@@ -8,6 +8,11 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung der Textoperationen
+
+Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die Textsignaturen,
+Zeichenintervalle und Ordnung nach Unicode-Codepunkten sowie die literale Textsuche (`SPEC-460`).
+
 ## Testbindung der Neuberechnung
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,

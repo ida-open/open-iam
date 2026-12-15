@@ -165,7 +165,7 @@ class RulePackageReaderTest {
         val cases = mapOf(
             variant("\"rules\": [", "\"processAborts\": [], \"rules\": [") to "$.processAborts",
             variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
-            variant("{\"op\": \"concat\"", "{\"op\": \"substring\"") to "$.rules[0].effect.value.op",
+            variant("{\"op\": \"concat\"", "{\"op\": \"dateDiff\"") to "$.rules[0].effect.value.op",
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
             variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": []") to
                 "$.rules[0].effect.value.args[0].path",

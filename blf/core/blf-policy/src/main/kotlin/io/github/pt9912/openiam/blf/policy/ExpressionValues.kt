@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.NumericExpressions
+import io.github.pt9912.openiam.blf.model.TextExpressions
 
 /**
  * Auswertung bestimmter Werte einer Bedingung für die Entscheidung (SPEC-385 Nr. 4 und 6) und den Vergleich vorher und
@@ -23,6 +24,10 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
         if (op in NumericExpressions.arithmetic) {
             if (args.any { it == null }) return null
             return NumericExpressions.evaluate(op, args.filterNotNull())
+        }
+        if (op in TextExpressions.operations) {
+            if (args.any { it == null }) return null
+            return TextExpressions.evaluate(op, args.filterNotNull())
         }
         if (args.any { it == null }) return UndeterminedValue
         return apply(op, args.filterNotNull())
@@ -72,9 +77,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
 
     private fun compare(args: List<ObjectValue>): Int = when (val left = args[0]) {
         is ObjectValue.DateTime -> left.value.compareTo((args[1] as ObjectValue.DateTime).value)
-        is TypedValue.Text -> java.util.Arrays.compareUnsigned(
-            left.value.toByteArray(Charsets.UTF_8), (args[1] as TypedValue.Text).value.toByteArray(Charsets.UTF_8),
-        )
+        is TypedValue.Text -> TextExpressions.compare(left.value, (args[1] as TypedValue.Text).value)
         else -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
     }
 
