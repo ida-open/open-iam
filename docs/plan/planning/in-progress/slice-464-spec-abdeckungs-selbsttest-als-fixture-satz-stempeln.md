@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Anm. 6 Nr. 1 und 3, [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 Anm. 12 Nr. 5.
 
-**Verantwortlich:** Codex (Architect, Zweig `slice-464`)
+**Verantwortlich:** Codex (Implementer, Zweig `slice-464`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
@@ -130,6 +130,26 @@ Liste in `repo.mk` gemeinsam binden und abfragen. `durchstich-abdeckung` behält
 Ein Aufruf allein mit `spec-abdeckung-selbsttest` erreicht das Fixture-Rezept ohne Testplanung. Kanten und einmalige
 Ausführung bei gemischten Zielen mit `make -j` anhand von Gates, Stempelprüfung und der Paarung mit `spec-abdeckung`
 belegen.
+
+**Abgleich vor der Umsetzung (`00cfe0c58`).** `TOOL_CHECKS` führt beim Einzelziel heute auch `build-tools-verify`
+aus, dessen letzter Schritt `tools/repo/gradle.sh version` aufruft. Die Einzelbindung in `SPEC-545` Anm. 12 Nr. 5
+präzisiert die Ausnahme zu Anm. 4. Die beiden Inventarprüfungen und `d-check-verify` laufen bei jeder Ausführung
+des Satzes. Bei allen anderen Inhalts-Gates gelten deren bisherige vier Prüfungen.
+
+| Aufruf oder Ziel neben dem Selbsttest | Kanten des Selbsttests | Nachweis |
+|---|---|---|
+| `make spec-abdeckung-selbsttest` | beide Inventarprüfungen, d-check, eigener Satz | Kein `test` oder `build-tools-verify` im Make-Graph und beim Frischlauf. |
+| `make -j gates`, `make -j record-gates`, `make -j stempel-check` | alle vier Vorprüfungen, `test`, Satz | Satz vor `stempel-check`, dieses vor dem Gate-Nachweis. |
+| `test`, `coverage-check`, `contract-test`, `spec-abdeckung`, `e2e-report`, `durchstich-abdeckung` oder vorhandenes gestempeltes Fixture-Target | alle vier Vorprüfungen, `test`, Satz | Je im gemischten Aufruf `make -j <Ziel> spec-abdeckung-selbsttest` oder umgekehrt. |
+| `make -j spec-abdeckung-selbsttest docs-check-host` | alle vier Vorprüfungen für Satz und Doku-Check | Doku-Check erhält seine volle Werkzeugkette. Kein `test`. |
+| `make` ohne Ziel | unverändertes Standardziel der Make-Datei | Der Graph zeigt dasselbe Standardziel wie die Basis. |
+
+`git rev-parse --local-env-vars` listet die Einstellungen der aufrufenden Arbeitskopie. Der Lauf entfernt sie vor
+`git init --template=`. Geerbte ungültige Werte von `GIT_CONFIG_COUNT` und `GIT_CONFIG_PARAMETERS` sowie ein fremder
+`GIT_COMMON_DIR` bleiben ohne Einfluss auf den gestellten Baum. Die Prüfhülle für den Stempel bleibt am Repository.
+Für die rote Stichprobe im isolierten Prüfbaum hält ein `mktemp`-Stellvertreter den Lauf am Aufbau des Wurzelbaums
+an. Der Stellvertreter gibt seine erwartete Ausführung aus. Außerhalb des Satz-Laufskripts delegiert er an das
+Inventarwerkzeug. §7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
 
 **Laufbelege.** In einer Wegwerfkopie je einen der sieben Eingangspfade ändern und neuen Hash plus erneuten
 Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
