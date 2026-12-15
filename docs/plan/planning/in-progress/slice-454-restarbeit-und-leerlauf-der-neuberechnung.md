@@ -92,12 +92,16 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
+| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt die Restmeldung bei unverändert zurückgestellter letzter Lease mit und ohne fälligen Nachfolger. |
+| [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
 | [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates), [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
 
-Nach der Verarbeitung liest `RecalculationStoreJobs.due` höchstens einen Auftrag unter der Mandantensperre. Der
-vorhandene Leser wählt fällige `PENDING`-Aufträge oder Aufträge mit abgelaufener Lease desselben Mandanten und
-überspringt von anderen Transaktionen gesperrte Zeilen. Die Restprobe ändert keinen Auftrag.
+Nach der Verarbeitung liest `RecalculationStoreJobs.due` unter der Mandantensperre fällige `PENDING`-Aufträge
+oder Aufträge mit abgelaufener Lease desselben Mandanten und überspringt fremde Sperren. Die Übernahme meldet für
+V-1, welche Aufträge bei der Aufarbeitung der letzten Lease unverändert zurückgestellt wurden. Die Restprobe
+liest höchstens deren Anzahl plus eins und sucht eine fällige Zeile außerhalb dieser unveränderten Aufträge.
+Sie ändert keinen Auftrag. Der Modell-Ladefehler, das Versuchsbudget und die Lease bleiben im Recovery-Pfad.
 Der Worker übergibt die `Duration` an `Thread.sleep`. Der Unit-Test vergleicht den angeforderten Wert im
 JDK-Laufzeitereignis mit der Konfiguration.
 
