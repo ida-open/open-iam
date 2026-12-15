@@ -444,6 +444,32 @@ Integrations- und Generatorstempel sind gültig. Am Auslöserstatus nach `SPEC-5
 Korrektur im PostgreSQL-Adapter nichts.
 
 
+### Realer PostgreSQL-Nachweis der Review-Korrektur
+
+Auf `b7f328b55` endeten SOLID-, Abdeckungs- und Vertragssensor mit Exit 0. Die vier JDK-Units für
+PostgreSQL und Referenzanwendung liefen und bestanden. Das PostgreSQL-Modul erreichte 33,2 % Zeilen (1072/3228)
+und 34,2 % Zweige (662/1932) bei Untergrenze 30. Der Vertragsbericht umfasst 558 bestandene Fälle.
+
+Der PostgreSQL-Eingang änderte sich auf
+`cfd8ed93175d3fadad1f7cf38763abd09a24285231192f1e996e36caa48626bb`. Auf `1089f7b28` endete
+`make integration-test` mit Exit 0 und fünf bestandenen Einheiten. Die PostgreSQL-Einheit lief mit 139
+bestandenen JUnit-Fällen und 109 Integrationsvertragsfällen. Der Generatorstempel der Persistenz blieb gültig.
+Der echte Integrationsstempel ist auf `ac6ced66f` verankert.
+
+Die getrennte Gegenprobe auf `ac6ced66f` entfernte die Abfrage `wasNull()` allein aus dem BOOLEAN-Getter.
+Nach grünem `make contract-test` mit 558 Fällen erzwang der neue Eingang
+`201053e3f973edc3c4c4bce11da9ff2b2cf0a7e761dfdf589973208269c525b7` einen eigenen PostgreSQL-Lauf.
+`make integration-test-blf-persistence-postgresql` endete mit Exit 2. Der einzige der 139 fehlschlagenden
+JUnit-Fälle erwartete `active=null` nach CAS und las `active=Bool(value=false)`. Auf der unmutierten Basis
+bestand genau dieser Fall. `mutationen/review/` enthält den einzelnen Patch, Basis und Blob, beide XML-Berichte
+sowie die vollständigen Läufe. Der Probenbaum war nach Rücknahme von Quellmutation und Stempeln sauber.
+
+Die Läufe haben `918b1928` als Vorgänger auf `main`. Die nachträgliche Zuordnung der Sensorbindung zum
+Testcommit änderte zwischen `ac6ced66f` und dem entsprechenden `f9fb52f0b` nur `harness/README.md` und
+`harness/sensors/test.md`. Quell-, Test-, Fixture- und Stempelpfade sind bytegleich. Das Git-Bundle
+`probenbasis-vor-sensor-zuordnung.bundle` und `neuzuordnung-diff.tsv` im Review-Probenordner halten
+die exakten Laufstände und die reine Dokumentationsänderung fest.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
