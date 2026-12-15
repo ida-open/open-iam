@@ -187,11 +187,13 @@ grenze=131072
 wurzel="$arbeit/wurzel"
 mkdir -p "$wurzel/.harness/state" || die "mkdir scheitert"
 git -C "$root" ls-files -co --exclude-standard -z -- tools/repo/solid-check.sh tools/repo/gradle.sh \
+	tools/repo/bind-worktree-tools.sh \
 	tools/repo/tool-pins.txt tools/repo/solid/pruefer tools/repo/solid/detekt.yml gradle/libs.versions.toml \
 	gradle/jvm-targets.properties gradle/wrapper gradlew >"$arbeit/wurzeldateien" || die "git ls-files scheitert"
 (cd "$root" && tar --null -T "$arbeit/wurzeldateien" -cf -) | tar -xf - -C "$wurzel" || die "Kopie der Wurzel scheitert"
 werkzeuge="$(cd -P "$root/.harness/state/tools" && pwd)" || die "$root/.harness/state/tools fehlt"
-ln -s "$werkzeuge" "$wurzel/.harness/state/tools" || die "ln scheitert"
+(cd "$wurzel" && bash tools/repo/bind-worktree-tools.sh "$werkzeuge" "$root/.cache-gradle") ||
+	die "Werkzeugbindung der Grenzprobe scheitert"
 git -C "$wurzel" init -q || die "git init scheitert"
 segment="$(printf 'x%.0s' {1..200})"
 lang="lang/$segment/$segment/$segment"

@@ -20,6 +20,40 @@ gepinnte ist, prüft allein `make build-tools-verify` (Teil von `make gates`).
 Das Skript darf in einer eigenen Shell laufen: Kein Aufruf danach braucht eine Variable oder ein Shell-Profil daraus.
 Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`; die Verknüpfung im Klon merkt es sich.
 
+## Parallele Worktrees
+
+Jeder Checkout speichert sein Gradle-User-Home unter `.cache-gradle/`. Der
+[Anlegebefehl](../../tools/repo/worktree-add.sh) richtet den Cache im neuen Worktree ein, verknüpft den bereitgestellten
+d-check und prüft die Werkzeugumgebung. Nach dem Anspruchs-Commit läuft der Befehl im vorbereiteten Checkout. Der
+Quellcache ist während der Einrichtung frei von Gradle-Läufen. Für eine ältere Basis ohne versionierte Ignore-Regel
+trägt der Anlegebefehl den Cache im lokalen Git-Ausschluss des Klons ein. Ein Vollgate mit lokalem Cache setzt
+die aktuellen Cache-Ausschlüsse in der Doku- und Architekturprüfung des Worktrees voraus.
+
+```bash
+bash tools/repo/worktree-add.sh ../open-iam-pruefung slice-pruefung main
+```
+
+In einem vorhandenen Klon oder Worktree bindet das [Bindeskript](../../tools/repo/bind-worktree-tools.sh) die
+bereitgestellten Werkzeuge. Bei der Erstanlage übernimmt es aus einem angegebenen Quellcache den Abhängigkeitscache
+und die gepinnte Gradle-Distribution. Locks und Cache-Bereinigungszustand bleiben beim Kopieren außen vor.
+[Gradle-Doku zur Cache-Kopie](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:ephemeral-ci-cache).
+
+Das folgende Beispiel nutzt den Cache des vorbereiteten Checkouts `open-iam` neben diesem Checkout. Der Quellcache
+ruht während des Kopierens. Die Umgebungsprüfung verwendet den bereitgestellten
+d-check und prüft die Werkzeug- und Gradle-Versionen.
+
+```bash
+quelle="$(cd ../open-iam && pwd -P)"
+bash tools/repo/bind-worktree-tools.sh "$HOME/.local/share/open-iam-tools" "$quelle/.cache-gradle"
+mkdir -p .harness/state/bin
+ln -s "$quelle/.harness/state/bin/d-check" .harness/state/bin/d-check
+make environment-check-repo d-check-verify build-tools-verify
+```
+
+Bei einer vorhandenen externen Bindung dient `$(cd -P .harness/state/tools/gradle && pwd)` als Quellcache.
+`tools/repo/gradle.sh` setzt das Gradle-User-Home auf `.cache-gradle/`. Der Cache ist in Git
+und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage mit entfernt.
+
 ## Targets
 
 | Target | Wirkung | Netz |
@@ -101,12 +135,12 @@ Netz, laufender Dienst) gehört in einen eigenen Task wie `durchstichTest`, nie 
 |---|---|
 | Werkzeugverzeichnis | Ziel der Verknüpfung `.harness/state/tools` |
 | JDKs | darin `jdk<n>-<version>`; Version aus `tools/repo/tool-pins.txt` |
-| Gradle-User-Home (Distribution, Caches) | darin `gradle/` |
+| Gradle-User-Home (Distribution, Caches) | `.cache-gradle/` des Checkouts |
 | Gradle selbst | Wrapper `gradlew`, Version und Prüfsumme in `gradle/wrapper/` |
 
-`make test` startet keinen Daemon, der den Lauf überdauert, auch keinen Kotlin-Daemon. Klone desselben Rechners teilen
-den Gradle-Cache, wenn sie auf dasselbe Werkzeugverzeichnis zeigen. Im Klon liegen allein Build-Ausgaben und
-Projektzustand (`build/`, `.gradle/`, `.kotlin/`), die `.gitignore` ausschließt.
+`make test` startet keinen Daemon, der den Lauf überdauert, auch keinen Kotlin-Daemon. Die Bindung kann dieselben
+bereitgestellten JDKs in vielen Checkouts verwenden. Jeder Checkout hält die veränderlichen Gradle-Daten in seinem
+eigenen `.cache-gradle/`.
 
 ## Versionen und Prüfsummen
 
@@ -498,7 +532,7 @@ scheitert die Übersetzung von `blf-micronaut`:
 
 ```bash
 tools="$(cd -P .harness/state/tools && pwd)"
-JAVA_HOME="$tools/jdk21" GRADLE_USER_HOME="$tools/gradle" ./gradlew \
+JAVA_HOME="$tools/jdk21" GRADLE_USER_HOME="$PWD/.cache-gradle" ./gradlew \
   -Dorg.gradle.java.installations.paths="$tools/jdk21,$tools/jdk25" jvmMatrixTest
 ```
 

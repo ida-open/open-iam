@@ -80,7 +80,10 @@ class AccessReadDurchstichTest {
         if (::archive.isInitialized) archive.close()
     }
 
-    /** @spec SPEC-315 Wirksamkeit innerhalb der Gültigkeit */
+    /**
+     * @spec SPEC-315 Wirksamkeit innerhalb der Gültigkeit
+     * @spec SPEC-388 Nr. 1 e) (1) Fehler bei unauflösbaren Rollenreferenzen im Mandanten
+     */
     @Test
     fun `Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter`() {
         val a = tenant()
@@ -89,7 +92,6 @@ class AccessReadDurchstichTest {
         val onlyB = UUID.randomUUID()
         val first = UUID.randomUUID()
         val second = UUID.randomUUID()
-        val missing = UUID.randomUUID()
         val from = now.minusSeconds(1)
         val to = now.plusSeconds(1)
         val later = now.plusSeconds(5)
@@ -99,11 +101,9 @@ class AccessReadDurchstichTest {
         role(a, first, "p-a")
         role(a, second, "p-next")
         role(b, first, "p-b")
-        role(b, missing, "p-foreign")
         val key = assignment(a, shared, first, from, to, "SCHEDULED")
         val future = assignment(a, shared, second, later, null, "SCHEDULED")
         assignment(a, shared, second, from, null, "ENDED")
-        assignment(a, shared, missing, from, null, "ACTIVE")
         val otherKey = assignment(b, shared, first, from, null, "ACTIVE", key)
         assignment(b, onlyB, first, from, null, "ACTIVE")
         val expected = RoleGrant(first.toString(), key, setOf("p-a"))
@@ -123,7 +123,6 @@ class AccessReadDurchstichTest {
             assertThrows(ScopeViolation::class.java) { reads.roles.unended(tx, b, shared) }
             val sources = app.accessReads(governance = true, requests = Requests(roles = listOf(
                 OpenRoleRequest("antrag-a", first.toString(), null, to),
-                OpenRoleRequest("antrag-ohne-rolle", missing.toString(), null, null),
             )))
             assertEquals(
                 listOf(RoleAssignmentCandidate.OpenAssignRequest("antrag-a", first.toString(), setOf("p-a"), null, to)),
@@ -133,6 +132,40 @@ class AccessReadDurchstichTest {
         read(b) { tx ->
             assertEquals(listOf(RoleGrant(first.toString(), otherKey, setOf("p-b"))),
                 reads.roles.effective(tx, b, shared, to))
+        }
+        assertUnresolvableRoleReferencesFail()
+    }
+
+    private fun assertUnresolvableRoleReferencesFail() {
+        val localTenant = tenant()
+        val otherTenant = tenant()
+        val withAssignment = UUID.randomUUID()
+        val withRequest = UUID.randomUUID()
+        val localRole = UUID.randomUUID()
+        val foreignRole = UUID.randomUUID()
+        identity(localTenant, withAssignment)
+        identity(localTenant, withRequest)
+        role(localTenant, localRole, "p-a")
+        role(otherTenant, foreignRole, "p-foreign")
+        assignment(localTenant, withAssignment, localRole, now, null, "ACTIVE")
+        assignment(localTenant, withAssignment, foreignRole, now, null, "ACTIVE")
+        val requestReads = app.accessReads(governance = true, requests = Requests(roles = listOf(
+            OpenRoleRequest("antrag-a", localRole.toString(), null, null),
+            OpenRoleRequest("antrag-ohne-rolle", foreignRole.toString(), null, null),
+        )))
+        read(localTenant) { tx ->
+            val effectiveFailure = assertThrows(BlfException::class.java) {
+                reads.roles.effective(tx, localTenant, withAssignment, now)
+            }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, effectiveFailure.code)
+            val storedFailure = assertThrows(BlfException::class.java) {
+                reads.roles.unended(tx, localTenant, withAssignment)
+            }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, storedFailure.code)
+            val requestFailure = assertThrows(BlfException::class.java) {
+                requestReads.roles.unended(tx, localTenant, withRequest)
+            }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, requestFailure.code)
         }
     }
 

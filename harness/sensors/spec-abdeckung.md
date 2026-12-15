@@ -163,10 +163,22 @@ Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Bei
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
 muss mindestens ein Beispiel rot machen; eine, die keines rot macht, ist Exit 1, eine, deren Muster im Werkzeug nicht
-steht, Exit 2. Kein Stempel: Der Selbsttest fährt in jedem `make gates`.
+steht, Exit 2.
+
+`make spec-abdeckung-selbsttest` bindet diese Beispiele als `fixtures-spec-abdeckung-selbsttest` an
+[`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6. Die Target-Bindung, der
+Stempelrahmen, das Laufskript, der Prüfer, die Sollfälle und die gelesene Fallerkennung bilden den Hash-Eingang.
+Bei einem frischen `PASS` schreibt der Lauf den Stempel. Ein gültiger Stempel gilt mit Kennung und Hash als `PASS`.
+Die aus `make test` gewählte Stichprobe fährt trotz passendem Stempel. Endet sie ohne `PASS`, entwertet das
+Target den Stempel und endet rot. `make stempel-check` folgt dem Satz. Das einzelne Target fährt die
+Inventarprüfung und `make d-check-verify` ohne Gradle. Der Satz liest gestellte Bäume in eigenen Git-Repositories.
+`make stempel-probe` belegt im gestellten Satz, dass der Git-Index des Aufrufers bytegleich bleibt und die Prüfung bei
+fremden Git-Daten und Vorlagen ihren eigenen Worktree behält. Eine unlesbare Projektquelle außerhalb der Satz-Eingänge
+lässt den gültigen Stempel unverändert übernehmen.
 
 ## Bindung
 
+[ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
 [ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
 [ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Erkennung der Fälle nach

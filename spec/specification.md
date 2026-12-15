@@ -8140,8 +8140,10 @@ Anm. 6: Stempel je Prüfeinheit.
    sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
    `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
    `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9), und
-   `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8); ein weiterer wird
-   Einheit mit seiner Nennung in diesem Satz. Dazu kommen die Integrations- und Generator-Einheiten nach SPEC-542
+   `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8), und
+   `fixtures-spec-abdeckung-selbsttest`, die Beispiele und Mutationen von `make spec-abdeckung-selbsttest`
+   (SPEC-545 Anm. 12 Nr. 5). Ein weiterer wird Einheit mit seiner Nennung in diesem Satz. Dazu kommen die
+   Integrations- und Generator-Einheiten nach SPEC-542
    Anm. 10 Nr. 2 und Nr. 8 b) mit ihren Eingängen, ihrem Lauf und ihrer Stichprobe nach Anm. 10 Nr. 3 und Nr. 4.
    Weitere Einheiten gibt es nicht. Nie gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`,
    `make compose-pin-check`, `make architecture-check`, das Übersetzen aller Artefakte samt Quellsätzen `durchstich`
@@ -8183,15 +8185,18 @@ Anm. 6: Stempel je Prüfeinheit.
    es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
    unter `tools/repo/solid/pruefer/` samt Prüfsummen, die Beispiele, Ausnahmen und die erwartete Menge unter
    `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
-   `tools/repo/solid-fixtures.sh`, `tools/repo/gradle.sh` mit den Pins, die es liest (`gradle/libs.versions.toml`,
-   `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`, `tools/repo/tool-pins.txt`), und
-   `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter `build-logic/`, die Beispiele unter
-   `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`, das Skript des Laufs
-   `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
+   `tools/repo/solid-fixtures.sh`, die Cache-Bindung `tools/repo/bind-worktree-tools.sh`, `tools/repo/gradle.sh` mit
+   den Pins, die es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
+   `tools/repo/tool-pins.txt`), und `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter
+   `build-logic/`, die Beispiele unter `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`,
+   das Skript des Laufs `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
    `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
    `tools/repo/stempel.sh`. Bei `fixtures-umzugsbilanz`: das Skript des Gates `tools/repo/umzugsbilanz.sh`, das Skript
    des Laufs `tools/repo/umzugsbilanz-fixtures.sh`, die Beispiele mit ihren Sollbefunden unter
-   `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`.
+   `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`. Bei `fixtures-spec-abdeckung-selbsttest`:
+   `Makefile` und `repo.mk` für die Target-Bindung, `tools/repo/stempel.sh` für die Stempelhülle, das Laufskript
+   `tools/repo/spec-abdeckung-selbsttest.sh`, der Prüfer `tools/repo/spec-abdeckung.sh`, die Sollfälle in
+   `tools/repo/spec-abdeckung/beispiele.sh` und `tools/repo/umzugsbilanz.sh` für den Block zur Fallerkennung.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -8940,10 +8945,13 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
    ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Die Beispiele der
    Stellenprüfung halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, jede Stelle einer Folge, die
-   Bereichsprüfung und den Vorrang der Befunde. Für gültige Stellen bleibt die Ausgabe byte-gleich. Danach
-   fährt er eine feste Liste von
-   Mutationen des Werkzeugs; eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er braucht weder Docker noch
-   Netz noch Gradle, trägt keinen Stempel und liest den Bestand nicht.
+   Bereichsprüfung und den Vorrang der Befunde. Für gültige Stellen bleibt die Ausgabe byte-gleich. Danach fährt
+   er eine feste Liste von Mutationen des Werkzeugs. Eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er arbeitet
+   mit gestellten Bäumen ohne Docker, Netz und Gradle. Als Prüfeinheit `fixtures-spec-abdeckung-selbsttest` schreibt
+   er den Stempel nach einem frischen `PASS`, übernimmt den gültigen Stempel und fährt bei einer Stichprobe
+   nach Anm. 6 Nr. 6. In einem Aufruf mit Testplanung läuft der Satz nach `make test` und vor `make stempel-check`,
+   soweit angefordert. Für das einzeln aufgerufene Target laufen die beiden Umgebungsprüfungen und `make d-check-verify`
+   nach Anm. 4. Die Prüfung der Build-Werkzeuge gilt für die gemeinsamen Aufrufe.
 6. **Grenze:** Das Review hält den Wortlaut gegen den Test und löst den gemeinten Bezug auf, wenn ein Buchstabe
    innerhalb desselben Kontexts mehrfach vorkommt. Die Prüfung nach Nr. 1 c) ermittelt die Existenz der Stelle auf
    den beschriebenen Gliederungsebenen. Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im
@@ -23853,3 +23861,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-15 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 30 (SPEC-539) |
 | 2026-12-15 | Stellenprüfung der Abdeckungsmatrix: formale Auflösung von Anmerkung, Nummer und Buchstabe im Freitextbeginn mit eigenem Formbefund; Ausgabe und Kennungsschlüssel bleiben für gültige Stellen gleich (SPEC-545 Anm. 12 Nr. 1 c), Nr. 4 bis 6) |
 | 2026-12-15 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 40 (SPEC-539) |
+| 2026-12-15 | Spec-Abdeckungs-Selbsttest als Fixture-Satz mit vollständigem Eingang, Stempelübernahme und Stichprobe. Einzelaufruf ohne Build-Werkzeuge (SPEC-513 Anm. 6 Nr. 1 und 3, SPEC-545 Anm. 12 Nr. 5) |

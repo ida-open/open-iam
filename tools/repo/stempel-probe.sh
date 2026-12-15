@@ -14,7 +14,7 @@
 # zu ERROR und schreibt build/stempel/abdeckung/herkunft; `check` weist eine Messdatei ohne Stempel, mit fremdem Kopf,
 # fremder Zeile, ohne Byte-Ordnung oder einer nicht gemessenen Einheit ab. Jeder Fall prueft Exit UND einen Satz der
 # Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
-# aktuellen Laufs.
+# aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
 # Test-Tasks den Bericht schreiben, belegt allein make test.
@@ -680,6 +680,58 @@ printf '%s\n' test-blf-testing-jdk25 >>"$t/build/stempel/einheiten"
 printf 'format 1\neinheit test-blf-testing-jdk25\nhash %s\nergebnis PASS\n' "$h" >"$t/stempel/test-blf-testing-jdk25"
 messung test-blf-testing-jdk25 "$h" "$text_a"
 check_fall "check: Messdatei einer nicht gemessenen Einheit" 1 "keiner gemessenen Einheit"
+
+# satz_fall <Name> <gelaufen|uebernommen>: Ausgang und Entscheidung des gestellten Fixture-Satzes.
+satz_fall() {
+	local meldung="$1" entscheidung="$2" rc=0 aus
+	aus="$(bash "$t/tools/repo/stempel.sh" satz "$fixture_satz" 2>&1)" || rc=$?
+	ist "$meldung: Exit" "$rc" 0
+	ist "$meldung: Entscheidung" "$(grep -cF -- "stempel: $fixture_satz $entscheidung PASS" <<<"$aus" || true)" 1
+}
+
+baum
+fixture_satz=fixtures-spec-abdeckung-selbsttest
+printf 'echo gestellter Satzlauf\n' >"$t/tools/repo/spec-abdeckung-selbsttest.sh"
+aufrufer="$tmp/aufrufer"
+vorlage="$tmp/git-vorlage"
+mkdir -p "$aufrufer" "$vorlage/info"
+git -C "$aufrufer" init -q --template=
+printf 'Aufruferdatei\n' >"$aufrufer/aufrufer.txt"
+git -C "$aufrufer" add aufrufer.txt
+cp "$aufrufer/.git/index" "$tmp/aufrufer-index-vorher"
+
+GIT_INDEX_FILE="$aufrufer/.git/index" satz_fall "Satz mit geerbtem Index" gelaufen
+ist "Satz mit geerbtem Index: Aufruferindex bytegleich" \
+	"$(cmp -s "$aufrufer/.git/index" "$tmp/aufrufer-index-vorher" && echo ja || echo nein)" ja
+
+printf 'p/src/eins.txt\n' >"$vorlage/info/exclude"
+GIT_TEMPLATE_DIR="$vorlage" satz_fall "Satz mit geerbter Git-Vorlage" uebernommen
+GIT_DIR="$aufrufer/.git" GIT_WORK_TREE="$aufrufer" GIT_INDEX_FILE="$aufrufer/.git/index" \
+	GIT_CONFIG_COUNT=ungueltig GIT_LITERAL_PATHSPECS=1 GIT_ICASE_PATHSPECS=1 \
+	satz_fall "Satz mit fremdem Git-Kontext" uebernommen
+ist "Satz mit fremdem Git-Kontext: Aufruferindex bytegleich" \
+	"$(cmp -s "$aufrufer/.git/index" "$tmp/aufrufer-index-vorher" && echo ja || echo nein)" ja
+
+cp "$t/stempel/$fixture_satz" "$tmp/fixture-stempel-vorher"
+mkdir "$tmp/sha-grenze"
+sha_befehl="$(command -v sha256sum)"
+cat >"$tmp/sha-grenze/sha256sum" <<'PROBE_SHA'
+#!/usr/bin/env bash
+for eingang in "$@"; do
+	if [ "$eingang" = blf-testing/Quelle.kt ]; then
+		echo "Unbeteiligte Projektquelle als Pruefsummen-Eingang" >&2
+		exit 2
+	fi
+done
+exec "$PROBE_SHA" "$@"
+PROBE_SHA
+chmod +x "$tmp/sha-grenze/sha256sum"
+chmod 000 "$t/blf-testing/Quelle.kt"
+PATH="$tmp/sha-grenze:$PATH" PROBE_SHA="$sha_befehl" \
+	satz_fall "Satz mit unlesbarer unbeteiligter Projektquelle" uebernommen
+chmod u+rw "$t/blf-testing/Quelle.kt"
+ist "Unbeteiligte Projektquelle: Stempel bytegleich" \
+	"$(cmp -s "$t/stempel/$fixture_satz" "$tmp/fixture-stempel-vorher" && echo ja || echo nein)" ja
 
 echo "stempel-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

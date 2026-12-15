@@ -6,8 +6,8 @@
 # Das Skript vergleicht VOR dem Laden die gemeldete Version und laedt nur bei Abweichung neu; ob die abgelegte Version die
 # gepinnte ist, prueft allein `make build-tools-verify`.
 # Fremde Dateien in ~/.local/bin bleiben unberuehrt.
-# Im Klon zeigt .harness/state/tools auf das Werkzeugverzeichnis, und was der Build bezieht, liegt darunter
-# (`make build-fetch`). Kein Aufruf danach braucht eine Variable aus der Shell, in der dieses Skript lief.
+# Im Klon bindet .harness/state/tools die bereitgestellten Werkzeuge und .cache-gradle/.
+# `make build-fetch` fuellt den lokalen Cache. Kein Aufruf danach braucht eine Variable aus dieser Shell.
 # Der Traeger aus dem gepinnten Release liegt (`make traeger-fetch`, Pruefsumme dort), das Image von a-check unter
 # seinem Digest (`make a-check-fetch`).
 # In einem git-Arbeitsbaum ist danach der commit-msg-Hook aktiv (`make hooks-install`).
@@ -136,10 +136,8 @@ else
 	echo "viper: kein git-Arbeitsbaum, commit-msg-Hook nicht aktiviert" >&2
 fi
 
-# Ueber diese Verknuepfung findet tools/repo/gradle.sh die JDKs; build-fetch legt die Gradle-Caches darunter ab.
-# Der Schritt steht zuletzt: er holt und uebersetzt, und sein Scheitern laesst die uebrige Einrichtung bestehen.
-mkdir -p "$root/.harness/state"
-ln -sfn "$home" "$root/.harness/state/tools"
+# Die Bindung traegt die JDKs und .cache-gradle/. build-fetch holt die Artefakte vor der lokalen Uebersetzung.
+(cd "$root" && bash tools/repo/bind-worktree-tools.sh "$home")
 make -C "$root" build-fetch
 
 echo "viper: fertig. Werkzeuge verknuepft in $bin; die Versionen prueft make build-tools-verify"
