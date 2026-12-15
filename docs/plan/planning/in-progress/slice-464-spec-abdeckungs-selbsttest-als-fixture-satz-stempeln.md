@@ -67,27 +67,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Spezifikation nennt `fixtures-spec-abdeckung-selbsttest`, seinen vollständigen Eingang und seine Bindung.
+- [x] Die Spezifikation nennt `fixtures-spec-abdeckung-selbsttest`, seinen vollständigen Eingang und seine Bindung.
       Für den ersten Stempel ist ein frischer `PASS` des Satzes beobachtet. `make stempel-check` prüft den erzeugten
       Stempel als Teil der vorhandenen Einheitenliste. Sensorzeile und Sensor-Beschreibung führen die Bindung im
       selben Commit.
-- [ ] Gegenproben an einem festen Stand zeigen je benannter Eingangsklasse einen anderen Hash und erneute Ausführung.
+- [x] Gegenproben an einem festen Stand zeigen je benannter Eingangsklasse einen anderen Hash und erneute Ausführung.
       Eine Änderung an einer unabhängigen Projektquelle lässt den Hash des Satzes gleich. Die Beispiel-Solls,
       Exit-Codes, byte-gleiche Matrix und Fallliste sowie rote Mutationsproben entsprechen weiter Anm. 12 Nr. 5.
-- [ ] Ein regulärer Lauf mit passendem Eingang belegt die Übernahme als `PASS` mit Kennung und Hash. Der Satz steht
+- [x] Ein regulärer Lauf mit passendem Eingang belegt die Übernahme als `PASS` mit Kennung und Hash. Der Satz steht
       im regulären Auswahlplan der rotierenden Stichprobe. Eine gezielte Stichprobe belegt Ausführung trotz gültigen
       Stempels. Schlägt diese fehl, endet das Gate rot und der Lauf entwertet den Stempel. §7 verlinkt die Laufbelege.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Belege stehen im jeweiligen
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Belege stehen im jeweiligen
       `evidence/`-Verzeichnis. Die Zahl der Belege ergibt sich aus den Dateien. §7 nennt den Ausgang auch
       dann, wenn keine Beobachtung angefallen ist.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen. Die nächste Welle-Closure prüft sie
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen. Die nächste Welle-Closure prüft sie
       auch für Slices ohne Wellen-Zugehörigkeit.
 
 ## 3. Plan (vor Code)
@@ -204,7 +204,7 @@ Bäumen. Ein künstlicher Aufruferindex bleibt bytegleich, und die Satzprüfung 
 fremden Git-Daten und Vorlagen. Eine unlesbare versionierte Datei außerhalb des Satz-Eingangs lässt die Übernahme
 bei gleichem Hash zu. Ein Stellvertreter für `sha256sum` hält den Lesetest auch bei privilegierten Läufen.
 Der geänderte gemeinsame Stempelrahmen erfordert den Frischlauf und neue Vollbelege. Der Stand in §7 trägt den
-engen Lauf, die noch ausstehenden Gates und die Erneuerung der Integrations- und Generatorstempel.
+engen Lauf, das Vollgate und die Erneuerung der Integrations- und Generatorstempel.
 
 ## 4. Trigger
 
@@ -248,12 +248,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein indirekt gelesener Eingang kann einen passenden Hash trotz veränderter Prüfwirkung ergeben. Die Inventur
-  und die Änderungsproben in §3 halten den Ausgang fest.
+- Ein indirekt gelesener Eingang kann einen passenden Hash trotz veränderter Prüfwirkung ergeben.
+  **Ausgang entfallen.** Die Hash-Abfragen lesen dieselben sieben Pfade. Änderungen daran lösen den Satz aus,
+  und eine Änderung an einer unabhängigen Projektquelle erhält die Übernahme. §7 belegt beide Fälle.
 - Eine falsche Reihenfolge der Targets kann die Auswahl der Stichprobe oder die Stempelprüfung vom Satz trennen.
-  Die regulären Vollgate-Belege halten die Reihenfolge fest.
-- Beim Commit kann eine vom Lauf erzeugte Stempeldatei fehlen. Vor der Zusammenführung den eingecheckten
-  Stempel mit dem belegten Stand abgleichen (Beobachtung in §8).
+  **Ausgang entfallen.** Die Make-Graphen und das bestätigte Vollgate auf dem Lieferstand belegen die Reihenfolge.
+- Beim Commit kann eine vom Lauf erzeugte Stempeldatei fehlen. **Ausgang entfallen.** Der Verifier hat die
+  eingecheckten Dateien mit den Laufbelegen abgeglichen. Der Stempelcheck bestätigt auch alle fünf nativen Einheiten.
 
 ## 7. Closure-Notiz
 
@@ -268,8 +269,6 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
-
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
 **Entscheidungsbezug (Codex, Architect, 2026-12-15).** Der Messbeleg in §1 erfüllt den Re-Evaluierungs-Trigger von
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Für den isolierten Satz
@@ -332,9 +331,9 @@ dem geprüften Commit wieder her. Beide Worktrees waren sauber. Die Ausgänge un
 `gezielt-gruen.log`, `gezielt-rot.log` und ihren Stand- und Ausgabedateien unter
 `.harness/state/runs/slice-464/` belegt.
 
-**E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
-folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
-[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+**E2E-Auslöser.** Die Änderung an `repo.mk` betrifft den gemeinsamen Rahmen nach `SPEC-513` Anm. 6 Satz 3.
+Die E2E-Targets laufen nach `SPEC-542` Anm. 10 Nr. 7 und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) in der Planner-Closure.
 
 **Nacharbeit.** Auf `417be4f76` endete `make -j2 stempel-probe spec-abdeckung-selbsttest` nach 131 Sekunden mit
 Exit 0. Die Stempelprobe meldete 322 und die Integrationsprobe 245 Fälle, jeweils ohne Abweichung. Der
@@ -378,8 +377,55 @@ Nach `git restore` entsprach der Stempel wieder bytegleich dem geprüften Commit
 Die Laufbelege `lieferstand-fixture-pfade*` und `lieferstand-fixture-fest-*` liegen unter
 `.harness/state/runs/slice-464/`.
 
-**Ausstehende Vollbelege.** Die unabhängige Verifikation hält auch den Bytevergleich aus `make spec-abdeckung`
-mit Slice 443 am Lieferstand fest. Der E2E-Auslöser gilt für die Planner-Closure.
+**Lieferbasis und Vollgate.** `ab3baedd` integriert den veröffentlichten Hauptstand `7650287b`. Auf `8068b9f3a`
+endete `make -j4 gates spec-abdeckung` nach 253 s mit Exit 0. Die 558 Vertragsfälle bestanden. Die feste Auswahl
+fuhr den gültig gestempelten Satz `fixtures-spec-abdeckung-selbsttest` mit dem Hash
+`1c70f419ee295b4e3368643f2d30e77a341c51f60fcc9f3a2ad82f57bdf8a020`. Alle 34 Beispiele bestanden,
+83 Mutationen wurden erkannt und alle fünf nativen Integrations- und Generatorstempel waren gültig.
+Die Rohbelege stehen im Lieferarchiv `lieferbasis-934081210`.
+
+**Gegenbelege.** Auf `18e8beb86` erzeugten die sieben getrennten Änderungen je einen neuen Hash und führten den
+Satz aus. Die Änderung an einer unabhängigen Projektquelle behielt den ursprünglichen Hash und übernahm `PASS`.
+Die feste rote Probe auf `8068b9f3a` meldete beim selben Hash `stichprobe FAIL` und entwertete den Stempel.
+Make endete mit Exit 2. Der grüne Gate-Nachweis blieb bytegleich, der Prüfbaum wurde wiederhergestellt.
+
+**Rollenbelege und Matrix.** Der [Reviewbericht](../../../reviews/2026-12-15-slice-464-review-lieferbasis.md) in
+`955b03ae6` meldet keine offenen Befunde. Die
+[Verifikation](../../../reviews/2026-12-15-slice-464-verifikation-lieferbasis.md) in `1f1dc1d3a` schließt V-1.
+Ihr `make -j2 stempel-check spec-abdeckung` auf `955b03ae6` endete nach 59 s mit Exit 0.
+Matrix und Fallliste stimmen mit dem Vollgate und der veröffentlichten Hauptbasis bytegleich überein.
+Sie melden 2.094 Fälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Der zusätzliche
+`SPEC-388`-Tag gegenüber Slice 443 liegt bereits auf der öffentlichen Hauptbasis.
+
+**Validator.** Schritt 23 des Implementer-Workflows ist n/a. Der Slice liefert interne Wartung des
+Fixture-Satzes und seiner Stempelhülle.
+
+### E2E-Abnahme am Lieferstand
+
+Die Planner-Closure prüfte den sauberen Stand `955b03ae6d7725c1f6c2d83f15c3d896a91296a4`. Beide Targets
+liefen am 15. Dezember 2026 nacheinander. Die drei Laufzettel belegen denselben Commit und Artefakt-Digest
+`sha256:be6bb9743d8033a6ca0d731b74f2060df1b84ee880eb7db1956c5c27e16e2f8f`.
+
+- `make e2e-embedded` endete nach 246 s mit Exit 0. `durchstichTest` bestand 171 Tests im Compose-Projekt
+  `openiam-durchstich-466194-27545`.
+- `make keycloak-e2e-embedded` endete nach 139 s mit Exit 0. `keycloakTest` bestand 12 Tests im Projekt
+  `openiam-keycloak-515445-5093`. `ganzerWegTest` bestand einen Test im Projekt `openiam-keycloak-529530-7906`.
+
+Kein Test wurde übersprungen. Laufzettel und JUnit-Berichte sind unter der Laufkennung `955b03ae6.j2mXOT` archiviert.
+
+### Steering Loop und Wellen-Closure
+
+**Lerneintrag.** Die Fixture-Einheit bestimmt ihre Dateimenge vor der Hash-Berechnung. Ein geänderter Eingang
+fordert neue Einzelproben und einen festen Grün-/Rot-Gegenlauf am neuen Hash. Diese Proben belegen die
+Ausführung und Entwertung unabhängig von der gewöhnlichen Stichprobenauswahl.
+
+**Beobachtungs-Register.** Keine neue Beobachtung angefallen. Der Abgleich hat den Registereintrag
+[BEO-ALL/commit-loescht-stempel-seiner-einheiten](../observations/BEO-ALL/commit-loescht-stempel-seiner-einheiten/state.md)
+gesichtet. Die kontrollierte Entwertung im Gegenprobenbaum wurde restauriert, die Lieferung enthält sämtliche
+erzeugten Stempel.
+
+**Wellen-Closure.** `wave-011-testabdeckung` prüft Anker, Folge-Slices und Register gesammelt. Die
+Wellen-Closure führt ihre eigenen E2E-Läufe und die Integration auf einem frischen Klon aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
