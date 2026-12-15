@@ -94,8 +94,9 @@ Die emittierte Fallliste enthält alle 16 präzisierten Fall-Kennungs-Zuordnunge
 Der Abgleich bestätigt den Entfall von drei Zuordnungen. Die sechs Projekte zählen 414 Fälle,
 308 mit mindestens einer Kennung und 106 ohne. Die repo-weite Matrix meldet 2065 Fälle mit Kennung,
 511 Festlegungen ohne Nachweis und 0 Formbefunde. Alle 22 Modulbefunde für Zeilen und Zweige stimmen mit dem
-Startlauf überein. Das Protokoll von `make stempel-check` meldet gültige Stempel. Der Vollgate-Lauf auf dem
-Prüfkopf wurde zur Übergabe separat protokolliert.
+Startlauf überein. Das Protokoll von `make stempel-check` meldet gültige Stempel. `make gates` endete auf
+`fa162cc6d508aea5c31a4da819808bf386800482` mit Exit 0. Der Gate-Inhaltshash lautet
+`6bfbc7670b5bc993dcc45f81ca90a93758d54b3f5f36fb7c19a5cc52e7c99a1e`.
 
 ## Summary
 
