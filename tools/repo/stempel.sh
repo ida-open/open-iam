@@ -5,7 +5,7 @@
 #         stempel.sh werte <lauf>            (tools/repo/gradle.sh test vor Gradle)
 #         stempel.sh plan <lauf>             (Task stempelPlan, gestartet von tools/repo/gradle.sh test)
 #         stempel.sh abschluss <lauf> <rc>   (tools/repo/gradle.sh test nach Gradle)
-#         stempel.sh satz <kennung>          (Target des Fixture-Satzes, nach make test)
+#         stempel.sh satz <kennung>          (Target des Fixture-Satzes mit vorliegender Stichprobenwahl, sofern vorhanden)
 #         stempel.sh check                   (make stempel-check)
 #         stempel.sh gemessen <kennung> <zieldatei>   (tools/repo/coverage-check.sh)
 #         stempel.sh integration [<projekt>]  (make integration-test, make integration-test-<projekt>)
