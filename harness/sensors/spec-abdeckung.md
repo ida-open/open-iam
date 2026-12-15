@@ -10,7 +10,8 @@ schreibt die Fallliste `build/spec-abdeckung/faelle.tsv` und die Matrix
 Tag-Form, Art, Ergebnis, Ausgaben und Exit legt
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 fest; Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Entscheidung
-[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und
+[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
 
 `make spec-abdeckung-selbsttest` steht in `make gates` und prüft das Werkzeug allein an gestellten Bäumen (unten,
 [Beispiele](#beispiele)); es liest den Bestand nicht und wird von ihm nie rot.
@@ -37,12 +38,32 @@ mehrere Zeilen, keine Leerzeile und kein Kommentar. Das erste Wort ist die Kennu
 Lastenhefts, eine Verfeinerung `LH-FA-<NN>.<a>` oder eine Katalog-Kennung aus der ersten Spalte einer Tabelle der
 Spezifikation (`REG-E2E-016`), mit oder ohne Code-Span. Das erste `|` steht am Zeilenanfang oder nach Leerzeichen
 oder Tabulatoren. Nach `LH-FA-<NN>` ist ein folgendes `Happy`, `Boundary` oder `Negative` das Kriterium. Der Rest
-ist Freitext (`Nr. 3`) und steht allein in der Fallliste. Ein Tag der Klasse gilt für jeden ihrer Fälle;
-nennen Klasse und Fall dieselbe Kennung mit demselben Kriterium, zählt sie einmal, mit dem Freitext des Falls. Eine
+steht als Freitext (`Nr. 3`) vollständig in der Fallliste. Ein Tag der Klasse gilt für jeden ihrer Fälle.
+Nennen Klasse und Fall dieselbe Kennung mit demselben Kriterium, zählt sie einmal, mit dem Freitext des Falls. Eine
 Kennung in einem Zeilen- oder Blockkommentar, im Rumpf oder im Namen ist kein Tag.
 
 Fall und umgebende Klasse liefert die Erkennung von `make umzugsbilanz`
 ([Sensor](umzugsbilanz.md)); `tools/repo/spec-abdeckung.sh` liest ihr Programm aus `tools/repo/umzugsbilanz.sh`.
+
+### Stellen im Freitext
+
+Für einen gebundenen Tag mit definierter `SPEC-<NNN>` prüft der Lauf den strukturierten Freitextbeginn. Eine
+Stellenfolge beginnt mit `Anm. n`, `Nr. k` oder `x)`. Die Prüfung liest einzelne Angaben, Aufzählungen mit Komma
+oder `und` und Bereiche mit `bis`. Die zweite Grenze eines Bereichs liegt auf oder nach der ersten Grenze.
+Beide liegen auf derselben Ebene im selben Nummernkontext, und jede Stelle dazwischen existiert.
+Die Abschnittsüberschrift und eine gegebenenfalls benannte Anmerkung
+legen den Kontext fest. Eine Kennung aus einer Tabellenzeile bindet ihre Anmerkung über eine eigene Zelle.
+Die Prüfung läuft je Tag vor der Zusammenführung von Klassen- und Fall-Tags. Ein gültiger Tag derselben Kennung
+zählt auch bei einem Stellenbefund auf einer anderen Zeile.
+
+Ein Stellenmarker endet am Ende des Freitextes oder vor einem Zeichen außerhalb von Buchstaben, Zahlen und
+Unterstrich. Die Wortzeichenklasse gilt für Unicode und die Fallliste hält die ursprüngliche Schreibweise.
+Nach einer Anmerkung kann die erste Nummer oder der erste freie Buchstabe direkt, nach Komma oder nach `und` folgen.
+Numerische Unterpunkte wie `(0)` und `(01)` bleiben im Freitext und lassen eine Folgestelle nach dem Trennwort
+prüfbar. Zwei erkennbare Grenzen auf verschiedener Ebene ergeben einen Befund für den Bereich.
+
+Der Schlüssel der Matrix bleibt die Kennung mit ihrem etwaigen Kriterium. Die Stellenangabe gehört zum
+Freitext der Fallliste. Numerische Unterpunkte `x) (m)` und der weitere Fließtext liegen außerhalb der Stellenprüfung.
 
 ## Art und Ergebnis
 
@@ -76,9 +97,10 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
 
 ## Grenze — was ein Eintrag nicht abdeckt
 
-1. **Bedeutung des Tags** — Ob ein Fall die Festlegung prüft, die sein Tag nennt, prüft das Werkzeug nicht; das hält
-   das Review gegen ihren Wortlaut. Ein Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen.
-   Permanent ([ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6).
+1. **Bedeutung des Tags** — Die Stellenprüfung ermittelt die Existenz auf den beschriebenen Gliederungsebenen. Das
+   Review hält den Wortlaut gegen den Test und löst den gemeinten Bezug bei wiederholten Buchstaben im selben
+   Kontext auf. Ein Tag der Klasse gilt auch für Fälle ohne Nachweis der Festlegung. Permanent
+   ([ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Entscheidung Nr. 4).
 2. **Ergebnis je Einheit** — Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden, solange seine Einheit
    `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Integration und E2E haben kein Ergebnis in
    der Matrix. Heilbar mit einer Ablage je Fall neben dem Stempel (Re-Evaluierungs-Trigger der ADR).
@@ -94,9 +116,11 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    die Striche und Anführungszeichen bleiben stehen; einen falschen Anker meldet `make docs-check` an der Matrix.
    Ebenso eine Matrix, deren Block *Befunde* eine Kennung des Lastenhefts nennt, die dort nicht definiert ist: Sie steht
    ohne Verweis und ist für `make docs-check` eine Kennung ohne Link; eine Matrix mit Befund wird nicht committet.
-5. **Spezifikation** — Das Werkzeug liest Überschriften und Tabellenzeilen zeilenweise. Tabellenzeilen in Zitaten
-   und umzäunten Codeblöcken definieren keine Kennung. Ein Codezaun kann am Beginn einer eingerückten Zeile oder
-   direkt am Listenmarker öffnen. Die passende Schließmarke steht nach einer möglichen Einrückung für sich.
+5. **Spezifikation** — Das Werkzeug liest Überschriften, Tabellenzeilen und Gliederung zeilenweise. Außerhalb von
+   Tabellen, Zitaten und umzäunten Codeblöcken zählen die Marker für Anmerkung, Nummer und Buchstabe als Gliederung.
+   Tabellenzeilen in Zitaten und umzäunten Codeblöcken definieren keine Kennung. Ein Codezaun kann am Beginn
+   einer eingerückten Zeile oder direkt am Listenmarker öffnen. Die passende Schließmarke steht nach möglicher
+   Einrückung für sich.
    Die Festlegungen eines Werkzeugs sind die der ersten Tabelle
    nach der Überschrift `## 7. Festlegungen der Harness-Werkzeuge`. Ändert sich die Überschrift, stehen die
    Festlegungen unter *Ohne Nachweis*.
@@ -107,8 +131,10 @@ Festlegungen ohne Nachweis und der Befunde.
 ## Ausgabe und Ausgänge
 
 Je Befund eine Zeile `pfad:zeile: grund: kennung` auf stdout; Hinweise und die Summe beginnen mit `spec-abdeckung:`.
-Die Gründe sind `ohne-kennung` (`@spec` ohne Wort), `nicht-definiert` (die Kennung ist in Lastenheft und Spezifikation
-nicht definiert, auch mit angehängtem Satzzeichen) und `ohne-ziel` (das KDoc steht vor keiner Klasse und keinem Fall).
+Je Tag-Zeile gilt der erste zutreffende Grund in dieser Reihenfolge: `ohne-kennung` (`@spec` ohne Wort),
+`ohne-ziel` (das KDoc steht vor keiner Klasse und keinem Fall), `nicht-definiert` (die gebundene Kennung fehlt)
+und `stelle-nicht-definiert` (die Stelle oder der Bereich unter einer definierten Spec-Kennung fehlt).
+Beim Stellenbefund folgt auf die Kennung die erste fehlende Stelle oder der erste nicht auflösende Bereich.
 
 | Exit | Bedeutung |
 |---|---|
@@ -128,6 +154,11 @@ Codeproben halten Zaunöffnungen an Listenmarkern und echte Tabellen nach dem Za
 andersartige Marken und Marken mit Listenmarker oder Textrest als Code im aktiven Zaun. Je Form des Tags, je Art,
 je Befund und je Grund für Exit 2 gibt es ein Beispiel, für den Befund `nicht-definiert` je Form der Kennung und
 der Definition, für einen unlesbaren Bericht je Form.
+Die Formgrenzenproben vergleichen Stellen vor Satzzeichen, Folgestellen nach Anmerkung und numerische
+Unterpunkte mit den ungekürzten Freitexten und der genauen Befundmenge. Sie halten Wortgrenzen zu Unicode-Zeichen.
+Die Stellenproben halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, Folgen und Bereiche vor der
+Zusammenführung von Klassen- und Fall-Tags. Die Befundprobe hält die erste fehlende Stelle und der Vollvergleich
+hält die byte-gleichen Ausgaben für gültige Stellen.
 Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Beispiel hält die
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
@@ -136,6 +167,7 @@ steht, Exit 2. Kein Stempel: Der Selbsttest fährt in jedem `make gates`.
 
 ## Bindung
 
-[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md);
+[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Erkennung der Fälle nach
 [`SPEC-544`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 11 Nr. 2.
