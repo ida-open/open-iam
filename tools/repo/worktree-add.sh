@@ -32,6 +32,12 @@ git -C "$root" cat-file -e "$base:gradle/wrapper/gradle-wrapper.properties" ||
     die "die Basis enthaelt keinen Gradle-Wrapper-Pin: $base"
 git -C "$root" worktree add -b "$2" "$worktree" "$base"
 cd -- "$worktree"
+if ! git check-ignore -q -- .cache-gradle/; then
+    # Aeltere Basen erhalten dieselbe Wurzelregel im lokalen Git-Ausschluss des Klons.
+    exclude="$(git rev-parse --path-format=absolute --git-path info/exclude)"
+    printf '\n/.cache-gradle/\n' >> "$exclude"
+    git check-ignore -q -- .cache-gradle/ || die 'der lokale Gradle-Cache ist in Git nicht ignoriert'
+fi
 bash "$root/tools/repo/bind-worktree-tools.sh" "$source_tools" "$seed"
 mkdir -p .harness/state/bin
 ln -s -- "$dcheck" .harness/state/bin/d-check

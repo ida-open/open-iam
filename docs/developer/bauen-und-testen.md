@@ -25,7 +25,9 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 Jeder Checkout speichert sein Gradle-User-Home unter `.cache-gradle/`. Der
 [Anlegebefehl](../../tools/repo/worktree-add.sh) richtet den Cache im neuen Worktree ein, verknüpft den bereitgestellten
 d-check und prüft die Werkzeugumgebung. Nach dem Anspruchs-Commit läuft der Befehl im vorbereiteten Checkout. Der
-Quellcache ist während der Einrichtung frei von Gradle-Läufen.
+Quellcache ist während der Einrichtung frei von Gradle-Läufen. Für eine ältere Basis ohne versionierte Ignore-Regel
+trägt der Anlegebefehl den Cache im lokalen Git-Ausschluss des Klons ein. Ein Vollgate mit lokalem Cache setzt
+die aktuellen Cache-Ausschlüsse in der Doku- und Architekturprüfung des Worktrees voraus.
 
 ```bash
 bash tools/repo/worktree-add.sh ../open-iam-pruefung slice-pruefung main
