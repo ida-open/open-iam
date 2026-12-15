@@ -62,16 +62,19 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
                 if (definition.usesJsonText) TypedValue.Text(logicalText(JsonReader.read(stored))) else text(stored)
             }
             DataType.ENUM -> rows.text(index)?.let(::text)
-            DataType.INTEGER -> rows.value(index, Long::class.javaObjectType)?.let { TypedValue.Integer(it) }
-            DataType.BOOLEAN -> rows.value(index, Boolean::class.javaObjectType)?.let { TypedValue.Bool(it) }
+            DataType.INTEGER -> rows.scalar(index, Long::class.javaObjectType) { TypedValue.Integer(it) }
+            DataType.BOOLEAN -> rows.scalar(index, Boolean::class.javaObjectType) { TypedValue.Bool(it) }
             DataType.DECIMAL -> rows.decimal(index)?.let { ObjectValue.Decimal(it) }
-            DataType.DATE -> rows.value(index, LocalDate::class.java)?.let { ObjectValue.Date(it) }
-            DataType.DATETIME -> rows.value(index, OffsetDateTime::class.java)
-                ?.let { ObjectValue.DateTime(it.toInstant()) }
-            DataType.UUID -> rows.value(index, UUID::class.java)?.let { TypedValue.Text(it.toString()) }
+            DataType.DATE -> rows.scalar(index, LocalDate::class.java) { ObjectValue.Date(it) }
+            DataType.DATETIME -> rows.scalar(index, OffsetDateTime::class.java) { ObjectValue.DateTime(it.toInstant()) }
+            DataType.UUID -> rows.scalar(index, UUID::class.java) { TypedValue.Text(it.toString()) }
             DataType.LIST -> rows.text(index)?.let { list(JsonReader.read(it) as List<*>) }
         }
     }
+
+    private inline fun <T : Any> RecordRows.scalar(
+        index: Int, type: Class<T>, convert: (T) -> ObjectValue,
+    ): ObjectValue? = value(index, type)?.let(convert)
 
     fun fromHistory(value: Any): ObjectValue {
         if (value == undetermined) {
