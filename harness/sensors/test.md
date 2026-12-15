@@ -49,6 +49,11 @@ prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehalte
 liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
 
+## Testbindung des PostgreSQL-Archivs
+
+Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
+Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurationsklasse.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
