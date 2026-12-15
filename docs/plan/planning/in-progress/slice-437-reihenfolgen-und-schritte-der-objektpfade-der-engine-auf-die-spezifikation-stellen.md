@@ -294,17 +294,33 @@ der Rückschreib- und Vermerkpfad.
 bleibt grün. Fehlende, doppelte oder bleibende unerlaubte Wirkungen werden getrennt rot. Eine Umkehr einer
 vertraglich zugesagten Teilfolge wird rot. Bei Rücknahme zählt der nach der Transaktion beobachtete Zustand.
 
-**Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
-committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
-sie dort grün, läuft zusätzlich `:blf-testing:test`, und der Fall gehört dann in `blf-engine`, nicht dorthin
-verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=6G` mit `timeout`, nach `free -g` und
-`pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
-Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
+### Einzelproben am Vertragsorakel
 
-Erste Einzelproben für die Tabelle: permutierte und fehlende Audit-Kennung, Mitschreibende nach dem Audit,
-leeres Delta beim erneuten Relationsaufruf sowie eine bleibende Outbox- oder Auditwirkung trotz verlorenem
-Update. Die Farbe folgt dem Vertrag der jeweiligen Assertion. Ein nur versuchter und zurückgerollter
-Schreibzugriff ergibt eine andere Beobachtung als eine bleibende Wirkung.
+Die Einzelproben liefen mit `make test` im getrennten Arbeitsbaum auf Teststand `e7c50cdd2`.
+Alle 26 Varianten wurden einzeln nach Ressourcenprüfung unter einem 6-GiB-Scope mit `timeout` ausgeführt.
+Acht Varianten blieben grün, 18 machten die erwarteten Fälle rot. Diff, Exit und frisches JUnit-Ergebnis
+beider Engine-Tasks (JDK 21 und 25) liegen in der dauerhaften Laufablage
+von Slice 437. Der Stand `baff0f62f` präzisiert zwei KDoc-Stellen in den Testquellen. Die Varianten für
+Seitenausgaben, eine bleibende Relationsversion und bleibende Transaktionswirkungen verändern die jeweilige
+Beobachtung am Testaufbau. Die übrigen Varianten greifen an der jeweils beprobten Engine-Stelle oder am
+Rücknehmen der Speicher-Fixture an.
+
+| Zusage und Fall | Grün auf beiden JDKs | Rot auf beiden JDKs |
+|---|---|---|
+| `MutationReadViewTest` · Objekt- und Relationsseiten bleiben vollständig und höchstens am Limit | Kürzere Seiten setzen mit dem letzten Eintrag fort | Fehlender oder doppelter Treffer und Seite über Limit, jeweils in allen vier betroffenen Fällen |
+| `MutationReadViewTest` · Vorzeichenlose Kennungsordnung | Kürzere Seiten bei gleicher Ordnung | Vorzeichenbehaftete UUID-Ordnung beim Wechsel des höchstwertigen Bits |
+| `ObjectDeletionCleanupTest` · Freigabe je Attribut, Token und Version | Freigaben anderer Attribute vertauscht | Eine Freigabe für zwei Versionen fehlt, eine zusätzliche Freigabe verdoppelt die Häufigkeit |
+| `ObjectDeletionCleanupTest` · Offene Urheber und Referenzzahl beim Abbruch | Versuch der Urheberbereinigung vor dem Tresorfehler wird zurückgenommen | Bleibende Urheberentfernung nach Abbruch mit fehlendem oder werfendem Tresor, bleibende Referenzminderung beim Freigabefehler |
+| `EngineObjectWriterTest` · Version und Tresorzählung in einer Transaktion | Die drei ausgelösten Tresorfehler erhalten im Basislauf Version, Historie, Outbox und Referenzzahl | Bleibende Referenzerhöhung beim Zählfehler |
+| `ObjectMutationCommandRightsTest` · Bestehende Relation ohne weitere Fachwirkung | Mitschreibaufruf mit leerem Delta | Bleibend geänderte Relationsversion |
+| `ObjectWriteBackTest` · Audit-Kennungen samt Anzahl in beiden Fällen | Umgekehrte Attributkennungen | Fehlende oder doppelte Attributkennung |
+| `ObjectWriteBackTest` · Aufruferschritt hat Wirkung, Audit steht am Ende | Aufruferschritt vor dem Mitschreiben | Aufruferschritt fehlt oder läuft doppelt, Audit vor Aufruferschritt |
+| `ObjectWriteBackTest` · Fachstand nach verlorenem Compare-and-Set | Outbox- und Auditversuch innerhalb der abgebrochenen Transaktion | Bleibender Outbox- oder Auditeintrag nach dem Konflikt |
+| `RecalculationRightCheckTest` · Eingaben mit Häufigkeit beim Anlegen und Fortschreiben | Umgekehrte Vermerkeingaben | Fehlende oder doppelte Vermerkeingabe |
+
+**Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
+Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
+null Treffer im Slice-Diff.
 
 
 ## 4. Trigger
