@@ -169,11 +169,19 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   `python3`-Aufruf**, auch ein kleines Skript; Untersuchungsskripte außerdem mit `python3 -I`. Den Wert wählt der Lauf
   nach dem Speicher des Rechners, auf dem er steht: Ein einzelner Lauf darf den Rechner nicht erschöpfen.
 - **Mutationen** laufen nur in einer Wegwerfkopie des committeten Stands.
-- **Vor einem schweren Lauf** `free -g` und `pgrep -ax make` lesen: Die Deckel der laufenden Läufe und des neuen passen
-  zusammen in den freien Speicher. Dann dürfen mehrere Gates gleichzeitig laufen; passen sie nicht, wartet der neue Lauf.
-- **Warten** mit `timeout 1500 bash -c 'while pgrep -x make >/dev/null; do sleep 20; done'`, nie mit `pgrep -f`, nie
-  auf eine Zeile, die nie kommt. Hintergrundprozesse, die der Lauf gestartet hat, endet er vor dem Bericht; sonst
-  erreicht der Bericht den Auftraggeber nicht.
+- **Vor einem schweren Lauf** `free -g` und `pgrep -ax make` lesen. Laufende Prüfungen ihrem Worktree und Scope
+  zuordnen. Gates dürfen gleichzeitig laufen, wenn die Speicherdeckel zusammen in den verfügbaren Speicher passen
+  und ihre veränderlichen Werkzeugablagen getrennt sind.
+- **Warten** bei fehlendem Speicher oder einer belegten gemeinsamen Werkzeugablage. Den betroffenen Lauf über seine
+  PID oder seinen Scope in einem mit `timeout` begrenzten Zeitfenster beobachten und danach die Startbedingungen
+  erneut prüfen. `pgrep -x make` liefert die Kandidaten. Eigene Hintergrundprozesse vor dem Bericht beenden.
+- **Frischer Klon oder Worktree.** Die Session prüft die Bindung an die bereits bereitgestellten gepinnten Werkzeuge
+  und aktiviert die mitgeklonten Hooks mit `make hooks-install`. Die Werkzeugablage wird außerhalb der Session
+  eingerichtet. Fehlt die Ablage, meldet die Session den fehlenden Eingang vor dem Prüflauf.
+- **Push mit Doku-Prüfung.** Der [Pre-push-Hook](../../.githooks/pre-push) startet `make docs-check-host` für seinen
+  Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
+  dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
+  mit eigenem gepinntem Gradle-Verzeichnis laufen.
 - **E2E-Targets** laufen nur an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf.
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
