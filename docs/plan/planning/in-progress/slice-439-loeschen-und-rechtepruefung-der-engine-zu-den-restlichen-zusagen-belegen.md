@@ -123,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` (`ObjectReferencedDeleteTest`) | neu | Zustandsfälle am Driving Port mit `InMemoryUnitOfWork`, `InMemoryObjects`, `InMemoryAudit`, `OutboxEventWriter` und einem lokalen Relationsspeicher | <!-- d-check:ignore (geplante Testdatei) -->
+| `blf/core/blf-engine/src/test/` (`ObjectReferencedDeleteTest`) | neu | Zustandsfälle am Driving Port mit `InMemoryUnitOfWork`, `InMemoryObjects`, `InMemoryAudit`, `OutboxEventWriter` und einem lokalen Relationsspeicher |
 | `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | KDoc | Bestehende Übersetzungsfälle und technischer Feldtest N-4 |
 | `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Fehler bei der Rechteprüfung des Rückschreibens nach `SPEC-386` Nr. 9 a) |
 | `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`) | Bestandsabgleich | `SPEC-126`, vorhandener `HIDE`-Fall |
@@ -270,6 +270,12 @@ Damit prüfen sie empfindliche Zustandsorakel an der Testgrenze. Die daneben gel
 sichtbar, wie die Engine auf eine verbleibende oder leere Referenzmenge und den injizierten Speicherfehler reagiert.
 Eine grüne Kontrolle ändert die interne Reihenfolge der Prüfung gewöhnlicher Referenzen. Der Bestand an
 Kanten und das Ergebnis der Abweisung sind bei beiden Reihenfolgen gleich.
+
+**Beobachtete Gegenproben.** Alle 16 roten Einzelvarianten der Tabelle endeten auf `40f003c59` mit Make-Exit 2.
+Je Einzelpatch weist der frische JUnit-Bericht auf JDK 21 und 25 den vorgesehenen Fall nach. Die zulässige
+Umkehrung der internen Prüfung gewöhnlicher Referenzen endete mit Exit 0 und bestand auf beiden JDKs. Bei der
+Fixture-Abweichung an Wert, Version, Kante, Audit und Outbox bleibt die Fehlerantwort bestehen und das zugehörige
+Zustands- oder Wirkungsorakel wird rot. Nach dem letzten Restore ist der Scratch-Worktree sauber entfernt.
 
 ## 4. Trigger
 
