@@ -277,6 +277,23 @@ Umkehrung der internen Prüfung gewöhnlicher Referenzen endete mit Exit 0 und b
 Fixture-Abweichung an Wert, Version, Kante, Audit und Outbox bleibt die Fehlerantwort bestehen und das zugehörige
 Zustands- oder Wirkungsorakel wird rot. Nach dem letzten Restore ist der Scratch-Worktree sauber entfernt.
 
+**Beobachtete Zuordnungen.** Auf `0ae34b4e3` endeten `make contract-test`, `make stempel-check`,
+`make spec-abdeckung` und `make coverage-check` im gemeinsamen Lauf nach 29 s mit Exit 0. Die Fallliste führt
+1.999 Fälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Das Testkit meldet 558 Vertragsfälle
+PASS. Alle drei Integrations- und zwei Generatorstempel sind gültig und bytegleich. Die gemessene
+Modulabdeckung bleibt auf dem Startwert und die Untergrenze beträgt 90 %.
+
+| Geänderter Fall oder Bezug | Wirksame Zeilen in der erzeugten Fallliste |
+|---|---|
+| Abgewiesene Löschung bei zwei und einer verbleibenden Referenz | `SPEC-125` b) sowie [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen). Der Code und die vollständigen gelesenen Instanzen und Kanten tragen die Zuordnung. |
+| Erfolg nach Entfernen der letzten Referenz | `SPEC-125` b), `SPEC-440` Nr. 2 h) und [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary (Löschen). Der Fall liest das Ziel erneut und beobachtet Audit und löschende Outbox. |
+| Injizierter Speicherfehler und verlorenes Versionsschreiben | Je `SPEC-440` Nr. 3 mit dem tatsächlich geprüften Fehlercode; die Fälle unterscheiden die abgewiesenen Löschpfade. |
+| Vermerk bei Policy-Ausfall und Freigabe | `SPEC-386` Nr. 9 a) (2) und (3) für den Fehlercode, die Schreibfreiheit am Vermerk und das Freigabeergebnis. |
+| Guard-Feldtest N-4 | Die Startzeile `SPEC-356 Nr. 7` entfällt. Der ausführbare Methodenhash stimmt bytegleich mit `2498d9bca` überein. |
+
+Die drei geänderten Testklassen haben keine Klassen-Tags. Der Vergleich prüft alle acht emittierten
+Zeilen der neuen oder umgetaggten Fälle sowie die fehlende Zuordnung zu N-4.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
