@@ -21,7 +21,7 @@ unberührt).
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a) bis c), Nr. 4, Nr. 5 und Nr. 6 samt Historie.
 
-**Verantwortlich:** Codex (Zweig `slice-443-annahme`).
+**Verantwortlich:** Codex (Implementer, Zweig `slice-443-umsetzung`).
 
 **Autor:** Claude (Planner, aus der Nachschau der Slices 334, 418, 420, 423 und 424). **Datum:** 2026-12-13.
 
