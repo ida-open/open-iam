@@ -26,7 +26,6 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -140,22 +139,21 @@ internal class ObjectReferencedDeleteTest {
         assertEquals(expectedObjects, expectedObjects.map(::read))
         assertEquals(expectedRelations, incoming())
         val outboxBefore = state.outbox.toList()
+        val auditBefore = executedDeletionAudits()
 
         val result = assertThrows<BlfException> {
             port.delete(caller, ObjectDeletion(commandId, target.typeId, target.id, target.version))
         }
 
         assertEquals(ErrorCode.OBJECT_REFERENCED, result.code)
+        assertEquals(auditBefore, executedDeletionAudits())
         assertEquals(expectedObjects, expectedObjects.map(::read))
         assertEquals(expectedRelations, incoming())
         assertEquals(outboxBefore, state.outbox)
-        assertTrue(state.audit.none { event ->
-            event.action == "OBJECT_DELETE" && event.outcome == "EXECUTED" && event.objectRef.id == target.id.toString()
-        })
     }
 
     private fun assertExecutedDeletion(correlationId: String) {
-        val executed = state.audit.filter { it.action == "OBJECT_DELETE" && it.outcome == "EXECUTED" }
+        val executed = executedDeletionAudits()
         assertEquals(listOf(target.id.toString()), executed.map { it.objectRef.id })
         assertEquals(correlationId, executed.single().correlationId)
 
@@ -166,6 +164,9 @@ internal class ObjectReferencedDeleteTest {
         assertEquals(correlationId, message["correlationId"])
         assertEquals("DELETED", payload["change"])
     }
+
+    private fun executedDeletionAudits() =
+        state.audit.filter { it.action == "OBJECT_DELETE" && it.outcome == "EXECUTED" }
 
     private fun read(instance: ObjectInstance) = port.get(caller, instance.typeId, instance.id)
 
