@@ -75,7 +75,7 @@ V-6.
 - Keine Fälle der Mandantenkennung
   ([slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und der
   Reihenfolgen
-  ([slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
+  ([slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
   — andere Klassen.
 
 ## 2. Definition of Done
@@ -225,7 +225,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und ist auf `main` gemergt. Die Entscheidung zu N-4 steht in §1 Nr. 3 und der Präzisierungsauftrag in
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 Die Closure von
-[slice-437](slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+[slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 liegt nach der [Engine-Folge in Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) auf `main`. Die
 Testdateien von `blf-engine` sind frei von laufenden Änderungen in großem Umfang.
 

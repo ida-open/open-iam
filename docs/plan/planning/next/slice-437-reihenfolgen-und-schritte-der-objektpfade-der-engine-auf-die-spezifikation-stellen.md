@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Fälle aus slice-334 und der nachstehende Bestandsfall aus slice-321 prüfen eine Reihenfolge,
 eine Schrittfolge oder ein „nichts geschrieben“ dort, wo die Spezifikation es zusagt. Für weitere Beobachtungen
 tragen die Fälle Mengen und Ergebnisse, oder die Stelle steht als Reaktion in
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md).
 
 Herkunft: Verifikation von [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), V-1.
 Die Klasse „Fall hält das Ist fest, wo die Spezifikation schweigt“ kehrte nach F-2 bis F-4 in Varianten der
@@ -80,7 +80,7 @@ Entscheidungen zu den benannten Ankern. Weitere Zeilen erhalten vor der Umsetzun
 - Keine Fälle der Mandantenkennung
   ([slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
   keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
-  ([slice-439](slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
+  ([slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
   mit eigenem Zustandsraum.
 - Die Testquellen in `blf-engine` tragen den Diff von slice-334 und den Bestandsfall aus (d).
 
@@ -178,7 +178,7 @@ Geprüfter Stand `1cc204347`. Die Ausgänge gelten für die genannten Assertione
   Rücknahme und bedingtes Schreiben. Die Beobachtung an der `UnitOfWork`-Grenze braucht einen transaktionalen
   Testaufbau. Der Zähler eines direkt aufgerufenen Doubles belegt dessen Aufrufspur. Die Fehlerabbildung des
   Tresors bleibt bei
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
   Nr. 13. Die beobachtete fremde Mandantenkennung folgt weiterhin ihrer eigenen `ScopeViolation`-Festlegung.
 - **(d) Stabile ID und Vorteilscheck — trägt.** `ObjectMutationCommandRightsTest` erhält die wiedergegebene
   Relations-ID nach `SPEC-440` Nr. 2 e) und den ausbleibenden `RightsChangeGuard.check` für das unveränderte
@@ -191,7 +191,7 @@ Geprüfter Stand `1cc204347`. Die Ausgänge gelten für die genannten Assertione
   `ObjectDeletionCleanupTest` vergleicht die Liste der Freigaben. `SPEC-240` Nr. 1 verlangt genau eine Freigabe je
   Token je gespeicherter Version. Eine Häufigkeitsprobe je Attribut und Token bewahrt auch zwei erforderliche
   Freigaben für denselben Token. Die genaue Reihenfolge bleibt bei
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 12 zur Klärung.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 12 zur Klärung.
 
 ### Statische Satztabelle am Stand `f7fe22ce1`
 
@@ -279,7 +279,7 @@ liegt in `done/` und ist auf `main` gemergt.
 Die [Engine-Folge in Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)
 startet nach der Closure von Slice 337. Die Testdateien von `blf-engine` sind frei von laufenden Änderungen
 in großem Umfang. Bei Konflikt mit
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) läuft zuerst die
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) läuft zuerst die
 Zusammenführung der Nummern, weil beide `ObjectWriteBackTest` berühren.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
