@@ -402,6 +402,24 @@ Der Merge `e2ee0a33` übernimmt sie mit bytegleichen Werkzeugen, Fixtures, Senso
 Der Bestandsbeleg gilt für den geprüften Stand. Nach einer Zusammenführung mit geändertem Tag-Bestand folgt
 vor dem Abschluss der Bestandslauf auf dem zusammengeführten Stand.
 
+#### Nacharbeit der Formgrenzen
+
+Der Selbsttest auf `4b54a9df0` endete nach 297 s mit Exit 0. Die 34 Beispiele stimmen; jede der 82 Mutationen
+macht ein Beispiel rot. `stellen_formgrenzen` prüft 25 genaue Zeilenbefunde und 22 akzeptierte Tags mit ihrem
+vollen Freitext und der erwarteten Matrixzeile. Die rote Gegenprobe mit dem unveränderten Leser steht in §3.
+Die acht Varianten unten belegen die Korrekturen der drei Review-Befunde.
+
+| Mutation der Formgrenze | Rotes Beispiel |
+|---|---|
+| `zahl-nur-alte-satzzeichen` | `stellen_formgrenzen` |
+| `buchstabe-nur-alte-satzzeichen` | `stellen_formgrenzen` |
+| `zahl-ignoriert-wortgrenze` | `stellen_formgrenzen` |
+| `buchstabe-ignoriert-wortgrenze` | `stellen_formgrenzen` |
+| `anmerkung-ohne-komma` | `stellen_formgrenzen` |
+| `anmerkung-ohne-und` | `stellen_formgrenzen` |
+| `anmerkungsbereich-als-freitext` | `stellen_formgrenzen` |
+| `unterpunkt-ohne-null` | `stellen_formgrenzen` |
+
 ### Satztabelle der Stellenprüfung
 
 Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne Präfix `b_`. Als Probe zählt
@@ -420,16 +438,17 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
 | Nr. 1 c) | Kennung und Kriterium als Matrixschlüssel | `vereinigung`, `katalogtabellen`, `stellen_vorrang` |
 | Nr. 1 c) | Strukturprüfung für gebundene definierte Spec-Tags | `stellen_fehlen`, `stellen_vorrang` |
 | Nr. 1 c) | Stelle als Anmerkung, Nummer oder Buchstabe | `stellen_gueltig`, `stellen_anmerkungen` |
-| Nr. 1 c) (1) | Anmerkung am Anfang, danach Nummer und Buchstabe | `stellen_gueltig` mit Anmerkung allein und Anmerkung mit Nummer und Buchstabe |
+| Nr. 1 c) (1) | Anmerkung am Anfang, danach Nummer und Buchstabe | `stellen_gueltig` mit Anmerkung allein und Anmerkung mit Nummer und Buchstabe; `stellen_formgrenzen` mit direktem Anschluss oder Trennwort |
 | Nr. 1 c) (1) | Nummer als Beginn ohne Anmerkung und Absatz für ihren Buchstaben | `stellen_gueltig`, `stellen_fehlen` |
 | Nr. 1 c) (1) | Freier Buchstabe | `stellen_gueltig` vor der ersten Nummer, `stellen_fehlen` mit fehlender freier Stelle |
 | Nr. 1 c) (1) | Positive Dezimalzahlen ohne führende Null, Kleinbuchstaben | `stellen_gueltig` mit hohen Zahlen und Buchstaben, `stellen_fehlen` mit `Nr. 01` im Freitext |
-| Nr. 1 c) (1) | Komma und `und` trennen Stellen | `stellen_gueltig`, `stellen_bereiche` |
+| Nr. 1 c) (1) | Markergrenze vor Satzzeichen und gegenüber Wortfortsetzung | `stellen_formgrenzen` mit `!`, `?`, Ellipse, typografischen Zeichen, ASCII-/UTF-8-Fortsetzung und Unterstrich |
+| Nr. 1 c) (1) | Komma und `und` trennen Stellen | `stellen_gueltig`, `stellen_bereiche`, `stellen_formgrenzen` nach Anmerkung |
 | Nr. 1 c) (1) | `bis` bildet einen Bereich aus zwei erkennbaren Grenzen | `stellen_gueltig`, `stellen_bereiche` mit Prosa nach `bis` und ganzen fehlerhaften Bereichen |
 | Nr. 1 c) (1) | Nach der ersten Nummer gibt es Nummern mit oder ohne `Nr.` | `stellen_gueltig`, `stellen_bereiche` |
 | Nr. 1 c) (1) | Folgebuchstabe übernimmt die vorherige Nummer | `stellen_bereiche` mit falschem `c)` unter Nummer 1 |
-| Nr. 1 c) (1) | Numerischer Unterpunkt bleibt Freitext und kann vor Trennwort stehen | `stellen_gueltig`, `stellen_bereiche` mit später fehlendem `d)` |
-| Nr. 1 c) (1) | Erste nicht strukturierte Fortsetzung beginnt den übrigen Freitext | `stellen_gueltig` mit Fließtext und späterem `Nr.`, `stellen_bereiche` mit `bis Text` |
+| Nr. 1 c) (1) | Numerischer Unterpunkt bleibt Freitext und kann vor Trennwort stehen | `stellen_gueltig`, `stellen_bereiche` mit später fehlendem `d)`; `stellen_formgrenzen` hält `(0)` und `(01)` nach Nummer, Buchstabe und Anmerkung |
+| Nr. 1 c) (1) | Erste nicht strukturierte Fortsetzung beginnt den übrigen Freitext | `stellen_gueltig` mit Fließtext und späterem `Nr.`, `stellen_bereiche` mit `bis Text`; `stellen_formgrenzen` mit Dezimal-, Wort- und Anmerkungsfortsetzungen |
 | Nr. 1 c) (2) | Überschrift begrenzt den Abschnitt bis zur folgenden Überschrift | `stellen_fehlen` mit Unterabschnitt und Nachbar-Festlegung |
 | Nr. 1 c) (2) | Anmerkungsmarker begrenzt den Teil bis zur nächsten Anmerkung oder Überschrift | `stellen_anmerkungen` mit Nummern im vorigen und folgenden Teil und fremder Anmerkung |
 | Nr. 1 c) (2) | Ohne Anmerkung im Tag gilt der Teil vor der ersten Anmerkung | `stellen_anmerkungen` mit fehlender Nummer, die erst nach der ersten Anmerkung steht |
@@ -440,7 +459,7 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
 | Nr. 1 c) (3) | Buchstabe vor erster Nummer gehört zur freien Liste | `stellen_gueltig`, `stellen_fehlen` |
 | Nr. 1 c) (3) | Gliederungsmarker in Tabellenzeilen, Zitaten und Codezäunen bleiben unberücksichtigt | `stellen_fehlen`, Zaunformen in `codezaun_am_listenmarker` |
 | Nr. 1 c) (4) | Jede Stelle muss in Abschnitt, Anmerkung und Nummer existieren | `stellen_fehlen`, `stellen_anmerkungen`, `stellen_bereiche` |
-| Nr. 1 c) (4) | Grenze auf gleicher Ebene und nicht vor dem Beginn im Nummernkontext | `stellen_bereiche` mit zwei Ebenen, Wechsel der Nummer, Abstieg bei Zahlen und Buchstaben |
+| Nr. 1 c) (4) | Grenze auf gleicher Ebene und nicht vor dem Beginn im Nummernkontext | `stellen_bereiche` mit zwei Ebenen, Wechsel der Nummer, Abstieg bei Zahlen und Buchstaben; `stellen_formgrenzen` zur Ebenenmischung mit Anmerkung |
 | Nr. 1 c) (4) | Jede Grenze und jedes Zwischenglied existieren | `stellen_bereiche` mit beiden vorhandenen Grenzen und Zwischenlücken sowie fehlenden Enden |
 | Nr. 1 c) (4) | Erkennbare Grenzen bleiben Teil der Stellenfolge | `stellen_bereiche` mit Fortsetzung nach vollständigem Bereich |
 | Nr. 1 c) (4) | Abstieg, Kontextwechsel und fehlendes Glied melden den gescheiterten Bereich | `stellen_bereiche` mit gesamter Spanne im Befund |
@@ -449,13 +468,13 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
 | Nr. 1 c) (4) | Prüfung je Tag vor der Zusammenführung | `stellen_vorrang` mit guter Klasse/fehlerhaftem Fall und umgekehrt |
 | Nr. 4 | Exit 0, 1, 2 und Exit 0 auch mit unbelegten Festlegungen | `voll`, `stellen_fehlen`, `ohne_herkunft` |
 | Nr. 4 | Erster Formgrund pro Tag-Zeile | `stellen_vorrang`, `ohne_kennung`, `nicht_definiert`, `ohne_ziel` |
-| Nr. 4 | Pfad, Zeile, Kennung und erste fehlende Stelle oder ganzer Bereich | `stellen_fehlen`, `stellen_bereiche`, `stellen_anmerkungen` mit genauer Befundmenge |
+| Nr. 4 | Pfad, Zeile, Kennung und erste fehlende Stelle oder ganzer Bereich | `stellen_fehlen`, `stellen_bereiche`, `stellen_anmerkungen`, `stellen_formgrenzen` jeweils mit genauer Befundmenge |
 | Nr. 4 | Fehlerhafte Zeile entfällt, gültige gleiche Kennung zählt | `stellen_vorrang` und `stellen_fehlen` mit Fallliste und Matrix-Soll |
 | Nr. 4 | Fehlende Herkunft, fehlende/unlesbare Vertragsberichte und fehlende Spec-Datei | `ohne_herkunft`, `ohne_vertragsherkunft`, `ohne_bericht`, `bericht_fremder_kopf`, `bericht_ohne_ergebnis`, `bericht_ohne_eintrag`, `ohne_lastenheft`, `ohne_spezifikation` |
 | Nr. 4 | Exit 2 vor Exit 1 | `ohne_herkunft` und `werkzeug_scheitert` ohne Fallliste und Matrix |
 | Nr. 4 | Inventarwerkzeuge, zeilenweise Erkennung | Probe mit dem Selftest-Target; `DEFINITIONEN`, `TAGS` und `ZUSAMMEN` lesen über `awk` |
 | Nr. 5 | Gestellte Bäume, Soll für Fallliste, Matrix, Befunde, Ausgänge und Art | Selbsttest; `voll` enthält Unit, Contract, Integration und E2E |
-| Nr. 5 | Abschnittsgrenze, Nummer, Anmerkung, Folge, Bereich und Rangfolge | `stellen_fehlen`, `stellen_anmerkungen`, `stellen_bereiche`, `stellen_vorrang` |
+| Nr. 5 | Abschnittsgrenze, Nummer, Anmerkung, Folge, Bereich und Rangfolge | `stellen_fehlen`, `stellen_anmerkungen`, `stellen_bereiche`, `stellen_vorrang`, `stellen_formgrenzen` |
 | Nr. 5 | Byte-gleiche Ausgabe für gültige Stellen | `voll` mit der bisherigen Soll-Matrix und Fallliste, Bestandslauf im Abschlussbeleg |
 | Nr. 5 | Mutationsliste mit mindestens einem roten Beispiel je Mutation | Selbsttest mit Protokoll der mutierten Gegenproben |
 | Nr. 5 | Selbsttest ohne Docker, Netz, Gradle, Stempel und Bestandsleseweg | Probe der Target-Bindung; gestellte Dateien werden für jeden Aufruf in einem Wegwerfbaum geschrieben |
