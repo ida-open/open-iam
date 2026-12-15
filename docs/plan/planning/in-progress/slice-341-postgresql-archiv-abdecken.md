@@ -314,6 +314,14 @@ ersten mit Eintrag und zuletzt beide mit Eintrag. Der nachgerechnete Eingang ent
 PASS-Stempel `739ac7b1…`. Alle Integrations- und Generator-Einheiten sind gültig. Der Pfadabgleich enthält keinen
 E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die Wellen-Closure hält den kompositionsweiten Nachweis.
 
+**PostgreSQL-Gegenprobe zur Bestandsabfrage.** Auf dem separaten Arbeitsbaum `8170668f5` stimmen die Archivquellen
+zum Integrationsstand `930d006f4`, Hauptzweigvorgänger `d6b34d7af`, und die positiven Integrationseingänge
+`739ac7b1…` bytegenau überein. `make contract-test` endete auch mit der isoliert entfernten Mandantenbedingung
+mit 558 bestandenen Verträgen. `make integration-test-blf-archive-postgresql` lief für den abweichenden Eingang
+`01f7e1b3…` mit Exit 2. In der XML der sieben Fälle scheiterte genau der Bestandsfall: Für den zweiten Mandanten
+beobachtete er `true` anstelle des erwarteten `false`, solange nur der erste einen Eintrag hatte. Die Rückkehr
+zum sauberen Probe-Stand ergibt wieder den unveränderten positiven Hash `739ac7b1…`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
