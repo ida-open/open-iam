@@ -14,6 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
@@ -24,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-357` Nr. 5 und 6 (Zielzugang) · `SPEC-041` a) bis c) und `SPEC-463` Nr. 3, 4
 und 6 (Freigabenachweis) · `SPEC-300` Nr. 3 und 5, `SPEC-346` Nr. 3 f), `SPEC-349` Nr. 3 c), `SPEC-385`
 Nr. 10, `SPEC-388` Nr. 1 und 7 (neutrales Profil, Lesesicht) · `SPEC-042` h), `SPEC-494` (Vorprüfung) ·
-`SPEC-428` Nr. 3 und 7, `SPEC-429` Nr. 1 und 9 (Broker-Bindung) · `SPEC-539` (Untergrenzen).
+`SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 1, 5 d) und 9 (Broker-Bindung) · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -59,8 +60,8 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
 - Vorprüfung der Basiswurzel, Identitätsauflösung mit eingebundenen IAM-Ports sowie Archiv- und Audit-Verdrahtung
   trägt [slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md). Versionswechsel, Referenzschema
   und Auditprüfung trägt [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
-  `BlfObjectPolicyData` gehört hier allein mit seiner eigenen Objektlesesicht zum Nachweis. Den historischen
-  Versionsdatensatz prüft der zugehörige Produktfall bei slice-353.
+  `BlfObjectPolicyData` gehört hier mit seinen Objektabfragen zum Nachweis. Der Produktfall bei Slice 353 prüft
+  den historischen Versionsdatensatz und die Wirkung des folgenden Objektbefehls.
 - Annahme der Betreiberliste, Claims, Audit und Zielentfernung liegen in `blf-security` bzw. der Provisionierung.
   Der Referenzfall prüft den Zugang zu einer übergebenen Konfiguration. Das Dateiformat der Zugangsdaten belegt
   der vorhandene `DateiSecretProviderTest`. Die Zielprobe reicht im Unit-Lauf ausschließlich künstliche Referenzen
@@ -85,10 +86,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Ziel: `BetreibergebundenesZiel` prüft Mandant, Zielkonfiguration und Bindung für Lesen und Schreiben.
-      Der passende Auftrag behält Nutzdaten und Sitzung und verwendet die Referenzen des wirksamen Betreiberstands.
-      Die Grenzfälle führen bis zum erwarteten Ergebnis und halten den Connector unberührt.
+      Beim passenden Aufruf bleiben Nutzdaten, Sitzung und Zieladressen erhalten. Die Referenzen stammen aus dem
+      wirksamen Betreiberstand. Abweisungen und der fehlende Stand lassen den Connector unberührt.
 - [ ] Freigabe: `Freigabe` erzeugt prüfbare kanonische Nachweisbytes je Mandant und Rolle für Regel- und
-      Modellpakete. Die bewusst unvollständige Probe trägt nur die Erstellerunterschrift.
+      Modellpakete. Die Erstellerprobe liefert einen Nachweis mit Erstellerunterschrift und ohne Freigabesignatur.
 - [ ] Komposition: Fälle beobachten Vorprüfung und neutrales Profil der Modellwurzel, den Auditentwurf ohne
       Identitätsbestand, die begrenzten Policy-Lesesichten und die Übergabe der Broker-Konfiguration und Signale.
       Die Tabelle in §3 benennt das eigene Orakel je Grenze und den vorhandenen Beleg für ihre Produktanbindung.
@@ -152,8 +153,10 @@ die gleiche Methode auf. Die Unit-Probe zeichnet Anfrage, Antwort und Nichtaufru
 `AuthorizationStep` und `Clock`. `BlfObjectPolicyData` bindet bereits `ObjectStoreReads`.
 `ReferenceBrokerReception` hat `MessagePublisher` und die übrigen Ports bereits als Eingänge.
 Der Unit-Quellsatz kann die lokalen Portaufrufe mit kleinen Doubles der vorhandenen Schnittstellen beobachten.
-`PostgresConnectionPool` öffnet beim Bau Verbindungen. Der negative Kompositionstest beobachtet den
-unberührten Verbindungs-Supplier.
+`PostgresConnectionPool` öffnet beim Bau Verbindungen. Bei einer Abweisung in der Modellwurzel bleibt der
+Verbindungs-Supplier unberührt.
+Der Modellkonstruktor prüft die Aktivierungsgruppe und die Kennungsform vor dem Anlegen des Pools.
+Der Vertrag für die ausdrückliche Initialisierung und seine Fehlerform steht in `SPEC-428` Nr. 1, 3 a) und 4.
 Erfolgreiche Konstruktion, Verbindungsbezug und Transaktionen belegen die Produktträger. Die geprüfte
 Verdrahtung umfasst keine JDBC-Klassenausnahme nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8.
@@ -162,13 +165,13 @@ Verdrahtung umfasst keine JDBC-Klassenausnahme nach
 
 | Stelle und Eingangszustände | Unit-Orakel | Produktbeleg oder Abgrenzung |
 |---|---|---|
-| `SPEC-300` Nr. 3 und 5, `SPEC-357` Nr. 5 und 6: Mandant passend oder fremd. Zielkennung und Zugang je passend oder abweichend, auch gemeinsam mit fremdem Mandanten. | Fremder Mandant wird vor der Bindungsabfrage und unabhängig vom Zielzustand abgewiesen. Abweichende Zielkennung, Bindungskennung oder Zugangsdaten der Konfiguration blockieren die Weitergabe. Lesen und Schreiben halten denselben Geltungsbereich. | `BetreibergebundenesKeycloakZielTest` beobachtet wirksame Referenz, fremden Mandanten und ausgetauschte Bindungskennung an der Referenzkomposition. Die Fälle unterbrechen den Weg am SecretProvider vor einer Zielsystemwirkung. |
-| `SPEC-357` Nr. 5 und 6: noch kein lokal wirksamer Stand, falsche Zielbindung, anderer Portfehler, wirksamer Stand. Jede konfigurierte Adresse hat einen Partner oder genau eine weicht ab. | Nur der wirksame Stand darf den Connector erreichen. Fehlender Stand bleibt `RETRYABLE`. Eine typisierte Konfigurationsabweisung bleibt dauerhaft. Die Probe auf einen anderen Fehler lässt ihn durch. Für den passenden Stand erhält der Connector dieselbe Anfrage bzw. denselben Auftrag und die Sitzung. Zieladressen bleiben gleich, Referenzen kommen aus der Bindung. Schema, Host und Port werden getrennt geprüft. | `OperatorBindingOperationsTest` und `OperatorBindingPostgresTest` tragen Übernahme, Freigabe, Restore- und Mandantengrenze der Quelle des Stands. Die Abgrenzung zwischen abweichender Zielkonfiguration (Nr. 6) und einer tatsächlich abweichenden Gegenstelle (Nr. 5) wird bei der Fallanlage am konkreten Portwortlaut geprüft. |
-| `SPEC-041` a) bis c), `SPEC-463` Nr. 3, 4 und 6: Regel- oder Modellpaket, gleichwertige JSON-Anordnung, verschiedene Werte für Mandant, Installation und Rolle, vollständiger oder bewusst unvollständiger Nachweis. | Vollständiges Tupel, kanonischer Digest, UTC-Zeitform, unterschiedliche öffentliche Schlüssel und zugeordnete Principals. Unabhängige Prüfung der erzeugten Unterschrift über die Bytes aus Nr. 6, je eigene Rolle und ihr Schlüssel. Fehlende Freigabe erhält allein die Erstellerunterschrift. Test prüft keine feste Uhrsekunde. | `TenantModelPostgresTest` prüft die Annahme und die Abweisungen bei Scope-, Integritäts- und Sequenzabweichungen. Der Helper erzeugt Nachweise für `TENANT`. `INSTALLATION`, abgelaufene Schlüssel, Laden und Relativfolge prüfen Katalog und vorhandene Fälle. |
-| `SPEC-042` h), `SPEC-494`: Kennungsform ohne Angabe, aktivierter Tokenmodus und ungültige Länge. | Der Connection-Supplier bleibt beim Konfigurationsfehler unberührt. Die vorhandene Probe zur leeren Aktivierungsgruppe bleibt ein eigener Beleg. Neutrales `schema()` und Snapshot belegen registrierten Modelltyp ohne IAM-Identitätstyp. | `BasiskompositionTest` hält die fehlerhafte Länge vor Verbindung. `TenantModelPostgresTest` hält die tatsächlich konfigurierte Form am Schemaport. Echte Initialisierung und Anschluss eines Replikats bleiben Produktbelege. |
-| `SPEC-346` Nr. 3 f), `SPEC-349` Nr. 3 c): ohne Identitätsbestand keine beanspruchte Kennung, gültig geformte Kennung, ungültige Form. | Ohne Kennung bleibt die Antwort der delegierten Auflösung. Mit Kennung folgen `IDENTITY_CONTEXT_MISMATCH` und Auditentwurf mit Principal, Mandant, Korrelation und Zeit aus der gebundenen Uhr. Nur eine korrekt geformte Kennung steht im Entwurf. | `TenantModelPostgresTest` beobachtet die Abweisung einer behaupteten Identität im neutralen Profil. Die Prüfung gespeicherter Principal-Zuordnungen und der Audit-Write-Pfad gehören der Basis bzw. den Auditträgern. |
-| `SPEC-300` Nr. 5, `SPEC-385` Nr. 10, `SPEC-388` Nr. 1 und 7: gleiche oder widersprechende Scope-Angabe, Installation oder Mandant, Suchtreffer bzw. fehlendes Objekt, Cursor und Limit. | `BlfObjectPolicyData` bindet Objektabfragen an dieselbe Tenant-Transaktion. Find und Page übergeben Typ, ID, Anker und Limit. Widerspruch endet vor Portzugriff. Eingeschränkte Relation und Relationsabfrage bleiben ausgeschlossene Pfade dieses Hilfsprofils. `NoPolicyData` stellt der festen Policy ihre leere Sicht mit gleicher Transaktion und gleichem Scope zur Verfügung. | Die Modellwurzel bindet `PostgresPolicyDataSource`. `TenantModelPostgresTest` prüft echten Objektwert und stabilen Lesestand. `BlfObjectPolicyData` tritt im Bestand als Objektlesesicht in `ObjectVersionProvenancePostgresTest` auf. `NoPolicyData` trägt allein `GrantPolicy` ohne Datenabfrage. |
-| `SPEC-428` Nr. 3 und 7, `SPEC-429` Nr. 1 und 9: konfigurierte Rollen einzeln und gemeinsam, Dauerhaftigkeit gewählt, `UNREACHABLE` vor `VERIFIED`, anschließend Stopp. | Der Test-Publisher sieht Abonnements, Typmengen und Dauerhaftigkeit aus der Konfiguration. Solange die Prüfung aussteht und nach Stopp nimmt der gebundene Port keine Arbeit an. Vorbereitung und Signale beobachten nur die Referenzbindung. Fehler- und Retry-Verarbeitung prüft der Kernel. | `BrokerMessageIntakeTest` trägt Rollen, Wiederprüfung und Aufnahmephasen. `ProzessBrokerDurchstichTest` beobachtet Rollenwirkung an echter PostgreSQL-Spur mit kontrollierter Zustellung. Slice-463 trägt den Nachweis der Produktkonfiguration und die offenen Katalogorakel. |
+| `SPEC-300` Nr. 3 und 5, `SPEC-357` Nr. 5 und 6: Mandant passend oder fremd. Zielkennung und Zugang je passend oder abweichend, auch gemeinsam mit fremdem Mandanten. | Fremder Mandant ergibt `PERMANENT` mit `SCOPE_VIOLATION` vor der Bindungsabfrage, auch bei ungültiger Zielkonfiguration. Abweichende Zielkennung, Bindungskennung, Adressen oder mitgegebene Secret-Referenzen ergeben hier `CONNECTOR_CONFIGURATION_INVALID`, bevor die Abfrage läuft. Lesen und Schreiben halten denselben Geltungsbereich. | `BetreibergebundenesKeycloakZielTest` belegt die wirksame Referenz am Provider, den abgewiesenen fremden Mandanten und den Fehler nach Austausch der Bindungskennung. Sein Dateiprovider-Fall endet nach erfolgreicher Auflösung mit `CREDENTIALS_INVALID` vor einer Zielsystemwirkung. |
+| `SPEC-357` Nr. 5 und 6: noch kein lokal wirksamer Stand, falsche Zielbindung, anderer Portfehler, wirksamer Stand. Jede konfigurierte Adresse hat einen Partner oder genau eine weicht ab. | Der Lookup erhält Mandant, Ziel-ID, Bindungs-ID und Connector-Typ. Fehlender wirksamer Stand ergibt `RETRYABLE`. `CONNECTOR_CONFIGURATION_INVALID` aus dem Lookup wird zum dauerhaften Connectorfehler. Andere Portfehler bleiben am Aufrufer erkennbar. Beim Erfolg bleiben Zieladressen, Zielobjekt, Auftragsnutzdaten und Sitzung erhalten. Die Referenzen kommen aus der Bindung. Die Prüfung nach Nr. 6 variiert Schema, Host und Port einzeln. | `OperatorBindingOperationsTest` und `OperatorBindingPostgresTest` tragen Übergabe, Claims, Restore- und Mandantengrenze des Betreiberstands. Die Prüfung der tatsächlich angesprochenen Gegenstelle vor Verbindungsaufbau folgt Nr. 5. Ihr Orakel liegt am Connector. |
+| `SPEC-041` a) bis c), `SPEC-463` Nr. 3, 4 und 6: Regel- oder Modellpaket, gleichwertige JSON-Anordnung, verschiedene Mandanten, Installationskennungen und Rollen, Nachweis mit einer oder mit beiden Unterschriften. | Der Helper signiert `TENANT`-Nachweise. Die Probe bildet Digest und signiertes Array aus der Spezifikationsform, außerhalb von `PackageEnvelope` und `ApprovalTuple`. Sie prüft beide Signaturen mit zwei verschiedenen öffentlichen Schlüsseln und Principals der Allowlist, einschließlich Rollenwechsel als Gegenprobe. Die UTC-Zeitform prüft den zurückgegebenen Zeitstempel. Bei der Erstellerprobe fehlt `approver`. | `TenantModelPostgresTest` hält Annahme und Abweisungen bei Scope-, Integritäts- und Sequenzabweichungen. Die Annahme eines Erstellernachweises und die Pflicht beider Unterschriften vor Aktivierung liegen im Katalog. Signaturprüfung für `INSTALLATION` und Schlüsselfristen bleiben Kataloggegenstand. |
+| `SPEC-042` h), `SPEC-494`: Kennungsform ohne Angabe, aktivierter Tokenmodus und ungültige Länge. | Der Connection-Supplier bleibt beim Konfigurationsfehler unberührt. Die vorhandene Probe zur leeren Aktivierungsgruppe bleibt ein eigener Beleg. Die statische Schemaableitung und der Snapshot belegen den registrierten Modelltyp und seine neutrale Typmenge. | `BasiskompositionTest` hält die fehlerhafte Höchstlänge vor Verbindung. `TenantModelPostgresTest` akzeptiert am Schemaport einen Token an der konfigurierten Grenze und weist den längeren ab. Echte Initialisierung und Anschluss eines Replikats bleiben Produktbelege. |
+| `SPEC-346` Nr. 3 f), `SPEC-349` Nr. 3 c): ohne Identitätsbestand keine beanspruchte Kennung, gültig geformte Kennung, ungültige Form. | Ohne Kennung bleibt der aufgelöste Caller ohne Identität. Eine behauptete Kennung ergibt `IDENTITY_CONTEXT_MISMATCH` und einen Auditentwurf mit `REJECTED`, Fehlergrund, Principal, Mandantenreferenz, Korrelation und Zeit aus der gebundenen Uhr. Eine kanonische UUID bleibt im Entwurf erhalten, eine ungültige Form lässt das Feld leer. | `TenantModelPostgresTest` beobachtet die Abweisung der Aktivierung und den gespeicherten Principal samt behaupteter kanonischer Kennung im neutralen Profil. Die Prüfung gespeicherter Principal-Zuordnungen und der Audit-Write-Pfad gehören der Basis bzw. den Auditträgern. |
+| `SPEC-300` Nr. 5, `SPEC-385` Nr. 10, `SPEC-388` Nr. 1 und 7: gleiche oder widersprechende Scope-Angabe, Installation oder Mandant, Suchtreffer bzw. fehlendes Objekt, Cursor und Limit. | `BlfObjectPolicyData` bindet Objektabfragen an dieselbe Tenant-Transaktion. Find und Page übergeben Typ, ID, Anker und Limit. Ein abweichender oder ein installationsweiter Scope stoppt vor Portzugriff. Die eingeschränkte Relationsquelle und beide Relationsmethoden enden im Hilfsadapter mit `PORT_NOT_CONFIGURED`. `NoPolicyData` stellt `GrantPolicy` die leere Sicht mit gleicher Transaktion und gleichem Scope bereit. | Die Modellwurzel bindet `PostgresPolicyDataSource`. `TenantModelPostgresTest` prüft den echten Objektwert und den stabilen Lesestand dieser Modellpolicy. `ObjectVersionProvenancePostgresTest` bindet `BlfObjectPolicyData` mit `GrantPolicy`, die die Sichtinhalte nicht liest. Die direkten Unit-Abfragen sind der Beleg für die Objektlesesicht des Hilfsadapters. |
+| `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 1, 5 d) und 9: Calculation allein oder mit Prozess, gewählte Dauerhaftigkeit, `UNREACHABLE` vor `VERIFIED`, anschließend Stopp. | Der Test-Publisher sieht die Abonnements, Typmengen und Dauerhaftigkeit der gebundenen Rollen. Der Port liefert vor `VERIFIED` und nach Stopp `RETRY` ohne Arbeitsaufnahme. Die positive Kontrolle beobachtet nach Freigabe den Aufruf des gebundenen Handlers. | `BrokerMessageIntakeTest` trägt Wiederprüfung und Annahmegrenzen des Kerns. `ProzessBrokerDurchstichTest` belegt die Abonnements und je eine Prozess- und Calculation-Wirkung mit Probe-Publisher, kontrollierter Zustellung und PostgreSQL. Die Prüfung am realen Broker und die offenen Katalogorakel liegen bei Slice 463. |
 
 **Gegenproben.** Je Fehlerklasse steht vor dem Review eine beobachtete Einzelprobe im isolierten Arbeitsbaum.
 Für den Ziel-Wrapper kippt jede Scope- und Zielgrenze einzeln. Von zwei Endpunkten weicht einer isoliert in Schema,
@@ -228,8 +231,8 @@ dasteht.
 
 - Der Zielaufruf kann eine inzwischen abweichende Adresse bereits bei der Konfigurationsprüfung sperren.
   `SPEC-357` Nr. 6 verlangt dort `CONNECTOR_CONFIGURATION_INVALID`. Nr. 5 führt für die tatsächlich abweichende
-  Gegenstelle `BINDING_VIOLATION`. §7 benennt bei einem Widerspruch den betroffenen Portaufruf, den Wortlaut und
-  den Träger der Entscheidung. Der Unit-Fall verwendet allein ein belegtes Orakel.
+  Gegenstelle `BINDING_VIOLATION`. §7 benennt den Beleg für das getrennte Connector-Orakel oder die verbleibende
+  Lücke. Die Unit-Probe hält die Abweisung der übergebenen Konfiguration am Ziel-Wrapper.
 - Viele ungedeckte Zeilen der Modellwurzel liegen im erfolgreichen PostgreSQL-Aufbau. Die Messung aus §3 bestimmt,
   wie weit die belegbaren Unit-Fälle tragen. §7 hält den Rest und den dafür bereits zuständigen oder neu
   geschnittenen Träger fest.

@@ -1,9 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -22,20 +25,15 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Löschen eines Objekts: Die Löschung gibt je Version des Objekts jedes Token seiner pseudonymisierten Attribute
- * im Tresor frei und räumt die Daten der Neuberechnung des Objekts auf; ein nicht erreichbarer Tresor weist die
- * Löschung ab.
- *
- * @spec SPEC-125 d)
- * @spec SPEC-240 Nr. 1
+ * Bereinigung bei der Objektlöschung: Freigabe je Token und Version, Entfernen offener Urheber und Abbruch
+ * bei Tresor- oder Geltungsraumfehlern.
  */
 class ObjectDeletionCleanupTest {
     private val tenant = TenantId("a")
     private val other = TenantId("b")
     private val objectId = UUID.fromString("00000000-0000-0000-0000-0000000000a1")
-    private val tx = object : Transaction {
-        override val scope: TransactionScope = TransactionScope.Tenant(tenant)
-    }
+    private val state = InMemoryState()
+    private val uow = InMemoryUnitOfWork(state)
     private val tokenA = "A".repeat(42) + "A"
     private val tokenB = "B".repeat(42) + "E"
     private val tokenC = "C".repeat(42) + "I"
@@ -45,20 +43,28 @@ class ObjectDeletionCleanupTest {
     private val readTenants = mutableListOf<TenantId>()
     private var versionReads = 0
     private val releaseTenants = mutableListOf<Pair<TenantId, TenantId>>()
-    /** Tresor des Doubles: `release` hält Typ, Attribut und Token fest oder scheitert mit `releaseFailure` (`SPEC-240` Nr. 1). */
+    /** `release` ändert die Referenzzahl innerhalb der Transaktion (`SPEC-240` Nr. 1). */
     private var releaseFailure: RuntimeException? = null
+    private var releaseReachedFailure = false
     private var versions = emptyList<ObjectInstance>()
     private val vault = object : PseudonymVault by NoVault {
         override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
             requireOwnTenant(tx, tenantId)
             requireOwnTenant(tx, context.tenantId)
-            releaseFailure?.let { throw it }
             check(tenantId == context.tenantId)
+            (releaseFailure as? ScopeViolation)?.let { throw it }
+            state.tokenReferences.computeIfPresent(context to token) { _, count ->
+                (count - 1).takeIf { it > 0 }
+            }
+            releaseFailure?.let {
+                releaseReachedFailure = true
+                throw it
+            }
             releaseTenants += tenantId to context.tenantId
             released += Triple(context.typeId, context.attributeId, token)
         }
     }
-    private val reads = object : ObjectStoreReads by InMemoryObjects(InMemoryState()) {
+    private val reads = object : ObjectStoreReads by InMemoryObjects(state) {
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
             versionReads++
             requireOwnTenant(tx, tenantId)
@@ -67,11 +73,12 @@ class ObjectDeletionCleanupTest {
         }
     }
     private var openCausesRemoved = 0
-    private val jobs = object : RecalculationStore by InMemoryJobs(InMemoryState()) {
+    private val jobs = object : RecalculationStore by InMemoryJobs(state) {
         override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = emptyList<Nothing>()
 
         override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {
             requireOwnTenant(tx, tenantId)
+            state.openCauses.removeAll { it.tenantId == tenantId && it.objectId == objectId }
             openCausesRemoved++
         }
     }
@@ -87,18 +94,27 @@ class ObjectDeletionCleanupTest {
     private fun remove(
         stored: ObjectInstance = version(2), scheduler: RecalculationScheduler? = this.scheduler,
         store: PseudonymVault? = vault, scope: TenantId = tenant,
-    ) = ObjectDeletionCleanup(reads, store, scheduler).remove(
-        object : Transaction { override val scope: TransactionScope = TransactionScope.Tenant(scope) }, tenant, stored,
-    )
+    ) = uow.execute(TransactionScope.Tenant(scope)) { tx ->
+        ObjectDeletionCleanup(reads, store, scheduler).remove(tx, tenant, stored)
+    }
+
+    private fun seedTokenAndCause(): InMemoryState.Snapshot {
+        versions = listOf(version(1, "email" to "T1.$tokenA"))
+        state.tokenReferences[AttributeContext(tenant, "identity", "email") to tokenA] = 1
+        state.openCauses += OpenInputCause(
+            tenant, UUID(0, 1), objectId, "email", null, null, objectId, 1, null,
+            CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), null,
+        )
+        return state.snapshot()
+    }
 
     private fun code(block: () -> Unit) = assertThrows<AuditableObjectWriteRejection> { block() }.code
 
     /**
-     * Je gespeicherter Version ein `release` je Token; dasselbe Token zweier Versionen zählt zweimal, der
-     * Tresoreintrag sinkt je Version um 1.
+     * Je gespeicherter Version erscheint für jedes Attribut mit Token genau eine Freigabe. Dasselbe Token
+     * desselben Attributs in zwei Versionen erscheint zweimal.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-240 Nr. 1
+     * @spec SPEC-240 Nr. 1 Aufruf von release je Token und Version
      */
     @Test
     fun `die Loeschung gibt je Version jedes Token frei und ein Token zweier Versionen zweimal`() {
@@ -108,18 +124,22 @@ class ObjectDeletionCleanupTest {
         )
         remove()
         assertEquals(
-            listOf("email" to tokenB, "email" to tokenB, "phone" to tokenA, "phone" to tokenC),
-            released.map { it.second to it.third },
+            mapOf(
+                Triple("identity", "email", tokenB) to 2,
+                Triple("identity", "phone", tokenA) to 1,
+                Triple("identity", "phone", tokenC) to 1,
+            ),
+            released.groupingBy { it }.eachCount(),
         )
-        assertTrue(released.all { it.first == "identity" })
     }
 
     /**
-     * Die deterministische Form `D1.` trägt kein Token; ohne Token braucht die Löschung keinen Tresor und räumt die
-     * offenen Urheber trotzdem auf.
+     * Die deterministische Form `D1.` trägt kein Token. Die Bereinigung kommt ohne Tresor aus und ruft das
+     * Entfernen offener Urheber auf.
      *
-     * @spec SPEC-235 Nr. 3
-     * @spec SPEC-240 Nr. 1
+     * @spec SPEC-235 Nr. 3 Deterministische Form ohne Token
+     * @spec SPEC-240 Nr. 1 Freigabe allein für Token
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
      */
     @Test
     fun `eine deterministische Form traegt keinen Verweis und eine Loeschung ohne Verweis braucht keinen Tresor`() {
@@ -130,29 +150,30 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Ein Token ohne erreichbaren Tresor weist die Löschung mit `PSEUDONYMIZATION_UNAVAILABLE` ab (fail-closed); die
-     * Daten der Neuberechnung bleiben unberührt.
+     * Bei einem Token ohne konfigurierten Tresor bricht die Löschung mit `PSEUDONYMIZATION_UNAVAILABLE` ab.
+     * Die Referenzzahl und offenen Urheber bleiben nach der Transaktion erhalten.
      *
-     * @spec SPEC-235 Nr. 4
+     * @spec SPEC-235 Nr. 4 Abweisung bei fehlendem Tresor
+     * @spec SPEC-441 Nr. 2 a) Erhalt der Referenzzahl und offenen Urheber nach Abbruch
      */
     @Test
     fun `ein Verweis ohne Tresor weist die Loeschung ab`() {
-        versions = listOf(version(1, "email" to "T1.$tokenA"))
+        val before = seedTokenAndCause()
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { remove(store = null) })
-        assertEquals(0, openCausesRemoved)
+        assertEquals(before.openCauses, state.openCauses)
+        assertEquals(before.tokenReferences, state.tokenReferences)
     }
 
     /**
-     * Scheitert die Freigabe im Tresor, bricht die Löschung ab und räumt die Daten der Neuberechnung nicht; welche
-     * Ausnahme sie dabei meldet, legt die Spezifikation nicht einheitlich fest, der Fall nimmt jede hin. Ein fremder
-     * Geltungsraum bleibt `ScopeViolation`.
+     * Bei einem Fehler in der Freigabe bleiben Referenzzahl und offene Urheber nach der Löschtransaktion erhalten.
+     * Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
-     * @spec SPEC-240 Nr. 1
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-240 Nr. 1 Freigabe innerhalb der Löschtransaktion
+     * @spec SPEC-441 Nr. 2 a) Rücknahme und g) Weitergabe von ScopeViolation
      */
     @Test
     fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {
-        versions = listOf(version(1, "email" to "T1.$tokenA"))
+        val before = seedTokenAndCause()
         val failures = listOf(
             IllegalStateException("aus"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
             TransactionFailed(TransactionFailed.Kind.CONFLICT),
@@ -160,8 +181,11 @@ class ObjectDeletionCleanupTest {
         )
         for (failure in failures) {
             releaseFailure = failure
+            releaseReachedFailure = false
             assertThrows<Exception> { remove() }
-            assertEquals(0, openCausesRemoved)
+            assertTrue(releaseReachedFailure)
+            assertEquals(before.openCauses, state.openCauses)
+            assertEquals(before.tokenReferences, state.tokenReferences)
         }
         val scope = ScopeViolation()
         releaseFailure = scope
@@ -172,8 +196,7 @@ class ObjectDeletionCleanupTest {
      * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion, am Objekt oder an seiner Version, ist
      * `ScopeViolation` und gibt nichts frei.
      *
-     * @spec SPEC-441 Nr. 2 g)
-     * @spec LH-FA-36
+     * @spec SPEC-441 Nr. 2 g) (1) ScopeViolation bei fremder Mandantenkennung
      */
     @Test
     fun `eine fremde Mandantenkennung ist ScopeViolation vor dem Lesen der Versionen`() {
@@ -188,11 +211,12 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Die Löschung eines Objekts des Mandanten `a` liest die Versionen im Mandanten `a` und gibt jedes Token mit dem
-     * Mandanten `a` als Argument und im Kontext des Attributs frei. Der Aufbau des Falls nimmt allein den Mandanten
-     * des Geltungsraums an (`ScopeViolation` sonst).
+     * Die Bereinigung liest die Versionen des Mandanten `a` und ruft für jedes Token `release` mit diesem
+     * Mandanten als Argument und im Attributkontext auf. Sie ruft außerdem das Entfernen offener Urheber auf.
      *
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-240 Nr. 1 Freigabe je gelesener Version
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
+     * @spec SPEC-441 Nr. 2 g) Mandant bei Versionslesung und Freigabe
      */
     @Test
     fun `die Loeschung nennt Speicher und Tresor den Mandanten des Objekts`() {
@@ -205,10 +229,9 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Die Löschung entfernt die Vermerke der Neuberechnung und die offenen Urheber des Objekts, auch ohne
-     * Tresorverweis.
+     * Die Bereinigung ruft das Entfernen der offenen Urheber auf, auch bei einer Löschung ohne Tresorverweis.
      *
-     * @spec SPEC-125 d)
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
      */
     @Test
     fun `die Loeschung raeumt die offenen Urheber der Neuberechnung auch ohne Tresorverweis`() {

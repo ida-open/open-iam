@@ -11,7 +11,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
-**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -21,10 +22,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 ·
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Berührte Spec-Stellen:** `SPEC-101` · `SPEC-187` Nr. 2, 8, 9, 11 und 12 · `SPEC-298` Nr. 2 bis 5 ·
+**Berührte Spec-Stellen:** `SPEC-101` · `SPEC-187` Nr. 2 und 8 bis 12 · `SPEC-298` Nr. 2 bis 5 ·
 `SPEC-428` Nr. 2 und Nr. 3 a), c) und f) · `SPEC-341` Nr. 1 · `SPEC-346` Nr. 2 b) und Nr. 3 ·
 `SPEC-348` Nr. 4 · `SPEC-349` Nr. 3 c) · `SPEC-388` Nr. 1 · `SPEC-404` Nr. 7 · `SPEC-411` Nr. 1, 7 und 8 ·
-`SPEC-418` bis `SPEC-420` · `SPEC-441` Nr. 7 · `SPEC-482` Nr. 1 und 2 · `SPEC-538` bis `SPEC-539` ·
+`SPEC-418` bis `SPEC-420` · `SPEC-441` Nr. 3 f) und Nr. 7 · `SPEC-482` Nr. 1, 2 und 7 · `SPEC-538` bis `SPEC-539` ·
 `SPEC-542` Anm. 10 Nr. 6 und 7.
 
 **Verantwortlich:** —
@@ -57,11 +58,15 @@ dienen der Diagnose.
 
 - [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt Zielkonfiguration,
   Betreiberbindung, Secret-Dateiformat, Freigabe und Modellkomposition einschließlich Policy-Fachdaten. Hier zählt
-  die Vorprüfung der Basiswurzel, etwa ob ihre Identity-, Access- und Guard-Verträge gebunden sind.
+  die Vorprüfung der Basiswurzel für Identity- und Access-Bindungen und für die fehlende Guard-Bindung. Den
+  Aufruf ohne Identitätsbestand nach `SPEC-346` Nr. 3 f) trägt die Modellkomposition in Slice 352.
 - [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt Versionswechsel,
   Schema, den Audit-Betreiberaufruf in `AuditChainVerification` und die Ausgabe. Hier zählt die Übergabe von
   schreibfreiem Lesestand, Mandantenregister, Kettenleser und Schlüsseln in `AuditVerificationComposition`.
-- Die Archivvorprüfung beobachtet Erreichbarkeit und Startfreigabe. Die Wiederanwendung von Löschungen und Vermerken
+- Die Archivvorprüfung beobachtet Erreichbarkeit und die Konstruktorfreigabe des registrierten Identity-Profils.
+  Die Löschablage ist im Vertrag für jede Installation mit aktiver Ablage Pflicht (`SPEC-411` Nr. 1).
+  Die Referenzwurzel prüft ihre Bindung derzeit am registrierten Identity-Profil. Die vollständige Bindung und
+  Wiederanwendung von Löschungen und Vermerken vor `READY`
   trägt [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), die Abschaltung
   [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und die IAM-Quellenvermerke beim Restore
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Die PostgreSQL-Rollen, Tabellen und
@@ -89,10 +94,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Basiswurzel: Die Unit-Fälle beobachten Code und betroffenen Vertrag der Konfigurationsfehler vor Zugriff auf die
-      Hauptdatenhaltung. Sie trennen das Profil ohne Identity-Ports, die nach Typen erforderlichen Bindungen und den
-      bedingten Brokeranschluss. Die echte erfolgreiche Bindung der Produkte haben die Träger in §3.
+      Hauptdatenhaltung. Sie trennen das Bestandsprofil ohne registriertes `identity`, die nach Typen erforderlichen
+      Bindungen und den bedingten Brokeranschluss. §3 benennt die vorhandenen Produktbelege und die offenen Bindungen.
 - [ ] Identitätssicht: Die Unit-Fälle beobachten die Zuordnung vor der Policy, mit Geltungsraum, Principal und
-      Aufrufzeit. Abweichung und fehlende Identität liefern den jeweiligen Ausgang samt Audit-Entwurf.
+      Aufrufzeit. Abweichung und eine Zuordnung ohne vorhandene Zielidentität liefern die jeweilige Abweisung
+      samt Audit-Entwurf. Ein Principal ohne Zuordnung und ohne beanspruchte Identität bleibt ohne Identität.
       Zugriffe auf Daten, Ergebnis der Policy und Audit-Persistenz tragen die gebundenen Fälle in §3.
 - [ ] Archiv- und Audit-Verdrahtung: Die Unit-Fälle beobachten die Freigabegrenze der Archivvorprüfung, einen
       gelesenen oder abgewiesenen Archivstand je Mandant und die gemeinsame schreibfreie Sicht der Audit-Prüfung.
@@ -178,15 +184,19 @@ vorhandenen Fälle unter `durchstich` bleiben Träger der in der Tabelle konkret
 - Die Identitätssicht verwendet `AuthorizationStep` und die vorhandene lokale Auflösung. Falls ein Test die
   Auflösung nicht mit schmalen vorhandenen Ports ausdrücken kann, bildet eine interne Funktionsnaht den Aufruf
   `RecordPrincipalIdentity.resolveActor` ab. Der Produktionspfad bindet diese Methode unverändert.
-  Die Testwerte liefern Zuordnung und Urheber für dieselbe Transaktion und den jeweiligen Mandanten.
+  Die Probe zeichnet `resolve`, `beginMutation` und `completeMutation` an ihren tatsächlichen Eingängen auf.
+  Bei einem Ersatz für `resolveActor` belegt der Unit-Fall Übergabe und Ergebnisübernahme. Die Vorrangregeln der
+  Auflösung belegen Fälle mit dem echten Resolver. Die Reihenfolge zur Policy gehört an einen Objektport.
 - Die Archivvorprüfung verwendet die bestehende `UnitOfWork` und `TenantRegistry`. Eine kleine interne
   Lesenaht über Verbindungsprüfung, vorhandene Löschungen und vorhandene Vermerke trägt die fachliche
   Startgrenze. Der Produktpfad delegiert dafür an die beiden vorhandenen `PostgresArchive`-Rollen.
-  Tests lesen über diese Naht und simulieren einen typisierten Ausfall an genau einer Grenze.
+  Die Naht hält die getrennte Prüfung separat gebundener Rollen und die Nutzung einer gemeinsam gebundenen
+  Instanz. Ein positiver Unit-Fall an der Naht belegt das Ende der Vorprüfung.
 - Für die Audit-Komposition genügt bei Bedarf ein interner Konstruktor über `UnitOfWork`, `TenantRegistry` und
   `AuditChainStore`. Der bestehende öffentliche Konstruktor bindet weiter `PostgresUnitOfWork.readOnlySnapshot`
-  und die vorhandenen PostgreSQL-Leser. Das Unit-Orakel beobachtet den benutzten Lesestand, der Produktfall
-  seine schreibfreie Bindung. Testnähte verwenden nach
+  und die vorhandenen PostgreSQL-Leser. Das Unit-Orakel beobachtet dieselbe Transaktion für Kopf, Prüfpunkte
+  und Ereignisse je Kette. Die Mandantenliste hat einen eigenen Leseaufruf in der Installation. Die
+  schreibfreie Bindung begründen der öffentliche Konstruktor und der Adapterfall. Testnähte verwenden nach
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 Fakes der schmalen Verträge.
   Der Schnitt benötigt weder zusätzliche Gradle-Kanten und JDBC-Doubles noch eine JDBC-Ausnahme.
 
@@ -194,14 +204,20 @@ vorhandenen Fälle unter `durchstich` bleiben Träger der in der Tabelle konkret
 
 | Stelle und Eingangsstände | Unit-Orakel | Produktprobe oder Grenze |
 |---|---|---|
-| `SPEC-101`, `SPEC-187` Nr. 2, 8, 11 und 12, `SPEC-298` Nr. 2 bis 5: lokale Basis, weitere Komposition, PostgreSQL, Policy, Broker und Prozess-Adapter | Die Basiskonfiguration benötigt keine externe Prozessrolle. Verlangt der Aufrufer Broker-Prozessbetrieb, verhindert ein fehlender Intake den Start als `PORT_NOT_CONFIGURED` mit `MessageIntakePort`. Bei vorhandenem Intake zählt die nach außen beobachtete Übergabe. | `GanzerWegTest` belegt PostgreSQL und die Provisionierungsstrecke der Basis, `ProzessTest` den lokalen Prozessweg. Die konkrete Kafka- und Temporal-Bestückung gehört der weiteren Komposition. |
+| `SPEC-101`, `SPEC-187` Nr. 2 und 8 bis 12, `SPEC-298` Nr. 2 bis 5: lokale Basis, weitere Komposition, PostgreSQL, Policy, Broker und Prozess-Adapter | Die Basiskonfiguration benötigt keine externe Prozessrolle. Verlangt der Aufrufer Broker-Prozessbetrieb, verhindert ein fehlender Intake den Start als `PORT_NOT_CONFIGURED` mit `MessageIntakePort`. Eine positive Kontrolle erreicht die nächste Konstruktorgrenze. | `GanzerWegTest` belegt PostgreSQL und die Provisionierungsstrecke der Basis, `ProzessTest` den lokalen Prozessweg. `ProzessBrokerDurchstichTest` belegt die Rollenübergabe mit PostgreSQL und einem Probe-Broker. Die Kafka- und Temporal-Bestückung gehört der weiteren Komposition. |
 | `SPEC-428` Nr. 3 a), `SPEC-346` Nr. 2 b), `SPEC-411` Nr. 1, `SPEC-341` Nr. 1: Registry ohne und mit `identity`; Lookup-Key, Löschprotokoll und Vermerkarchiv je einzeln fehlend oder vollständig | Der fehlende erforderliche Port steht in `InitializationFailed.port`. Der Verbindungs-Supplier der Hauptdatenhaltung bleibt unberührt. Vollständige Konfiguration erreicht die nächste Grenze. Die Fälle isolieren jeden fehlenden Port. | `PrincipalIdentityDurchstichTest`, „registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage“. Der Fall belegt diese Vorprüfung und keine erfolgreiche Wiederanwendung. |
-| `SPEC-388` Nr. 1 und `SPEC-404` Nr. 7: Modellpolicy ohne Identity- oder ohne Rollenbestand, beide vorhanden; `account` ohne Guard | Fehlende Pflichtbindung meldet `EffectiveRoleSource` bzw. `DerivedEffectGuard` vor der Datenhaltung. Die positive Kontrolle beobachtet die akzeptierte Kombination der Bindungen. | `BasiskompositionTest`, „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“. `AccessReadDurchstichTest` liest reale Zuweisungen und Owner der gebundenen Mandanten. Der vollständige `account`-Fachpfad gehört dem Guard und der Provisionierung. |
+| `SPEC-388` Nr. 1 und `SPEC-404` Nr. 7: Modellpolicy ohne Identity- oder ohne Rollenbestand, beide vorhanden; `account` ohne Guard | Fehlende Pflichtbindung meldet `EffectiveRoleSource` bzw. `DerivedEffectGuard` vor der Datenhaltung. Die positive Kontrolle für die Modellpolicy erreicht mit beiden Typen und allen benötigten Identity-Ports die nächste Konstruktorgrenze. | `BasiskompositionTest`, „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“. Der Konstruktor weist registriertes `account` ab, bis die Guard-Bindung in Welle 005 gebaut ist. `AccessReadDurchstichTest` belegt die Datenquellen für Zuweisungen und Owner, die Modellentscheidung trägt Slice 352. |
 | `SPEC-428` Nr. 3 a), `SPEC-418` bis `SPEC-420`: Aufbewahrung, Gruppengröße und Intervall an den angegebenen Grenzen | In separat gültigem Kontext endet jede Verletzung vor Zugriff auf die Hauptdatenhaltung, mit dem vorgegebenen Code und, sofern der Vertrag ihn nennt, Port oder Parameter. Beidseits der Grenze beobachten. | Bestehende Unit-Fälle in `BasiskompositionTest` halten Command-Aufbewahrung, leere Aktivierungsgruppe und Korrelationslänge. Die registrierte Pseudonym-Variante ist separat gegen `SPEC-236` und die bestehende Konfiguration zu lesen. Aus dem vorhandenen Startcheck allein folgt keine Zusage für alle registrierten Typen. |
-| `SPEC-346` Nr. 3 a) bis d), `SPEC-348` Nr. 4: gleicher Principal in zwei Mandanten, zugeordnet oder unzugeordnet, passende oder abweichende Angabe, gelöschte Zuordnung plus abweichende Angabe | Die Auflösung bekommt dieselbe Transaktion, den aus dem Caller gebundenen Mandanten, Principal und Aufrufzeit; der Caller übernimmt ihre Identität und der Mutationsaufruf ihren Urheber. Solange die Auflösung fehlschlägt, kommt die Fach-Policy nicht zur Entscheidung. | `PrincipalIdentityDurchstichTest`, „Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten“. Schlüssel- und Datensatzprioritäten tragen die Unit-Fälle der Identity-Implementierung. |
-| `SPEC-346` Nr. 3 e), `SPEC-349` Nr. 3 c): abweichender Kontext, fehlendes Ziel der Zuordnung, andere technische Fehler; kanonische oder ungültige angegebene Identität | Für die fachliche Abweisung: Fehlercode, `IDENTITY_CONTEXT_REJECTED`, Mandant, Principal, Korrelationskennung und gegebenenfalls kanonische Identitätskennung im Audit-Entwurf. Technische Fehler bleiben am Aufrufer erkennbar. | Der PostgreSQL-Fall zur Objektlesesicht prüft den tatsächlich gespeicherten Abweisungsbeleg. Login und Ziel-Connector haben getrennte Produktpfade (§1). |
-| `SPEC-428` Nr. 3 c) und f), `SPEC-411` Nr. 7 und 8: gebundene Ablage erreichbar oder ausgefallen; kein Eintrag, Löschung oder jeweils eine einschlägige Vermerkkategorie | Erreichbarkeitsfehler stoppt die Vorprüfung. Die Suche liest den gebundenen Mandanten und lässt Freigabe bei unbehandeltem Archivinhalt geschlossen; ein Bestand ohne Treffer passiert die Vorprüfung. Die Reihenfolge unabhängiger Checks folgt allein dem Vertrag. | `PrincipalIdentityDurchstichTest` hält die reale Ausfallgrenze und je einen vorhandenen Vermerk bzw. eine archivierte Löschung. Der Bestandsfehler `ArchiveRestore` belegt das Geschlossenbleiben. Die Wiederanwendung nach `SPEC-411` Nr. 8 trägt Slice 315. |
-| `SPEC-441` Nr. 7, `SPEC-482` Nr. 1, 2 und 7: Installation oder benannter Mandant; aktiv, gesperrt, gelöscht, unbekannt; gültiger Lesestand oder Fehler | Das Register wird für die Betreiberliste im Installations-Scope gelesen. Die Prüfung erhält den jeweiligen Geltungsraum und treibt Kopf, Prüfpunkte und Ereignisse aus demselben schreibfreien Lesestand. Ein nie angelegter Mandant ergibt `TENANT_UNKNOWN`. | `AuditVerifierDurchstichTest` fährt die produktive Operator-JVM gegen PostgreSQL und ihre Prüfschlüssel. `AuditPruefLesebildIntegrationTest` prüft die tatsächliche Konsistenz des Adapter-Lesebilds. Ausgabe und Exit-Codes trägt Slice 353. |
+| `SPEC-346` Nr. 3 a) bis d), `SPEC-348` Nr. 4: gleicher Principal in zwei Mandanten, zugeordnet oder unzugeordnet, passende oder abweichende Angabe, Zuordnung ohne Ziel plus abweichende Angabe | Die Auflösung bekommt dieselbe Transaktion, den aus dem Caller gebundenen Mandanten, Principal und Aufrufzeit. Der Caller übernimmt ihre Identität und der Mutationsaufruf ihren Urheber. Die Priorität von Abweisungen folgt aus der Resolver-Probe. | `PrincipalIdentityDurchstichTest` belegt Objektlesung in zwei Mandanten, Vorrang bei anonymisierter Zuordnung und den gespeicherten Urheber einer Objektänderung. Die Identity-Unit-Fälle halten Schlüssel- und Datensatzprioritäten. |
+| `SPEC-346` Nr. 3 e), `SPEC-349` Nr. 3 c): abweichender Kontext, fehlendes Ziel der Zuordnung, andere technische Fehler; kanonische oder ungültige angegebene Identität | Der fachliche Fehler trägt den Audit-Entwurf mit `IDENTITY_CONTEXT_REJECTED`, `REJECTED`, Fehlergrund, Principal, Mandantenreferenz, Aufrufzeit, Korrelationskennung und gegebenenfalls kanonischer Identitätskennung. Technische Fehler bleiben ohne diesen Entwurf. | Die PostgreSQL-Fälle zur Objektlesesicht zählen gespeicherte Abweisungen je Mandant und beobachten beim fehlenden Schlüssel einen unveränderten Zähler. Die Felder des Entwurfs belegt die Unit-Probe. |
+| `SPEC-428` Nr. 3 c) und f), `SPEC-411` Nr. 7 und 8: gebundene Ablage erreichbar oder ausgefallen; kein Eintrag, Löschung oder jeweils eine einschlägige Vermerkkategorie | Der Ausfall einer erforderlichen Archivrolle stoppt die Vorprüfung mit typisiertem Fehler. Die Suche beobachtet Mandantenkennungen und lässt die Freigabe bei einem Treffer geschlossen. Ein Bestand ohne Treffer passiert die Vorprüfung. | `PrincipalIdentityDurchstichTest` belegt den Ausfall einer gemeinsam gebundenen Instanz und `ArchiveRestore` bei einem Quellen-Sperrvermerk oder einer archivierten Löschung. Der Bestand prüft dabei den Konstruktorabbruch. Die vollständige Wiederanwendung nach `SPEC-411` Nr. 8 trägt Slice 315. |
+| `SPEC-441` Nr. 3 f) und Nr. 7, `SPEC-482` Nr. 1, 2 und 7: Installation oder benannter Mandant; aktiv, gesperrt, gelöscht, unbekannt; vor oder nach Initialisierung | Das Register liefert die Betreiberliste im Installations-Scope. Die Prüfung verwendet den jeweiligen Geltungsraum und liest Kopf, Prüfpunkte und Ereignisse je Kette in derselben Transaktion. Ein nie angelegter Mandant ergibt `TENANT_UNKNOWN`. Vor Initialisierung ergibt der Verifier `NOT_INITIALIZED`. | Die Operator-JVM in `AuditVerifierDurchstichTest` belegt die konfigurierte Bindung gegen PostgreSQL. Die Port-Vertragsfälle derselben Klasse halten die Mandantenzustände über eine eigene Verifier-Fixture. `AuditPruefLesebildIntegrationTest` belegt das schreibfreie, konsistente Adapter-Lesebild. Ausgabe und Exit-Codes trägt Slice 353. |
+
+`SPEC-428` Nr. 1 und 3 beschreiben die ausdrückliche Initialisierung. Im Bestand läuft die Vorprüfung im Konstruktor
+der Referenzwurzel. Auch bei einer Abweichung der Fehlerform, etwa beim Bereinigungsintervall, bleibt die Zusage der
+Spezifikation maßgeblich. §7 verankert die verbleibende Grenze der Initialisierung. Ein direkter Aufruf der
+Identitätsnaht beobachtet ihre Weitergabe und Abweisung. Die Reihenfolge zur Policy braucht einen Fall mit
+beobachtbarer Entscheidung am Objektport.
 
 Die §3-Tabelle wird vor dem ersten Fall am Startwortlaut abgeglichen. Der Scope der eingebundenen Ports,
 ihre fachliche Reihenfolge und der konkrete Audit-Entwurf sind eigenständige Aussagen.

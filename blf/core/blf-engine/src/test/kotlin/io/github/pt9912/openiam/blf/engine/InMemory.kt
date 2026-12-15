@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -76,12 +78,14 @@ class InMemoryState {
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
+    val openCauses = mutableListOf<OpenInputCause>()
+    val tokenReferences = mutableMapOf<Pair<AttributeContext, String>, Int>()
     val sequences = mutableMapOf<Triple<TenantId, UUID, String>, Map<String, Long>>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), sequences.toMap(),
+        commands.toMap(), sequences.toMap(), openCauses.toList(), tokenReferences.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -99,6 +103,10 @@ class InMemoryState {
         writes.addAll(saved.writes)
         jobs.clear()
         jobs.putAll(saved.jobs)
+        openCauses.clear()
+        openCauses.addAll(saved.openCauses)
+        tokenReferences.clear()
+        tokenReferences.putAll(saved.tokenReferences)
         sequences.clear()
         sequences.putAll(saved.sequences)
         commands.clear()
@@ -115,6 +123,8 @@ class InMemoryState {
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
         val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
         val sequences: Map<Triple<TenantId, UUID, String>, Map<String, Long>>,
+        val openCauses: List<OpenInputCause>,
+        val tokenReferences: Map<Pair<AttributeContext, String>, Int>,
     )
 }
 
