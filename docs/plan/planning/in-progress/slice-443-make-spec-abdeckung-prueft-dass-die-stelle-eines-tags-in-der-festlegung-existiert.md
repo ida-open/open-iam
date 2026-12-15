@@ -237,6 +237,23 @@ hält `Anm. 9 bis Nr. 1` bei fehlender erster Grenze. `Anm. n` steht am Anfang d
 Die Fortsetzungen `bis Anm. 9` und `bis Abschnitt Nr. 999` bleiben Freitext. Die Gegenmutation behandelt die
 Ebenenmischung als Freitext. Der erweiterte Fall erwartet 25 Stellenbefunde und 22 akzeptierte Tags.
 
+#### Vollständige Wortgrenze nach Nachschau
+
+Die unabhängige Nachschau `0e54e9423` beobachtet in F-4 dieselbe Formklasse wie F-1. Die bisherige
+Zeichenliste lässt den Befund bei U+203C hinter dem Buchstaben und U+202F hinter der Zahl aus. Der vollständige
+Marker endet vor einem Zeichen außerhalb der Unicode-Klasse aus Buchstaben und Zahlen sowie dem Unterstrich.
+Ein solches Wortzeichen direkt hinter der Stelle schließt die Erkennung dieses Markers aus.
+
+Allein der AWK-Schritt für die Zusammenführung wertet diese Klasse in `C.UTF-8` aus. Die Werkzeugsprache und die
+Einlesung von Kennung und Gliederung bleiben einschließlich Sortierung und Matrixerzeugung in `C`. `C.UTF-8` steht
+bereits in der Laufumgebung nach `SPEC-513`. Der Abstand im Inneren der Marker und die dezimalen Randfälle folgen
+weiter ihren bisherigen Regeln. Der Bestandsvergleich hält die beiden Ausgaben bytegenau.
+
+`stellen_formgrenzen` ergänzt U+203C und U+202F hinter vorhandenen und fehlenden Markern, U+3002 als weitere
+Interpunktion, die volle Ziffernfolge vor Satzzeichen und direkt anschließende nicht-ASCII-Wortzeichen. Die
+Fallliste enthält jede gültige Zeile im Original. Die Gegenmutation setzt die Zusammenführung zurück auf `C`.
+Die bestehenden Varianten mit enger Satzzeichengrenze bleiben als Gegenproben erhalten.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
