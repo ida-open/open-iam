@@ -349,6 +349,46 @@ Die typisierten Spaltenkonvertierungen nutzen die schmale skalare Hilfsfunktion 
 behält die Typeinstellung, den gelesenen Nullwert und die Konvertierungsfunktion bei. Der Folgelauf prüft
 erneut beide Unit-Einheiten, die Modulabdeckung und den gemeldeten SOLID-Befund.
 
+### Beobachtete Mutationsproben 001–024
+
+Alle Varianten wurden aus dem festen Scratch-Commit `9706ae64e` hergestellt. Die Tabelle nennt je einen Quellhunk
+und den in frischen JUnit-Berichten auf JDK 21 und JDK 25 beobachteten roten Fall aus
+`PostgresRegisteredObjectStoreTest`. Jeder `make test` endete dafür mit Exit 2. Die genauen Patches und XMLs liegen
+in der Arbeitsablage zu Slice 348 unter `mutationen/`, je Variante zugeordnet über `resultate.tsv`.
+
+| Variante | Funktion | Änderung | Roter Fall auf beiden JDKs |
+|---|---|---|---|
+| `scope-pruefung` | `accessFor` | Prüfung des Transaktionsgeltungsraums entfällt | `rejectsForeignScopesBeforeAnyStatement` |
+| `insert-objektmandant` | `insert` | Prüfung des Objektmandanten entfällt | `rejectsForeignScopesBeforeAnyStatement` |
+| `update-objektmandant` | `update` | Prüfung des Objektmandanten entfällt | `rejectsForeignScopesBeforeAnyStatement` |
+| `typ-mandant` | `typeOf` | Mandantenprädikat entfällt | `findsTheRegisteredTypeOnlyWithinTheSelectedTenant` |
+| `typ-bindung` | `typeOf` | Mandantenparameter entfällt | `findsTheRegisteredTypeOnlyWithinTheSelectedTenant` |
+| `find-mandant` | `find` | Mandantenprädikat entfällt | `findsTheObjectWithAndWithoutTheRequestedLock` |
+| `find-bindung` | `find` | Mandantenparameter entfällt | `findsTheObjectWithAndWithoutTheRequestedLock` |
+| `find-sperre` | `find` | Sperrflag wird invertiert | `findsTheObjectWithAndWithoutTheRequestedLock` |
+| `historie-mandant` | `versions` | Mandantenprädikat entfällt | `includesTheCurrentVersionInItsOwnOrderedHistory` |
+| `historie-bindung` | `versions` | Mandantenparameter entfällt | `includesTheCurrentVersionInItsOwnOrderedHistory` |
+| `historie-ordnung` | `versions` | Versionen absteigend sortiert | `includesTheCurrentVersionInItsOwnOrderedHistory` |
+| `historie-tabelle` | `versions` | Aktivtabelle statt Historientabelle gelesen | `includesTheCurrentVersionInItsOwnOrderedHistory` |
+| `seiten-mandant` | `page` | Mandantenprädikat durch `TRUE` ersetzt | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-bindung` | `page` | Mandantenparameter entfällt | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-cursor` | `page` | Cursorgrenze `>=` statt `>` | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-ordnung` | `page` | Objektkennungen absteigend sortiert | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-limit` | `page` | Gebundenes Limit um eins erhöht | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-auswahl` | `page` | Trefferauswahl hinter der Seitengrenze eingesetzt | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
+| `index-mandant` | `columnSelection` | Fester Mandant im neutralen Indexwert | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
+| `index-bindung` | `columnSelection` | Fester Mandant in der gebundenen Form des Indexwerts | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
+| `index-praedikat-mandant` | `columnSelection` | Nichtnull-Prädikat des Mandanten entfällt | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
+| `index-praedikat-wert` | `columnSelection` | Nichtnull-Prädikat des Fachwerts entfällt | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
+| `form-mandant` | `formSelection` | Mandantenzuordnung von Form und Objekt entfällt | `selectsFormTextFromTheChosenAttributeBeforePaging` |
+| `form-objekt` | `formSelection` | Objektzuordnung von Form und Objekt entfällt | `selectsFormTextFromTheChosenAttributeBeforePaging` |
+
+Die Suite 003–012 prüfte zehn Varianten vom 15. Dezember 2026 um 09:39:22 bis 09:45:42 MEZ, Peak 1,51 GiB.
+Die Suite 013–024 prüfte zwölf Varianten um 09:47:57 bis 09:55:10 MEZ, Peak 1,50 GiB. Jeder Lauf restaurierte
+seinen Arbeitsbaum. Die Hostprotokolle der beiden Suiten weisen die Archiv-Gegenproben als parallelen, getrennt
+gekappten Lauf aus. Der eigenständige Abdeckungs-Selbsttest aus Slice 464 war in zwei Aufnahmen der zweiten Suite
+zusätzlich sichtbar und hatte einen eigenen 1-GiB-Scope.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
