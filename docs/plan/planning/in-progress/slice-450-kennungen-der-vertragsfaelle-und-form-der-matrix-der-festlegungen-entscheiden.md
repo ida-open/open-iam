@@ -54,7 +54,8 @@ Kennungen, und `make spec-abdeckung` liest die Kennung eines Vertragsfalls aus d
 Matrix, die `d-check` prüft.
 
 **Ausgangsstand** (gemessen 2026-12-14 am Stand `d05bd69f5`; das Werkzeug-Slice
-[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) misst am Start neu):
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
+misst am Start neu):
 
 - **`ContractCase("…")` in `blf/testing/blf-testing/src/main`, Kennung der Form `<FAM>-<TYP>-<n>[.<m>]`:** 307
   Vorkommen, 287 verschieden, davon 33 mit Teilnummer. Messbefehl:
@@ -151,8 +152,8 @@ Matrix führt Kennungen, die kein Mensch und kein Werkzeug zur Spezifikation zur
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Werkzeug, an der Matrix, am Selbsttest oder an `harness/` — das trägt
-  [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md); die Entscheidung
-  geht dem Bau voraus, sonst baut der Lauf eine Lesart.
+  [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md);
+  die Entscheidung geht dem Bau voraus, sonst baut der Lauf eine Lesart.
 - Keine Änderung von Testquelltext und keine Umnummerierung von Kennungen im Code — bei Lesart C der Fragen 1 oder 3
   trägt
   sie ein Folge-Slice, den der Planner nach der Entscheidung schneidet; dieser Slice bliebe sonst ein Test-Slice mit
@@ -182,9 +183,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Slice-Kennung. Die Zeile je Kennung, die die Entscheidung verlangt, steht in der Spezifikation: Die Zahl der
       neuen Zeilen steht in §7 und wird mit dem Messbefehl aus §1 belegt.
 - [ ] Übergabe: §7 nennt dem Werkzeug-Slice
-      [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) je Befund der
-      neuen Prüfung Grund, Exit und Form des Beispiels, die Form der Matrix (Link je Kennung, Ankerziel je Familie,
-      Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt, die Slices für Umnummerierung im Code; eine
+      [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
+      je Befund der neuen Prüfung Grund, Exit und Form des Beispiels sowie die Form der Matrix
+      (Link je Kennung, Ankerziel je Familie, Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt,
+      die Slices für Umnummerierung im Code; eine
       Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:`
       auf `SPEC-545` und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
 - [ ] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
@@ -266,10 +268,12 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die Entscheidung steht in §7 (acht Fragen mit Lesart und Grund), die Spezifikation trägt sie mit Historienzeile und,
 falls
-verlangt, Folge-ADR auf `Accepted`, `make gates` ist auf dem Stand grün, der nach `main` geht, und §7 übergibt die Form
-an [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Der Lerneintrag
-benennt die Spec-Lücke oder die Regel: ob eine Kennung im Code eine Zeile der Spezifikation braucht, bevor sie im Code
-stehen darf, und wo dieser Satz künftig steht (Regel des Architects, `.claude/agents/`, oder `SPEC-545`).
+verlangt, Folge-ADR auf `Accepted`, `make gates` ist auf dem Stand grün, der nach `main` geht,
+und §7 übergibt die Form an
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+Der Lerneintrag benennt die Spec-Lücke oder die Regel: ob eine Kennung im Code eine Zeile der Spezifikation braucht,
+bevor sie im Code stehen darf, und wo dieser Satz künftig steht
+(Regel des Architects, `.claude/agents/`, oder `SPEC-545`).
 
 ## 6. Risiken und offene Punkte
 
