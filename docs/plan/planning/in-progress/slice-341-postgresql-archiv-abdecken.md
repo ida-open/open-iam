@@ -339,6 +339,21 @@ mit 558 bestandenen Verträgen. `make integration-test-blf-archive-postgresql` l
 beobachtete er `true` anstelle des erwarteten `false`, solange nur der erste einen Eintrag hatte. Die Rückkehr
 zum sauberen Probe-Stand ergibt wieder den unveränderten positiven Hash `739ac7b1…`.
 
+### Beobachtete Unit-Gegenproben
+
+Die Positivkontrolle auf dem getrennten, sauberen Archivstand `8170668f5` enthält beide JVM-Läufe aus dem grünen
+Vertragslauf. Die folgenden Einzelproben endeten jeweils mit Make-Exit 2. Die genannte Methode ist auf JDK 21
+und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränderte Probe-Basis wiederhergestellt.
+
+| Stelle | Einzeländerung | Rot beobachteter Fall |
+|---|---|---|
+| `PostgresArchive.append(DeletionEntry)` | Objektschlüssel auf leeren Schlüssel gesetzt | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `PostgresArchive.append(DeletionEntry)` | Mandant des Auftrags auf den ersten festgesetzt | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `PostgresArchive.append(DeletionEntry)` | Objekt des Auftrags entfernt | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `PostgresArchive.append(DeletionEntry)` | Löschzeit um eine Nanosekunde verschoben | `PostgresArchiveTest.bindetObjektUndMandantImLoeschauftrag` |
+| `PostgresArchive.append(MarkEntry)` | Mandant des Auftrags auf den ersten festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+| `PostgresArchive.append(MarkEntry)` | Kategorie des Auftrags auf die erste festgesetzt | `PostgresArchiveTest.bindetVermerkschluesselUndDigest` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
