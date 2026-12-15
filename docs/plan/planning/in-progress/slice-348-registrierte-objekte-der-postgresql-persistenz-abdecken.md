@@ -414,6 +414,18 @@ vor Variante 026 wegen zweier neu hinzugekommener fremder Make-Prozesse an. Die 
 enthält 026–036 unter `mutationen/batch-025-036/`, geprüft am 15. Dezember 2026 von 10:31:48 bis 10:39:00 MEZ.
 Der Speicherpeak der Fortsetzung betrug 1,52 GiB. Alle elf Hostprüfungen dokumentieren den parallelen Archiv-Scope.
 
+### Beobachtete Mutationsprobe 082
+
+| Variante | Funktion | Änderung | Roter Fall auf beiden JDKs |
+|---|---|---|---|
+| `decimal-reihenfolge` | `RegisteredObjectProperty.physical` | Kehrt nur die Reihenfolge gültiger Dezimalwerte beim Schreiben der Objektspalte um. | `RegisteredObjectValuesTest.canonicalizesDecimalListsByValueWhileRetainingOrder` |
+
+Auf dem festen Arbeitsbaum `9706ae64e` endete `make test` am 15. Dezember 2026 mit Exit 2 in 42 s.
+Auf JDK 21 und JDK 25 war der benannte Test jeweils der einzige rote Fall seiner Persistenz-Einheit.
+Die kanonischen Dezimalzeichenketten wurden mit umgekehrter Reihenfolge gebunden. Der Arbeitsbaum wurde
+restauriert. Quellhunk, frische JUnit-Berichte und Laufprotokoll liegen unter
+`mutationen/dezimalreihenfolge-082/` in der Arbeitsablage zu Slice 348.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -519,8 +531,8 @@ PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.93
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
 Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
 
-Die Pflichtgegenproben 001–036 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
-und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–090 steht
+Die 37 Pflichtgegenproben 001–036 und 082 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
+und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–081 und 083–090 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
