@@ -81,22 +81,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Umformen: Jeder Kommentar mit Kennung aus dem Startinventar §3 hat den Ausgang Tag am tragenden Fall,
+- [x] Umformen: Jeder Kommentar mit Kennung aus dem Startinventar §3 hat den Ausgang Tag am tragenden Fall,
       bereits von einem gleichlautenden Tag abgedeckt, Kontext mit Grund oder benannter Träger. §7 belegt je Datei
       die hinzugekommenen, entfallenen und verbleibenden Kennungen, einschließlich der Fälle ohne Tag. Ein bestehender
       Tag gilt auch in einer teilgetaggten Datei allein für sein tatsächliches Fall- oder Klassenziel.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); die Matrix liegt mit Commit vor, erzeugt nach
       dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
+- [x] `make gates` grün; die Stempel der berührten Einheiten sind committet (`AGENTS.md` §3.8) und `make
       stempel-check` nennt keine Einheit ohne gültigen Stempel; `make umzugsbilanz` meldet keinen Wegfall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -483,13 +483,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Tag an der Klasse gilt für jeden ihrer Fälle
-  ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 e)); eine Klasse, deren
-  Fälle verschiedene Festlegungen prüfen, meldet Nachweise, die einzelne Fälle nicht tragen. Das Umformen setzt den
-  Tag dann an die Fälle statt an die Klasse.
-- Der Slice ändert den Eingang vieler Einheiten (§3, Kosten der Läufe); `make gates` fährt sie alle.
-- Die Matrix im Repo ist nach einem Merge von `main` veraltet (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`): Ein
-  Merge-Konflikt dort wird nie von Hand gelöst, die Matrix wird neu erzeugt.
+- Ein Tag an der Klasse gilt für jeden ihrer Fälle. **Ausgang: entfallen.** Die Fallzuordnung aus §3 hält
+  den beobachteten Teil der Festlegung fest. Der Befund zu geerbten und direkten Tags ist im Review belegt.
+- Die Testkommentare ändern die Eingänge der betroffenen Einheiten. **Ausgang: entfallen.** §7 belegt die
+  grünen Unit-Stichproben und die tatsächlich erneuerte Keycloak-Integration.
+- Bei zusammengeführten Testquellen muss die Matrix neu erzeugt werden. **Ausgang: entfallen.** Die erzeugte
+  Fallliste stimmt im unabhängigen Lauf bytegleich mit dem Stand des Implementers überein.
 
 ## 7. Closure-Notiz
 
@@ -505,7 +504,43 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Gelieferte Nachweise
+
+- **Kommentarbestand:** Der Lieferdiff formt KDocs in 14 Dateien aus Engine, Identity, Access, ihren Typmodulen
+  und Domain um. Die Start- und Abschlussinventur zählen dieselben 414 ausführbaren Fälle in 56 Testdateien.
+  308 Fälle tragen eine Kennung und 106 bleiben ohne Kennung. Am Start trugen 242 Fälle eine Kennung.
+- **Fallliste:** Im Vergleich zum Start auf `918b1928` enthält die erzeugte Ausgabe 84 neue und 13 präzisierte
+  Fall-Kennungs-Zuordnungen. Vier Zuordnungen entfallen. Die Nacharbeit nach dem Review präzisiert darin den
+  beobachteten Transaktionsbezug, die Abweisungs-Audits, Urheberdaten und den Zuweisungsausgang. Der technische
+  Fremdmandantenfall behält seine ausführbare Guard-Prüfung. Die normative Reaktion trägt
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 17.
+- **Sensornachweise:** `make spec-abdeckung` meldet 2.065 Fälle mit Kennung, 511 Festlegungen ohne Nachweis im
+  Gesamtbestand und 0 Formbefunde. `make umzugsbilanz` beobachtet 2.456 Fälle vor und nach dem Diff und 0 Befunde.
+  Alle 22 JaCoCo-Modulwerte entsprechen dem Startlauf. 558 Vertragsfälle bestanden. Keycloak lief im
+  `make integration-test` auf `408427d67` tatsächlich neu, der PostgreSQL-Generator bestand die Stichprobe.
+  Der Stempel- und Matrixlauf der Rolle Verifier bestätigt fünf gültige Einheiten und die erzeugte Fallliste.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-15-slice-421-review.md) in `9d4e300df`,
+  [Nachreview](../../../reviews/2026-12-15-slice-421-nachreview.md) in `e661da6d9` und
+  [Verifikation](../../../reviews/2026-12-15-slice-421-verifikation.md) in `695ae0349`. F-1 bis F-5 sind
+  geschlossen. Für das interne Umformen der Testkommentare entfällt die Validierung auf End-Nutzer-Wert.
+- **Gates:** Vollgate des Implementers auf `fa162cc6d` Exit 0. Hauptzweig-Vollgate auf `7bff8bb88`
+  Exit 0 nach 328 s. Beide festen Unit-Stichproben PASS. Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7 ergibt
+  keinen E2E-Auslöser.
+  Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
+
+### Steering Loop und verbleibende Träger
+
+- **Steering-Loop-Eintrag:** Der Vergleich eines Tags liest die emittierte Fallzeile mit ihrem Freitext und
+  die beobachtende Assertion zusammen. Er differenziert dabei eine übergebene Transaktion von gespeichertem
+  Zustand und die Eigenschaften vorhandener Einträge von deren Vorhandensein. Eine geerbte oder stehen
+  gebliebene Kennung wird am tatsächlich ausgeführten Fall gelesen.
+- **Beobachtungs-Register:**
+  [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-421.md)
+  und
+  [`BEO-ALL/kommentar-beschreibt-nicht-den-code`](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-421.md).
+- **Weitere Träger:** Vertragsfallkennungen und ihre Matrix-Verknüpfung tragen Slice 450 und Slice 451.
+  Der fachliche Nachweis für das Guard-Feld N-4 folgt in Slice 434 §1 Nr. 18.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
