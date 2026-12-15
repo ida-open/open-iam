@@ -12,6 +12,7 @@ entstehen im selben Lauf.
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
 Lifecycle-Koordination sowie Bindungen, Fäden und die angeforderte Leerlaufdauer des Workers bis zur Nanosekunde.
+Er prüft die Restmeldung bei der zurückgestellten Aufarbeitung einer letzten Lease und einem fälligen Nachfolger.
 Der Testquellsatz von `blf-testing` prüft Claim, die Restmeldung für fällige Aufträge im Aufrufbereich,
 ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung der
 Aktivierungsarbeit mit den gebundenen Speichern des Testkits.

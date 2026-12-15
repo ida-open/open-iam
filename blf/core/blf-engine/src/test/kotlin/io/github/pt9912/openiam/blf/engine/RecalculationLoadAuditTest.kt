@@ -133,6 +133,36 @@ internal class RecalculationLoadAuditTest : RecalculationFixture() {
         assertLoadRejection(model, taken.jobId.toString())
     }
 
+    /** @spec SPEC-486 Nr. 1 Restmeldung bei unverändert zurückgestellter letzter Lease und fälligem Nachfolger */
+    @Test
+    fun `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger ab`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        var modelUnavailable = false
+        val rights = RecalculationRightsSource { tx, tenant ->
+            if (modelUnavailable) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            noRights.current(tx, tenant)
+        }
+        val worker = runner(maxAttempts = 1, claimSize = 1, rights = rights)
+        val taken = requireNotNull(worker.claim(a)).single()
+        now = requireNotNull(taken.leaseUntil)
+        modelUnavailable = true
+        val scope = WorkScope.Tenant(a)
+
+        assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(listOf(taken), jobsOf(a))
+
+        val next = create(commandId = "zweite-berechnung")
+        val waiting = jobsOf(a).single { it.objectId == next.objectId }
+        assertEquals(WorkResult(0, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(setOf(taken, waiting), jobsOf(a).toSet())
+
+        modelUnavailable = false
+        assertEquals(WorkResult(0, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single { it.jobId == waiting.jobId }.status)
+    }
+
     @Test
     fun `abgelaufene letzte Lease belastet das Versuchsbudget auch beim Laeuferabsturz`() {
         catalog.activate(a, anzeige)

@@ -119,16 +119,18 @@ class RecalculationRunner(
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
-        val claimed = claim(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
-        val processed = claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
-        return WorkResult(processed, more = hasDueJobs(tenantId))
+        val batch = claimBatch(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
+        val processed = batch.claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
+        return WorkResult(processed, more = hasDueJobs(tenantId, batch.deferred))
     }
 
-    /** Prüft die erste fällige, frei sperrbare Zeile im aktiven Mandanten (SPEC-486 Nr. 1). */
-    private fun hasDueJobs(tenantId: TenantId): Boolean = persistence {
+    /** Sucht im aktiven Mandanten fällige, frei sperrbare Arbeit neben den unverändert zurückgestellten Aufträgen. */
+    private fun hasDueJobs(tenantId: TenantId, deferred: Set<RecalculationJob>): Boolean = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            active(tx, tenantId) && jobs.due(tx, tenantId, clock.now(), limit = 1).isNotEmpty()
+            active(tx, tenantId) && jobs.due(tx, tenantId, clock.now(), limit = deferred.size + 1).any {
+                it !in deferred
+            }
         }
     }
 
@@ -137,15 +139,18 @@ class RecalculationRunner(
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? =
+        claimBatch(tenantId, unknownIsError)?.claimed
+
+    private fun claimBatch(tenantId: TenantId, unknownIsError: Boolean): ClaimBatch? =
         messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = {
             when {
                 it == null -> "SKIPPED"
-                it.isEmpty() -> "EMPTY"
+                it.claimed.isEmpty() -> "EMPTY"
                 else -> "OK"
             }
-        }, anzahl = { it?.size ?: -1 }) { claimJobs(tenantId, unknownIsError) }
+        }, anzahl = { it?.claimed?.size ?: -1 }) { claimJobs(tenantId, unknownIsError) }
 
-    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean): List<RecalculationJob>? = persistence {
+    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean): ClaimBatch? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
@@ -154,9 +159,10 @@ class RecalculationRunner(
             }
             if (tenant.state != TenantState.ACTIVE) return@retrying null
             val now = clock.now()
-            jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
+            val deferred = mutableSetOf<RecalculationJob>()
+            val claimed = jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
                 if (job.attempts >= maxAttempts) {
-                    recoverExhausted(tx, job)
+                    if (!recoverExhausted(tx, job)) deferred += job
                     null
                 } else {
                     val taken = job.copy(
@@ -168,13 +174,16 @@ class RecalculationRunner(
                     taken.takeIf { jobs.update(tx, tenantId, it, job.leaseVersion) }
                 }
             }
+            ClaimBatch(claimed, deferred)
         }
     }
 
     /** Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). */
-    private fun recoverExhausted(tx: Transaction, job: RecalculationJob) {
+    private fun recoverExhausted(tx: Transaction, job: RecalculationJob): Boolean {
         val failure = if (job.status == RecalculationStatus.IN_PROGRESS) expireFailure(tx, job) else JobFailure()
-        if (failure != null) recordFailure(tx, job, failure)
+        if (failure == null) return false
+        recordFailure(tx, job, failure)
+        return true
     }
 
     private fun expireFailure(tx: Transaction, job: RecalculationJob): JobFailure? = try {
@@ -416,6 +425,7 @@ class RecalculationRunner(
         throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
+    private class ClaimBatch(val claimed: List<RecalculationJob>, val deferred: Set<RecalculationJob>)
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
     private class InactiveTenant : RuntimeException("Mandant ruht")
 
