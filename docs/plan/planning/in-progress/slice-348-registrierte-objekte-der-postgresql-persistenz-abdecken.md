@@ -109,8 +109,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
-      aus §3 und bei einer JDBC-Klassenausnahme die dort genannten Änderungen für die Ausnahme.
+      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md`, `stempel/` und die Testbindung
+      in `harness/README.md` und `harness/sensors/test.md`. §3 führt die lokalen Testnähte und die bedingten
+      Dateien für eine JDBC-Klassenausnahme.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -144,6 +145,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRegisteredObjectStore.kt` | update | Anfragen, Bindewerte und Schreibergebnisse an der JDBC-Naht |
 | `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt` | update bei Bedarf | Rohe Spalten und Metadaten von der Naht, Wertzuordnung aus dem Snapshot darüber |
 | JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ressourcen, Bindung und rohe Spalten der registrierten Tabellen |
+| `PostgresRecordSql.kt`, `RecordSqlProbe.kt` | update | Benannte rohe Ergebnisspalten und wiederholte gebundene Befehle für die bestehende Naht |
+| `harness/README.md`, `harness/sensors/test.md` | update | Zielzeile und Beschreibung für die Fälle der registrierten Objekte |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -178,6 +181,48 @@ Aussagen-Berührung steht hier gar nicht.
   `SPEC-537` und `SPEC-539`. Das Gate meldet Exit 2 bei einem Zweig, einem Eintrag ohne übersetzte Klasse oder in
   einem unzulässigen Modul. Eine auf `main` vorhandene Bindung verwendet dieser Slice für einen zulässigen Eintrag.
   Für den heutigen Bestand ist keine Klassenausnahme nachgewiesen.
+
+### Startmessung und Naht
+
+Der veröffentlichte Startstand `d6b34d7af` misst `blf-persistence-postgresql` mit `make coverage-check`.
+Beide festen Persistenzstichproben auf JDK 21 und JDK 25 bestehen. Die Modulzeilen liegen bei 33,2 % (1072/3228),
+die Zweige bei 34,2 % (662/1932), die Untergrenze bei 30 %. Der Lauf endet nach 83 s mit Exit 0.
+Die Klassenauswertung nutzt dieselben PASS-Messdateien und zählt jede Klassenfamilie einschließlich ihrer
+Binnenklassen. Die vier Familien haben zusammen 347 ungedeckte Zeilen.
+
+| Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresRegisteredObjectStore` | 0 / 192 | 192 | 0 / 85 |
+| `RegisteredObjectLayout` | 0 / 58 | 58 | 0 / 58 |
+| `RegisteredObjectProperty` | 0 / 72 | 72 | 0 / 111 |
+| `RegisteredObjectValuesKt` | 2 / 27 | 25 | 4 / 40 |
+
+Die registrierte Abfragelogik behält ihre bestehenden PostgreSQL-Anweisungen. `RecordSql` führt Abfragen,
+gebundene Befehle und die Formenfolge über dieselbe Transaktionsverbindung aus. `RecordRows` löst die vom
+Snapshot benannten Spalten im Ergebnis auf. Layout und Wertabbildung lesen über diese Naht und bauen den
+gebundenen Wert oberhalb von JDBC. Der registrierte Zugang begrenzt den Geltungsraum vor dem ersten Auftrag.
+Der öffentliche Konstruktor sowie die vorhandenen Helfer für Versionsherkunft und Neuberechnungsmarker bleiben
+bei ihren Trägern. Der Integrationsfall `ObjectVersionProvenanceIntegrationTest` prüft Lesen und Ergänzen des
+Herkunftsbelegs auf der wirklichen Transaktion. Alle Klassen bleiben in der Messung.
+
+| Konkretes Gegenpaar im Unit-Prüfschnitt | Erwarteter Befund je Gegenprobe |
+|---|---|
+| Eigener Mandant vs. fehlend/fremd, zulässige `INSTALLATION` vs. fremdes Objektargument | Dieselbe gültige Bindung für jeden gelesenen oder geschriebenen Satz. Bei abweichendem Scope kein SQL-Auftrag und dieselbe `ScopeViolation` ohne Kennung. Jeder getrennte Wegfall einer vorkommenden Mandantenbindung oder eines Prädikats macht das zugehörige Orakel rot. |
+| Eigene Seite vs. leere Auswahl; Cursor fehlt, liegt auf Treffern oder zwischen ihnen | Rückgabe der vom passenden Auftrag gelieferten IDs und Versionen. Mandant, `>`, Ordnung, Limit und Vergleichswerte liegen gemeinsam in der SQL-Anfrage, die physische Wirkung bleibt bei `PERS-CT-20` und `PERS-CT-21`. Eine Änderung je Glied macht den zugehörigen Auftrag rot. |
+| Schreibauftrag mit Version passt vs. gespeicherte Version abweichend oder fehlend | Erfolg liefert die Mutation und die geschriebene Version. Der Gegenwert bleibt unverändert. Ohne Treffer entstehen weder Historie noch Formen noch ein Herkunftsschlüssel. Je entfallener Folgeschritt auf einem Erfolgsweg und pro Folgeschritt bei fehlender Übereinstimmung gibt es eine Gegenprobe. |
+| Bekannte normale und Text-Objekteindeutigkeit; Referenz beim Löschen über jeweils einen der zwei PostgreSQL-Codes | Verletzungsart und die für den Objekttyp bekannte Eigenschaft sind beobachtbar. Bei Referenzfehler bleiben Marker- und Historienlöschung aus. Den Fehlercode und die Zuordnung prüft jeweils ein eigenes Gegenstück. |
+| Bestehende Form ersetzt, genannte Form geleert, nicht genannte Form unverändert; Restlimit über zwei registrierte Typen | Formenlöschung geht je Schlüssel ihren gebundenen Wert an. Objektlöschung zählt Zeilen des Stammobjekts und gibt das Restlimit an den nächsten Typ weiter. Der vorhandene Vertragsfall hält die Wirkung realer DDL und Löschung. |
+| Bestimmter, unbestimmter und fehlender Wert; zwei verschiedene reguläre oder erweiterte Attribute | Spaltenzuordnung bleibt über den Snapshot verbunden. Nur unbestimmte berechnete Attribute tragen den Marker und den nullen Spaltenwert. Die Historie erhält dasselbe logische Ergebnis. Getrennter Verlust jedes Markerterms färbt den passenden Fall. |
+| Text mit und ohne Nullzeichen und Text in der Form des Markerobjekts; leere und ungeordnete Dezimallisten | Bindung und gelesene Form halten die Text- bzw. Listenwerte. Gleichwertige Dezimalwerte vergleichen fachlich gleich. Gespeicherte Elementformen JSON-Zahl, Nullwert, `"-2.50"`, `"-0"` und `"1000"` weisen Live-Leser und Historienleser als ganzen Wert ab. |
+| Übrige deklarierte Wertarten, kanonische UUID, UTC-Zeit und beide Pseudonymisierungsarten | Je deklarierter Wertart erhält das Layout die erwartete Spaltenform und genau den Fachwert zurück. Zeitwerte binden nach Mikrosekunden. Anerkennung, Zuordnung und Abgrenzung erhalten getrennte Gegenproben. |
+
+Die Kriterien für Eindeutigkeit, lesbaren Bestand ohne neues Feld, Versionskonflikt, referenzierte Löschung und
+Mandantentrennung tragen die genannten Unit- und Adapterfälle. Typregistrierung und Kardinalität widerlegbarer
+Snapshots, fehlende Pflichtfelder, Wertebereich und Laufzeitänderung von Typen liegen bei `SPEC-253` und dem Kern
+nach `SPEC-440`; Relationenkante und fremde Principals liegen bei ihren Ports und Driving-Adaptern. Konto-, Restore-,
+Ablage-, Autorisierungs- und Löschprotokollkriterien bleiben bei den Trägern aus §1. Die reproduzierbare Komposition,
+Indexwirkung und Wiederholung der Schemaableitung belegen der vorhandene Generator- und Integrationsnachweis.
+Der Slice behält deren Fixture und den neutralen Schemastand.
 
 ### Speicher · Zustands- und Satztabelle
 
