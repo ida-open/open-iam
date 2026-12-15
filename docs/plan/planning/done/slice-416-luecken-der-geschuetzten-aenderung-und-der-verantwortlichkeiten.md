@@ -173,7 +173,7 @@ nicht kanonischen Eintrag ab, der Vertragslauf einen gültigen Principal ohne zu
 Der Neuschnitt bündelt drei Lieferpunkte. Zähler und Teilnehmer teilen die Transaktionsproben des
 Schreibvertrags. Die Zugriffssicht verwendet die Fälle ihrer vorhandenen Vertragsquellen. Die
 Zustands- und Satztabelle unten legt die Fälle und die Gegenproben vor dem Code fest. Träger des Nachtaggens ist
-[slice-421](../open/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md)
+[slice-421](../next/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md)
 ab der Closure der betroffenen Pläne.
 
 ### Architect-Abgleich und Schnittgrenze
