@@ -157,6 +157,31 @@ Die Auswertung nennt ungeprüfte Zeilen je `PostgresArchive`, `ArchiveCursors`, 
 isolierte JDBC-Zeilen und fehlende Festlegung. `make durchstich-abdeckung` ist dafür ein Diagnosebericht über
 mit Testumgebung erreichte Zeilen. Beide bereits vorhandenen Unit-Einheiten liegen über `openiam.library` vor.
 
+**Gemessener Startstand.** `make coverage-check` mit den festen Stichproben `test-blf-archive-postgresql-jdk21`
+und `test-blf-archive-postgresql-jdk25` auf dem veröffentlichten Hauptzweig `615c79822` lief mit Exit 0. Beide
+Stichproben meldeten `PASS`. Das Archiv hält 3 von 309 Zeilen (0,9 %) und 1 von 173 Zweigen (0,5 %), bei
+Untergrenze 0 % und Abstand 79,1 Prozentpunkten. Die gepinnte JaCoCo-Auswertung aus `make test` aggregiert dieselben
+Messdateien je Klassenfamilie. Die Familien zählen zusammen genau die Modulmessung. Das Laufprotokoll und die
+Auswertung liegen unter dem Laufnachweis `slice-341/start-abgleich`.
+
+| Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen offen | Zweige gedeckt / gesamt | Einordnung vor Code |
+|---|---:|---:|---:|---|
+| `PostgresArchive` | 3 / 82 | 79 | 1 / 36 | Portargumente, Schlüssel, Zeit und Seitenbildung zur Unit-Schicht; SQL und PostgreSQL-Wirkung über den Adapterlauf. |
+| `ArchiveCursors` | 0 / 14 | 14 | 0 / 10 | Kontext und sichtbarer Seitenanker zur Unit-Schicht; Zeichenkodierung ist intern. |
+| `ArchiveConnection` | 0 / 78 | 78 | 0 / 34 | Rolle, Auflösung, Transaktion und Fehler zur Unit-Schicht; JDBC-Anweisung, Treiberaufruf und Datenbankwirkung zum Adapterlauf. |
+| `ArchiveDatabaseConfiguration` | 0 / 21 | 21 | 0 / 36 | Pflichtangaben und Zeitbudget zur Unit-Schicht; SQL-Bezeichner und IPv6-Schreibweise nach technischer Eingabeform. |
+| `ArchiveJdbcSocketFactory` | 0 / 42 | 42 | 0 / 2 | Auswahl und Übergabe des TLS-Profils zur Unit-Schicht; tatsächlicher Handshake zum Adapterlauf. |
+| `ArchiveTlsProfile` | 0 / 23 | 23 | 0 / 10 | Anker und Plattformbindung bleiben im TLS-Integrationsbeleg. |
+| `ArchiveServerTrust` | 0 / 25 | 25 | 0 / 25 | Lokale Blattentscheidungen zur Unit-Schicht; Pfad, Name und Rückruf über die echte Verbindung. |
+| `CertificateSignatures` | 0 / 24 | 24 | 0 / 20 | Lokale Auswahl und PSS-Parameter zur Unit-Schicht; Zertifikatsprüfung über die echte Verbindung. |
+
+Mit sämtlichen Klassen im Nenner bleiben zunächst 306 Zeilen offen. Die Startmessung weist ausgeführte Zeilen
+je Klasse aus. In `PostgresArchive` und `ArchiveConnection` teilen sich die portbezogenen Entscheidungen und der
+JDBC-Zugriff dieselbe Klassenfamilie. Die Aufteilung von Zeilen mit beobachtbarer Zusage, reiner JDBC-Abbildung
+und technischer Technik wird nach der Naht auf dem gemessenen Bytecode festgehalten. Der bisherige
+PostgreSQL-Beleg der Bestandsabfrage deckt ihre Mandantenwirkung nicht vollständig; die Klasse bleibt im Nenner.
+Die Untergrenze richtet sich nach der zuletzt gemessenen tatsächlichen Archivabdeckung.
+
 **Testnähte im Archivmodul.**
 
 - Der Speicher übergibt je Auftrag ein internes typisiertes Lese- oder Schreibkommando mit Mandant,
@@ -200,6 +225,40 @@ für Katalog und Tabellen, Verbindungs- und Anweisungsbudget am unteren Grenzwer
 jede eigenständige Prüfung des Blattprofils, die Auswahl der TLS-Versionen und Suites sowie die Übergabe der
 Profilparameter. Der Unit-Fall beobachtet den jeweiligen Auftrag oder die lokale Entscheidung. Die in der Tabelle
 benannten Integrationsträger prüfen die reale Isolation, Schlüsselwirkung, Seitenordnung und TLS-Bindung.
+
+### Konkrete Orakel und Gegenproben
+
+Die Quellpfade liegen in `blf-archive-postgresql`. Der Abgleich vergleicht den veröffentlichten Startcommit mit
+`8352de7ef` und `e3c1cc08d` gegen ihren jeweiligen gemeinsamen Vorfahren. Die drei Archivbereiche für Hauptcode,
+Unit- und Integrationstests einschließlich Compose und DDL haben keine gemeinsamen Änderungen mit diesen Zweigen.
+Die gemeinsame Untergrenze und die Testbindung folgen dem letzten Merge von `main` und der Messung in der Closure.
+
+Die Archivoperationen erhalten typisierte Aufträge. Der Adapter entscheidet über Schlüssel, Digest, lesbare
+Ergebnisse und Cursor. Die PostgreSQL-Bindung übersetzt dieselben Aufträge in die vorhandenen Anweisungen und
+Spaltenbindungen. Eine modulintern bereitgestellte Sitzung hält Verbindungsparameter und Transaktionsrahmen oberhalb
+des physischen Treiberzugriffs. Die PostgreSQL-Fälle halten dessen Wirkung. Die öffentliche Archivsignatur bleibt
+über den bestehenden Konstruktor erreichbar.
+
+| Zusage | Eingänge und Orakel | Jeweils einzelne Gegenprobe |
+|---|---|---|
+| `SPEC-411` Nr. 1, Nr. 5, Nr. 9, Löschauftrag | Zwei verschiedene Mandanten, Eintrag mit und ohne Objekt. Beobachtet werden Mandant, Objektschlüssel, optionales Objekt und Zeit mit Nanosekundenrest. | Mandant festsetzen, Objektschlüssel weglassen, optionales Objekt falsch abbilden, Zeitrest kürzen. |
+| `SPEC-411` Nr. 1, Nr. 5, Nr. 9, Vermerkauftrag | Zwei Mandanten, verschiedene Kategorien, Schlüssel und Aktionen, Nutzlast `null` und kanonisches JSON mit Mehrbytezeichen. Beobachtet werden getrennte Schlüsselteile, Nutzlast und erwarteter SHA-256-Digest. | Jedes Schlüsselfeld einzeln festsetzen, Null-Digest anders bilden, Digest der vorhandenen Nutzlast verändern. |
+| `SPEC-411` Nr. 5, Nr. 9, Löschleseauftrag | `since` auf einer Grenze mit Nanosekundenrest, erste und zweite Seite bei zwei Mandanten. Der Auftrag führt die unveränderte Zeituntergrenze, `limit + 1` und den letzten sichtbaren Schlüssel. Ausgabe gibt Mandant, Objekt und Zeit je Zeile wieder. | `since` verschieben, Mandant festsetzen, Überhang entfernen, Cursor aus der überzähligen oder ersten Zeile bilden, Schlüsselteil weglassen. |
+| `SPEC-411` Nr. 5, Nr. 9, Vermerkleseauftrag | Zwei Mandanten und Kategorien, `CLEAR` und `SET` am selben `markId`; Seite und Folgeauftrag erhalten `markId`, Aktion und Digest des sichtbaren Endes. | Mandant oder Kategorie festsetzen, Cursor ohne Aktion oder Digest bilden, falsche Zeile wählen. |
+| `SPEC-411` Nr. 1 und Nr. 5, Seitengrenze | Eingänge `Int.MIN_VALUE`, 0 und 1, 0/eine/genau `limit`/mehr als `limit` Zeilen. Der negative Ausgang ruft kein Lesen auf; die Seite trägt genau die sichtbaren Einträge und nur bei Überhang einen Cursor. | Limit- oder Seitengrenze um eins verschieben, Überhang im Ergebnis lassen, Cursor ohne Überhang ausgeben. |
+| `SPEC-411` Nr. 5 und Nr. 9, Cursorkontext | Cursor aus derselben bzw. fremder Portart, Mandant, Zeitgrenze oder Kategorie. Fremder Kontext erreicht den Speicher nicht. Die konkrete Zeichenkodierung bleibt intern. | Je Kontextteil den Vergleich einzeln entfernen, Cursor ohne verbleibenden Schlüssel weitergeben. |
+| `SPEC-411` Nr. 6 a), Nr. 8 und Nr. 9, Bestands- und Löschauftrag | Derselbe Fake hält Vermerke und Löschprotokoll für zwei Mandanten. `purge` bindet den Zielmandanten; Bestandsabfrage bindet jeweils den gefragten Mandanten und liefert wahr oder falsch aus der Antwort. | Je Bindung Mandant festsetzen oder den Antwortwert entkoppeln. |
+| `SPEC-411` Nr. 1, Commit vor Erfolg | Die Fake-Sitzung trennt vorbereiteten vom bestätigten Eintrag. Erfolgreicher Commit liefert die bestätigte Wirkung; Schreib- und Commit-Fehler liefern keinen Erfolg und keinen bestätigten Eintrag. | Commit überspringen, Eintritt in den Commit vor der Operation erlauben, Fehler nach Statement oder Commit schlucken. |
+| `SPEC-411` Nr. 3 und Nr. 7, Startprobe | Katalog akzeptiert oder verworfen, Lösch- oder Vermerktabelle je lesbar/unlesbar, Transport fehlerhaft vor oder nach erfolgreichem Verbindungsaufbau. Beobachtet werden beide Startproben mit Schreibrolle und der jeweilige Fehler nach der Spec. | Katalogprüfung oder je eine Tabellenprüfung umgehen, falsche Rolle wählen, Transportausgang verlieren. |
+| `SPEC-411` Nr. 6 und Nr. 7, Rollen und Fehler | Lesen/Schreiben mit Writer, Purge mit Purger. Zweiter Aufruf derselben Rolle erhält geänderte Zugangsdaten. Fehlender Wert, falsche Art und leere Werte führen in der Startprobe zur Konfigurationsmeldung. SQLState und TLS-Ursache werden gegenüber allgemeinem Verbindungsfehler getrennt; die Fehlermeldung enthält keinen Secret-Wert. | Pro Vorgang jeweils Rolle vertauschen, Ergebnis der Secret-Auflösung zwischenspeichern, Zulässigkeitsglied entfernen, TLS- oder Konfigurationsvorrang ändern, Ursache samt Secret weitergeben. |
+| `SPEC-411` Nr. 7, `SPEC-416`, `SPEC-417`, Konfiguration | Je Pflichtangabe gültig oder ausgelassen, Writer/Purger getrennt oder gleich. Beide Zeitbudgets je Voreinstellung, knapp unter und genau auf 1 s sowie getrennte gültige Werte. Fehlfall endet vor SecretProvider und Sitzung; gültige Budgets kommen getrennt an. | Je Pflichtprüfung einzeln weglassen, Gleichheit am Mindestwert ändern, Zeitbudgets zusammenlegen oder vertauschen. |
+| `SPEC-267` Nr. 1 a), Nr. 2–5, Transportparameter | Eine kontrollierte JVM-Fabrik meldet erlaubte und veraltete Protokolle und Suites, eine erlaubte fehlt. Der Socket trägt die erlaubte Schnittmenge, Gruppen, Verfahren und Namensprüfung. Die tatsächliche TLS-Verbindung hält die Integration. | Protokoll- oder Suitefilter umgehen, je eine Profilbindung verlieren. |
+| `SPEC-267` Nr. 5–7, Blatt und Signatur | Blattschlüssel passend/zu schwach/falsche Art, Gültigkeit passend/nicht gültig, Key Usage und EKU je vorhanden/fehlend, CA-Bit an/aus. Der Plattformprüfer wird nur mit einem erlaubten Blatt erreicht. Für Signaturen erlaubte ECDSA-, PKCS#1- und PSS-Form sowie falscher Algorithmus oder ungültige PSS-Parameter. | Jede Blattbedingung einzeln umgehen; je Entscheidung der Signaturwahl und PSS-Validierung unzulässigen Wert passieren lassen. |
+
+Die Pfadwirkung von pgJDBC, Rollengrants, SQL-Wirkung, PKIX-Pfad und die PostgreSQL-Byteordnung liegen in den
+vorhandenen Integrationsfällen. `SPEC-267` Nr. 11 c) ist der Betreiber-/Kompositionsnachweis für das eigene Profil
+und seine Abweichung. Lokale Grenzen für ein ungültiges Cursorformat, Rundung für pgJDBC oder Freigabe nach einem
+bereits fehlgeschlagenen Commit sind technische Fälle. Sie erhalten einen eigenen Ausgang in der Probentabelle.
 
 **JDBC-Ausnahme.** Nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 und
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 ist allein eine konkret übersetzte
