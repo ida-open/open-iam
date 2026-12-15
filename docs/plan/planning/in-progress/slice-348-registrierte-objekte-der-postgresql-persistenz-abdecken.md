@@ -297,6 +297,21 @@ Träger und ist keine Unit-Anforderung an den Speicher.
 | `SPEC-254` Nr. 5 und Nr. 6 | `distinguishesNullSeparatedTextFromTextThatLooksLikeTheMarker`, `rejectsAnIsolatedSurrogateBeforeBinding`, `canonicalizesDecimalListsByValueWhileRetainingOrder`, `rejectsEachNoncanonicalDecimalInLiveAndHistoricalState`. Unzulässige Textmarker und Dezimalelemente weisen den betroffenen gespeicherten Wert ab. |
 | `SPEC-256` Nr. 2 und Nr. 11 | `mapsCalculatedAndExtensionFieldsByTheirPhysicalColumns`, `rejectsAnInconsistentCalculatedMarkerWithoutReturnOfAPartialObject`. Die Markerspalte trägt nur explizit unbestimmte berechnete Werte. |
 
+### Vertrags- und Integrationsbefund
+
+Der Lauf am 15. Dezember 2026 auf `9706ae64e107ed1547a2be801d7fcad3543b2f13` (Hauptbasis `d6b34d7af`)
+führte `make -j2 contract-test spec-abdeckung stempel-check` mit Exit 0 in 30 s. Der zusammengesetzte Vertrag
+meldete 558 PASS. Die vorläufige Matrix hatte 2.120 Fälle mit Kennung und 0 Formbefunde. Die Matrix des
+Abschlussstands folgt auf der letzten Hauptbasis. Der Stempelcheck meldete für
+`integration-blf-persistence-postgresql-jdk21` den alten Hash `cfd8ed93175d3fadad1f7cf38763abd09a24285231192f1e996e36caa48626bb`
+gegen den Eingang `5f581ed8bdfdf71e6338eb16a8555f8d82d605a13aaedb393254f6ce0ff5e65b`.
+
+`make integration-test` auf demselben Quellstand endete mit Exit 0 in 126 s und fünf bestandenen Einheiten.
+`ddl-blf-persistence-postgresql` lief als gültige Stichprobe. `integration-blf-persistence-postgresql-jdk21`
+lief mit der PostgreSQL-Umgebung und schrieb den Stempel des zuvor ermittelten Eingangs. Die Original-XMLs
+weisen 139 bestandene JUnit-Fälle in 30 Suiten und 109 bestandene Integrationsvertragseinträge aus. Die
+Laufprotokolle, XMLs und Prüfsummen liegen in der Arbeitsablage zu Slice 348 unter `vertrag-und-integration/`.
+
 ### Mutationsproben
 
 - Je Operation Mandantenprädikat und Mandantenbindung separat entfernen bzw. festsetzen. Bei `FORM_TABLE` das
