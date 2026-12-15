@@ -105,7 +105,7 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
-| [slice-307](in-progress/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-307](done/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
 | [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
@@ -163,7 +163,7 @@ vergessen wird.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
   von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
-  [Textoperationen](in-progress/slice-307-text-regelausdruecke-anbinden.md),
+  [Textoperationen](done/slice-307-text-regelausdruecke-anbinden.md),
   [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
   Die Zuordnung der restlichen Fälle bleibt bei
