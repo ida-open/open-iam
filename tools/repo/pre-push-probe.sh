@@ -594,15 +594,24 @@ else
   echo "ROT   19 .githooks/pre-push hat im Index den Modus '$modus'"
 fi
 
-# 28 Hinweis auf .viper.sh nur, wo .harness/state fehlt
+# 28 Bei fehlender Laufumgebung verweist die Meldung auf die vorhandene Werkzeugpruefung.
 neues_repo_ohne_nachweis
 lauf "$(main_zeile)"
-pruefe "28a Abweisung ohne .harness/state nennt ./.viper.sh" 1 "./.viper.sh"
+pruefe "28a Abweisung ohne .harness/state nennt die Werkzeugpruefung" 1 "make environment-check-repo"
+if grep -qF -- './.viper.sh' <<<"$aus"; then
+  fehler=$((fehler + 1))
+  echo "ROT   28a Abweisung verweist auf die Rechnereinrichtung"
+fi
 neues_repo
 echo 0000 > .harness/state/gates-passed.diffsha
 lauf "$(main_zeile)"
 faelle=$((faelle + 1))
-if grep -qF -- "viper" <<<"$aus"; then fehler=$((fehler + 1)); echo "ROT   28b Abweisung mit .harness/state nennt ./.viper.sh"; else echo "ok    28b Abweisung mit .harness/state schweigt zu ./.viper.sh"; fi
+if grep -qF -- "In diesem Arbeitsbaum fehlt .harness/state" <<<"$aus"; then
+  fehler=$((fehler + 1))
+  echo "ROT   28b Abweisung meldet die vorhandene Laufumgebung als fehlend"
+else
+  echo "ok    28b Abweisung mit .harness/state ohne Hinweis auf fehlende Laufumgebung"
+fi
 
 # 24 Das Ziel, das der Stub im Doku-Weg vertritt, gibt es.
 faelle=$((faelle + 1))
