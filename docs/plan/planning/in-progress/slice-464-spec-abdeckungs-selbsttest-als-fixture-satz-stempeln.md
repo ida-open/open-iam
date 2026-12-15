@@ -101,7 +101,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | update | `SPEC-513` Anm. 6 Nr. 1 und 3 führen Kennung und vollständige Eingänge, `SPEC-545` Anm. 12 Nr. 5 die Bindung und den Bezug auf den Satz. |
 | `repo.mk` | update | Bestehendes Target über den Fixture-Mechanismus aufrufen. Enthält der Aufruf auch die Testplanung, folgt der Satz dem Plan; `make stempel-check` folgt dem Satz. |
-| `tools/repo/stempel.sh` | update | Laufskript in `SATZ_LAUF` und Eingänge in `SATZ_EINGANG` ergänzen. |
+| `tools/repo/stempel.sh` | update | Laufskript und Eingänge registrieren. Die Nacharbeit bindet den Git-Kontext und die Dateimenge an den Satz. |
+| `tools/repo/stempel-probe.sh` | update | Die gestellten Regressionen halten eigenen Git-Kontext und begrenzte Dateimenge. |
 | `tools/repo/spec-abdeckung-selbsttest.sh` | update | Kopf und Bindung beschreiben. Die gestellte Wurzel samt deterministischen Fixture-Eingängen bleibt Grundlage des Laufs. |
 | `harness/README.md` §Sensors, `harness/sensors/spec-abdeckung.md` | update | Übernahme, Stichprobe, echte Ausführung und Grenze am bestehenden Target erklären. |
 | `stempel/fixtures-spec-abdeckung-selbsttest` und betroffene Beleggruppen unter `stempel/` | vom Lauf erzeugt | Die Läufe der jeweiligen Einheiten erzeugen den ersten bzw. den erneuerten Beleg nach `PASS`. |
@@ -342,10 +343,25 @@ PASS-Stempel mit Hash `08d88e23c0308fc3411be0e391225ee22712df6db40e282c992611f2e
 `bb1ea4eac` enthält diese einzige vom Lauf geänderte Datei. Die Rohbelege liegen in
 `.harness/state/runs/slice-464/nacharbeit-eng.log` und den zugehörigen Stand- und Ausgabedateien.
 
-**Ausstehende Vollbelege nach der Nacharbeit.** Auf dem korrigierten Rahmen folgen `make gates` und der
-Bytevergleich von Fallliste und Matrix aus `make spec-abdeckung` mit Slice 443. `make integration-test` erneuert
-die betroffenen Integrations- und Generatorstempel. Ein `make stempel-check` danach belegt ihre Gültigkeit. Die
-unabhängige Nachschau und Verifikation folgen am korrigierten Stand. Der E2E-Auslöser gilt für die Planner-Closure.
+**Vollgate nach der Nacharbeit.** `make -j2 gates spec-abdeckung` auf `4609c7116` endete nach 458 Sekunden mit
+Exit 0. Die 558 Vertragsfälle bestanden. Matrix und Fallliste sind bytegleich mit den geprüften Ergebnissen von
+Slice 443. Die reguläre Stichprobe traf den Selbsttest am bisherigen Eingangs-Hash und meldete `PASS`.
+`fab75472d` verankert die 70 geänderten Belegdateien der 44 frisch gelaufenen JVM-Einheiten und vier weiteren
+Fixture-Sätze. `stempel-check` nannte zwei geänderte Generator- und drei geänderte Integrationseingänge.
+
+**Integration am zusammengeführten Stand.** `77d2c0a4` enthält den Hauptzweigstand `c59162ff5`. Der Abgleich der
+geänderten Plan- und Werkzeugdiagnosepfade gegen die Fixture- und Integrationsdateien und ihre Hüllen ergab
+gleiche Eingänge. `make integration-test` auf `77d2c0a4` endete nach 214 Sekunden mit Exit 0. Alle fünf Einheiten
+liefen frisch und meldeten `PASS` mit den vom Vollgate genannten Eingangs-Hashes. `cc254b878` enthält genau diese
+fünf Stempel. Die Rohbelege zu Vollgate, Basisabgleich und Integration liegen unter `.harness/state/runs/slice-464/`.
+
+**Unabhängige Nachschau.** Der [Nachschau-Bericht](../../../reviews/2026-12-15-slice-464-review-nachschau.md) in
+`d5caf9a00` schließt F-1 und F-2 am begutachteten Stand `fab75472d`.
+
+**Ausstehende Vollbelege.** Am zusammengeführten Stand folgen `make gates`, der Bytevergleich aus
+`make spec-abdeckung` mit Slice 443 und der darin gebundene `make stempel-check` für alle fünf erneuerten
+Integrations- und Generatorstempel. Die unabhängige Verifikation folgt am Lieferstand. Der E2E-Auslöser gilt für
+die Planner-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
