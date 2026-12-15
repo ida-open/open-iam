@@ -323,8 +323,7 @@ Rücknehmen der Speicher-Fixture an.
 
 ### Korrektur aus der Erstprüfung
 
-Der [Erstbericht](../../../reviews/2026-12-15-slice-437-review.md) benennt für den Freigabefall F-1 und für
-die bestehende Relation F-2. Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
+Der Erstbericht auf `1b5675c1` benennt für den Freigabefall F-1 und für die bestehende Relation F-2. Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
 nach `SPEC-240` Nr. 1. Das unqualifizierte Boundary-Kriterium von
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) beschreibt den
 Versionskonflikt zweier Clients. Die Zuordnung des Freigabefalls folgt der beobachteten Spec-Stelle.
@@ -340,7 +339,7 @@ nach `SPEC-440` Nr. 2 e).
 | Rechteöffnung vor dem Rechtezähler oder erst nach dem ersten Lesen, je eine Variante | Rot an der zugesagten Teilfolge |
 | `MutationGuard` fehlt oder erscheint vor dem Lesen, je eine Variante | Rot an der Präsenz oder Teilfolge |
 | Die Ziel-Lesefrage oder die Relationsfrage liegt am `MutationGuard` noch aus, je eine Variante | Rot an der betroffenen autorisierten Frage |
-| Eine erwartete autorisierte Frage nennt das jeweilige Ziel oder die Relation in umgekehrter Fragefolge | Rot an der Folge der beiden Fragen für diese Relation |
+| Die Fragen nach Relationsanlage und Ziel-Leserecht stehen am Guard in umgekehrter Reihenfolge | Rot an der Folge der beiden Fragen für diese Relation |
 | Mitschreiben mit leerem Delta | Grün bei stabilem Fachstand |
 
 ### Emittierte Klauseln in der Fallliste

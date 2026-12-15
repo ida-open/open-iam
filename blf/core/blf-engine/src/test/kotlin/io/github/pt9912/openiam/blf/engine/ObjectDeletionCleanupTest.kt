@@ -118,8 +118,7 @@ class ObjectDeletionCleanupTest {
      * Je gespeicherter Version erscheint für jedes Attribut mit Token genau eine Freigabe. Dasselbe Token
      * desselben Attributs in zwei Versionen erscheint zweimal.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-240 Nr. 1
+     * @spec SPEC-240 Nr. 1 Aufruf von release je Token und Version
      */
     @Test
     fun `die Loeschung gibt je Version jedes Token frei und ein Token zweier Versionen zweimal`() {

@@ -45,6 +45,7 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
@@ -301,8 +302,10 @@ internal class ObjectMutationCommandRightsTest {
 
     /** Die Änderungen, die der Guard vor der Wirkung zur Prüfung bekam (`SPEC-366` Nr. 1 a)). */
     private val guarded = mutableListOf<MutationChange>()
+    private val questionsAtMutationGuard = mutableListOf<List<Question>>()
     private val guard = MutationGuard { _, _, change ->
         guarded += change
+        questionsAtMutationGuard += base.questions.toList()
         phase("MutationGuard")
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
@@ -797,10 +800,12 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Für eine bestehende Relation bleibt die Kennung gleich. Objekt- und Relationsstand, Aufträge, Ereignisse und
-     * Audit behalten ihren Bestand, und der Vorteilscheck erhält keine Änderung.
+     * Für eine bestehende Relation liegt die Rechteöffnung zwischen Rechtezähler und erstem Lesen. Für den
+     * MutationGuard sind Ziel-Lesefrage und Relationsfrage bereits autorisiert. Kennung, Version und Fachstand
+     * bleiben erhalten und der Vorteilscheck erhält keine Änderung.
      *
-     * @spec SPEC-440 Nr. 2 e)
+     * @spec SPEC-388 Nr. 1 a) Öffnung nach Rechtezähler und vor erstem Lesen
+     * @spec SPEC-440 Nr. 2 e) und Nr. 5 d), e), i) und k)
      */
     @Test
     fun `eine bestehende Relation anzulegen prüft nicht`() {
@@ -809,6 +814,19 @@ internal class ObjectMutationCommandRightsTest {
         val before = state.snapshot()
         val relationsBefore = relationRows.toMap()
         val result = createLink(target = p.id)
+        val counter = phases.indexOfFirst { it.startsWith("Rechtezähler ") }
+        val opened = phases.indexOf("Rechte öffnen")
+        val firstRead = phases.indexOf("Lesen")
+        assertTrue(counter >= 0 && counter < opened && opened < firstRead, "Rechteöffnung zwischen Zähler und Lesen")
+        assertTrue(phases.indexOf("MutationGuard") > firstRead, "MutationGuard nach dem Lesen")
+        val questions = questionsAtMutationGuard.first()
+        val targetRead = questions.indexOfFirst { it.action == "object.read" && it.resource.objectId == p.id }
+        val relationCreate = questions.indexOfFirst {
+            it.action == "relation.create" && it.resource.relationTypeId == LINK &&
+                it.resource.objectId == n.id && it.resource.targetId == p.id
+        }
+        assertTrue(targetRead >= 0, "Lesefrage des Ziels vor MutationGuard")
+        assertTrue(relationCreate > targetRead, "Relationsfrage nach Ziel-Lesefrage und vor MutationGuard")
         assertEquals(linked.relationId, result.relationId)
         assertEquals(linked.version, result.version)
         assertNull(checkedChange)
