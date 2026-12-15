@@ -318,6 +318,22 @@ Rücknehmen der Speicher-Fixture an.
 | `ObjectWriteBackTest` · Fachstand nach verlorenem Compare-and-Set | Outbox- und Auditversuch innerhalb der abgebrochenen Transaktion | Bleibender Outbox- oder Auditeintrag nach dem Konflikt |
 | `RecalculationRightCheckTest` · Eingaben mit Häufigkeit beim Anlegen und Fortschreiben | Umgekehrte Vermerkeingaben | Fehlende oder doppelte Vermerkeingabe |
 
+### Emittierte Klauseln in der Fallliste
+
+Die Fallliste führt je Fall und Kennung eine Zeile. Ein gemeinsamer Tag trägt die zusammen beobachteten
+Klauseln im Freitext. In beiden Läufen meldete der Sensor für die zugehörigen Fälle `PASS`.
+
+| Fall | Kennung | Erste Fallliste | Fallliste mit einer Tagzeile je Kennung |
+|---|---|---|---|
+| `EngineObjectWriterTest` · ein gescheitertes Zaehlen … | `SPEC-236` | Nr. 2 | Nr. 2 und Nr. 5 c) Satz 2 |
+| `EngineObjectWriterTest` · ein gescheitertes Zaehlen … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und g) |
+| `MutationReadViewTest` · relations nachher liefert bei 101 … | `SPEC-388` | Nr. 1 b) | Nr. 1 b) und Nr. 7 |
+| `ObjectDeletionCleanupTest` · eine gescheiterte Freigabe … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und g) |
+| `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt … | `SPEC-440` | Nr. 5 l) | Nr. 5 l) und n) |
+| `ObjectWriteBackTest` · ein Rueckschreiben an eine inzwischen … | `SPEC-441` | Nr. 2 a) | Nr. 2 a) und Nr. 4 b) |
+| `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang schreibt allein … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
+| `RecalculationRightCheckTest` · ein Speicher ohne portablen Zugang führt einen … | `SPEC-441` | Nr. 6 d) | Nr. 6 d) und i) |
+
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
 null Treffer im Slice-Diff.
