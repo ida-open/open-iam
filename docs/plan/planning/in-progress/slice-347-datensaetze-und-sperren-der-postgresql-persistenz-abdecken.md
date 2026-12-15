@@ -280,17 +280,19 @@ Der ursprüngliche SOLID-Bericht und die 90 Einzelproben der ersten vollständig
 
 ### Durchgeführte Einzelproben
 
-Alle Varianten liefen einzeln im benachbarten Git-Arbeitsbaum. Der unveränderte Stand bestand jeden benannten Fall
+Alle Varianten liefen einzeln in benachbarten Git-Arbeitsbäumen. Der unveränderte Stand bestand den benannten Fall
 auf JDK 21 und 25. Der jeweilige Patch erzeugte Make-Exit 2 und ließ denselben JUnit-Fall auf beiden JDKs
-fehlschlagen. Die Tabelle nennt die geprüfte Zusage, die Quellzeile des Mutationsstands und den Fall. Die Ablage im
+fehlschlagen. Die Tabelle nennt die geprüfte Zusage, die Quellzeile ihres Mutationsstands und den Fall. Die Ablage im
 Slice-Laufordner enthält je Variante den Git-Stand und Quellblob, den Patch, den Make-Lauf und die JUnit-Protokolle
 beider Fassungen.
 
-Die 19 Beobachtungen auf `0fbb12053` betreffen bytegleiche Orakelmethoden und Produktionsquellen. Die Zuordnung
-mit Datei und Methodensumme liegt in `unveraenderte-orakel.tsv`, der zugehörige Testdiff in `korrigierte-orakel.diff`.
-Die übrigen 71 Beobachtungen liefen auf `9df2fd983`. Von dort bis zum letzten Merge im Implementierungszweig
-`fc23b8273` sind die PostgreSQL-Quellen bytegleich. Die Prüfung aller Belege meldete 90 rote Einzelproben auf
-beiden JDKs und null unbelegte Varianten. Die technische Leerfallprobe der ersten Fassung bleibt separat archiviert.
+Die abschließende Auswertung verbindet 19 Belege von `0fbb12053`, 65 von `9df2fd983` und acht von `e5d8dbf3c`.
+Die 19 ursprünglich belegten Methoden sind mit Dateipfad und Methodensumme in `unveraenderte-orakel.tsv`
+zugeordnet. Die SOLID-Nacharbeit änderte im Produktionsdiff ausschließlich `RecordColumn.read` und seine
+private Abbildung fehlender Rohwerte. Alle Testquellen sind zwischen `9df2fd983` und `e5d8dbf3c` bytegleich.
+Die sechs wiederholten Lesevarianten und die beiden Richtungen des Nullwertzweigs wurden auf `e5d8dbf3c`
+jeweils separat beobachtet. Die erste vollständige Tabelle mit 90 Proben ist im Laufordner archiviert.
+Die abschließende Tabelle enthält 92 rote Einzelproben und die zugehörigen Positivläufe auf beiden JDKs.
 
 | Festlegung | Stelle | Mutation | Roter Fall auf JDK 21 und 25 |
 |---|---|---|---|
@@ -360,14 +362,14 @@ beiden JDKs und null unbelegte Varianten. Die technische Leerfallprobe der erste
 | `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:37` | Den Savepoint nach stabiler Schlüsselseite offen lassen | `PostgresRecordLocksTest` · bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen |
 | `SPEC-441` Nr. 2 c) und d) | `PostgresRecordLocks.kt:43` | Andauernde Seiteninstabilität als `UNAVAILABLE` melden | `PostgresRecordLocksTest` · nach wiederholtem Schlüsselwechsel scheitert die gesperrte Seitenabfrage als Konflikt |
 | `SPEC-446` Nr. 3 c) und d) | `PostgresRecordValues.kt:121` | Dezimalschlüssel mit ihrer ursprünglichen Skala in die Advisory-Identität übernehmen | `PostgresRecordLocksTest` · Gleichwertige Dezimal Zeit und UUID Schreibweisen ergeben denselben Schlüssel |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:57` | `varchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:58` | `int2` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:62` | `varchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:63` | `int2` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:20` | Fremde Werttypen bei einer Dezimalspalte zulassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Einen darstellbaren Dezimalwert mit voller Präzision abweisen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Bei der typisierten Dezimalspalte eine zusätzliche Stelle zulassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:22` | Dezimalwerte mit zusätzlicher Nachkommastelle runden | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:92` | Zeitpunkte auf Millisekunden kürzen | `PostgresRecordValuesTest` · Bindewerte halten native Typen und kürzen DATETIME ohne Rundung |
-| `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:98` | Die eingelesene Feldreihenfolge eines JSON-Objekts beibehalten | `PostgresRecordValuesTest` · JSON Objektordnung und Dezimalschreibweise ändern den Vergleichswert nicht |
+| `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:103` | Die eingelesene Feldreihenfolge eines JSON-Objekts beibehalten | `PostgresRecordValuesTest` · JSON Objektordnung und Dezimalschreibweise ändern den Vergleichswert nicht |
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:111` | Exakte Dezimalzahlen im kanonischen JSON gegebenenfalls in Exponentialschreibweise ausgeben | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:109` | Die äußerste darstellbare Vorkommastelle in JSON-Zahlen abweisen | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:109` | Eine zusätzliche Vorkommastelle in JSON-Zahlen zulassen | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
@@ -378,13 +380,14 @@ beiden JDKs und null unbelegte Varianten. Die technische Leerfallprobe der erste
 | `SPEC-446` Nr. 3 d) | `PostgresStores.kt:525` | Den Sperrmodus der Einzelabfrage auf `NONE` setzen | `PostgresRecordStoreTest` · get bindet den Mandanten und sperrt vor dem Lesen auch einen fehlenden Schlüssel |
 | `SPEC-446` Nr. 3 f) | `PostgresStores.kt:748` | Für einen vorhandenen Präfixwert auf Ungleichheit prüfen | `PostgresRecordQueryTest` · eine volle Seite liefert bei weiterer Zeile den Cursor aus Index und Primärschlüssel |
 | `SPEC-446` Nr. 3 h) | `PostgresStores.kt:736` | Die Werttypprüfung der Grenzen auslassen | `PostgresRecordQueryTest` · ungültige Abfragen scheitern vor der Satzabfrage |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:57` | `bpchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:58` | `int4` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:62` | `bpchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:63` | `int4` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:21` | Die typisierte Präzisionsprüfung auf physisch unbeschränkte Katalogspalten anwenden | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Dezimalwerte trotz nicht exakt darstellbarer Skala annehmen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
-| `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:33` | Die Zeitzone des gelesenen Zeitpunkts verwerfen und die Ortszeit als UTC deuten | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:34` | Die Zeitzone des gelesenen Zeitpunkts verwerfen und die Ortszeit als UTC deuten | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-446` Nr. 3 j) | `PostgresRecordValues.kt:118` | Textschlüssel für die Advisory-Identität in Kleinschreibung umformen | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
-
+| `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen fehlenden Rohwert als vorhandenen Text zurückgeben | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen vorhandenen Rohwert bei der Zuordnung auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 
 ### Sensorbelege auf der gemeinsamen Basis
 
