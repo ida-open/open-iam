@@ -284,11 +284,11 @@ Umkehrung der internen Prüfung gewöhnlicher Referenzen endete mit Exit 0 und b
 Fixture-Abweichung an Wert, Version, Kante, Audit und Outbox bleibt die Fehlerantwort bestehen und das zugehörige
 Zustands- oder Wirkungsorakel wird rot. Nach dem letzten Restore ist der Scratch-Worktree sauber entfernt.
 
-**Nacharbeit zu F-1 im unabhängigen Review auf `f0ddb1a90`.** `ObjectReferencedDeleteTest.assertRejected`
-vergleicht künftig unmittelbar vor und nach jedem einzelnen abgewiesenen Löschaufruf alle beobachteten
-`OBJECT_DELETE`-Audits mit `EXECUTED`. Die Zuordnung zum Aufruf folgt im lokalen Testspeicher aus dessen
-Änderung während des Aufrufs. Der Vergleich benutzt weder die Objektkennung noch den Mandanten oder die
-Korrelation als Filter. `REJECTED` bleibt nach `SPEC-123` d) und e) und `SPEC-442` Nr. 1 zulässig.
+**Nacharbeit zu F-1 aus dem unabhängigen Review `a6da1690` auf `f0ddb1a90`.**
+`ObjectReferencedDeleteTest.assertRejected` vergleicht unmittelbar vor und nach jedem einzelnen abgewiesenen
+Löschaufruf alle beobachteten `OBJECT_DELETE`-Audits mit `EXECUTED`. Die Zuordnung zum Aufruf folgt aus der
+Änderung im lokalen Testspeicher. Der Filter erfasst erfolgreiche Lösch-Audits unabhängig von Objektkennung,
+Mandant und Korrelation. `SPEC-123` d) und e) und `SPEC-442` Nr. 1 bestimmen das Audit einer Abweisung.
 
 | Einzelprobe am Ausgang desselben abgewiesenen Aufrufs | Erwarteter Befund |
 |---|---|
@@ -297,6 +297,13 @@ Korrelation als Filter. `REJECTED` bleibt nach `SPEC-123` d) und e) und `SPEC-44
 | `OBJECT_DELETE` mit `REJECTED` für das Löschziel als zulässiges Abweisungs-Audit hinzufügen | Der Negative-Fall bleibt grün. |
 
 Die drei Varianten laufen einzeln in einem getrennten Prüfworktree über `make test` für beide JDKs.
+
+Der Positivlauf `make -j2 solid-check test` auf `1fa9de311` endete nach 83 s mit Exit 0 und 0 SOLID-Fehlern.
+Beide Löschfälle sind auf JDK 21 und 25 PASS. `1adf73d98` hält die dabei geschriebenen Unit-Stempel
+und ist die Basis der drei Einzelproben. Ihr veröffentlichter Hauptzweigvorgänger ist `2498d9bca`.
+Beide `EXECUTED`-Varianten endeten mit Make-Exit 2 und trafen auf beiden JDKs das Audit-Orakel des
+Negative-Falls. Die `REJECTED`-Variante endete mit Exit 0 und bestand auf beiden JDKs. Der Prüfworktree
+wurde nach dem Restore sauber entfernt. Seit der Probenbasis ergänzt diese Slice-Datei die Laufbelege.
 
 **Beobachtete Zuordnungen.** Auf `0ae34b4e3` endeten `make contract-test`, `make stempel-check`,
 `make spec-abdeckung` und `make coverage-check` im gemeinsamen Lauf nach 29 s mit Exit 0. Die Fallliste führt
