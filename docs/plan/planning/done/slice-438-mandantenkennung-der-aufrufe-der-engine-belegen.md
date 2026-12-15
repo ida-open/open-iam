@@ -69,7 +69,7 @@ nichts findet und verzeichnet), statt sie zu ignorieren; die Doubles stehen in `
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Fall der Reihenfolge und Schrittfolge
-  ([slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
+  ([slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md))
   — andere Klasse; beide Slices berühren `ObjectWriteBackTest`, deshalb keine gleichzeitige Arbeit.
 - Keine Änderung von `src/main` — fängt ein Fall mit zwei Mandanten einen Mangel des Codes, bekommt er einen Träger
   (Folge-Slice mit Spezifikationsstelle), und der Fall prüft die Zusage.
@@ -345,7 +345,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von `blf-engine` in großem
 Umfang;
-[slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+[slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 liegt nicht zugleich in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

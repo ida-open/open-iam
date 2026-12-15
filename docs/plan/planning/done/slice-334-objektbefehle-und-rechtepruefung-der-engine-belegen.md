@@ -853,7 +853,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `make spec-abdeckung` Exit 0, 0 Befunde, `make stempel-check` Exit 0; `make gates` fährt die Closure nach dem
   Lifecycle-Übergang, sein Nachweis ist der Stempel `gates-passed`, nicht diese Notiz.
 - **Befunde der Verifikation und ihr Ausgang:** V-1 →
-  [slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md);
+  [slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md);
   V-2 →
   [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md); V-3, V-4 behoben im Slice
   (Name und Schleife, Stellennummer der Tags); V-5 und V-6 →
@@ -881,7 +881,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/dod-verlangt-mehr-als-die-spezifikation` (3×, offen; Ausgang bei der Wellen-Closure: die E2E-Zeile der
   DoD) und neu `BEO-ALL/dod-zeile-bindet-fall-an-klasse-die-ihn-nicht-traegt` (1×, Beleg V-5).
 - **Folge-Slices:**
-  [slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md),
+  [slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md),
   [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md),
   [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) (alle
   `wave-011-testabdeckung`) und der Träger

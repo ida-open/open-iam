@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/`; die Stellen, die
-[slice-437](../next/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+[slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 dem Architect mit Ausgang `slice-434` übergibt, sind als weitere Nummern in §1 eingetragen.
 
 ## 5. Closure-Trigger

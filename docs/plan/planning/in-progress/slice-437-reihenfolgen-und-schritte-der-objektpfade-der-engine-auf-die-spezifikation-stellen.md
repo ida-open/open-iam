@@ -80,8 +80,8 @@ Entscheidungen zu den benannten Ankern. Weitere Zeilen erhalten vor der Umsetzun
 - Keine Fälle der Mandantenkennung
   ([slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md)) und
   keine Fälle zu den DoD-Zeilen 2 und 3 von slice-334
-  ([slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) — andere Klassen
-  mit eigenem Zustandsraum.
+  ([slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)) —
+  andere Klassen mit eigenem Zustandsraum.
 - Die Testquellen in `blf-engine` tragen den Diff von slice-334 und den Bestandsfall aus (d).
 
 ## 2. Definition of Done
@@ -191,7 +191,8 @@ Geprüfter Stand `1cc204347`. Die Ausgänge gelten für die genannten Assertione
   `ObjectDeletionCleanupTest` vergleicht die Liste der Freigaben. `SPEC-240` Nr. 1 verlangt genau eine Freigabe je
   Token je gespeicherter Version. Eine Häufigkeitsprobe je Attribut und Token bewahrt auch zwei erforderliche
   Freigaben für denselben Token. Die genaue Reihenfolge bleibt bei
-  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 12 zur Klärung.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  Nr. 12 zur Klärung.
 
 ### Statische Satztabelle am Stand `f7fe22ce1`
 
