@@ -230,9 +230,9 @@ liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-tes
 der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus
 `wave-004-kern`, der dieselbe Komponente ändert (slice-289, slice-290, slice-304), liegt in `in-progress/`.
 Der Lauf trägt den gültigen Hauptzweigstand und die Startmessung in §3 ein und hält dort vor dem Code fest,
-welche Naht mit welchem konkreten Integrationsträger den JDBC-Rand belegt. §3 prüft am Hauptzweig, ob seit slice-347
-oder einem seiner Nachfolger bereits eine JDBC-Klasse ausgenommen ist. Eine neue Ausnahme setzt den übersetzten
-Nachweis und die dort genannte Gate-Bindung voraus.
+welche Naht mit welchem konkreten Integrationsträger den JDBC-Rand belegt. §3 prüft am Hauptzweig, ob die Auswertung
+für Klassenausnahmen bereits vorliegt. Eine neue Ausnahme setzt den übersetzten Nachweis und die Gate-Bindung nach
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
