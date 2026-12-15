@@ -201,6 +201,14 @@ Die Bezugs-ADRs führen für diesen Werkzeug-Slice keine Lastenheftanforderung. 
 Existenzprüfung, Selbsttest und beide Sensorbeschreibungen hier. Testquellkorrekturen, neue Stufenberichte und die
 Zuordnung zum Wortlaut behalten die Träger oder Grenzen aus §1. Keine neue Ausgabeform und kein weiteres Gate.
 
+- **Zaunprobe:** Der Selbsttest auf `e3c1cc08d` liefert Exit 2 von Make nach 103 s. Die 33 gestellten Beispiele
+  stimmen, und 73 Varianten machen ein Beispiel rot. `nummer-im-zaun` überlebt. Die Variante liest unmittelbar
+  vor `tools/repo/spec-abdeckung.sh` Zeile 135 einen linksbündigen Nummernmarker aus einem aktiven Zaun. Der
+  gestellte Fall `stellen_fehlen` setzt `5.` mit zwei Leerzeichen. Das Beispiel stellt `5.` linksbündig in
+  einen eigenen Codezaun. Der gebundene Tag auf Zeile 17 des Kotlin-Eingangs muss genau
+  `stelle-nicht-definiert: SPEC-120 Nr. 5` melden. `codezaun_am_listenmarker` belegt zusätzlich die Öffnungsform
+  am Listenmarker.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
