@@ -196,8 +196,7 @@ class ObjectDeletionCleanupTest {
      * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion, am Objekt oder an seiner Version, ist
      * `ScopeViolation` und gibt nichts frei.
      *
-     * @spec SPEC-441 Nr. 2 g)
-     * @spec LH-FA-36
+     * @spec SPEC-441 Nr. 2 g) (1) ScopeViolation bei fremder Mandantenkennung
      */
     @Test
     fun `eine fremde Mandantenkennung ist ScopeViolation vor dem Lesen der Versionen`() {

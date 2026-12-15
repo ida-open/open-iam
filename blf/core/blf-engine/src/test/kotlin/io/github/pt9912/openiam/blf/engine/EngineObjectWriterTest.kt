@@ -146,8 +146,7 @@ class EngineObjectWriterTest {
      * Eine Transaktion eines anderen Mandanten wird an jedem Einstieg mit `ScopeViolation` abgewiesen, vor jeder
      * Wirkung.
      *
-     * @spec SPEC-441 Nr. 2 g)
-     * @spec LH-FA-36
+     * @spec SPEC-441 Nr. 2 g) (1) ScopeViolation bei fremder Transaktion
      */
     @Test
     fun `jeder Einstieg weist eine Transaktion eines anderen Mandanten ab`() {
@@ -182,11 +181,10 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Eine Aktualisierung gegen eine andere als die gespeicherte Version ist `OBJECT_VERSION_CONFLICT`; geschrieben
-     * wird nichts.
+     * Eine Aktualisierung gegen eine andere als die gespeicherte Version meldet beim Schreiben und bei der
+     * vorgelagerten Versionsprüfung `OBJECT_VERSION_CONFLICT`.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-440 Nr. 3
+     * @spec SPEC-440 Nr. 3 Fehlercode bei abweichender erwarteter Version
      */
     @Test
     fun `eine Aktualisierung gegen eine andere Version ist OBJECT_VERSION_CONFLICT`() {
@@ -199,11 +197,10 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Unveränderte Werte schreiben keine Version und kein Audit-Ereignis (`changed` falsch); steht inzwischen eine
-     * andere Version, ist es `OBJECT_VERSION_CONFLICT`.
+     * Unveränderte Werte liefern `changed` falsch, ohne Schreibaufruf und ohne Audit-Ereignis im Ergebnis. Die
+     * Wiederprüfung des vorbereiteten Schreibvorgangs meldet bei inzwischen anderer Version `OBJECT_VERSION_CONFLICT`.
      *
-     * @spec SPEC-440 Nr. 6 a)
-     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-440 Nr. 6 a) Unveränderte Werte und Nr. 3 Fehlercode bei Wiederprüfung
      */
     @Test
     fun `ein unveraendertes Objekt schreibt nichts und prueft den gespeicherten Stand`() {
@@ -219,12 +216,9 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * `update` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Compare-and-Set ist
-     * `OBJECT_VERSION_CONFLICT`.
+     * Ein `false` von `ObjectStore.update` wird als `OBJECT_VERSION_CONFLICT` gemeldet.
      *
-     * @spec LH-FA-02 Boundary
      * @spec SPEC-440 Nr. 3 Fehlercode bei einem Objektversionskonflikt
-     * @spec SPEC-441 Nr. 4 b)
      */
     @Test
     fun `ein verlorenes Compare-and-Set beim Schreiben ist OBJECT_VERSION_CONFLICT`() {
@@ -239,7 +233,7 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, failure.code)
     }
 
-    /** Der Speicher meldet die Verletzung an der Operation, die sie auslöst (`SPEC-441` Nr. 4 c)). */
+    /** Das Speicherdouble meldet die vorgegebene Verletzung beim Einfügen. */
     private fun storeFailing(violation: StoreViolation) {
         objects = object : ObjectStore by InMemoryObjects(state) {
             override fun insert(
@@ -252,9 +246,7 @@ class EngineObjectWriterTest {
     /**
      * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED`; die Meldung nennt das Attribut.
      *
-     * @spec LH-FA-02.a
      * @spec SPEC-440 Nr. 3 Fehlercode bei verletzter Eindeutigkeit
-     * @spec SPEC-441 Nr. 4 c)
      */
     @Test
     fun `eine Verletzung der Eindeutigkeit nennt das deklarierte Attribut`() {
@@ -347,7 +339,6 @@ class EngineObjectWriterTest {
      * `PSEUDONYMIZATION_UNAVAILABLE`.
      *
      * @spec SPEC-356 Nr. 7
-     * @spec SPEC-236 Nr. 7
      */
     @Test
     fun `der Quellschutz behaelt den gespeicherten Wert bei Gleichheit und weist sonst ab`() {

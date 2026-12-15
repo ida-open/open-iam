@@ -185,8 +185,7 @@ class ObjectWriteBackTest {
     /**
      * Bei `OWN_ADVANTAGE_REJECTED` ist die Version geschrieben und das Audit `REJECTED` mit dem Code.
      *
-     * @spec SPEC-386 Nr. 9 a)
-     * @spec SPEC-440 Nr. 5 l) Geschriebene Objektversion
+     * @spec SPEC-386 Nr. 9 a) (3) Audit REJECTED bei OWN_ADVANTAGE_REJECTED
      */
     @Test
     fun `eine Abweisung schreibt die Version und meldet im Audit REJECTED mit ihrem Code`() {
@@ -225,9 +224,8 @@ class ObjectWriteBackTest {
      * rechterelevanten Attributen ohne Werte.
      *
      * @spec SPEC-042 e) Systemhandelnder der Neuberechnung im Abweisungsaudit
-     * @spec SPEC-386 Nr. 9 a)
      * @spec SPEC-123 a)
-     * @spec SPEC-388 Nr. 3
+     * @spec SPEC-388 Nr. 3 Audit REJECTED bei POLICY_LIMIT_EXCEEDED mit rechterelevanten Attributen
      */
     @Test
     fun `die abgewiesene Rueckschreibung schreibt allein das Audit der Abweisung`() {
