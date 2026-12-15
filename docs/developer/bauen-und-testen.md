@@ -20,6 +20,30 @@ gepinnte ist, prüft allein `make build-tools-verify` (Teil von `make gates`).
 Das Skript darf in einer eigenen Shell laufen: Kein Aufruf danach braucht eine Variable oder ein Shell-Profil daraus.
 Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`; die Verknüpfung im Klon merkt es sich.
 
+## Parallele Worktrees
+
+Jeder parallel prüfende Worktree bekommt vor dem ersten Lauf eine eigene beschreibbare Gradle-Ablage. Das
+[Bindeskript](../../tools/repo/bind-worktree-tools.sh) liest die Pins des neuen Worktrees, verlinkt die bereitgestellten
+Werkzeuge und kopiert den Abhängigkeitscache und die gepinnte Gradle-Distribution in ein neues Verzeichnis außerhalb
+des Repos. Die Quellablage ist während des Kopierens frei von Gradle-Läufen. Die Locks und Gradles
+Cache-Bereinigungszustand werden beim Kopieren ausgelassen.
+[Gradle beschreibt die transportierbaren Cache-Dateien](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:ephemeral-ci-cache).
+
+Im neuen Worktree, hier neben dem vorbereiteten Checkout `open-iam`, stammen die Werkzeuge aus der Standardablage.
+Für die Umgebungsprüfung bindet ein frischer Worktree auch den bereitgestellten d-check ein. Der folgende Aufruf
+prüft danach die tatsächlichen Werkzeugversionen und die vom Wrapper gestartete Gradle-Distribution.
+
+```bash
+bash tools/repo/bind-worktree-tools.sh "$HOME/.local/share/open-iam-tools" "$HOME/.local/share/open-iam-tools-pruefung"
+mkdir -p .harness/state/bin
+ln -s "$(cd ../open-iam && pwd -P)/.harness/state/bin/d-check" .harness/state/bin/d-check
+make environment-check-repo build-tools-verify
+```
+
+Der lokale Link `.harness/state/tools` zeigt nach erfolgreicher Einrichtung auf das Ziel. `tools/repo/gradle.sh` setzt
+das Gradle-User-Home auf dessen Unterverzeichnis `gradle/`. Ein erneuter Aufruf mit demselben, für diesen Worktree
+angelegten Ziel verwendet die bestehende Ablage. Die Ablage bleibt beim Entfernen des Worktrees erhalten.
+
 ## Targets
 
 | Target | Wirkung | Netz |
