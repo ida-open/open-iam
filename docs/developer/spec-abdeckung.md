@@ -595,7 +595,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-385` | 77 | 0 | 0 | 5 |
 | `SPEC-386` | 182 | 0 | 0 | 17 |
 | `SPEC-387` | 101 | 0 | 0 | 0 |
-| `SPEC-388` | 141 | 0 | 0 | 0 |
+| `SPEC-388` | 141 | 0 | 0 | 1 |
 | `SPEC-389` | 4 | 0 | 0 | 0 |
 | `SPEC-390` | 3 | 0 | 0 | 0 |
 | `SPEC-391` | 1 | 0 | 0 | 0 |

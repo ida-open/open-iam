@@ -8185,11 +8185,11 @@ Anm. 6: Stempel je Prüfeinheit.
    es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
    unter `tools/repo/solid/pruefer/` samt Prüfsummen, die Beispiele, Ausnahmen und die erwartete Menge unter
    `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
-   `tools/repo/solid-fixtures.sh`, `tools/repo/gradle.sh` mit den Pins, die es liest (`gradle/libs.versions.toml`,
-   `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`, `tools/repo/tool-pins.txt`), und
-   `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter `build-logic/`, die Beispiele unter
-   `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`, das Skript des Laufs
-   `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
+   `tools/repo/solid-fixtures.sh`, die Cache-Bindung `tools/repo/bind-worktree-tools.sh`, `tools/repo/gradle.sh` mit
+   den Pins, die es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
+   `tools/repo/tool-pins.txt`), und `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter
+   `build-logic/`, die Beispiele unter `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`,
+   das Skript des Laufs `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
    `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
    `tools/repo/stempel.sh`. Bei `fixtures-umzugsbilanz`: das Skript des Gates `tools/repo/umzugsbilanz.sh`, das Skript
    des Laufs `tools/repo/umzugsbilanz-fixtures.sh`, die Beispiele mit ihren Sollbefunden unter

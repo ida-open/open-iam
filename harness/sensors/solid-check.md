@@ -85,6 +85,9 @@ Konfiguration mit Ausschluss oder abgeschalteter Regel und eine Prüfmenge allei
 `tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer
 fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
 
+Die Grenzprobe richtet in diesem gestellten Baum einen eigenen Gradle-Cache ein. Im Vollgate wird der Startbestand
+nach `solid-check` und `stempel-probe` aus dem Checkout kopiert.
+
 Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
 Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
 `tools/repo/solid/detekt.yml`, Katalog, Wrapper und JDK-Ziele von Gradle, die Verknüpfung zu den Werkzeugen), mit

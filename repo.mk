@@ -278,6 +278,13 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.driver true
 
 stempel-check: | $(GESTEMPELTE_FIXTURE_ZIELE) spec-abdeckung-selbsttest $(TOOL_CHECKS)
+# Die Grenzprobe kopiert ihren Startcache nach den im selben Aufruf angeforderten Gradle-Pruefungen.
+CACHE_QUELL_CHECKS := solid-check stempel-probe
+ifneq ($(filter gates record-gates,$(MAKECMDGOALS)),)
+solid-fixtures: | $(CACHE_QUELL_CHECKS)
+else
+solid-fixtures: | $(filter $(CACHE_QUELL_CHECKS),$(MAKECMDGOALS))
+endif
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 
