@@ -297,6 +297,23 @@ Schreibrolle. Der E2E-Träger für die Anwendung der Archivdaten bei der Initial
 `PrincipalIdentityDurchstichTest` im beschriebenen Kompositionsweg. Die Betreiberbindung einer vom
 Standard abweichenden `archive`-Profileinstellung (`SPEC-267` Nr. 11 c)) ist weiterhin getrennt vom Standardprofil.
 
+### Laufbeleg auf gemeinsamem Stand
+
+`930d006f4` enthält den veröffentlichten Hauptzweig `d6b34d7af`. Die Archiv-Produktionspfade und beide
+Archiv-Testquellsätze gleichen bytegenau dem getrennten Gegenprobenstand `8170668f5`. Der neue Integrationsfall
+ändert den Unit-Eingang. `make -j2 contract-test spec-abdeckung coverage-check stempel-check` endete nach 46 s
+mit Exit 0. Die Archiv- und Referenz-Units beider JDKs liefen neu. 558 Vertragsfälle bestanden, die Matrix
+meldete 2.120 Fälle mit Kennung, 509 Festlegungen ohne Nachweis und 0 Formbefunde. Die Messung bestätigt
+291 / 392 Zeilen und 150 / 177 Zweige bei vollem Nenner. Der Stempelcheck nannte genau den Archiv-Eingang
+`integration-blf-archive-postgresql-jdk21` ungültig. Der beobachtete Eingangs-Hash beginnt mit `739ac7b1`.
+
+`make integration-test` endete am selben Quellstand nach 46 s mit Exit 0. Die Einheit `ddl-blf-archive-postgresql`
+lief als gültige Stichprobe. `ArchiveIntegrationTest.prueftBestandDesLoeschprotokollsJeMandantInPostgreSQL`
+lief auf PostgreSQL mit Exit 0 des Integrationslaufs. Er beobachtet beide Mandanten ohne Eintrag, dann nur den
+ersten mit Eintrag und zuletzt beide mit Eintrag. Der nachgerechnete Eingang entspricht dem neu erzeugten
+PASS-Stempel `739ac7b1…`. Alle Integrations- und Generator-Einheiten sind gültig. Der Pfadabgleich enthält keinen
+E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die Wellen-Closure hält den kompositionsweiten Nachweis.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
