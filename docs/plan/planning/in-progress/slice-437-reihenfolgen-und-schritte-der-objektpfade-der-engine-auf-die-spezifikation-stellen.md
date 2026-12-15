@@ -248,9 +248,45 @@ Objekts“ mit zweitem Token-Listenvergleich entstand in slice-438 (`09b7c6234`)
 Mandantenbeleg und geht in diese Zählung nicht ein. Der Guard-Feldtest in `ObjectMutationCommandRightsTest` und
 die allgemeinen Fehlerreaktionen der Rechteprüfung behalten ihre fachlichen Träger in slice-439 bzw. slice-434.
 
-**Vor dem ersten Eingriff:** Der Implementer gleicht diese Tabelle mit dem Startstand und dem festen Diff aus §1 ab.
-Bei tatsächlicher Abweichung erhält die betroffene Zeile vor Code ihren Ausgang vom Architect. Der Zähltrigger in §4
-nutzt den so abgeglichenen Bestand.
+**Startabgleich.** Auf dem registrierten Stand `fdeb9b8a7` haben die Engine-Testquellen gegenüber `f7fe22ce1`
+keinen Diff. Der feste Diff aus §1 trifft dieselben zehn Dateien. Es bleiben 80 neue und zwei geänderte Fälle
+sowie der Altfall (d), davon 16 Zeilen mit Ausgang `umgestellt`.
+
+Die Orakel in den ausgewählten Dateien greifen an folgenden Stellen an:
+
+- `EngineObjectWriterTest` führt eine Änderung eines Objekts mit beibehaltenem Token durch `UnitOfWork`.
+  Der Tresorfehler fällt innerhalb der Transaktion. Erhalten bleiben aktuelle und historische Versionen,
+  Referenzzahl und Outbox. `SPEC-236` Nr. 2 und Nr. 5 c) trägt die Kopplung; `SPEC-441` Nr. 2 a) trägt die Rücknahme.
+- `ObjectDeletionCleanupTest` prüft die Häufigkeit je Typ, Attribut und Token. Die beiden Abbruchfälle verwenden
+  dauerhaft gehaltene offene Urheber und Referenzzahlen in der Speicher-Fixture. Die Fallgrenze ist die Bereinigung
+  in der Löschtransaktion (`SPEC-240` Nr. 1), einschließlich Rücknahme (`SPEC-441` Nr. 2 a)).
+- `MutationReadViewTest` folgt jeweils der letzten gelieferten Kennung, prüft das Limit und vergleicht die
+  lückenlose Gesamtfolge samt geänderter Inhalte. Objekt- und Relationsseiten tragen `SPEC-388` Nr. 1 b), Nr. 7
+  und `SPEC-441` Nr. 4 e). Eine Seite kürzer als das Limit erlaubt das Weiterblättern.
+- `ObjectMutationCommandRightsTest` prüft die wiedergegebene Kennung, den unveränderten Stand von Relationen,
+  Objekten, Aufträgen, Outbox und Audit und das Ausbleiben des Vorteilschecks nach `SPEC-440` Nr. 2 e).
+  Ein Aufruf der Mitschreibenden mit leerem Delta hat dieselbe Wirkung.
+- `ObjectWriteBackTest` prüft Wirkungen und Anzahl von Objekt, Outbox, Mitschreiben und Aufruferschritt und das
+  letzte Audit nach ADR-0023 Nr. 1. `SPEC-123` a) und `SPEC-388` Nr. 3 tragen die Audit-Kennungen samt Anzahl.
+  Nach verlorenem CAS bleiben bestätigte Version, Historie, Outbox, Audit und Mitschreibstand erhalten
+  (`SPEC-441` Nr. 2 a), Nr. 4 b)).
+- `RecalculationRightCheckTest` vergleicht die Eingaben mit ihrer Häufigkeit und prüft den übrigen Vermerk
+  als vollständigen Datensatz einschließlich der erwarteten Version, nach `SPEC-386` Nr. 9 a) und
+  `SPEC-441` Nr. 6 d), i).
+
+Der Vertragsausschnitt von LH-FA-02 (Boundary Versionskonflikt und Löschumfang) behält die Fallträger aus
+[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md); hier werden der bleibende
+Versionsstand und die rückgenommenen Tresorwirkungen beobachtet. Kardinalität, fehlendes Relationsziel,
+Löschvoraussetzungen, Zugang zum autoritativen Writer, Restore, Ablage und Ziel-/Bestandslauf bleiben außerhalb
+dieser Überarbeitung. Die Boundary- und Negative-Kriterien von LH-FA-03 zu doppelter Zustellung und
+Veröffentlichung einer zyklischen Regel sind eigene Wege. Hier trägt LH-FA-03 den Rückschreib- und Vermerkpfad.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `MutationReadViewTest` „relations nachher liefert bei 101 Eintraegen und Seitengroesse 100 zwei Seiten ohne Luecke“ | `MutationReadViewTest` „relations nachher liefert bei 101 Eintraegen lueckenlos mit exklusivem Cursor“ | Ziel hält alles |
+| `ObjectWriteBackTest` „rechterelevante Attribute stehen sortiert im Audit ohne Werte und ohne sie fehlt rightsChange“ | `ObjectWriteBackTest` „rechterelevante Attribute stehen im Audit ohne Werte und ohne sie fehlt rightsChange“ | Ziel hält alles |
 
 **Zustandsraum der Probe je geänderter Stelle:** Eine zulässige Permutation oder wirkungslose interne Zusatzphase
 bleibt grün. Fehlende, doppelte oder bleibende unerlaubte Wirkungen werden getrennt rot. Eine Umkehr einer
