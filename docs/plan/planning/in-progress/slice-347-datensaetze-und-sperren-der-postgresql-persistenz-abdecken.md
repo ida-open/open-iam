@@ -506,6 +506,10 @@ Der Pfaddiff gegen `4de439d32` enthält keinen Auslöser aus `SPEC-542` Anm. 10 
 `review-end-sensoren.log`, `review-end-fallliste.tsv`, `review-end-umzugsbilanz.json` und
 `review-end-e2e-ausloeser.tsv` liegen im dauerhaften Slice-Laufordner.
 
+Auf `8352de7ef` meldete das Vollgate zwei Dokuform-Befunde im Unit-Sensorindex und in der
+Integrationssensor-Beschreibung. Der kürzere Tabellenvertrag und der Zeilenumbruch beheben die beiden
+Formverstöße. Der erste Lauf steht in `review-final-vollgate-erstlauf.log`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
