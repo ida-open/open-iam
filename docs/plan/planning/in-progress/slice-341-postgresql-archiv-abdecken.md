@@ -362,6 +362,16 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `PostgresArchive.list(since)` | Zeituntergrenze der Löschabfrage um eine Nanosekunde verschoben | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
 | `PostgresArchive.list(since)` | Abfrage ohne Überhangzeile gebunden | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
 | `PostgresArchive.list(since)` | Gelesene Objektkennung bei der Rückgabe entfernt | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `PostgresArchive.list(since)` | Objektschlüssel der folgenden Abfrage auf leeren Schlüssel gesetzt | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `PostgresArchive.list(since)` | Zeit des Fortsetzungsschlüssels um eine Nanosekunde verschoben | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `PostgresArchive.list(category)` | Mandant der Vermerkabfrage auf den ersten festgesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(category)` | Kategorie der Vermerkabfrage auf die erste festgesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(category)` | Abfrage ohne Überhangzeile gebunden | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(category)` | Vermerkskennung des Fortsetzungsschlüssels auf leeren Schlüssel gesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(category)` | Aktion des Fortsetzungsschlüssels auf `CLEAR` festgesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(category)` | Digest des Fortsetzungsschlüssels auf leeren Wert gesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
+| `PostgresArchive.list(since)` | Seitengrenze null für Löschprotokoll zugelassen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
+| `PostgresArchive.list(since)` | Zulässige Seitengrenze eins für Löschprotokoll abgewiesen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
 
 ## 4. Trigger
 
