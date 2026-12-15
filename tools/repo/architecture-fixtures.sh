@@ -15,6 +15,7 @@
 # tools/repo/architecture-settings.gradle.kts und die versionierten und neuen Dateien unter blf/, iam/ und
 # referenzanwendung/. Eine Build-Datei im Beispielbaum ersetzt die des Moduls ganz.
 # erwartet.txt: je Zeile `B<nr> pfad:zeile: regel`; Leerzeilen und Zeilen mit # zaehlen nicht.
+# Der Zeilenanker blf-testing in B39 steht fuer die Regelzeile dieses Moduls in .a-check.yml.
 # Exit 1 bei einer Abweichung, Exit 2 bei einem Werkzeugfehler (A_CHECK_REF fehlt, Beispielbaum fehlt, a-check Exit 2).
 set -euo pipefail
 
@@ -63,7 +64,13 @@ status=0
 bash "$pruefer" "$kopie" >"$arbeit/ausgabe" 2>"$arbeit/fehler" || status=$?
 [ "$status" -ne 2 ] || { cat "$arbeit/fehler" >&2; die "architecture-check endete mit Exit 2"; }
 sed -n 's/^\([^:]*:[0-9][0-9]*: [a-z-]*\): .*/\1/p' "$arbeit/ausgabe" | sort >"$arbeit/ist"
-sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' "$beispiele/erwartet.txt" | sort -k2 >"$arbeit/soll-mit-kennung"
+blf_testing_zeile="$(awk '
+	index($0, "files: [\"blf/testing/blf-testing/build.gradle.kts\"]") { print NR; treffer++ }
+	END { if (treffer != 1) exit 1 }
+' "$kopie/.a-check.yml")" || die "Regelzeile fuer blf-testing ist nicht eindeutig"
+sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' \
+	-e "s|^B39 \\.a-check\\.yml:blf-testing: shape-unused$|B39 .a-check.yml:$blf_testing_zeile: shape-unused|" \
+	"$beispiele/erwartet.txt" | sort -k2 >"$arbeit/soll-mit-kennung"
 sed -e '/:0: ohne-befund$/d' -e 's/^[^ ]* //' "$arbeit/soll-mit-kennung" | sort >"$arbeit/soll"
 
 fehler=0
