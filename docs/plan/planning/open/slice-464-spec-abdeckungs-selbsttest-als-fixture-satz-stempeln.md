@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Anm. 6 Nr. 1 und 3, [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 Anm. 12 Nr. 5.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect, Zweig `slice-464`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
@@ -133,9 +133,8 @@ Gemeinsame Schreibstelle ist `SPEC-545` Anm. 12 mit
 [slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
 [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Für
 slice-443, slice-432 und slice-451 kommen je nach Plan Prüfer, Laufskript, Beispiele und Sensor-Dokumentation hinzu.
-Alle Schreibarbeiten an der gemeinsamen Anmerkung laufen nacheinander. Bei der Priorisierung hat der schon
-laufende slice-443 Vorrang. Ein danach zuerst gestarteter Slice mit Überschneidung schließt zuerst. Der nächste
-zieht den Plan und den Satz-Eingang vor seinem Start auf den neuen Stand von `main`. Vor der Zusammenführung
+Alle Schreibarbeiten an der gemeinsamen Anmerkung laufen nacheinander. Der nächste Slice zieht den Plan
+und den Satz-Eingang vor seinem Start auf den neuen Stand von `main`. Vor der Zusammenführung
 den Pfadvergleich gegen `main` wiederholen. Bei einer Änderung an einem Satz-Eingang die Proben darauf erneuern.
 
 **Rückführungen**
