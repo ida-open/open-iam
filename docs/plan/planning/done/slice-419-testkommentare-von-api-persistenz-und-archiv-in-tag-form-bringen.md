@@ -110,7 +110,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 |---|---|---|---|
 | `blf-api` | Slices aus wave-004-kern, die Ports ändern | Fälle, die heute keinen Tag tragen | jetzt |
 | `blf-persistence-postgresql` (Unit) | [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md), [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), [slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), [slice-348](../open/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md), [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | Fälle der Dateien, die diese Slices nicht anfassen | jetzt für die Dateien ohne offenen Test-Slice; sonst nach dessen Closure |
-| `blf-archive-postgresql` (Unit) | [slice-341](../open/slice-341-postgresql-archiv-abdecken.md) | Fälle, die heute keinen Tag tragen | jetzt |
+| `blf-archive-postgresql` (Unit) | [slice-341](../next/slice-341-postgresql-archiv-abdecken.md) | Fälle, die heute keinen Tag tragen | jetzt |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über den
 Verzeichnissen `src/test` von `blf-api`, `blf-persistence-postgresql` und `blf-archive-postgresql` (`.kt` und `.java`);

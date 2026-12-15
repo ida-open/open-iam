@@ -57,12 +57,12 @@ Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind
 - SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
   realen Träger in §3. Die Unit-Fälle führen die Adapterentscheidung oberhalb dieser Grenzen aus.
 - `SPEC-411` Nr. 2, Nr. 6 b), Nr. 8 und Nr. 10 gehören zu Anlass, Löschlauf, Restore und Abschaltung oberhalb
-  der beiden Ports. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die Wiederanwendung
-  der Kernmodule vor der Freigabe, [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) die Abschaltung und
-  den Wiederanschluss. [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet die Löschung
+  der beiden Ports. [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die Wiederanwendung
+  der Kernmodule vor der Freigabe, [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) die Abschaltung und
+  den Wiederanschluss. [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet die Löschung
   einer IAM-Identität mit Quellenverknüpfung und die Wiederanwendung ihrer Sperrvermerke an diesen Rahmen.
 - Aufbewahrung, Signatur und Prüfung der Audit-Kette folgen `SPEC-222` und `SPEC-482`. Den Adapteranteil an Audit-
-  und Tresorpersistenz trägt [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
+  und Tresorpersistenz trägt [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
 - Die Änderungen am Hauptcode beschränken sich auf die Testnähte aus §3. Änderungen öffentlicher Verträge und
   bestehende Abweichungen erhalten einen benannten Träger. Die Schemadatei und deren DDL hält der vorhandene
   Fixture- und Generatornachweis. Ein ausführbarer Fall braucht eine Zusage mit beobachtbarem Orakel.
@@ -177,7 +177,7 @@ mit Testumgebung erreichte Zeilen. Beide bereits vorhandenen Unit-Einheiten lieg
 | Stelle und Eingangszustände | Unit-Orakel im Adapter | Integrationsträger oder Grenze |
 |---|---|---|
 | `SPEC-411` Nr. 1: Löschung mit/ohne Objekt, Vermerk mit/ohne Nutzlast, Erfolg oder Fehler vor bzw. beim Commit, Limit unter/auf 1 | Auftrag führt Portfelder und Mandant. `append` kehrt erst nach bestätigtem Commit erfolgreich zurück. Eine unzulässige Seitengröße erreicht die Naht nicht. | `ArchiveIntegrationTest` „verbindliche Ablagefälle …“ mit `DLA-CT-02` und `DMA-CT-03` hält echte Fehler und Datenbestand. Ein gezielt beobachteter Fehler genau beim Commit ist im Bestand nicht getrennt nachgewiesen. Portpflicht bei der Initialisierung liegt bei der Komposition. |
-| `SPEC-411` Nr. 2 und Nr. 6 b): Ablage erreichbar oder ausgefallen, ausstehender Eintrag, Fortsetzung oder Mandant gelöscht | Sichtbar sind der bestätigte oder abgewiesene Portaufruf und `purge` mit dem angegebenen Mandanten. Ausstehende Einträge, Backoff, Signale, Fortschritt des Löschlaufs und Verlustfenster liegen oberhalb der Portgrenze. | `E2E-026` ist der Kataloganker für Nachholen und Abbruch beim `purge`. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) tragen die geplanten Belege zum Nachholen für ihre jeweiligen Teilnehmer. |
+| `SPEC-411` Nr. 2 und Nr. 6 b): Ablage erreichbar oder ausgefallen, ausstehender Eintrag, Fortsetzung oder Mandant gelöscht | Sichtbar sind der bestätigte oder abgewiesene Portaufruf und `purge` mit dem angegebenen Mandanten. Ausstehende Einträge, Backoff, Signale, Fortschritt des Löschlaufs und Verlustfenster liegen oberhalb der Portgrenze. | `E2E-026` ist der Kataloganker für Nachholen und Abbruch beim `purge`. [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) tragen die geplanten Belege zum Nachholen für ihre jeweiligen Teilnehmer. |
 | `SPEC-411` Nr. 3 und Nr. 7: eigene lesbare Datenbank, Grundschema vorhanden, jede Tabelle fehlt oder ist unlesbar, Verbindung nicht erreichbar, TLS abgelehnt | Die Startprobe wird mit der Schreibrolle ausgeführt und prüft den Katalog und beide Tabellen. Die getrennten Ausgänge sind `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` und `TRANSPORT_NOT_SECURED`. Die Transportablehnung hat Vorrang vor allgemeinem Verbindungsfehler. | `ArchiveIntegrationTest` „Initialisierung verweigert Datenhaltung …“, „Mikrosekundenrest und UTF8 Ordnung …“ (Unterbrechung im Betrieb) und die beiden TLS-Fälle. Eine fehlende Erreichbarkeit genau beim Start ist dort nicht als eigener Fall getrennt. Standort, getrennte Sicherung und Wiederherstellung verantwortet der Betreiber laut [Betreiberanleitung](../../../../docs/user/betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten). |
 | `SPEC-411` Nr. 4: Initialisierung und Ausgabe der Schemadatei | Öffentlich gelesene Ressource und Fixture sind bytegleich. Die Ausführung verwendet allein die vorgesehenen Daten- und Startoperationen. | `ArchiveSchemaFixtureTest` mit roter Gegenprobe einer abweichenden Kopie. Generator der Archiveinheit hält DDL zum neutralen Schema. `ArchiveIntegrationTest` hält Anwendbarkeit und Tabellenrechte. |
 | `SPEC-411` Nr. 5 und Nr. 9: gleiche und verschiedene Schlüssel, Objekt- oder Mandanteneintrag, vorhanden/fehlend beim zweiten Mandanten, `since` vor/auf/nach Zeitpunkt | Schreibauftrag enthält alle Schlüsselfelder und den richtigen Digest. Verschiedene zulässige Zeitwerte erhalten ihren Nanosekundenrest. Suchauftrag erhält Mandant und inklusive Zeitgrenze. | `DLA-CT-01`, `DMA-CT-01`, `ISO-01` und `ISO-04` beider Ports, `ISO-06` des Löschprotokolls und „Mikrosekundenrest und UTF8 Ordnung …“ belegen Abfrage, Isolation und Konfliktwirkung. Die beiden `ISO-04`-Fälle prüfen die Idempotenz des Archivs. |
@@ -222,8 +222,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`. [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) steht auf `Accepted`.
 Beim Anspruch nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) liegen die geplanten Schreibpfade
 in Archivquellen und -fixtures außerhalb der Schreibbereiche der laufenden Slices. Weder
-[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) noch
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) halten die betroffene Komposition `in-progress/`.
+[slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) noch
+[slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) halten die betroffene Komposition `in-progress/`.
 Vor der ersten Änderung am Code hält §3 die Startmessung mit sämtlichen Archivklassen und die Integrationsträger fest.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
