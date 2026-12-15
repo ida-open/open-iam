@@ -34,9 +34,6 @@ import org.junit.jupiter.api.assertThrows
  * Rückschreiben berechneter Versionen im Systemkontext: Objekt, Ereignis und Mitschreibende gehören zur
  * Transaktion des Aufrufers, das Audit ist der letzte Schritt; eine Abweisung trägt `REJECTED` mit ihrem Code ohne
  * Werte.
- *
- * @spec SPEC-042 e)
- * @spec SPEC-440 Nr. 5
  */
 class ObjectWriteBackTest {
     private val tenant = TenantId("a")
@@ -116,7 +113,6 @@ class ObjectWriteBackTest {
      * Jede geschriebene Version zählt jedes Token ihrer Attribute im Tresor, auch die einer Neuberechnung.
      *
      * @spec SPEC-236 Nr. 2
-     * @spec SPEC-440 Nr. 5 l)
      */
     @Test
     fun `eine zurueckgeschriebene Version zaehlt ihr Token im Tresor`() {
@@ -190,6 +186,7 @@ class ObjectWriteBackTest {
      * Bei `OWN_ADVANTAGE_REJECTED` ist die Version geschrieben und das Audit `REJECTED` mit dem Code.
      *
      * @spec SPEC-386 Nr. 9 a)
+     * @spec SPEC-440 Nr. 5 l) Geschriebene Objektversion
      */
     @Test
     fun `eine Abweisung schreibt die Version und meldet im Audit REJECTED mit ihrem Code`() {
@@ -227,6 +224,7 @@ class ObjectWriteBackTest {
      * Eine abgewiesene Rückschreibung ohne Fachschreibvorgang schreibt allein das Audit der Abweisung, mit den
      * rechterelevanten Attributen ohne Werte.
      *
+     * @spec SPEC-042 e) Systemhandelnder der Neuberechnung im Abweisungsaudit
      * @spec SPEC-386 Nr. 9 a)
      * @spec SPEC-123 a)
      * @spec SPEC-388 Nr. 3
@@ -261,6 +259,7 @@ class ObjectWriteBackTest {
      * das der Abweisung mit Schreibvorgang, das der Abweisung ohne ihn und das des abgewiesenen Stands. Rot, wenn ein
      * Aufruf den Geltungsraum der Installation oder eines anderen Mandanten nennt.
      *
+     * @spec SPEC-042 e) Audit im Geltungsraum des Auftrags
      * @spec SPEC-441 Nr. 2 g)
      */
     @Test
@@ -280,6 +279,7 @@ class ObjectWriteBackTest {
      * Änderung den Mitschreibenden dieses Mandanten; das Objekt gleicher Kennung des Mandanten `a` bleibt unberührt.
      * Der Aufbau des Falls nimmt allein den Mandanten des Geltungsraums an (`ScopeViolation` sonst).
      *
+     * @spec SPEC-042 e) Mandant des Auftrags beim Rückschreiben
      * @spec SPEC-441 Nr. 2 g)
      * @spec SPEC-300 Nr. 2 d)
      */
@@ -307,6 +307,7 @@ class ObjectWriteBackTest {
      * Code und der Kennung des Auftrags im Audit des Mandanten.
      *
      * @spec SPEC-041 i)
+     * @spec SPEC-042 e) Mandant des Auftrags im Regelstand-Audit
      */
     @Test
     fun `die Abweisung eines Regelstandes steht mit Auftrag und Code im Audit`() {

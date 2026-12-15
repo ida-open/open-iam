@@ -25,12 +25,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Löschen eines Objekts: Die Löschung gibt je Version des Objekts jedes Token seiner pseudonymisierten Attribute
- * im Tresor frei und räumt die Daten der Neuberechnung des Objekts auf; ein nicht erreichbarer Tresor weist die
- * Löschung ab.
- *
- * @spec SPEC-125 d)
- * @spec SPEC-240 Nr. 1
+ * Bereinigung bei der Objektlöschung: Freigabe je Token und Version, Entfernen offener Urheber und Abbruch
+ * bei Tresor- oder Geltungsraumfehlern.
  */
 class ObjectDeletionCleanupTest {
     private val tenant = TenantId("a")
@@ -138,11 +134,12 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Die deterministische Form `D1.` trägt kein Token; ohne Token braucht die Löschung keinen Tresor und räumt die
-     * offenen Urheber trotzdem auf.
+     * Die deterministische Form `D1.` trägt kein Token. Die Bereinigung kommt ohne Tresor aus und ruft das
+     * Entfernen offener Urheber auf.
      *
-     * @spec SPEC-235 Nr. 3
-     * @spec SPEC-240 Nr. 1
+     * @spec SPEC-235 Nr. 3 Deterministische Form ohne Token
+     * @spec SPEC-240 Nr. 1 Freigabe allein für Token
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
      */
     @Test
     fun `eine deterministische Form traegt keinen Verweis und eine Loeschung ohne Verweis braucht keinen Tresor`() {
@@ -156,9 +153,8 @@ class ObjectDeletionCleanupTest {
      * Bei einem Token ohne konfigurierten Tresor bricht die Löschung mit `PSEUDONYMIZATION_UNAVAILABLE` ab.
      * Die Referenzzahl und offenen Urheber bleiben nach der Transaktion erhalten.
      *
-     * @spec SPEC-235 Nr. 4
-     * @spec SPEC-240 Nr. 1
-     * @spec SPEC-441 Nr. 2 a)
+     * @spec SPEC-235 Nr. 4 Abweisung bei fehlendem Tresor
+     * @spec SPEC-441 Nr. 2 a) Erhalt der Referenzzahl und offenen Urheber nach Abbruch
      */
     @Test
     fun `ein Verweis ohne Tresor weist die Loeschung ab`() {
@@ -172,8 +168,8 @@ class ObjectDeletionCleanupTest {
      * Bei einem Fehler in der Freigabe bleiben Referenzzahl und offene Urheber nach der Löschtransaktion erhalten.
      * Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
-     * @spec SPEC-240 Nr. 1
-     * @spec SPEC-441 Nr. 2 a) und g)
+     * @spec SPEC-240 Nr. 1 Freigabe innerhalb der Löschtransaktion
+     * @spec SPEC-441 Nr. 2 a) Rücknahme und g) Weitergabe von ScopeViolation
      */
     @Test
     fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {
@@ -216,11 +212,12 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Die Löschung eines Objekts des Mandanten `a` liest die Versionen im Mandanten `a` und gibt jedes Token mit dem
-     * Mandanten `a` als Argument und im Kontext des Attributs frei. Der Aufbau des Falls nimmt allein den Mandanten
-     * des Geltungsraums an (`ScopeViolation` sonst).
+     * Die Bereinigung liest die Versionen des Mandanten `a` und ruft für jedes Token `release` mit diesem
+     * Mandanten als Argument und im Attributkontext auf. Sie ruft außerdem das Entfernen offener Urheber auf.
      *
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-240 Nr. 1 Freigabe je gelesener Version
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
+     * @spec SPEC-441 Nr. 2 g) Mandant bei Versionslesung und Freigabe
      */
     @Test
     fun `die Loeschung nennt Speicher und Tresor den Mandanten des Objekts`() {
@@ -233,10 +230,9 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Die Löschung entfernt die Vermerke der Neuberechnung und die offenen Urheber des Objekts, auch ohne
-     * Tresorverweis.
+     * Die Bereinigung ruft das Entfernen der offenen Urheber auf, auch bei einer Löschung ohne Tresorverweis.
      *
-     * @spec SPEC-125 d)
+     * @spec SPEC-388 Nr. 5 Aufruf zum Entfernen offener Urheber
      */
     @Test
     fun `die Loeschung raeumt die offenen Urheber der Neuberechnung auch ohne Tresorverweis`() {

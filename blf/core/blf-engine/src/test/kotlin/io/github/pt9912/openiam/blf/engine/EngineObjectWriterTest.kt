@@ -47,9 +47,6 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Schreibpfad des Objekts im Kern: Geltungsraum, Befehlswerte, Quellschutz bei pseudonymisierten Attributen,
  * Eindeutigkeit und Herkunft der Version.
- *
- * @spec SPEC-440 Nr. 5
- * @spec SPEC-440 Nr. 6
  */
 class EngineObjectWriterTest {
     private val tenant = TenantId("a")
@@ -170,6 +167,7 @@ class EngineObjectWriterTest {
      * `SCHEMA_VALIDATION_FAILED` ab.
      *
      * @spec SPEC-235 Nr. 3
+     * @spec SPEC-440 Nr. 5 h) Abweisung der unzulässigen Befehlsform vor dem Schreiben
      */
     @Test
     fun `eine Form als Befehlswert ist SCHEMA_VALIDATION_FAILED`() {
@@ -225,6 +223,7 @@ class EngineObjectWriterTest {
      * `OBJECT_VERSION_CONFLICT`.
      *
      * @spec LH-FA-02 Boundary
+     * @spec SPEC-440 Nr. 3 Fehlercode bei einem Objektversionskonflikt
      * @spec SPEC-441 Nr. 4 b)
      */
     @Test
@@ -254,6 +253,7 @@ class EngineObjectWriterTest {
      * Eine verletzte Eindeutigkeit des Speichers wird `UNIQUENESS_VIOLATED`; die Meldung nennt das Attribut.
      *
      * @spec LH-FA-02.a
+     * @spec SPEC-440 Nr. 3 Fehlercode bei verletzter Eindeutigkeit
      * @spec SPEC-441 Nr. 4 c)
      */
     @Test
@@ -306,6 +306,7 @@ class EngineObjectWriterTest {
      * und Outbox. Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
      * @spec SPEC-236 Nr. 2 und Nr. 5 c) Satz 2
+     * @spec SPEC-440 Nr. 5 Rücknahme der Objektänderung nach dem Tresorfehler
      * @spec SPEC-441 Nr. 2 a) und g)
      */
     @Test
@@ -441,6 +442,7 @@ class EngineObjectWriterTest {
      * Eine geschriebene Version trägt ihre Urheber und das Objektereignis (Kennung, Zeitpunkt, Korrelation) als
      * Herkunft.
      *
+     * @spec SPEC-440 Nr. 5 l) Objektereignis zur Version
      * @spec SPEC-441 Nr. 4 f)
      */
     @Test
