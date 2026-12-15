@@ -258,7 +258,7 @@ entscheidet die Fallzuordnung unten, ob der Rumpf den benannten Teil trägt.
 | `ObjectComponentSpecTest.kt` | Z. 33 nennt die Versionszusage und den Writer-Vertrag. Beide gehen an die passenden Fälle. Nr. 1 bestimmt die beobachtete Ergebnisform, Nr. 2 g) die verwendete Snapshot-Version und ihre Abweisung. |
 | `ObjectMutationCommandRightsTest.kt` | Z. 89–91 nennt Sperrwahl, Phasen und Vorteilsprüfung, Z. 431 das Abweisungsaudit. Z. 472, 484, 498–499 und 525–526 nennen die Einzelklauseln für Version, Guard-Abweisung, Audit und Wiederholung. Z. 207 bleibt Kontext der Speicher-Double-Ausgänge. Z. 308 bleibt Kontext des erfassten Guard-Aufrufs und trägt keinen Nachweis über die Vergleichs-Map. Z. 916 bleibt am gemeinsamen Abweisungsorakel, dessen fünf Aufrufer bereits direkte Tags tragen. |
 | `ObjectMutationRightsOrderTest.kt` | Z. 46–48 nennt die Phasen. Z. 146 nennt die getrennte, geteilte Sperre der Abweisungstransaktion. Die tagspezifischen Teilfolgen stehen an den Fällen. |
-| `ObjectMutationRightsTest.kt` | Z. 38 nennt Sperrwahl und Versionsabgleich. Der bereits getaggte Mandantenfall belegt die Abweisung vor dem Guard (Slice 438), ohne die genaue Ausnahmeform zu bestimmen. |
+| `ObjectMutationRightsTest.kt` | Z. 38 nennt Sperrwahl und Versionsabgleich. Der bisherige Tag am Mandantenfall entfällt. Im Fehlerfall erreicht der Aufruf die Guard-Prüfung nicht. Die Reaktion an der Engine-Grenze trägt [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17. |
 | `OutboxEventWriterTest.kt` | Z. 21 nennt Hülle, Nachricht und Starter-Aufruf. Z. 63 benennt das Zeitformat im Fallnamen, das `SPEC-465` Nr. 1 für den Ereigniszeitpunkt an `SPEC-268` bindet. |
 | `RecalculationRightCheckTest.kt` | Z. 37–38 nennt die Ausnahme für das Vorherbild. Z. 55 und 83 erklären die Doubles. Z. 144–149 nennt die Speichergrenze, zu der bereits ein direkter Tag besteht. Z. 253–255 nennt den Rückschreibvergleich mit einer Writer-Klausel, die durch die Rückschreibklausel `SPEC-004` j) ersetzt wird. Z. 388–392 trägt den Tag zum Compare-and-Set. Der Ausgang der Abbruchform steht bei Slice 434 Nr. 4. |
 | `RuleGraphCalculationPreviewTest.kt` | Z. 48 nennt die Vorschauklausel im Klassenkommentar. Liste, fehlende Referenz und Aufwandsgrenze tragen deren Teilzusagen. Die vorhandenen Mandantentags gelten den entsprechenden einzelnen Fällen. |
@@ -278,54 +278,54 @@ bereits am Fall gelesenen Nachweis. Das Orakel und der Ausgang stehen in der let
 | Testklasse | Zeile | Kennung am Fall | Orakel und Ausgang |
 |---|---:|---|---|
 | `ObjectComponentSpecTest` | 60 | SPEC-440 Nr. 1 und Nr. 2 g). Snapshot-Version in Ergebnis und gelesener Instanz, Anlegen ohne Versionsangabe | Kennung und Mandant sind Teile der Ergebnisorakel |
-| `ObjectComponentSpecTest` | 71 | SPEC-440 Nr. 6 a), c) und e). Änderung und Ergebnis, Auditentwurf vor Append und Subjekt | Stände der Befehlsaufzeichnung und des Teilnehmers sowie DateTime-Gleichheit bleiben Teil des Bestandsfalls |
-| `ObjectComponentSpecTest` | 110 | SPEC-440 Nr. 2 g). Abweisung fremder Schema-Version bei Anlage und Änderung, positive Anlage mit Snapshot-Version | Die Anlage ohne Versionsangabe liegt in Zeile 60. Objekt- und Outbox-Bestand bei abgewiesener Anlage, Historie nach abgewiesener Änderung |
+| `ObjectComponentSpecTest` | 71 | SPEC-440 Nr. 6 a), c) und e). Änderung und Ergebnis, Subjekt und Auditentwurf ohne Audit-Append | Objekt und Outbox sind geschrieben. Die Auditliste ist leer. Stände der Befehlsaufzeichnung und des Teilnehmers sowie DateTime-Gleichheit bleiben Teil des Bestandsfalls |
+| `ObjectComponentSpecTest` | 110 | SPEC-440 Nr. 2 g). Abweisung fremder Schema-Version bei Anlage und Änderung, positive Anlage mit Snapshot-Version | Die Anlage ohne Versionsangabe liegt in Zeile 60. Objekt und Outbox sind nach abgewiesener Anlage leer. Die Historie hat nach Anlage und abgewiesener Änderung einen Eintrag |
 | `ObjectMutationCommandRightsTest` | 386 | SPEC-386 Nr. 6. Modus für Relationsarten aus Modell und aktivem Regelleseweg | Die Fälle für andere Relationsarten halten SHARED |
 | `ObjectMutationCommandRightsTest` | 404 | SPEC-386 Nr. 6. Modus für Löschung bei relevantem Attribut oder eingehender und ausgehender Relationsdeklaration | Vorentscheidung der Sperrart am Typ |
 | `ObjectMutationCommandRightsTest` | 420 | — | Technisches Geltungsraumorakel für ScopeViolation bei den beiden prepare-Aufrufen |
 | `ObjectMutationCommandRightsTest` | 458 | SPEC-386 Nr. 6. Rechtezähler vor Mandant und Teilnehmer · SPEC-440 Nr. 5 a), d), i), k) und l). vorbereiteter Zähler, Teilnehmer und Rechteöffnung vor Lesen, Guard und Prüfung vor Schreiben | Reihenfolge der protokollierten Aufrufe, drei Operationen |
 | `ObjectMutationCommandRightsTest` | 473 | SPEC-440 Nr. 5 d), g) und k). Abbruch an der Version vor Rechteprüfung | Löschung des Objekts und der Relation |
-| `ObjectMutationCommandRightsTest` | 485 | SPEC-440 Nr. 5 d), i) und k). Abweisung des MutationGuard vor Rechteprüfung · SPEC-442 Nr. 1 c). zweite Transaktion mit geteilter Sperre | Protokollierte fachliche Abweisung für alle drei Operationen |
-| `ObjectMutationCommandRightsTest` | 501 | SPEC-386 Nr. 2 und 5. Vorteileabweisung mit rightsChange · SPEC-440 Nr. 5 i), k) und l). Prüfung nach MutationGuard vor Schreiben · SPEC-442 Nr. 1 b) und c). Unveränderte Bestände und Abweisungsaudit mit geteilter Sperre | Aufrufe und gespeicherter Stand sind separat geprüft |
+| `ObjectMutationCommandRightsTest` | 485 | SPEC-440 Nr. 5 d), i) und k). Abweisung des MutationGuard vor Rechteprüfung · SPEC-442 Nr. 1 c). geteilter Rechtezähler nach Abweisung | Protokollierte fachliche Abweisung für alle drei Operationen. Das Protokoll erfasst Sperrmodus und Folge |
+| `ObjectMutationCommandRightsTest` | 501 | SPEC-386 Nr. 2 und 5. Vorteileabweisung mit rightsChange · SPEC-440 Nr. 5 i), k) und l). Prüfung nach MutationGuard vor Schreiben · SPEC-442 Nr. 1 b) und c). Vergleichsbestände, geteilte Sperre und Auditgrund | Vorher- und Nachher-Nachweise halten Objekt- und Relationsbestand, Outbox, Befehlsaufzeichnung und Mitschreiben. Protokoll und letztes Audit-Ereignis halten Sperre und Abweisungsgrund |
 | `ObjectMutationCommandRightsTest` | 528 | SPEC-440 Nr. 5 c). aufgezeichnetes Ergebnis bei Wiederholung ohne neue Vorteileprüfung oder Wirkung | Vergleich von Ergebnis, Zuständen, Aufrufen und Anzahlen |
 | `ObjectMutationCommandRightsTest` | 554 | SPEC-386 Nr. 2. rightsChange nennt das relevante Attribut | Ein Attribut der Abweisung wird ohne Wert aufgezeichnet |
 | `ObjectMutationCommandRightsTest` | 569 | SPEC-440 Nr. 3. OBJECT_VERSION_CONFLICT beim abgewiesenen Löschen | Bestehender Tag |
 | `ObjectMutationCommandRightsTest` | 587 | SPEC-440 Nr. 3. OBJECT_REFERENCED beim abgewiesenen Löschen | Bestehender Tag |
 | `ObjectMutationCommandRightsTest` | 596 | — | Der Fall verwendet ein aktives Modell ohne gebundene Vorteileprüfung. Er hält die technische Abweisung bei dieser Zusammenstellung fest. |
 | `ObjectMutationCommandRightsTest` | 631 | SPEC-041 i). Ablehnung beim Laden und Audit | Bestehender Tag, die Testquelle nennt die weiteren geprüften Auditfelder |
-| `ObjectMutationCommandRightsTest` | 663 | SPEC-440 Nr. 5 k) und l). Löschdelta an Vorteileprüfung und geschriebene Wirkung | Vorherbild von Objekt und zwei entfernten Relationen, Ruhenszustand und geprüfte Urheber |
+| `ObjectMutationCommandRightsTest` | 663 | SPEC-440 Nr. 5 k) und l). Löschdelta an Vorteileprüfung und geschriebene Wirkung | Vorherbild von Objekt und zwei entfernten Relationen, Ruhenszustand und checked für vorhandene Urheber der Outbox-Zeilen |
 | `ObjectMutationCommandRightsTest` | 687 | SPEC-300 Nr. 2 b). Mandant im Aufruf an die Teilnehmer | Bestehender Tag |
 | `ObjectMutationCommandRightsTest` | 700 | SPEC-441 Nr. 2 g). Mandantenkennung des Löschprotokolls | Bestehender Tag |
 | `ObjectMutationCommandRightsTest` | 712 | SPEC-300 Nr. 2 b). Mandant im Abweisungsaufruf an den Teilnehmer | Bestehender Tag |
-| `ObjectMutationCommandRightsTest` | 721 | SPEC-440 Nr. 5 k) und l). Delta und geschriebene Relation bei Anlage | Delta mit fehlendem Vorherbild und geprüften Urhebern |
-| `ObjectMutationCommandRightsTest` | 736 | SPEC-440 Nr. 5 k) und l). Delta und Entfernung der Relation | Vorherbild mit Ruhenszustand und geprüfte Urheber |
+| `ObjectMutationCommandRightsTest` | 721 | SPEC-440 Nr. 5 k) und l). Delta und geschriebene Relation bei Anlage | Delta mit fehlendem Vorherbild, gespeicherte Relation und checked für vorhandene Urheber der Outbox-Zeile |
+| `ObjectMutationCommandRightsTest` | 736 | SPEC-440 Nr. 5 k) und l). Delta und Entfernung der Relation | Vorherbild mit Ruhenszustand, abwesende Relation im Speicher und checked für vorhandene Urheber der Outbox-Zeile |
 | `ObjectMutationCommandRightsTest` | 755 | SPEC-440 Nr. 5 k). eingebettete Beziehungsänderungen im Delta der Vorteileprüfung | Delta nach update und create, einschließlich Vorherbild bei update |
 | `ObjectMutationCommandRightsTest` | 783 | — | N-4 belegt das Guard-Argument mit Vergleichsinformation und dessen leere Form. Träger ist Slice 434 Nr. 18 |
 | `ObjectMutationCommandRightsTest` | 812 | SPEC-341 Nr. 1 c) · SPEC-386 Nr. 6 · SPEC-388 Nr. 1 a) · SPEC-440 Nr. 2 e) und Nr. 5 a), d), e), h), i) und k) | Vorhandene Teilnachweise aus Slice 437, Zustands- und Reihenfolgeorakel mit ausgebliebenem Vorteilecheck |
 | `ObjectMutationCommandRightsTest` | 854 | SPEC-386 Nr. 2 und Nr. 5. Vorteileabweisung bei Anlage mit rightsChange | Unveränderte Fachstände und Audit-Outcome |
 | `ObjectMutationCommandRightsTest` | 881 | SPEC-386 Nr. 2. rightsChange · SPEC-440 Nr. 5 l). Objekt, Relation, Auftrag und Outbox | Audit und geprüfter Urheber als Teil des Bestandsorakels |
 | `ObjectMutationCommandRightsTest` | 903 | SPEC-440 Nr. 5 l). Auftrag an der Quelle bei Anlage und Entfernung einer Relation | Beide Aufrufe und jeweilige Menge der Aufträge |
-| `ObjectMutationCommandRightsTest` | 944 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1. Abweisung verwalteter Anlage und Abweisungsaudit | Bestehende fallbezogene Tags |
-| `ObjectMutationCommandRightsTest` | 958 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1. Abweisung verwalteter Änderung und Abweisungsaudit | Bestehende fallbezogene Tags |
-| `ObjectMutationCommandRightsTest` | 972 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1. Abweisung verwalteter Löschung und Abweisungsaudit | Bestehende fallbezogene Tags |
-| `ObjectMutationCommandRightsTest` | 985 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1. Abweisung beim Anlegen einer verwalteten Relation oder am verwalteten Typ und Abweisungsaudit | Bestehende fallbezogene Tags |
-| `ObjectMutationCommandRightsTest` | 998 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1. Abweisung beim Entfernen einer verwalteten Relation oder am verwalteten Typ und Abweisungsaudit | Bestehende fallbezogene Tags |
+| `ObjectMutationCommandRightsTest` | 944 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1 b) und c). Abweisung verwalteter Anlage, unveränderte Bestände und Auditgrund | Der gemeinsame Helfer vergleicht Objekte, Relationen, Outbox und Befehlsaufzeichnung und prüft das letzte Audit-Ereignis |
+| `ObjectMutationCommandRightsTest` | 958 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1 b) und c). Abweisung verwalteter Änderung, unveränderte Bestände und Auditgrund | Der gemeinsame Helfer vergleicht Objekte, Relationen, Outbox und Befehlsaufzeichnung und prüft das letzte Audit-Ereignis |
+| `ObjectMutationCommandRightsTest` | 972 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1 b) und c). Abweisung verwalteter Löschung, unveränderte Bestände und Auditgrund | Der gemeinsame Helfer vergleicht Objekte, Relationen, Outbox und Befehlsaufzeichnung und prüft das letzte Audit-Ereignis |
+| `ObjectMutationCommandRightsTest` | 985 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1 b) und c). Abweisung beim Anlegen einer verwalteten Relation oder am verwalteten Typ, unveränderte Bestände und Auditgrund | Der gemeinsame Helfer vergleicht Objekte, Relationen, Outbox und Befehlsaufzeichnung und prüft das letzte Audit-Ereignis |
+| `ObjectMutationCommandRightsTest` | 998 | SPEC-440 Nr. 5 f) · SPEC-442 Nr. 1 b) und c). Abweisung beim Entfernen einer verwalteten Relation oder am verwalteten Typ, unveränderte Bestände und Auditgrund | Der gemeinsame Helfer vergleicht Objekte, Relationen, Outbox und Befehlsaufzeichnung und prüft das letzte Audit-Ereignis |
 | `ObjectMutationRightsOrderTest` | 150 | SPEC-440 Nr. 5 a), d), i), k) und l). Zähler, Rechteöffnung vor Lesen, MutationGuard vor Rechteprüfung, Mitschreiben danach | Phasenorakel mit erfolgreicher Änderung |
 | `ObjectMutationRightsOrderTest` | 161 | SPEC-440 Nr. 5 d), g) und k). Versionsabweisung vor Rechteprüfung | Protokoll endet am Lesen |
-| `ObjectMutationRightsOrderTest` | 171 | SPEC-440 Nr. 5 d), i) und k). MutationGuard-Abweisung vor Rechteprüfung · SPEC-442 Nr. 1 c). Abweisungstransaktion mit geteiltem Rechtezähler | ACCESS_DENIED und Phasen bis zum Abweisungsaudit |
-| `ObjectMutationRightsOrderTest` | 182 | SPEC-440 Nr. 5 i), k) und l). Abweisung vor Schreiben und Mitschreiben · SPEC-442 Nr. 1 b) und c). keine Fachwirkung, Abweisungsaudit mit geteiltem Rechtezähler | Audit-Outcome, Fehlercode und rightsChange sind Teil der Assertion |
+| `ObjectMutationRightsOrderTest` | 171 | SPEC-440 Nr. 5 d), i) und k). MutationGuard-Abweisung vor Rechteprüfung · SPEC-442 Nr. 1 c). geteilter Rechtezähler nach Abweisung | ACCESS_DENIED und Phasen bis zum geteilten Rechtezähler |
+| `ObjectMutationRightsOrderTest` | 182 | SPEC-440 Nr. 5 i), k) und l). Abweisung nach MutationGuard und ausbleibendes Mitschreiben · SPEC-442 Nr. 1 b) und c). Vergleichsbestände, geteilte Sperre und Auditgrund | Protokoll und Bestandsvergleich belegen Mitschreiben und unveränderte Objekte, Historie, Outbox und Aufzeichnungen. Das letzte Ereignis hält Outcome, Fehlercode und rightsChange |
 | `ObjectMutationRightsTest` | 65 | SPEC-386 Nr. 6. Sperrwahl aus Modell, Regelstand und Abbildung für die beobachteten Änderungen | SHARED und ADVANCE, einschließlich Modellauswirkung bei Anlage |
 | `ObjectMutationRightsTest` | 89 | SPEC-386 Nr. 6. Sperrwahl für die Relationsart eines Regellesewegs | SHARED vor Aktivierung und ADVANCE danach |
 | `ObjectMutationRightsTest` | 116 | SPEC-386 Nr. 6. Konflikt bei geändertem Modell, Regelstand oder Abbildungsstand | Versionen schneiden Konflikt ab, unveränderter Stand lässt verify passieren · kein erneuter Transaktionslauf als Orakel |
-| `ObjectMutationRightsTest` | 169 | SPEC-388 Nr. 1. Mandantengrenze der übergebenen Instanz | Bestehender Tag aus Slice 438. Der Fall beobachtet Abweisung vor Guard-Aufruf und lässt deren Ausnahmeform offen |
+| `ObjectMutationRightsTest` | 169 | — | Die Probe hält die Ablehnung vor dem Guard fest und akzeptiert ScopeViolation und IllegalStateException. Die normative Reaktion der Engine trägt [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17 |
 | `OutboxEventWriterTest` | 62 | SPEC-465 Nr. 1 und 2. JSON-Hülle, Kopfwerte und Nachricht in der Zeile · SPEC-268. Millisekundenform von occurredAt im JSON | Der Zeitstempel in der Zeile bleibt als Instant ungekürzt. Digest ist ein eigenes Bestandsorakel |
-| `OutboxEventWriterTest` | 82 | SPEC-440 Nr. 6 h). Append und Start mit identischer Transaktion und Zeile | Die protokollierte Folge ist append, start |
+| `OutboxEventWriterTest` | 82 | SPEC-440 Nr. 6 h). Append vor Start, Zeilenidentität und Aufrufertransaktion am Starter | Der Append-Double zeichnet den Aufruf und die Zeile auf. Nur am Starter vergleicht der Fall die Transaktion |
 | `OutboxEventWriterTest` | 96 | SPEC-300 Nr. 2 b). Mandant im Aufruf an ProcessStarter | Bestehender Tag |
 | `OutboxEventWriterTest` | 103 | SPEC-440 Nr. 6 h). Append ohne Prozesskern | Append-Liste und leerer Starter-Aufrufbestand |
-| `OutboxEventWriterTest` | 111 | SPEC-465 Nr. 1. aggregateVersion 1 zulässig, 0 abgewiesen | Eintrag aus der zulässigen Version bleibt einziger Eintrag |
-| `OutboxEventWriterTest` | 119 | SPEC-440 Nr. 6 h). gemeinsame Transaktion der Zeile und des Starts | Startfehler verlässt den Writer und setzt Zeile zurück |
-| `OutboxEventWriterTest` | 131 | SPEC-440 Nr. 6 h). Append vor dem Start | Bei Append-Fehler bleibt Aufrufbestand des Starters leer |
-| `RecalculationRightCheckTest` | 120 | SPEC-386 Nr. 4 e) Satz 2. Vorherbild bei Erstbestimmung aus eigener Anlage fehlt | Nicht bestimmter Vorwert sowie Auftrag aus eingebetteter Relation |
+| `OutboxEventWriterTest` | 111 | SPEC-465 Nr. 1. aggregateVersion 1 zulässig, 0 abgewiesen | Version 1 passiert den Aufruf. Version 0 ergibt IllegalArgumentException. Nach beiden Aufrufen steht genau eine Zeile in der Append-Liste |
+| `OutboxEventWriterTest` | 119 | — | Technisches Orakel mit werfendem Starter. Der Fall fordert IllegalStateException und eine leere Outbox am Ende |
+| `OutboxEventWriterTest` | 131 | SPEC-440 Nr. 6 h). leerer Starter-Aufrufbestand beim Append-Fehler | IllegalStateException und kein Starter-Aufruf im Aufbau mit werfendem Append |
+| `RecalculationRightCheckTest` | 120 | SPEC-386 Nr. 4 e) Satz 2. Vorherbild bei Erstbestimmung aus eigener Anlage fehlt | Nicht bestimmter Vorwert sowie variierte Änderungskennung des Auftrags |
 | `RecalculationRightCheckTest` | 128 | SPEC-386 Nr. 4 e) Satz 2. vorhandenes Vorherbild außerhalb der Anlageausnahme | Fremde Urheber, andere Herkunft, andere Version, bestimmter Vorwert oder fehlende Anlageherkunft |
 | `RecalculationRightCheckTest` | 152 | SPEC-386 Nr. 9 a) · SPEC-441 Nr. 6 d) und i) | Bestehende Tags zur Speichergrenze, Nr. 6 i) im Text verweist auf dasselbe Fallorakel |
 | `RecalculationRightCheckTest` | 257 | `SPEC-004` j) zur Rückschreibentscheidung | Das Orakel liest `changed` der Neuberechnung. Der bisherige Verweis `SPEC-440` Nr. 6 a) gilt dem Ergebnis des `ObjectWriter`. |
@@ -351,7 +351,7 @@ bereits am Fall gelesenen Nachweis. Das Orakel und der Ausgang stehen in der let
 | `RoleOwnerPrincipalTest` | 55 | SPEC-308 Nr. 1 b). einzeln stehende Surrogate ergeben kein Paar, ein gültiges Paar im Text wird gelesen | SPEC-463 Nr. 3 erklärt die RFC-8785-Form im Paketkontext. Die Owner-Zuordnung folgt SPEC-308 Nr. 1 b) |
 | `AssignmentGateTest` | 351 | SPEC-309 Nr. 2. ACTIVE bei sofortiger Anlage · SPEC-314 Nr. 4 b). transition CREATE und kein Endgrund · SPEC-465 Nr. 4. Nutzlastfelder validFrom und state | validFrom wird als Wert der Nutzlast geprüft. SPEC-268 in der Fallbezeichnung bleibt als Bezug zur Zeitdarstellung |
 | `AssignmentGateTest` | 363 | SPEC-465 Nr. 1 und 4. adressierter Entwurf und Nutzlast von RoleAssignmentChanged.v1 | Zeitpunkt als Instant und übriger Entwurf werden geprüft, die Hüllenbytes sind ein separater Writer-Fall |
-| `AssignmentGateTest` | 381 | SPEC-309 Nr. 5. Ende mit REVOKED · SPEC-314 Nr. 4 b). transition END mit Grund · SPEC-465 Nr. 4. Schlüsselfeld und Nutzlast des Endereignisses | Das bisherige validFrom, Version und der neue Zeitpunkt sind eigene Orakel |
+| `AssignmentGateTest` | 381 | SPEC-314 Nr. 4 b). Übergang END mit REVOKED im Audit · SPEC-465 Nr. 4. Schlüsselfeld und Nutzlast des Entwurfs | Das bisherige validFrom, Version und der neue Zeitpunkt sind eigene Orakel |
 | `AssignmentGateTest` | 401 | SPEC-314 Nr. 4 b). abgewiesener Übergang CREATE im Ereignis | Grundcode und leerer EventWriter-Ausgang bleiben als Ergebnisorakel erhalten |
 | `AssignmentGateTest` | 415 | SPEC-309 Nr. 3 b). OBJECT_NOT_FOUND bei fehlender Identität | IDENTITY_NOT_ASSIGNABLE bei vorhandener Objektzeile ohne Lebenszyklus ist technischer inkonsistenter Aufbau |
 | `AssignmentGateTest` | 425 | SPEC-309 Nr. 3 b). Austritt, DELETED und Dienstidentität ohne wirksame Verantwortliche weisen ab | Im Orakel entsteht keine Zuordnung |
@@ -361,11 +361,11 @@ bereits am Fall gelesenen Nachweis. Das Orakel und der Ausgang stehen in der let
 | `AssignmentGateTest` | 489 | SPEC-309 Nr. 3 e) und h). Abweisung wegen eigener Vorteile einschließlich frischem Prozessbefehl bei bestehender Zuordnung | Ohne auslösende Person NO_EFFECT im Wiederanschluss |
 | `AssignmentGateTest` | 504 | SPEC-309 Nr. 3 h). Wahl der auslösenden Personen für die Zuweisungsabweisung | ACTIVATION und TARGET_CHANGE allein sind kein Auslöser. OWN_ASSIGNMENT und ein weiterer Eintrag werden im Orakel berücksichtigt |
 | `AssignmentGateTest` | 516 | — | CAUSES_MISSING und leerer Sperrverlauf sind Bestandsorakel der Schranke. Die gesonderten Belege zur Prozessgrenze trägt Slice 300 |
-| `AssignmentGateTest` | 524 | SPEC-309 Nr. 3 a). assignmentRevision je Identität und Person vor den Lesungen | Das Sperr- und Leseprotokoll ist explizit |
+| `AssignmentGateTest` | 524 | SPEC-309 Nr. 3 a). Aufruf der Revisionserhöhung für Identität und Person vor den Lesungen | Das Orakel liest die Sperre und den Aufruf mit beiden Kennungen vor den Lesungen |
 | `AssignmentGateTest` | 537 | SPEC-309 Nr. 3 a) und Nr. 5. Rechteprüfung und Revision beim Ende | Orakel hält Reihenfolge, PROCESSING, Delta ended und übergebene Urheber fest |
 | `AssignmentGateTest` | 557 | SPEC-309 Nr. 5. Der Entzug durch den Prozess erreicht die Rechteprüfung | Die Auswahl der auslösenden Einträge ist als Bestandsorakel sichtbar. SPEC-401 Nr. 2 bindet Selbstausschlüsse an die für die Wirkung auslösenden Urheber |
 | `AssignmentGateTest` | 575 | SPEC-309 Nr. 5. Vorteilsabweisung des Endes · SPEC-314 Nr. 4 b). abgewiesener Übergang END | Zuordnungen, Relationsschreibungen und EventWriter behalten ihren Stand |
-| `AssignmentGateTest` | 595 | SPEC-309 Nr. 5. Ende der SCHEDULED-Zuweisung | Sperrprotokoll und leere Relations-Schreibfolge |
+| `AssignmentGateTest` | 595 | SPEC-309 Nr. 5. Annahme eines Entzugsaufrufs bei SCHEDULED | APPLIED, zuerst Zuordnungssperre und keine Relationsschreibungen |
 | `AccessSourcesContractTest` | 39 | SPEC-304 Nr. 1. Isolationskatalog der Rollenquelle | Voller Katalog besteht, die Fallkennung ISO-01 bleibt Bezug für Slice 450/451 |
 | `AccessSourcesContractTest` | 47 | SPEC-304 Nr. 1. Isolationskatalog der Vormerkungsquelle | Voller Katalog besteht, die Fallkennung ISO-01 bleibt Bezug für Slice 450/451 |
 | `AccessSourcesContractTest` | 62 | SPEC-304 Nr. 1 · SPEC-388 Nr. 1 e) (1) | Bestehende Tags, fixtureId ERS-CT-01 und bestandener Katalogfall |
@@ -380,7 +380,7 @@ bereits am Fall gelesenen Nachweis. Das Orakel und der Ausgang stehen in der let
 | `RecordSourceAttributesTest` | 70 | SPEC-356 Nr. 7. geführte Attribute einer verknüpften Identität aus der wirksamen Quellenkonfiguration | SPEC-356 Nr. 1 bleibt Kontext des Fixture-Aufbaus. [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) gehört dem Wächterfall in MutationGuardTest |
 | `RecordSourceAttributesTest` | 98 | SPEC-356 Nr. 7. Lesefehler einer Verknüpfung oder Abbildung ergibt PERSISTENCE_UNAVAILABLE | Der direkte Tag bleibt. SPEC-356 Nr. 1 beschreibt den Aufbau. [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) gehört dem Wächterfall in MutationGuardTest |
 
-### Enger Sensorlauf nach dem Umformen
+### Erster enger Sensorlauf nach dem Umformen
 
 `make -k -j2 stempel-check spec-abdeckung coverage-check` endete mit Exit 0. Die Matrix nennt repo-weit 2067
 Testfälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Der Abgleich mit der Fallliste zählt
@@ -398,6 +398,21 @@ und schrieb den Stempel zum erwarteten Eingang. `ddl-blf-persistence-postgresql`
 Einheiten wurden übernommen. Der anschließende Lauf von `make stempel-check`, `make spec-abdeckung` und
 `make coverage-check` endete ohne Stempelhinweis oder Formbefund. Die Fallliste stimmt byteweise mit dem ersten
 Lauf nach dem Umformen überein. Alle 22 Modulwerte für Zeilen und Zweige stimmen mit dem Startlauf überein.
+
+### Eingrenzung der Fallbelege nach Review
+
+Die Nacharbeit zu F-1 bis F-5 des unabhängigen Reviews hält die Grenzen der Doubles fest. Die Protokolle prüfen die Aufrufreihenfolge und Sperrmodi.
+Die gespeicherten Zustände und das letzte Audit-Ereignis bleiben eigene Orakel. Der Outbox-Ersatz im Erfolgsfall
+hält die Reihenfolge und die Zeile fest. Den Vergleich der Aufrufertransaktion trägt die Beobachtung am Starter.
+Zwei Fälle liefern nach der Eingrenzung technische Belege ohne Vertrags-Tag. Der Outbox-Fehlerfall belegt die
+Ausnahmeart und den Endbestand. Für den Fremdmandantenfall vor der Guard-Prüfung trägt
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) Nr. 17 die
+Entscheidung über die Reaktion an der Engine-Grenze. Beim Beenden hält das eine Orakel Audit und Ereignisentwurf,
+das andere die Annahme des Aufrufs, Sperrprotokoll und leere Relationsschreibfolge fest.
+
+Die statische Erkennung nach der Eingrenzung zählt in den sechs Projekten unverändert 414 Fälle. 308 Fälle
+tragen erkannte Tags und 106 keinen erkannten Tag. Der Abgleich mit der erzeugten Fallliste folgt im nächsten
+Sensorlauf.
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
 nennt ([`docs/developer/bauen-und-testen.md`](../../../developer/bauen-und-testen.md) §Stempel der Test-Tasks). Ein
