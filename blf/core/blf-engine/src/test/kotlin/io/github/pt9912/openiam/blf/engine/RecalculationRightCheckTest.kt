@@ -345,6 +345,32 @@ class RecalculationRightCheckTest {
     }
 
     /**
+     * Bei `POLICY_UNAVAILABLE` meldet die Rechteprüfung den Code, ohne den vorhandenen Vermerk zu schreiben oder
+     * zu entfernen. Bei Freigabe mit demselben Vermerk übernimmt sie den neuen Wert und entfernt den Vermerk
+     * gegen seine gelesene Version.
+     *
+     * @spec SPEC-386 Nr. 9 a) (2) und (3) Freigabe nach geänderten Eingaben und Schreibfreiheit bei POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `bei nicht verfügbarer Policy bleibt der bestehende Vermerk zur erneuten Prüfung`() {
+        val existingBlock = block(inputs = listOf(titleInput.copy(rewritten = true)))
+        existing += existingBlock
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+
+        val failure = assertThrows(BlfException::class.java) { decide() }
+
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        assertEquals(emptyList<RecalculationBlock>(), written)
+        assertEquals(emptyList<Pair<String, Long>>(), removed)
+
+        verdict = RightsCheck.Allow(setOf(0))
+        val accepted = decide()
+        assertNull(accepted.reason)
+        assertEquals(TypedValue.Text("neu"), accepted.changed?.properties?.get("summary"))
+        assertEquals(listOf(existingBlock.attributeId to existingBlock.version), removed)
+    }
+
+    /**
      * Der Vermerk endet mit einer Berechnung, die `baseline` ergibt.
      *
      * @spec SPEC-386 Nr. 9 a)

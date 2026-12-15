@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-421-umsetzung`).
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)). **Datum:** 2026-12-13.
@@ -116,7 +116,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../done/slice-337-prozesskern-belegen.md), [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Offene Kommentarzuordnungen nach deren Closure | Startinventur nach den Engine-Closures aus §4 |
+| `blf-engine` | [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) (`done/`), [slice-335](../done/slice-335-neuberechnung-der-engine-belegen.md), [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md), [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md), [slice-337](../done/slice-337-prozesskern-belegen.md), [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md), [slice-438](../done/slice-438-mandantenkennung-der-aufrufe-der-engine-belegen.md), [slice-439](../done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) | Offene Kommentarzuordnungen nach deren Closure | Startinventur nach den Engine-Closures aus §4 |
 | `open-iam-identity`, `-types` | [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md), [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-413 und slice-416 |
 | `open-iam-access`, `-types` | [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md), [slice-407](../done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Offene Kommentarzuordnungen nach deren Closure | nach der Closure von slice-416 |
 | `open-iam-domain` | — (kein Test-Slice offen) | Offene Kommentarzuordnungen | jetzt |
@@ -199,14 +199,14 @@ nur dann erledigt, wenn der vorhandene Tag dieselbe geprüfte Teilzusage nennt.
 | Stelle | Prüfansatz und Grenze |
 |---|---|
 | `ObjectComponentSpecTest.kt` | `SPEC-440` Nr. 2 g) am Ergebnis und an der Abweisung einer fremden `schemaVersion` lesen. Der getrennte Writer-Fall prüft die Übergabe von Subjekt, Änderung und Auditentwurf vor dem Append nach Nr. 6; der Klassenkommentar nennt beide Teilzusagen. |
-| `ObjectMutationCommandRightsTest.kt`, `ObjectMutationRightsOrderTest.kt`, `ObjectMutationRightsTest.kt` | Klassenkommentare zu `SPEC-386` Nr. 5 und 6 bzw. `SPEC-440` Nr. 5 prüfen. KDoc zu veralteter Version, Abweisung durch `MutationGuard`, geprüftem Delta und Wiederholung gehört jeweils an sein Fallorakel. Die feste Phasenliste des bestehenden Relationsfalls trägt [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md) §1 (d). Der Guard-Argumentfall N-4 folgt [slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) §1 Nr. 3. |
+| `ObjectMutationCommandRightsTest.kt`, `ObjectMutationRightsOrderTest.kt`, `ObjectMutationRightsTest.kt` | Klassenkommentare zu `SPEC-386` Nr. 5 und 6 bzw. `SPEC-440` Nr. 5 prüfen. KDoc zu veralteter Version, Abweisung durch `MutationGuard`, geprüftem Delta und Wiederholung gehört jeweils an sein Fallorakel. Die feste Phasenliste des bestehenden Relationsfalls trägt [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md) §1 (d). Der Guard-Argumentfall N-4 folgt [slice-439](../done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md) §1 Nr. 3. |
 | `OutboxEventWriterTest.kt` | Hüllform und angehängte Zeile aus `SPEC-465` Nr. 1 und 2, Reihenfolge und Bindung des `ProcessStarter` aus `SPEC-440` Nr. 6 h) je beobachtendem Fall zuordnen. Für den Millisekundenfall bindet `SPEC-465` Nr. 1 die beobachtete Form von `occurredAt` an `SPEC-268`. Die alte Namensstelle bleibt erhalten. |
 | `RecalculationRightCheckTest.kt`, `RuleGraphCalculationPreviewTest.kt` | `SPEC-386` Nr. 4 e) Satz 2 an den beiden Alt-Fällen zum Vorherbild lesen. Für die Vorschau `SPEC-388` Nr. 1 d) an Werten, `MissingInput` oder Aufwand prüfen; bereits getaggte Mandantenfälle haben eigene Zustände. Der Kommentar zur portablen Speichergrenze hat am Einzelwertfall bereits einen Tag zu `SPEC-441` Nr. 6 i). |
 | `RecordIdentityDirectoryTest.kt`, `RoleOwnerPrincipalTest.kt` | `SPEC-224` Nr. 1 und `SPEC-341` Nr. 1 a) am Lesen und Mitschreiben des Lebenszyklus prüfen; Zuordnung, Wirksamkeit und Austrittszeit brauchen eine tragende Teilzusage aus dem Kommentar. Bei Owner-Paaren trägt `SPEC-308` Nr. 1 b) die kanonische Arrayform. `SPEC-463` Nr. 3 wird auf die tatsächlich geprüfte Kanonizitätsgrenze gelesen. |
 | `AssignmentGateTest.kt`, `RoleResponsibilitiesTest.kt` | Die KDoc-Verweise auf `SPEC-309`, `SPEC-314` und `SPEC-465` an die beobachteten Grenzen der Zuweisungsschranke halten. Im bereits getaggten `RoleResponsibilitiesTest` stehen die Teilklauseln von `SPEC-388` Nr. 1 e) an den Fällen; der Klassenkommentar beschreibt den Aufbau. |
-| `AccessSourcesContractTest.kt`, `RoleResponsibilitiesContractTest.kt` | Im Körper ausgewählte Katalog-`fixtureId` und `Verdict.PASS` belegen die beiden Zustandsfälle. Deren `SPEC-304`- und `SPEC-388`-Tags bleiben am jeweiligen Fall. `ERS-CT-01` und `PRS-CT-01` stehen mit Port in der ersten Spalte, `ISO-01` hat mehrere Träger. Die Kennungsform und ihre Matrixbindung tragen [slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). |
+| `AccessSourcesContractTest.kt`, `RoleResponsibilitiesContractTest.kt` | Im Körper ausgewählte Katalog-`fixtureId` und `Verdict.PASS` belegen die beiden Zustandsfälle. Deren `SPEC-304`- und `SPEC-388`-Tags bleiben am jeweiligen Fall. `ERS-CT-01` und `PRS-CT-01` stehen mit Port in der ersten Spalte, `ISO-01` hat mehrere Träger. Die Kennungsform und ihre Matrixbindung tragen [slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). |
 | `AccessTypesTest.kt`, `IdentityTypesTest.kt` | `SPEC-253` Nr. 7 am einzigen per `ServiceLoader` geladenen Provider und dessen Typenliste. Die Deklaration der Typen gegen die Typregistratur trägt der im KDoc genannte `TypartefakteTest` der Referenzanwendung. |
-| `MutationGuardTest.kt`, `MutationParticipantTest.kt`, `RecordSourceAttributesTest.kt` | Die konkrete Wächterentscheidung bleibt `SPEC-356` Nr. 7. Der Verweis auf `SPEC-362` Nr. 4 nennt den Produktvorgang der Identitätslöschung, dessen Abnahme [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt. `SPEC-253` Nr. 10 d) beschreibt den Katalogaufbau im Teilnehmertest. `SPEC-356` Nr. 1 steht am KDoc und als Klassen-Tag des Quellenfalls. |
+| `MutationGuardTest.kt`, `MutationParticipantTest.kt`, `RecordSourceAttributesTest.kt` | Die konkrete Wächterentscheidung bleibt `SPEC-356` Nr. 7. Der Verweis auf `SPEC-362` Nr. 4 nennt den Produktvorgang der Identitätslöschung, dessen Abnahme [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt. `SPEC-253` Nr. 10 d) beschreibt den Katalogaufbau im Teilnehmertest. `SPEC-356` Nr. 1 steht am KDoc und als Klassen-Tag des Quellenfalls. |
 
 Kommentare zu Aufbau oder Doubles sind getrennte Fundstellen. Dazu gehören die Digestwerte in `CalculationEventTest`,
 `Vault` und der Speicherfehler in `EngineObjectWriterTest`, `Source` in `MutationReadViewTest`, das Tresor-Double in
@@ -214,7 +214,7 @@ Kommentare zu Aufbau oder Doubles sind getrennte Fundstellen. Dazu gehören die 
 für die Audit-Fixtures in `ObjectMutationCommandRightsTest` und `ObjectMutationRightsOrderTest`, die Helfer
 `InMemory.kt` und `IdentityWelt.kt` sowie reine Kennungen in Fallnamen. Die Zahl der Fälle ohne Tag ist damit keine
 Zahl noch zu setzender Tags. Für die UTF-8-Grenze im Ist-Fall von `IdentityViewGapsTest.kt` trägt
-[slice-453](slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
+[slice-453](../open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
 die Festlegung.
 
 Kosten der Läufe: Eingang einer Test-Einheit sind die Verzeichnisse der Projekte, die Gradle in ihrem Klassenpfad
@@ -252,7 +252,7 @@ Die Closures von Slice 335, 336, 346 und 438 sind für den Engine-Bestand übern
 den Rest nach Slice 337 und den beiden Fall-Slices gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
 Die Closures von
 [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
-und [slice-439](../in-progress/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+und [slice-439](../done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
 liegen auf `main`. Für die IAM-Gruppe sind
 [slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md) und
 [slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) abgeschlossen.
