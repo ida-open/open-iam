@@ -44,7 +44,7 @@ Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Die Integration beoba
 Datenbankwirkung der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in §1 von
-[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
+[slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
 nennt den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
 Nach [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) erfasst er in §3 den Modulwert,
 die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel von 80 % misst allein `make test`
@@ -60,7 +60,7 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
   `SPEC-301` entscheiden die Mandanten-Anwendungsfälle; hier liest und schreibt der Adapter den vorgegebenen
   Mandantensatz.
 - Registrierte Objekte und Relationen bleiben bei
-  [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
   [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
   Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor bleiben in ihren Modul-Slices der Reihe.
   Hier gelten diese Speicher als Bindungen der Lesesicht oder Transaktionsbelege. Die Policy wertet Regeln, Pfade,

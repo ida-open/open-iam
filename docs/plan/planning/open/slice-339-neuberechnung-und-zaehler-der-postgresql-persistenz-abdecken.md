@@ -45,7 +45,7 @@ auf echte Zeilen und den technischen Schemaübergang des Berechnungsstands. Die 
 Untergrenze allein auf `make test`.
 
 **Ist und Ziel der Messung.** Die Vorabmessung der Persistenz steht in
-[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 steht in §3 die neue Startmessung mit Commit, Modulstand, Untergrenze und ungedeckten Zeilen je Klasse. Dieser Slice
 hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
@@ -61,10 +61,10 @@ hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
   gehören dem Kern. [slice-286](../done/slice-286-vorrang-von-berechnungsstaenden-sichern.md) trägt den atomaren
   Zusammenschluss. Der Adapterfall hält die Portzusage über Marker, deren Schlüssel und den Konfliktausgang.
 - Datensatzsperren und die Zähler von IAM-Fachmodulen im `RecordStore` folgen `SPEC-441` Nr. 3 b) und
-  [slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md).
+  [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md).
   Der `CounterStore` trägt `RIGHTS` und `PACKAGE(packageId)`. Objektspeicher und ihre Löschpfade liegen in
   [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) und
-  [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
   Hier liegt der Markernachweis zur gemeinsamen Entfernung mit dem Objekt. Die Mandantentilgung läuft über den
   registrierten Objektspeicher. Der Legacy-Speicher bindet die Markerentfernung an seine reguläre Objektlöschung.
 - Die SQL-Wirkung, physischer Sperrerwerb, Transaktionsfreigabe, Datenbank-Constraints und die DDL hält der jeweilige

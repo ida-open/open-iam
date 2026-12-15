@@ -41,6 +41,14 @@ erfolgreicher Löschwirkungen in Audit und Outbox. Nach Entfernen der letzten Re
 Löschfall das fehlende Ziel und die erhaltenen Referenzierer sowie das ausgeführte Audit `OBJECT_DELETE`
 und das löschende `ObjectChanged.v2`.
 
+## Testbindung des PostgreSQL-RecordStore
+
+Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen SQL-Naht die Mandantenbindung,
+Schlüssel- und Vergleichsprädikate, Seitengrenzen und die Zuordnung der Schreibfehler. Für erneut gelesene Sperrseiten
+prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehaltenen Advisory-Schlüssel. Der Quellsatz
+liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
+PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
+
 ## Testbindung des PostgreSQL-Archivs
 
 Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
@@ -49,7 +57,7 @@ werden mit Fakes der Modulnähte geprüft. Die PostgreSQL-Einheit belegt SQL-Wir
 
 ## Grenze
 
-Unit-Tests verwenden hier die gebundenen Speicher im Prozess. Adapter gegen ihre Testumgebungen prüft
+Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
 [`make integration-test`](integration-test.md). Kompositionen mit echten Infrastrukturadaptern belegen die
 [Durchstiche](durchstich.md). Die Auswahl der JDKs und Berichte beschreibt die
 [Bauanleitung](../../docs/developer/bauen-und-testen.md#tests).

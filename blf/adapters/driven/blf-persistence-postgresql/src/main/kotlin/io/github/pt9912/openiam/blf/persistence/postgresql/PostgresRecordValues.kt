@@ -6,9 +6,7 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.sql.Connection
 import java.sql.PreparedStatement
-import java.sql.ResultSet
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -26,32 +24,22 @@ internal class RecordColumn(private val type: String, private val precision: Int
         }
     }
 
-    fun read(rows: ResultSet, index: Int): RecordValue? = when (type) {
-        TEXT -> valueOrNull(rows.getString(index)) { TypedValue.Text(it) }
-        BOOLEAN -> readBoolean(rows, index)
-        INTEGER -> readInteger(rows, index)
-        DECIMAL -> valueOrNull(rows.getBigDecimal(index)) { RecordValue.Decimal(it) }
-        DATE -> valueOrNull(rows.getObject(index, LocalDate::class.java)) { RecordValue.Date(it) }
-        DATE_TIME -> valueOrNull(rows.getObject(index, OffsetDateTime::class.java)) {
+    fun read(rows: RecordRows, index: Int): RecordValue? = when (type) {
+        TEXT -> valueOrNull(rows.text(index)) { TypedValue.Text(it) }
+        BOOLEAN -> valueOrNull(rows.boolean(index)) { TypedValue.Bool(it) }
+        INTEGER -> valueOrNull(rows.integer(index)) { TypedValue.Integer(it) }
+        DECIMAL -> valueOrNull(rows.decimal(index)) { RecordValue.Decimal(it) }
+        DATE -> valueOrNull(rows.value(index, LocalDate::class.java)) { RecordValue.Date(it) }
+        DATE_TIME -> valueOrNull(rows.value(index, OffsetDateTime::class.java)) {
             RecordValue.DateTime(it.toInstant())
         }
-        UUID_TYPE -> valueOrNull(rows.getObject(index, UUID::class.java)) { RecordValue.Uuid(it) }
-        JSON -> valueOrNull(rows.getString(index)) { RecordValue.Json(canonicalRecordJson(it)) }
+        UUID_TYPE -> valueOrNull(rows.value(index, UUID::class.java)) { RecordValue.Uuid(it) }
+        JSON -> valueOrNull(rows.text(index)) { RecordValue.Json(canonicalRecordJson(it)) }
         else -> error("Spaltenart $type hat keine RecordStore-Speicherform")
     }
 
     private inline fun <T : Any> valueOrNull(value: T?, convert: (T) -> RecordValue): RecordValue? =
         value?.let(convert)
-
-    private fun readBoolean(rows: ResultSet, index: Int): TypedValue.Bool? {
-        val value = rows.getBoolean(index)
-        return if (rows.wasNull()) null else TypedValue.Bool(value)
-    }
-
-    private fun readInteger(rows: ResultSet, index: Int): TypedValue.Integer? {
-        val value = rows.getLong(index)
-        return if (rows.wasNull()) null else TypedValue.Integer(value)
-    }
 
     companion object {
         private const val TEXT = "text"
@@ -63,19 +51,21 @@ internal class RecordColumn(private val type: String, private val precision: Int
         private const val UUID_TYPE = "uuid"
         private const val JSON = "jsonb"
 
-        fun columns(connection: Connection, table: String): Map<String, RecordColumn> =
-            connection.prepareStatement("SELECT * FROM ${identifier(table)} WHERE FALSE").use { statement ->
-                statement.executeQuery().use { rows ->
-                    val meta = rows.metaData
-                    (1..meta.columnCount).associate { index ->
-                        val type = postgresType(meta.getColumnTypeName(index))
-                        val precision = if (type == DECIMAL) meta.getPrecision(index) else 0
-                        val scale = if (type == DECIMAL) meta.getScale(index) else 0
-                        meta.getColumnName(index) to RecordColumn(type, precision, scale)
+        fun columns(sql: RecordSql, table: String): Map<String, RecordColumn> =
+            sql.query("SELECT * FROM ${identifier(table)} WHERE FALSE", emptyList()) { rows ->
+                val metadata = rows.metadata
+                (1..metadata.count).associate { index ->
+                    val type = postgresType(metadata.type(index))
+                    val column = if (type == DECIMAL) {
+                        RecordColumn(type, metadata.precision(index), metadata.scale(index))
+                    } else {
+                        RecordColumn(type, 0, 0)
                     }
+                    metadata.name(index) to column
                 }
             }
 
+        /** PostgreSQL-Katalogformen für deklarierte Spalten und bestehende kompatible Tabellen. */
         private fun postgresType(name: String): String = when (name) {
             "varchar", "bpchar" -> TEXT
             "int2", "int4" -> INTEGER
@@ -96,17 +86,23 @@ internal class RecordColumn(private val type: String, private val precision: Int
     }
 }
 
-internal fun PreparedStatement.bindRecord(index: Int, value: RecordValue?) {
-    when (value) {
-        is RecordValue.Decimal -> setBigDecimal(index, value.value)
-        is RecordValue.Date -> setObject(index, value.value)
-        is RecordValue.DateTime -> setObject(index, value.value.truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC))
-        is RecordValue.Uuid -> setObject(index, value.value)
-        is RecordValue.Json -> setObject(index, canonicalRecordJson(value.value), java.sql.Types.OTHER)
-        is TypedValue -> bind(this, index, value)
-        null -> bind(this, index, null)
-    }
+internal fun PreparedStatement.bindRecord(index: Int, value: RecordValue?) =
+    bindRecordParameter(index, recordParameter(value))
+
+internal fun recordParameter(value: RecordValue?): Any? = when (value) {
+    null -> null
+    is TypedValue.Text -> value.value
+    is TypedValue.Bool -> value.value
+    is TypedValue.Integer -> value.value
+    is RecordValue.Decimal -> value.value
+    is RecordValue.Date -> value.value
+    is RecordValue.DateTime -> recordMicros(value).atOffset(ZoneOffset.UTC)
+    is RecordValue.Uuid -> value.value
+    is RecordValue.Json -> RecordJsonParameter(canonicalRecordJson(value.value))
+    else -> throw IllegalArgumentException("Wert hat keine RecordStore-Speicherform")
 }
+
+private fun recordMicros(value: RecordValue.DateTime) = value.value.truncatedTo(ChronoUnit.MICROS)
 
 /** Kanonische JSON-Form für exakte Dezimalwerte des PostgreSQL-RecordStore. */
 private fun canonicalRecordJson(text: String): String = recordJson(JsonReader.read(text))
@@ -137,7 +133,7 @@ internal fun recordLockValue(value: RecordValue): List<String> = listOf(RecordCo
     is TypedValue.Integer -> value.value.toString()
     is RecordValue.Decimal -> value.value.stripTrailingZeros().toString()
     is RecordValue.Date -> value.value.toString()
-    is RecordValue.DateTime -> value.value.truncatedTo(ChronoUnit.MICROS).toString()
+    is RecordValue.DateTime -> recordMicros(value).toString()
     is RecordValue.Uuid -> value.value.toString()
     is RecordValue.Json -> canonicalRecordJson(value.value)
     else -> throw IllegalArgumentException("Wert hat keine RecordStore-Speicherform")

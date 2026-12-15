@@ -51,9 +51,9 @@ class PostgresRecordValuesIntegrationTest {
         }
     }
 
-    /** @spec SPEC-446 Nr. 3 c), e) und h) · Datensatztypen, Wert und ungültige Spaltenwerte */
+    /** @spec SPEC-446 Nr. 3 c), e) und h) · Spaltenwerte, CAS und Abweisung unzulässiger Aufrufe */
     @Test
-    fun `alle acht Spaltenarten behalten Typ und Wert und JSON-null ist von SQL-NULL verschieden`() {
+    fun `Spaltentypen erhalten Werte und unterscheiden JSON-null und false von SQL-NULL`() {
         val tenant = TenantId("types")
         val id = RecordValue.Uuid(UUID(1, 1))
         val record = Record(linkedMapOf(
@@ -61,7 +61,7 @@ class PostgresRecordValuesIntegrationTest {
             "label" to text("StAnd"),
             "amount" to RecordValue.Decimal(BigDecimal("123456789012.340")),
             "quantity" to TypedValue.Integer(Long.MAX_VALUE),
-            "active" to TypedValue.Bool(true),
+            "active" to TypedValue.Bool(false),
             "day" to RecordValue.Date(LocalDate.parse("2026-03-29")),
             "occurred_at" to RecordValue.DateTime(Instant.parse("2026-03-29T00:59:59.124567Z")),
             "payload" to RecordValue.Json("{\"a\":null,\"score\":1000,\"z\":[1,2]}"),
@@ -70,9 +70,11 @@ class PostgresRecordValuesIntegrationTest {
         inTenant(tenant) { tx -> store.insert(tx, tenant, VALUES, record) }
         assertEquals(record, inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(id), LockMode.NONE) })
         assertNativeTypes()
-        val expected = Record(mapOf("amount" to RecordValue.Decimal(BigDecimal("123456789012.34")),
-            "payload" to RecordValue.Json("{\"z\":[1,2],\"a\":null,\"score\":1.0e3}"), "optional_payload" to null))
-        val change = Record(mapOf("optional_payload" to RecordValue.Json("null")))
+        val expected = Record(mapOf(
+            "amount" to RecordValue.Decimal(BigDecimal("123456789012.34")), "active" to TypedValue.Bool(false),
+            "payload" to RecordValue.Json("{\"z\":[1,2],\"a\":null,\"score\":1.0e3}"), "optional_payload" to null,
+        ))
+        val change = Record(mapOf("active" to null, "optional_payload" to RecordValue.Json("null")))
         inTenant(tenant) { tx -> assertTrue(store.update(tx, tenant, VALUES, listOf(id), expected, change)) }
         val isJsonNull = RecordQuery("blf_record_values_optional", listOf(RecordValue.Json("null")), limit = 1)
         assertEquals(1L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isJsonNull) })
@@ -366,7 +368,7 @@ class PostgresRecordValuesIntegrationTest {
         val TABLES = """
             CREATE TABLE $VALUES (
                 tenant_id text NOT NULL, order_id uuid NOT NULL, label text NOT NULL, amount numeric(18,3) NOT NULL,
-                quantity bigint NOT NULL, active boolean NOT NULL, day date NOT NULL, occurred_at timestamptz NOT NULL,
+                quantity bigint NOT NULL, active boolean, day date NOT NULL, occurred_at timestamptz NOT NULL,
                 payload jsonb NOT NULL, optional_payload jsonb, PRIMARY KEY (tenant_id, order_id)
             );
             CREATE INDEX blf_record_values_optional ON $VALUES (tenant_id, optional_payload);
