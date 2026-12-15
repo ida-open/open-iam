@@ -357,17 +357,24 @@ Relationssatz vor (`SPEC-440` Nr. 5 e), h), i)). Das Mitschreibdelta bleibt leer
 erhält keine Änderung.
 
 Der Vollgate-Lauf auf `5fa6e2489` meldete `MAX_LINES_PER_CLASS` am Relations-Test. Die Assertion der Teilfolge
-wird in derselben Datei aus der großen Klasse gezogen. Der bestehende Guard-Mitschnitt trägt zusätzlich
-die autorisierten Fragen beim ersten Aufruf. Die Ergebnisprüfung vergleicht Kennung und Version gemeinsam im
-`RelationWriteResult`. Bestehende Belege bleiben an ihren beobachteten Assertionen verankert.
+liegt in derselben Datei außerhalb der großen Klasse. Der erste Guard-Mitschnitt trägt die autorisierten
+Fragen und die gelesene Relation. Die vier vorhandenen Assertions für Öffnung, Guard-Präsenz sowie Ziel-
+und Relationsfrage behalten Ausdruck und Meldung. Kennung und Version werden im `RelationWriteResult`
+gemeinsam verglichen. Die einzelnen Fachzustandsvergleiche stehen in einer dateilokalen Funktion.
+Der engere Lauf `make -j2 solid-check test` auf `59b229b6b` meldete 0 FAIL und Engine-PASS auf beiden JDKs.
 
-| Ergänzende Einzelprobe | Erwartete Beobachtung |
+| Ergänzende Einzelprobe | Ergebnis auf beiden JDKs |
 |---|---|
 | Teilnehmersperre fehlt, folgt dem Lesen oder geht dem Mandantensatz voraus, je eine Variante | Rot an der Sperrgrenze |
 | Geteilter statt erhöhender Zählermodus | Rot am vorbereiteten Modus |
 | Erhöhender Zähler folgt erst auf den Mandantensatz | Rot an deren Teilfolge |
 | Der konkrete Relationssatz liegt beim `MutationGuard` noch aus | Rot an der gelesenen Grundlage des Plans |
 | Mitschreiben mit leerem Delta | Grün mit gültigen Teilfolgen |
+
+Die sieben getrennten `make test`-Läufe auf `95dc77e44` belegen sechs gezielt rote Varianten und die
+grüne Variante auf JDK 21 und 25. Die roten Varianten verändern je eine Beobachtung in der Fixture.
+Die grüne Variante lässt den leeren Mitschreibaufruf in der Engine zu. Ergebnisdatei, Einzelpatches,
+JUnit-Ausgaben und der Vergleich der erhaltenen Assertionen liegen in der Nacharbeitsablage.
 
 ### Emittierte Klauseln in der Fallliste
 
