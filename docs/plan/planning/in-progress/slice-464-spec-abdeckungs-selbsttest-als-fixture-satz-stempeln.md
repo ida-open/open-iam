@@ -286,7 +286,8 @@ Inventarprüfungen, die d-check-Prüfung und das Rezept des Satzes aus. Die Make
 §3, auch bei beiden Reihenfolgen der Ziele. Der Einzelbeleg und die Graph-Proben liegen lokal unter
 `.harness/state/runs/slice-464/`.
 
-**Fixture-Eingang vor der Nacharbeit.** Die Beschreibung der Stichprobenbindung im Stempelrahmen gehört zum Hash-Eingang.
+**Fixture-Eingang vor der Nacharbeit.** Die Beschreibung der Stichprobenbindung im Stempelrahmen gehört zum
+Hash-Eingang.
 Der Frischlauf auf `bfafe8fe5` endete nach 127 Sekunden mit Exit 0, 34 bestandenen Beispielen und 83 erkannten
 Mutationen. Sein Hash ist `f27c8589e3f376ac5c8e93e9dc8dd5cc51980eb55bdb64f049c08fc21c24b26e`, der erzeugte Stempel
 liegt in `e1afe5720`. Der erneute Aufruf übernahm ihn nach zwei Sekunden mit `PASS`. Zur gesonderten Bestandsmessung
