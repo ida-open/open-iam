@@ -325,7 +325,7 @@ Exit des Werkzeugs misst der Implementer mit `make spec-abdeckung`.
 Die vier Kandidaten aus `SPEC-222` und `SPEC-454` fielen bei der engeren Form aus dem Planvorschlag auf. Sie lösen mit
 Klammerbuchstaben und dem Nummernkontext über eine Tabelle hinweg auf. Sowohl die Überschrift als auch die
 Tabellenbindung nutzen denselben Abschnitts- und Anmerkungszustand. Die Rückführung wegen separater Leser greift
-daher nicht. Der endgültige Bestandslauf und die übrigen Closure-Nachweise sind offen.
+daher nicht. Der Bestandslauf und die Satzzuteilung folgen in diesem Abschnitt.
 
 
 #### Selbsttest und Gegenproben
@@ -353,6 +353,26 @@ Der Merge `e2ee0a33` übernimmt sie mit bytegleichen Werkzeugen, Fixtures, Senso
 | `nummernbereich-nur-grenzen` | `stellen_bereiche` |
 | `buchstabenbereich-nur-grenzen` | `stellen_bereiche` |
 | `stelle-mit-befund-zaehlt` | `stellen_anmerkungen` |
+
+
+#### Bestandslauf und Stempel
+
+- `make -j2 stempel-check spec-abdeckung` lief auf `6a2e2f9e4` nach 85 s mit Exit 0. Die veröffentlichte Basis
+  ist `615c79822`. Die neuen Prüf-Eingänge gegenüber ihr sind Stellenleser und Fixtures. Testquellen, Stempel und
+  die gespeicherte Matrix sind bytegleich zur Basis. `make spec-abdeckung` meldet 2.065 Fälle mit Kennung,
+  511 Festlegungen ohne Nachweis und 0 Formbefunde.
+- `cmp` ergibt für Fallliste und Matrix jeweils Exit 0 gegen den 421-Abschluss. Der alte Leser in `fa162cc6d`
+  wurde dort am unveränderten Testbestand verifiziert. Die Fallliste trägt vor und nach der Stellenprüfung
+  SHA-256 `fd45c708fb8392448f9fd8e1bd432b31c36cd4d41988843781b79fef6d5592b7`, die Matrix
+  SHA-256 `ae5f6d8dfdcef0a0d0cc746cbea8ca528230c391b070ad92910dd8864693c4c1`.
+- Die festen Stichproben `test-blf-engine-jdk21` und `test-open-iam-access-jdk21` liefen jeweils mit `PASS`.
+  46 weitere Test-Einheiten wurden übernommen. `make stempel-check` meldet gültige Stempel und für die
+  drei Integrations- und die zwei DDL-Einheiten keinen Hinweis. Der Diff ändert keinen Stempel.
+- Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7 ergibt keinen E2E-Auslöser. Werkzeug, gestellte Fälle und ihre
+  Beschreibung liegen außerhalb der Referenzanwendung und des E2E-Rahmens.
+
+Der Bestandsbeleg gilt für den geprüften Stand. Nach einer Zusammenführung mit geändertem Tag-Bestand folgt
+vor dem Abschluss der Bestandslauf auf dem zusammengeführten Stand.
 
 ### Satztabelle der Stellenprüfung
 
