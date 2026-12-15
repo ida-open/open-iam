@@ -361,6 +361,7 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `PostgresArchive.list(since)` | Mandant der Löschabfrage auf den ersten festgesetzt | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
 | `PostgresArchive.list(since)` | Zeituntergrenze der Löschabfrage um eine Nanosekunde verschoben | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
 | `PostgresArchive.list(since)` | Abfrage ohne Überhangzeile gebunden | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `PostgresArchive.list(since)` | Gelesene Objektkennung bei der Rückgabe entfernt | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
 
 ## 4. Trigger
 
