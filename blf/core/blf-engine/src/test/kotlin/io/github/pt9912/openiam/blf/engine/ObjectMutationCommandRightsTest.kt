@@ -796,14 +796,29 @@ internal class ObjectMutationCommandRightsTest {
         assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().comparedPseudonymAttributes)
     }
 
-    /** Rot, wenn `createRelation` auch ohne Änderung prüft (SPEC-440 Nr. 2 e)). */
+    /**
+     * Für eine bestehende Relation bleibt die Kennung gleich. Objekt- und Relationsstand, Aufträge, Ereignisse und
+     * Audit behalten ihren Bestand, und der Vorteilscheck erhält keine Änderung.
+     *
+     * @spec SPEC-440 Nr. 2 e)
+     */
     @Test
     fun `eine bestehende Relation anzulegen prüft nicht`() {
         prepared()
         advantage = true
-        assertEquals(linked.relationId, createLink(target = p.id).relationId)
-        assertEquals(opening + listOf("Lesen", "MutationGuard"), phases)
+        val before = state.snapshot()
+        val relationsBefore = relationRows.toMap()
+        val result = createLink(target = p.id)
+        assertEquals(linked.relationId, result.relationId)
+        assertEquals(linked.version, result.version)
         assertNull(checkedChange)
+        assertEquals(relationsBefore, relationRows)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.history, state.history)
+        assertEquals(before.jobs, state.jobs)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.audit, state.audit)
+        assertTrue(participated.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
     }
 
     private fun assertWrittenChecked(events: Int) {

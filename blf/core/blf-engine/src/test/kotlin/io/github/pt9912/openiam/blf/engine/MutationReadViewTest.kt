@@ -55,14 +55,11 @@ class MutationReadViewTest {
         val relations: List<ViewRelation>,
         override val scope: TransactionScope = TransactionScope.Tenant(tenantId),
     ) : PolicyReadView {
-        var objectPages = 0
-        var relationPages = 0
         override val transaction: Transaction = object : Transaction { override val scope = this@Source.scope }
 
         override fun find(typeId: String, objectId: UUID) = objects.firstOrNull { it.typeId == typeId && it.id == objectId }
 
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> {
-            objectPages++
             return objects.filter { it.typeId == typeId && (after == null || before(after, it.id)) }
                 .sortedBy { it.id.toString() }.take(limit)
         }
@@ -73,7 +70,6 @@ class MutationReadViewTest {
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
         ): List<ViewRelation> {
-            relationPages++
             return relations.filter { matches(it, relationTypeId, nodeId, end) }
                 .filter { after == null || before(after, it.relation.relationId) }
                 .sortedBy { it.relation.relationId.toString() }.take(limit)
@@ -93,7 +89,20 @@ class MutationReadViewTest {
     private fun source(objects: List<ObjectInstance> = emptyList(), relations: List<ViewRelation> = emptyList()) =
         Source(tenant, objects, relations)
 
-    private fun ids(list: List<ObjectInstance>) = list.map { it.id }
+    private fun <T> pages(
+        expectedSize: Int, limit: Int, id: (T) -> UUID, read: (UUID?, Int) -> List<T>,
+    ): List<T> {
+        val result = mutableListOf<T>()
+        var after: UUID? = null
+        do {
+            val page = read(after, limit)
+            assertTrue(page.size <= limit, "Seite überschreitet das Limit")
+            result += page
+            assertTrue(result.size <= expectedSize, "Unerwartete Einträge über die Seitengrenze")
+            after = page.lastOrNull()?.let(id)
+        } while (after != null)
+        return result
+    }
 
     /**
      * Eine Lesesicht, deren Geltungsraum nicht der Mandant der Operation ist, wird abgewiesen: Objekte und Beziehungen
@@ -163,6 +172,7 @@ class MutationReadViewTest {
      * nach der Kennung und jedes genau einmal.
      *
      * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-441 Nr. 4 e) (1)
      */
     @Test
     fun `page nachher fuegt Anlagen ein, ersetzt Aenderungen und laesst Loeschungen weg`() {
@@ -175,12 +185,15 @@ class MutationReadViewTest {
             PlannedObjectChange(null, created), PlannedObjectChange(b, changed), PlannedObjectChange(c, null),
         ), emptyList())
         val src = source(listOf(a, b, c))
-        assertEquals(listOf(a, b, c), view(src, planned, false).page("note", null, 10))
-        assertEquals(listOf(a, created, changed), view(src, planned, true).page("note", null, 10))
-        assertEquals(listOf(a, created), view(src, planned, true).page("note", null, 2))
-        assertEquals(listOf(changed), view(src, planned, true).page("note", created.id, 2))
-        assertEquals(emptyList<ObjectInstance>(), view(src, planned, true).page("note", changed.id, 2))
-        assertEquals(emptyList<ObjectInstance>(), view(src, planned, true).page("andere", null, 2))
+        val before = view(src, planned, false)
+        val after = view(src, planned, true)
+        assertEquals(listOf(a, b, c), pages(3, 10, ObjectInstance::id) { cursor, limit ->
+            before.page("note", cursor, limit)
+        })
+        assertEquals(listOf(a, created, changed), pages(3, 2, ObjectInstance::id) { cursor, limit ->
+            after.page("note", cursor, limit)
+        })
+        assertEquals(emptyList<ObjectInstance>(), after.page("andere", null, 2))
     }
 
     /**
@@ -188,13 +201,17 @@ class MutationReadViewTest {
      * eine Seite brauchte; die Folge bleibt aufsteigend und ohne Lücke.
      *
      * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-441 Nr. 4 e) (1)
      */
     @Test
     fun `page nachher liefert hoechstens limit Objekte, wenn geloeschte Objekte mehrere Quellseiten fuellen`() {
         val stored = (1..200).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it))) }
         val planned = PlannedChange(stored.take(60).map { PlannedObjectChange(it, null) }, emptyList())
-        val page = view(source(stored), planned, true).page("note", null, 100)
-        assertEquals(ids(stored.subList(60, 160)), ids(page))
+        val after = view(source(stored), planned, true)
+        val remaining = stored.drop(60)
+        assertEquals(remaining, pages(remaining.size, 100, ObjectInstance::id) { cursor, limit ->
+            after.page("note", cursor, limit)
+        })
     }
 
     /**
@@ -208,37 +225,42 @@ class MutationReadViewTest {
         val stored = (0 until 5).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it * 0x30000000L))) }
         val removed = stored[2]
         val planned = PlannedChange(listOf(PlannedObjectChange(removed, null)), emptyList())
-        val src = source(stored)
-        val after = view(src, planned, true)
-        val first = after.page("note", null, 3)
-        assertEquals(listOf(stored[0], stored[1], stored[3]), first)
-        val second = after.page("note", first.last().id, 3)
-        assertEquals(listOf(stored[4]), second)
-        assertTrue(src.objectPages >= 3)
+        val after = view(source(stored), planned, true)
+        val remaining = stored - removed
+        assertEquals(remaining, pages(remaining.size, 3, ObjectInstance::id) { cursor, limit ->
+            after.page("note", cursor, limit)
+        })
     }
 
     /**
-     * Seiten ohne Lücke und Doppelte: bei 101 Beziehungen und Seitengröße 100 liefert die zweite Seite die eine
-     * Beziehung darüber, auch die in der Änderung neu angelegte.
+     * Über Relationsseiten mit höchstens 100 Einträgen erscheinen die 100 bestehenden Beziehungen und nachher
+     * zusätzlich die neue Beziehung. Die Kennungen steigen strikt über den Cursor.
      *
      * @spec SPEC-388 Nr. 1 b)
+     * @spec SPEC-388 Nr. 7
+     * @spec SPEC-441 Nr. 4 e)
      */
     @Test
-    fun `relations nachher liefert bei 101 Eintraegen und Seitengroesse 100 zwei Seiten ohne Luecke`() {
-        val stored = (1..100).map { relation(UUID(it.toLong(), 0)) }
+    fun `relations nachher liefert bei 101 Eintraegen lueckenlos mit exklusivem Cursor`() {
+        val stored = (1..100).map { ViewRelation(relation(UUID(it.toLong(), 0)), false) }
         val created = RelationRef("link", node, UUID(500, 0))
         val planned = PlannedChange(emptyList(), listOf(PlannedRelationChange(created, null, RelationState(false))))
-        val src = source(relations = stored.map { ViewRelation(it, false) })
+        val src = source(relations = stored)
+        val relationId = { row: ViewRelation -> row.relation.relationId }
+        val before = view(src, planned, false)
         val after = view(src, planned, true)
-        val first = after.relations("link", node, RelationEnd.SOURCE, null, 100)
-        assertEquals(100, first.size)
-        val second = after.relations("link", node, RelationEnd.SOURCE, first.last().relation.relationId, 100)
-        assertEquals(1, second.size)
-        val all = first + second
-        assertEquals(all.map { it.relation.relationId.toString() }.sorted(), all.map { it.relation.relationId.toString() })
-        assertEquals(101, all.map { it.relation.relationId }.toSet().size)
-        assertEquals(setOf(UUID(500, 0)), all.map { it.relation.targetId }.toSet() - stored.map { it.targetId }.toSet())
-        assertEquals(100, view(src, planned, false).relations("link", node, RelationEnd.SOURCE, null, 101).size)
+        assertEquals(stored, pages(100, 100, relationId) { cursor, limit ->
+            before.relations("link", node, RelationEnd.SOURCE, cursor, limit)
+        })
+        val result = pages(101, 100, relationId) { cursor, limit ->
+            after.relations("link", node, RelationEnd.SOURCE, cursor, limit)
+        }
+        val added = result.single { it.relation.targetId == created.targetId }
+        assertEquals(created, RelationRef(added.relation.relationTypeId, added.relation.sourceId, added.relation.targetId))
+        assertEquals(tenant, added.relation.tenantId)
+        assertEquals(false, added.dormant)
+        assertEquals((stored + added).sortedBy { relationId(it).toString() }, result)
+        assertEquals(101, result.map(relationId).toSet().size)
     }
 
     /**

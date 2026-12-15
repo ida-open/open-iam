@@ -107,15 +107,27 @@ class EngineObjectWriterTest {
         return w.apply(w.open(tx, write, listOf(change)))
     }
 
-    /** Tresor, der `addRef` je Attribut und Token festhält und mit `failure` scheitern kann (`SPEC-236` Nr. 2). */
-    private class Vault : PseudonymVault {
+    /** Tresor, dessen Referenzzahlen zur Transaktion gehören (`SPEC-236` Nr. 2). */
+    private inner class Vault : PseudonymVault {
         val added = mutableListOf<Pair<String, String>>()
         var failure: RuntimeException? = null
+            set(value) {
+                field = value
+                reachedFailure = false
+            }
+        var reachedFailure = false
+            private set
 
         override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
             requireOwnTenant(tx, tenantId)
             requireOwnTenant(tx, context.tenantId)
-            failure?.let { throw it }
+            (failure as? ScopeViolation)?.let { throw it }
+            val key = context to token
+            state.tokenReferences[key] = state.tokenReferences.getOrDefault(key, 0) + 1
+            failure?.let {
+                reachedFailure = true
+                throw it
+            }
             added += context.attributeId to token
         }
 
@@ -290,30 +302,44 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Scheitert das Zählen des Tokens im Tresor, bricht die Version ab und der Tresor trägt keinen Eintrag; welche
-     * Ausnahme das Zählen dabei meldet, legt die Spezifikation nicht einheitlich fest, der Fall nimmt jede hin. Ein
-     * fremder Geltungsraum bleibt `ScopeViolation`.
+     * Scheitert das Zählen des beibehaltenen Tokens, erhält die Transaktion die alte Version, Historie, Referenzzahl
+     * und Outbox. Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
      * @spec SPEC-236 Nr. 2
+     * @spec SPEC-236 Nr. 5 c)
+     * @spec SPEC-441 Nr. 2 a)
      * @spec SPEC-441 Nr. 2 g)
      */
     @Test
     fun `ein gescheitertes Zaehlen im Tresor bricht die Version ab`() {
         val tokens = Vault()
         vault = tokens
-        val token = stored.copy(properties = mapOf("email" to PseudonymizedValue("T1.$tokenA")))
+        val persisted = stored.copy(properties = stored.properties + ("phone" to PseudonymizedValue("T1.$tokenA")))
+        val key = Triple(tenant, persisted.typeId, persisted.id)
+        state.objects[key] = persisted
+        state.history += tenant to persisted
+        state.tokenReferences[AttributeContext(tenant, persisted.typeId, "phone") to tokenA] = 1
+        val before = state.snapshot()
+        val uow = InMemoryUnitOfWork(state)
+        val change = update(mapOf("name" to TypedValue.Text("Berta")))
         val failures = listOf(
             IllegalStateException("x"), TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
             TransactionFailed(TransactionFailed.Kind.CONFLICT),
         )
         for (failure in failures) {
             tokens.failure = failure
-            assertThrows<Exception> { writer().addTokenReferences(tx, token) }
-            assertEquals(emptyList<Pair<String, String>>(), tokens.added)
+            assertThrows<Exception> { uow.execute(TransactionScope.Tenant(tenant)) { apply(change, it) } }
+            assertTrue(tokens.reachedFailure)
+            assertEquals(persisted, state.objects[key])
+            assertEquals(before.history, state.history)
+            assertEquals(before.tokenReferences, state.tokenReferences)
+            assertEquals(before.outbox, state.outbox)
         }
         val scope = ScopeViolation()
         tokens.failure = scope
-        assertSame(scope, assertThrows<ScopeViolation> { writer().addTokenReferences(tx, token) })
+        assertSame(scope, assertThrows<ScopeViolation> {
+            uow.execute(TransactionScope.Tenant(tenant)) { apply(change, it) }
+        })
     }
 
     /**

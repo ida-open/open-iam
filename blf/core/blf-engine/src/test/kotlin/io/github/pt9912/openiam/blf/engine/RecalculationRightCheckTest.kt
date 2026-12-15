@@ -146,6 +146,8 @@ class RecalculationRightCheckTest {
      * Die Wahl nennt SPEC-441 Nr. 6 i). Rot, wenn die Engine den Ausgangswert verkürzt oder den Vermerk ohne den Wert
      * schreibt.
      *
+     * @spec SPEC-386 Nr. 9 a)
+     * @spec SPEC-441 Nr. 6 d)
      * @spec SPEC-441 Nr. 6 i)
      */
     @Test
@@ -153,14 +155,14 @@ class RecalculationRightCheckTest {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         val single = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("alt")))
         before(stored = single)
-        assertEquals(listOf<ObjectValue?>(TypedValue.Text("alt")), written.map { it.baseline })
+        val saved = written.single()
+        assertEquals(
+            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), creator, Instant.EPOCH, 1),
+            saved.copy(inputs = emptyList()),
+        )
         val input = RecalculationBlockInput(objectId, "title", null, null, rewritten = false)
         val creationInput = RecalculationBlockInput(objectId, null, null, null, rewritten = false)
-        assertEquals(
-            listOf(RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(creationInput, input),
-                creator, Instant.EPOCH, 1)),
-            written,
-        )
+        assertEquals(mapOf(creationInput to 1, input to 1), saved.inputs.groupingBy { it }.eachCount())
         assertEquals(listOf<Long?>(null), expected)
 
         written.clear()
@@ -172,9 +174,11 @@ class RecalculationRightCheckTest {
 
     /**
      * Ohne portablen Zugang liest die Engine den bestehenden Vermerk mit allen Feldern und schreibt ihn mit seiner
-     * `baseline`, `since`, den vereinigten Urhebern und `version` + 1 gegen dessen `version` fort. Rot, wenn die
-     * Lesung ein Feld des Vermerks verliert oder ändert.
+     * `baseline`, `since`, den vereinigten Urhebern, den Eingaben samt Häufigkeit und `version` + 1 gegen dessen
+     * `version` fort.
      *
+     * @spec SPEC-386 Nr. 9 a) (2)
+     * @spec SPEC-441 Nr. 6 d)
      * @spec SPEC-441 Nr. 6 i)
      */
     @Test
@@ -187,11 +191,12 @@ class RecalculationRightCheckTest {
             since, 3)
         before()
         val expectedCauses = CauseSet.of(creator.origins + other.origins, creator.actors + other.actors)
+        val saved = written.single()
         assertEquals(
-            listOf(RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(input, creationInput),
-                expectedCauses, since, 4)),
-            written,
+            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), expectedCauses, since, 4),
+            saved.copy(inputs = emptyList()),
         )
+        assertEquals(mapOf(input to 1, creationInput to 1), saved.inputs.groupingBy { it }.eachCount())
         assertEquals(listOf<Long?>(3L), expected)
     }
 

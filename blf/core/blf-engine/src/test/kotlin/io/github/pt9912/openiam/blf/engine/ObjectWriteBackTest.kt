@@ -70,17 +70,29 @@ class ObjectWriteBackTest {
     }
 
     /**
-     * Reihenfolge: Objekt, Ereignis, Mitschreibende, Aufruferschritt, dann das Audit als letzter Schritt; Handelnder
-     * ist der Systemkontext der Neuberechnung mit der Kennung des Auftrags als Korrelation.
+     * Objekt, Ereignis, Mitschreibende und Aufruferschritt wirken je einmal. Das Audit folgt als letzter Schritt
+     * mit der Neuberechnung als Handelndem und der Kennung des Auftrags als Korrelation.
      *
-     * @spec SPEC-440 Nr. 5 l) bis n)
+     * @spec SPEC-004 j)
      * @spec SPEC-042 e)
+     * @spec SPEC-440 Nr. 5 l) bis n)
      */
     @Test
     fun `das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit`() {
         seed()
-        writeBack.write(tx, job, stored, changed, finish = { state.writes += "finish" })
-        assertEquals(listOf("object", "outbox", "participant", "finish", "audit"), state.writes)
+        val key = tenant to jobId
+        state.jobs[key] = job
+        val completed = job.copy(status = RecalculationStatus.COMPLETED)
+        InMemoryUnitOfWork(state).execute(tx.scope) { transaction ->
+            writeBack.write(transaction, job, stored, changed, finish = {
+                state.jobs[key] = completed
+                state.writes += "finish"
+            })
+        }
+        assertEquals(completed, state.jobs[key])
+        assertEquals("audit", state.writes.last())
+        assertEquals(mapOf("object" to 1, "outbox" to 1, "participant" to 1, "finish" to 1),
+            state.writes.dropLast(1).groupingBy { it }.eachCount())
         assertEquals(changed, state.objects.getValue(Triple(tenant, "note", objectId)))
         val event = state.audit.single()
         assertEquals(Actor("system", "recalculation"), event.actor)
@@ -155,12 +167,13 @@ class ObjectWriteBackTest {
     }
 
     /**
-     * `rightsChange` nennt die rechterelevanten Attribute ohne Werte, sortiert; ohne sie fehlt das Feld.
+     * `rightsChange` nennt jede rechterelevante Attributkennung einmal, ohne Werte; ohne Kennungen fehlt das Feld.
      *
-     * @spec SPEC-123
+     * @spec SPEC-123 a)
+     * @spec SPEC-388 Nr. 3
      */
     @Test
-    fun `rechterelevante Attribute stehen sortiert im Audit ohne Werte und ohne sie fehlt rightsChange`() {
+    fun `rechterelevante Attribute stehen im Audit ohne Werte und ohne sie fehlt rightsChange`() {
         seed()
         writeBack.write(tx, job, stored, changed)
         assertNull(state.audit.single().rightsChange)
@@ -169,7 +182,7 @@ class ObjectWriteBackTest {
         val evaluated = listOf(AuditEvaluation("calc", "1.0.0", matchedRuleIds = listOf("r1")))
         writeBack.write(tx, job, stored, changed, relevant = setOf("summary", "owner"), evaluations = evaluated)
         val event = state.audit.single()
-        assertEquals(AuditRightsChange(listOf("owner", "summary"), emptyList()), event.rightsChange)
+        assertRightsChange(event.rightsChange, setOf("owner", "summary"))
         assertEquals(evaluated, event.evaluations)
     }
 
@@ -190,17 +203,25 @@ class ObjectWriteBackTest {
     }
 
     /**
-     * `update` schreibt allein bei gespeicherter Version gleich der erwarteten; sonst schreibt das Rückschreiben weder
-     * Ereignis noch Audit.
+     * Nach einem verlorenen Compare-and-Set bleiben die bestätigte Version, Historie, Outbox, Mitschreibstand und
+     * Audit erhalten.
      *
+     * @spec SPEC-441 Nr. 2 a)
      * @spec SPEC-441 Nr. 4 b)
      */
     @Test
     fun `ein Rueckschreiben an eine inzwischen geaenderte Version schreibt weder Ereignis noch Audit`() {
-        state.objects[Triple(tenant, "note", objectId)] = stored.copy(version = 9)
-        assertThrows<RuntimeException> { writeBack.write(tx, job, stored, changed) }
-        assertEquals(emptyList<String>(), state.writes)
-        assertEquals(emptyList<Any>(), state.audit)
+        seed()
+        val uow = InMemoryUnitOfWork(state)
+        val current = changed.copy(properties = changed.properties + ("summary" to TypedValue.Text("neuer")))
+        uow.execute(tx.scope) { writeBack.write(it, job, stored, current) }
+        val before = state.snapshot()
+        assertThrows<RuntimeException> { uow.execute(tx.scope) { writeBack.write(it, job, stored, changed) } }
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.history, state.history)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.participated, state.participated)
+        assertEquals(before.audit, state.audit)
     }
 
     /**
@@ -208,7 +229,8 @@ class ObjectWriteBackTest {
      * rechterelevanten Attributen ohne Werte.
      *
      * @spec SPEC-386 Nr. 9 a)
-     * @spec SPEC-123
+     * @spec SPEC-123 a)
+     * @spec SPEC-388 Nr. 3
      */
     @Test
     fun `die abgewiesene Rueckschreibung schreibt allein das Audit der Abweisung`() {
@@ -222,10 +244,17 @@ class ObjectWriteBackTest {
         assertEquals("REJECTED", event.outcome)
         assertEquals("POLICY_LIMIT_EXCEEDED", event.reasonCode)
         assertEquals(jobId.toString(), event.correlationId)
-        assertEquals(AuditRightsChange(listOf("owner", "summary"), emptyList()), event.rightsChange)
+        assertRightsChange(event.rightsChange, setOf("owner", "summary"))
         assertEquals(UUID(0, 900), event.auditId)
         assertEquals(now, event.occurredAt)
         assertEquals(stored, state.objects.getValue(Triple(tenant, "note", objectId)))
+    }
+
+    private fun assertRightsChange(change: AuditRightsChange?, attributes: Set<String>) {
+        val recorded = checkNotNull(change)
+        assertEquals(attributes, recorded.attributeIds.toSet())
+        assertEquals(attributes.size, recorded.attributeIds.size)
+        assertEquals(emptyList<String>(), recorded.relationTypeIds)
     }
 
     /**
