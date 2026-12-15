@@ -25,16 +25,21 @@ internal class RecordColumn(private val type: String, private val precision: Int
     }
 
     fun read(rows: RecordRows, index: Int): RecordValue? = when (type) {
-        TEXT -> rows.text(index)?.let { TypedValue.Text(it) }
-        BOOLEAN -> rows.boolean(index)?.let { TypedValue.Bool(it) }
-        INTEGER -> rows.integer(index)?.let { TypedValue.Integer(it) }
-        DECIMAL -> rows.decimal(index)?.let { RecordValue.Decimal(it) }
-        DATE -> rows.value(index, LocalDate::class.java)?.let { RecordValue.Date(it) }
-        DATE_TIME -> rows.value(index, OffsetDateTime::class.java)?.let { RecordValue.DateTime(it.toInstant()) }
-        UUID_TYPE -> rows.value(index, UUID::class.java)?.let { RecordValue.Uuid(it) }
-        JSON -> rows.text(index)?.let { RecordValue.Json(canonicalRecordJson(it)) }
+        TEXT -> valueOrNull(rows.text(index)) { TypedValue.Text(it) }
+        BOOLEAN -> valueOrNull(rows.boolean(index)) { TypedValue.Bool(it) }
+        INTEGER -> valueOrNull(rows.integer(index)) { TypedValue.Integer(it) }
+        DECIMAL -> valueOrNull(rows.decimal(index)) { RecordValue.Decimal(it) }
+        DATE -> valueOrNull(rows.value(index, LocalDate::class.java)) { RecordValue.Date(it) }
+        DATE_TIME -> valueOrNull(rows.value(index, OffsetDateTime::class.java)) {
+            RecordValue.DateTime(it.toInstant())
+        }
+        UUID_TYPE -> valueOrNull(rows.value(index, UUID::class.java)) { RecordValue.Uuid(it) }
+        JSON -> valueOrNull(rows.text(index)) { RecordValue.Json(canonicalRecordJson(it)) }
         else -> error("Spaltenart $type hat keine RecordStore-Speicherform")
     }
+
+    private inline fun <T : Any> valueOrNull(value: T?, convert: (T) -> RecordValue): RecordValue? =
+        value?.let(convert)
 
     companion object {
         private const val TEXT = "text"
