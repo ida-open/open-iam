@@ -57,9 +57,10 @@ Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind
 - SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
   realen Träger in §3. Die Unit-Fälle führen die Adapterentscheidung oberhalb dieser Grenzen aus.
 - `SPEC-411` Nr. 2, Nr. 6 b), Nr. 8 und Nr. 10 gehören zu Anlass, Löschlauf, Restore und Abschaltung oberhalb
-  der beiden Ports. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die vollständige
-  Wiederanwendung vor der Freigabe und [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) die
-  Abschaltung. §3 nennt die konkreten Schnittstellen zu ihnen.
+  der beiden Ports. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die Wiederanwendung
+  der Kernmodule vor der Freigabe, [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) die Abschaltung und
+  den Wiederanschluss. [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet die Löschung
+  einer IAM-Identität mit Quellenverknüpfung und die Wiederanwendung ihrer Sperrvermerke an diesen Rahmen.
 - Aufbewahrung, Signatur und Prüfung der Audit-Kette folgen `SPEC-222` und `SPEC-482`. Den Adapteranteil an Audit-
   und Tresorpersistenz trägt [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
 - Die Änderungen am Hauptcode beschränken sich auf die Testnähte aus §3. Änderungen öffentlicher Verträge und
@@ -76,7 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Ablage: Die Unit-Fälle zu `PostgresArchive` und `ArchiveCursors` belegen beide Ports mit getrennten
-      Mandanten, Cursor-Geltungsraum, Seitenende, Schlüsseln, Nutzlast-Digest und Löschgrenze gemäß §3.
+      Mandanten, Cursor-Geltungsraum, Seitenende, Schlüsseln, Nutzlast-Digest und Löschgrenze gemäß §3. Die
+      Bestandsabfrage für die Initialisierung bleibt auf den angegebenen Mandanten begrenzt.
 - [ ] Verbindung und TLS: Die Unit-Fälle belegen Rollenauflösung, Transaktionsausgänge und wertfreie
       Fehlerabbildung an der Naht. Fälle zur Socket-Fabrik und zum Vertrauensprofil beweisen die Auswahl
       zulässiger Parameter und die Ablehnung außerhalb der jeweiligen Prüfgrenze gemäß §3.
@@ -149,53 +151,59 @@ mit Testumgebung erreichte Zeilen. Beide bereits vorhandenen Unit-Einheiten lieg
 
 - Der Speicher übergibt je Auftrag ein internes typisiertes Lese- oder Schreibkommando mit Mandant,
   einschränkenden Eingängen und Seitenposition. Die zwei Listen liefern ihre Rohzeilen zurück. Die Tabellenwahl,
-  die fachlichen Schlüssel, Zeitrest, Digest und Seitenbildung bleiben über JDBC am prüfbaren Adapter.
-  Die JDBC-Implementierung übernimmt die Anweisung, Spaltenzugriffe und Ressourcen. Der Fake beobachtet
-  Eingänge und liefert bewusst gewählte Zeilen. Er baut weder Filter noch Reihenfolge von PostgreSQL nach.
+  die fachlichen Schlüssel, Zeitrest, Digest und Seitenbildung bleiben am Adapter oberhalb der JDBC-Naht.
+  Die JDBC-Implementierung übernimmt die Anweisung, Spaltenzugriffe und Ressourcen. Der Fake hält den Auftrag fest
+  und liefert vorgegebene Zeilen. Filter und Reihenfolge sind Gegenstand der PostgreSQL-Fälle.
 - Die Verbindungslogik oberhalb des Treibers erzeugt aus der Konfiguration und der Rolle je Aufruf die
   Verbindungsparameter einschließlich TLS-Bindung und Zeitbudgets. Eine Modulschnittstelle liefert eine Session
   mit den Startproben und Transaktionsoperationen. Erfolg, Fehlerklassifikation und Rollback-Pfad sind dort
   beobachtbar. Der Fake hält die Operationen und ihre Argumente fest. Der Standardpfad führt weiterhin
   `DriverManager` und `ArchiveJdbcSocketFactory` aus. Die Tests setzen keine JDBC-Proxys ein.
 - Cursor- und Konfigurationsfälle nutzen die vorhandenen internen Operationen. Für TLS kommen bei Bedarf ein
-  schmaler Eingang für unterstützte Socket-Parameter und Tests der internen Blatt- und Signaturprüfung hinzu.
-  Lokale Testwerte und die Plattform-Schnittstellen genügen für die Profilentscheidung. Die echte PKIX-Kette,
+  schmaler Eingang für unterstützte TLS-Versionen und Suites und Tests der internen Blatt- und Signaturprüfung
+  hinzu. Die Socket-Fabrik bildet für Versionen und Suites die Schnittmenge. Die Gruppen und Signaturverfahren
+  übergibt sie als Profillisten an JSSE. Der Unit-Fall beobachtet die Einstellung am Socket. Die echte PKIX-Kette,
   der Servername, die Rückrufprüfung und die pgJDBC-Bindung bleiben beobachtete Integrationswirkungen.
 
 ### Zustands- und Satztabelle
 
 | Stelle und Eingangszustände | Unit-Orakel im Adapter | Integrationsträger oder Grenze |
 |---|---|---|
-| `SPEC-411` Nr. 1: Löschung mit/ohne Objekt, Vermerk mit/ohne Nutzlast, Erfolg oder Fehler vor bzw. beim Commit, Limit unter/auf 1 | Auftrag führt Portfelder und Mandant. Auf Erfolg folgt bestätigter Commit. Fehler führt zum vorgesehenen Fehler ohne Erfolg. Eine unzulässige Seitengröße erreicht die Naht nicht. | `ArchiveIntegrationTest` „verbindliche Ablagefälle …“ mit `DLA-CT-02` und `DMA-CT-03` hält echte Fehler und Datenbestand. Ein gezielt beobachteter Fehler genau beim Commit ist im Bestand nicht getrennt nachgewiesen. Portpflicht bei der Initialisierung liegt bei der Komposition. |
-| `SPEC-411` Nr. 2 und Nr. 6 b): Ablage erreichbar oder ausgefallen, ausstehender Eintrag, Fortsetzung oder Mandant gelöscht | Sichtbar sind der bestätigte oder abgewiesene Portaufruf und `purge` mit dem angegebenen Mandanten. Der Adapter entscheidet weder Wiederholung noch Mandantenstatus. | `E2E-026` benennt den Nachweis über den Lebenszyklus. Ausstehende Einträge, Backoff, Signale, Fortschritt des Löschlaufs und Verlustfenster liegen oberhalb der Portgrenze. |
-| `SPEC-411` Nr. 3 und Nr. 7: eigene lesbare Datenbank, Grundschema vorhanden, jede Tabelle fehlt oder ist unlesbar, Verbindung nicht erreichbar, TLS abgelehnt | Die Startprobe wird mit der Schreibrolle ausgeführt und prüft beide Tabellen. Die getrennten Ausgänge sind `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` und `TRANSPORT_NOT_SECURED`. Die Transportablehnung hat Vorrang vor allgemeinem Verbindungsfehler. | `ArchiveIntegrationTest` „Initialisierung verweigert Datenhaltung …“, „Mikrosekundenrest und UTF8 Ordnung …“ (Unterbrechung im Betrieb) und die beiden TLS-Fälle. Eine fehlende Erreichbarkeit genau beim Start ist dort nicht als eigener Fall getrennt. Standort, getrennte Sicherung und Wiederherstellung verantwortet der Betreiber. |
+| `SPEC-411` Nr. 1: Löschung mit/ohne Objekt, Vermerk mit/ohne Nutzlast, Erfolg oder Fehler vor bzw. beim Commit, Limit unter/auf 1 | Auftrag führt Portfelder und Mandant. `append` kehrt erst nach bestätigtem Commit erfolgreich zurück. Eine unzulässige Seitengröße erreicht die Naht nicht. | `ArchiveIntegrationTest` „verbindliche Ablagefälle …“ mit `DLA-CT-02` und `DMA-CT-03` hält echte Fehler und Datenbestand. Ein gezielt beobachteter Fehler genau beim Commit ist im Bestand nicht getrennt nachgewiesen. Portpflicht bei der Initialisierung liegt bei der Komposition. |
+| `SPEC-411` Nr. 2 und Nr. 6 b): Ablage erreichbar oder ausgefallen, ausstehender Eintrag, Fortsetzung oder Mandant gelöscht | Sichtbar sind der bestätigte oder abgewiesene Portaufruf und `purge` mit dem angegebenen Mandanten. Ausstehende Einträge, Backoff, Signale, Fortschritt des Löschlaufs und Verlustfenster liegen oberhalb der Portgrenze. | `E2E-026` ist der Kataloganker für Nachholen und Abbruch beim `purge`. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) tragen die geplanten Belege zum Nachholen für ihre jeweiligen Teilnehmer. |
+| `SPEC-411` Nr. 3 und Nr. 7: eigene lesbare Datenbank, Grundschema vorhanden, jede Tabelle fehlt oder ist unlesbar, Verbindung nicht erreichbar, TLS abgelehnt | Die Startprobe wird mit der Schreibrolle ausgeführt und prüft den Katalog und beide Tabellen. Die getrennten Ausgänge sind `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` und `TRANSPORT_NOT_SECURED`. Die Transportablehnung hat Vorrang vor allgemeinem Verbindungsfehler. | `ArchiveIntegrationTest` „Initialisierung verweigert Datenhaltung …“, „Mikrosekundenrest und UTF8 Ordnung …“ (Unterbrechung im Betrieb) und die beiden TLS-Fälle. Eine fehlende Erreichbarkeit genau beim Start ist dort nicht als eigener Fall getrennt. Standort, getrennte Sicherung und Wiederherstellung verantwortet der Betreiber laut [Betreiberanleitung](../../../../docs/user/betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten). |
 | `SPEC-411` Nr. 4: Initialisierung und Ausgabe der Schemadatei | Öffentlich gelesene Ressource und Fixture sind bytegleich. Die Ausführung verwendet allein die vorgesehenen Daten- und Startoperationen. | `ArchiveSchemaFixtureTest` mit roter Gegenprobe einer abweichenden Kopie. Generator der Archiveinheit hält DDL zum neutralen Schema. `ArchiveIntegrationTest` hält Anwendbarkeit und Tabellenrechte. |
-| `SPEC-411` Nr. 5 und Nr. 9: gleiche und verschiedene Schlüssel, Objekt- oder Mandanteneintrag, vorhanden/fehlend beim zweiten Mandanten, `since` vor/auf/nach Zeitpunkt | Schreibauftrag enthält alle Schlüsselfelder und den richtigen Digest. Verschiedene zulässige Zeitwerte erhalten ihren Nanosekundenrest. Suchauftrag erhält Mandant und inklusive Zeitgrenze. | `DLA-CT-01`, `DMA-CT-01`, `ISO-01/04/06` der Archiveinheit und „Mikrosekundenrest und UTF8 Ordnung …“ belegen die tatsächliche Abfrage, Isolation und Konfliktwirkung. |
+| `SPEC-411` Nr. 5 und Nr. 9: gleiche und verschiedene Schlüssel, Objekt- oder Mandanteneintrag, vorhanden/fehlend beim zweiten Mandanten, `since` vor/auf/nach Zeitpunkt | Schreibauftrag enthält alle Schlüsselfelder und den richtigen Digest. Verschiedene zulässige Zeitwerte erhalten ihren Nanosekundenrest. Suchauftrag erhält Mandant und inklusive Zeitgrenze. | `DLA-CT-01`, `DMA-CT-01`, `ISO-01` und `ISO-04` beider Ports, `ISO-06` des Löschprotokolls und „Mikrosekundenrest und UTF8 Ordnung …“ belegen Abfrage, Isolation und Konfliktwirkung. Die beiden `ISO-04`-Fälle prüfen die Idempotenz des Archivs. |
 | `SPEC-411` Nr. 5: erstes bzw. nachfolgendes Blatt, 0/1/Limit/Limit plus 1 Zeilen, gleiche Grenze oder geänderter Geltungsraum | Bei Überhang endet die Seite am letzten sichtbaren Eintrag. Der nächste Aufruf erhält diesen Anker exklusiv. Geltungsraum umfasst Port, Mandant und Zeitgrenze bzw. Kategorie. Ungültige Form oder Geltungsraum erreicht die Naht nicht. Die konkrete Codierung bleibt für Aufrufer undurchsichtig. | „Mikrosekundenrest und UTF8 Ordnung …“ hält Fortschritt, Neustart und UTF-8-Byteordnung. `DLA-CT-01` und `DMA-CT-01` halten lückenfreie Seiten und `CLEAR` vor `SET`. |
 | `SPEC-411` Nr. 6 und Nr. 9: Append/Lesen mit Schreibrolle, Purge mit Löschrolle, leerer oder gefüllter Zielmandant, anderer Mandant bleibt | Die Ausführung nutzt je Vorgang nur die zugehörige Rolle. Der Löschauftrag richtet sich allein an die Vermerke und bindet den Mandanten. | „nur die gebundene Rolle wird aufgelöst …“ hält tatsächliche Rechte und Rollenwechsel. `DMA-CT-02` und `ISO-03` halten idempotentes bzw. leeres Purge und unveränderte fremde Zeilen. |
 | `SPEC-411` Nr. 7, `SPEC-416`, `SPEC-417`: je Angabe gültig oder fehlend, Port gültig oder außerhalb des Bereichs, Rollen gleich/verschieden, Timeout bei Voreinstellung, knapp unter und auf der Untergrenze | Ungültige Konfiguration führt vor Auflösung und Verbindung zu `ARCHIVE_CONFIGURATION_INVALID`. Die Zeitbudgets werden separat gebunden. Die Tests halten zugesagte Bedeutung und Bereich, nicht undokumentierte interne Treiberumrechnungen oder eine exakte Fehlermeldung. | „nur die gebundene Rolle wird aufgelöst …“ hält Auflösung je Verbindung, Änderung der Zugangsdaten und wertfreien Fehler. Die Katalogprobe zeigt Abweisung fehlender und unlesbarer Tabellen. |
-| `SPEC-411` Nr. 7 und `SPEC-267` Nr. 1 a), Nr. 2–5 und Nr. 8: gebundene Verbindung `archive`, Profilwert von Plattform unterstützt oder nicht unterstützt | Der Auftrag verlangt Zertifikats- und Namensprüfung. Die Socket-Parameter führen den auf der Plattform verfügbaren Teil des vorgegebenen Profils. Die Unit-Fälle beobachten seine Auswahl. Verhalten der Aushandlung und von Protokollerweiterungen gehört zur TLS-Plattform. | Die vorhandenen TLS-Fälle belegen das beobachtete Fehlerbild bei echter Verbindung. Eine vollständige Messung der angebotenen Parameter oder Erweiterungen weisen sie nicht aus. Nr. 1 b) und andere Verbindungen aus Nr. 1 liegen außerhalb des Archivpfads. |
+| `SPEC-411` Nr. 7 und `SPEC-267` Nr. 1 a), Nr. 2–5 und Nr. 8: gebundene Verbindung `archive`, Profilwert von Plattform unterstützt oder nicht unterstützt | Der Auftrag verlangt Zertifikats- und Namensprüfung. Für Versionen und Suites beobachtet der Unit-Fall die Schnittmenge. Bei Gruppen und Signaturverfahren beobachtet er die Übergabe der Profilparameter. Die tatsächlich angebotenen Parameter und Protokollerweiterungen sind an der TLS-Verbindung beobachtbar. | Die vorhandenen TLS-Fälle belegen das Fehlerbild bei echter Verbindung. Eine vollständige Messung der angebotenen Parameter oder Erweiterungen weisen sie nicht aus. Nr. 1 b) und andere Verbindungen aus Nr. 1 liegen außerhalb des Archivpfads. |
 | `SPEC-267` Nr. 6, Nr. 7 a)–d), Nr. 11 c): geeigneter/ungeeigneter Blattschlüssel, Signaturverfahren im/außer Profil, Nutzung und Gültigkeit passend oder unpassend | Das Blatt- und Signaturprofil lässt den erlaubten Wert bis zur Plattformprüfung gelangen. Unpassende Werte scheiden an ihrer Entscheidungsstelle aus. Fehler erreichen das öffentliche Portorakel ohne Zugangsdaten. Konfigurierbare Abweichung und Bericht liegen am Bindepunkt. | „direkt eingetragene Serverblätter unterliegen …“ und „TLS lehnt fremde Kette …“ halten die reale Prüfung der Kette, des Namens und des Rückrufstatus, inklusive unveränderter Ablagedaten. Die Fälle tragen das Standardprofil. |
-| `SPEC-411` Nr. 8 und Nr. 10 a)–f): leerer/fortgesetzter Restore, Ausfall beim Seitenlesen, gekoppelte oder ausdrücklich deaktivierte Ablage | Sichtbar sind die einzelnen Seitenaufrufe und ihr Fehlerbild. Phasen der Initialisierung, Wiederanwendung, Audit und Wiederanschalten liegen oberhalb des Adapters. | `PrincipalIdentityDurchstichTest` hält die Startgrenzen bei unverfügbarer Ablage und fehlender Wiederanwendungsbindung. `E2E-025` und `E2E-029` sind Kataloganker. [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) tragen den noch offenen Kompositionsumfang. |
+| `SPEC-411` Nr. 8 und Nr. 9: vorhandenes oder fehlendes Löschprotokoll des betrachteten Mandanten bei der Initialisierung | `hasArchivedDeletions` sendet eine Bestandsabfrage für den angegebenen Mandanten mit der Schreibrolle und bildet vorhandene oder fehlende Zeile auf wahr oder falsch ab. | `PrincipalIdentityDurchstichTest` prüft die Startschranke bei archivierter Löschung über `IdentityArchiveStartup`. Ein gezielter Fall für diese Abfrage mit zweitem Mandanten fehlt in der Archiveinheit. |
+| `SPEC-411` Nr. 8 und Nr. 10 a)–f): leerer/fortgesetzter Restore, Ausfall beim Seitenlesen, gekoppelte oder ausdrücklich deaktivierte Ablage | Sichtbar sind die einzelnen Seitenaufrufe und ihr Fehlerbild. Phasen der Initialisierung, Wiederanwendung, Audit und Wiederanschalten liegen oberhalb des Adapters. | `PrincipalIdentityDurchstichTest` hält die Startgrenzen bei unverfügbarer Ablage und fehlender Wiederanwendungsbindung. `E2E-025`, `E2E-028` und `E2E-029` sind Kataloganker. Den offenen Kompositionsumfang tragen die in §1 genannten Slices. |
 
 **Einzelproben vor dem Review.** Auf dem committeten Stand wird je tragendem Glied eine Probe ausgeführt. Dazu
-gehören die Zuordnung eines getrennten Mandanten zum Schreib-, Such- bzw. Löschauftrag, fehlender Schlüsselteil
-oder falscher Digest, ein verschobener letzter sichtbarer Eintrag am Seitenanker und jede zugesagte Limitgrenze
-mit Nachbarwert. Weitere Proben betreffen vertauschte Rollen, Erfolg vor Commit, übergangene Startprobe je
-Tabelle, Verbindungs- und Anweisungsbudget am unteren Grenzwert, Vorrang des Transportfehlers, jede eigenständige
-Prüfung des Blattprofils und die Schnittmenge der zulässigen Socket-Parameter. Der Unit-Fall beobachtet den
-jeweiligen Auftrag oder die lokale Entscheidung. Die reale Isolation, Schlüsselwirkung, Seitenordnung und
-TLS-Bindung haben die in der Tabelle benannten Integrationsträger.
+gehören die Zuordnung eines getrennten Mandanten zum Schreib-, Such-, Bestands- und Löschauftrag, ein fehlender
+Schlüsselteil oder falscher Digest, ein verschobener letzter sichtbarer Eintrag am Seitenanker und jede zugesagte
+Limitgrenze mit Nachbarwert. Weitere Proben betreffen vertauschte Rollen, Erfolg vor Commit, übergangene Startproben
+für Katalog und Tabellen, Verbindungs- und Anweisungsbudget am unteren Grenzwert, Vorrang des Transportfehlers,
+jede eigenständige Prüfung des Blattprofils, die Auswahl der TLS-Versionen und Suites sowie die Übergabe der
+Profilparameter. Der Unit-Fall beobachtet den jeweiligen Auftrag oder die lokale Entscheidung. Die in der Tabelle
+benannten Integrationsträger prüfen die reale Isolation, Schlüsselwirkung, Seitenordnung und TLS-Bindung.
 
 **JDBC-Ausnahme.** Nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 und
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 ist allein eine konkret übersetzte
 JDBC-Klasse ohne JaCoCo-Zweig und mit vollständigem Träger in der Archiveinheit ausnehmbar. Die Startprobe,
 Fehlerabbildung, Seitenlogik und TLS-Auswahl bleiben im Nenner. Wo die Integration nur Teilwirkung zeigt,
-bleibt auch die ausgelagerte JDBC-Klasse im Nenner. Ist der erste Ausschluss der Welle noch offen, trägt seine
-tatsächliche Anwendung die Folgepflicht mit Klasseneintrag, Auswertung und Fällen in `make coverage-fixtures`,
-`SPEC-537` und `SPEC-539` sowie den berührten Sensorbeschreibungen. Defekte Einträge für eine verzweigte,
-nicht übersetzte oder nicht zugelassene Klasse enden mit Exit 2. §7 nennt Pfad und Integrationsträger oder
-den Ausgang ohne Ausschluss gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+bleibt auch die ausgelagerte JDBC-Klasse im Nenner. Das gilt für die Klasse mit der Bestandsabfrage, solange
+deren Mandantenbindung keinen eigenen Beleg in der Archiveinheit hat. Nach
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) liegt die Folgepflicht beim ersten tatsächlichen
+Ausschluss. Dieser Slice übernimmt sie, falls sie nach den
+Vorgängern noch offen ist und er eine Klasse ausnimmt. Dann trägt der Klasseneintrag den Quellpfad und den
+Integrationsträger. `make coverage-check` weist die Klasse separat aus und nimmt ihre Zeilen und Zweige aus der
+Modulwertung. `make coverage-fixtures` belegt den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender
+übersetzter Klasse und Eintrag außerhalb der zugelassenen Module. `SPEC-537`, `SPEC-539` und die berührten
+Sensorbeschreibungen halten die Regel fest. §7 nennt Pfad und Integrationsträger oder den Ausgang ohne Ausschluss.
 
 ## 4. Trigger
 
@@ -237,9 +245,10 @@ dasteht.
 
 - Die Startmessung zeigt einen Abstand zum Ziel, dessen Zeilen nur technische Detailformen ohne Spezifikationssatz
   oder ausgelagerten Zugriff betreffen. §7 nennt die gemessene Grenze und ihren Träger.
-- `ArchiveTlsProfile` bindet das Standardprofil. Für die Reichweite von Einstellungen des Geltungsbereichs
-  `archive` nach `SPEC-267` Nr. 11 c) prüft der Lauf die tatsächliche Kompositionsbindung. Eine Abweichung erhält
-  einen Träger. Die vorhandenen Standardprofil-Fälle zählen allein für ihre beobachteten Entscheidungen.
+- Die Komposition erhält fertige Archivobjekte. `ArchiveTlsProfile` nimmt Vertrauensanker entgegen und prüft
+  RSA-Mindestlänge, PKCS#1 und Rückruf nach dem Standardprofil. Ein Beleg für die wirksame Verbindungseinstellung
+  im Geltungsbereich `archive` nach `SPEC-267` Nr. 11 c) braucht die Betreiberbindung. §7 hält den offenen Anteil
+  mit Träger fest. Die Standardprofil-Fälle belegen die jeweils beobachtete Entscheidung.
 - Eine geplante JDBC-Ausnahme braucht eine übersetzte Klasse mit vollständigem PostgreSQL-Beleg. §7 verankert
   deren Nachweis oder den Ausgang ohne Klassenausnahme.
 - Der Testzuwachs ändert die Eingänge der vorhandenen Einheiten. Die Closure hält gültige Stempel und führt die
