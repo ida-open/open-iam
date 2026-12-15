@@ -184,7 +184,8 @@ Geprüfter Stand `1cc204347`. Die Ausgänge gelten für die genannten Assertione
 - **(d) Genaue Phasenliste — umgestellt.** `SPEC-440` Nr. 2 e) trägt das Ergebnis ohne neue Relation oder andere
   Wirkung. Ein Mitschreibaufruf mit leerem Delta und unverändertem Fachstand erfüllt dieses Orakel. Der Fall
   lässt diesen Aufruf zu und bleibt rot, wenn die Operation die Relation neu schreibt oder den Vorteilscheck
-  für eine angebliche Änderung ausführt. Autorisierung und die getrennten Sperrgrenzen behalten ihre Träger.
+  für eine angebliche Änderung ausführt. Die Teilfolge der Autorisierung und Sperrgrenzen ist in derselben
+  Operation mit dem bereits bestehenden Ziel `p` beobachtbar.
 - **Tokenfreigaben beim Löschen — umgestellt.** Der Fall zum Löschen aller Versionen in
   `ObjectDeletionCleanupTest` vergleicht die Liste der Freigaben. `SPEC-240` Nr. 1 verlangt genau eine Freigabe je
   Token je gespeicherter Version. Eine Häufigkeitsprobe je Attribut und Token bewahrt auch zwei erforderliche
@@ -224,7 +225,8 @@ allein die 16 Zeilen mit `umgestellt`. Die Zeilenangaben bezeichnen den gelesene
 | `ObjectMutationCommandRightsTest` · verlorenes Löschen und `OBJECT_REFERENCED` | Z. 570–573, 586–587 · Zustand und bestätigte Wirkung | Rückrollwirkung und Konflikt | `SPEC-441` Nr. 2 a), Nr. 4 b) und c): bei Konflikt oder Referenz keine Löschwirkung. | Der transaktionale Aufbau vergleicht Objekt-, Outbox- und Befehlszustand nach der Ausnahme. | `trägt` |
 | `ObjectMutationCommandRightsTest` · ein abgewiesenes Laden des Modells … | Z. 640–651 · Bestand und Abweisungsereignis | Rückrollwirkung | `SPEC-041` i), `SPEC-442` Nr. 1: Abweisung zurückrollen, Folgeaudit in neuer Transaktion. | Objektzustand und vorgesehenes Audit sind bereits eigene Ergebnisorakel. | `trägt` |
 | `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 804, 806 · bestehende ID, kein Vorteilscheck | No-op | `SPEC-440` Nr. 2 e): bestehende Relation ohne Wirkung; `SPEC-386` Nr. 4 gilt der Änderung. | Das bestehende Ergebnis und der übersprungene fachliche Check bleiben erhalten. | `trägt` |
-| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · genaue `phases`-Liste | Interne Schrittfolge | `SPEC-440` Nr. 2 e): kein neuer Datensatz und keine Wirkung. | Ein leeres Mitschreibdelta ist mit gleichem Fachstand zulässig. Keine exakte Gesamtspur; Rechte- und Sperrzusagen bleiben prüfbar. | `umgestellt` |
+| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · Ausschnitt der `phases`-Liste | Zugesagte Teilfolge | `SPEC-440` Nr. 5 d), e), i), k), `SPEC-388` Nr. 1 a): Rechteöffnung und Prüfung der Änderung. | Zähler vor Öffnung, Öffnung vor Lesen, Lesen und autorisierte Fragen vor `MutationGuard`; der Vorteilscheck bleibt beim leeren Delta aus. | `trägt` |
+| `ObjectMutationCommandRightsTest` · eine bestehende Relation anzulegen prüft nicht (d) | Z. 805 · genaue `phases`-Liste | Interne Schrittfolge | `SPEC-440` Nr. 2 e): kein neuer Datensatz und keine Wirkung. | Ein leeres Mitschreibdelta ist mit gleichem Fachstand zulässig. | `umgestellt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · Audit am Ende, Z. 85–98 · Inhalt | Zugesagte Teilfolge | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) Nr. 1 und `SPEC-440` Nr. 5 n): Audit zuletzt. | Genau ein Audit zum Schluss und sein Inhalt werden weiterhin geprüft. | `trägt` |
 | `ObjectWriteBackTest` · das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit | Z. 83 · genaue Reihenfolge vor Audit samt `finish` | Interne Schrittfolge | `SPEC-440` Nr. 5 l)–n) und `SPEC-004` j): Schreibschritte und Abschluss in derselben Transaktion. | Fachwirkungen und `finish` je einmal prüfen; seine Position in der Vorsequenz ergibt sich daraus nicht. | `umgestellt` |
 | `ObjectWriteBackTest` · rechterelevante Attribute stehen sortiert im Audit … | Z. 172 · `rightsChange.attributeIds` | Kennungsordnung | `SPEC-123` a) und `SPEC-388` Nr. 3: rechterelevante Kennungen im Audit. | Menge und Anzahl vergleichen, leeres Relationsfeld und Fall ohne `rightsChange` erhalten. | `umgestellt` |
@@ -300,7 +302,8 @@ Die Einzelproben liefen mit `make test` im getrennten Arbeitsbaum auf Teststand 
 Alle 26 Varianten wurden einzeln nach Ressourcenprüfung unter einem 6-GiB-Scope mit `timeout` ausgeführt.
 Acht Varianten blieben grün, 18 machten die erwarteten Fälle rot. Diff, Exit und frisches JUnit-Ergebnis
 beider Engine-Tasks (JDK 21 und 25) liegen in der dauerhaften Laufablage
-von Slice 437. Der Folge-Diff der Testquellen seit `e7c50cdd2` besteht aus KDoc-Tags. Die Varianten für
+von Slice 437. Bis zum Review-Stand `e4bd1286d` beschränkt sich der Folge-Diff der Testquellen
+seit `e7c50cdd2` auf KDoc-Tags. Die Varianten für
 Seitenausgaben, eine bleibende Relationsversion und bleibende Transaktionswirkungen verändern die jeweilige
 Beobachtung am Testaufbau. Die übrigen Varianten greifen an der jeweils beprobten Engine-Stelle oder am
 Rücknehmen der Speicher-Fixture an.
@@ -317,6 +320,28 @@ Rücknehmen der Speicher-Fixture an.
 | `ObjectWriteBackTest` · Aufruferschritt hat Wirkung, Audit steht am Ende | Aufruferschritt vor dem Mitschreiben | Aufruferschritt fehlt oder läuft doppelt, Audit vor Aufruferschritt |
 | `ObjectWriteBackTest` · Fachstand nach verlorenem Compare-and-Set | Outbox- und Auditversuch innerhalb der abgebrochenen Transaktion | Bleibender Outbox- oder Auditeintrag nach dem Konflikt |
 | `RecalculationRightCheckTest` · Eingaben mit Häufigkeit beim Anlegen und Fortschreiben | Umgekehrte Vermerkeingaben | Fehlende oder doppelte Vermerkeingabe |
+
+### Korrektur aus der Erstprüfung
+
+Der [Erstbericht](../../../reviews/2026-12-15-slice-437-review.md) benennt für den Freigabefall F-1 und für
+die bestehende Relation F-2. Der Freigabefall trägt den Aufruf von `release` je Attribut, Token und Version
+nach `SPEC-240` Nr. 1. Das unqualifizierte Boundary-Kriterium von
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) beschreibt den
+Versionskonflikt zweier Clients. Die Zuordnung des Freigabefalls folgt der beobachteten Spec-Stelle.
+
+Der bereits bestehende Relationspfad trägt die Teilfolge nach `SPEC-440` Nr. 5 d), e), i) und k) sowie
+`SPEC-388` Nr. 1 a). Der Test beobachtet Zähler, Öffnung und den ersten Lesezugriff in dieser Folge.
+`MutationGuard` sieht nach dem Lesen die autorisierten Fragen für das Lesen des Ziels und die Anlage
+der Relation. Kennung, Version, Fachstand und ausbleibende Vorteilsprüfung tragen weiter das Ergebnis
+nach `SPEC-440` Nr. 2 e).
+
+| Einzelprobe am korrigierten Stand | Erwartete Beobachtung |
+|---|---|
+| Rechteöffnung vor dem Rechtezähler oder erst nach dem ersten Lesen, je eine Variante | Rot an der zugesagten Teilfolge |
+| `MutationGuard` fehlt oder erscheint vor dem Lesen, je eine Variante | Rot an der Präsenz oder Teilfolge |
+| Die Ziel-Lesefrage oder die Relationsfrage liegt am `MutationGuard` noch aus, je eine Variante | Rot an der betroffenen autorisierten Frage |
+| Eine erwartete autorisierte Frage nennt das jeweilige Ziel oder die Relation in umgekehrter Fragefolge | Rot an der Folge der beiden Fragen für diese Relation |
+| Mitschreiben mit leerem Delta | Grün bei stabilem Fachstand |
 
 ### Emittierte Klauseln in der Fallliste
 
