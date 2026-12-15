@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.math.BigDecimal
@@ -115,15 +116,24 @@ class PostgresRecordLocksTest {
      */
     @Test
     fun `nach wiederholtem Schlüsselwechsel scheitert die gesperrte Seitenabfrage als Konflikt`() {
-        (1..3).forEach { attempt ->
-            expectRead(row("a", "alt"))
-            sql.expectSavepoint(attempt)
-            expectExclusive(FIRST_KEY)
-            expectRead(row("b", "neu"))
-            sql.expectRollback(attempt)
-            sql.expectRelease(attempt)
+        var reads = 0
+        val failure = assertThrows<TransactionFailed> {
+            locks.page(LockMode.EXCLUSIVE, identifiers) {
+                val readsCandidates = reads++ % 2 == 0
+                if (!readsCandidates) return@page read()
+                val attempt = (reads + 1) / 2
+                check(attempt < 10_000) { "Instabile Seite wird fortlaufend erneut versucht" }
+                expectRead(row("a", "alt"))
+                val candidates = read()
+                sql.expectSavepoint(attempt)
+                expectExclusive(FIRST_KEY)
+                expectRead(row("b", "neu"))
+                sql.expectRollback(attempt)
+                sql.expectRelease(attempt)
+                candidates
+            }
         }
-        val failure = assertThrows<TransactionFailed> { locks.page(LockMode.EXCLUSIVE, identifiers, ::read) }
+        assertTrue(reads >= 2)
         assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
     }
 

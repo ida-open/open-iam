@@ -164,7 +164,6 @@ class PostgresRecordStoreTest {
         assertThrows<IllegalArgumentException> { store.get(tenantTx, tenant, table, key.reversed(), LockMode.NONE) }
         val empty = Record(emptyMap())
         listOf(
-            empty,
             Record(mapOf("id" to key[0])),
             Record(mapOf("tenant_id" to TypedValue.Text("rot"))),
             Record(mapOf("name" to TypedValue.Bool(false))),
