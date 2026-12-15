@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash e92db0b5383e12c6c6c76410a5af565e0f1116fa4f24610fa686bed72e0195de
+hash 9af23371c75976e0f817b3b4c86a564228b9e8d142e01d62ba29de77f72c5d47
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000
@@ -126,7 +126,7 @@ klasse 728a1e34d0c10c5d io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse 800a92942bad18d0 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCommandStore$Companion 11
 klasse 0857c9f4dae4d94a io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchema 111111111001001111111111111000000000000000000000000000000111111111111110001110000110101111101010001111100111111110100011111111
 klasse fb2e99637231335d io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchemaFile 11101
-klasse bae02506052ae718 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWorkKt 0000010010000000000000001
+klasse b59b7e34c0aafac9 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWorkKt 0000000000010010000000000000001
 klasse 881c3525f4ad3e57 io/github/pt9912/openiam/blf/persistence/postgresql/Principalpaar 1111111
 klasse 9e743758856a6bae io/github/pt9912/openiam/blf/persistence/postgresql/Provisionierungsauftrag 11011010101100000000011111111111111111111111111111111111111111111111111111111111111111111110000000000000000000000000000000000000000000001
 klasse 9adbfdbd032f5e64 io/github/pt9912/openiam/blf/persistence/postgresql/Provisionierungsauftrag$Companion 11

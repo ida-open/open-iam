@@ -31,9 +31,16 @@ den Pseudonymvergleich an die beobachteten Speicherports. Die IAM-Tests verwende
 für Zählerschreibung, Teilnehmer und Quellschutz in `open-iam-identity` sowie für Rollendaten, Verantwortung
 und vorgemerkte Zugriffe in `open-iam-access`.
 
+## Testbindung des PostgreSQL-RecordStore
+
+Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen SQL-Naht die Mandantenbindung,
+Schlüssel- und Vergleichsprädikate, Seitengrenzen, Zuordnung der Schreibfehler und den Ablauf mit Advisory-Sperren
+und Savepoints. Die physischen Spaltenwerte prüft er mit gestellten Rohdaten. PostgreSQL-Constraint- und
+Sperrwirkung gehören zum gebundenen Integrationslauf.
+
 ## Grenze
 
-Unit-Tests verwenden hier die gebundenen Speicher im Prozess. Adapter gegen ihre Testumgebungen prüft
+Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
 [`make integration-test`](integration-test.md). Kompositionen mit echten Infrastrukturadaptern belegen die
 [Durchstiche](durchstich.md). Die Auswahl der JDKs und Berichte beschreibt die
 [Bauanleitung](../../docs/developer/bauen-und-testen.md#tests).
