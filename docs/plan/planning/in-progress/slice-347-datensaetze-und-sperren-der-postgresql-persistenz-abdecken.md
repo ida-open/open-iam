@@ -372,6 +372,21 @@ beiden JDKs und null unbelegte Varianten. Die technische Leerfallprobe der erste
 | `SPEC-446` Nr. 3 j) | `PostgresRecordValues.kt:118` | Textschlüssel für die Advisory-Identität in Kleinschreibung umformen | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
 
 
+### Sensorbelege auf der gemeinsamen Basis
+
+`make -k -j2 contract-test coverage-check spec-abdeckung stempel-check` auf `e1dacb8f0` endete mit Exit 0.
+`contract-test` meldete 558 bestandene Fälle. `coverage-check` maß im PostgreSQL-Modul 33,0 % Zeilen (1065/3223)
+und 34,6 % Zweige (673/1944) bei Untergrenze 30 ohne Ratchethinweis. `spec-abdeckung` erzeugte nach dem letzten
+Merge von `main` die Matrix mit 2027 Fällen mit Kennung und ohne Formbefund. `stempel-check` bestätigte alle
+Integrations- und Generatorstempel. Die Logs und maschinenlesbaren Berichte liegen im dauerhaften Slice-Laufordner.
+
+Die vorher erforderliche Docker-Integration auf `86ffd47b` endete mit Exit 0. Die PostgreSQL-Einheit lief mit
+Eingang `07dfaf6804232bff64ecd05e81dfdbec304b06d3b0024fbcc641b58fc5eabd34` und bestand 139 JUnit-Fälle.
+Der Integrationsvertragsbericht bestätigte 109 Einträge. Dieser Eingang passt auch auf der gemeinsamen Basis mit
+Slice 439 unverändert zum PASS-Stempel. Die Prüfflächen aus `SPEC-542` Anm. 10 Nr. 7 sind in diesem Slice-Diff
+unberührt. Die Closure übernimmt damit gültige Integrations- und Generatorstempel.
+
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
