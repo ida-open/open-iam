@@ -148,9 +148,10 @@ Nachtag-Slice für Integration
 ([slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md))
 liegt in `done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert
 `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
-[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md), und beide
-schärfen [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Wer
-zuerst startet, schließt zuerst; der zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.
+[slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md),
+und beide schärfen [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+mit einer Folge-ADR.
+Wer zuerst startet, schließt zuerst; der zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

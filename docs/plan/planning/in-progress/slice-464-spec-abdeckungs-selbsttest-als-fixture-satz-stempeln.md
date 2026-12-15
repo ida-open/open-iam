@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Anm. 6 Nr. 1 und 3, [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 Anm. 12 Nr. 5.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-464`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
@@ -96,29 +96,74 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | update | `SPEC-513` Anm. 6 Nr. 1 und 3 führen Kennung und vollständige Eingänge, `SPEC-545` Anm. 12 Nr. 5 die Bindung und den Bezug auf den Satz. |
-| `repo.mk` | update | Bestehendes Target über den Fixture-Mechanismus aufrufen und nach `make test` sowie vor `make stempel-check` einordnen. |
-| `tools/repo/stempel.sh` | update | Laufskript, Eingänge und etwaige durchgereichte Pin-Werte in der bestehenden Registrierung des Satzes. |
+| `repo.mk` | update | Bestehendes Target über den Fixture-Mechanismus aufrufen. Enthält der Aufruf auch die Testplanung, folgt der Satz dem Plan; `make stempel-check` folgt dem Satz. |
+| `tools/repo/stempel.sh` | update | Laufskript in `SATZ_LAUF` und Eingänge in `SATZ_EINGANG` ergänzen. |
 | `tools/repo/spec-abdeckung-selbsttest.sh` | update | Kopf und Bindung beschreiben. Die gestellte Wurzel samt deterministischen Fixture-Eingängen bleibt Grundlage des Laufs. |
 | `harness/README.md` §Sensors, `harness/sensors/spec-abdeckung.md` | update | Übernahme, Stichprobe, echte Ausführung und Grenze am bestehenden Target erklären. |
-| `stempel/fixtures-spec-abdeckung-selbsttest` | vom Lauf erzeugt | Nur nach beobachtetem `PASS` der Einheit einchecken. |
+| `stempel/fixtures-spec-abdeckung-selbsttest` und betroffene Beleggruppen unter `stempel/` | vom Lauf erzeugt | Die Läufe der jeweiligen Einheiten erzeugen den ersten bzw. den erneuerten Beleg nach `PASS`. |
 
-Das Laufskript liest die Mutationsliste in `tools/repo/spec-abdeckung-selbsttest.sh`, die Sollfälle aus
-`tools/repo/spec-abdeckung/beispiele.sh` und den Prüfer `tools/repo/spec-abdeckung.sh`. Der Prüfer liest den
-AWK-Erkennungsblock aus `tools/repo/umzugsbilanz.sh` über `SPEC_ABDECKUNG_UMZUGSBILANZ`. Dieselbe Datei wird
-so auch bei mutierten Prüferkopien gelesen. Diese vier Dateien und `tools/repo/stempel.sh` gehören in den Eingang.
-Der Aufruf der Einheit gehört zum Prüfer. Die wirksame Bindung in `repo.mk` sowie jede weitere gelesene versionierte
-Datei der Aufrufbindung, Prüferkonfiguration und Sollformen in der Eingangsliste führen. Aufgelöste Werkzeug-Pins,
-die das Laufskript erhält, gehen mit Namen und Wert in den Hash ein. Die übrigen verwendeten Programme gegen
-das geprüfte Werkzeuginventar abgleichen.
+**Eingang am Stand `9ebad8b07`.**
 
-Die Prüfwurzel mit Lastenheft, Spezifikation, Quelltexten, Herkunft und Vertragsbericht entsteht aus Fixtures. Eine
-Probe in einer Wegwerfkopie belegt die Abhängigkeiten über neue Läufe bei Änderungen am Laufskript, Prüfer,
-AWK-Erkennungsblock, an der Fixture-Sollform und an der Bindung. Festgelegte Pin-Werte werden, falls vorhanden,
-ebenfalls einzeln geprüft. Die Stichprobe wird zusätzlich gezielt mit
-`STICHPROBE=fixtures-spec-abdeckung-selbsttest` belegt. Für ihre rote Probe ist ein gültiger, vom Lauf erzeugter
-Stempel Voraussetzung. In der Wegwerfkopie einen Fehler bei gleichbleibendem Eingang auslösen und die Entwertung
-belegen. Den Stempel nicht von Hand schreiben. Zum belegten Stand die Einzelzeiten für Ausführung und Übernahme
-festhalten.
+- `tools/repo/spec-abdeckung-selbsttest.sh` führt Mutationen, Erzeugung der Baumgrundlage und Sollvergleiche.
+  `tools/repo/spec-abdeckung/beispiele.sh` liefert die Beispiele und ihre Erwartungen. `basis` und `pruefe`
+  erzeugen Lastenheft, Spezifikation, Quelltext, Herkunft und Vertragsbericht im Wegwerfbaum. `git init --template=`
+  erzeugt sein eigenes Repository. Die isolierte Git-Konfiguration gilt auch bei geerbten Aufrufvariablen
+  wie `GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS` und `GIT_COMMON_DIR`.
+- `tools/repo/spec-abdeckung.sh` liest mit `--wurzel .` den jeweiligen Baum. Sein AWK-Erkennungsblock stammt aus
+  `tools/repo/umzugsbilanz.sh`, das der Aufruf über `SPEC_ABDECKUNG_UMZUGSBILANZ` auch für mutierte Kopien festlegt.
+- `Makefile` bindet `repo.mk` und die Gate-Kette. `repo.mk` trägt die Rezept- und Ordnungskanten.
+  `tools/repo/stempel.sh` trägt Hash-Funktion, Registrierung, Übernahme und Entwertung. Diese drei Pfade und die
+  vier Pfade des Laufs bilden den Hash-Eingang. Die Stempelhülle nutzt Git-Metadaten zur Pfadauswahl und den Eintrag
+  des Satzes im Plan aus `make test` zur Ausführung. Die Rotation hat einen eigenen Arbeitsbaum-Hash
+  nach `SPEC-513` Anm. 6 Nr. 6. Projektquellbytes beeinflussen die Rotation, der Hash des Satzes bleibt gleich.
+- Die Umgebungsinventare prüfen die verwendeten Programme, darunter Bash, Git, AWK, Sed, die Dateibefehle und
+  die Prüfsummenwerkzeuge des Rahmens. Der Satz wertet keinen aufgelösten Werkzeug-Pin aus. Die Shell-Skripte setzen
+  `LC_ALL=C`, der Tag-Abgleich setzt `LC_ALL=C.UTF-8`. `A_CHECK_REF` bindet den Architektur-Fixture-Satz.
+
+**Bindung am öffentlichen Target.** Die bestehende Funktion `satz` nutzt `SATZ_LAUF`, `SATZ_EINGANG` und
+`build/stempel/saetze`. `plan` in `tools/repo/stempel.sh` nimmt jede registrierte Kennung in die gemeinsame
+Auswahl auf. `make test` übergibt die gezielte Auswahl aus `STICHPROBE` wie bei den übrigen Fixture-Sätzen.
+`spec-abdeckung-selbsttest` bleibt in `GATE_CHECKS` und wird Ordnungsvorgänger von `stempel-check`. Es erhält die
+Ordnungskante zu `test`, wenn `MAKECMDGOALS` den Plan über `gates`, `record-gates`, `stempel-check`, `test` oder
+ein bestehendes Target mit Ordnungskante zu `test` anfordert. Die vorhandenen Kanten lassen sich dafür in einer
+Liste in `repo.mk` gemeinsam binden und abfragen. `durchstich-abdeckung` behält seine Kante zu `contract-test`.
+Ein Aufruf allein mit `spec-abdeckung-selbsttest` erreicht das Fixture-Rezept ohne Testplanung. Kanten und einmalige
+Ausführung bei gemischten Zielen mit `make -j` anhand von Gates, Stempelprüfung und der Paarung mit `spec-abdeckung`
+belegen.
+
+**Abgleich vor der Umsetzung (`00cfe0c58`).** `TOOL_CHECKS` führt beim Einzelziel heute auch `build-tools-verify`
+aus, dessen letzter Schritt `tools/repo/gradle.sh version` aufruft. Die Einzelbindung in `SPEC-545` Anm. 12 Nr. 5
+präzisiert die Ausnahme zu Anm. 4. Die beiden Inventarprüfungen und `d-check-verify` laufen bei jeder Ausführung
+des Satzes. Bei allen anderen Inhalts-Gates gelten deren bisherige vier Prüfungen.
+
+| Aufruf oder Ziel neben dem Selbsttest | Kanten des Selbsttests | Nachweis |
+|---|---|---|
+| `make spec-abdeckung-selbsttest` | beide Inventarprüfungen, d-check, eigener Satz | Kein `test` oder `build-tools-verify` im Make-Graph und beim Frischlauf. |
+| `make -j gates`, `make -j record-gates`, `make -j stempel-check` | alle vier Vorprüfungen, `test`, Satz | Satz vor `stempel-check`, dieses vor dem Gate-Nachweis. |
+| `test`, `coverage-check`, `contract-test`, `spec-abdeckung`, `e2e-report`, `durchstich-abdeckung` oder vorhandenes gestempeltes Fixture-Target | alle vier Vorprüfungen, `test`, Satz | Je im gemischten Aufruf `make -j <Ziel> spec-abdeckung-selbsttest` oder umgekehrt. |
+| `make -j spec-abdeckung-selbsttest docs-check-host` | alle vier Vorprüfungen für Satz und Doku-Check | Doku-Check erhält seine volle Werkzeugkette. Kein `test`. |
+| `make` ohne Ziel | unverändertes Standardziel der Make-Datei | Der Graph zeigt dasselbe Standardziel wie die Basis. |
+
+`git rev-parse --local-env-vars` listet die Einstellungen der aufrufenden Arbeitskopie. Der Lauf entfernt sie vor
+`git init --template=`. Geerbte ungültige Werte von `GIT_CONFIG_COUNT` und `GIT_CONFIG_PARAMETERS` sowie ein fremder
+`GIT_COMMON_DIR` bleiben ohne Einfluss auf den gestellten Baum. Die Prüfhülle für den Stempel bleibt am Repository.
+Für die rote Stichprobe im isolierten Prüfbaum hält ein `mktemp`-Stellvertreter den Lauf am Aufbau des Wurzelbaums
+an. Der Stellvertreter gibt seine erwartete Ausführung aus. Außerhalb des Satz-Laufskripts delegiert er an das
+Inventarwerkzeug. §7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
+
+**Laufbelege.** In einer Wegwerfkopie je einen der sieben Eingangspfade ändern und neuen Hash plus erneuten
+Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
+Zum festen Stand einen frischen und einen übernommenen Lauf messen. Die normale Rotation am Plan und die
+gezielte Auswahl mit `STICHPROBE=fixtures-spec-abdeckung-selbsttest make gates` an einem gültigen Stempel belegen.
+Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Eine lokale
+Störung über den `PATH` kann ausschließlich beim Aufruf des Fixture-Skripts dessen Anlage des Wegwerfbaums
+scheitern lassen. Am Gate-Ausgang den Fehler des Satzes, Exit 1 und den entwerteten Stempel belegen.
+
+**Gemeinsamer Rahmen.** `repo.mk` und `tools/repo/stempel.sh` sind Byte-Eingänge sämtlicher Unit-, Integrations-
+und Generator-Einheiten. `stempel.sh` liegt auch in den Eingängen sämtlicher vorhandenen Fixture-Sätze.
+Nach dem letzten Merge von `main` hängt die Erneuerung daher am vollständigen Gate-Lauf samt `make test` und
+`make contract-test` und am realen Aggregat `make integration-test`. Vor dem Push `make stempel-check` samt
+Hinweisen zu Integration und Generator lesen. Erneuerte Beleggruppen kommen aus den zuständigen Läufen.
 
 ## 4. Trigger
 
@@ -128,14 +173,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der gemessene Trigger steht in §1. Vor dem Anspruch mit
 `git grep -l 'spec-abdeckung\|SPEC-545' -- docs/plan/planning/in-progress/` laufende Überschneidungen prüfen.
 Gemeinsame Schreibstelle ist `SPEC-545` Anm. 12 mit
-[slice-443](../in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md),
-[slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
-[slice-450](slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
-[slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Für
+[slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md),
+[slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+[slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Für
 slice-443, slice-432 und slice-451 kommen je nach Plan Prüfer, Laufskript, Beispiele und Sensor-Dokumentation hinzu.
-Alle Schreibarbeiten an der gemeinsamen Anmerkung laufen nacheinander. Bei der Priorisierung hat der schon
-laufende slice-443 Vorrang. Ein danach zuerst gestarteter Slice mit Überschneidung schließt zuerst. Der nächste
-zieht den Plan und den Satz-Eingang vor seinem Start auf den neuen Stand von `main`. Vor der Zusammenführung
+Alle Schreibarbeiten an der gemeinsamen Anmerkung laufen nacheinander. Der nächste Slice zieht den Plan
+und den Satz-Eingang vor seinem Start auf den neuen Stand von `main`. Vor der Zusammenführung
 den Pfadvergleich gegen `main` wiederholen. Bei einer Änderung an einem Satz-Eingang die Proben darauf erneuern.
 
 **Rückführungen**
@@ -185,6 +229,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Entscheidungsbezug (Codex, Architect, 2026-12-15).** Der Messbeleg in §1 erfüllt den Re-Evaluierungs-Trigger von
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Für den isolierten Satz
+trägt [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c), 4, 7 und 8 die Übernahme,
+den Stempelschreibpunkt und die Stichprobe. `SPEC-513` Anm. 6 Nr. 1 und 3 führen die Einheit und ihren Eingang,
+und `SPEC-545` Anm. 12 Nr. 5 führt ihre Bindung. Der eigenständige Aufruf bleibt nach Nr. 4 von
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Gradle-frei. Die Beispiele der
+Stellenprüfung halten weiter [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -83,7 +83,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Slice der Welle mit diesen Läufen nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus
   slice-342 ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), spürbarer Beitrag des
   Selbsttests zum Vollgate). Messwert und Folge stehen in
-  [slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
+  [slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -157,10 +157,10 @@ vergessen wird.
 | [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
-| [slice-443](in-progress/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
+| [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
 | [slice-450](open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-451](open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-455](done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
@@ -186,14 +186,12 @@ slice-330, weil er kein Verhalten ändert: Die Spezifikation bekommt Fälle zu e
 bleibt außer den Fixture-Schnittstellen des Testkits unberührt. Er hebt keine Untergrenze und startet unabhängig von der
 Reihenfolge der Modul-Slices.
 
-`slice-443` ist kein Modul-Slice, sondern ein Werkzeug-Slice wie `slice-371`: Der Tag nennt eine Kennung, und das
-Werkzeug prüft allein sie; eine falsche Stelle (Nummer oder Buchstabe) fand bisher nur die Nachschau eines Reviews, in
-slice-334, slice-418, slice-420 und slice-424. Der Slice macht die Existenz der Stelle mechanisch prüfbar und prüft
-nicht, ob der Satz den Fall trägt. Er steht hier, weil die Nachtag-Slices Tags in großer Zahl schreiben und `make
-spec-abdeckung` ihr Werkzeug ist, und zählt nicht gegen das WIP-Limit in §5, weil er weder
-`tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt. Er teilt `tools/repo/spec-abdeckung.sh` mit
-[slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); wer zuerst startet,
-schließt zuerst.
+`slice-443` ist ein Werkzeug-Slice wie `slice-371`. Die Abdeckungsmatrix prüft die Existenz der strukturierten
+Stelle eines gebundenen `SPEC`-Tags in ihrem Abschnitt. Falsche Nummern und Buchstaben werden als Formbefund
+der Tag-Zeile gemeldet. Die fachliche Zuordnung von Wortlaut und Fall hält das Review. Anlass waren die
+Nachschauen von `slice-334`, `slice-418`, `slice-420` und `slice-424`. Der Slice teilt
+`tools/repo/spec-abdeckung.sh` mit
+[slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 
 `slice-450` und `slice-451` sind Träger am Werkzeug der Matrix wie `slice-442` und `slice-443`, kein Modul-Slice. Anlass
 ist die Frage des Nutzers vom 2026-12-14, was `PSEUDO-E2E-009.10` sei: Die Kennung eines Vertragsfalls im Testcode steht
@@ -203,11 +201,11 @@ Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SP
 `slice-442` und `slice-443`; die Reihenfolge regeln die Start-Bedingungen in §4 ihrer Pläne. Sie zählen nicht gegen das
 WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
 
-[slice-464](open/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) trägt den gemessenen
+[slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) trägt den gemessenen
 Trigger für den Selbsttest aus §3. Er fällt außerhalb des Modul-WIP-Limits in §5, weil er die Bindung eines
 Fixture-Satzes ändert. Die Untergrenzen und die Modul-Testdateien liegen außerhalb seines Schnitts. Mit slice-443,
 slice-432, slice-450 und slice-451 teilt er `SPEC-545` Anm. 12. Die Arbeiten an dieser Anmerkung laufen nacheinander.
-Der laufende slice-443 hat Vorrang. §4 von slice-464 nennt die Prüfungen beim Start und vor der Zusammenführung.
+§4 von slice-464 nennt die Prüfungen beim Start und vor der Zusammenführung.
 
 Die Lücken der Spezifikation, die der Nachtag von `blf-api` und der Persistenz fand (21 Fälle ohne tragenden Satz und
 Ist-Anteile getaggter Fälle), tragen die Nummern 13 bis 17 von
@@ -380,10 +378,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Speicher, Tresor, Guard und Participant), nie aus den Fällen oder aus der Liste „Zeilen ohne Fall“: Eine Zeile, die
   läuft, steht dort nicht, ihr Ergebnis kann ungeprüft sein. (2) Eine Assertion auf Ordnung, Schrittfolge oder
   „nichts geschrieben“ nach einer Ausnahme steht nur dort, wo die Spezifikation sie nennt; sonst prüft der Fall die
-  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) Die Stellennummer jedes Tags ist gegen
-  den Wortlaut gelesen, `make spec-abdeckung` prüft allein Form und Existenz der Kennung; ein Klassen-Tag steht nur,
-  wenn jeder Fall der Klasse den Gegenstand prüft. (4) Ersetzt ein Lauf eine KDoc, liest er danach die ganze Datei auf
-  die alte, die stehen blieb. Die Mutationsläufe des Verifiers sind ein Plan-Posten, kein Nachsatz: Der Plan nennt
+  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) `make spec-abdeckung` prüft die
+  Kennung und die Existenz der strukturierten Stelle. Das Review liest deren Wortlaut gegen das beobachtete
+  Testergebnis · seit slice-443. Ein Klassen-Tag steht nur, wenn jeder Fall der Klasse den Gegenstand prüft.
+  (4) Ersetzt ein Lauf eine KDoc, liest er danach die ganze Datei auf die alte, die stehen blieb.
+  Die Mutationsläufe des Verifiers stehen im Plan. Er nennt
   Stelle, Mutation und erwartete Farbe, und die ersten Mutationen laufen vor dem Review. · seit slice-334 —
   Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Ein Nachtag-Slice, der Kommentare in Tag-Form bringt, trägt drei weitere Regeln (Lerneintrag von
