@@ -105,7 +105,7 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
-| [slice-307](open/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-307](in-progress/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
 | [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
@@ -153,7 +153,7 @@ vergessen wird.
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
 | [slice-453](open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) | Zeitzonen und Principals ohne UTF-8-Form der Identitätssicht | SPEC-339, SPEC-346, SPEC-340 |
-| [slice-454](open/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
+| [slice-454](in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -163,7 +163,7 @@ vergessen wird.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
   von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
-  [Textoperationen](open/slice-307-text-regelausdruecke-anbinden.md),
+  [Textoperationen](in-progress/slice-307-text-regelausdruecke-anbinden.md),
   [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
   Die Zuordnung der restlichen Fälle bleibt bei
