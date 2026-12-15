@@ -85,33 +85,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Löschen: Die Zustandsfälle in §3 belegen für
+- [x] Löschen: Die Zustandsfälle in §3 belegen für
       [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative Fehlercode und
       unveränderte Objekte und Relationen sowie für Boundary den erfolgreichen Übergang nach Entfernen der letzten
       Referenz. Die Übersetzung der Speicherverletzung hat ihren eigenen Fall. Eine Löschung trotz Referenz und
       eine persistierte Änderung eines Referenzierers trotz Abweisung machen die Negativfälle rot.
-- [ ] Rechte: Die Satzmatrix in §3 nennt zu `SPEC-126` und
+- [x] Rechte: Die Satzmatrix in §3 nennt zu `SPEC-126` und
       [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) den belegten Teil, den Träger und
       die offenen Zellen. Ein Fall zum Fehlerpfad des `RightsChangeGuard` belegt den Code und den Zustand der
       Neuberechnungsvermerke nach `SPEC-386` Nr. 9 a). Ein `@spec` zählt für die tatsächlich geprüfte Stelle.
-- [ ] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
+- [x] N-4: Der Bestandsfall führt die ausführbare Prüfung des Guard-Arguments weiter. Sein KDoc beschreibt diese
       Prüfung. Die unbelegte Tag-Zuordnung ist entfernt und in §3 mit Grund und Träger erfasst. Der fachliche Nachweis
       nach Präzisierung des Vertrags steht in der DoD von
       [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
       (§1 Nr. 18).
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, die Matrix `docs/developer/spec-abdeckung.md` sowie die Sensor-Zeile und die Testbindung in
       `harness/README.md` und `harness/sensors/test.md` nach `AGENTS.md` §4. `src/main` bleibt unberührt. Die
       Fälle der Zeilen 1 und 2 prüfen die fachlichen Zusagen.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -358,15 +358,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Zustandsfälle verwenden gewöhnliche, blockierende Links. Die Eignung des Aufbaus nach slice-437 und die
-  getrennte Beobachtung der beiden Löschfehlerpfade weist der Lauf nach. — **Ausgang:** weiter offen.
-- Ein Test des Guards mit einem vorgegebenen Ergebnis liefert keine Aussage über die Zugriffsentscheidung oder
-  deren Ausgabe. Die offenen Antwortzellen bleiben bis zum passenden Beleg am Objektport offen. — **Ausgang:**
-  weiter offen.
-- Eine falsche Tag-Zuordnung zu N-4 zählt in der Matrix als fachlicher Beleg. Bei der Closure belegen der erzeugte
-  Bericht und die unveränderte ausführbare Prüfung die Korrektur. §7 nennt den offenen fachlichen Nachweis mit
-  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
-  §1 Nr. 18 als Träger.
+- Die Zustandsfälle verwenden gewöhnliche, blockierende Links. **Ausgang: entfallen.** Die Portfälle beobachten
+  den Bestand vor und nach jeder Abweisung. Der Bestandsfall belegt separat die Übersetzung der Speicherverletzung.
+- Die Antwortzellen der Policy übersteigen die im Worker beobachtete Guard-Prüfung. **Ausgang: weiter offen.**
+  Die Zuständigkeiten der produktiven Policy-Bindung und des Sicherheitsnachweises stehen in §7.
+- Die Tag-Zuordnung N-4 hätte den Guard-Feldtest als fachlichen Beleg gezählt. **Ausgang: entfallen.**
+  §3 belegt die entfallene Fallzeile und den gleich gebliebenen Ausführungshash. Die Präzisierung trägt Slice 434
+  Nr. 18.
 
 ## 7. Closure-Notiz
 
@@ -382,7 +380,46 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Gelieferte Nachweise
+
+- **Referenziertes Löschen:** Die beiden Portfälle beobachten unveränderte Ziel- und Referenziererobjekte und
+  Kanten bei einer oder zwei verbliebenen Referenzen. Bei jeder Abweisung bleiben die erfolgreichen Lösch-Audits
+  und die Outbox unverändert. Nach Wegfall der letzten Kante zeigen Objektport, Audit und Outbox die Löschung.
+  Der Bestandsfall mit der Speicherverletzung belegt die Übersetzung am Objektpfad.
+- **Worker:** Bei `POLICY_UNAVAILABLE` bleibt der vorhandene Neuberechnungsvermerk bestehen. Die Gegenkontrolle
+  mit `Allow` liefert den neuen Wert und entfernt den Vermerk mit seiner Version.
+- **N-4:** Der Vergleich der ausführbaren Methode ergibt denselben Hash wie auf `2498d9bca`. In der erzeugten
+  Fallliste entfällt der unbelegte Bezug zu `SPEC-356` Nr. 7. Die verbindliche Zuordnung trägt
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
+- **Gegenproben:** Auf JDK 21 und 25 sind 16 rote Varianten und eine zulässige Prüfreihenfolge in §3 belegt.
+  F-1 ergänzt zwei rote Varianten mit erfolgreichen Lösch-Audits sowie einen grünen Fall mit `REJECTED`.
+- **Sensoren:** Vertragsbericht 558 PASS. `make spec-abdeckung` meldet 1.999 Fälle mit Kennung, 511 Festlegungen
+  ohne Nachweis im Gesamtbestand und 0 Formbefunde. Die acht relevanten Fallzeilen und die gültigen, bytegleichen
+  Integrations- und Generatorstempel sind in der Verifikation belegt. `blf-engine` erreicht 94,8 % der Zeilen
+  und 82,1 % der Zweige bei Untergrenze 90. Die Sensor-Zeile und ihre Beschreibung stehen im Testcommit.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-15-slice-439-review.md) in `a6da1690`,
+  [Nachreview](../../../reviews/2026-12-15-slice-439-nachreview.md) in `14063fa00` und
+  [Verifikation](../../../reviews/2026-12-15-slice-439-verifikation.md) in `e0e735c7d`. F-1 ist geschlossen.
+  Für den internen Test-Slice entfällt die Validierung auf End-Nutzer-Wert.
+- **Gates:** Vollgate des Implementers auf `4139de223` Exit 0 nach 319 s. Hauptzweig-Vollgate auf `71bc5d546`
+  Exit 0 nach 320 s. Beide festen Unit-Stichproben nach `SPEC-024` Nr. 6 sind PASS.
+  Der Lieferdiff umfasst drei Dateien in den Engine-Testquellen, die Sensor-Dokumentation,
+  die erzeugte Matrix, zwölf Unit-Stempel/Messdateien und Planungs- und Prüfdokumente. Nach dem Pfadabgleich zu
+  `SPEC-542` Anm. 10 Nr. 7 entfällt der E2E-Lauf für diesen Slice. Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
+
+### Steering Loop und verbleibende Träger
+
+- **Steering-Loop-Eintrag:** Ein Orakel für ausbleibende Löschwirkungen erfasst vor und nach jedem einzelnen
+  Portaufruf die betroffene Zustandsmenge. Bei erfolgreichen Lösch-Audits umfasst sie auch falsch zugeordnete
+  Ereignisse. Zulässige Abweisungsereignisse prüft eine getrennte Gegenprobe.
+- **Beobachtungs-Register:**
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-439.md).
+- **Offene Antwortzellen:** §3 unterscheidet den beobachteten Vertragsstand von offenen Antworten am Objektport.
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt die produktive Policy-Bindung
+  für den Objekt- und Relationsweg. Die geplante
+  [Welle 007](../in-progress/roadmap.md#nächste-wellen) trägt die Sicherheits- und Kompositionsnachweise.
+  Für die offenen Ausgabezellen gelten die Katalognachweise aus `SPEC-126` und `SPEC-057`.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
