@@ -264,6 +264,20 @@ vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+### Nacharbeit zur Komplexität von `RecordColumn.read`
+
+Das Vollgate auf `6920179b5` endete mit Exit 2. `solid-check` meldete `MAX_CYCLOMATIC_COMPLEXITY` in
+`PostgresRecordValues.kt` Zeile 27. Die private Nullwert-Abbildung bündelt die acht bisherigen `?.let`-Ausdrücke.
+Die Auswahl der physischen Spaltenform, ihre Rohwertabfrage und die Transformation eines vorhandenen Werts bleiben
+je Spaltentyp gleich. Der gemeinsame Zweig gibt einen fehlenden Rohwert als `null` zurück und transformiert einen
+vorhandenen Rohwert. Beide Richtungen erhalten jeweils eine eigene Mutation.
+
+Die vier Aliasvarianten von `varchar`, `bpchar`, `int2` und `int4` werden gegen den Fall zu den physischen
+Spaltenformen wiederholt. Hinzu kommen die Zeitzonenvariante und die JSON-Feldordnung, deren Fälle die Zuordnung
+beim Rücklesen prüfen. Mandantenbindung, SQL-Prädikate, Sperren, Eingabeprüfung und SQL-Parameter liegen außerhalb
+von `RecordColumn.read`. Die zugehörigen Quell- und Orakelbelege gelten an ihren dokumentierten Git-Ständen weiter.
+Der ursprüngliche SOLID-Bericht und die 90 Einzelproben der ersten vollständigen Fassung bleiben archiviert.
+
 ### Durchgeführte Einzelproben
 
 Alle Varianten liefen einzeln im benachbarten Git-Arbeitsbaum. Der unveränderte Stand bestand jeden benannten Fall
