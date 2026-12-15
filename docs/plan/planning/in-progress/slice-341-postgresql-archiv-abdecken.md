@@ -140,10 +140,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu | Unit-Fälle zu Ports, Cursor, Verbindungsoptionen, Profil und Konfiguration. `ArchiveSchemaFixtureTest` belegt schon die Schemadatei. |
 | `PostgresArchive.kt`, `ArchiveConnection.kt` in `blf/adapters/driven/blf-archive-postgresql/src/main/` | update | Schmale interne Archivoperationen und Verbindung zum Treiber. Der öffentliche Konstruktor bindet die JDBC-Umsetzung. |
 | Interne JDBC-Umsetzung am selben Ort | neu | Rohwerte für Zeilen und Startproben, Ausführung parametrisierter SQL-Anweisungen und Verbindungsaufruf. |
+| `ArchiveIntegrationTest.kt` im Archivmodul | update | Ein realer Fall hält die Mandantentrennung der Bestandsabfrage beider Ausgänge. Die Integration verwendet die bestehende Einheit. |
 | `ArchiveCursors.kt`, `ArchiveDatabaseConfiguration.kt`, `ArchiveJdbcSocketFactory.kt`, `ArchiveTlsProfile.kt` | bei Bedarf | Bestehende reine Entscheidungen direkt prüfen. Für Socket-Parameter oder Zertifikatsprofil höchstens eine interne Testnaht zu Plattformwerten oder -delegaten. |
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gemessene Untergrenze an gleicher Stelle in Gate und Spezifikation. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Erzeugte Matrix und Laufbelege. |
-| `harness/README.md`, `harness/sensors/test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
+| `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
 
 **Startabgleich.** `make coverage-check` misst den Modulwert und den Abstand zum Ziel aus `make test` auf dem
@@ -214,7 +215,7 @@ Die Untergrenze richtet sich nach der zuletzt gemessenen tatsächlichen Archivab
 | `SPEC-411` Nr. 7, `SPEC-416`, `SPEC-417`: je Angabe gültig oder fehlend, Port gültig oder außerhalb des Bereichs, Rollen gleich/verschieden, Timeout bei Voreinstellung, knapp unter und auf der Untergrenze | Ungültige Konfiguration führt vor Auflösung und Verbindung zu `ARCHIVE_CONFIGURATION_INVALID`. Die Zeitbudgets werden separat gebunden. Die Tests halten zugesagte Bedeutung und Bereich, nicht undokumentierte interne Treiberumrechnungen oder eine exakte Fehlermeldung. | „nur die gebundene Rolle wird aufgelöst …“ hält Auflösung je Verbindung, Änderung der Zugangsdaten und wertfreien Fehler. Die Katalogprobe zeigt Abweisung fehlender und unlesbarer Tabellen. |
 | `SPEC-411` Nr. 7 und `SPEC-267` Nr. 1 a), Nr. 2–5 und Nr. 8: gebundene Verbindung `archive`, Profilwert von Plattform unterstützt oder nicht unterstützt | Der Auftrag verlangt Zertifikats- und Namensprüfung. Für Versionen und Suites beobachtet der Unit-Fall die Schnittmenge. Bei Gruppen und Signaturverfahren beobachtet er die Übergabe der Profilparameter. Die tatsächlich angebotenen Parameter und Protokollerweiterungen sind an der TLS-Verbindung beobachtbar. | Die vorhandenen TLS-Fälle belegen das Fehlerbild bei echter Verbindung. Eine vollständige Messung der angebotenen Parameter oder Erweiterungen weisen sie nicht aus. Nr. 1 b) und andere Verbindungen aus Nr. 1 liegen außerhalb des Archivpfads. |
 | `SPEC-267` Nr. 6, Nr. 7 a)–d), Nr. 11 c): geeigneter/ungeeigneter Blattschlüssel, Signaturverfahren im/außer Profil, Nutzung und Gültigkeit passend oder unpassend | Das Blatt- und Signaturprofil lässt den erlaubten Wert bis zur Plattformprüfung gelangen. Unpassende Werte scheiden an ihrer Entscheidungsstelle aus. Fehler erreichen das öffentliche Portorakel ohne Zugangsdaten. Konfigurierbare Abweichung und Bericht liegen am Bindepunkt. | „direkt eingetragene Serverblätter unterliegen …“ und „TLS lehnt fremde Kette …“ halten die reale Prüfung der Kette, des Namens und des Rückrufstatus, inklusive unveränderter Ablagedaten. Die Fälle tragen das Standardprofil. |
-| `SPEC-411` Nr. 8 und Nr. 9: vorhandenes oder fehlendes Löschprotokoll des betrachteten Mandanten bei der Initialisierung | `hasArchivedDeletions` sendet eine Bestandsabfrage für den angegebenen Mandanten mit der Schreibrolle und bildet vorhandene oder fehlende Zeile auf wahr oder falsch ab. | `PrincipalIdentityDurchstichTest` prüft die Startschranke bei archivierter Löschung über `IdentityArchiveStartup`. Ein gezielter Fall für diese Abfrage mit zweitem Mandanten fehlt in der Archiveinheit. |
+| `SPEC-411` Nr. 8 und Nr. 9: vorhandenes oder fehlendes Löschprotokoll des betrachteten Mandanten bei der Initialisierung | `hasArchivedDeletions` sendet eine Bestandsabfrage für den angegebenen Mandanten mit der Schreibrolle und bildet vorhandene oder fehlende Zeile auf wahr oder falsch ab. | `PrincipalIdentityDurchstichTest` prüft die Startschranke bei archivierter Löschung über `IdentityArchiveStartup`. Der ergänzte Archivfall beobachtet die Abfrage mit und ohne Eintrag in zwei Mandanten. |
 | `SPEC-411` Nr. 8 und Nr. 10 a)–f): leerer/fortgesetzter Restore, Ausfall beim Seitenlesen, gekoppelte oder ausdrücklich deaktivierte Ablage | Sichtbar sind die einzelnen Seitenaufrufe und ihr Fehlerbild. Phasen der Initialisierung, Wiederanwendung, Audit und Wiederanschalten liegen oberhalb des Adapters. | `PrincipalIdentityDurchstichTest` hält die Startgrenzen bei unverfügbarer Ablage und fehlender Wiederanwendungsbindung. `E2E-025`, `E2E-028` und `E2E-029` sind Kataloganker. Den offenen Kompositionsumfang tragen die in §1 genannten Slices. |
 
 **Einzelproben vor dem Review.** Auf dem committeten Stand wird je tragendem Glied eine Probe ausgeführt. Dazu
@@ -274,6 +275,27 @@ die Klasse separat aus und nimmt ihre Zeilen und Zweige aus der Modulwertung. `m
 den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender übersetzter Klasse und Eintrag außerhalb
 der zugelassenen Module. `SPEC-537`, `SPEC-539` und die berührten
 Sensorbeschreibungen halten die Regel fest. §7 nennt Pfad und Integrationsträger oder den Ausgang ohne Ausschluss.
+
+### Gemessener Aufbau und Grenze des Archiv-Gegenstands
+
+`make -j2 coverage-check solid-check` endete auf `f75597193` mit Exit 0. Die Archiv- und Referenz-Units beider JDKs
+liefen neu. Die Modulzeilen liegen bei 291 von 392 (74,2 %) und die Zweige bei 150 von 177 (84,7 %).
+80 % von 392 Zeilen verlangen mindestens 314 gedeckte Zeilen, also fehlen im vollen Nenner 23. Gegenüber dem
+Start sind 288 weitere Zeilen bedeckt. Die Endmessung nach dem letzten Merge von `main` trägt die Sperrklinke.
+
+| Familie mit Zeilenlücke | Offen | Beleg und Grenze |
+|---|---:|---|
+| `JdbcArchiveSession` | 86 | Echte Rollenrechte, Idempotenz, Purge, Zeitrest, Sortierschlüssel, Tabellen- und Katalogzugriff liegen in `ArchiveIntegrationTest`. Seine Select-Probe im Löschprotokoll ergänzt den fehlenden PostgreSQL-Träger der Bestandsabfrage je Mandant. Die Klasse hat 18 JaCoCo-Zweige aus ResultSet-Navigation, Katalog und Bindungsform und bleibt im Nenner. |
+| `JdbcArchiveSessions` | 4 | Der reale Verbindungsaufruf und die Treiberbindung liegen im Archiv-Integrationslauf. Die Klasse hat keine Zweige, führt aber den Aufbau der Verbindung aus. Sie bleibt im Nenner. |
+| `PostgresArchive` | 6 | Der öffentliche Produktionspfad öffnet die Ablage; die Rollen-/TLS-Fälle und Portverträge überprüfen diesen Pfad gegen PostgreSQL. Die Unit-Fälle belegen die Zusagen oberhalb dieser Naht. |
+| `ArchiveServerTrust` | 4 | Client-Trust-Delegation und Abfrage akzeptierter Aussteller gehören zur Plattformhülle einer ausgehenden Archivverbindung. `SPEC-267` Nr. 7 hält die Prüfung des Servers im Archiv; die ausgehende Verbindung erhält keine eigene Client-Trust-Entscheidung. |
+| `ArchiveTlsProfile` | 1 | Die Prüfung auf einen von der Plattform gelieferten `X509ExtendedTrustManager` schützt den Initialisierungsaufbau. Dem Fehlen eines solchen Providers auf der eingerichteten Plattform entspricht kein eigener Archiv-Vertragsfall. |
+
+Die Archiv-Integration erhält einen Fall für zwei Mandanten, um `hasArchivedDeletions` mit der echten
+SQL-Mandantenbindung zu halten (`SPEC-411` Nr. 9). Der Fall verwendet die vorhandenen Tabellen und die
+Schreibrolle. Der E2E-Träger für die Anwendung der Archivdaten bei der Initialisierung bleibt
+`PrincipalIdentityDurchstichTest` im beschriebenen Kompositionsweg. Die Betreiberbindung einer vom
+Standard abweichenden `archive`-Profileinstellung (`SPEC-267` Nr. 11 c)) ist weiterhin getrennt vom Standardprofil.
 
 ## 4. Trigger
 
