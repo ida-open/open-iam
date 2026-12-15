@@ -278,6 +278,9 @@ Ein Beleg mit Commit nennt einen Commit, der auf dem Hauptzweig liegt. Lief er v
 Vorgänger auf dem Hauptzweig und die Dateien, die sich bis zum belegten Stand ändern, oder er läuft neu.
 · seit wave-010-durchstich — Durchsetzung: Review und Verifikation; permanent.
 
+Die Speicher- und Werkzeugprüfung für parallele Läufe und Pushes steht in
+[.claude/commands/implement-slice.md](.claude/commands/implement-slice.md) unter „Läufe und Speicher“.
+
 Dieser Workflow deckt ausschließlich die Implementer-Rolle ab. Schritt 8
 ist der Rollenwechsel, kein Abschluss: Bericht → Handoff an Reviewer
 (`.harness/skills/reviewer.md`, siehe `harness/README.md` §Guides) →
