@@ -489,6 +489,23 @@ Testcommit änderte zwischen `ac6ced66f` und dem entsprechenden `f9fb52f0b` nur 
 `probenbasis-vor-sensor-zuordnung.bundle` und `neuzuordnung-diff.tsv` im Review-Probenordner halten
 die exakten Laufstände und die reine Dokumentationsänderung fest.
 
+### Sensorbelege der gemeinsamen Review-Basis
+
+`make -j2 contract-test coverage-check spec-abdeckung stempel-check umzugsbilanz` endete auf
+`629a91a27` mit Exit 0. Die Basis der Umzugsbilanz ist `4de439d32`. Der Bericht enthält das eine
+bilanzpflichtige Methodenpaar mit Ziel und Rest sowie keine Befunde oder Hinweise. Der Vertragsbericht
+enthält 558 bestandene Fälle.
+
+Die nach dem Merge erzeugte Matrix enthält 2094 Fälle mit Kennung und keine Formbefunde. Beide
+Referenzanwendungs-Unit-Stempel stammen aus dem neuen Lauf. Die Modulauswertung bestätigt 33,2 % Zeilen (1072/3228)
+und 34,2 % Zweige (662/1932) bei Untergrenze 30. `make stempel-check` bestätigt alle Stempel einschließlich der
+Integrations- und Generator-Einheiten. Der PostgreSQL-Integrationsstempel trägt den beobachteten Eingang
+`cfd8ed93175d3fadad1f7cf38763abd09a24285231192f1e996e36caa48626bb`.
+
+Der Pfaddiff gegen `4de439d32` enthält keinen Auslöser aus `SPEC-542` Anm. 10 Nr. 7. Die Artefakte
+`review-end-sensoren.log`, `review-end-fallliste.tsv`, `review-end-umzugsbilanz.json` und
+`review-end-e2e-ausloeser.tsv` liegen im dauerhaften Slice-Laufordner.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
