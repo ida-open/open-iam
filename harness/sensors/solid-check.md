@@ -86,7 +86,7 @@ Konfiguration mit Ausschluss oder abgeschalteter Regel und eine Prüfmenge allei
 fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
 
 Die Grenzprobe richtet in diesem gestellten Baum einen eigenen Gradle-Cache ein. Im Vollgate wird der Startbestand
-nach dem regulären SOLID-Lauf aus dem Checkout kopiert.
+nach `solid-check` und `stempel-probe` aus dem Checkout kopiert.
 
 Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
 Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,

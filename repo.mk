@@ -272,9 +272,12 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 
 stempel-check: | test architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures $(TOOL_CHECKS)
 architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures: | test
-# Die Solid-Grenzprobe kopiert ihren Startcache nach dem regulaeren Pruefer, wenn beide angefordert sind.
-ifneq ($(filter gates record-gates solid-check,$(MAKECMDGOALS)),)
-solid-fixtures: | solid-check
+# Die Grenzprobe kopiert ihren Startcache nach den im selben Aufruf angeforderten Gradle-Pruefungen.
+CACHE_QUELL_CHECKS := solid-check stempel-probe
+ifneq ($(filter gates record-gates,$(MAKECMDGOALS)),)
+solid-fixtures: | $(CACHE_QUELL_CHECKS)
+else
+solid-fixtures: | $(filter $(CACHE_QUELL_CHECKS),$(MAKECMDGOALS))
 endif
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
