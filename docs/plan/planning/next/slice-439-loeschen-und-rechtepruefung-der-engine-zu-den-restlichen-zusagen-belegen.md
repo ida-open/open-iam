@@ -20,7 +20,7 @@ DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
 **Berührte Spec-Stellen:** `SPEC-125` b) und c) · `SPEC-126` · `SPEC-386` Nr. 9 a) · `SPEC-440` Nr. 2 f) und h) ·
 `SPEC-441` Nr. 4 c) · `SPEC-442` · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-439-umsetzung`).
 
 **Autor:** Claude (Planner, Closure von slice-334). **Datum:** 2026-12-13.
 
