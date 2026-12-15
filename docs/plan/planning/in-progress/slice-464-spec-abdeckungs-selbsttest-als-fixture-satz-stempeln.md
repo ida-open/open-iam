@@ -12,11 +12,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) §Re-Evaluierungs-Trigger,
-[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c), 4 b), 7 und 8.
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c), 4 b), 7 und 8,
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) und b),
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 bis 3.
 
 **Berührte Spec-Stellen:** [`SPEC-513`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 Anm. 6 Nr. 1 und 3, [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
-Anm. 12 Nr. 5.
+Anm. 12 Nr. 5, [`SPEC-542`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
+Anm. 10 Nr. 6 a) und b), Nr. 7.
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-464`)
 
@@ -148,22 +151,28 @@ des Satzes. Bei allen anderen Inhalts-Gates gelten deren bisherige vier Prüfung
 `git init --template=`. Geerbte ungültige Werte von `GIT_CONFIG_COUNT` und `GIT_CONFIG_PARAMETERS` sowie ein fremder
 `GIT_COMMON_DIR` bleiben ohne Einfluss auf den gestellten Baum. Die Prüfhülle für den Stempel bleibt am Repository.
 Für die rote Stichprobe im isolierten Prüfbaum hält ein `mktemp`-Stellvertreter den Lauf am Aufbau des Wurzelbaums
-an. Der Stellvertreter gibt seine erwartete Ausführung aus. Außerhalb des Satz-Laufskripts delegiert er an das
-Inventarwerkzeug. §7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
+an. Der Stellvertreter meldet seine Ausführung. Außerhalb des Satz-Laufskripts gilt das Inventarwerkzeug.
+§7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
 
 **Laufbelege.** In einer Wegwerfkopie je einen der sieben Eingangspfade ändern und neuen Hash plus erneuten
 Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
 Zum festen Stand einen frischen und einen übernommenen Lauf messen. Die normale Rotation am Plan und die
 gezielte Auswahl mit `STICHPROBE=fixtures-spec-abdeckung-selbsttest make gates` an einem gültigen Stempel belegen.
-Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Eine lokale
-Störung über den `PATH` kann ausschließlich beim Aufruf des Fixture-Skripts dessen Anlage des Wegwerfbaums
-scheitern lassen. Am Gate-Ausgang den Fehler des Satzes, Exit 1 und den entwerteten Stempel belegen.
+Für die rote Stichprobe in der Wegwerfkopie denselben Hash und die gleiche Auswahl verwenden. Eine über `BASH_ENV`
+gesetzte Funktion ersetzt `mktemp` allein im Fixture-Skript. Am Gate-Ausgang den Fehler des Satzes, Exit 1 seines
+Rezepts und den entwerteten Stempel belegen.
 
 **Gemeinsamer Rahmen.** `repo.mk` und `tools/repo/stempel.sh` sind Byte-Eingänge sämtlicher Unit-, Integrations-
 und Generator-Einheiten. `stempel.sh` liegt auch in den Eingängen sämtlicher vorhandenen Fixture-Sätze.
 Nach dem letzten Merge von `main` hängt die Erneuerung daher am vollständigen Gate-Lauf samt `make test` und
 `make contract-test` und am realen Aggregat `make integration-test`. Vor dem Push `make stempel-check` samt
 Hinweisen zu Integration und Generator lesen. Erneuerte Beleggruppen kommen aus den zuständigen Läufen.
+Die Änderung am Rahmen löst nach `SPEC-542` Anm. 10 Nr. 7 die E2E-Pflicht aus. Die Planner-Closure fährt alle
+E2E-Targets nacheinander nach dem letzten Merge von `main` und vor der Veröffentlichung des Lieferstands.
+Sie hält je Target Exit 0 und Commit fest.
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) bindet beide an den Lieferstand.
+Für die Verifikation gelten die Integrationsstempel nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a).
 
 ## 4. Trigger
 
@@ -237,6 +246,17 @@ den Stempelschreibpunkt und die Stichprobe. `SPEC-513` Anm. 6 Nr. 1 und 3 führe
 und `SPEC-545` Anm. 12 Nr. 5 führt ihre Bindung. Der eigenständige Aufruf bleibt nach Nr. 4 von
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Gradle-frei. Die Beispiele der
 Stellenprüfung halten weiter [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
+
+**Erster Lauf.** Auf `daa8103e7` endete `make spec-abdeckung-selbsttest` mit Exit 0 nach 124 Sekunden. Alle 34
+Beispiele bestanden und alle 83 Mutationen wurden erkannt. Der Lauf erzeugte in `f7f9f557f` den Stempel mit dem Hash
+`e56e67c9e224f1bed817b79416da0e35d81867651a95ef28b78c34135e5ceae3`. Das einzige Make-Ziel führte die
+Inventarprüfungen, die d-check-Prüfung und das Rezept des Satzes aus. Die Make-Graph-Proben belegen die Kanten aus
+§3, auch bei beiden Reihenfolgen der Ziele. Der Einzelbeleg und die Graph-Proben liegen lokal unter
+`.harness/state/runs/slice-464/`.
+
+**E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
+folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
