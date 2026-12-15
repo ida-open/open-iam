@@ -498,6 +498,12 @@ nach `SPEC-267` Nr. 11 c) ist ein eigener Vertragsrest.
 `integration-open-iam-connector-keycloak-jdk21` (`f49d81e1…`). Der Archiv-Diff hat keinen E2E-Auslöser
 nach `SPEC-542` Anm. 10 Nr. 7.
 
+**Vollgate mit angehobener Untergrenze.** `make gates` endete auf `26dad5f12` nach 484 s mit Exit 0.
+`make coverage-check` bestätigte 291 von 392 Archivzeilen (74,2 %) und 150 von 177 Zweigen bei einer
+Untergrenze von 70 %. Alle 22 Module bestanden ihre Abdeckungsprüfung. `make contract-test` meldete
+558 bestandene Fälle, `make solid-check` null FAIL und `make stempel-check` gültige Stempel.
+Der Vollgate-Stand enthält den veröffentlichten Hauptzweigvorgänger `462da8ac2`.
+
 **Zuordnung der 101 offenen Unit-Zeilen.** Die native Archiveinheit hält die vertraglich beobachtbaren
 PostgreSQL-Wirkungen von `JdbcArchiveSession` (86 Zeilen), den physischen Treiberaufruf in
 `JdbcArchiveSessions` (4) und den öffentlichen Startpfad von `PostgresArchive` (6).
