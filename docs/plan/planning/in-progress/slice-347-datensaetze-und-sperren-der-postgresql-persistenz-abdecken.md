@@ -265,6 +265,16 @@ vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PostgresRecordValuesIntegrationTest` „alle acht Spaltenarten behalten Typ und Wert und JSON-null ist von SQL-NULL verschieden“ | `PostgresRecordValuesIntegrationTest` „Spaltentypen erhalten Werte und unterscheiden JSON-null und false von SQL-NULL“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
+
+Der neue Methodenname bezeichnet denselben realen Rundlauf mit zusätzlichem BOOLEAN-`false` und SQL-`NULL`.
+Das Lesen eines gespeicherten BOOLEAN-`true` prüft der gebundene RecordStore-Vertrag im Fall
+`RecordStoreProbes.lengths`.
+
 ### Nacharbeit zur Komplexität von `RecordColumn.read`
 
 Das Vollgate auf `6920179b5` endete mit Exit 2. `solid-check` meldete `MAX_CYCLOMATIC_COMPLEXITY` in
