@@ -7,7 +7,7 @@ awk|Anwesenheit|pflicht|manifest:anwesend|Befehls-Waechter und Gate-Skripte, too
 find|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 sort|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness und make help, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 cmp|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/solid-fixtures.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
-mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
+mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh, tools/repo/bind-worktree-tools.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 curl|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, make traeger-fetch, .viper.sh|Die Pruefsumme sichert den Abruf, nicht die Version von curl
 tar|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, .viper.sh, tools/repo/architecture-fixtures.sh, tools/repo/solid-fixtures.sh, tools/repo/bind-worktree-tools.sh|GNU tar und bsdtar kennen --null, -T und --exclude
 docker|Anwesenheit|pflicht|manifest:anwesend|Testumgebungen mit Docker Compose und der Bild-Weg der Gates|Die Bilder sind per Digest gepinnt, die Version des Daemons ist nicht festgelegt
@@ -30,8 +30,8 @@ wc|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Gen
 tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten mit -n, jede Version genuegt
 date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh, tools/repo/e2e-report.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, dazu -r <datei> mit +%s (keine POSIX-Form; GNU und BSD kennen sie), jede Version genuegt
 touch|Anwesenheit|pflicht|manifest:anwesend|tools/repo/e2e-report/beispiele.sh|Genutzt wird POSIX-Verhalten mit -t, jede Version genuegt
-readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, aufgerufen vom Hook .githooks/pre-push|Genutzt wird POSIX-Verhalten, jede Version genuegt
-dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh, tools/repo/bind-worktree-tools.sh, tools/repo/worktree-add.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
+readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, .viper.sh, tools/repo/gradle.sh|Die Gradle-Bindung loest den physischen Pfad mit GNU-kompatiblem -f auf
+dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh, tools/repo/worktree-add.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 od|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
 head|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
 seq|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt

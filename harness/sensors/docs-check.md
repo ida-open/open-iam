@@ -8,7 +8,7 @@ Zeichen, oder ein Pin des Blocks `pinsync` hat in seinen Quellen nicht denselben
 [`SPEC-023`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest; Prüfbereich, Zählweise, Ausnahmen
 und Schwelle der Zeilenlänge legt [`SPEC-286`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
 Diese Datei sagt zur Zeilenlänge, wo das Grün endet und wie ein Lauf zu lesen ist. Die Scan-Menge legt der Block `scan`
-in `.d-check.yml` fest.
+in `.d-check.yml` fest. Das lokale Gradle-User-Home `.cache-gradle/` liegt außerhalb der Scan-Menge.
 
 ## Grenze — was das Grün der Zeilenlänge nicht abdeckt
 

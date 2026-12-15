@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# worktree-add.sh — legt einen parallelen Worktree mit eigener Werkzeugablage an.
+# worktree-add.sh — legt einen parallelen Worktree mit eigenem Gradle-Cache an.
 # Zusage: Exit 0 bestaetigt Worktree, Cache-Bindung, bereitgestellten d-check und Werkzeugpruefung.
 set -euo pipefail
 
@@ -23,16 +23,15 @@ case "$target_name" in '' | . | ..) die "ungueltiger Worktree-Pfad: $1" ;; esac
 target_parent="$(cd -P -- "$(dirname -- "$target")" && pwd)"
 [ "$target_parent" = "${root%/*}" ] || die "Worktree muss neben dem Quell-Worktree liegen: $target"
 worktree="$target_parent/$target_name"
-tools="$worktree-werkzeuge"
 [ ! -e "$worktree" ] && [ ! -L "$worktree" ] || die "Worktree-Pfad ist belegt: $worktree"
-[ ! -e "$tools" ] && [ ! -L "$tools" ] || die "Werkzeugpfad ist belegt: $tools"
+seed="$(cd -P -- "$source_tools/gradle" && pwd)" || die "Gradle-Quellcache fehlt unter $source_tools"
 
 base="$(git -C "$root" rev-parse --verify --end-of-options "${3:-HEAD}^{commit}")"
-git -C "$root" cat-file -e "$base:tools/repo/bind-worktree-tools.sh" ||
-    die "die Basis enthaelt das Bindeskript nicht: $base"
+git -C "$root" cat-file -e "$base:gradle/wrapper/gradle-wrapper.properties" ||
+    die "die Basis enthaelt keinen Gradle-Wrapper-Pin: $base"
 git -C "$root" worktree add -b "$2" "$worktree" "$base"
 cd -- "$worktree"
-bash tools/repo/bind-worktree-tools.sh "$source_tools" "$tools"
+bash "$root/tools/repo/bind-worktree-tools.sh" "$source_tools" "$seed"
 mkdir -p .harness/state/bin
 ln -s -- "$dcheck" .harness/state/bin/d-check
 make DCHECK_CARRIER=.harness/state/bin/d-check environment-check-repo d-check-verify build-tools-verify
