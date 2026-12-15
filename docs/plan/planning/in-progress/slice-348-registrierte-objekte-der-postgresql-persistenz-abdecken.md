@@ -197,6 +197,25 @@ Binnenklassen. Die vier Familien haben zusammen 347 ungedeckte Zeilen.
 | `RegisteredObjectProperty` | 0 / 72 | 72 | 0 / 111 |
 | `RegisteredObjectValuesKt` | 2 / 27 | 25 | 4 / 40 |
 
+Der Wiederholungslauf `make -j2 coverage-check solid-check` am 15. Dezember 2026 auf
+`353009cccafebdb6258887ff1b347a555d4250f5` (Hauptbasis `d6b34d7af`) endete nach 70 s mit Exit 0.
+Die Stichprobe fuhr `test-blf-engine-jdk21` und `test-open-iam-access-jdk21`. Die geänderten Persistenz- und
+Referenzanwendungseinheiten liefen auf JDK 21 und JDK 25 mit `PASS`. Die neuen Speichersuiten melden je JDK
+17 und 9 Fälle ohne Fehler oder Auslassung. `solid-check` meldet 0 FAIL. Die Protokolle mit XMLs und
+Messdatei-Herkunft liegen in der Arbeitsablage zu Slice 348 unter `wiederholung-sensor/`.
+
+Die Persistenz erreicht 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.934) Zweige. Die geltende Untergrenze
+ist 30 %. Der Messlauf empfiehlt 40 % nach der Sperrklinke. Der Wert geht auf die beim Abschluss gemessene
+Hauptbasis in Gate und Spezifikation. Die Klassendiagnostik derselben PASS-Messdateien und des übersetzten
+Klassensatzes läuft bei 256 MiB mit 30 s Grenze.
+
+| JVM-Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen offen | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresRegisteredObjectStore` | 153 / 163 | 10 | 69 / 89 |
+| `RegisteredObjectLayout` | 58 / 58 | 0 | 53 / 58 |
+| `RegisteredObjectProperty` | 70 / 72 | 2 | 105 / 111 |
+| `RegisteredObjectValuesKt` | 26 / 27 | 1 | 37 / 40 |
+
 Die registrierte Abfragelogik behält ihre bestehenden PostgreSQL-Anweisungen. `RecordSql` führt Abfragen,
 gebundene Befehle und die Formenfolge über dieselbe Transaktionsverbindung aus. `RecordRows` löst die vom
 Snapshot benannten Spalten im Ergebnis auf. Layout und Wertabbildung lesen über diese Naht und bauen den
@@ -264,6 +283,19 @@ Nr. 2 a) und b) behandeln den Wechsel des Schemas. Nr. 7 und 8 betreffen Tresor 
 Der kompositionsübergreifende Release-Nachweis aus
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) folgt seinem bestehenden
 Träger und ist keine Unit-Anforderung an den Speicher.
+
+### Unit-Fälle nach Vertragsstelle
+
+| Festlegung | Prüffälle |
+|---|---|
+| `SPEC-441` Nr. 2 g), `SPEC-300` Nr. 4 c), Nr. 5 und Nr. 6 | `PostgresRegisteredObjectStoreTest.rejectsForeignScopesBeforeAnyStatement`, `findsTheRegisteredTypeOnlyWithinTheSelectedTenant`. Fremder Scope scheitert vor der Naht, ein anderer zulässiger Mandant erhält seine eigene Bindung. |
+| `SPEC-441` Nr. 4 a) (3), b), e) (1) und (2), `SPEC-256` Nr. 2, Nr. 4 und Nr. 9 d) | `findsTheObjectWithAndWithoutTheRequestedLock`, `includesTheCurrentVersionInItsOwnOrderedHistory`, `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection`, `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit`, `selectsFormTextFromTheChosenAttributeBeforePaging`. Die Seitenfälle binden das Prädikat gemeinsam mit Mandant, Cursor, Ordnung und Grenze. |
+| `SPEC-441` Nr. 4 a), b) und f) (2), `SPEC-256` Nr. 2 | `insertsTheObjectAndItsHistoryOnTheSameAccess`, `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly`, `clearsAnExplicitlyEmptyFormListAndLeavesUnmentionedFormsAlone`, `leavesFormsAndHistoryAloneAfterARejectedUpdate`. Angelegte und passende Versionen wechseln Objekt, Historie und genannte Formen in derselben Transaktion. |
+| `SPEC-441` Nr. 4 c), `SPEC-256` Nr. 3, Nr. 4 und Nr. 9 d) | `mapsTheMatchingUniqueConstraintWithoutReturningStoredValues`, `reportsTheUniqueFormAtItsOwningProperty`, `mapsBothReferenceFailuresBeforeDeletingFurtherObjectState`. Der gebundene Artefaktname bestimmt die verletzte Eigenschaft. |
+| `SPEC-441` Nr. 4 b), d) und d) (1), `SPEC-300` Nr. 5 | `deletesOnlyWhenTheExpectedVersionLocksTheObject`, `erasesAtMostTheRemainingNumberOfWholeObjectsAcrossRegisteredTypes`, `boundsFormRemovalToTheRequestedAttributeAndKey`. Das Restlimit bleibt beim Wechsel des Typs erhalten und stoppt die Auswahl beim Ausschöpfen. |
+| `SPEC-001`, `SPEC-254` und `SPEC-256` Nr. 2 | `RegisteredObjectValuesTest.bindsAndReadsEachRegisteredScalarType`, `readsTextAndIntegerListsIncludingEmptyAndMissingLists`, `bindsCanonicalUuidAndReadsOnlyTheFormOfEachPseudonymization`. Bindung, Live-Spalte und Historie halten typisierte Werte und UTC-Mikrosekunden. |
+| `SPEC-254` Nr. 5 und Nr. 6 | `distinguishesNullSeparatedTextFromTextThatLooksLikeTheMarker`, `rejectsAnIsolatedSurrogateBeforeBinding`, `canonicalizesDecimalListsByValueWhileRetainingOrder`, `rejectsEachNoncanonicalDecimalInLiveAndHistoricalState`. Unzulässige Textmarker und Dezimalelemente weisen den betroffenen gespeicherten Wert ab. |
+| `SPEC-256` Nr. 2 und Nr. 11 | `mapsCalculatedAndExtensionFieldsByTheirPhysicalColumns`, `rejectsAnInconsistentCalculatedMarkerWithoutReturnOfAPartialObject`. Die Markerspalte trägt nur explizit unbestimmte berechnete Werte. |
 
 ### Mutationsproben
 
