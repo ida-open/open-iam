@@ -561,11 +561,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * `delete` schreibt allein bei gespeicherter Version gleich der erwarteten; ein verlorenes Löschen ist
-     * `OBJECT_VERSION_CONFLICT`, ohne Objekt-, Ereignis- und Befehlswirkung.
+     * Lehnt der Speicher das Löschen wegen der Version ab, meldet der Objektport `OBJECT_VERSION_CONFLICT`.
+     * Objekt, Ereignisse und Befehlsaufzeichnung behalten ihren Stand.
      *
-     * @spec LH-FA-02 Boundary
-     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-440 Nr. 3 OBJECT_VERSION_CONFLICT beim abgewiesenen Löschen
      */
     @Test
     fun `ein verlorenes Loeschen der Objektzeile ist OBJECT_VERSION_CONFLICT ohne Wirkung`() {
@@ -580,10 +579,10 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen bestehen: `OBJECT_REFERENCED` des Speichers
-     * wird `OBJECT_REFERENCED`, das Objekt bleibt.
+     * Der Objektport übersetzt die vom Speicher gemeldete Verletzung `OBJECT_REFERENCED` in seinen Fehlercode.
+     * Das Objekt bleibt vorhanden.
      *
-     * @spec SPEC-441 Nr. 4 c)
+     * @spec SPEC-440 Nr. 3 OBJECT_REFERENCED aus der abgewiesenen Speicheroperation
      */
     @Test
     fun `eine Verletzung OBJECT_REFERENCED beim Loeschen der Objektzeile ist OBJECT_REFERENCED`() {
@@ -778,11 +777,8 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     /**
-     * Eine Aktualisierung mit eingebetteten Relationen gibt die Attribute, deren pseudonymisierter Wert gegen den
-     * gespeicherten verglichen wurde, mit dem Objekt an den Guard (Quellschutz); ohne verglichenes Attribut ist die
-     * Menge leer. Rot, wenn die Menge leer bleibt oder ein nicht verglichenes Attribut enthält.
-     *
-     * @spec SPEC-356 Nr. 7
+     * Die Aktualisierung mit eingebetteten Relationen übergibt dem Guard die Kennung des verglichenen Attributs
+     * am betroffenen Objekt. Bei alleiniger Änderung des Titels ist die Vergleichsinformation leer.
      */
     @Test
     fun `eine Aktualisierung mit Relationen gibt die verglichenen Pseudonyme an den Guard`() {

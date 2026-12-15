@@ -18,7 +18,7 @@ DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
 
 **Berührte Spec-Stellen:** `SPEC-125` b) und c) · `SPEC-126` · `SPEC-386` Nr. 9 a) · `SPEC-440` Nr. 2 f) und h) ·
-`SPEC-441` Nr. 4 c) · `SPEC-442` · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
+`SPEC-440` Nr. 3 · `SPEC-441` Nr. 4 c) · `SPEC-442` · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
 **Verantwortlich:** Codex (Implementer, Zweig `slice-439-umsetzung`).
 
@@ -101,8 +101,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (§1 Nr. 18).
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
-      `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt; die Fälle der Zeilen
-      1 und 2 prüfen die Zusage, nicht das Ist.
+      `stempel/`, die Matrix `docs/developer/spec-abdeckung.md` sowie die Sensor-Zeile und die Testbindung in
+      `harness/README.md` und `harness/sensors/test.md` nach `AGENTS.md` §4. `src/main` bleibt unberührt. Die
+      Fälle der Zeilen 1 und 2 prüfen die fachlichen Zusagen.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -122,22 +123,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | update | Löschfälle am Driving Port, Bestandsfall zur Speicherübersetzung und KDoc zu N-4 |
+| `blf/core/blf-engine/src/test/` (`ObjectReferencedDeleteTest`) | neu | Zustandsfälle am Driving Port mit `InMemoryUnitOfWork`, `InMemoryObjects`, `InMemoryAudit`, `OutboxEventWriter` und einem lokalen Relationsspeicher |
+| `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`) | KDoc | Bestehende Übersetzungsfälle und technischer Feldtest N-4 |
 | `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update | Fehler bei der Rechteprüfung des Rückschreibens nach `SPEC-386` Nr. 9 a) |
 | `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`) | Bestandsabgleich | `SPEC-126`, vorhandener `HIDE`-Fall |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | update | Testbindung der Unit-Fälle für referenziertes Löschen, die letzte Referenz und den Vermerk bei Policy-Ausfall nach `AGENTS.md` §4 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — drei Dateien mit 53 Fällen am geprüften Stand von `main` (`2feeddc05`), alle drei
-mit `@spec`. Gemessen mit `git ls-files` für die drei genannten Dateinamen unter `blf/core/blf-engine/src/test/`,
-`grep -cE '^[[:space:]]*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'` und `grep -c '@spec'`. Der Lauf
-misst am Start nach slice-437 neu (Schritt 12 von `implement-slice.md`) und gleicht die Aufrufpfade und Orakel
-von §3 gegen den dann geltenden Wortlaut und Engine-Stand ab.
+**Startinventur nach Slice 437.** Auf `2498d9bca` führt `git ls-files` die drei Bestandsdateien mit insgesamt
+53 Fällen. `rg -c '^[[:space:]]*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'` zählt die Fälle,
+`rg -c '@spec'` die Tagzeilen. Die neue Löschklasse hält die Fälle getrennt vom Rechteaufbau, dessen
+Klassenlänge in Slice 437 eine Auslagerung erforderte. Der Sensor `make coverage-check` belegt vor den neuen
+Fallrümpfen den Stand des Moduls.
+
+Die Startmessung auf `2498d9bca` endete nach 80 s mit Exit 0. `blf-engine` erreicht 94,8 % der Zeilen
+(3037/3201) und 82,1 % der Zweige (2122/2584) bei Untergrenze 90 %. Für beide JDKs waren die übernommenen
+Stempel gültig. Die Messung nennt 22 Module, alle auf oder über ihrer Untergrenze.
 
 | Datei | Fälle | `@spec`-Zeilen | Gegenstand |
 |---|---|---|---|
-| `ObjectMutationCommandRightsTest.kt` | 30 | 18 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary und Negative (referenziertes Löschen), `SPEC-441` Nr. 4 c), N-4 |
-| `RecalculationRightCheckTest.kt` | 19 | 18 | `SPEC-386` Nr. 9 a), Rechtewirkung des Rückschreibens |
+| `ObjectMutationCommandRightsTest.kt` | 30 | 22 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschfehler am Driving Port, `SPEC-441` Nr. 4 c), N-4 |
+| `RecalculationRightCheckTest.kt` | 19 | 20 | `SPEC-386` Nr. 9 a), Rechtewirkung des Rückschreibens |
 | `ObjectAttributeChecksTest.kt` | 4 | 6 | `SPEC-126`, Auslassung des mit `HIDE` entschiedenen Attributs |
 
 **Zustände beim Löschen** ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -145,17 +152,22 @@ von §3 gegen den dann geltenden Wortlaut und Engine-Stand ab.
 
 | Kriterium und Ausgangslage | Orakel nach dem Aufruf | Fallträger |
 |---|---|---|
-| Negative (Löschen), mindestens eine gewöhnliche eingehende Referenz | `OBJECT_REFERENCED`. O, sämtliche Referenzierer mit Werten und Versionen sowie ihre Kanten bleiben erhalten. Für den abgewiesenen Löschaufruf sind kein `OBJECT_DELETE` mit `EXECUTED` und kein löschendes `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall in `ObjectMutationCommandRightsTest`. Zwei gewöhnliche Links auf ein Ziel, Ablehnung mit zwei und nach Entfernen eines Links mit einer verbleibenden Referenz. `OCP-SC-07` prüft am Driving Port bereits die Abweisung und den Stand des Zielobjekts und seiner ausgehenden Relationen. |
-| Boundary (Löschen), letzte gewöhnliche eingehende Referenz entfernt | Nach Entfernen des letzten Links und autorisierter Löschung mit aktueller Version ergibt erneutes Lesen `OBJECT_NOT_FOUND`. Zum Ziel sind `OBJECT_DELETE` mit `EXECUTED` und das löschende `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall mit derselben Ausgangslage und der regulären Relationslöschung. `OCP-SC-07` beobachtet bereits die erfolgreiche Löschantwort und die entfernten ausgehenden Relationen. |
-| `SPEC-441` Nr. 4 c), Verletzung beim Entfernen der Objektzeile | Am Driven Port wird die referenzierte Zeile mit `StoreViolation(OBJECT_REFERENCED)` abgewiesen. Die Engine meldet `ErrorCode.OBJECT_REFERENCED` für diese Speicherverletzung. | `PERS-CT-04` in `ObjectStoreContract` prüft ein- und ausgehende Relationen. Der PostgreSQL-Fall in `ObjektUndRelationsspeicherIntegrationTest` prüft den Adapter. Der vorhandene Übersetzungsfall in `ObjectMutationCommandRightsTest` injiziert die Speicherverletzung und prüft Code und vorhandene Zeile. |
+| Negative (Löschen), mindestens eine gewöhnliche eingehende Referenz | `OBJECT_REFERENCED`. O, sämtliche Referenzierer mit Werten und Versionen sowie ihre Kanten bleiben erhalten. Für den abgewiesenen Löschaufruf sind kein `OBJECT_DELETE` mit `EXECUTED` und kein löschendes `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall in `ObjectReferencedDeleteTest`. Zwei gewöhnliche Links auf ein Ziel, Ablehnung mit zwei und nach Entfernen eines Links mit einer verbleibenden Referenz. `OCP-SC-07` prüft am Driving Port bereits die Abweisung und den Stand des Zielobjekts und seiner ausgehenden Relationen. |
+| Boundary (Löschen), letzte gewöhnliche eingehende Referenz entfernt | Nach Entfernen des letzten Links und autorisierter Löschung mit aktueller Version ergibt erneutes Lesen `OBJECT_NOT_FOUND`. Zum Ziel sind `OBJECT_DELETE` mit `EXECUTED` und das löschende `ObjectChanged.v2` sichtbar. | Neuer Unit-Fall in `ObjectReferencedDeleteTest` mit derselben Ausgangslage und der regulären Relationslöschung. `OCP-SC-07` beobachtet bereits die erfolgreiche Löschantwort und die entfernten ausgehenden Relationen. |
+| `SPEC-441` Nr. 4 c), Verletzung beim Entfernen der Objektzeile | Am Driven Port wird die referenzierte Zeile mit `StoreViolation(OBJECT_REFERENCED)` abgewiesen. Die Engine meldet `ErrorCode.OBJECT_REFERENCED` für diese Speicherverletzung. | `PERS-CT-04` in `ObjectStoreContract` prüft ein- und ausgehende Relationen. Der PostgreSQL-Fall in `ObjektUndRelationsspeicherIntegrationTest` prüft den Adapter. Der vorhandene Übersetzungsfall in `ObjectMutationCommandRightsTest` injiziert die Speicherverletzung und prüft Code und vorhandene Zeile. `SPEC-440` Nr. 3 trägt den beobachteten Fehlercode des Driving Ports. |
 
-Der neue Unit-Fall kann `person` als Ziel und gewöhnliche `link`-Kanten von zwei `note`-Objekten im vorhandenen Aufbau
-verwenden. Vor jeder Abweisung bildet er den Ausgangszustand ab, nach dem Aufruf liest er den Zustand erneut.
-`relationRows` im Testaufbau liegt außerhalb des Zustands, den `InMemoryUnitOfWork` wiederherstellt. Der Vergleich
-belegt den beobachteten Relationszustand des Unit-Aufbaus. Atomarität in PostgreSQL gehört zum Persistenzvertrag.
-`SPEC-442` bestimmt, wann eine abgewiesene Operation ein eigenes Audit hinterlässt. Das Orakel oben fragt nach
-dem Audit einer erfolgreichen Löschung für den betreffenden Aufruf. Die IAM-Ausnahmen und die Prüfreihenfolge
-nach `SPEC-125` c) liegen außerhalb dieser Zustandsfälle.
+Beide Unit-Fälle verwenden `person` als Ziel und gewöhnliche `link`-Kanten von zwei `note`-Objekten. Der
+Löschbefehl und das Entfernen der Referenzen laufen am Driving Port mit eigenen Befehlskennungen. Vor jeder
+Abweisung liest der Fall vollständige Instanzen mit Werten und Versionen sowie die eingehenden Relationen.
+Danach vergleicht er dieselben Zustände und das Fehlen erfolgreicher Löschwirkungen für den Zielaufruf. Der
+lokale Relationsspeicher hält seinen Zustand außerhalb des Rückrollabbilds von `InMemoryUnitOfWork` und macht
+stehen gebliebene Kantenänderungen dadurch sichtbar. Atomarität in PostgreSQL trägt der Persistenzvertrag.
+
+Nach Entfernen der letzten Referenz belegen die Antwort des `get` und die Fortexistenz der Referenzierer die
+Zustandsgrenze. `OBJECT_DELETE` mit `EXECUTED` und `ObjectChanged.v2` mit `change = DELETED` werden für das
+Ziel und die Korrelationskennung des Löschaufrufs beobachtet. `SPEC-442` regelt ein gegebenenfalls eigenes
+Audit des Abweisungspfads. Die IAM-Ausnahmen und die Prüfreihenfolge nach `SPEC-125` c) bleiben bei ihren
+Port- und Modulbelegen.
 
 **Zugriffsentscheidung nach `SPEC-126`.** `RecalculationRightCheck` ruft einen `RightsChangeGuard` für den
 geplanten Rechteunterschied auf. `DefaultAuthorizationStep` ruft den `PolicyPort` für die Zugriffsentscheidung auf.
@@ -190,6 +202,9 @@ neu geschrieben sind, bei einem Wert, der von `baseline` abweicht. Bei `POLICY_U
 Code, und der Vermerk wird im Unit-Aufbau weder ersetzt noch entfernt. Bei `Allow` liefert derselbe Aufbau den
 neuen Wert und entfernt den Vermerk mit dessen Version. Die Abschlusstransaktion des Workers und die Wiederholung
 des Auftrags folgen `SPEC-004` h) und j). `RecalculationTest` prüft bereits den Versuchszähler bei Policyfehlern.
+Die bestehende Fixture zeichnet den Aufruf von `putBlock` oder `removeBlock` getrennt auf. Für das lokale
+Orakel zählt die am Speicher beobachtete Schreibfreiheit. `Allow` verwendet denselben Vermerk und liefert
+als Gegenbild die neue `summary` sowie den Löschaufruf mit seiner Version.
 
 **Tag-Zuordnung N-4:** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen
 Pseudonyme an den Guard“ prüft den Inhalt der Map für einen verglichenen Wert und für eine Änderung eines anderen
@@ -197,13 +212,30 @@ Attributs. `SPEC-356` Nr. 7 beschreibt den Quellschutz für verknüpfte Identit�
 vom Typ `note` mit einem Guard-Double. `SPEC-366` Nr. 1 a) bestimmt den Aufruf und die Wirkung eines ablehnenden Guards.
 Der Wortlaut lässt die Vergleichsinformation im Argument offen. Daher hat die reine Feldprüfung gemäß
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5 keine belegte Kennung.
-KDoc und Matrix folgen dieser Zuordnung. Name, Quellsatz, Aufbau und beide Assertions des Falls bleiben erhalten.
+KDoc und Matrix folgen dieser Zuordnung. Name, Quellsatz, Aufbau und beide Assertions des Falls sind am
+Startstand gesichert. `sed` von der Testannotation bis zur schließenden Methodenklammer und `sha256sum`
+ergeben `b9c5f8c0d015bb60a651fd43d6eabd11cc6c24514c110422bfd0cd14b756eb94`. Die Fallliste belegt den
+Entfall der fachlichen Zuordnung. Die Speicherübersetzungen in derselben Klasse werden am Fehlercode
+nach `SPEC-440` Nr. 3 eingeordnet. Der nachgestellte Versionsfehler beobachtet allein den abgewiesenen
+Löschaufruf mit erhaltenem Stand. Der Portfall OCP-SC-04 beobachtet den Versionsfehler und den erhaltenen Stand.
 Der spätere fachliche Nachweis liegt bei
 [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 
-**Vor dem ersten Fall:** Der Implementer prüft am gültigen Start die Satzmatrix und die Testdateien gegen den
-Engine-Stand nach slice-437. Er hält fest, welche offenen Zellen dort bereits einen passenden Fall haben, und
-bestätigt die Tag-Zuordnung für N-4. Offene Zellen an anderen Pfaden bleiben als solche kenntlich.
+**Benannt statt gebaut.** Die Beiträge zu den anderen Kriterien aus
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) bleiben bei ihren
+Port-, Adapter- und Durchstichbelegen. Die Tabelle grenzt die noch nicht vollständig beobachteten Teilzusagen ein.
+
+| Kriterium | Träger oder offene Beobachtung |
+|---|---|
+| Boundary (zwei Clients), Boundary (Relation löschen), Negative (Kardinalität oder unbekanntes Ziel) | `OCP-SC-04` belegt Versionsfehler und erhaltenen Stand. Der Parallelfall im Durchstich belegt eine erfolgreiche und eine abgewiesene Änderung gegen dieselbe Version. `OCP-SC-09`, `OCP-SC-08` und `OCP-SC-10` tragen die Relationspfade. |
+| Boundary (Löschumfang), Negative (Löschumfang gehaltener Bestände) | Der Payload-Scanner nach `SPEC-125` d) und die IAM-Löschpfade tragen den Datenumfang. Getrennt davon prüft der neue Boundary das gewöhnliche Objekt nach Entfernen seiner letzten Referenz. |
+| Boundary (Löschen nach Restore), Boundary (Löschen nach Restore mit Beziehungen), Boundary (Ablage in eigener Datenbank), Boundary (Ablage abgeschaltet) | Restore, Löschprotokoll und Initialisierung gehören zu `SPEC-125` f) und g) und den E2E-Szenarien der Ablage. |
+| Boundary (Identität mit Konto), Boundary (Konto an entferntem Ziel), Boundary (nie verwaltetes Konto) | Die IAM-Löschverträge nach `SPEC-125` h) und i) tragen diese Ausnahmen. |
+| Negative (autoritativer Writer) | Die Persistenz- und Architekturprüfung trägt den Versuch außerhalb des autoritativen Writers. Der Unit-Aufbau verwendet den Driving Port. |
+
+Der Startabgleich zu `SPEC-126` am veröffentlichten Stand bestätigt die Fallträger der obigen Satzmatrix. Der
+Unit-Fall zu `HIDE` beobachtet die Antwort bei vorgegebener Attributentscheidung. Der Guard-Fall prüft die
+Worker-Reaktion. Die übrigen Antwort- und Ereigniszellen bleiben bei den dort benannten Pfaden.
 
 **Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
 committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
@@ -212,9 +244,83 @@ verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit
 `pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
 Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
 
-Mutationsorakel im lokalen Unit-Aufbau: Abweisung bei einer blockierenden Referenz, unveränderte Referenzierer nach
-der Abweisung, erfolgreicher Abschluss nach Entfernen der letzten Referenz und unveränderter bestehender
-Neuberechnungsvermerk bei `POLICY_UNAVAILABLE`.
+Die geplanten Einzelproben trennen die Beobachtungen des Satzes und der Testgrenze.
+
+| Stelle | Einzeländerung | Erwartetes rotes Orakel |
+|---|---|---|
+| `ObjectRelationWriter.objectRemovalRelations` | Gewöhnliche eingehende Referenzen aus der Löschprüfung auslassen | `OBJECT_REFERENCED` im Negative-Fall |
+| `ObjectRelationWriter.objectRemovalRelations` | Genau eine verbleibende Referenz aus der Löschprüfung auslassen | `OBJECT_REFERENCED` im Negative-Fall nach Entfernen der ersten Kante |
+| `ObjectRelationWriter.objectRemovalRelations` | Leere Eingangsmenge abweisen | Erfolgreicher Löschaufruf im Boundary-Fall |
+| Fixture am Ausgang eines abgewiesenen Aufrufs | Persistierte Abweichung im Wert oder der Version eines Referenzierers, je einzeln | Vollständiger Vergleich seiner gelesen Instanz im Negative-Fall |
+| Fixture am Ausgang eines abgewiesenen Aufrufs | Eine verbliebene Kante entfernen | Vergleich der eingehenden Kanten im Negative-Fall |
+| Fixture am Ausgang eines abgewiesenen Aufrufs | Ein erfolgreiches Löschereignis oder Löschaudit hinzufügen, je einzeln | Keine zusätzliche Outbox-Zeile bzw. kein erfolgreiches Löschaudit im Negative-Fall |
+| `ObjectComponent.deleteObjectRow` | Beim erfolgreichen Aufruf die Zielzeile stehen lassen | `OBJECT_NOT_FOUND` nach dem Löschen im Boundary-Fall |
+| `ObjectWriteEffects.deletedObject` | Löschereignis auslassen oder seine Löschwirkung umstellen, je einzeln | Sichtbare Löschwirkung in der Outbox im Boundary-Fall |
+| `ObjectComponent.delete` | Erfolgreiches Löschaudit auslassen | `OBJECT_DELETE` mit `EXECUTED` im Boundary-Fall |
+| `ObjectComponent.deleteObjectRow` | Injizierte Speicherverletzung in einen anderen Fehler übersetzen | `OBJECT_REFERENCED` im vorhandenen Übersetzungsfall |
+| `RecalculationRightCheck.check` | Den Fehlercode ersetzen, den bestehenden Vermerk schreiben oder entfernen, je einzeln | Code bzw. kein Speicheraufruf für den Vermerk bei `POLICY_UNAVAILABLE` |
+
+Der Positivlauf `make -j2 solid-check test` auf `df1eb9d66` meldete Exit 0 nach 133 s. SOLID meldete 0 FAIL.
+Die neuen Fälle einschließlich des erlaubten Gegenbilds zum Worker und die bestehende Speicherübersetzung
+sind auf JDK 21 und 25 PASS. `40f003c59` hält die durch diesen Lauf geschriebenen Stempel. Die isolierten
+Einzelproben beginnen auf diesem Commit.
+
+Die Läufe auf `df1eb9d66`, `40f003c59` und `0ae34b4e3` stammen beim veröffentlichten Hauptzweigvorgänger
+`2498d9bca`. Der Sensor-Doku-Abgleich änderte zwischen den jeweiligen Prüfständen ausschließlich diese
+Slice-Datei, `harness/README.md` und `harness/sensors/test.md`. Die entsprechenden Stände mit Sensor-Doku
+sind `40b02162e`, `35955f48b` und `fc1e6f5e7`. Alle ausführbaren Test- und Produktblobs stimmen in jedem
+Paar überein. Bis zum Gate-Stand kam seit der Mutationsbasis außerdem die erzeugte Matrix
+`docs/developer/spec-abdeckung.md` hinzu. Die beobachteten Stempel der Mutationsbasis sind bytegleich.
+
+Bei den Fixture-Varianten liegt der veränderte Testzustand nach dem beobachteten Abbruch vor dem erneuten Lesen.
+Damit prüfen sie empfindliche Zustandsorakel an der Testgrenze. Die daneben gelaufenen Mutationen machen getrennt
+sichtbar, wie die Engine auf eine verbleibende oder leere Referenzmenge und den injizierten Speicherfehler reagiert.
+Eine grüne Kontrolle ändert die interne Reihenfolge der Prüfung gewöhnlicher Referenzen. Der Bestand an
+Kanten und das Ergebnis der Abweisung sind bei beiden Reihenfolgen gleich.
+
+**Beobachtete Gegenproben.** Alle 16 roten Einzelvarianten der Tabelle endeten auf `40f003c59` mit Make-Exit 2.
+Je Einzelpatch weist der frische JUnit-Bericht auf JDK 21 und 25 den vorgesehenen Fall nach. Die zulässige
+Umkehrung der internen Prüfung gewöhnlicher Referenzen endete mit Exit 0 und bestand auf beiden JDKs. Bei der
+Fixture-Abweichung an Wert, Version, Kante, Audit und Outbox bleibt die Fehlerantwort bestehen und das zugehörige
+Zustands- oder Wirkungsorakel wird rot. Nach dem letzten Restore ist der Scratch-Worktree sauber entfernt.
+
+**Nacharbeit zu F-1 aus dem unabhängigen Review `a6da1690` auf `f0ddb1a90`.**
+`ObjectReferencedDeleteTest.assertRejected` vergleicht unmittelbar vor und nach jedem einzelnen abgewiesenen
+Löschaufruf alle beobachteten `OBJECT_DELETE`-Audits mit `EXECUTED`. Die Zuordnung zum Aufruf folgt aus der
+Änderung im lokalen Testspeicher. Der Filter erfasst erfolgreiche Lösch-Audits unabhängig von Objektkennung,
+Mandant und Korrelation. `SPEC-123` d) und e) und `SPEC-442` Nr. 1 bestimmen das Audit einer Abweisung.
+
+| Einzelprobe am Ausgang desselben abgewiesenen Aufrufs | Erwarteter Befund |
+|---|---|
+| `OBJECT_DELETE` mit `EXECUTED` und der Kennung eines Referenzierers hinzufügen | Der Audit-Vergleich im Negative-Fall wird rot, der Fehlercode bleibt `OBJECT_REFERENCED`. |
+| `OBJECT_DELETE` mit `EXECUTED` und der Kennung des Löschziels hinzufügen | Die bestehende rote Gegenprobe bleibt am Audit-Vergleich rot. |
+| `OBJECT_DELETE` mit `REJECTED` für das Löschziel als zulässiges Abweisungs-Audit hinzufügen | Der Negative-Fall bleibt grün. |
+
+Die drei Varianten laufen einzeln in einem getrennten Prüfworktree über `make test` für beide JDKs.
+
+Der Positivlauf `make -j2 solid-check test` auf `1fa9de311` endete nach 83 s mit Exit 0 und 0 SOLID-Fehlern.
+Beide Löschfälle sind auf JDK 21 und 25 PASS. `1adf73d98` hält die dabei geschriebenen Unit-Stempel
+und ist die Basis der drei Einzelproben. Ihr veröffentlichter Hauptzweigvorgänger ist `2498d9bca`.
+Beide `EXECUTED`-Varianten endeten mit Make-Exit 2 und trafen auf beiden JDKs das Audit-Orakel des
+Negative-Falls. Die `REJECTED`-Variante endete mit Exit 0 und bestand auf beiden JDKs. Der Prüfworktree
+wurde nach dem Restore sauber entfernt. Seit der Probenbasis ergänzt diese Slice-Datei die Laufbelege.
+
+**Beobachtete Zuordnungen.** Auf `0ae34b4e3` endeten `make contract-test`, `make stempel-check`,
+`make spec-abdeckung` und `make coverage-check` im gemeinsamen Lauf nach 29 s mit Exit 0. Die Fallliste führt
+1.999 Fälle mit Kennung, 511 Festlegungen ohne Nachweis und 0 Formbefunde. Das Testkit meldet 558 Vertragsfälle
+PASS. Alle drei Integrations- und zwei Generatorstempel sind gültig und bytegleich. Die gemessene
+Modulabdeckung bleibt auf dem Startwert und die Untergrenze beträgt 90 %.
+
+| Geänderter Fall oder Bezug | Wirksame Zeilen in der erzeugten Fallliste |
+|---|---|
+| Abgewiesene Löschung bei zwei und einer verbleibenden Referenz | `SPEC-125` b) sowie [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative (Löschen). Der Code und die vollständigen gelesenen Instanzen und Kanten tragen die Zuordnung. |
+| Erfolg nach Entfernen der letzten Referenz | `SPEC-125` b), `SPEC-440` Nr. 2 h) und [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary (Löschen). Der Fall liest das Ziel erneut und beobachtet Audit und löschende Outbox. |
+| Injizierter Speicherfehler und verlorenes Versionsschreiben | Je `SPEC-440` Nr. 3 mit dem tatsächlich geprüften Fehlercode; die Fälle unterscheiden die abgewiesenen Löschpfade. |
+| Vermerk bei Policy-Ausfall und Freigabe | `SPEC-386` Nr. 9 a) (2) und (3) für den Fehlercode, die Schreibfreiheit am Vermerk und das Freigabeergebnis. |
+| Guard-Feldtest N-4 | Die Startzeile `SPEC-356 Nr. 7` entfällt. Der ausführbare Methodenhash stimmt bytegleich mit `2498d9bca` überein. |
+
+Die drei geänderten Testklassen haben keine Klassen-Tags. Der Vergleich prüft alle acht emittierten
+Zeilen der neuen oder umgetaggten Fälle sowie die fehlende Zuordnung zu N-4.
 
 ## 4. Trigger
 
