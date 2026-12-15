@@ -607,11 +607,38 @@ Prüfsummen liegen unter `hauptbasis-7e15bada7/` in der Arbeitsablage zu Slice 3
 
 PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.934) Zweige. Die konfigurierte
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
-Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
+Untergrenze von 30 %.
 
 Die 46 Pflichtgegenproben 001–036, 042–043, 056–057, 076, 082, 085–086 und 089–090 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
 und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–041, 044–055, 058–075, 077–081, 083–084 und 087–088 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
+
+### Prüfstand auf der veröffentlichten Basis mit Slice 464
+
+Die veröffentlichte Hauptbasis ist `a6048071d7957564a1229aac64cd90c6bb766acf`. Der Merge `5105fbc6a`
+erhält beide Historienzeilen zu Fixture-Satz und 40-%-Sperrklinke. Die drei Git-Bäume für Persistenz-Kotlin
+in Main, Test und Integration sind mit `9706ae64e` bytegleich. Der neue Prüfrahmen erzeugt neue Eingänge
+für die Teststempel. Der Slice-Diff zur veröffentlichten Hauptbasis enthält keinen E2E-Auslöser.
+
+`make -j2 contract-test spec-abdeckung coverage-check stempel-check` endete auf `5105fbc6a` mit Exit 0 in 43 s.
+Der Vertrag meldete 558 PASS, die Matrix 2.120 Fälle mit Kennung und 0 Formbefunde. Die erzeugte Matrix ist
+bytegleich zur gemergten Fassung. PostgreSQL-Persistenz hält 43,1 % Zeilen bei 40 % Untergrenze und 47,7 %
+Zweige. Die Persistenz- und Referenzanwendungseinheiten liefen auf beiden JDKs mit PASS. Der Stempelcheck
+meldete allein den alten Eingangs-Hash der Persistenz-Integration als ungültig.
+
+Auf `85c7d273f` endete `make integration-test` mit Exit 0 in 147 s. Die Persistenz-DDL-Stichprobe und die
+native PostgreSQL-Einheit liefen mit PASS. Fünf Einheiten sind bestanden. Die neue Integrationseinheit
+meldet 139 bestandene JUnit-Fälle und 109 bestandene Integrationsvertragseinträge. Das Compose-Projekt
+`openiam-it-724375-12194` wurde abgeräumt. Die tatsächlich erzeugten Stempel und die Berichte sind über
+`hauptbasis-a6048071/` in der Arbeitsablage zu Slice 348 nachvollziehbar.
+
+Die ersten beiden Native-Hostchecks waren interaktive Startkommandos. Sie setzten jeweils eine leere
+Docker- und Make-Liste voraus und hielten bei der lokalen Registry beziehungsweise dem separaten
+341-Gate an. Der ignorierte Runner `hauptbasis-a6048071/native.sh` prüft die Registry, getrennte lokale
+Caches und die tatsächlich gekappten Scopes. Die Rechnung umfasst den Datenbankdeckel und 2 GiB Reserve.
+
+Die 46 beobachteten Einzelbelege stehen in §3. Offen sind die 44 Varianten 037–041, 044–055, 058–075,
+077–081, 083–084 und 087–088. Das Vollgate und die unabhängigen Rollen folgen für diesen Stand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
