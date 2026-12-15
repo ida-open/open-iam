@@ -44,7 +44,7 @@ Die PostgreSQL-Integration belegt die Wirkung der Abfragen und des abgeleiteten 
 [Plan zu 347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach dessen Closure misst der Implementer mit `make coverage-check` den Modulwert neu und trägt ihn mit Commit,
 Untergrenze und ungedeckten Zeilen je Klasse in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
-Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+Die Reihe bis [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`.
 
 **JDBC-Ausnahme:** §4 prüft, ob die Folgepflicht nach
@@ -61,12 +61,12 @@ Die Eignung hängt von der konkreten übersetzten Klasse und einem Integrationst
   oberhalb von JDBC. Speicherport, Transaktionsklammer und Treiberbindung behalten ihren Vertrag.
 - [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt
   `RecordStore` und seine Schlüsselsperren.
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
+  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
   `PostgresObjectStore`, `PostgresRelationStore`, `PostgresCommandStore` und `PostgresObjectDeletionLog`. Hier zählt
   beim Löschprotokoll allein die sichtbare Grenze der registrierten Mandantenbereinigung nach `SPEC-441` Nr. 4 d).
 - `SPEC-440` Nr. 5 legt Berechtigung, Versionsermittlung, Schemaprüfung und Regeln beim Anwendungsfall fest.
   Der Speicher prüft das ihm übergebene `expectedVersion` atomar gemäß `SPEC-441` Nr. 4 b). Änderungen an produktiven
-  Pseudonymisierungsabläufen trägt [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  Pseudonymisierungsabläufen trägt [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
   Der SQL-Generator und Migrationen erhalten ihre vorhandenen Träger aus §3. Die Unit-Fälle prüfen die Zuordnung der
   registrierten Objekt-, Historien- und Formdaten zum gelieferten Layout.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -257,7 +257,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/`.
 Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
-[slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
+[slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
 ersten Fall entsteht die Startmessung in §3. Bei einer geplanten JDBC-Ausnahme prüft §3, ob `main` die Auswertung
 für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
 [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Ohne vollständigen Integrationsträger bleibt die Klasse

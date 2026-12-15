@@ -64,7 +64,7 @@ hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
   [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md).
   Der `CounterStore` trägt `RIGHTS` und `PACKAGE(packageId)`. Objektspeicher und ihre Löschpfade liegen in
   [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) und
-  [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
+  [slice-348](../next/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
   Hier liegt der Markernachweis zur gemeinsamen Entfernung mit dem Objekt. Die Mandantentilgung läuft über den
   registrierten Objektspeicher. Der Legacy-Speicher bindet die Markerentfernung an seine reguläre Objektlöschung.
 - Die SQL-Wirkung, physischer Sperrerwerb, Transaktionsfreigabe, Datenbank-Constraints und die DDL hält der jeweilige

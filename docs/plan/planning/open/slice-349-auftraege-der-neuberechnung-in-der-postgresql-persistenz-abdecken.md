@@ -70,7 +70,7 @@ trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der 
 - Berechnungsstände, ihre Migration und Zählersperren sowie das Kodekformat von `RecalculationBaselineJson` trägt
   [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md). Hier bleibt die Bindung des
   vorhandenen Kodeks am Vermerk. Satzspeicher und Schlüsselsperren liegen bei slice-347, registrierte Objekte und
-  deren Wertzuordnung bei [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  deren Wertzuordnung bei [slice-348](../next/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
   Objekt-, Relations- und Befehlsspeicher bei slice-338. Der Slice führt die vorhandene Transaktionsklammer weiter.
 - Der Hauptcode dieses Slice trägt die Testnähte gemäß §3 und
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Filter, konkurrierende Schreiben und atomare
