@@ -8866,8 +8866,35 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Überschrift oder ihre Zeile in einer Tabelle dieser Spezifikation.
    - b) **Kriterium:** Folgt einer Kennung `LH-FA-<NN>` eines der Wörter `Happy`, `Boundary` oder `Negative`, ist es
      ihr Kriterium; nach jeder anderen Kennung ist es Freitext.
-   - c) **Freitext:** Was nach Kennung und Kriterium steht (etwa `Nr. 9`), gehört nicht zum Schlüssel der Matrix; es
-     steht in der Fallliste.
+   - c) **Freitext und Stelle:** Der Freitext nach Kennung und Kriterium steht vollständig in der Fallliste. Er gehört
+     nicht zum Schlüssel der Matrix. Bei einem gebundenen Tag mit definierter `SPEC-<NNN>` prüft das Werkzeug einen
+     strukturierten Freitextbeginn. Die Stelle besteht aus einer Anmerkung, Nummer oder einem Buchstaben nach diesen
+     Regeln:
+     - (1) **Angabe:** `Anm. n` steht zuerst und bezeichnet eine Anmerkung. Danach sowie als Beginn ohne Anmerkung
+       bezeichnet `Nr. k` einen Absatz; ein direkt folgender `x)` bezeichnet dessen Buchstaben. `x)` allein
+       bezeichnet einen freien Buchstaben. `n` und `k` sind positive Dezimalzahlen ohne führende Null, `x` ist ein
+       Kleinbuchstabe von `a` bis `z`. Komma oder `und` trennen Stellen. `bis` verbindet zwei erkennbare Stellen zu
+       einem Bereich. Nach `Nr. k` ist `Nr.` vor weiteren Nummern derselben Folge
+       zulässig und kann entfallen. Ein Buchstabe ohne wiederholte Nummer übernimmt die zuletzt genannte Nummer.
+       Ein numerischer Unterpunkt `(m)` bleibt Freitext und kann zwischen einer Stelle und dem Trennwort stehen.
+       Mit der ersten Fortsetzung außerhalb dieser Formen beginnt der übrige Freitext.
+     - (2) **Abschnitt:** Eine Überschrift mit der Kennung begrenzt ihren Abschnitt bis zur nächsten Überschrift.
+       `Anm. n:` am Anfang einer Zeile eröffnet den Teil bis zur nächsten Anmerkung oder Überschrift. Ohne `Anm. n`
+       im Tag gilt der Teil vor der ersten Anmerkung. Für eine Kennung allein aus einer Tabellenzeile bindet eine
+       Zelle mit genau `Anm. n`, mit oder ohne Code-Span, die gleich bezeichnete Anmerkung im Abschnitt der Tabelle.
+       Diese Bindung verlangt `Anm. n` im Tag. Ohne einen solchen Verweis hat die Tabellenzeile keine Gliederung.
+     - (3) **Gliederung:** `k.` mit folgendem Leerraum am Zeilenbeginn eröffnet den Absatz bis zur nächsten Nummer,
+       Anmerkung oder Überschrift. Ein Aufzählungspunkt mit `x)` oder `(x)` gehört zur letzten Nummer seines Teils,
+       auch nach einer Tabelle oder ohne Einrückung. Vor der ersten Nummer des Teils gehört er zu den freien
+       Buchstaben. Der Leser nimmt diese Marker allein außerhalb von Tabellenzeilen, Zitaten und umzäunten
+       Codeblöcken auf; Codezäune folgen a).
+     - (4) **Prüfung:** Jede Stelle der Folge muss in ihrem Abschnitt, ihrer Anmerkung und unter ihrer Nummer
+       existieren. In einem Bereich ist die zweite Grenze mindestens die erste und liegt auf derselben Ebene
+       im selben Nummernkontext. Jedes Glied einschließlich der Grenzen muss existieren. Zwei erkennbare
+       Grenzen bleiben Teil der Stellenfolge. Ein absteigender Bereich, ein Wechsel des Nummernkontexts und ein
+       fehlendes Glied sind jeweils ein nicht auflösender Bereich. Eine Anmerkung allein genügt, wenn sie
+       existiert. Freitext ohne strukturierten Beginn und Freitext nach einer Kennung des Lastenhefts oder Katalogs
+       bleiben unbewertet. Die Prüfung läuft je Tag vor der Zusammenführung von Klassen- und Fall-Tags.
    - d) **Geltung:** Ein Tag an der Klasse gilt für jeden ihrer Fälle. Die Kennungen eines Falls sind die Vereinigung
      der Tags von Klasse und Fall. Eine Kennung in einem Zeilenkommentar, im Rumpf oder im Namen zählt nicht.
 2. **Art und Ergebnis:** Die Art folgt dem Quellsatz (SPEC-542 Anm. 10 Nr. 1).
@@ -8898,23 +8925,34 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Katalog-Kennungen, Verfeinerungen und `LH-RB-<NN>` stehen allein, wenn ein Fall oder ein Bericht nach Nr. 2 b) sie
      nennt. Eine Kennung des Lastenhefts trägt einen Link auf ihre Überschrift dort.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
-   gibt es nicht. Exit 1 sind die Befunde: `@spec` ohne Kennung, eine Kennung, die nach Nr. 1 a) nicht definiert ist,
-   und ein Tag in einem KDoc, das vor keiner Klasse und keinem Fall steht. Exit 2 sind eine fehlende Herkunft, auch
+   gibt es nicht. Exit 1 sind Befunde der Tag-Form. Je Tag-Zeile gilt allein der erste zutreffende Grund:
+   `ohne-kennung` für `@spec` ohne Kennung, auch ohne Ziel; `ohne-ziel` für einen Tag mit Kennung in einem KDoc
+   vor keiner Klasse und keinem Fall, auch bei undefinierter Kennung; `nicht-definiert` für eine gebundene
+   Kennung, die nach Nr. 1 a) nicht definiert ist; `stelle-nicht-definiert` für einen gebundenen Tag mit
+   definierter `SPEC-<NNN>` und nicht auflösender Stelle oder nicht auflösendem Bereich nach Nr. 1 c).
+   Je Tag nennt der Stellenbefund Pfad, Zeile, Kennung und die erste fehlende Stelle
+   oder den ersten nicht auflösenden Bereich. Die Tags mit Befund gehen weder in Fallliste noch Matrix ein;
+   ein gültiger Tag derselben Kennung zählt weiter. Exit 2 sind eine fehlende Herkunft, auch
    nach einem `make test`, der nicht mit `PASS` endete, ein fehlender oder unlesbarer Bericht nach Nr. 2 b) und eine
    fehlende Spec-Datei. Exit 2 geht vor Exit 1. Das Skript liest mit Werkzeugen der Inventare (Anm. 4: bash, git,
    awk, sed), ohne Gradle und ohne Parser.
 5. **Selbsttest:** `make spec-abdeckung-selbsttest` fährt das Werkzeug über gestellte Bäume aus Quelltexten,
    Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
-   ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Danach fährt er eine
-   feste Liste von Mutationen des Werkzeugs; eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er braucht weder
-   Docker noch Netz noch Gradle, trägt keinen Stempel und liest den Bestand nicht.
-6. **Grenze:** Ob ein Fall die Festlegung prüft, die sein Tag nennt, prüft das Werkzeug nicht; das hält das Review.
-   Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden. Ein
-   Tag an der Klasse gilt auch für ihre Fälle, die die Festlegung nicht prüfen. Integration und E2E haben kein
-   Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits; kein Gate hält sie gleich mit dem
-   Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
+   ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Die Beispiele der
+   Stellenprüfung halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, jede Stelle einer Folge, die
+   Bereichsprüfung und den Vorrang der Befunde. Für gültige Stellen bleibt die Ausgabe byte-gleich. Danach
+   fährt er eine feste Liste von
+   Mutationen des Werkzeugs; eine Mutation, die kein Beispiel rot macht, ist Exit 1. Er braucht weder Docker noch
+   Netz noch Gradle, trägt keinen Stempel und liest den Bestand nicht.
+6. **Grenze:** Das Review hält den Wortlaut gegen den Test und löst den gemeinten Bezug auf, wenn ein Buchstabe
+   innerhalb desselben Kontexts mehrfach vorkommt. Die Prüfung nach Nr. 1 c) ermittelt die Existenz der Stelle auf
+   den beschriebenen Gliederungsebenen. Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im
+   Rumpf abbricht, zählt als bestanden. Ein Tag an der Klasse gilt auch für ihre Fälle ohne Nachweis der Festlegung.
+   Integration und E2E haben kein Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits;
+   kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8
+   nicht. Klasse, Fall und Annotation
    erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit. Die
-   Tabellenzeilen für die Kennungen erkennt es ebenfalls zeilenweise am Text.
+   Tabellenzeilen für die Kennungen und die Gliederung der Festlegungen liest es ebenfalls zeilenweise am Text.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -23813,3 +23851,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-14 | Geführte pseudonymisierte Attribute bei Ungleichheit, fehlendem Vergleich und technischem Ausfall (SPEC-356 Nr. 7) |
 | 2026-12-14 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-process` 85 (SPEC-539) |
 | 2026-12-15 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 30 (SPEC-539) |
+| 2026-12-15 | Stellenprüfung der Abdeckungsmatrix: formale Auflösung von Anmerkung, Nummer und Buchstabe im Freitextbeginn mit eigenem Formbefund; Ausgabe und Kennungsschlüssel bleiben für gültige Stellen gleich (SPEC-545 Anm. 12 Nr. 1 c), Nr. 4 bis 6) |
