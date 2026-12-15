@@ -83,7 +83,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Slice der Welle mit diesen Läufen nennt; Ausgangswert 564 s aus der Closure von `slice-328`) und die ADR aus
   slice-342 ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), spürbarer Beitrag des
   Selbsttests zum Vollgate). Messwert und Folge stehen in
-  [slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
+  [slice-464](done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -160,7 +160,7 @@ vergessen wird.
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
 | [slice-450](open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-451](open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-464](done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-455](done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
 Die Liefer-Punkte stehen in §2 jedes Plans, höchstens drei je Slice. Das Anheben der Untergrenzen und die gezielten
@@ -201,7 +201,7 @@ Links nach der Entscheidung. Beide teilen `tools/repo/spec-abdeckung.sh` und `SP
 `slice-442` und `slice-443`; die Reihenfolge regeln die Start-Bedingungen in §4 ihrer Pläne. Sie zählen nicht gegen das
 WIP-Limit in §5, weil sie weder `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreiben.
 
-[slice-464](in-progress/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) trägt den gemessenen
+[slice-464](done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) trägt den gemessenen
 Trigger für den Selbsttest aus §3. Er fällt außerhalb des Modul-WIP-Limits in §5, weil er die Bindung eines
 Fixture-Satzes ändert. Die Untergrenzen und die Modul-Testdateien liegen außerhalb seines Schnitts. Mit slice-443,
 slice-432, slice-450 und slice-451 teilt er `SPEC-545` Anm. 12. Die Arbeiten an dieser Anmerkung laufen nacheinander.
