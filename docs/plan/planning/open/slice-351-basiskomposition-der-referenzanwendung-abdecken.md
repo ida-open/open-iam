@@ -46,8 +46,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel.** Unit-Fälle belegen in der Basiskomposition die Vorprüfung der gebundenen Ports, die Übergabe des
 Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprüfung und der Audit-Lesekomposition.
 
-**Ist und Ziel.** Nach der Closure von [slice-341](slice-341-postgresql-archiv-abdecken.md) misst der Lauf mit
-`make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
+**Ist und Ziel.** Nach den Closures von [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md) und
+[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) misst der Lauf
+mit `make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
 Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
 Diese Etappe, [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
 und [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) tragen den Weg zum
@@ -70,7 +71,7 @@ dienen der Diagnose.
   trägt [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), die Abschaltung
   [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und die IAM-Quellenvermerke beim Restore
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Die PostgreSQL-Rollen, Tabellen und
-  die Datenbankwirkung trägt [slice-341](slice-341-postgresql-archiv-abdecken.md).
+  die Datenbankwirkung trägt [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md).
 - `SPEC-335` bindet den Keycloak-Anmelde-Realm über OIDC. Der hier gelesene E2E-Bestand belegt die
   Provisionierung in einen Ziel-Realm. Die produktneutralen Principal-Entscheidungen folgen `SPEC-346` und
   `SPEC-349`. Anmeldekomposition und die Einbindung ihres Issuers gehören zu den Aufbauten nach `SPEC-335`.
@@ -244,7 +245,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`; seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-341](slice-341-postgresql-archiv-abdecken.md) liegt in `done/`; der Platz für einen Modul-Slice nach
+[slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md) und
+[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegen in `done/`.
+Der Platz für einen Modul-Slice nach
 [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Kein Slice der Kernwelle, insbesondere
 315 und 316, ändert gleichzeitig diese Kompositionsdateien. §3 enthält die Messung am geltenden Startstand
 und den Abgleich der vorhandenen Fälle und Nähte.
