@@ -1,6 +1,6 @@
 # ADR-0114: Kennungen aus Vertragsberichten prüfen und in der Abdeckungsmatrix verlinken
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-15
 
@@ -113,5 +113,7 @@ einem Bericht eröffnet die Prüfung von Geltungsbereich und Zielregel erneut.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-15 | Proposed | [Slice 450](../planning/in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) |
+
+| 2026-12-15 | Accepted | Menschliche Annahme der Variante C: „adr 0114 accepted“ |
 
 Nach `Accepted` erhält eine spätere Schärfung eine Folge-ADR mit `Supersedes`.

@@ -176,20 +176,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect hat die Fragen 1 bis 8 aus §1 beantwortet, je Frage mit der gewählten Lesart und dem
+- [x] Entscheidung: Der Architect hat die Fragen 1 bis 8 aus §1 beantwortet, je Frage mit der gewählten Lesart und dem
       Grund in §7; die Messung aus §1 ist am Start neu gelaufen, und jede Abweichung von der Tabelle steht in §7.
-- [ ] Spezifikation: Die gewählten Lesarten stehen in `SPEC-545` Anm. 12 (Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4) und, wo
+- [x] Spezifikation: Die gewählten Lesarten stehen in `SPEC-545` Anm. 12 (Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4) und, wo
       Frage 1 oder 2 es verlangt, in den Tabellen der Kennungen; jede Änderung trägt eine Historienzeile ohne ADR- oder
       Slice-Kennung. Die Zeile je Kennung, die die Entscheidung verlangt, steht in der Spezifikation: Die Zahl der
       neuen Zeilen steht in §7 und wird mit dem Messbefehl aus §1 belegt.
-- [ ] Übergabe: §7 nennt dem Werkzeug-Slice
+- [x] Übergabe: §7 nennt dem Werkzeug-Slice
       [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
       je Befund der neuen Prüfung Grund, Exit und Form des Beispiels sowie die Form der Matrix
       (Link je Kennung, Ankerziel je Familie, Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt,
       die Slices für Umnummerierung im Code; eine
       Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:`
       auf `SPEC-545` und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
-- [ ] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
+- [x] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
       und kein Werkzeug (Diff: `spec/`, gegebenenfalls `docs/plan/adr/`).
 - [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
@@ -197,11 +197,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Die Liefer-Punkte sind die ersten drei: Entscheidung, Spezifikation, Übergabe; die übrigen Punkte belegen sie.
@@ -363,11 +363,24 @@ Mandantentrennungsnachweis.
 | `PRC-CT-06` | `SPEC-454` | `SPEC-087` |
 | `SPV-CT-03` | `SPEC-500` | `SPEC-087` |
 
-Die Folge-ADR ist [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) mit Status `Proposed`.
-Der Operator entscheidet zwischen der Annahme der Variante C und der Rückgabe zur Überarbeitung. Mit Annahme
-der Variante C gibt er die Umsetzung der Spec mit 32 Familienbereichen, zwei Teilmengen und sechs kanonischen
-Überschriften frei. Die Prüfung bleibt nach Frage 7 A ein Diagnosewerkzeug mit Selbsttest im Gate. Mit Rückgabe
-bleibt der Entwurf `Proposed`. Der Operator benennt die Regel oder Alternative, die erneut geprüft werden soll.
+Die Folge-ADR [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) steht mit Variante C auf
+`Accepted`. Der Operator hat am 2026-12-15 „adr 0114 accepted“ entschieden. Die Spec führt die Bereichs- und
+Zieltabellen unter Anm. 12 und die zwei Teilmengen direkt in den Szenariozeilen von `SPEC-242`. Der Abgleich
+expandiert die 32 Bereiche auf 335 verschiedene Basiskennungen aus dem gemessenen Bericht. Die sechs
+kanonischen Links führen zu Überschriften, unter denen die jeweilige Kennung definiert ist. In Anm. 12
+gelten die eingerückten Tabellen aus Slice 442 und die Tag-Stellenprüfung aus Slice 443 weiter. Frage 7 A
+belässt das Diagnosewerkzeug außerhalb der Gates und dessen Selbsttest im Gate.
+
+**Lerneintrag:** Eine Vertragskennung braucht eine Definition als Katalogzeile, als Mitglied eines exakt
+deklarierten Bereichs oder als zulässige Teilnummer am Elternszenario. Die Definition steht in
+`SPEC-545` Anm. 12 Nr. 2 b). Der Vertragsbericht umfasst auch generierte Kennungen.
+
+**Risiko-Ausgänge:** Die erstgenannte umfangreiche Einzelauflistung entfällt durch die exakten Bereiche
+und Teilmengen. Der Bedeutungsabgleich bleibt im Review und der entsprechende Beobachtungseintrag
+offen. Der Konflikt mit Slice 442 und 443 ist entfallen. Der Bestandsabgleich hat den Definitionsleser
+mit eingerückten Tabellen aus Slice 442 verwendet, damit ist auch dieses Messrisiko für den Lauf
+aufgelöst. Die Beobachtung zum Gate über rotem Bestand bleibt offen. Der akzeptierte Entwurf hält den
+Selbsttest im Gate, und Slice 451 prüft den vollständigen Bericht am Bestand.
 
 ### Übergabe an Slice 451 nach Annahme
 
