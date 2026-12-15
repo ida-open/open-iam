@@ -498,6 +498,24 @@ nach `SPEC-267` Nr. 11 c) ist ein eigener Vertragsrest.
 `integration-open-iam-connector-keycloak-jdk21` (`f49d81e1…`). Der Archiv-Diff hat keinen E2E-Auslöser
 nach `SPEC-542` Anm. 10 Nr. 7.
 
+**Zuordnung der 101 offenen Unit-Zeilen.** Die native Archiveinheit hält die vertraglich beobachtbaren
+PostgreSQL-Wirkungen von `JdbcArchiveSession` (86 Zeilen), den physischen Treiberaufruf in
+`JdbcArchiveSessions` (4) und den öffentlichen Startpfad von `PostgresArchive` (6).
+`ArchiveIntegrationTest` beobachtet Rollenrechte, Idempotenz, Purge, Zeitrest und Sortierschlüssel,
+Katalogzugriff, Starttabellen, die getrennte Bestandsantwort und die reale TLS-Verbindung.
+`JdbcArchiveSession` enthält auch 18 JaCoCo-Zweige und bleibt im Nenner. Die JSSE-Clientdelegation und
+Ausstellerabfrage in `ArchiveServerTrust` (4) sowie die technische Absicherung des fehlenden
+PKIX-Providers in `ArchiveTlsProfile` (1) haben kein eigenständiges Archiv-Unit-Orakel.
+Der Zielabstand beträgt bei diesem Nenner 23 zusätzlich zu deckende Zeilen.
+
+**Archiv-TLS in der Komposition.** Der gesonderte Vertragsrest ist die Produktbindung der Einstellungen
+für den Verbindungsnamen `archive` nach `SPEC-267` Nr. 11 b)–d), f). Vorgesehener Träger ist
+`wave-007-kompositionen` in der [Roadmap](roadmap.md#nächste-wellen). Der Trigger ist ihre Eröffnung,
+sobald Welle 005, 006 und 012 in `done/` liegen. Die zwei vorhandenen Integrationstags zu Nr. 11 c)
+verweisen auf Fälle zum Standardprofil. Sie belegen Zertifikatspfad, Servername und Rückrufstatus
+in dieser Ausprägung. Der spezifizierte Kompositionspfad zur aufgelösten Betreiberkonfiguration
+bleibt damit offen. Die Roadmap-Fortschreibung gehört zur Closure.
+
 **Parallele Gegenprobe auf getrennten Arbeitsbäumen.** Archivvariante 15 auf `8170668f5` lief im
 Scope `openiam-slice-341-pilot-015.scope` mit 4 GiB und 300 % CPU parallel zur getrennten
 Persistenz-Gegenprobe in `openiam-slice-348-pilot-002.scope` mit 5 GiB und 300 % CPU. Der Hostcheck
