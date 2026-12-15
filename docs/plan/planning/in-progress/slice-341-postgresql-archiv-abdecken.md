@@ -57,9 +57,12 @@ Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind
 - SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
   realen Träger in §3. Die Unit-Fälle führen die Adapterentscheidung oberhalb dieser Grenzen aus.
 - `SPEC-411` Nr. 2, Nr. 6 b), Nr. 8 und Nr. 10 gehören zu Anlass, Löschlauf, Restore und Abschaltung oberhalb
-  der beiden Ports. [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die Wiederanwendung
-  der Kernmodule vor der Freigabe, [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) die Abschaltung und
-  den Wiederanschluss. [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet die Löschung
+  der beiden Ports. [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die
+  Wiederanwendung
+  der Kernmodule vor der Freigabe, [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) die
+  Abschaltung und
+  den Wiederanschluss. [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet die
+  Löschung
   einer IAM-Identität mit Quellenverknüpfung und die Wiederanwendung ihrer Sperrvermerke an diesen Rahmen.
 - Aufbewahrung, Signatur und Prüfung der Audit-Kette folgen `SPEC-222` und `SPEC-482`. Den Adapteranteil an Audit-
   und Tresorpersistenz trägt [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
