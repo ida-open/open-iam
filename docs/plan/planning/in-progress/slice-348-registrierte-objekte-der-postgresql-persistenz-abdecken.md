@@ -414,6 +414,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
 
+### Mutationspiloten im separaten Arbeitsbaum
+
+Der Gegenproben-Arbeitsbaum `open-iam-slice-348-gegenproben` steht auf `9706ae64e107ed1547a2be801d7fcad3543b2f13`
+mit Hauptbasis `d6b34d7af`. Zum grünen Quellstand `353009ccc` unterscheiden sich der Slice-Plan und die vom Lauf
+erzeugten Unit-Stempel. Der Git-Baum der Persistenz-Quellen und die Eingänge der beiden externen Stichproben
+`test-blf-engine-jdk21` und `test-open-iam-access-jdk21` stimmen bytegleich überein.
+
+Die Positivkontrolle am 15. Dezember 2026 mit getrennten Gradle-Cache-, Wrapper- und Daemon-Pfaden fuhr auf beiden
+Persistenz-JDKs `make test` mit Exit 0 in 168 s. Je JDK melden die frischen XMLs 17 und 9 PASS-Fälle.
+Die gepinnten JDK-Inhalte und der d-check-Träger stimmen mit dem Hauptarbeitsbaum überein. Der Speicherpeak für den
+kalten Aufbau betrug 3,09 GiB.
+
+| Entfernte Prüfung | Start und Ende am 15. Dezember 2026 | Ergebnis |
+|---|---|---|
+| Transaktionsgeltungsraum in `accessFor` | 09:18:51–09:19:24 MEZ | `make test` Exit 2. `rejectsForeignScopesBeforeAnyStatement()` ist auf JDK 21 und JDK 25 rot. Peak 1,46 GiB. |
+| Objektmandant beim Einfügen in `insert` | 09:33:27–09:34:06 MEZ | `make test` Exit 2. Derselbe Test ist auf beiden JDKs beim eigenen Geltungsraum mit fremdem Objekt rot. Peak 1,49 GiB. |
+
+Beim zweiten Piloten erfasste der Hostcheck um 09:33:52 MEZ gleichzeitig die beiden `make test`-Prozesse in den
+getrennten Scratch-Arbeitsbäumen und CPU-/Speicher-Scopes von Slice 341 und Slice 348. Die Stände wurden danach
+restauriert. Die beiden roten Varianten zählen je einmal. Patch, XMLs, Scope- und Hostprotokolle liegen unter
+`mutationen/pilot-001/`, `mutationen/pilot-002/` und `mutationen/geltung/` in der Arbeitsablage zu Slice 348.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
