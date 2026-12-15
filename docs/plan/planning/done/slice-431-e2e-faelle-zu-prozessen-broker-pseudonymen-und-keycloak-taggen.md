@@ -472,7 +472,7 @@ Orakel den konkreten Prüfausgang und die erforderliche Komposition.
 die Planung der Nachweise zu Objektkonflikt und Objektlöschung, Regelaktivierung und Rückschreibvorrang
 ([slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md)) sowie Mandantenlöschung.
 Die Form von Vertragsfall-Tags trägt
-[slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
+[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
 Die Fallliste beschreibt den beobachteten Prüfausgang. Eine Zuordnung allein ergänzt keinen formalen Laufbeleg.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

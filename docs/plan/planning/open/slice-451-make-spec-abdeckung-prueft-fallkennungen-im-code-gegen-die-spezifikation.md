@@ -21,7 +21,7 @@ slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle,
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4, Nr. 5 und Nr. 6 in der Fassung nach
-[slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) (hier nur
+[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) (hier nur
 gelesen, nicht geändert) · `SPEC-121` Nr. 4 (Exit, unverändert gelesen) · `SPEC-286` (Zeilenlänge der Matrix, gelesen).
 
 **Verantwortlich:** —
@@ -41,7 +41,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nach der Entscheidung von
-[slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) meldet das
+[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) meldet das
 Werkzeug jede Fallkennung im Code, die die Spezifikation nicht führt (oder, nach Frage 5 dort, jede Zeile der
 Spezifikation ohne Fall, jede Teilnummer mit Lücke, jede Doppelung ohne Erlaubnis), als Befund mit `pfad:zeile`, und
 die Matrix `docs/developer/spec-abdeckung.md` trägt je Kennung den Link, den die Entscheidung festlegt. Heute prüft
@@ -77,7 +77,7 @@ Zweig fort und streicht den anderen.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Entscheidung über Form, Ort oder Doppelung der Kennungen — das trägt
-  [slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md); das Werkzeug
+  [slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md); das Werkzeug
   setzt um, was die Spezifikation festlegt.
 - Keine Zeilen in der Spezifikation und keine Umnummerierung im Testcode — die Zeilen der Kataloge schreibt der
   Architect
@@ -207,7 +207,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
+[slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
 ist in `done/` und seine Entscheidung steht in dessen §7 — ohne sie wäre jede Lesart des Zustandsraums geraten; und kein
 Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das
 tun auch [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),

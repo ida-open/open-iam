@@ -50,7 +50,7 @@ aus [slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identit
 - Die übrige Fallinventur aus slice-429 bleibt der Beleg des Nachtaggens. Eine technische Variante oder ein
   Teilbeleg begründet für sich keine weitere Pflichtzeile des Katalogs.
 - Form und Verlinkung von Vertragsfall-Kennungen führen
-  [slice-450](../next/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
+  [slice-450](../in-progress/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) und
   [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 
 ## 2. Definition of Done
