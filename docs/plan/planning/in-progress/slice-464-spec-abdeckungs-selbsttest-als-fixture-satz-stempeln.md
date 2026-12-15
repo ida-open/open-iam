@@ -151,6 +151,14 @@ Für die rote Stichprobe im isolierten Prüfbaum hält ein `mktemp`-Stellvertret
 an. Der Stellvertreter gibt seine erwartete Ausführung aus. Außerhalb des Satz-Laufskripts delegiert er an das
 Inventarwerkzeug. §7 belegt denselben Hash, das Stichprobenergebnis und den entwerteten Stempel.
 
+**Abnahme der äußeren Stempelhülle.** Die Isolation beginnt vor der Git-Selbstprobe des Satzaufrufs. Die Selbstprobe
+führt ihre Git-Operationen in einem eigenen Repository mit eigener Umgebung aus. Die Pfadauswahl für den Satz bleibt
+an den Worktree gebunden, in dem das Stempelskript liegt.
+
+Die Dateitabelle des Satzaufrufs liest nur die sieben deklarierten Eingänge. Eine unlesbare Projektdatei außerhalb
+dieser Eingänge lässt die Übernahme eines gültigen Stempels zu. Die Hash-Tabelle für die reguläre Rotation umfasst
+weiterhin den Arbeitsbaum. `make stempel-probe` hält die Git-Isolation und die Eingangsgrenze an gestellten Bäumen fest.
+
 **Laufbelege.** In einer Wegwerfkopie je einen der sieben Eingangspfade ändern und neuen Hash plus erneuten
 Fixture-Lauf belegen. Bei einer unabhängigen Projektquelle dieselbe Einheit mit identischem Hash übernehmen.
 Zum festen Stand einen frischen und einen übernommenen Lauf messen. Die normale Rotation am Plan und die
