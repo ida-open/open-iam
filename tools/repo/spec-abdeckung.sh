@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# spec-abdeckung.sh — das Werkzeug `make spec-abdeckung` (SPEC-545 Anm. 12, SPEC-121 Nr. 4; ADR-0111). Kein Gate.
+# spec-abdeckung.sh — das Werkzeug `make spec-abdeckung` (SPEC-545 Anm. 12, SPEC-121 Nr. 4; ADR-0111, ADR-0113).
 # Aufruf: spec-abdeckung.sh [--wurzel <verz>]
 # Gelesen wird ab <verz>, ohne --wurzel ab der Wurzel dieses Repositorys:
-#   spec/lastenheft.md, spec/specification.md       definierte Kennungen, Festlegungen eines Werkzeugs (§7)
+#   spec/lastenheft.md, spec/specification.md       Kennungen, Gliederung, Festlegungen eines Werkzeugs (§7)
 #   build/stempel/abdeckung/herkunft                Ergebnis je Einheit test-<Projekt>-jdk<z> des letzten make test
 #   build/reports/contract-test/herkunft            Module der Vertragsfaelle; je Modul <modul>/contract-test.json
 #   *.kt und *.java unter einem Verzeichnis src/    verfolgte und neue, nicht ignorierte Dateien (git ls-files)
@@ -21,12 +21,12 @@
 # Kriterium; Ohne Nachweis fuehrt jede SPEC-<NNN> ausser denen der Tabelle in §7, jedes LH-FA-<NN> je Kriterium und
 # jedes LH-QA-<NN>, das kein Fall nennt.
 # Zusage: Exit 0 ohne Befund, auch mit Festlegungen ohne Nachweis. Exit 1 mit Befund: `ohne-kennung` (`@spec` ohne
-# Wort), `nicht-definiert` (Kennung nach Nr. 1 a) nicht definiert), `ohne-ziel` (KDoc vor keiner Klasse und keinem
-# Fall). Exit 2 vor Exit 1: fehlende Spec-Datei, fehlende Herkunft, fehlender oder unlesbarer Bericht der
-# Vertragsfaelle, ein scheiterndes Werkzeug. Befunde auf stdout als `pfad:zeile: grund: kennung`, Hinweise und Summe
-# beginnen mit `spec-abdeckung:`.
-# Grenze (Nr. 6): Ob ein Fall die Festlegung prueft, die sein Tag nennt, prueft das Werkzeug nicht.
-# Tabellenzeilen definieren Kennungen am Zeilenanfang und nach horizontaler Einrueckung, ausserhalb von Codezaeunen.
+# Wort), `ohne-ziel` (kein gebundener Fall oder Klasse), `nicht-definiert` (Kennung fehlt) oder
+# `stelle-nicht-definiert` (Stelle oder Bereich nach Nr. 1 c) fehlt). Exit 2 vor Exit 1: fehlende Spec-Datei, fehlende
+# Herkunft, fehlender oder unlesbarer Vertragsbericht oder scheiterndes Werkzeug. Befunde auf stdout als
+# `pfad:zeile: grund: kennung`, beim Stellenbefund gefolgt von der Stelle. Hinweise und Summe beginnen mit
+# `spec-abdeckung:`.
+# Grenze (Nr. 6): Der Lauf prueft die Existenz der Stelle. Das Review haelt ihren Wortlaut gegen den Test.
 # Kopplung: die Erkennung ERKENNUNG in tools/repo/umzugsbilanz.sh (gelesen zwischen `read -r -d '' ERKENNUNG <<'AWK'`
 # und `AWK`; SPEC_ABDECKUNG_UMZUGSBILANZ nennt eine andere Datei), die Zeilenform der Herkunft und des Berichts in
 # tools/repo/stempel.sh, die Beispiele und Mutationen in tools/repo/spec-abdeckung-selbsttest.sh.
@@ -88,6 +88,8 @@ while read -r modul _; do
 done <"$vertrag/herkunft"
 
 # Definitionen: `L id anker` (Lastenheft), `V id anker` (Verfeinerung), `S id`, `K id` (Katalog), `W id` (§7).
+# Gliederung: `P id abschnitt [anm]` bindet die Kennung an die Zeile ihrer Ueberschrift oder an eine Tabellenzelle.
+# `G abschnitt anm nummer buchstabe` fuehrt die vorhandenen Marker; der jeweils gelesene Marker steht zuletzt.
 read -r -d '' DEFINITIONEN <<'AWK' || true
 function anker(s) {
 	sub(/^#+[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
@@ -103,7 +105,21 @@ function zelle(s) {
 	if (s ~ /^`[^`]*`$/) s = substr(s, 2, length(s) - 2)
 	return s
 }
-FNR == 1 { zaun = ""; werkzeug = 0 }
+function tabellenbindung(id, s,   spalten, anzahl, i, anm) {
+	gsub(/\\./, "?", s)
+	anzahl = split(s, spalten, /\|/)
+	for (i = 2; i <= anzahl; i++) {
+		anm = spalten[i]
+		sub(/^[ \t]+/, "", anm); sub(/[ \t]+$/, "", anm)
+		anm = zelle(anm)
+		if (anm ~ /^Anm[.][ \t]+[1-9][0-9]*$/) {
+			sub(/^Anm[.][ \t]+/, "", anm)
+			printf "P\t%s\t%s\t%s\n", id, abschnitt, anm
+		}
+	}
+}
+function gliederungsmarke(b) { printf "G\t%s\t%s\t%s\t%s\n", abschnitt, anmerkung, nummer, b }
+FNR == 1 { zaun = ""; werkzeug = 0; abschnitt = 0; anmerkung = nummer = "" }
 # Nur die Oeffnung liest einen Listenmarker. Die Schliessmarke steht auf ihrer eingerueckten Zeile.
 {
 	zaunzeile = $0
@@ -123,13 +139,17 @@ datei == "L" && /^#+[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
 	next
 }
 datei != "S" { next }
-/^## / { werkzeug = ($0 ~ /^## 7\. Festlegungen der Harness-Werkzeuge/) ? 1 : 0; next }
+/^#+([ \t]|$)/ {
+	abschnitt = FNR; anmerkung = nummer = ""
+	if ($0 ~ /^## /) werkzeug = ($0 ~ /^## 7\. Festlegungen der Harness-Werkzeuge/) ? 1 : 0
+}
 { tabelle = match($0, /^[ \t]*\|[ \t]*/); if (tabelle) zellen = substr($0, RLENGTH + 1) }
 werkzeug == 2 && !tabelle { werkzeug = 0 }
 werkzeug == 1 && tabelle { werkzeug = 2 }
 /^#+[ \t]+SPEC-[0-9]+([ \t]|$)/ {
 	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "S\t%s\n", id
+	printf "P\t%s\t%s\n", id, abschnitt
 	next
 }
 /^#+[ \t]+LH-FA-[0-9]+\.[a-z]([ \t]|$)/ {
@@ -139,8 +159,24 @@ werkzeug == 1 && tabelle { werkzeug = 2 }
 }
 tabelle {
 	id = zelle(zellen)
-	if (id ~ /^SPEC-[0-9]+$/) { printf "S\t%s\n", id; if (werkzeug == 2) printf "W\t%s\n", id }
-	else if (id !~ /^LH-/ && id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) printf "K\t%s\n", id
+	if (id ~ /^SPEC-[0-9]+$/) {
+		printf "S\t%s\n", id
+		if (werkzeug == 2) printf "W\t%s\n", id
+		tabellenbindung(id, zellen)
+	} else if (id !~ /^LH-/ && id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) printf "K\t%s\n", id
+	next
+}
+match($0, /^Anm[.][ \t]+[1-9][0-9]*:/) {
+	anmerkung = substr($0, 1, RLENGTH - 1); sub(/^Anm[.][ \t]+/, "", anmerkung)
+	nummer = ""; gliederungsmarke("")
+	next
+}
+match($0, /^[1-9][0-9]*[.][ \t]+/) {
+	nummer = substr($0, 1, index($0, ".") - 1); gliederungsmarke("")
+	next
+}
+match($0, /^[ \t]*[-+*][ \t]+(\([a-z]\)|[a-z]\))([ \t]|$)/) {
+	gliederungsmarke(substr($0, index($0, ")") - 1, 1))
 }
 AWK
 {
@@ -288,6 +324,9 @@ awk "$TAGS" "$arbeit/dump" >>"$arbeit/eingang" || die "das Lesen der Tags scheit
 read -r -d '' ZUSAMMEN <<'AWK' || true
 BEGIN { FS = OFS = "\t" }
 $1 == "L" || $1 == "V" || $1 == "S" || $1 == "K" { def[$2] = 1; next }
+$1 == "P" && NF == 3 { ueberschrift[$2] = $3; next }
+$1 == "P" { tabellenabschnitt[$2, $4] = $3; next }
+$1 == "G" { glieder[$2, $3, $4, $5] = 1; next }
 $1 == "H" { n = $2; sub(/^test-/, "", n); sub(/-jdk[0-9a-z]+$/, "", n); einheit[n] = $3; next }
 $1 == "C" { print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " $4, $5; next }
 $1 == "X" { nf++; fp[nf] = $6; fk[nf] = $3; fm[nf] = $4; fo[nf] = $5; fz[nf] = $7; next }
@@ -296,6 +335,8 @@ $1 == "D" { aus[$2 SUBSEP $3 SUBSEP $4] = 1; next }
 $1 == "B" { print; befunde++; next }
 $1 == "T" {
 	if (!gueltig($6)) { print "B", $2, $5, "nicht-definiert", $6; befunde++; next }
+	fehlt = ($6 ~ /^SPEC-[0-9]+$/ ? fehlende_stelle($6, $8) : "")
+	if (fehlt != "") { print "B", $2, $5, "stelle-nicht-definiert", $6 " " fehlt; befunde++; next }
 	schl = $2 SUBSEP $3 SUBSEP $4
 	tn[schl]++; tk[schl, tn[schl]] = $6; tr[schl, tn[schl]] = $7; tf[schl, tn[schl]] = $8
 	getaggt[$2] = 1
@@ -303,6 +344,95 @@ $1 == "T" {
 }
 # Definiert ist allein, was DEFINITIONEN als L, V, S oder K liefert; die Form der Kennung haelt DEFINITIONEN.
 function gueltig(k) { return (k in def) }
+function anfangszahl(s) {
+	if (!match(s, /^[1-9][0-9]*/) || substr(s, RLENGTH + 1) !~ /^([ .,;:]|$)/) return ""
+	return substr(s, 1, RLENGTH)
+}
+function nummertext(n) { return (n != "" ? "Nr. " n : "") }
+function stelltext(n, b) { return nummertext(n) (n != "" && b != "" ? " " : "") (b != "" ? b ")" : "") }
+# Ein Glied erhaelt den Nummernkontext links und gibt seinen Kontext samt unverbrauchtem Rest zurueck.
+function lies_stelle(s, vor, g,   n, b, text, explizit, ende, rest) {
+	rest = s
+	explizit = (substr(s, 1, 4) == "Nr. ")
+	if (explizit) {
+		n = anfangszahl(substr(s, 5))
+		if (n == "") return 0
+		rest = substr(s, 5 + length(n))
+	} else if (vor != "") {
+		n = anfangszahl(s)
+		ende = substr(s, length(n) + 1)
+		if (n != "" && ende !~ /^\.[0-9]/) rest = ende
+		else n = ""
+	}
+	sub(/^ +/, "", rest)
+	if (match(rest, /^[a-z][)]([ .,;:]|$)/)) {
+		b = substr(rest, 1, 1)
+		rest = substr(rest, 3)
+	}
+	if (n == "" && b == "") return 0
+	text = (explizit ? "Nr. " : "") n (n != "" && b != "" ? " " : "") (b != "" ? b ")" : "")
+	g["nr"] = (n != "" ? n : vor); g["buchstabe"] = b; g["text"] = text; g["rest"] = rest
+	return 1
+}
+# Dezimalzahlen bleiben Textschluessel. Der Nachfolger traegt auch jenseits der exakt darstellbaren awk-Zahlen.
+function naechste_nummer(n,   endung, i) {
+	while (n ~ /9$/) { sub(/9$/, "", n); endung = endung "0" }
+	if (n == "") return "1" endung
+	i = length(n)
+	return substr(n, 1, i - 1) (substr(n, i, 1) + 1) endung
+}
+function hat_bereich(k, von, bis,   vn, bn, vb, bb, alphabet, i, ende, n) {
+	vn = von["nr"]; bn = bis["nr"]; vb = von["buchstabe"]; bb = bis["buchstabe"]
+	if (vb != "" || bb != "") {
+		if (vb == "" || bb == "" || ("n" vn) != ("n" bn)) return 0
+		alphabet = "abcdefghijklmnopqrstuvwxyz"
+		i = index(alphabet, vb); ende = index(alphabet, bb)
+		if (i > ende) return 0
+		for (; i <= ende; i++) if (!((k SUBSEP vn SUBSEP substr(alphabet, i, 1)) in glieder)) return 0
+		return 1
+	}
+	if (length(vn) > length(bn) || (length(vn) == length(bn) && ("n" vn) > ("n" bn))) return 0
+	for (n = vn; ; n = naechste_nummer(n)) {
+		if (!((k SUBSEP n SUBSEP "") in glieder)) return 0
+		if (("n" n) == ("n" bn)) return 1
+	}
+}
+function fehlendes_glied(k, g) {
+	if (g["nr"] != "" && !((k SUBSEP g["nr"] SUBSEP "") in glieder)) return nummertext(g["nr"])
+	if (g["buchstabe"] != "" && !((k SUBSEP g["nr"] SUBSEP g["buchstabe"]) in glieder))
+		return stelltext(g["nr"], g["buchstabe"])
+	return ""
+}
+function fehlende_stelle(id, s,   anm, abschnitt, kontext, vorsatz, links, rechts, rest, trenner, glied) {
+	if (substr(s, 1, 5) == "Anm. ") anm = anfangszahl(substr(s, 6))
+	abschnitt = (id in ueberschrift ? ueberschrift[id] : tabellenabschnitt[id, anm])
+	kontext = abschnitt SUBSEP anm
+	if (anm != "") {
+		if (!((kontext SUBSEP "" SUBSEP "") in glieder)) return "Anm. " anm
+		vorsatz = "Anm. " anm " "
+		s = substr(s, 6 + length(anm)); sub(/^ +/, "", s)
+	}
+	if (!lies_stelle(s, "", links)) return ""
+	while (1) {
+		rest = links["rest"]
+		sub(/^( *\([1-9][0-9]*\))*/, "", rest)
+		sub(/^ +/, "", rest)
+		trenner = ""
+		if (match(rest, /^(, *|und +|bis +)/)) {
+			trenner = substr(rest, 1, RLENGTH)
+			if (!lies_stelle(substr(rest, RLENGTH + 1), links["nr"], rechts)) trenner = ""
+		}
+		if (trenner ~ /^bis /) {
+			if (!hat_bereich(kontext, links, rechts))
+				return vorsatz stelltext(links["nr"], links["buchstabe"]) " bis " rechts["text"]
+		} else {
+			glied = fehlendes_glied(kontext, links)
+			if (glied != "") return vorsatz glied
+		}
+		if (trenner == "") return ""
+		links["nr"] = rechts["nr"]; links["buchstabe"] = rechts["buchstabe"]; links["rest"] = rechts["rest"]
+	}
+}
 function sammeln(schl,   i, d) {
 	for (i = 1; i <= tn[schl]; i++) {
 		d = tk[schl, i] SUBSEP tr[schl, i]
