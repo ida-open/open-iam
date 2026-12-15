@@ -369,10 +369,10 @@ in der Arbeitsablage zu Slice 348 unter `mutationen/`, je Variante zugeordnet ü
 | `historie-mandant` | `versions` | Mandantenprädikat entfällt | `includesTheCurrentVersionInItsOwnOrderedHistory` |
 | `historie-bindung` | `versions` | Mandantenparameter entfällt | `includesTheCurrentVersionInItsOwnOrderedHistory` |
 | `historie-ordnung` | `versions` | Versionen absteigend sortiert | `includesTheCurrentVersionInItsOwnOrderedHistory` |
-| `historie-tabelle` | `versions` | Aktivtabelle statt Historientabelle gelesen | `includesTheCurrentVersionInItsOwnOrderedHistory` |
+| `historie-tabelle` | `versions` | Aktivtabelle als Quelle gelesen | `includesTheCurrentVersionInItsOwnOrderedHistory` |
 | `seiten-mandant` | `page` | Mandantenprädikat durch `TRUE` ersetzt | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
 | `seiten-bindung` | `page` | Mandantenparameter entfällt | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
-| `seiten-cursor` | `page` | Cursorgrenze `>=` statt `>` | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
+| `seiten-cursor` | `page` | Cursor verwendet inklusive Grenze `>=` | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
 | `seiten-ordnung` | `page` | Objektkennungen absteigend sortiert | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
 | `seiten-limit` | `page` | Gebundenes Limit um eins erhöht | `boundsAndOrdersPagesEvenWhenTheCursorIsAbsentFromTheSelection` |
 | `seiten-auswahl` | `page` | Trefferauswahl hinter der Seitengrenze eingesetzt | `selectsTheCompleteIndexedTextAndAnOrdinaryColumnBeforeLimit` |
@@ -383,11 +383,36 @@ in der Arbeitsablage zu Slice 348 unter `mutationen/`, je Variante zugeordnet ü
 | `form-mandant` | `formSelection` | Mandantenzuordnung von Form und Objekt entfällt | `selectsFormTextFromTheChosenAttributeBeforePaging` |
 | `form-objekt` | `formSelection` | Objektzuordnung von Form und Objekt entfällt | `selectsFormTextFromTheChosenAttributeBeforePaging` |
 
-Die Suite 003–012 prüfte zehn Varianten vom 15. Dezember 2026 um 09:39:22 bis 09:45:42 MEZ, Peak 1,51 GiB.
-Die Suite 013–024 prüfte zwölf Varianten um 09:47:57 bis 09:55:10 MEZ, Peak 1,50 GiB. Jeder Lauf restaurierte
+Der Batch 003–012 prüfte zehn Varianten vom 15. Dezember 2026 um 09:39:22 bis 09:45:42 MEZ, Peak 1,51 GiB.
+Der Batch 013–024 prüfte zwölf Varianten um 09:47:57 bis 09:55:10 MEZ, Peak 1,50 GiB. Jeder Lauf restaurierte
 seinen Arbeitsbaum. Die Hostprotokolle der beiden Suiten weisen die Archiv-Gegenproben als parallelen, getrennt
 gekappten Lauf aus. Der eigenständige Abdeckungs-Selbsttest aus Slice 464 war in zwei Aufnahmen der zweiten Suite
 zusätzlich sichtbar und hatte einen eigenen 1-GiB-Scope.
+
+### Beobachtete Mutationsproben 025–036
+
+Alle Varianten wurden auf `9706ae64e` geprüft. Der benannte Fall aus `PostgresRegisteredObjectStoreTest`
+ist in den frischen JUnit-Berichten auf beiden JDKs rot. `make test` lieferte je Variante Exit 2.
+
+| Variante | Funktion | Änderung | Roter Fall auf beiden JDKs |
+|---|---|---|---|
+| `form-wert` | `formSelection` | Formwert über die Schlüsselkennung verglichen | `selectsFormTextFromTheChosenAttributeBeforePaging` |
+| `insert-bindung` | `insert` | Mandantenparameter entfällt | `insertsTheObjectAndItsHistoryOnTheSameAccess` |
+| `insert-version` | `insert` | Auftrag für Historie und Formen entfällt | `insertsTheObjectAndItsHistoryOnTheSameAccess` |
+| `insert-verfolgen` | `insert` | Eintrag der geschriebenen Version entfällt | `insertsTheObjectAndItsHistoryOnTheSameAccess` |
+| `update-mandant` | `update` | Mandantenprädikat entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `update-bindung` | `update` | Mandantenparameter entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `update-objekt` | `update` | Objektprädikat entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `update-version` | `update` | Versionsgrenze verwendet `>=` | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `update-laufzahl` | `update` | Zahl geänderter Zeilen mit `< 0` geprüft | `leavesFormsAndHistoryAloneAfterARejectedUpdate` |
+| `update-historie` | `update` | Auftrag für Historie und Formen entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `update-verfolgen` | `update` | Eintrag der geschriebenen Version entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+| `historie-schreiben` | `writeVersion` | Anweisung zum Einfügen der Historie entfällt | `updatesTheMatchingVersionAndReplacesTheNamedFormsOnly` |
+
+Der Beleg 025 liegt in der Arbeitsablage unter `mutationen/batch-025-036-teil-025/`. Die Hostprüfung hielt danach
+vor Variante 026 wegen zweier neu hinzugekommener fremder Make-Prozesse an. Die separat freigegebene Fortsetzung
+enthält 026–036 unter `mutationen/batch-025-036/`, geprüft am 15. Dezember 2026 von 10:31:48 bis 10:39:00 MEZ.
+Der Speicherpeak der Fortsetzung betrug 1,52 GiB. Alle elf Hostprüfungen dokumentieren den parallelen Archiv-Scope.
 
 ## 4. Trigger
 
