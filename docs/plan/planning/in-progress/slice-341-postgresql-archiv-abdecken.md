@@ -178,7 +178,7 @@ Auswertung liegen unter dem Laufnachweis `slice-341/start-abgleich`.
 Mit sämtlichen Klassen im Nenner bleiben zunächst 306 Zeilen offen. Die Startmessung weist ausgeführte Zeilen
 je Klasse aus. In `PostgresArchive` und `ArchiveConnection` teilen sich die portbezogenen Entscheidungen und der
 JDBC-Zugriff dieselbe Klassenfamilie. Die Aufteilung von Zeilen mit beobachtbarer Zusage, reiner JDBC-Abbildung
-und technischer Technik wird nach der Naht auf dem gemessenen Bytecode festgehalten. Der bisherige
+und internen technischen Details wird nach der Naht auf dem gemessenen Bytecode festgehalten. Der bisherige
 PostgreSQL-Beleg der Bestandsabfrage deckt ihre Mandantenwirkung nicht vollständig; die Klasse bleibt im Nenner.
 Die Untergrenze richtet sich nach der zuletzt gemessenen tatsächlichen Archivabdeckung.
 

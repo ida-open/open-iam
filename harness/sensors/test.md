@@ -41,6 +41,12 @@ erfolgreicher Löschwirkungen in Audit und Outbox. Nach Entfernen der letzten Re
 Löschfall das fehlende Ziel und die erhaltenen Referenzierer sowie das ausgeführte Audit `OBJECT_DELETE`
 und das löschende `ObjectChanged.v2`.
 
+## Testbindung des PostgreSQL-Archivs
+
+Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
+prüfen den Erfolg erst nach Commit und die getrennten Fehlerbilder. Konfiguration, Auflösung je Rolle und TLS-Parameter
+werden mit Fakes der Modulnähte geprüft. Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher im Prozess. Adapter gegen ihre Testumgebungen prüft
