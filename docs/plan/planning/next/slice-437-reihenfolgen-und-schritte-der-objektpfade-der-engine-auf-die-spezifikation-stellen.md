@@ -22,7 +22,7 @@ schließt die Klasse, die slice-334 hinterlässt.
 **Berührte Spec-Stellen:** `SPEC-004` j) · `SPEC-123` a) · `SPEC-240` Nr. 1 · `SPEC-386` Nr. 4 und Nr. 9 a) ·
 `SPEC-388` Nr. 3 · `SPEC-440` Nr. 2 e) und Nr. 5 l) bis n) · `SPEC-441` Nr. 2 a) und Nr. 4 b).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-437-umsetzung`).
 
 **Autor:** Claude (Planner, Closure von slice-334). **Datum:** 2026-12-13.
 
