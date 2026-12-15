@@ -403,17 +403,21 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `ArchiveDatabaseConfiguration.check` | Zeitbudget von genau einer Sekunde abgewiesen | `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` |
 | `ArchiveLogin.jdbcProperties` | Anweisungsbudget als Startbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
 | `ArchiveLogin.jdbcProperties` | Startbudget als Anweisungsbudget an pgJDBC gebunden | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` |
+| `ArchiveJdbcSocketFactory.secured` | Nur `secp256r1` als benannte Gruppe gebunden | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` |
+| `ArchiveJdbcSocketFactory.secured` | Signaturverfahren auf `rsa_pss_rsae_sha256` verengt | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` |
+| `ArchiveServerTrust.checkLeaf` | RSA-Schlüssel genau an der Mindestlänge abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
+| `ArchiveServerTrust.checkLeaf` | EC-Gruppenordnung genau an der Mindestlänge abgewiesen | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` |
 
 ### Einzelproben an inklusiven Untergrenzen
 
 Eine rot beobachtete Gleichheitsprobe trägt den Vergleich an der Grenze. Die vorhandenen
 Positivfälle prüfen weiterhin Werte genau auf und knapp unter der jeweiligen Grenze.
 
-| Vergleichsstelle | Einzelorakel für die noch ausstehende Gegenprobe | Zweite vorbereitete Variante derselben Stelle |
+| Vergleichsstelle | Beobachtetes Einzelorakel für die Gegenprobe | Zweite vorbereitete Variante derselben Stelle |
 |---|---|---|
-| `ArchiveDatabaseConfiguration.check`, Mindestbudget | Variante 66 weist genau eine Sekunde ab. `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` muss rot werden. | Variante 65 verschiebt dieselbe Grenze um eine Nanosekunde. |
-| `ArchiveServerTrust.checkLeaf`, RSA-Mindestlänge | Variante 73 weist das Endzertifikat genau an der RSA-Mindestlänge ab. `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` muss rot werden. | Variante 74 verschiebt denselben Vergleich um ein Bit. |
-| `ArchiveServerTrust.checkLeaf`, Mindestlänge der EC-Gruppenordnung | Variante 75 weist das Endzertifikat genau an der EC-Mindestlänge ab. Derselbe Blattprofil-Fall muss rot werden. | Variante 76 verschiebt denselben Vergleich um ein Bit. |
+| `ArchiveDatabaseConfiguration.check`, Mindestbudget | Variante 66 weist genau eine Sekunde ab. `ArchiveConnectionTest.bindetBeideZeitbudgetsMitInklusiverUntergrenze` war auf beiden JDKs rot. | Variante 65 verschiebt dieselbe Grenze um eine Nanosekunde. |
+| `ArchiveServerTrust.checkLeaf`, RSA-Mindestlänge | Variante 73 weist das Endzertifikat genau an der RSA-Mindestlänge ab. `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` war auf beiden JDKs rot. | Variante 74 verschiebt denselben Vergleich um ein Bit. |
+| `ArchiveServerTrust.checkLeaf`, Mindestlänge der EC-Gruppenordnung | Variante 75 weist das Endzertifikat genau an der EC-Mindestlänge ab. Derselbe Blattprofil-Fall war auf beiden JDKs rot. | Variante 76 verschiebt denselben Vergleich um ein Bit. |
 
 Die Varianten 65, 74 und 76 entfallen als zweite Mutation derselben Vergleichsstelle.
 Die getrennten Vergleiche sowie die Abnahme für Verbindungs- und Anweisungsbudget bleiben Teil des Slice.
