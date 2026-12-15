@@ -430,6 +430,25 @@ Der eigenständige Test zur Eindeutigkeit in der Formtabelle war auf beiden JDKs
 JUnit-Berichte und Laufprotokoll liegen unter `mutationen/eindeutigkeitszuordnung-042/` in der Arbeitsablage zu
 Slice 348.
 
+### Beobachtete Mutationsproben 043, 056 und 057
+
+Die gefahrenen, engeren Varianten belegen die fachliche Fehlercode-Zuordnung je anerkanntem Fehlerfall.
+Der bestehende Pfad klassifiziert die Ablehnung und wirft `StoreViolation` am bisherigen Punkt.
+Die ausgeführten Hunks setzen allein den festen fachlichen Enumwert für das jeweilige Fixture anders.
+
+| Fall | Zuordnungspunkt | Rotes Orakel auf JDK 21 und JDK 25 | Beobachteter Code |
+|---|---|---|---|
+| 043 | Normalisierte Eindeutigkeit am gewöhnlichen Textattribut `name` | `mapsTheMatchingUniqueConstraintWithoutReturningStoredValues` | `OBJECT_REFERENCED` bei erwartetem `UNIQUENESS_VIOLATED`. 33 s. |
+| 056 | Anerkannter Referenzfehler `23001` | `mapsBothReferenceFailuresBeforeDeletingFurtherObjectState` | `UNIQUENESS_VIOLATED` bei erwartetem `OBJECT_REFERENCED`. 33 s. |
+| 057 | Anerkannter Referenzfehler `23503` | `mapsBothReferenceFailuresBeforeDeletingFurtherObjectState` | `UNIQUENESS_VIOLATED` bei erwartetem `OBJECT_REFERENCED`. 35 s. |
+
+Die drei getrennten `make test`-Aufrufe auf `9706ae64e` am 15. Dezember 2026 lieferten jeweils Exit 2.
+In der Persistenz-Einheit war der benannte Test aus `PostgresRegisteredObjectStoreTest` je JDK der einzige
+rote Fall. Der Test zur Eindeutigkeit in der Formtabelle war in allen Läufen grün. Die grüne Referenz
+auf `353009ccc` hat denselben Persistenz-Quellbaum. Der Arbeitsbaum wurde je Variante und am Ende
+restauriert. Die tatsächlich gefahrenen Quellhunks, die frischen JUnit-Berichte und die Laufprotokolle
+liegen unter `mutationen/fehlercodes-043-056-057/` in der Arbeitsablage zu Slice 348.
+
 ### Beobachtete Mutationsprobe 076
 
 | Variante | Funktion | Änderung | Roter Fall auf beiden JDKs |
@@ -590,8 +609,8 @@ PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.93
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
 Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
 
-Die 43 Pflichtgegenproben 001–036, 042, 076, 082, 085–086 und 089–090 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
-und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–041, 043–075, 077–081, 083–084 und 087–088 steht
+Die 46 Pflichtgegenproben 001–036, 042–043, 056–057, 076, 082, 085–086 und 089–090 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
+und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–041, 044–055, 058–075, 077–081, 083–084 und 087–088 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
