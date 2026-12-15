@@ -57,6 +57,7 @@ import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RelationToRemove
+import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -153,15 +154,18 @@ internal class ObjectMutationCommandRightsTest {
         ObjectMutationModel(ModelStand("policy", "1", 1), attributes, relations)
 
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
+    private val readRelations = mutableSetOf<RelationInstance>()
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
-            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
+            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
+                .also { requireOwnTenant(tx, tenantId); phase("Lesen") }
+                ?.also(readRelations::add)
 
         override fun between(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
         ) = relationRows.values.singleOrNull {
             it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
-        }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }
+        }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }?.also(readRelations::add)
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
             requireOwnTenant(tx, tenantId)
@@ -192,6 +196,7 @@ internal class ObjectMutationCommandRightsTest {
             phase("Lesen")
             if (after != null) return emptyList()
             return relationRows.values.filter { it.relationTypeId == type && end(it) }.sortedBy { it.relationId }
+                .also(readRelations::addAll)
         }
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
@@ -301,11 +306,9 @@ internal class ObjectMutationCommandRightsTest {
     private var permit = true
 
     /** Die Änderungen, die der Guard vor der Wirkung zur Prüfung bekam (`SPEC-366` Nr. 1 a)). */
-    private val guarded = mutableListOf<MutationChange>()
-    private val questionsAtMutationGuard = mutableListOf<List<Question>>()
+    private val guarded = mutableListOf<GuardObservation>()
     private val guard = MutationGuard { _, _, change ->
-        guarded += change
-        questionsAtMutationGuard += base.questions.toList()
+        guarded += GuardObservation(change, base.questions.toList(), readRelations.toSet())
         phase("MutationGuard")
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
@@ -792,20 +795,23 @@ internal class ObjectMutationCommandRightsTest {
         port.update(writer, ObjectUpdate("u-mail", "note", stored.id, 1, mapOf("mail" to TypedValue.Text("ada@example.org")),
             addRelations = listOf(RelationAddition(LINK, q.id))))
         val reference = MutationObjectReference("note", stored.id)
-        assertEquals(mapOf(reference to setOf("mail")), guarded.single().comparedPseudonymAttributes)
+        assertEquals(mapOf(reference to setOf("mail")), guarded.single().change.comparedPseudonymAttributes)
         guarded.clear()
         port.update(writer, ObjectUpdate("u-title", "note", stored.id, 1, mapOf("title" to TypedValue.Text("U")),
             addRelations = listOf(RelationAddition(LINK, p.id))))
-        assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().comparedPseudonymAttributes)
+        assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().change.comparedPseudonymAttributes)
     }
 
     /**
-     * Für eine bestehende Relation liegt die Rechteöffnung zwischen Rechtezähler und erstem Lesen. Für den
-     * MutationGuard sind Ziel-Lesefrage und Relationsfrage bereits autorisiert. Kennung, Version und Fachstand
-     * bleiben erhalten und der Vorteilscheck erhält keine Änderung.
+     * Der vorbereitete erhöhende Rechtezähler steht vor dem Mandantensatz und der Teilnehmersperre.
+     * Teilnehmersperre und Rechteöffnung gehen dem ersten Lesen voraus. Am MutationGuard sind die Fragen
+     * autorisiert und die bestehende Relation gelesen. Kennung, Version und Fachstand bleiben erhalten
+     * und der Vorteilscheck erhält keine Änderung.
      *
+     * @spec SPEC-341 Nr. 1 c) Teilnehmersperre vor erstem Lesen
+     * @spec SPEC-386 Nr. 6 Erhöhender Rechtezähler vor Mandantensatz und Teilnehmersperre
      * @spec SPEC-388 Nr. 1 a) Öffnung nach Rechtezähler und vor erstem Lesen
-     * @spec SPEC-440 Nr. 2 e) und Nr. 5 d), e), i) und k)
+     * @spec SPEC-440 Nr. 2 e) und Nr. 5 a), d), e), h), i) und k)
      */
     @Test
     fun `eine bestehende Relation anzulegen prüft nicht`() {
@@ -814,29 +820,11 @@ internal class ObjectMutationCommandRightsTest {
         val before = state.snapshot()
         val relationsBefore = relationRows.toMap()
         val result = createLink(target = p.id)
-        val counter = phases.indexOfFirst { it.startsWith("Rechtezähler ") }
-        val opened = phases.indexOf("Rechte öffnen")
-        val firstRead = phases.indexOf("Lesen")
-        assertTrue(counter >= 0 && counter < opened && opened < firstRead, "Rechteöffnung zwischen Zähler und Lesen")
-        assertTrue(phases.indexOf("MutationGuard") > firstRead, "MutationGuard nach dem Lesen")
-        val questions = questionsAtMutationGuard.first()
-        val targetRead = questions.indexOfFirst { it.action == "object.read" && it.resource.objectId == p.id }
-        val relationCreate = questions.indexOfFirst {
-            it.action == "relation.create" && it.resource.relationTypeId == LINK &&
-                it.resource.objectId == n.id && it.resource.targetId == p.id
-        }
-        assertTrue(targetRead >= 0, "Lesefrage des Ziels vor MutationGuard")
-        assertTrue(relationCreate > targetRead, "Relationsfrage nach Ziel-Lesefrage und vor MutationGuard")
-        assertEquals(linked.relationId, result.relationId)
-        assertEquals(linked.version, result.version)
+        assertExistingRelationGuardOrder(phases, guarded.firstOrNull(), linked)
+        assertEquals(RelationWriteResult(linked.relationId, linked.version), result)
         assertNull(checkedChange)
         assertEquals(relationsBefore, relationRows)
-        assertEquals(before.objects, state.objects)
-        assertEquals(before.history, state.history)
-        assertEquals(before.jobs, state.jobs)
-        assertEquals(before.outbox, state.outbox)
-        assertEquals(before.audit, state.audit)
-        assertTrue(participated.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
+        assertExistingRelationState(before, state, participated)
     }
 
     private fun assertWrittenChecked(events: Int) {
@@ -1029,4 +1017,45 @@ internal class ObjectMutationCommandRightsTest {
         const val PEER = "peer"
         const val OWNER = "owner"
     }
+}
+
+private data class GuardObservation(
+    val change: MutationChange,
+    val questions: List<Question>,
+    val relations: Set<RelationInstance>,
+)
+
+private fun assertExistingRelationGuardOrder(
+    phases: List<String>, observed: GuardObservation?, relation: RelationInstance,
+) {
+    val counter = phases.indexOf("Rechtezähler ADVANCE")
+    val tenant = phases.indexOf("Mandant")
+    val locked = phases.indexOf("Teilnehmersperre")
+    val opened = phases.indexOf("Rechte öffnen")
+    val firstRead = phases.indexOf("Lesen")
+    assertTrue(counter >= 0 && counter < tenant, "Erhöhender Rechtezähler vor Mandantensatz")
+    assertTrue(tenant < locked && locked < firstRead, "Teilnehmersperre nach Mandantensatz und vor Lesen")
+    assertTrue(counter >= 0 && counter < opened && opened < firstRead, "Rechteöffnung zwischen Zähler und Lesen")
+    assertTrue(phases.indexOf("MutationGuard") > firstRead, "MutationGuard nach dem Lesen")
+    assertTrue(relation in observed?.relations.orEmpty(), "Gelesene Relation vor MutationGuard")
+
+    val questions = observed?.questions.orEmpty()
+    val targetRead = questions.indexOfFirst { it.action == "object.read" && it.resource.objectId == relation.targetId }
+    val relationCreate = questions.indexOfFirst {
+        it.action == "relation.create" && it.resource.relationTypeId == relation.relationTypeId &&
+            it.resource.objectId == relation.sourceId && it.resource.targetId == relation.targetId
+    }
+    assertTrue(targetRead >= 0, "Lesefrage des Ziels vor MutationGuard")
+    assertTrue(relationCreate > targetRead, "Relationsfrage nach Ziel-Lesefrage und vor MutationGuard")
+}
+
+private fun assertExistingRelationState(
+    before: InMemoryState.Snapshot, state: InMemoryState, participated: List<MutationChange>,
+) {
+    assertEquals(before.objects, state.objects)
+    assertEquals(before.history, state.history)
+    assertEquals(before.jobs, state.jobs)
+    assertEquals(before.outbox, state.outbox)
+    assertEquals(before.audit, state.audit)
+    assertTrue(participated.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
 }
