@@ -424,7 +424,7 @@ dasteht.
   `SPEC-539` und der Gate-Konfiguration, siehe §7.
 - Ein Fall zeigt ein Verhalten gegen die Spezifikation. **Ausgang: eingetreten.** Die Restmeldung bei voller letzter
   Claim-Gruppe und das Leerlaufintervall unter einer Millisekunde trägt
-  [slice-454](../next/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) mit je einer DoD-Zeile.
+  [slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) mit je einer DoD-Zeile.
 
 ## 7. Closure-Notiz
 
@@ -477,7 +477,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   · [Kommentar und Orakel](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-346.md)
   · [Stellenbindung der Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-346.md)
   · [E2E-DoD und Auslöser](../observations/BEO-ALL/dod-verlangt-mehr-als-die-spezifikation/evidence/slice-346.md).
-- **Folge-Slice:** [slice-454](../next/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in
+- **Folge-Slice:** [slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in
   [wave-004-kern](../wave-004-kern.md) trägt beide Produktbefunde. `SPEC-486` Nr. 1 erwartet bei genau zwei
   abgeschlossenen Aufträgen mit Übernahmegrenze 2 `WorkResult(2, false)`, beobachtet ist `WorkResult(2, true)`.
   `SPEC-512` verlangt eine positive Wartezeit, beobachtet ist die Rundung von 999.999 ns auf 0 ms.

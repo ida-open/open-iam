@@ -46,7 +46,7 @@ und in §7 von
 
 - Der Worker-Vertrag und seine Unit-Gegenproben liegen in
   [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md). Abweichungen zu Restarbeit
-  und Leerlauf trägt [slice-454](../next/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md).
+  und Leerlauf trägt [slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md).
 - Die Prüfung des Schema-Upgrades für historische Aufträge bleibt im vorhandenen Upgrade-Fall. `E2E-053` misst den
   fachlichen Ablauf nach Aktivierung.
 
