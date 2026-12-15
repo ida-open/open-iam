@@ -111,7 +111,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
+      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md`, die Sensorbindung von `make test`
+      in `harness/README.md` und `harness/sensors/test.md` sowie `stempel/`, dazu die Testnähte
       aus §3 und bei einer JDBC-Klassenausnahme die dort genannten Änderungen für die Ausnahme.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
@@ -146,7 +147,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresStores.kt` | update | Ausführung der Satzabfragen, Mutationen und Katalogzugriffe hinter der Modulnaht |
 | `PostgresRecordValues.kt` | update | Typprüfung, Kanonisierung und Zuordnung zwischen physischen und fachlichen Werten oberhalb der Naht |
 | `PostgresRecordLocks.kt` | update | Auswahl der Advisory-Abfrage, Schlüssel und Ablauf der Savepoints |
-| `PostgresRecordSql.kt` <!-- d-check:ignore --> | neu | SQL und Parameter an die Transaktionsverbindung, Rohdaten und Metadaten darüber, Savepoints auf derselben Verbindung |
+| `PostgresRecordSql.kt` | neu | SQL und Parameter an die Transaktionsverbindung, Rohdaten und Metadaten darüber, Savepoints auf derselben Verbindung |
 | `PostgresUnitOfWork.kt` | update | Gemeinsame Prüfung des Transaktionsgeltungsraums vor dem Verbindungszugriff |
 | `harness/README.md` und `harness/sensors/test.md` | update | Unit-Fälle in der Sensor-Bindung |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
@@ -207,12 +208,14 @@ Vor dem ersten neuen Fall wurden dieselben Messdaten mit `openiam.abdeckung.Abde
   `PersistenzVertragsfaelleTest` gleicht die Probetabellen der Integration mit der Testkit-Deklaration ab und
   fährt denselben `RecordStoreContract` gegen PostgreSQL. Die Unit-Fälle dieses Slice prüfen den Adapter mit Fakes
   seiner internen JDBC-Nähte. Ein Fake des Ports selbst müsste den Vertragslauf des Testkits bestehen.
-- Die gemeinsame JDBC-Bindung für Anweisungen, Werte und Savepoints bleibt im Nenner. Sie enthält Entscheidungen
-  zur physischen Bindung und zum Lesen der Rohwerte. Eine zusätzliche Klasse allein für Advisory-Ausführung ist
-  für die Testnaht entbehrlich. Der Trigger in [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8
-  tritt damit erst bei einem späteren Ausschluss ein. `PostgresRecordValuesIntegrationTest` beobachtet Sperren
-  fehlender Schlüssel, Vorrang, erneutes Lesen und Freigabe. Die realen SQL-Bindungen und Constraint-Verletzungen
-  tragen zusätzlich die Fälle in `RecordstoreUndMandantensatzIntegrationTest` und `PersistenzVertragsfaelleTest`.
+- Die auf diesem Schnitt übersetzten JDBC-Klassen bleiben vollständig im Nenner. Die JaCoCo-Auswertung
+  (`post-klassen.roh`, Produktionsquellen aus `501f334e9`) zählt für `JdbcRecordSql` zwölf Zeilen und null Zweige,
+  für `JdbcRecordRows` sechs Zweige und für `PostgresRecordSqlKt` acht Zweige. Die Ausführungsanweisungen und
+  Savepoints von `JdbcRecordSql` bleiben zusammen mit der verzweigenden Bindung und den Rohwerten Teil der
+  Modulmengen. Der Trigger in [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 tritt beim ersten
+  tatsächlichen Ausschluss ein. `PostgresRecordValuesIntegrationTest` beobachtet Sperren fehlender Schlüssel,
+  Vorrang, erneutes Lesen und Freigabe. Die realen SQL-Bindungen und Constraint-Verletzungen tragen zusätzlich
+  die Fälle in `RecordstoreUndMandantensatzIntegrationTest` und `PersistenzVertragsfaelleTest`.
 - Mutationsproben in §3, je tragender Bedingung jeder Teil. Kandidaten sind der Wegfall der Advisory-Key-Sperre,
   falscher Sperrmodus oder falscher Schlüssel, ein entfallenes Mandantenprädikat, eine ignorierte
   Compare-and-Set-Bedingung sowie ein falsch zugeordneter Constraint. Die tatsächliche Sperrwirkung, Bindung und
@@ -228,6 +231,13 @@ Vor dem ersten neuen Fall wurden dieselben Messdaten mit `openiam.abdeckung.Abde
 | `SPEC-446` Nr. 3 c), h), j) | Zulässige native Spaltenformen bleiben typstabil, SQL-`NULL` bleibt von JSON `null` getrennt. Unzulässiger Typ oder nicht darstellbare Dezimal-/JSON-Zahl scheitert. Wertegleichheit bei Dezimalmaßstab, JSON-Schlüsselfolge, UUID-Schreibweise und Zeiten innerhalb derselben Mikrosekunde. TEXT bleibt buchstabengenau. | `PostgresRecordValuesTest`, Wertformen; `PostgresRecordValuesIntegrationTest`, reale Spaltentypen und Vergleich |
 | `SPEC-446` Nr. 3 d), `SPEC-441` Nr. 2 c) | `NONE` liest ohne Sperre. `SHARED`/`EXCLUSIVE` wählen die passende Advisory-Funktion auch bei fehlender Zeile. Gleiche fachliche Schlüssel treffen denselben Sperrwert, ein anderes Schlüsselfeld, Tabelle oder Mandant ändert ihn. | `PostgresRecordLocksTest`, Modus und Schlüssel; `PostgresRecordStoreTest`, Reihenfolge; `PostgresRecordValuesIntegrationTest`, Sperrwirkung, Vorrang, Wiedererwerb |
 | `SPEC-446` Nr. 3 d), f), `SPEC-441` Nr. 2 c), d) | Leere Seite ohne Savepoint, stabile Seite liefert die erneut gelesenen Werte. Geänderte Seite verwirft den ersten Versuch und sperrt die neue Seite. Wiederholte Änderungen enden in `CONFLICT`. | `PostgresRecordLocksTest`, Seitenfolge; `PostgresRecordValuesIntegrationTest`, geänderte Indexseite in PostgreSQL |
+
+Die Mutation, die für `tenantId=null` allein den Tabellenpräfix als Ausschluss entfernt, ist im regulären
+Tabellenmodell äquivalent: Die separate Prüfung der deklarierten Installationstabellen weist Mandantentabellen
+weiterhin ab. Der Plan hält dafür eigene Gegenfälle für den Aufruf einer Installationstabelle mit Mandant und für
+eine undeklarierte Installationstabelle. Ein `RecordStore`-Schreibauftrag betrifft höchstens eine Zeile des
+Primärschlüssels. Im Ergebnisvergleich sind `== 1` und `> 0` unter dieser Zusage äquivalent. Die Gegensonde
+vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
