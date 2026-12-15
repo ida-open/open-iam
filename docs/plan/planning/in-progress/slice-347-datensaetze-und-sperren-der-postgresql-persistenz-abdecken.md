@@ -272,8 +272,9 @@ vertauscht die Behandlung der zulässigen Trefferzahlen null und eins.
 | `PostgresRecordValuesIntegrationTest` „alle acht Spaltenarten behalten Typ und Wert und JSON-null ist von SQL-NULL verschieden“ | `PostgresRecordValuesIntegrationTest` „Spaltentypen erhalten Werte und unterscheiden JSON-null und false von SQL-NULL“ | `PersistenzVertragsfaelleTest` „RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource“ |
 
 Der neue Methodenname bezeichnet denselben realen Rundlauf mit zusätzlichem BOOLEAN-`false` und SQL-`NULL`.
-Das Lesen eines gespeicherten BOOLEAN-`true` prüft der gebundene RecordStore-Vertrag im Fall
-`RecordStoreProbes.lengths`.
+Das Lesen eines gespeicherten BOOLEAN-`true` prüft der gebundene RecordStore-Vertrag in
+`RecordStoreProbes.lengths`. Der reale Integrationsvertragsbericht auf `1089f7b28` meldet
+`PERS-CT-09` für `record-store` als PASS.
 
 ### Nacharbeit zur Komplexität von `RecordColumn.read`
 
@@ -317,22 +318,30 @@ ersten tatsächlichen Ausschluss. Beleg `mutationen/review/jdbc-klassen.roh`.
 Die frühere Matrix und ihre XML-Belege bleiben als Material der vorherigen Fassung im Slice-Laufordner.
 Geänderte Testorakel und relevante Produktstellen werden auf dem nachgearbeiteten Stand erneut beprobt.
 
-### Einzelproben der Fassung vor F-1 bis F-5
+### Normative Einzelproben und erlaubte Varianten
 
-Alle Varianten liefen einzeln in benachbarten Git-Arbeitsbäumen. Der unveränderte Stand bestand den benannten Fall
-auf JDK 21 und 25. Der jeweilige Patch erzeugte Make-Exit 2 und ließ denselben JUnit-Fall auf beiden JDKs
-fehlschlagen. Die Tabelle nennt die geprüfte Zusage, die Quellzeile ihres Mutationsstands und den Fall. Die Ablage im
-Slice-Laufordner enthält je Variante den Git-Stand und Quellblob, den Patch, den Make-Lauf und die JUnit-Protokolle
-beider Fassungen.
+Jeder Einzelfall lief in einer eigenen Mutation mit vorher grünem JUnit-Orakel auf JDK 21 und 25. Die Tabelle
+enthält 86 normative rote Unit-Einzelproben. Davon liefen 19 auf `ac6ced66f` neu. Der
+Verweis `mutationen/review/neubelege.tsv` im Slice-Laufordner verbindet jede erneute Variante mit eigenem Patch,
+Quellblob und frischen grünen sowie roten XML-Dateien. Die reale BOOLEAN-Gegenprobe steht unter den Sensorbelegen.
 
-Die abschließende Auswertung verbindet 19 Belege von `0fbb12053`, 65 von `9df2fd983` und acht von `e5d8dbf3c`.
-Die 19 ursprünglich belegten Methoden sind mit Dateipfad und Methodensumme in `unveraenderte-orakel.tsv`
-zugeordnet. Die SOLID-Nacharbeit änderte im Produktionsdiff ausschließlich `RecordColumn.read` und seine
-private Abbildung fehlender Rohwerte. Alle Testquellen sind zwischen `9df2fd983` und `e5d8dbf3c` bytegleich.
-Die sechs wiederholten Lesevarianten und die beiden Richtungen des Nullwertzweigs wurden auf `e5d8dbf3c`
-jeweils separat beobachtet. Die erste vollständige Tabelle mit 90 Proben ist im Laufordner archiviert.
-Diese Fassung enthält 92 rote Einzelproben und die zugehörigen Positivläufe auf beiden JDKs. Die Zuordnung
-zur fachlichen Review-Grenze steht im vorigen Abschnitt.
+Die 67 weiter geltenden Fälle unterscheiden sich in keiner geprüften Quellbedingung und haben denselben
+JUnit-Methodenkörper. Die SQL-/Parameterprüfung des Fakes ist gleich geblieben. Die Fixtures der fortgeltenden
+Store- und Query-Fälle liefern dieselben Text- und Ganzzahlmetadaten, Zellen und Schlüssel wie vor der Nahtkorrektur.
+Die Wiedergabe dieser Eingaben durch die rohe Metadatennaht enthält keine Dezimalspalte. Die Advisory-Identitätsfälle
+beobachten denselben Parameterabgleich, die direkten Wert- und JSON-Fälle verwenden keine SQL-Fixture.
+`mutationen/review/altbelege.tsv` nennt Quell- und Testpfad, Fallhash, Git-Bezug und älteres Einzelartefakt.
+Die zugehörigen Quell-/Test-/Fixture-Diffs gegen die alte Probenbasis und den übernommenen Stand von `main`
+liegen im Ordner `quell-und-fixture-diffs`. Gegen den später übernommenen Hauptzweigstand `4de439d32`
+hält `normen-und-pfade-nach-main.tsv` die gleichen Festlegungen und die bytegleichen PostgreSQL-Quellen,
+Tests, Fixtures und die Coverage-Konfiguration.
+
+Der Vergleich der erneut gelesenen Schlüsselmengen bei gleicher Mitgliedschaft besteht den Fall zur geänderten
+Reihenfolge auf beiden JDKs. Die beiden Savepoint-Freigaben, der Fragment-Sperrversuch bei fehlender Pflichtspalte
+und die Weitergabe der ursprünglichen SQL-Ausnahme bleiben technische Beobachtungen in den früheren Proben.
+Vier weitere rote Proben auf `ac6ced66f` prüfen bestehende PostgreSQL-Kompatibilität mit `bpchar`, `int2`,
+`int4` und `numeric` ohne Präzisionsangabe. Diese physischen Formen tragen keine Zusage aus `SPEC-470` Nr. 4.
+Die vollständige vorherige Tabelle mit 92 Einzelproben liegt als `mutationsmatrix-solid-belegt.md` vor.
 
 | Festlegung | Stelle | Mutation | Roter Fall auf JDK 21 und 25 |
 |---|---|---|---|
@@ -342,7 +351,7 @@ zur fachlichen Review-Grenze steht im vorigen Abschnitt.
 | `SPEC-446` Nr. 2 und Nr. 3 h) | `PostgresStores.kt:536` | Vorhandensein der Mandantentabelle in der Deklaration umgekehrt entscheiden | `PostgresRecordStoreTest` · falsche Kombinationen aus Mandant und Tabelle erreichen die Datenbank nicht |
 | `SPEC-300` Nr. 5 | `PostgresStores.kt:542` | Mandantenprädikat aus der SQL-Anweisung entfernen | `PostgresRecordStoreTest` · Compare-and-Set bindet alle Bedingungen am selben Update oder Delete und wertet Treffer aus |
 | `SPEC-300` Nr. 5 | `PostgresStores.kt:546` | Mandantenwert aus der Liste der SQL-Parameter entfernen | `PostgresRecordStoreTest` · get bindet den Mandanten und sperrt vor dem Lesen auch einen fehlenden Schlüssel |
-| `SPEC-446` Nr. 3 b) | `PostgresStores.kt:844` | `tenant_id` in den gelesenen fachlichen Datensatz übernehmen | `PostgresRecordStoreTest` · get bindet den Mandanten und sperrt vor dem Lesen auch einen fehlenden Schlüssel |
+| `SPEC-446` Nr. 3 b) | `PostgresStores.kt:846` | `tenant_id` in den gelesenen fachlichen Datensatz übernehmen | `PostgresRecordStoreTest` · get bindet den Mandanten und sperrt vor dem Lesen auch einen fehlenden Schlüssel |
 | `SPEC-446` Nr. 3 b) | `PostgresStores.kt:563` | Zu kurze Schlüssel akzeptieren | `PostgresRecordStoreTest` · ungültige Schlüssel Werte und Änderungen erreichen keine Satzabfrage oder Mutation |
 | `SPEC-446` Nr. 3 h) | `PostgresStores.kt:565` | Typprüfung der Schlüsselwerte auslassen | `PostgresRecordStoreTest` · ungültige Schlüssel Werte und Änderungen erreichen keine Satzabfrage oder Mutation |
 | `SPEC-446` Nr. 3 h) | `PostgresStores.kt:572` | Fehlende Tabellenspalte bei der Prüfung der Änderungen übergehen | `PostgresRecordStoreTest` · ungültige Schlüssel Werte und Änderungen erreichen keine Satzabfrage oder Mutation |
@@ -367,7 +376,6 @@ zur fachlichen Review-Grenze steht im vorigen Abschnitt.
 | `SPEC-446` Nr. 3 g) | `PostgresStores.kt:818` | Den SQLSTATE der Fremdschlüsselverletzung ohne Portübersetzung weitergeben | `PostgresRecordStoreTest` · Schreibverletzungen haben Tabelle und den für die Art geltenden Servernamen |
 | `SPEC-446` Nr. 3 g) | `PostgresStores.kt:818` | Den SQLSTATE der Check-Verletzung ohne Portübersetzung weitergeben | `PostgresRecordStoreTest` · Schreibverletzungen haben Tabelle und den für die Art geltenden Servernamen |
 | `SPEC-446` Nr. 3 g) | `PostgresStores.kt:820` | Bei fehlendem Pflichtwert das Constraint-Feld statt des Spaltenfelds lesen | `PostgresRecordStoreTest` · Schreibverletzungen haben Tabelle und den für die Art geltenden Servernamen |
-| `SPEC-441` Nr. 2 a) und d) | `PostgresStores.kt:805` | Einen technischen Transaktionsfehler als `RecordViolation` ausgeben | `PostgresRecordStoreTest` · technische Ausnahmen und Verletzungen ohne Serverfeld bleiben ursprüngliche SQL-Fehler |
 | `SPEC-446` Nr. 3 f) | `PostgresStores.kt:746` | Für einen fehlenden Präfixwert `IS NOT NULL` einsetzen | `PostgresRecordQueryTest` · Cursor und Filter behandeln NULL in umgekehrter Reihenfolge und füllen keinen Cursor bei Teilseiten |
 | `SPEC-446` Nr. 3 f) | `PostgresStores.kt:753` | An der geschlossenen Untergrenze den Grenzwert ausschließen | `PostgresRecordQueryTest` · eine volle Seite liefert bei weiterer Zeile den Cursor aus Index und Primärschlüssel |
 | `SPEC-446` Nr. 3 f) | `PostgresStores.kt:753` | An der offenen Untergrenze den Grenzwert einschließen | `PostgresRecordQueryTest` · Zählen bindet nur Mandant Präfix und Grenzen |
@@ -394,16 +402,12 @@ zur fachlichen Review-Grenze steht im vorigen Abschnitt.
 | `SPEC-446` Nr. 3 d) | `PostgresRecordLocks.kt:20` | Für die Advisory-Identität einen festen Mandanten einsetzen | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
 | `SPEC-446` Nr. 3 d) | `PostgresRecordLocks.kt:20` | Das letzte Glied aus der Advisory-Identität entfernen | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
 | `SPEC-446` Nr. 3 d) | `PostgresRecordLocks.kt:20` | Schlüsselglieder vor Bildung der Advisory-Identität nach ihren Werten sortieren | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:29` | Die geteilte Seite ohne Sperrprüfung lesen und für `NONE` den Sperrpfad wählen | `PostgresRecordLocksTest` · ohne Sperrmodus und für leere Seiten wird je einmal gelesen |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:32` | Auf eine leere Schlüsselseite einen weiteren Lesezugriff ohne Schlüsselsperre ausführen | `PostgresRecordLocksTest` · ohne Sperrmodus und für leere Seiten wird je einmal gelesen |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:36` | Die Seite nach Erwerb der Sperren allein als Schlüsselmenge vergleichen | `PostgresRecordLocksTest` · bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:40` | Bei einer geänderten Schlüsselseite das Zurücksetzen auslassen | `PostgresRecordLocksTest` · bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:40` | Den Savepoint nach dem Zurücksetzen offen lassen | `PostgresRecordLocksTest` · bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen |
-| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:37` | Den Savepoint nach stabiler Schlüsselseite offen lassen | `PostgresRecordLocksTest` · bei geändertem Rang wird zurückgesetzt und die neue Reihenfolge nach dem Sperren gelesen |
+| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:29` | Eine geteilte Seite ohne Sperrprüfung zurückgeben | `PostgresRecordLocksTest` · geänderte Reihenfolge derselben Schlüssel liefert die neu gelesene Seite |
+| `SPEC-446` Nr. 3 d) | `PostgresRecordLocks.kt:32` | Eine nach leerem Stand neu sichtbare Seite ohne Sperrerwerb zurückgeben | `PostgresRecordLocksTest` · ein nach leerer Seite sichtbarer Satz wird nur gesperrt geliefert |
+| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:40` | Bei einer geänderten Schlüsselseite das Zurücksetzen auslassen | `PostgresRecordLocksTest` · bei geänderter Mitgliedschaft bleiben die Schlüssel der neu gelesenen Seite gehalten |
 | `SPEC-441` Nr. 2 c) und d) | `PostgresRecordLocks.kt:43` | Andauernde Seiteninstabilität als `UNAVAILABLE` melden | `PostgresRecordLocksTest` · nach wiederholtem Schlüsselwechsel scheitert die gesperrte Seitenabfrage als Konflikt |
 | `SPEC-446` Nr. 3 c) und d) | `PostgresRecordValues.kt:121` | Dezimalschlüssel mit ihrer ursprünglichen Skala in die Advisory-Identität übernehmen | `PostgresRecordLocksTest` · Gleichwertige Dezimal Zeit und UUID Schreibweisen ergeben denselben Schlüssel |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:62` | `varchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:63` | `int2` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:70` | `varchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:20` | Fremde Werttypen bei einer Dezimalspalte zulassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Einen darstellbaren Dezimalwert mit voller Präzision abweisen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Bei der typisierten Dezimalspalte eine zusätzliche Stelle zulassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
@@ -415,19 +419,18 @@ zur fachlichen Review-Grenze steht im vorigen Abschnitt.
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:109` | Eine zusätzliche Vorkommastelle in JSON-Zahlen zulassen | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:110` | Die äußerste darstellbare Nachkommastelle in JSON-Zahlen abweisen | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
 | `SPEC-446` Nr. 3 c) und h) | `PostgresRecordValues.kt:110` | Eine zusätzliche Nachkommastelle in JSON-Zahlen zulassen | `PostgresRecordValuesTest` · JSON Eingaben mit doppeltem Feld oder einer nicht darstellbaren Zahl werden nicht gebunden |
-| `SPEC-446` Nr. 3 d) und g) | `PostgresStores.kt:603` | Beim Insert ein unvollständiges Schlüsselfragment sperren | `PostgresRecordStoreTest` · unvollständiger Anlageschlüssel sperrt kein Schlüsselfragment und meldet die Pflichtspalte |
 | `SPEC-446` Nr. 3 d) | `PostgresStores.kt:679` | Den Sperrmodus der Seitensuche auf `NONE` setzen | `PostgresRecordQueryTest` · gesperrte Primärschlüsselseite liest nach der Sperre und nutzt jede Ordnungsspalte einmal |
 | `SPEC-446` Nr. 3 d) | `PostgresStores.kt:525` | Den Sperrmodus der Einzelabfrage auf `NONE` setzen | `PostgresRecordStoreTest` · get bindet den Mandanten und sperrt vor dem Lesen auch einen fehlenden Schlüssel |
 | `SPEC-446` Nr. 3 f) | `PostgresStores.kt:748` | Für einen vorhandenen Präfixwert auf Ungleichheit prüfen | `PostgresRecordQueryTest` · eine volle Seite liefert bei weiterer Zeile den Cursor aus Index und Primärschlüssel |
 | `SPEC-446` Nr. 3 h) | `PostgresStores.kt:736` | Die Werttypprüfung der Grenzen auslassen | `PostgresRecordQueryTest` · ungültige Abfragen scheitern vor der Satzabfrage |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:62` | `bpchar` bei der Zuordnung der physischen Textform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:63` | `int4` bei der Zuordnung der physischen Ganzzahlform auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
-| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:21` | Die typisierte Präzisionsprüfung auf physisch unbeschränkte Katalogspalten anwenden | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:23` | Dezimalwerte trotz nicht exakt darstellbarer Skala annehmen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:34` | Die Zeitzone des gelesenen Zeitpunkts verwerfen und die Ortszeit als UTC deuten | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-446` Nr. 3 j) | `PostgresRecordValues.kt:118` | Textschlüssel für die Advisory-Identität in Kleinschreibung umformen | `PostgresRecordLocksTest` · Sperrschlüssel unterscheidet den vollständigen fachlichen Schlüssel in seiner Reihenfolge |
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen fehlenden Rohwert als vorhandenen Text zurückgeben | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen vorhandenen Rohwert bei der Zuordnung auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:60` | Maßstab der begrenzten numerischen Spalte beim Lesen weglassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
+| `SPEC-470` Nr. 4 und `SPEC-446` Nr. 3 h) | `PostgresRecordValues.kt:60` | Präzision der begrenzten numerischen Spalte beim Lesen weglassen | `PostgresRecordValuesTest` · Dezimalwerte mit exakter Darstellung bleiben zulässig und Rundung oder Überlauf scheitern |
+| `SPEC-446` Nr. 3 d) und `SPEC-441` Nr. 2 c) | `PostgresRecordLocks.kt:36` | Gehaltene und gelesene Schlüssel nur nach Anzahl vergleichen | `PostgresRecordLocksTest` · bei geänderter Mitgliedschaft bleiben die Schlüssel der neu gelesenen Seite gehalten |
 
 ### Sensorbelege vor der SOLID-Nacharbeit
 
