@@ -44,7 +44,7 @@ Neuberechnung in `blf-persistence-postgresql`. Fälligkeit, Lease-CAS und Reihen
 `SPEC-004` j). Die vorhandenen PostgreSQL-Fälle in §3 belegen die Wirkung der Abfragen und Sperren.
 
 **Ist und Ziel:** Die Vorabmessung des Moduls liegt im
-[Plan von slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[Plan zu 347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
 misst der Lauf mit `make coverage-check` Modulwert, Untergrenze und ungedeckte Zeilen der Klassen aus §3 auf dem
 dann gültigen `main` und trägt sie mit Commit in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
@@ -70,7 +70,8 @@ trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der 
 - Berechnungsstände, ihre Migration und Zählersperren sowie das Kodekformat von `RecalculationBaselineJson` trägt
   [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md). Hier bleibt die Bindung des
   vorhandenen Kodeks am Vermerk. Satzspeicher und Schlüsselsperren liegen bei slice-347, registrierte Objekte und
-  deren Wertzuordnung bei [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  deren Wertzuordnung bei
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
   Objekt-, Relations- und Befehlsspeicher bei slice-338. Der Slice führt die vorhandene Transaktionsklammer weiter.
 - Der Hauptcode dieses Slice trägt die Testnähte gemäß §3 und
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7. Filter, konkurrierende Schreiben und atomare

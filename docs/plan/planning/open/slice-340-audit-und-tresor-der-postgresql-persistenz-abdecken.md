@@ -45,7 +45,7 @@ Prüfpunkte, für die Herkunft geschriebener Objektversionen und für die Operat
 PostgreSQL-Fälle in §3 belegen Transaktionen, Datenbank-Prädikate, Sperren, Constraints und Datenbankrollen.
 
 **Ist und Ziel:** Die Vorabmessung steht in §1 von
-[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von slice-339 trägt §3 die neue Messung für Modul und Klassen mit Commit und Untergrenze.
 Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchstich-abdeckung` zählt nicht zum Ziel.
@@ -59,7 +59,8 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
   nach
   `SPEC-411`. `AuditChainStore.archive` gehört hierher. Es führt das Präfix im Auditspeicher derselben Installation.
 - Den Inhalt der Versionsherkunft bestimmt der Kern nach `SPEC-441` Nr. 4 f) (3). Objektmutation und ihre
-  Registrierungswege tragen [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
+  Registrierungswege tragen
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
   [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
   Herkunftsspeicher und sein Codec tragen hier Lesen und Ergänzen des fertigen Belegs. Schema-Upgrades für die
   Versionsherkunft gehören zur Referenzanwendung in
