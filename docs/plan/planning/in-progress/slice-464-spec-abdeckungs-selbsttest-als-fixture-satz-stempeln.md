@@ -175,6 +175,30 @@ Sie hält je Target Exit 0 und Commit fest.
 Für die Verifikation gelten die Integrationsstempel nach
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a).
 
+### Nacharbeit zur isolierten Stempelhülle
+
+Der unabhängige [Review](../../../reviews/2026-12-15-slice-464-review.md) auf `e9f0a88bb` hält zwei Befunde fest.
+F-1 betrifft die Git-Umgebung vor dem Fixture-Einstieg. F-2 betrifft die Dateimenge vor der Hash-Berechnung.
+
+| Aufrufe von `tabelle` | Git-Kontext und Dateimenge nach der Korrektur |
+|---|---|
+| `selbstprobe_in` für den festen Hash und seine Mutationen | Die Subshell entfernt die repo-lokalen Variablen aus `git rev-parse --local-env-vars` und Vorgaben für die Pathspec-Auswertung. `git init --template=` legt ein eigenes Repository ohne Vorlage an. Die Selbstprobe tabelliert ihren ganzen gestellten Baum. |
+| `satz` vor `einheit_hash` | Die Git-Abfragen sind an den tatsächlichen Worktree gebunden. `tabelle` und `einheit_hash` erhalten dieselben `SATZ_EINGANG`-Pathspecs. Die bestehende Prüfsumme, Stempelentscheidung und Werte aus `SATZ_WERTE` führen weiter. |
+| `plan` mit `arbeitsbaum_hash` sowie `integration`, `check` und `integration-hash` | Der Aufruf ohne Pathspecs tabelliert den ganzen Baum. Rotation, Hüllen und Integrationsprüfung lesen weiterhin die bisherige Dateimenge. `einheit_hash` grenzt für die jeweilige Einheit ein. |
+
+Der Satz-Aufruf entfernt die repo-lokalen Git- und Pathspec-Vorgaben vor der lesenden Pfadauswahl. Der Worktree
+ist für die Hash-Routinen explizit gesetzt und bleibt für den Aufruf des Fixture-Skripts dessen eigener Kontext.
+Die gemeinsame Selbstprobe entfernt außerdem geerbte Standardformate für neue Repositories und verwendet ihre
+eigene Konfiguration. Die anderen Einstiege behalten ihre Umgebung außerhalb der Selbstprobe.
+
+Die Rot-/Grün-Gegenproben laufen mit demselben `make spec-abdeckung-selbsttest`-Rezept in gestellten Repositories
+auf Review- und Korrekturstand. Ein künstlicher Aufruferindex bleibt bytegleich. Eine eigene Git-Vorlage und
+fremde Git-Verzeichnisse dürfen die Satzprüfung nicht umlenken. Eine unlesbare versionierte Datei außerhalb
+des Satz-Eingangs lässt die Übernahme bei gleichem Hash zu. `make stempel-probe` hält beide Fälle dauerhaft in
+den gestellten Bäumen. Ein Stellvertreter für `sha256sum` schärft den Lesetest auch bei privilegierten Läufen.
+Der veränderte gemeinsame Stempelrahmen erfordert danach den echten Frischlauf, Vollgate, `make integration-test`
+und die feste grüne und rote Stichprobe am erneuerten Hash. Fallliste und Matrix werden wieder mit Slice 443 verglichen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -303,6 +327,11 @@ dem geprüften Commit wieder her. Beide Worktrees waren sauber. Die Ausgänge un
 **E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
 folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+
+**Nacharbeit.** Der [unabhängige Review](../../../reviews/2026-12-15-slice-464-review.md) blockiert die Übergabe bis
+zur isolierten Git-Selbstprobe und zur Einschränkung auf die tatsächlichen Satz-Eingänge. Die bisherigen Gate- und
+Integrationsbelege beschreiben den Stand vor der Nacharbeit. Die Gegenproben und die neuen Vollbelege folgen hier
+mit eigenem Feststand, Lauf-Ausgang und unverändertem Vertrag.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
