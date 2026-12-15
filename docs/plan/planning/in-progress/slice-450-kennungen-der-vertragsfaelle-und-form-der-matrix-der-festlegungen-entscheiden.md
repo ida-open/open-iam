@@ -344,11 +344,11 @@ Laufablage zu Slice 450.
 |---|---|
 | 1 · Teilfälle | B mit expliziter Teilmenge. `PSEUDO-E2E-009.10` führt zu seiner Szenarioüberschrift. `.12` ergibt einen Befund. |
 | 2 · Liste | B mit exakten Bereichen. `PQP-SC-01` bis `PQP-SC-51` sind enthalten, `PQP-SC-52` und die Kurzform `PQP-SC-1` fallen auf. |
-| 3 · Doppelung | B für die Fallidentität. `PERS-CT-01` bleibt je Port auswertbar. Die Matrix summiert die Paare unter der Kennung. |
+| 3 · Doppelung | B für die Fallidentität. `PERS-CT-01` bleibt je Port auswertbar. Die Contract-Spalte zählt nur gültige `PASS`-Paare. |
 | 4 · Reichweite | A für die Berichte beider Testkits. Der Bericht wertet generierte Fallnamen aus, etwa bei `PQP-SC`. |
 | 5 · Richtung | A. Eine geführte Kennung ohne Eintrag im aktuellen Bericht bleibt eine zulässige Festlegung. |
-| 6 · Matrix | B. Eine Zeile ohne eigenen Anker führt zur Überschrift. `ISO-01` erhält ein explizites Ziel wegen zweier Katalogstellen. |
-| 7 · Prüfung | A. Unbekannte Vertragskennungen und wiederholte Paare ergeben einen Formbefund. Ohne Nachweis bleibt Exit 0. |
+| 6 · Matrix | B. Alle definierten Kennungen verlinken ihre Überschrift. `ISO-01` braucht eine eindeutige kanonische Zuordnung. |
+| 7 · Prüfung | A. Unbekannte Kennungen, doppelte Paare und ungültige Matrixziele ergeben Exit 1. Ohne Nachweis allein bleibt Exit 0. |
 | 8 · ADR | Folge-ADR zur Vertrags- und Linkprüfung. Die bestehenden Stellenprüfungen und Teststufen gelten weiter. |
 
 Für die doppelt geführten Kennungen zeigt das Matrixziel auf die Portdefinition beziehungsweise den allgemeinen
@@ -364,20 +364,32 @@ Mandantentrennungsnachweis.
 | `SPV-CT-03` | `SPEC-500` | `SPEC-087` |
 
 Die Folge-ADR ist [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) mit Status `Proposed`.
-Die Annahme gibt die Umsetzung der Spec frei. Der Vorschlag umfasst 32 Familienzeilen, zwei Teilmengenzellen
-an vorhandenen Szenariozeilen und sechs explizite Linkziele.
+Der Operator entscheidet zwischen der Annahme der Variante C und der Rückgabe zur Überarbeitung. Mit Annahme
+der Variante C gibt er die Umsetzung der Spec mit 32 Familienbereichen, zwei Teilmengen und sechs kanonischen
+Überschriften frei. Die Prüfung bleibt nach Frage 7 A ein Diagnosewerkzeug mit Selbsttest im Gate. Mit Rückgabe
+bleibt der Entwurf `Proposed`. Der Operator benennt die Regel oder Alternative, die erneut geprüft werden soll.
 
 ### Übergabe an Slice 451 nach Annahme
 
 - Berichtsparser: Namen und Reihenfolge der bestehenden Testkit-Eingänge beibehalten, Berichtszeile und
   `portId` für das eindeutige Paar auswerten. `vertrag-kennung-nicht-definiert` und `vertrag-kennung-doppelt`
   führen zu Exit 1. Ein unlesbarer Eingang hat mit Exit 2 Vorrang.
-- Definitionsleser und Ausgabe: exakte Kennung oder expliziten geschlossenen Bereich auflösen, Teilnummer
-  an ihrer Szenariozeile prüfen und vorhandene Überschrift für den Matrix-Link verwenden. Die Fallliste
-  führt weiter die volle Kennung und den Port. Vorhandene Ergebnisregeln, Matrixzahlen und Tags bleiben erhalten.
-- Gestellte Prüffälle: gültige Grenze und unmittelbar folgende ungültige Nummer, falsches Padding, Teilnummer
-  außerhalb der Menge, eine Kennung an zwei Ports und ein doppeltes Paar. Ein Beispiel hält die Auflösung
-  einer Tag-Stelle nach [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) unverändert.
+- Ergebnis: Kennung, Port und Status in der Fallliste führen. Nur gültige `PASS`-Paare zählen in der
+  Contract-Spalte. Im Selbsttest steht `K-CT-02` mit `FAIL` in der Fallliste und unter
+  *Getaggt, nicht bestanden*. Seine Contract-Spalte ist `0`.
+- Definitionsleser und Ausgabe: Kennung oder expliziten geschlossenen Bereich auflösen, Teilnummer an ihrer
+  Szenariozeile prüfen und die definierende Überschrift verlinken. Ein reiner Unit-Tag auf eine tabellarisch
+  definierte `SPEC`-Kennung und eine `SPEC`-Kennung unter *Ohne Nachweis* erhalten je einen Link auf ihre
+  jeweilige Überschrift. Ein weiterer Soll-Fall belegt die bestehende Tag-Stellenprüfung nach
+  [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
+- Gestellte Zielprobe: `ISO-01` steht unter `SPEC-304` und `SPEC-458`. Die kanonische Zuordnung zu
+  `SPEC-304` ergibt den Link auf diese Überschrift und Exit 0. Für eine fehlende oder doppelte Zuordnung,
+  einen nicht vorhandenen Anker und eine vorhandene dritte Überschrift ohne Definition verlangt der Selbsttest
+  je `matrix-linkziel-ungueltig` mit Spec-Pfad, Zeile, Kennung, etwaigem Ziel und beiden zulässigen Überschriften.
+  Diese Fälle ergeben Exit 1. Mit einer vorhandenen Matrix verlangt der Test bytegleichen Inhalt, auf einem
+  gestellten Baum ohne Matrix das Fehlen der Ausgabedatei.
+- Weitere Soll-Fälle: gültige Grenze, unmittelbar folgende ungültige Nummer, falsches Padding, Teilnummer
+  außerhalb der Menge, eine Kennung an zwei Ports und ein doppeltes Paar.
 - Regeneration am Bestand und `make docs-check-host` prüfen die Verweise. Die Umsetzung liegt in
   [Slice 451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 

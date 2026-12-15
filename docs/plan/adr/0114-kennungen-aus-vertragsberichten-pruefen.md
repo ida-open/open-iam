@@ -6,8 +6,12 @@
 
 **Autor:** Codex (Architect)
 
-**Supersedes:** [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 b), 2 b), 2 c),
-3 b) und 4, jeweils für Definition, Prüfung und Linkziel von Kennungen in Vertragsberichten.
+**Supersedes:** [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 b), 2 b),
+3 b) und 4 für Definition, Fallidentität und Formprüfung der Kennungen in Vertragsberichten. Für die
+Linkdarstellung aller definierten Kennungen und die Prüfung ihrer Ziele ersetzt diese ADR außerdem
+ADR-0111 Nr. 2 b), 2 c) und 4 sowie die Zusage gleicher Matrixausgaben bei befundfreien Eingängen aus
+[ADR-0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Nr. 4. Die übrigen Zusagen dieser Nummern
+gelten weiter.
 
 **Bezug:**
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
@@ -37,7 +41,9 @@ Wir wählen **exakte Vertragsbereiche und Links über auflösbare Spec-Überschr
 1. `make spec-abdeckung` prüft die tatsächlich ausgegebenen Einträge der Vertragsberichte der beiden Testkits.
    Herkunft und Berichte bleiben die Eingänge nach Anm. 12 Nr. 2 b). `portId` und `ruleId` bestimmen zusammen
    einen Vertragsfall. Das Werkzeug erlaubt dieselbe `ruleId` an verschiedenen Ports. Die Fallliste führt die
-   Portzuordnung. Die Matrix zählt sämtliche gültigen Paare unter der unveränderten Kennung.
+   Portzuordnung, die unveränderte Kennung und das Berichtsergebnis. Nur gültige Paare mit `ergebnis` `PASS`
+   erhöhen die Contract-Spalte der Matrix unter dieser Kennung. Ein gültiges Paar mit `FAIL` bleibt in der
+   Fallliste und unter *Getaggt, nicht bestanden*. Ein alleiniger `FAIL` lässt die Contract-Spalte auf `0`.
 2. Eine bestehende Katalogzeile definiert eine einzelne Vertragskennung. Für Familien ohne Katalogzeilen führt
    die Spezifikation zusätzlich eine geschlossene Menge aus Einzelwerten und inklusiven Bereichen. Eine
    Deklaration bindet genau einen Familienpräfix und die geschriebene dezimale Breite. `01` und `1` bleiben
@@ -45,17 +51,26 @@ Wir wählen **exakte Vertragsbereiche und Links über auflösbare Spec-Überschr
    Die Vertragsfälle zu `PSEUDO-E2E-006` und `PSEUDO-E2E-009` führen die numerischen Teilmengen `1` bis `24`
    beziehungsweise `1` bis `11` am jeweiligen Szenario. Die Teilkennung verwendet positive Dezimalzahlen
    ohne führende Null. Der Link der Teilkennung führt zur Überschrift der Szenariotabelle.
-3. Jede definierte Kennung in der Matrix führt zu einer vorhandenen Überschrift. Lastenheft-IDs und
-   Verfeinerungen führen zu ihrer Überschrift. Spec-IDs führen zu ihrer Überschrift oder, bei einer
-   Tabellen-Definition, zur Überschrift dieser Tabelle. Katalogkennungen führen zur Überschrift ihrer
-   Katalogzeile oder ihres Vertragsbereichs. Mehrere Zeilen mit demselben Ziel ergeben ein Ziel. Bei mehreren
-   verschiedenen Zielen benennt die Spezifikation das kanonische Ziel ausdrücklich.
+3. Jede definierte Kennung in der Matrix führt zu einer vorhandenen Überschrift. Die Regel gilt für
+   reine Tag-Zeilen und für die Blöcke der Matrix einschließlich *Ohne Nachweis* und *Festlegungen eines
+   Werkzeugs*. Lastenheft-IDs und Verfeinerungen führen zu ihrer Überschrift. Spec-IDs führen zu ihrer
+   eigenen Überschrift oder, wenn allein eine Tabellenzeile sie definiert, zur Überschrift dieser Tabelle.
+   Katalogkennungen führen zur Überschrift ihrer Katalogzeile oder ihres Vertragsbereichs. Mehrere
+   Definitionen unter derselben Überschrift ergeben ein Ziel. Ergeben die Zielregeln für eine Kennung
+   mehrere Überschriften, muss die Spezifikation genau eine davon ausdrücklich als kanonisch zuordnen.
+   Eine fehlende oder mehrfache Zuordnung, ein nicht auflösbarer Anker und eine Überschrift außerhalb
+   der Definitionsstellen ergeben je Kennung den Formbefund `matrix-linkziel-ungueltig`. Der Befund
+   nennt den Spezifikationspfad, die Kennung, die Zeile der Zuordnung oder bei fehlender Zuordnung die
+   erste Definitionszeile, das angegebene Ziel, soweit vorhanden, und die zulässigen Zielüberschriften.
+   Das Werkzeug meldet den Befund wie die übrigen Formbefunde, endet mit Exit 1 und lässt eine vorhandene
+   Matrix unverändert. Ohne vorhandene Matrix erzeugt es keine Datei. Exit 2 hat Vorrang.
 4. Ein gültiger Bericht mit nicht definierter `ruleId` ergibt `vertrag-kennung-nicht-definiert`. Ein wiederholtes
    Paar ergibt ab der zweiten Berichtszeile `vertrag-kennung-doppelt`. Beide Gründe führen zu Exit 1. Der
    Befund nennt Berichtspfad, Zeilennummer, `portId` und `ruleId`. Beanstandete Einträge gehen weder in die
    Fallliste noch in die Zählungen der Matrix ein. Eine unlesbare Eingabe ergibt nach der bestehenden
-   Fehlerreihenfolge Exit 2. Die bestehende Bewertung von Unit, Integration und E2E bleibt erhalten.
-   Festlegungen ohne nachgewiesenen Fall werden weiter ausgewiesen.
+   Fehlerreihenfolge Exit 2. Festlegungen ohne nachgewiesenen Fall werden weiter ausgewiesen und sind
+   für sich allein kein Befund. `make spec-abdeckung` bleibt ein Diagnosewerkzeug außerhalb von
+   `make gates`. Sein Selbsttest bleibt Teil von `make gates`.
 
 ## Verglichene Alternativen
 
@@ -73,8 +88,9 @@ Wir wählen **exakte Vertragsbereiche und Links über auflösbare Spec-Überschr
 - Die Spec nennt explizit zulässige Nummern und sechs eindeutige Linkziele für bislang mehrdeutige Kennungen.
   Eine neue Nummer außerhalb vorhandener Bereiche benötigt eine Ergänzung der Spec.
 - Die Stellenprüfung nach [ADR-0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) behält den
-  strukturierten Freitext für gebundene Spec-Tags. Die neue Regel erfasst Vertragsberichte. Die Regeln
-  für E2E-Kataloge aus [ADR-0102](0102-teststufen-unit-integration-e2e.md) bleiben bestehen.
+  strukturierten Freitext für gebundene Spec-Tags. Matrixschlüssel, Fallliste für Tag-Fälle und
+  Zählregeln bleiben nach der bisherigen Bewertung erhalten. Für E2E-Kataloge gelten weiter die Regeln
+  aus [ADR-0102](0102-teststufen-unit-integration-e2e.md).
 - Nach Annahme folgt die Umsetzung im Abdeckungswerkzeug. Sie trägt Erkennung, Beispiele und
   Matrixregeneration.
 
@@ -83,7 +99,8 @@ Wir wählen **exakte Vertragsbereiche und Links über auflösbare Spec-Überschr
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | Abdeckungsmatrix | Gültige Vertragskennungen, eindeutige Paare und auflösbare Linkziele | `make spec-abdeckung` |
-| Beispiele | Teilnummer, Padding, nicht definierte Nummer, Mehrfachdefinition, verschiedene Ports und doppeltes Paar | `make spec-abdeckung-selbsttest` |
+| Berichtsbeispiele | Teilnummer, Padding, undefinierte Nummer, verschiedene Ports, doppeltes Paar, `FAIL` zählt null | `make spec-abdeckung-selbsttest` |
+| Linkbeispiele | Reiner Unit-Tag, Kennung ohne Nachweis, korrektes sowie fehlendes, unauflösbares und falsches kanonisches Ziel | `make spec-abdeckung-selbsttest` |
 | Dokumentation | Markdown-Linkziele der regenerierten Matrix existieren | `make docs-check-host` |
 
 ## Re-Evaluierungs-Trigger
