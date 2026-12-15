@@ -614,7 +614,7 @@ Die 46 Pflichtgegenproben 001–036, 042–043, 056–057, 076, 082, 085–086 u
 `make test` mit Exit 2 und den benannten roten Fall auf JDK 21 und JDK 25. Die Tabellen in §3 verankern die
 Einzelbelege.
 Für die vorbereiteten Varianten 037–041, 044–055, 058–075, 077–081, 083–084 und 087–088 steht
-der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
+der Laufbeleg aus. Der Gate-Lauf auf der veröffentlichten Hauptbasis steht im folgenden Abschnitt.
 
 ### Prüfstand auf der veröffentlichten Basis mit Slice 464
 
@@ -641,7 +641,16 @@ Docker- und Make-Liste voraus und hielten bei der lokalen Registry beziehungswei
 Caches und die tatsächlich gekappten Scopes. Die Rechnung umfasst den Datenbankdeckel und 2 GiB Reserve.
 
 Die 46 beobachteten Einzelbelege stehen in §3. Offen sind die 44 Varianten 037–041, 044–055, 058–075,
-077–081, 083–084 und 087–088. Das Vollgate und die unabhängigen Rollen folgen für diesen Stand.
+077–081, 083–084 und 087–088. Das unabhängige Review und die Verifikation stehen aus.
+
+`make -j4 gates` endete auf `f362f2764700b2f7877f57b3f6121e1d8bf9c2a6` mit Exit 0 in 266 s. Der Lauf
+bezieht sich auf den oben genannten Hauptzweigvorgänger `a6048071d`. Zwischen ihm und dem Laufstand liegen
+die Persistenz-Tests, Sensor- und Untergrenzenpflege, erneuerte Stempel und dieser Plan. Die Dokuprüfung
+meldete 0 Befunde, SOLID und Architektur meldeten 0 Fehler, und alle 22 gemessenen Module erfüllten ihre
+Untergrenze. Der Stempelcheck bestätigte die Stempel. Der erste Lauf auf `07869f95a` endete nach 107 s mit
+Exit 2 wegen dreier zu langer Planzeilen. `f362f2764` bricht diese Zeilen inhaltlich unverändert um. Der
+gezielte Dokumentationscheck endete danach mit Exit 0 in 3 s. Die Rohbelege stehen in `hauptbasis-a6048071/`
+unter `gates.log` und `gates-wiederholung/gates.log`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
