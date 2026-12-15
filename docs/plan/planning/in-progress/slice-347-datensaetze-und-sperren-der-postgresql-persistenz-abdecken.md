@@ -389,7 +389,7 @@ Die abschließende Tabelle enthält 92 rote Einzelproben und die zugehörigen Po
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen fehlenden Rohwert als vorhandenen Text zurückgeben | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 | `SPEC-446` Nr. 3 c) | `PostgresRecordValues.kt:42` | Einen vorhandenen Rohwert bei der Zuordnung auslassen | `PostgresRecordValuesTest` · jede Spaltenform behält im Lesen ihren Wert und unterscheidet SQL-NULL |
 
-### Sensorbelege auf der gemeinsamen Basis
+### Sensorbelege vor der SOLID-Nacharbeit
 
 `make -k -j2 contract-test coverage-check spec-abdeckung stempel-check` auf `e1dacb8f0` endete mit Exit 0.
 `contract-test` meldete 558 bestandene Fälle. `coverage-check` maß im PostgreSQL-Modul 33,0 % Zeilen (1065/3223)
@@ -402,6 +402,22 @@ Eingang `07dfaf6804232bff64ecd05e81dfdbec304b06d3b0024fbcc641b58fc5eabd34` und b
 Der Integrationsvertragsbericht bestätigte 109 Einträge. Dieser Eingang passt auch auf der gemeinsamen Basis mit
 Slice 439 unverändert zum PASS-Stempel. Die Prüfflächen aus `SPEC-542` Anm. 10 Nr. 7 sind in diesem Slice-Diff
 unberührt. Die Closure übernimmt damit gültige Integrations- und Generatorstempel.
+
+
+### Sensorbelege auf der SOLID-korrigierten Basis
+
+Auf `1998bcae7` meldete `make solid-check` keinen Fehlschlag. Die Vertrags- und Abdeckungsmessung lief ebenfalls
+mit Exit 0. Die erneute Docker-Integration auf `fc62482f5` bestand alle fünf Einheiten einschließlich der
+Archiv-DDL-Stichprobe. PostgreSQL lief tatsächlich neu auf Eingang
+`83192235c345ca3664f937f8dc3b2c209abdd7b18ac1fb09b74b423b31656787` mit 139 bestandenen JUnit-Fällen.
+Der Integrationsvertragsbericht bestätigte 109 Einträge.
+
+Der gemeinsame Lauf von `make contract-test`, `make coverage-check`, `make spec-abdeckung` und `make stempel-check`
+endete auf `fc62482f5` mit dem neu geschriebenen Integrationsstempel im Arbeitsbaum mit Exit 0. Die 558
+Vertragsfälle bestanden. PostgreSQL erreicht 33,0 % Zeilen (1067/3225), 34,0 % Zweige (657/1928) und hält die
+Untergrenze 30 ohne Ratchethinweis. Die Matrix enthält 2027 Fälle mit Kennung und keine Formbefunde. Die
+Integrations- und Generatorstempel sind gültig. Am Auslöserstatus nach `SPEC-542` Anm. 10 Nr. 7 ändert die
+Korrektur im PostgreSQL-Adapter nichts.
 
 
 ## 4. Trigger
