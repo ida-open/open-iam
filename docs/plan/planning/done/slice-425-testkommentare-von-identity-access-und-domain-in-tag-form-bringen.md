@@ -203,14 +203,14 @@ dasteht.
   Fälle verschiedene Festlegungen prüfen, meldet Nachweise, die einzelne Fälle nicht tragen. Das Umformen setzt den
   Tag dann an die Fälle statt an die Klasse.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-421](../next/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
+  [slice-421](../in-progress/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
 - Der Slice ändert den Eingang vieler Einheiten (§3, Kosten der Läufe); `make gates` fährt sie alle.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-421](../next/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
+  [slice-421](../in-progress/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
 - Die Matrix im Repo ist nach einem Merge von `main` veraltet (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`): Ein
   Merge-Konflikt dort wird nie von Hand gelöst, die Matrix wird neu erzeugt.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-421](../next/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
+  [slice-421](../in-progress/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md).
 
 ## 7. Closure-Notiz
 
@@ -227,7 +227,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-421](../next/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md)
+  [slice-421](../in-progress/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md)
   — Zusammenlegung vom 2026-12-13: zwei Gruppen mit 42 Testdateien und 316 Fällen, ein Lauf `make test`.
   Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts geliefert, die Liefer-Punkte der DoD bleiben leer.
 - **Was ging anders als geplant:** Der Schnitt nach Lieferpunkten ergab einen Slice mit einem Lieferpunkt; er trüge
