@@ -257,9 +257,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/`.
 Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
-[slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`. Vor dem
-ersten Fall entsteht die Startmessung in §3. Bei einer geplanten JDBC-Ausnahme prüft §3, ob `main` die Auswertung
-für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
+[slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`.
+§3 hält die Startmessung vor dem ersten Fall. Bei einer geplanten JDBC-Ausnahme prüft §3, ob `main` die
+Auswertung für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
 [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Ohne vollständigen Integrationsträger bleibt die Klasse
 in der Messung.
 

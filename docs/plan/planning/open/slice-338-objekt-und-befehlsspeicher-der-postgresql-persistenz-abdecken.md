@@ -58,8 +58,8 @@ Die Bezugsgröße ist allein `make test`
   dieser Nähte, führt §4 den Slice zur Zerlegung zurück.
 - [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt
   Satzspeicher und Satzschlüssel.
-  [slice-348](../next/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) trägt den registrierten
-  Objektspeicher samt Layout, Wertabbildung, Suche und Gleichheitsformen. Slice 338 trägt allein die
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) trägt den
+  registrierten Objektspeicher samt Layout, Wertabbildung, Suche und Gleichheitsformen. Slice 338 trägt allein die
   Klasse `PostgresObjectDeletionLog`, auf die der registrierte Speicher seine Löschprotokoll-Operationen delegiert.
   `ObjectVersionProvenanceStore` ist ein eigener Port mit bestehendem PostgreSQL-Beleg für registrierte Objekte in
   `ObjectVersionProvenanceIntegrationTest`.
@@ -280,10 +280,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
-[slice-348](../next/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) liegt in `done/`. Der Modul-WIP-Platz
-nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner aus `wave-004-kern`, der dieselbe
-Komponente ändert (slice-317, slice-321), liegt in `in-progress/`. Der Implementer gleicht §3 vor dem Start mit dem
-neuen Stand der gemeinsamen Nähte und der Startmessung ab.
+[slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) liegt in `done/`.
+Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In `wave-004-kern`
+liegt kein Slice derselben Komponente (slice-317, slice-321) in `in-progress/`. Der Implementer gleicht §3 vor dem
+Start mit dem neuen Stand der gemeinsamen Nähte und der Startmessung ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

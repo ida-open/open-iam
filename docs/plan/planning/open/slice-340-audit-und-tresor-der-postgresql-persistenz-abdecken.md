@@ -59,7 +59,8 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
   nach
   `SPEC-411`. `AuditChainStore.archive` gehört hierher. Es führt das Präfix im Auditspeicher derselben Installation.
 - Den Inhalt der Versionsherkunft bestimmt der Kern nach `SPEC-441` Nr. 4 f) (3). Objektmutation und ihre
-  Registrierungswege tragen [slice-348](../next/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
+  Registrierungswege tragen
+  [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
   [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
   Herkunftsspeicher und sein Codec tragen hier Lesen und Ergänzen des fertigen Belegs. Schema-Upgrades für die
   Versionsherkunft gehören zur Referenzanwendung in
