@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-domain-jdk21
-hash d167358a29de5f651e09a5689dc39da4ad859346cd0a153aa7682cb8b1d6672d
+hash 0c6fcfbbb7bd068519488eaaa30baf5c342d63d7e11f4b62c2613622694e3e9e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000001
 klasse b9ba6fb74ea13cd9 io/github/pt9912/openiam/blf/model/CanonicalJson 110011101000000000000000000000000000000011101111110111111000000001111
 klasse 9dbeaf05500e5397 io/github/pt9912/openiam/blf/model/CanonicalJsonKt 11111111

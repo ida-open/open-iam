@@ -1,4 +1,5 @@
-# Build-Ausgaben und Projektzustand von Gradle und Kotlin; Caches liegen im Werkzeugverzeichnis (.viper.sh).
+# Build-Ausgaben, Projektzustand und das Gradle-User-Home dieses Checkouts.
+/.cache-gradle/
 # Ein Quellpaket namens build bleibt sichtbar.
 .gradle/
 .kotlin/

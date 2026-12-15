@@ -260,7 +260,7 @@ Pro Slice:
 (oder ein weiterer Klon) und ein Zweig. Läuft dieser Workflow parallel zu einem
 anderen, bekommt er nach dem Anspruchs-Commit auf dem Hauptzweig seinen eigenen
 Zweig **und** Arbeitsbaum —
-`git worktree add ../<repo>-<lauf> -b <branch-name>` oder ein weiterer Klon —,
+`bash tools/repo/worktree-add.sh ../<repo>-<lauf> <branch-name>` oder ein weiterer Klon —,
 und `Verantwortlich:` nennt Person und Zweig. Nie zwei Läufe in derselben
 Arbeitskopie: Der zweite überschreibt den ersten still. Der Arbeitsbaum liegt
 neben dem Repo, nicht darin, sonst sehen die Gates ihn als zweite Kopie. Ein
@@ -277,6 +277,9 @@ geändert wird. · seit wave-010-durchstich — Durchsetzung: Review; permanent.
 Ein Beleg mit Commit nennt einen Commit, der auf dem Hauptzweig liegt. Lief er vor einem Rebase, nennt er den
 Vorgänger auf dem Hauptzweig und die Dateien, die sich bis zum belegten Stand ändern, oder er läuft neu.
 · seit wave-010-durchstich — Durchsetzung: Review und Verifikation; permanent.
+
+Die Speicher- und Werkzeugprüfung für parallele Läufe und Pushes steht in
+[.claude/commands/implement-slice.md](.claude/commands/implement-slice.md) unter „Läufe und Speicher“.
 
 Dieser Workflow deckt ausschließlich die Implementer-Rolle ab. Schritt 8
 ist der Rollenwechsel, kein Abschluss: Bericht → Handoff an Reviewer

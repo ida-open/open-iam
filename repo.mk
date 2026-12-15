@@ -132,7 +132,6 @@ GATE_CHECKS += solid-check solid-fixtures
 contract-test: ## Bericht der Faelle der Ports aus dem Test-Task des Testkits (Lauf oder Stempel), JSON und JUnit XML in build/reports — in gates
 	@bash tools/repo/contract-test.sh
 
-contract-test: | test
 GATE_CHECKS += contract-test
 
 .PHONY: contract-test-probe
@@ -142,7 +141,7 @@ contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte
 
 .PHONY: stempel-probe
 
-stempel-probe: ## Faelle der Berichts-Zweige von stempel.sh und des Rahmens der Integrationsstufe, ohne Docker, nie uebernommen — in gates
+stempel-probe: ## Gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle, ohne Docker, nie uebernommen — in gates
 	@bash tools/repo/stempel-probe.sh
 	@bash tools/repo/integration-probe.sh
 
@@ -169,7 +168,6 @@ coverage-check: ## Zeilen je Modul aus den Messdateien der Test-Tasks gegen die 
 coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender Stempel wird uebernommen — in gates
 	@bash tools/repo/stempel.sh satz fixtures-coverage-check
 
-coverage-check: | test
 GATE_CHECKS += coverage-check coverage-fixtures
 
 # Umzugsbilanz der Testfaelle (SPEC-544 Anm. 11; ADR-0109). Das Gate liest Quelltext und git gegen die Basis aus main
@@ -185,16 +183,15 @@ umzugsbilanz-fixtures: ## Die Beispiele von umzugsbilanz als gestellte git-Repos
 GATE_CHECKS += umzugsbilanz umzugsbilanz-fixtures
 
 # Abdeckung der Festlegungen (SPEC-545 Anm. 12; ADR-0111). Das Werkzeug liest die Tags @spec im Testquelltext, Lastenheft
-# und Spezifikation und die Ablagen des letzten make test; der Selbsttest liest allein gestellte Baeume.
+# und Spezifikation und die Ablagen des letzten make test. Der Selbsttest ist ein Satz mit gestellten Baeumen.
 .PHONY: spec-abdeckung spec-abdeckung-selbsttest
 
 spec-abdeckung: ## Fallliste und Matrix der Festlegungen aus den Tags @spec und den Ergebnissen von make test, Matrix in docs/developer — KEIN Gate
 	@bash tools/repo/spec-abdeckung.sh
 
-spec-abdeckung-selbsttest: ## Beispiele und Mutationen von spec-abdeckung an gestellten Baeumen, ohne Docker, Netz und Gradle — in gates
-	@bash tools/repo/spec-abdeckung-selbsttest.sh
+spec-abdeckung-selbsttest: ## Beispiele und Mutationen an gestellten Baeumen, passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-spec-abdeckung-selbsttest
 
-spec-abdeckung: | test
 GATE_CHECKS += spec-abdeckung-selbsttest
 
 # Bericht der E2E (SPEC-088, SPEC-089, SPEC-283 Nr. 4; ADR-0102 Nr. 1 c)). Das Berichts-Target faehrt keinen Fall: es
@@ -219,7 +216,7 @@ GATE_CHECKS += e2e-report-selbsttest
 durchstich-abdeckung: ## Zeilen und Zweige je Modul aus Integrationseinheiten und E2E-Targets mit Agent, allein und vereinigt mit make test; braucht Docker — KEIN Gate
 	@bash tools/repo/durchstich-abdeckung.sh
 
-durchstich-abdeckung: | test contract-test
+durchstich-abdeckung: | contract-test
 
 # Integrationsstufe (SPEC-542 Anm. 10 Nr. 2 bis 4 und Nr. 8; ADR-0102). Kein Gate: braucht Docker. Laeuft nach make test
 # und make contract-test, deren Huelle und Bericht es liest.
@@ -252,15 +249,25 @@ integration-ddl-schreiben-blf-persistence-postgresql: ## Neutrale Schemas und DD
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
-# Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
+# Der eigenstaendige spec-abdeckung-selbsttest braucht die Werkzeugpruefungen ohne Build-Werkzeuge (SPEC-545 Anm. 12 Nr. 5).
 TOOL_CHECKS := environment-check environment-check-repo d-check-verify build-tools-verify
 d-check-verify build-tools-verify: | environment-check-repo
-$(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)): | $(TOOL_CHECKS)
+$(filter-out $(TOOL_CHECKS) spec-abdeckung-selbsttest,$(GATE_CHECKS)): | $(TOOL_CHECKS)
+ifeq ($(sort $(MAKECMDGOALS)),spec-abdeckung-selbsttest)
+spec-abdeckung-selbsttest: | $(filter-out build-tools-verify,$(TOOL_CHECKS))
+else
+spec-abdeckung-selbsttest: | $(TOOL_CHECKS)
+endif
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
-# stempel-check laeuft nach test, dessen Liste der Einheiten es liest, und nach den Werkzeugpruefungen, auch mit make -j
-# und einzeln aufgerufen; der Gate-Nachweis im Makefile haengt an der vollstaendigen GATE_CHECKS. Ein Fixture-Satz laeuft
-# nach test, dessen Plan seine Stichprobe nennt, und vor stempel-check, das seinen Stempel prueft.
+# stempel-check laeuft nach test, dessen Einheitenliste es liest, und nach den Fixture-Saetzen. Der Selbsttest der
+# Festlegungsabdeckung liest die Stichprobenwahl nach test, wenn die Ziele des Aufrufs test einbeziehen.
+GESTEMPELTE_FIXTURE_ZIELE := architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures
+ZIELE_NACH_TEST := contract-test coverage-check spec-abdeckung durchstich-abdeckung stempel-check $(GESTEMPELTE_FIXTURE_ZIELE)
+$(ZIELE_NACH_TEST): | test
+ifneq ($(filter gates record-gates test e2e-report $(ZIELE_NACH_TEST),$(MAKECMDGOALS)),)
+spec-abdeckung-selbsttest: | test
+endif
 .PHONY: stempel-check stempel-treiber
 
 stempel-check: ## Selbstprobe der Hash-Funktion und jeder Stempel unter stempel/ gehoert einer Einheit, mit PASS — in gates
@@ -270,8 +277,14 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | test architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures $(TOOL_CHECKS)
-architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures: | test
+stempel-check: | $(GESTEMPELTE_FIXTURE_ZIELE) spec-abdeckung-selbsttest $(TOOL_CHECKS)
+# Die Grenzprobe kopiert ihren Startcache nach den im selben Aufruf angeforderten Gradle-Pruefungen.
+CACHE_QUELL_CHECKS := solid-check stempel-probe
+ifneq ($(filter gates record-gates,$(MAKECMDGOALS)),)
+solid-fixtures: | $(CACHE_QUELL_CHECKS)
+else
+solid-fixtures: | $(filter $(CACHE_QUELL_CHECKS),$(MAKECMDGOALS))
+endif
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 

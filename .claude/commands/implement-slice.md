@@ -169,11 +169,21 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   `python3`-Aufruf**, auch ein kleines Skript; Untersuchungsskripte außerdem mit `python3 -I`. Den Wert wählt der Lauf
   nach dem Speicher des Rechners, auf dem er steht: Ein einzelner Lauf darf den Rechner nicht erschöpfen.
 - **Mutationen** laufen nur in einer Wegwerfkopie des committeten Stands.
-- **Vor einem schweren Lauf** `free -g` und `pgrep -ax make` lesen: Die Deckel der laufenden Läufe und des neuen passen
-  zusammen in den freien Speicher. Dann dürfen mehrere Gates gleichzeitig laufen; passen sie nicht, wartet der neue Lauf.
-- **Warten** mit `timeout 1500 bash -c 'while pgrep -x make >/dev/null; do sleep 20; done'`, nie mit `pgrep -f`, nie
-  auf eine Zeile, die nie kommt. Hintergrundprozesse, die der Lauf gestartet hat, endet er vor dem Bericht; sonst
-  erreicht der Bericht den Auftraggeber nicht.
+- **Vor einem schweren Lauf** `free -g` und `pgrep -ax make` lesen. Laufende Prüfungen ihrem Worktree und Scope
+  zuordnen. Gates dürfen gleichzeitig laufen, wenn die Speicherdeckel zusammen in den verfügbaren Speicher passen
+  und ihre physischen Gradle-User-Homes in den jeweiligen lokalen `.cache-gradle/` getrennt sind.
+- **Warten** bei fehlendem Speicher oder einer belegten gemeinsamen Werkzeugablage. Den betroffenen Lauf über seine
+  PID oder seinen Scope in einem mit `timeout` begrenzten Zeitfenster beobachten und danach die Startbedingungen
+  erneut prüfen. `pgrep -x make` liefert die Kandidaten. Eigene Hintergrundprozesse vor dem Bericht beenden.
+- **Frischer Klon oder Worktree.** Der anlegende Lauf verwendet `bash tools/repo/worktree-add.sh` für einen
+  parallelen Worktree. Der Befehl bindet die gepinnten Werkzeuge sowie dessen `.cache-gradle/` und führt
+  `make environment-check-repo d-check-verify build-tools-verify` aus. Die Anlage und die Bindung eines vorhandenen Worktrees
+  stehen unter [Parallele Worktrees](../../docs/developer/bauen-und-testen.md#parallele-worktrees).
+  Die Session aktiviert die mitgeklonten Hooks mit `make hooks-install`.
+- **Push mit Doku-Prüfung.** Der [Pre-push-Hook](../../.githooks/pre-push) startet `make docs-check-host` für seinen
+  Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
+  dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
+  mit eigenem gepinntem Gradle-Verzeichnis laufen.
 - **E2E-Targets** laufen nur an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf.
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
