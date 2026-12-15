@@ -452,6 +452,23 @@ Er war jeweils der einzige rote Fall seiner Persistenz-Einheit. Der Arbeitsbaum 
 Quellhunk, grüne und rote JUnit-Berichte sowie Laufprotokolle liegen unter
 `mutationen/marker-schreibleer-086/` in der Arbeitsablage zu Slice 348.
 
+### Beobachtete Mutationsproben 085, 089 und 090
+
+Der Referenzlauf aus Probe 086 ist auf demselben Quellenstand `9706ae64e` auf JDK 21 und JDK 25 grün.
+Am 15. Dezember 2026 lief jeder der drei ursprünglichen Quellhunks einzeln im eigenen Arbeitsbaum.
+`make test` endete jeweils mit Exit 2. Der Test
+`RegisteredObjectValuesTest.mapsCalculatedAndExtensionFieldsByTheirPhysicalColumns` war auf beiden JDKs rot.
+
+| Variante | Funktion | Änderung | Beobachteter Befund je JDK |
+|---|---|---|---|
+| `marker-schreibform` (085) | `RegisteredObjectLayout.parameters` | Markiert bereits bestimmte Attribute beim Schreiben. | Der Test erwartete einen leeren Marker und erhielt Attributkennungen. 33 s. |
+| `layout-marker-spalte` (089) | `RegisteredObjectLayout.valueColumns` | Lässt die Markerspalte im berechneten Layout weg. | Im erwarteten Spaltensatz fehlt `undetermined_attributes`. 36 s. |
+| `layout-historie-status` (090) | `RegisteredObjectLayout.historical` | Liest die Schema-Version als Quelle der historischen Eigenschaften. | Die Historienabbildung weist den falsch zugeordneten Zustand mit `gespeicherter Objektstand passt nicht zum registrierten Typ` ab. Auch der Historientest des registrierten Speichers scheitert. 37 s. |
+
+Die Persistenz-Einheiten meldeten für 085 und 089 je einen, für 090 je zwei rote Fälle auf beiden JDKs.
+Der Arbeitsbaum wurde zwischen den Proben und am Ende restauriert. Quellhunks, frische JUnit-Berichte
+und Laufprotokolle liegen unter `mutationen/markerzuordnung-085-089-090/` in der Arbeitsablage zu Slice 348.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -557,8 +574,8 @@ PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.93
 Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
 Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
 
-Die 39 Pflichtgegenproben 001–036, 076, 082 und 086 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
-und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–075, 077–081, 083–085 und 087–090 steht
+Die 42 Pflichtgegenproben 001–036, 076, 082, 085–086 und 089–090 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
+und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–075, 077–081, 083–084 und 087–088 steht
 der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
