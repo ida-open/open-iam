@@ -435,6 +435,23 @@ in den drei bearbeiteten Testdateien. Der Bytevergleich nach Entfernen der KDoc-
 sieben Dateien des Testdiffs dieselben Testkörper und Assertions. Die früheren Einzelproben tragen diese
 Orakel. Beide Falllisten, ihr Fall-für-Fall-Vergleich und der Quelldiff liegen in der Tagkorrektur-Laufablage.
 
+### Direkte Tags nach der Nachverifikation
+
+Der Abgleich der direkten Tags liest die emittierte Fallliste auf `84927aa21` gegen die Beobachtungen
+der drei Klassen. Die Nacharbeit präzisiert die folgende Zuordnung im KDoc.
+
+| Fall | Bezeugte Stelle |
+|---|---|
+| Writer · Quellwertgleichheit in der deterministischen Form | `SPEC-356` Nr. 7 trägt den Vergleich am Quellwert. |
+| Writer · unverändertes Objekt und inzwischen andere Version | `SPEC-440` Nr. 6 a) und Nr. 3 tragen das unveränderte Ergebnis und den Fehlercode bei Wiederprüfung. |
+| Writer · Versionskonflikt und Eindeutigkeitsverletzung | `SPEC-440` Nr. 3 trägt die Abbildung der Testrückgabe bzw. der Ausnahme des Speicherdoubles auf den Fehlercode. |
+| Writer und Cleanup · fremde Mandantenkennung | `SPEC-441` Nr. 2 g) (1) trägt die Abweisung mit `ScopeViolation`. |
+| WriteBack · vorbereitete Version bei eigenem Vorteil | `SPEC-386` Nr. 9 a) (3) trägt den Auditausgang `REJECTED` mit `OWN_ADVANTAGE_REJECTED`. |
+| WriteBack · Audit bei überschrittener Policy-Grenze | `SPEC-388` Nr. 3 trägt den Auditausgang `REJECTED` mit `POLICY_LIMIT_EXCEEDED`. |
+
+Der Fallvergleich prüft die geänderten und die erhaltenen Zuordnungen für alle 29 Fälle dieser drei
+Klassen. Ein Vergleich mit `95dc77e44` prüft die ausführbaren Inhalte der sieben Testdateien.
+
 **Auslöserprüfung.** Die Testquelländerungen liegen in `blf/core/blf-engine/src/test/`. Plan, Matrix und
 Stempel gehören zu den Dateiausnahmen nach `SPEC-542` Anm. 10 Nr. 6. Die geschlossene Pfadliste aus Nr. 7 enthält
 null Treffer im Slice-Diff.
