@@ -132,14 +132,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-**Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die zehn
-Testdateien aus dem Diff von slice-334 (`git diff --name-only d5071dac2 6ef552c44 -- blf/core/blf-engine/src/test/`).
-Die Zahlen erfassen den ganzen Dateibestand (`.kt` und `.java`). Die Fallzählung liest `@Test`, `@TestFactory`,
-`@ParameterizedTest` und `@RepeatedTest` am Zeilenanfang,
-Kennungen die `LH-`, `SPEC-` und Katalog-Kennungen im Text der Datei. Summe: 9 Dateien mit Fall (105 Fälle), davon 9 mit
-`@spec` (105 Fälle), 0 mit Kennung im Kommentar (0) und 0 ohne Kennung (0); eine Hilfsdatei ohne Fall. Der Lauf misst am
-Start neu (Schritt 12 von `implement-slice.md`); weicht die Messung ab, gilt sie, und §1 und die DoD ziehen im selben
-Commit nach.
+**Dateien des Gegenstands** — gemessen auf dem registrierten Stand `fdeb9b8a7`. Die zehn Dateien stammen aus
+`git diff --name-only d5071dac2 6ef552c44 -- blf/core/blf-engine/src/test/`. Die Zahlen erfassen den ganzen
+Dateibestand am Start, einschließlich der übrigen Fälle in diesen Dateien. Die Fallzählung liest `@Test`,
+`@TestFactory`, `@ParameterizedTest` und `@RepeatedTest` am Zeilenanfang; die Tagzählung liest `@spec`-Zeilen
+auf Klassen- und Methodenebene. Summe: neun Dateien mit insgesamt 118 Fällen und 136 Tagzeilen und eine Hilfsdatei.
+Für die Satztabelle zählen die 83 ausgewählten Fälle der Abgrenzung aus §1.
 
 | Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
 |---|---|---|---|---|
@@ -148,11 +146,11 @@ Commit nach.
 | `InMemory.kt` | 0 | — | SPEC-441 | kein Fall, kein Tag-Ziel |
 | `MutationReadViewTest.kt` | 10 | 13 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-388 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 | `ObjectAttributeChecksTest.kt` | 4 | 6 | SPEC-126 SPEC-385 SPEC-440 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `ObjectDeletionCleanupTest.kt` | 6 | 12 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
-| `ObjectMutationCommandRightsTest.kt` | 22 | 5 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `ObjectWriteBackTest.kt` | 8 | 13 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | `SPEC-388` Nr. 3, `SPEC-123`, `SPEC-440` Nr. 5 l), `SPEC-441` Nr. 2 a) (aus §Bezug); Zeilen am Start zu messen |
+| `ObjectDeletionCleanupTest.kt` | 7 | 13 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) SPEC-125 SPEC-235 SPEC-240 SPEC-441 | SPEC-235 Nr. 4, SPEC-240 Nr. 1, SPEC-441 Nr. 2 a), g) |
+| `ObjectMutationCommandRightsTest.kt` | 30 | 18 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) SPEC-041 SPEC-356 SPEC-366 SPEC-386 SPEC-440 SPEC-441 SPEC-442 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `ObjectWriteBackTest.kt` | 9 | 15 | SPEC-041 SPEC-042 SPEC-123 SPEC-236 SPEC-386 SPEC-440 SPEC-441 | SPEC-004 j), SPEC-123 a), SPEC-388 Nr. 3, SPEC-440 Nr. 5 l)–n), SPEC-441 Nr. 2 a), Nr. 4 b) |
 | `RecalculationRightCheckTest.kt` | 19 | 18 | SPEC-386 SPEC-388 SPEC-402 SPEC-440 SPEC-441 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
-| `RuleGraphCalculationPreviewTest.kt` | 9 | 7 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
+| `RuleGraphCalculationPreviewTest.kt` | 12 | 11 | SPEC-172 SPEC-388 | Fälle mit Ordnung, Schrittfolge oder „nichts geschrieben“ am Start zu messen |
 
 ### Entscheidungsbezug des Architects
 
@@ -295,7 +293,7 @@ vertraglich zugesagten Teilfolge wird rot. Bei Rücknahme zählt der nach der Tr
 **Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Jede Mutation einzeln, in einem Wegwerfbaum des
 committeten Stands neben dem Repo (`AGENTS.md` §6), Sensor `:blf-engine:test` über `make test`-Wege des Moduls; bleibt
 sie dort grün, läuft zusätzlich `:blf-testing:test`, und der Fall gehört dann in `blf-engine`, nicht dorthin
-verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=8G` mit `timeout`, nach `free -g` und
+verschoben. Jeder Lauf unter `systemd-run --user --scope -q -p MemoryMax=6G` mit `timeout`, nach `free -g` und
 `pgrep -ax make`, nie neben einem fremden `make`. Die Tabelle aus Stelle, Mutation und rotem Fall steht in §3; eine
 Mutation, die grün bleibt, bekommt einen Fall oder steht in §7 als benannte Grenze mit Träger.
 
