@@ -246,10 +246,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Reihenfolge: `slice-327` zuerst, weil er die Folgepflicht aus `slice-320` und die Datengrundlage von `slice-328` ist.
   Dann `slice-328` (Zeilenabdeckung) und `slice-342` (Abdeckung der Festlegungen), nacheinander nach dem WIP-Limit
-  unten, in beliebiger Folge. Danach die Modul-Slices in der Reihenfolge der Tabelle unten.
+  unten, in beliebiger Folge. Danach gelten die Reihenfolge der Modultabelle und die Startbedingungen darunter.
 - Die Modul-Slices beginnen, wenn `slice-328` in `done/` liegt und seine Folge-ADR `Accepted` ist; sie setzen die
   Bezugsgröße voraus (allein `make test`). Erfüllt: [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) ist
-  `Accepted`; die Modul-Slices starten in der Reihenfolge der Tabelle unten. Stand: Nr. 1
+  `Accepted`. Stand: Nr. 1
   [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) ist geschlossen, Nr. 2
   [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und Nr. 3
   [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) sind geschlossen, ebenso Nr. 4
@@ -268,9 +268,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Untergrenze 95; `open-iam-access` 94,2 %, Untergrenze 90), dessen Lücken
   [slice-416](done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) trägt.
 - Die Folgepflicht „erster Slice, der eine JDBC-Klasse ausnimmt“ aus
-  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt `slice-347`, der erste Slice mit JDBC-Rand in der
-  Reihenfolge. Nimmt er keine Klasse aus, trägt sie der nächste Slice der Reihenfolge, der eine ausnimmt; er nennt sie
-  vor dem Code in §1 und in der DoD. `slice-342` blockiert sie nicht: Findet seine Matrix Festlegungen ohne
+  [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt der erste Slice mit einer tatsächlichen
+  Klassenausnahme. Solange die Auswertung auf `main` fehlt, weist der Planner diese Folgepflicht vor Beginn
+  der gemeinsamen Änderungen genau einem Lauf zu. Dieser nennt die übersetzte Klasse und ihren Integrationsträger
+  in §3 sowie den Gate-Schnitt in §1 und in der DoD. Die Zuweisung gilt bis zum Merge der Auswertung oder bis der
+  Lauf sie zurückgibt. Ist die Aufgabe frei und sind beide Ausnahmen tragfähig, hat der laufende Persistenz-Slice
+  Vorrang. Der andere Lauf bearbeitet seine Modulquellen mit sämtlichen Klassen
+  im Nenner und gleicht eine eigene Ausnahme nach der Zusammenführung der Auswertung mit `main` erneut ab.
+  `slice-342` blockiert die Folgepflicht nicht: Findet seine Matrix Festlegungen ohne
   Nachweis, schneidet der Planner dafür eigene Fall-Slices; die Modul-Slices bleiben, wie sie sind.
 - Neuschnitt am 2026-12-10 nach den Vorgaben des Operators (Drift-Log der Roadmap): Jeder Modul-Slice bringt ein Modul
   oder eine kleine Gruppe von Modulen mit Unit-Tests auf mindestens 80 % der Zeilen oder hebt, wo ein Modul für einen
@@ -308,20 +313,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 18 | slice-339 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 19 | slice-340 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 20 | slice-350 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` ≥ 80 % |
-| 21 | slice-341 | `blf-archive-postgresql` 0,0 % | `blf-archive-postgresql` ≥ 80 % |
+| 21 | slice-341, parallel zur Persistenzfolge | `blf-archive-postgresql` beim Start messen, historisch 0,0 % | `blf-archive-postgresql` ≥ 80 % |
 | 22 | slice-351 | `referenzanwendung` 19,0 % | `referenzanwendung` Untergrenze anheben |
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
 | 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
 
-- Je Zeitpunkt hält höchstens ein Slice dieser Welle `in-progress/`. Die Modulfolge belegt diesen Platz, weil sie
-  gemeinsam `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` fortschreibt. Für die ausdrücklich ausgenommenen
-  Slices gelten die jeweiligen Startbedingungen.
+- Je Zeitpunkt hält höchstens ein Slice der Modulfolge `in-progress/`. Für die ausdrücklich parallel geführten
+  Slices gelten die jeweiligen Startbedingungen. Abschließende Änderungen an
+  `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` laufen nacheinander.
+- [slice-341](open/slice-341-postgresql-archiv-abdecken.md) kann neben der Persistenzfolge bis
+  [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) laufen.
+  `blf-archive-postgresql` und `blf-persistence-postgresql` haben getrennte Quell-, DDL- und Integrationsdateien.
+  Beim Anspruch gelten der Pfadabgleich und die Kernwellenbedingung in Slice 341 §4. Seine Startmessung erfasst
+  den Archivwert mit allen Klassen im Nenner. Die Modulfolge der Referenzanwendung beginnt mit Slice 351 nach
+  beiden Abschlüssen.
 - Die Slices zum Nachtaggen (slice-418 bis slice-432, slice-445, slice-447, slice-449 und slice-459, hervorgegangen
   aus slice-410 und den Closures von slice-418, slice-419 und slice-420) schreiben weder
-  `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539`; die Regel „höchstens ein Slice dieser Welle in
-  `in-progress/`“ und die Start-Bedingung „kein anderer Slice dieser Welle hält `in-progress/`“ der Modul-Slices
-  zählen sie nicht mit. Für sie gilt die Start-Bedingung ihres Plans: kein Slice in `in-progress/` ändert Testdateien
-  desselben Moduls in großem Umfang.
+  `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` und zählen außerhalb des WIP-Platzes der Modulfolge.
+  Ihre Startbedingungen prüfen, ob ein Slice in `in-progress/` Testdateien desselben Moduls in großem Umfang ändert.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
@@ -329,14 +338,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   außerhalb ihres Schnitts. Wegen gemeinsamer Testdateien läuft 437 vor 439.
   [slice-421](done/slice-421-testkommentare-von-blf-engine-in-tag-form-bringen.md) misst danach den verbleibenden
   Bestand für das Nachtaggen. Von diesen drei Slices hält jeweils höchstens einer `in-progress/`.
-- Bei paralleler Arbeit in der Engine- und Modulfolge werden beim Anspruch die geplanten Schreibpfade aus §3 gegen
+- Bei paralleler Arbeit werden beim Anspruch die geplanten Schreibpfade aus §3 gegen
   die laufenden Slices abgeglichen. Der Vergleich vor der Zusammenführung hält zusätzlich die tatsächlichen
   Schreibpfade gegen den neuen Stand von `main`. Gepflegte Testquellen und Testkit-Dateien werden je Pfad von
   einem Lauf geändert. Die Startbedingung zur gleichzeitig bearbeiteten Komponente der Kernwelle gilt auch hier.
   Jeder Implementer arbeitet in seinem eigenen Zweig und Arbeitsbaum (§6 in [AGENTS.md](../../../AGENTS.md)).
-  Die Zusammenführungen laufen nacheinander. Nach dem letzten Merge von `main` in den Zweig erzeugt der Lauf
-  die Matrix erneut und prüft die Stempel auf diesem Stand. Die Closure hält die nötigen Integrationsläufe und
-  `make gates` auf dem zusammengeführten Stand. Die Docker-Läufe der Closures laufen nacheinander.
+  Die Zusammenführungen und ihre Abschlussläufe laufen nacheinander. Bei einer Anhebung misst
+  `make coverage-check` nach dem letzten Merge von `main` erneut. Die Sperrklinke folgt dieser Messung.
+  In der gemeinsamen Zeile von `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` prüft der Lauf für
+  `blf-archive-postgresql` und `blf-persistence-postgresql` den neuen Wert des eigenen Moduls und alle bereits
+  veröffentlichten Werte. Beim Merge hält der Lauf die Historienzeilen und Test-Sensorbindungen beider Zweige.
+  Der Lauf erzeugt die Matrix erneut und prüft die Stempel auf diesem Stand. Die Closure hält die nötigen
+  Integrationsläufe und `make gates` auf dem zusammengeführten Stand. Die Docker-Läufe laufen nacheinander.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make

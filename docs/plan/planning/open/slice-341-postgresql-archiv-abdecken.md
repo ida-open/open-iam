@@ -46,10 +46,10 @@ das Verhalten von PostgreSQL, Treiber und TLS-Gegenstelle.
 
 **Ist und Ziel:** `ArchiveSchemaFixtureTest` liegt bereits in `src/test`. Die Unit-Einheiten
 `test-blf-archive-postgresql-jdk21` und `test-blf-archive-postgresql-jdk25` stehen in `stempel/`.
-Nach [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) misst der
-Implementer Modulabdeckung, Untergrenze und ungedeckte Zeilen der Klassen aus §3 neu. Gemessen wird allein
-`make test`. Das Ziel des Slice sind mindestens 80 % Modulzeilen. §3 hält den erreichbaren Anteil an Zeilen mit
-belegbarer Zusage fest. Fehlt für den verbleibenden Abstand eine Zusage, nennt §7 die Stelle und ihren Träger.
+Beim Start auf dem veröffentlichten Hauptzweig misst der Implementer Modulabdeckung, Untergrenze und
+ungedeckte Zeilen der Klassen aus §3 neu. Bezugsgröße ist allein `make test`. Das Ziel des Slice sind
+mindestens 80 % Modulzeilen. §3 hält den erreichbaren Anteil an Zeilen mit belegbarer Zusage fest. Fehlt für den
+verbleibenden Abstand eine Zusage, nennt §7 die Stelle und ihren Träger.
 Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind an §3 und §4 gebunden.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -90,11 +90,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] §3 hält Zustands- und Satztabelle mit Unit- oder Integrationsträger beziehungsweise begründeter Grenze.
       §7 enthält die Start- und Closure-Messung, das Ziel von 80 % oder den konkret vermessenen Abstand mit Träger.
 - [ ] Untergrenze: Die Zeilen für `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
-      sind nach der Sperrklinke aus dem Closure-Lauf angehoben
+      sind nach der Sperrklinke aus der Messung nach dem letzten Merge von `main` angehoben
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
-      Beide Werte sind gleich. Die Historie der Spezifikation trägt die Änderung.
+      Beide Archivwerte sind gleich. Beide Dateien halten die veröffentlichten Werte der anderen Module.
+      Die Historie der Spezifikation trägt die Änderung.
 - [ ] Eine geplante JDBC-Ausnahme erfüllt §3 und §4. Beim ersten Ausschluss liegen Gate-Bindung,
-      Festlegungsstellen und Gegenproben vor. §7 nennt den Integrationsträger der Klasse.
+      Festlegungsstellen und Gegenproben vor. §7 nennt den Integrationsträger der Klasse oder den Ausgang
+      mit vollem Nenner.
 - [ ] Erwartungen und Tags: Jeder neue oder geänderte Fall prüft die in seinem `@spec`-Tag genannte Zusage.
       `make spec-abdeckung` meldet Exit 0 ohne Formbefund. Die Matrix liegt nach dem letzten Merge von `main`
       committet vor ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5).
@@ -110,8 +112,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` und `make stempel-check` sind grün. Bei ungültiger Integrations- oder Generator-Einheit laufen
       `make contract-test` und `make integration-test`; die dabei geschriebenen Stempel liegen committet vor
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Bei einem Auslöser nach `SPEC-542` Anm. 10 Nr. 7 fährt die Closure je bestehendes E2E-Target nacheinander
-      auf dem Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
+- [ ] §7 hält den E2E-Pfadabgleich gegen `SPEC-542` Anm. 10 Nr. 7 fest. Der geplante Diff in §3 liegt außerhalb
+      der Auslöser. Trifft der tatsächliche Diff einen Auslöser, fährt die Closure je bestehendes E2E-Target
+      nacheinander auf dem Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -141,7 +144,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
 
 **Startabgleich.** `make coverage-check` misst den Modulwert und den Abstand zum Ziel aus `make test` auf dem
-Startcommit. Die Auswertung nennt ungeprüfte Zeilen je `PostgresArchive`, `ArchiveCursors`, `ArchiveConnection`,
+Startcommit mit allen Archivklassen im Nenner. Beide Adapter binden `blf-api`, `blf-model` und für die Integration
+`blf-testing` über eigene Build-Dateien ein. Die Archiveinheit bindet ihr eigenes `src/integration/compose.yaml`
+und `src/integration/fixtures/ddl/schema.sql`. Die Testnähte bleiben im Archivmodul. Beim Anspruch und vor dem
+Merge gilt der Pfadabgleich aus [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+Die Auswertung nennt ungeprüfte Zeilen je `PostgresArchive`, `ArchiveCursors`, `ArchiveConnection`,
 `ArchiveDatabaseConfiguration`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
 `CertificateSignatures`. Sie hält diese Zeilen gegen die Tabelle, beziffert Zeilen mit belegbarer Zusage,
 isolierte JDBC-Zeilen und fehlende Festlegung. `make durchstich-abdeckung` ist dafür ein Diagnosebericht über
@@ -196,13 +203,14 @@ benannten Integrationsträger prüfen die reale Isolation, Schlüsselwirkung, Se
 JDBC-Klasse ohne JaCoCo-Zweig und mit vollständigem Träger in der Archiveinheit ausnehmbar. Die Startprobe,
 Fehlerabbildung, Seitenlogik und TLS-Auswahl bleiben im Nenner. Wo die Integration nur Teilwirkung zeigt,
 bleibt auch die ausgelagerte JDBC-Klasse im Nenner. Das gilt für die Klasse mit der Bestandsabfrage, solange
-deren Mandantenbindung keinen eigenen Beleg in der Archiveinheit hat. Nach
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) liegt die Folgepflicht beim ersten tatsächlichen
-Ausschluss. Dieser Slice übernimmt sie, falls sie nach den
-Vorgängern noch offen ist und er eine Klasse ausnimmt. Dann trägt der Klasseneintrag den Quellpfad und den
-Integrationsträger. `make coverage-check` weist die Klasse separat aus und nimmt ihre Zeilen und Zweige aus der
-Modulwertung. `make coverage-fixtures` belegt den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender
-übersetzter Klasse und Eintrag außerhalb der zugelassenen Module. `SPEC-537`, `SPEC-539` und die berührten
+deren Mandantenbindung keinen eigenen Beleg in der Archiveinheit hat. Die Archivarbeit beginnt mit sämtlichen
+Klassen im Nenner. Zeigt die Messung einen zulässigen Ausschluss, benennt §3 die Klasse und den Träger. Ist die
+Auswertung auf `main` offen, folgt der gemeinsame Schnitt erst nach der Zuweisung aus
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin laufen die Archivproben mit vollem Nenner.
+Beim Ausschluss trägt der Klasseneintrag den Quellpfad und den Integrationsträger. `make coverage-check` weist
+die Klasse separat aus und nimmt ihre Zeilen und Zweige aus der Modulwertung. `make coverage-fixtures` belegt
+den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender übersetzter Klasse und Eintrag außerhalb
+der zugelassenen Module. `SPEC-537`, `SPEC-539` und die berührten
 Sensorbeschreibungen halten die Regel fest. §7 nennt Pfad und Integrationsträger oder den Ausgang ohne Ausschluss.
 
 ## 4. Trigger
@@ -211,12 +219,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
-und [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegen in
-`done/`. [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) steht auf `Accepted`. Der
-Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Weder
+liegt in `done/`. [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) steht auf `Accepted`.
+Beim Anspruch nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) liegen die geplanten Schreibpfade
+in Archivquellen und -fixtures außerhalb der Schreibbereiche der laufenden Slices. Weder
 [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) noch
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) halten die betroffene Komposition `in-progress/`.
-§3 enthält die frische Startmessung und nennt die echten Integrationsträger einer geplanten JDBC-Ausnahme.
+Vor der ersten Änderung am Code hält §3 die Startmessung mit sämtlichen Archivklassen und die Integrationsträger fest.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
