@@ -191,13 +191,12 @@ ist für die Hash-Routinen explizit gesetzt und bleibt für den Aufruf des Fixtu
 Die gemeinsame Selbstprobe entfernt außerdem geerbte Standardformate für neue Repositories und verwendet ihre
 eigene Konfiguration. Die anderen Einstiege behalten ihre Umgebung außerhalb der Selbstprobe.
 
-Die Rot-/Grün-Gegenproben laufen mit demselben `make spec-abdeckung-selbsttest`-Rezept in gestellten Repositories
-auf Review- und Korrekturstand. Ein künstlicher Aufruferindex bleibt bytegleich. Eine eigene Git-Vorlage und
-fremde Git-Verzeichnisse dürfen die Satzprüfung nicht umlenken. Eine unlesbare versionierte Datei außerhalb
-des Satz-Eingangs lässt die Übernahme bei gleichem Hash zu. `make stempel-probe` hält beide Fälle dauerhaft in
-den gestellten Bäumen. Ein Stellvertreter für `sha256sum` schärft den Lesetest auch bei privilegierten Läufen.
-Der veränderte gemeinsame Stempelrahmen erfordert danach den echten Frischlauf, Vollgate, `make integration-test`
-und die feste grüne und rote Stichprobe am erneuerten Hash. Fallliste und Matrix werden wieder mit Slice 443 verglichen.
+Der Review belegt die beiden Befunde vor der Korrektur. `make stempel-probe` hält die Regressionen auf gestellten
+Bäumen. Ein künstlicher Aufruferindex bleibt bytegleich, und die Satzprüfung behält den eigenen Worktree bei
+fremden Git-Daten und Vorlagen. Eine unlesbare versionierte Datei außerhalb des Satz-Eingangs lässt die Übernahme
+bei gleichem Hash zu. Ein Stellvertreter für `sha256sum` hält den Lesetest auch bei privilegierten Läufen.
+Der geänderte gemeinsame Stempelrahmen erfordert den Frischlauf und neue Vollbelege. Der Stand in §7 trägt den
+engen Lauf, die noch ausstehenden Gates und die Erneuerung der Integrations- und Generatorstempel.
 
 ## 4. Trigger
 
@@ -328,10 +327,17 @@ dem geprüften Commit wieder her. Beide Worktrees waren sauber. Die Ausgänge un
 folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Nacharbeit.** Der [unabhängige Review](../../../reviews/2026-12-15-slice-464-review.md) blockiert die Übergabe bis
-zur isolierten Git-Selbstprobe und zur Einschränkung auf die tatsächlichen Satz-Eingänge. Die bisherigen Gate- und
-Integrationsbelege beschreiben den Stand vor der Nacharbeit. Die Gegenproben und die neuen Vollbelege folgen hier
-mit eigenem Feststand, Lauf-Ausgang und unverändertem Vertrag.
+**Nacharbeit.** Auf `417be4f76` endete `make -j2 stempel-probe spec-abdeckung-selbsttest` nach 131 Sekunden mit
+Exit 0. Die Stempelprobe meldete 322 und die Integrationsprobe 245 Fälle, jeweils ohne Abweichung. Der
+Spec-Abdeckungs-Selbsttest bestand alle 34 Beispiele und erkannte alle 83 Mutationen. Der Lauf erzeugte den
+PASS-Stempel mit Hash `08d88e23c0308fc3411be0e391225ee22712df6db40e282c992611f2e601f53c`.
+`bb1ea4eac` enthält diese einzige vom Lauf geänderte Datei. Die Rohbelege liegen in
+`.harness/state/runs/slice-464/nacharbeit-eng.log` und den zugehörigen Stand- und Ausgabedateien.
+
+**Ausstehende Vollbelege nach der Nacharbeit.** Auf dem korrigierten Rahmen folgen `make gates` und der
+Bytevergleich von Fallliste und Matrix aus `make spec-abdeckung` mit Slice 443. `make integration-test` erneuert
+die betroffenen Integrations- und Generatorstempel. Ein `make stempel-check` danach belegt ihre Gültigkeit. Die
+unabhängige Nachschau und Verifikation folgen am korrigierten Stand. Der E2E-Auslöser gilt für die Planner-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
