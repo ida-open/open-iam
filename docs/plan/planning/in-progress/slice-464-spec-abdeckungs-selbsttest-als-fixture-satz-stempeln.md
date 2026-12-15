@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) §Re-Evaluierungs-Trigger,
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c), 4 b), 7 und 8,
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) und b),
-[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 bis 3.
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 bis 3,
+[ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Nr. 4.
 
 **Berührte Spec-Stellen:** [`SPEC-513`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 Anm. 6 Nr. 1 und 3, [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
@@ -283,6 +284,21 @@ Persistenz sowie die Integrationen von Archiv, PostgreSQL-Persistenz und Keycloa
 zu langer Sensor-Vertragszelle und Gradle-Arbeitsverzeichnis im Worktree liegt getrennt unter
 `erster-vollgate-anlauf/`. Der grüne Lauf verwendet eine kürzere Zelle und ein privates Laufverzeichnis
 außerhalb des Worktrees.
+
+**Feste Stichprobe.** Auf `d587cd190` endete `make -j2 gates spec-abdeckung` mit
+`STICHPROBE=fixtures-spec-abdeckung-selbsttest` nach 328 Sekunden mit Exit 0. Der Gate-Inhaltshash lautet
+`25c7e20823ce837922ba4bd316593db1bef79c7e3572b25ae63fbb8f00e5effb`. Der Satz lief bei unverändertem Hash trotz
+passendem Stempel. Alle 34 Beispiele bestanden und alle 83 Mutationen wurden erkannt, auch mit den vor dem Start
+des Fixture-Skripts eingesetzten ungültigen Git-Umgebungswerten. `make stempel-check` fand die fünf nativen und
+Generator-Stempel gültig. Die 558 Vertragsfälle bestanden und beide Bytevergleiche zu Slice 443 endeten mit Exit 0.
+
+**Rote Gegenprobe.** Auf demselben `d587cd190` und mit demselben Stempel meldete `make -j2 gates` im gesonderten
+Gegenprobenbaum Exit 2 nach 400 Sekunden. Die gezielt gewählte Stichprobe erreichte den `mktemp`-Stellvertreter,
+meldete `stichprobe ERROR` für den unveränderten Hash und entwertete den Stempel. Ihr Rezept endete mit Exit 1.
+Der Gegenprobenbaum erhielt keinen Gate-Nachweis. Erst nach dieser Prüfung stellte `git restore` den Stempel aus
+dem geprüften Commit wieder her. Beide Worktrees waren sauber. Die Ausgänge und der Rückbau sind in
+`gezielt-gruen.log`, `gezielt-rot.log` und ihren Stand- und Ausgabedateien unter
+`.harness/state/runs/slice-464/` belegt.
 
 **E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
 folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
