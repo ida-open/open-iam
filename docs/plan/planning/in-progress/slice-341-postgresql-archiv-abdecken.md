@@ -372,6 +372,18 @@ und 25 in je einer frisch erzeugten XML rot. Nach jedem Lauf ist die unveränder
 | `PostgresArchive.list(category)` | Digest des Fortsetzungsschlüssels auf leeren Wert gesetzt | `PostgresArchiveTest.setztVermerkseiteMitAktionUndDigestFort` |
 | `PostgresArchive.list(since)` | Seitengrenze null für Löschprotokoll zugelassen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
 | `PostgresArchive.list(since)` | Zulässige Seitengrenze eins für Löschprotokoll abgewiesen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
+| `PostgresArchive.list(category)` | Seitengrenze null für Vermerkprotokoll zugelassen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
+| `PostgresArchive.list(category)` | Zulässige Seitengrenze eins für Vermerkprotokoll abgewiesen | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
+| `ArchiveCursors.page` | Folgecursor schon bei exakt gefüllter Seite erzeugt | `PostgresArchiveTest.prueftBeideSeitengrenzenVorDemLesen` |
+| `ArchiveCursors.page` | Überhang einer Zeile als letzte Seite ohne Folgecursor behandelt | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `ArchiveCursors.page` | Erste sichtbare Zeile als Fortsetzungsschlüssel verwendet | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `ArchiveCursors.page` | Überhangzeile in der sichtbaren Antwort ausgegeben | `PostgresArchiveTest.setztLoeschseiteAmLetztenSichtbarenEintragFort` |
+| `ArchiveCursors.key` | Portart beim Abgleich des Cursorkontexts ausgelassen | `PostgresArchiveTest.verwirftFehlformUndPortwechselAuchBeiGleicherSchluessellaenge` |
+| `ArchiveCursors.key` | Mandant beim Abgleich des Cursorkontexts ausgelassen | `PostgresArchiveTest.weistCursorAusFremdemGeltungsraumVorDemLesenAb` |
+| `ArchiveCursors.key` | Filter beim Abgleich des Cursorkontexts ausgelassen | `PostgresArchiveTest.weistCursorAusFremdemGeltungsraumVorDemLesenAb` |
+| `ArchiveCursors.key` | Cursor mit zu wenigen Schlüsselfeldern zugelassen | `PostgresArchiveTest.verwirftFehlformUndPortwechselAuchBeiGleicherSchluessellaenge` |
+| `PostgresArchive.hasArchivedDeletions` | Mandant der Bestandsabfrage auf den ersten festgesetzt | `PostgresArchiveTest.trenntBestandsabfrageUndPurgeNachMandant` |
+| `PostgresArchive.purge` | Mandant des Löschauftrags auf den ersten festgesetzt | `PostgresArchiveTest.trenntBestandsabfrageUndPurgeNachMandant` |
 
 ## 4. Trigger
 
