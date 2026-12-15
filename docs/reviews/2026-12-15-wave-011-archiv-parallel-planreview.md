@@ -49,7 +49,7 @@ für `slice-341` und `slice-351` und der Roadmap-Eintrag im Diff `4de439d32..ae0
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | LOW | Der Startabgleich in 348 bindet die schon vorhandene Klassenauswertung ausdrücklich an 347. In 339 begrenzt „die Vorgänger“ den ersichtlichen Suchraum ebenfalls auf die Persistenzfolge. Publiziert 341 die erste Auswertung, können diese Formulierungen eine zweite Gate-Planung auslösen. | Welle 011 §5, ADR-0101 Nr. 8 | `slice-348` §§3/4 · „Eine vorhandene Bindung aus slice-347“ und „Hat slice-347 noch keine JDBC-Klasse ausgenommen“; `slice-339` §4 · „ob die Vorgänger die Folgepflicht bereits ausgelöst und gebaut haben“ | Nein, Planabgleich gegen den tatsächlichen Gate-Stand auf `main`. | Geteilter Startabgleich nennt nur einen möglichen Träger |
+| F-1 | LOW | Der Startabgleich in 348 bindet die schon vorhandene Klassenauswertung ausdrücklich an 347. In 339 begrenzt „die Vorgänger“ den ersichtlichen Suchraum ebenfalls auf die Persistenzfolge. Publiziert 341 die erste Auswertung, können diese Formulierungen eine zweite Gate-Planung auslösen. | Welle 011 §5, [ADR-0101](../plan/adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 | `slice-348` §§3/4 · „Eine vorhandene Bindung aus slice-347“ und „Hat slice-347 noch keine JDBC-Klasse ausgenommen“; `slice-339` §4 · „ob die Vorgänger die Folgepflicht bereits ausgelöst und gebaut haben“ | Nein, Planabgleich gegen den tatsächlichen Gate-Stand auf `main`. | Geteilter Startabgleich nennt nur einen möglichen Träger |
 
 ## Negativbefunde
 
