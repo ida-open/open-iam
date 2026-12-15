@@ -260,7 +260,7 @@ Pro Slice:
 (oder ein weiterer Klon) und ein Zweig. Läuft dieser Workflow parallel zu einem
 anderen, bekommt er nach dem Anspruchs-Commit auf dem Hauptzweig seinen eigenen
 Zweig **und** Arbeitsbaum —
-`git worktree add ../<repo>-<lauf> -b <branch-name>` oder ein weiterer Klon —,
+`bash tools/repo/worktree-add.sh ../<repo>-<lauf> <branch-name>` oder ein weiterer Klon —,
 und `Verantwortlich:` nennt Person und Zweig. Nie zwei Läufe in derselben
 Arbeitskopie: Der zweite überschreibt den ersten still. Der Arbeitsbaum liegt
 neben dem Repo, nicht darin, sonst sehen die Gates ihn als zweite Kopie. Ein

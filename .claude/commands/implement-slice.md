@@ -175,11 +175,11 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
 - **Warten** bei fehlendem Speicher oder einer belegten gemeinsamen Werkzeugablage. Den betroffenen Lauf über seine
   PID oder seinen Scope in einem mit `timeout` begrenzten Zeitfenster beobachten und danach die Startbedingungen
   erneut prüfen. `pgrep -x make` liefert die Kandidaten. Eigene Hintergrundprozesse vor dem Bericht beenden.
-- **Frischer Klon oder Worktree.** Die Session prüft die bereitgestellte Werkzeugumgebung mit
-  `make environment-check-repo build-tools-verify` und aktiviert die mitgeklonten Hooks mit `make hooks-install`.
-  Für parallele Läufe richtet die Werkzeugbereitstellung je Worktree eine eigene Ablage nach
-  [Parallele Worktrees](../../docs/developer/bauen-und-testen.md#parallele-worktrees) ein. Einen fehlenden Eingang
-  meldet die Session vor dem Prüflauf.
+- **Frischer Klon oder Worktree.** Der anlegende Lauf verwendet `bash tools/repo/worktree-add.sh` für einen
+  parallelen Worktree. Der Befehl bindet dessen eigene Werkzeugablage und führt
+  `make environment-check-repo d-check-verify build-tools-verify` aus. Die Anlage und die Bindung eines vorhandenen Worktrees
+  stehen unter [Parallele Worktrees](../../docs/developer/bauen-und-testen.md#parallele-worktrees).
+  Die Session aktiviert die mitgeklonten Hooks mit `make hooks-install`.
 - **Push mit Doku-Prüfung.** Der [Pre-push-Hook](../../.githooks/pre-push) startet `make docs-check-host` für seinen
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
   dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
