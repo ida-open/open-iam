@@ -1022,6 +1022,106 @@ b_stellen_vorrang() {
 }
 
 
+# Stellenmarker behalten ihre Grenze zu Satzzeichen, Wortfortsetzung und folgendem Glied.
+b_stellen_formgrenzen() {
+	cat >>spec/specification.md <<-'MD'
+
+		### SPEC-150 — Marker und Fortsetzungen
+
+		1. Erste Nummer
+		   - a) Vorhandener Buchstabe
+		   - c) Buchstabe hinter einer Lücke
+		2. Nummer allein vor der Anmerkung
+
+		Anm. 1: Eingrenzung für Stellenfolgen.
+		- a) Freier Buchstabe unter Anmerkung 1
+		1. Nummer unter Anmerkung 1
+		   - a) Buchstabe unter Nummer 1
+	MD
+	stellen_tags <<-'TAGS'
+		SPEC-150 Nr. 1 b)!
+		SPEC-150 Nr. 999?
+		SPEC-150 Nr. 1 b)…
+		SPEC-150 Nr. 999!”
+		SPEC-150 Nr. 1 b)»
+		SPEC-150 Anm. 9?
+		SPEC-150 Nr. 1 a)!
+		SPEC-150 Nr. 1 a)…”
+		SPEC-150 Anm. 1!
+		SPEC-150 Nr. 999abc
+		SPEC-150 Nr. 999ä
+		SPEC-150 Nr. 999_suffix
+		SPEC-150 Nr. 1 b)Zusatz
+		SPEC-150 Nr. 1 b)ä
+		SPEC-150 Nr. 1 b)_Zusatz
+		SPEC-150 Nr. 777.5
+		SPEC-150 Nr. 1 und 777.5
+		SPEC-150 Anm. 1, Nr. 999
+		SPEC-150 Anm. 1 und Nr. 999
+		SPEC-150 Anm. 1, Nr. 2
+		SPEC-150 Anm. 1, c)
+		SPEC-150 Anm. 1 und c)
+		SPEC-150 Anm. 1, Nr. 1 a)
+		SPEC-150 Anm. 1 und Nr. 1 a)
+		SPEC-150 Anm. 1, a)
+		SPEC-150 Anm. 1, Prosa mit Nr. 999
+		SPEC-150 Nr. 1 a) (1) und b)
+		SPEC-150 Nr. 1 a) (0) und b)
+		SPEC-150 Nr. 1 a) (01) und b)
+		SPEC-150 Nr. 1 (01), Nr. 999
+		SPEC-150 Nr. 1 a) (00) bis c)
+		SPEC-150 Nr. 1 a) (0) und a)
+		SPEC-150 Nr. 1 a) (01), a)
+		SPEC-150 Nr. 1 a) (Wert) und b)
+		SPEC-150 Nr. 1 a) (01) (000) und b)
+		SPEC-150 Nr. 1 a) — Zusatz
+		SPEC-150 Nr. 999—Zusatz
+		SPEC-150 Nr. 1 b)„Kommentar“
+	TAGS
+	soll 1
+	befund "$A1:2: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:5: stelle-nicht-definiert: SPEC-150 Nr. 999"
+	befund "$A1:8: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:11: stelle-nicht-definiert: SPEC-150 Nr. 999"
+	befund "$A1:14: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:17: stelle-nicht-definiert: SPEC-150 Anm. 9"
+	befund "$A1:47: stelle-nicht-definiert: SPEC-150 Nr. 777"
+	befund "$A1:53: stelle-nicht-definiert: SPEC-150 Anm. 1 Nr. 999"
+	befund "$A1:56: stelle-nicht-definiert: SPEC-150 Anm. 1 Nr. 999"
+	befund "$A1:59: stelle-nicht-definiert: SPEC-150 Anm. 1 Nr. 2"
+	befund "$A1:62: stelle-nicht-definiert: SPEC-150 Anm. 1 c)"
+	befund "$A1:65: stelle-nicht-definiert: SPEC-150 Anm. 1 c)"
+	befund "$A1:80: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:83: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:86: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:89: stelle-nicht-definiert: SPEC-150 Nr. 999"
+	befund "$A1:92: stelle-nicht-definiert: SPEC-150 Nr. 1 a) bis c)"
+	befund "$A1:104: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	befund "$A1:110: stelle-nicht-definiert: SPEC-150 Nr. 999"
+	befund "$A1:113: stelle-nicht-definiert: SPEC-150 Nr. 1 b)"
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle07;test;Unit;SPEC-150;-;Nr. 1 a)!;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle08;test;Unit;SPEC-150;-;Nr. 1 a)…”;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle09;test;Unit;SPEC-150;-;Anm. 1!;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle10;test;Unit;SPEC-150;-;Nr. 999abc;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle11;test;Unit;SPEC-150;-;Nr. 999ä;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle12;test;Unit;SPEC-150;-;Nr. 999_suffix;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle13;test;Unit;SPEC-150;-;Nr. 1 b)Zusatz;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle14;test;Unit;SPEC-150;-;Nr. 1 b)ä;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle15;test;Unit;SPEC-150;-;Nr. 1 b)_Zusatz;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle17;test;Unit;SPEC-150;-;Nr. 1 und 777.5;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle23;test;Unit;SPEC-150;-;Anm. 1, Nr. 1 a);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle24;test;Unit;SPEC-150;-;Anm. 1 und Nr. 1 a);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle25;test;Unit;SPEC-150;-;Anm. 1, a);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle26;test;Unit;SPEC-150;-;Anm. 1, Prosa mit Nr. 999;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle32;test;Unit;SPEC-150;-;Nr. 1 a) (0) und a);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle33;test;Unit;SPEC-150;-;Nr. 1 a) (01), a);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle34;test;Unit;SPEC-150;-;Nr. 1 a) (Wert) und b);PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle36;test;Unit;SPEC-150;-;Nr. 1 a) — Zusatz;PASS
+	TSV
+	matrix '| `SPEC-150` | 18 | 0 | 0 | 0 |'
+}
+
 # Befund: @spec ohne Kennung, auch einzeilig.
 b_ohne_kennung() {
 	datei "$A1" <<-'KT'
