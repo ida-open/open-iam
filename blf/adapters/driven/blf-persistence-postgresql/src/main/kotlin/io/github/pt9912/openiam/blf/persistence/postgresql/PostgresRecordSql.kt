@@ -8,10 +8,11 @@ import java.sql.ResultSetMetaData
 import java.sql.Savepoint
 import java.sql.Types
 
-/** Anweisungen und Savepoints des RecordStore bleiben auf derselben Transaktionsverbindung. */
+/** Gebundene Objekt- und Satzanweisungen sowie Savepoints nutzen dieselbe Transaktionsverbindung. */
 internal interface RecordSql {
     fun <T> query(sql: String, parameters: List<Any?>, read: (RecordRows) -> T): T
     fun update(sql: String, parameters: List<Any?>): Int
+    fun updateEach(sql: String, parameters: List<List<Any?>>)
     fun execute(sql: String, parameters: List<Any?>)
     fun savepoint(): Savepoint
     fun rollback(savepoint: Savepoint)
@@ -30,6 +31,7 @@ internal interface RecordMetadata {
 internal interface RecordRows {
     val metadata: RecordMetadata
     fun next(): Boolean
+    fun index(column: String): Int
     fun text(index: Int): String?
     fun boolean(index: Int): Boolean?
     fun integer(index: Int): Long?
@@ -47,6 +49,15 @@ internal class JdbcRecordSql(private val connection: Connection) : RecordSql {
     override fun update(sql: String, parameters: List<Any?>): Int =
         statement(sql, parameters) { it.executeUpdate() }
 
+    override fun updateEach(sql: String, parameters: List<List<Any?>>) {
+        connection.prepareStatement(sql).use { statement ->
+            parameters.forEach { values ->
+                statement.bindParameters(values)
+                statement.executeUpdate()
+            }
+        }
+    }
+
     override fun execute(sql: String, parameters: List<Any?>) {
         statement(sql, parameters) { it.execute() }
     }
@@ -57,9 +68,13 @@ internal class JdbcRecordSql(private val connection: Connection) : RecordSql {
 
     private fun <T> statement(sql: String, parameters: List<Any?>, work: (PreparedStatement) -> T): T =
         connection.prepareStatement(sql).use { statement ->
-            parameters.forEachIndexed { index, value -> statement.bindRecordParameter(index + 1, value) }
+            statement.bindParameters(parameters)
             work(statement)
         }
+}
+
+private fun PreparedStatement.bindParameters(parameters: List<Any?>) {
+    parameters.forEachIndexed { index, value -> bindRecordParameter(index + 1, value) }
 }
 
 internal fun PreparedStatement.bindRecordParameter(index: Int, value: Any?) {
@@ -83,10 +98,11 @@ private class JdbcRecordMetadata(private val metadata: ResultSetMetaData) : Reco
     override fun scale(index: Int): Int = metadata.getScale(index)
 }
 
-private class JdbcRecordRows(private val rows: ResultSet) : RecordRows {
+internal class JdbcRecordRows(private val rows: ResultSet) : RecordRows {
     override val metadata: RecordMetadata by lazy { JdbcRecordMetadata(rows.metaData) }
 
     override fun next(): Boolean = rows.next()
+    override fun index(column: String): Int = rows.findColumn(column)
     override fun text(index: Int): String? = rows.getString(index)
     override fun boolean(index: Int): Boolean? = rows.getBoolean(index).takeUnless { rows.wasNull() }
     override fun integer(index: Int): Long? = rows.getLong(index).takeUnless { rows.wasNull() }

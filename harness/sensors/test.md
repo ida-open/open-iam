@@ -49,6 +49,13 @@ prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehalte
 liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
 
+## Testbindung registrierter PostgreSQL-Objekte
+
+Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,
+Historie und Formtabellen des registrierten Objektspeichers an gebundenen Aufträgen. Die Wertfälle
+prüfen die vom Snapshot bestimmte Spaltenzuordnung, SQL-NULL und die kanonischen Formen von Text
+und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und Schemawirkung.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
