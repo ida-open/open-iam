@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# worktree-add.sh — legt einen parallelen Worktree mit eigener Werkzeugablage an.
+# Zusage: Exit 0 bestaetigt Worktree, Cache-Bindung, bereitgestellten d-check und Werkzeugpruefung.
+set -euo pipefail
+
+die() {
+    printf 'worktree-add: %s\n' "$*" >&2
+    exit 1
+}
+
+[ "$#" -ge 2 ] && [ "$#" -le 3 ] ||
+    die 'Aufruf: bash tools/repo/worktree-add.sh <Worktree-Pfad> <neuer Zweig> [Basis]'
+root="$(cd -P -- "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+source_tools="$(cd -P -- "$root/.harness/state/tools" && pwd)" ||
+    die "bereitgestellte Werkzeugablage fehlt im Quell-Worktree: $root"
+dcheck="${DCHECK_CARRIER:-$root/.harness/state/bin/d-check}"
+case "$dcheck" in /*) ;; *) dcheck="$root/$dcheck" ;; esac
+[ -x "$dcheck" ] || die "bereitgestellter d-check fehlt: $dcheck"
+
+target="${1%/}"
+target_name="${target##*/}"
+case "$target_name" in '' | . | ..) die "ungueltiger Worktree-Pfad: $1" ;; esac
+target_parent="$(cd -P -- "$(dirname -- "$target")" && pwd)"
+[ "$target_parent" = "${root%/*}" ] || die "Worktree muss neben dem Quell-Worktree liegen: $target"
+worktree="$target_parent/$target_name"
+tools="$worktree-werkzeuge"
+[ ! -e "$worktree" ] && [ ! -L "$worktree" ] || die "Worktree-Pfad ist belegt: $worktree"
+[ ! -e "$tools" ] && [ ! -L "$tools" ] || die "Werkzeugpfad ist belegt: $tools"
+
+base="$(git -C "$root" rev-parse --verify --end-of-options "${3:-HEAD}^{commit}")"
+git -C "$root" cat-file -e "$base:tools/repo/bind-worktree-tools.sh" ||
+    die "die Basis enthaelt das Bindeskript nicht: $base"
+git -C "$root" worktree add -b "$2" "$worktree" "$base"
+cd -- "$worktree"
+bash tools/repo/bind-worktree-tools.sh "$source_tools" "$tools"
+mkdir -p .harness/state/bin
+ln -s -- "$dcheck" .harness/state/bin/d-check
+make DCHECK_CARRIER=.harness/state/bin/d-check environment-check-repo d-check-verify build-tools-verify
+printf 'Worktree bereit: %s\n' "$worktree"

@@ -22,12 +22,20 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 
 ## Parallele Worktrees
 
-Jeder parallel prüfende Worktree bekommt vor dem ersten Lauf eine eigene beschreibbare Gradle-Ablage. Das
-[Bindeskript](../../tools/repo/bind-worktree-tools.sh) liest die Pins des neuen Worktrees, verlinkt die bereitgestellten
+Der [Anlegebefehl](../../tools/repo/worktree-add.sh) erstellt den Worktree neben dem Checkout, richtet eine eigene
+Ablage ein, verknüpft den bereitgestellten d-check und prüft die Werkzeugumgebung. Nach dem Anspruchs-Commit wird er
+im eingerichteten Checkout aufgerufen. Die Quellablage ist während der Einrichtung frei von Gradle-Läufen.
+
+```bash
+bash tools/repo/worktree-add.sh ../open-iam-pruefung slice-pruefung main
+```
+
+Für einen vorhandenen Worktree richtet das [Bindeskript](../../tools/repo/bind-worktree-tools.sh) die Ablage ein.
+Es liest die Pins, verlinkt die bereitgestellten
 Werkzeuge und kopiert den Abhängigkeitscache und die gepinnte Gradle-Distribution in ein neues Verzeichnis außerhalb
 des Repos. Die Quellablage ist während des Kopierens frei von Gradle-Läufen. Die Locks und Gradles
 Cache-Bereinigungszustand werden beim Kopieren ausgelassen.
-[Gradle beschreibt die transportierbaren Cache-Dateien](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:ephemeral-ci-cache).
+[Gradle-Doku zur Cache-Kopie](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:ephemeral-ci-cache).
 
 Im neuen Worktree, hier neben dem vorbereiteten Checkout `open-iam`, stammen die Werkzeuge aus der Standardablage.
 Für die Umgebungsprüfung bindet ein frischer Worktree auch den bereitgestellten d-check ein. Der folgende Aufruf
@@ -37,7 +45,7 @@ prüft danach die tatsächlichen Werkzeugversionen und die vom Wrapper gestartet
 bash tools/repo/bind-worktree-tools.sh "$HOME/.local/share/open-iam-tools" "$HOME/.local/share/open-iam-tools-pruefung"
 mkdir -p .harness/state/bin
 ln -s "$(cd ../open-iam && pwd -P)/.harness/state/bin/d-check" .harness/state/bin/d-check
-make environment-check-repo build-tools-verify
+make environment-check-repo d-check-verify build-tools-verify
 ```
 
 Der lokale Link `.harness/state/tools` zeigt nach erfolgreicher Einrichtung auf das Ziel. `tools/repo/gradle.sh` setzt
