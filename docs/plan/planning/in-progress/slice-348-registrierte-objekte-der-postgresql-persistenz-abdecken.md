@@ -293,6 +293,15 @@ Träger und ist keine Unit-Anforderung an den Speicher.
   und führt die bestehenden Unit- und Integrationsbelege je Zusage. Der offene Slice übernimmt die E2E-Pflicht
   aus dem geltenden Auslöser und die bedingte JDBC-Folgepflicht. Die Startmessung bleibt bei §4.
 
+### Nachschärfung nach dem ersten Unit-Sensor
+
+Auf `81eb272d5` bestehen die beiden neuen Suiten mit je 17 Speicher- und neun Wertfällen auf JDK 21 und
+JDK 25. Auch die Referenz-Units und beide festen Stichproben bestehen. Der kombinierte Lauf endet mit Exit 2
+am SOLID-Befund `MAX_CYCLOMATIC_COMPLEXITY` in `RegisteredObjectProperty.live` (19 bei Grenze 15).
+Die typisierten Spaltenkonvertierungen nutzen die schmale skalare Hilfsfunktion über `RecordRows`. Sie
+behält die Typeinstellung, den gelesenen Nullwert und die Konvertierungsfunktion bei. Der Folgelauf prüft
+erneut beide Unit-Einheiten, die Modulabdeckung und den gemeldeten SOLID-Befund.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
