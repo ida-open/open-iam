@@ -91,30 +91,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Klasse gelesen, Satztabelle: §3 trägt vor dem ersten Eingriff die Tabelle aller Fälle mit Assertion auf Ordnung,
+- [x] Klasse gelesen, Satztabelle: §3 trägt vor dem ersten Eingriff die Tabelle aller Fälle mit Assertion auf Ordnung,
       Schrittfolge oder „nichts geschrieben“ nach einer Ausnahme (Spalten: Fall, Stelle der Assertion, Art, Wortlaut der
       Spezifikation mit Stelle, Lesart, Ausgang `trägt` · `umgestellt` · `slice-434 Nr. <n>`), vollständig über die
       in slice-334 hinzugefügten oder geänderten Fälle und den Bestandsfall aus (d). Jeder einschlägige Satz der
       in §3 zitierten Stellen erhält eine Zelle mit Fall, eine Probe mit Träger oder eine Ausnahme mit Grund.
-- [ ] Fälle: Bei `umgestellt` bleibt eine zulässige Folge mit gleichem Ergebnis grün. Eine fehlende oder doppelte
+- [x] Fälle: Bei `umgestellt` bleibt eine zulässige Folge mit gleichem Ergebnis grün. Eine fehlende oder doppelte
       zugesagte Wirkung macht den Fall rot. Bei `trägt` macht eine Verletzung der zugesagten Teilfolge den Fall
       rot. Ein Ausgang `slice-434` nennt dort die konkrete Reaktion und den Wortlaut ihrer Quellen. Die Stellen
       (a) bis (d) sind in §3 erfasst. In (d) bleiben die stabile Relations-ID und der übersprungene Vorteilscheck
       eigene Orakel.
-- [ ] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen den
+- [x] Tags: Jeder geänderte Fall trägt `@spec` mit der Stelle, die er prüft; die Stellennummer jedes Tags ist gegen den
       Wortlaut der Spezifikation gelesen (das Werkzeug prüft die Form und die Existenz der Kennung, nicht die Stelle,
       also weder Nummer noch Buchstabe); `make spec-abdeckung` ist gelaufen, die Matrix ist committet.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-engine/src/test/` und
       `stempel/`, dazu die Matrix `docs/developer/spec-abdeckung.md`; `src/main` bleibt unberührt.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -499,12 +499,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Klasse hat weitere Varianten, die die Lesart „Ordnung, Folge, nichts geschrieben“ nicht fängt (etwa Zahlen von
-  Aufrufen eines Doubles, Voreinstellungen). — **Ausgang:** weiter offen, bis der Lauf es zeigt; jede gefundene Variante
-  wird in der Tabelle aus §3 zur Zeile und steht in §7 mit ihrer Art.
-- Die Umstellung auf Mengenvergleich macht einen Fall schwächer, als es die Spezifikation zulässt. — **Ausgang:**
-  die Mutationen „Element fehlt“ und „doppelt“ je Zeile belegen die Stärke; bleibt eine grün, bekommt die Zeile einen
-  Fall.
+- Die Klasse umfasst zusätzliche, bereits beobachtete Varianten. **Ausgang: entfallen.** §3 führt die zwingende
+  Teilfolge für Sperren und Guard, Wirkungsanzahlen sowie die Beobachtungen an der Transaktionsgrenze. Die
+  Fehlerabbildung des Tresorausfalls trägt Slice 434 Nr. 13.
+- Der Mengenvergleich könnte fehlende oder doppelte Wirkungen übersehen. **Ausgang: entfallen.** Die getrennten
+  Gegenproben in §3 belegen fehlende und doppelte Kennungen, Seitentreffer, Freigaben und Vermerkeingaben
+  sowie zulässige Permutationen auf beiden JDKs.
 
 ## 7. Closure-Notiz
 
@@ -520,7 +520,50 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Gelieferte Nachweise
+
+- **Satztabelle:** §3 ordnet die 82 Fälle aus dem Diff von Slice 334 und den Bestandsfall zum erneuten
+  Anlegen einer bestehenden Relation zu. Die ursprüngliche Zuordnung umfasst 16 umgestellte Orakel.
+- **Teilfolgen und Rücknahme:** `ObjectWriteBackTest` prüft das letzte Audit, die Wirkungsanzahl und den Zustand
+  nach verlorenem Vergleichsschreiben. `MutationReadViewTest` prüft Obergrenze, exklusiven Cursor, vollständige
+  Treffer und vorzeichenlose UUID-Ordnung. `ObjectDeletionCleanupTest` und `EngineObjectWriterTest` beobachten
+  den erhaltenen Fachstand nach einer fehlgeschlagenen Tresorwirkung. Beim erneuten Anlegen einer bestehenden
+  Relation bleiben ID und Version erhalten. Der Fall prüft außerdem Sperren, Rechteöffnung und die am Guard
+  beobachteten Ziel- und Relationsfragen samt gelesener Relation. Das leere Mitschreibdelta ist zulässig.
+- **Gegenproben:** §3 belegt auf JDK 21 und 25 die 26 ersten Varianten (18 rot, acht grün), die acht Varianten der
+  ersten Nacharbeit (sieben rot, eine grün) und die sieben Zusatzvarianten (sechs rot, eine grün). Die letzten
+  Quellenänderungen betreffen KDoc in drei Testdateien. Der Vergleich der ausführbaren Rümpfe zur letzten
+  Probenbasis steht in §3.
+- **Matrix und Stempel:** `make spec-abdeckung` meldet 1.997 Fälle mit Kennung und 0 Formbefunde. V-1
+  korrigiert die wirksamen Tags in 29 Fällen, deren Alt- und Neuzuordnung in §3 belegt ist. Der eigene
+  `make stempel-check` der Nachverifikation bestätigt drei gültige Integrations- und zwei Generatorstempel.
+- **Rollenbelege:** [Review](../../../reviews/2026-12-15-slice-437-review.md) auf `d1902f1f4`,
+  [Nachreview](../../../reviews/2026-12-15-slice-437-nachreview.md) auf `bde845926`,
+  [Verifikation](../../../reviews/2026-12-15-slice-437-verifikation.md) auf `99eab8806` und
+  [Nachverifikation](../../../reviews/2026-12-15-slice-437-nachverifikation.md) auf `bf6f49a14`. F-1, F-2, N-1
+  und V-1 sind geschlossen. Für den internen Test-Slice entfällt die Validierung auf End-Nutzer-Wert.
+- **Gates:** Vollgate des Implementers auf `1b7834778` Exit 0, Hauptzweig-Vollgate auf `d2a654178`
+  Exit 0 nach 319 s. Die beiden Stichproben waren `test-blf-engine-jdk21` und `test-referenzanwendung-jdk21`. Der Lieferdiff `587dd63f0..d2a654178` umfasst sieben Dateien unter
+  `blf/core/blf-engine/src/test/`, die erzeugte Matrix, zwölf Unit-Stempel/Messdateien und Planungs- und
+  Prüfdokumente. Der Lieferdiff belegt den internen Testschnitt. Im Diff liegt kein Auslöser
+  nach `SPEC-542` Anm. 10 Nr. 7. Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
+
+### Steering Loop und verbleibende Träger
+
+- **Steering-Loop-Eintrag:** Beim Ersatz einer vollständigen Aufrufspur führt die Satzmatrix jede bisher
+  beobachtete vertragliche Teilfolge zu einem eigenen Orakel. Der Bestandsfall zur Relation prüft deshalb die
+  Sperr- und Guard-Teilfolgen neben dem unveränderten Ergebnis. Die Gegenproben trennen jede Verletzung vom
+  zulässigen leeren Mitschreibdelta. Der Tagsabgleich liest den wirksamen Klassen- und Fallbezug aus der
+  erzeugten Fallliste und vergleicht ihn mit der konkreten Assertion.
+- **Beobachtungs-Register:**
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-437.md),
+  [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-437.md)
+  und [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-437.md).
+- **Fachliche Anschlüsse:** [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  Nr. 13 trägt die Fehlerabbildung des Tresorausfalls.
+  [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+  trägt den Zustandsbeleg beim referenzierten Löschen und die weiteren Zusagen der Rechteprüfung am Objektpfad.
+- **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
