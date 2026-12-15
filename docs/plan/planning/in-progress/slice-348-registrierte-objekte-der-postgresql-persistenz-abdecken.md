@@ -501,6 +501,28 @@ getrennten Scratch-Arbeitsbäumen und CPU-/Speicher-Scopes von Slice 341 und Sli
 restauriert. Die beiden roten Varianten zählen je einmal. Patch, XMLs, Scope- und Hostprotokolle liegen unter
 `mutationen/pilot-001/`, `mutationen/pilot-002/` und `mutationen/geltung/` in der Arbeitsablage zu Slice 348.
 
+### Prüfstand auf veröffentlichter Hauptbasis
+
+Der Merge `6042e250bc7c1339c3ad642c2e21935f7c3d26de` hat `7e15bada79b7fa0a29c75d6ff1b40a9e19488caf` von
+`origin/main` übernommen. Der 348-Diff zu dieser Hauptbasis umfasst den Persistenz-Quellsatz, den Slice-Plan,
+die Testbindung und Stempel. Die Git-Baumobjekte der Persistenz-Kotlinquellen Main, Test und Integration
+stimmen mit dem Gegenprobenstand `9706ae64e` überein. Der Hash-Rahmen der Prüfeinheiten ist auf dieser
+Hauptbasis gleich.
+
+Der Lauf am 15. Dezember 2026 mit `make -j2 contract-test spec-abdeckung coverage-check stempel-check` endete
+mit Exit 0 in 28 s. Der Vertragsbericht meldete 558 PASS. Die Matrix des Laufs umfasst 2.120 Fälle mit
+Kennung und 0 Formbefunde. Der Stempelcheck meldete für keine Integrations- oder Generator-Einheit einen
+fehlenden oder ungültigen Stempel. Beide festen Unit-Stichproben liefen mit PASS. Die Berichte und
+Prüfsummen liegen unter `hauptbasis-7e15bada7/` in der Arbeitsablage zu Slice 348.
+
+PostgreSQL-Persistenz erreichte 43,1 % (1.385/3.208) Zeilen und 47,7 % (924/1.934) Zweige. Die konfigurierte
+Untergrenze und `SPEC-539` übernehmen 40 % nach der Sperrklinke. Der Messlauf verglich mit der vorigen
+Untergrenze von 30 %. Der Gate-Beleg für die neue Konfiguration steht aus.
+
+Die Pflichtgegenproben 001–036 lieferten je `make test` mit Exit 2 und den benannten roten Fall auf JDK 21
+und JDK 25. Die Tabellen in §3 verankern die Einzelbelege. Für die vorbereiteten Varianten 037–090 steht
+der Laufbeleg aus. Der vollständige Gate-Lauf, das unabhängige Review und die Verifikation stehen aus.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
