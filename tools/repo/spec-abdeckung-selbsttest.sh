@@ -2,8 +2,8 @@
 # spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0111, ADR-0113).
 # Aufruf: spec-abdeckung-selbsttest.sh
 # Aufbau: Je Beispiel aus tools/repo/spec-abdeckung/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git
-# ohne Commit, ohne Konfiguration des Rechners); tools/repo/spec-abdeckung.sh laeuft darin mit --wurzel. Gelesen wird
-# allein der gestellte Baum, nie der Bestand; kein Docker, kein Netz, kein Gradle, kein Stempel.
+# ohne Commit, ohne Konfiguration des Rechners); tools/repo/spec-abdeckung.sh liest den Baum mit --wurzel.
+# Kopplung: tools/repo/stempel.sh satz fixtures-spec-abdeckung-selbsttest fuehrt das Skript und stempelt seinen Erfolg.
 # Zusage: Exit 0 genau dann, wenn
 #   - jedes Beispiel mit seinem Exit endet, seine Fallliste ohne Kopf gleich seinem Soll ist (ohne Vertragsfaelle, wo
 #     das Beispiel sie nicht nennt), die Befundzeilen auf stdout genau die Menge seines Solls sind, jede genannte Zeile
@@ -22,7 +22,11 @@ WEG="$(mktemp -d)"
 ende=0
 trap 'rc=$?; rm -rf "$WEG"; [ "$ende" -eq 1 ] && exit "$rc"; echo "spec-abdeckung-selbsttest: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
 
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+git_umgebung="$(git rev-parse --local-env-vars)"
+while IFS= read -r name; do
+	unset "$name"
+done <<<"$git_umgebung"
+unset GIT_DEFAULT_HASH GIT_DEFAULT_REF_FORMAT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 # Mutationen des Werkzeugs: je Zeile `<Name>|<sed-Ausdruck>`; jede muss mindestens ein Beispiel rot machen.
