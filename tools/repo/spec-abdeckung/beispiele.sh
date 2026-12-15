@@ -770,11 +770,11 @@ b_stellen_fehlen() {
 		> 4. Nummer aus dem Zitat
 		> - h) Buchstabe aus dem Zitat
 
-		- ```text
-		  5. Nummer aus dem Zaun
-		  Anm. 9: Anmerkung aus dem Zaun
-		  - f) Buchstabe aus dem Zaun
-		  ```
+		```text
+		5. Nummer aus dem Zaun
+		Anm. 9: Anmerkung aus dem Zaun
+		- f) Buchstabe aus dem Zaun
+		```
 
 		#### Unterabschnitt
 
