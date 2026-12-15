@@ -53,7 +53,14 @@ Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen S
 Schlüssel- und Vergleichsprädikate, Seitengrenzen und die Zuordnung der Schreibfehler. Für erneut gelesene Sperrseiten
 prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehaltenen Advisory-Schlüssel. Der Quellsatz
 liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
+Die Unit-Fälle zur Abbildung registrierter Objektwerte prüfen kanonische Dezimalwerte in Listen und geordnete Text- und
+Ganzzahllisten in Spalte und Historie.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
+
+## Testbindung des PostgreSQL-Archivs
+
+Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
+Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurationsklasse.
 
 ## Grenze
 
