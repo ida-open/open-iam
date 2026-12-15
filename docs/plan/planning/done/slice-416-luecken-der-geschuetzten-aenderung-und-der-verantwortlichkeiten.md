@@ -384,7 +384,7 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
   F-1 bis F-6 und N-1 sind behoben. Der Verifier bestätigt die drei Lieferpunkte auf `a5063b392`.
   Die Korrektur von N-1 ordnet die Wurzelanlage und die weiteren zusammengesetzten Nachweise ihrem jeweiligen
   Prüfpfad zu. Den Bestandsbefund N-2/V-1 nennt §1 (d) von
-  [slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
+  [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
 
 ### Laufbelege
 
@@ -426,7 +426,7 @@ Die DoD ist erfüllt, `make gates` ist auf `main` grün, und die Closure-Notiz v
   die produktiven Organisationsbefehle.
   [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) trägt die Identitätsanlage
   mit Organisations- oder Verantwortungsbezug. Die feste Phasenliste des Bestandsfalls trägt
-  [slice-437](../in-progress/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
+  [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md).
 - **Risiken aus §6:** Die beobachteten Ablaufgrenzen sind belegt. Der eingetretene fehlende Produktaufruf liegt
   bei den drei dort genannten IAM-Slices.
 - **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slice und Register.

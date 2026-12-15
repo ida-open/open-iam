@@ -543,7 +543,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Nachverifikation](../../../reviews/2026-12-15-slice-437-nachverifikation.md) auf `bf6f49a14`. F-1, F-2, N-1
   und V-1 sind geschlossen. Für den internen Test-Slice entfällt die Validierung auf End-Nutzer-Wert.
 - **Gates:** Vollgate des Implementers auf `1b7834778` Exit 0, Hauptzweig-Vollgate auf `d2a654178`
-  Exit 0 nach 319 s. Die beiden Stichproben waren `test-blf-engine-jdk21` und `test-referenzanwendung-jdk21`. Der Lieferdiff `587dd63f0..d2a654178` umfasst sieben Dateien unter
+  Exit 0 nach 319 s. Die beiden Stichproben waren `test-blf-engine-jdk21` und `test-referenzanwendung-jdk21`.
+  Der Lieferdiff `587dd63f0..d2a654178` umfasst sieben Dateien unter
   `blf/core/blf-engine/src/test/`, die erzeugte Matrix, zwölf Unit-Stempel/Messdateien und Planungs- und
   Prüfdokumente. Der Lieferdiff belegt den internen Testschnitt. Im Diff liegt kein Auslöser
   nach `SPEC-542` Anm. 10 Nr. 7. Die Wellen-Closure trägt ihre E2E-Pflichtläufe.
@@ -558,8 +559,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-437.md),
   [`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-437.md)
-  und [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-437.md).
-- **Fachliche Anschlüsse:** [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  und
+  [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-437.md).
+- **Fachliche Anschlüsse:**
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
   Nr. 13 trägt die Fehlerabbildung des Tresorausfalls.
   [slice-439](../open/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
   trägt den Zustandsbeleg beim referenzierten Löschen und die weiteren Zusagen der Rechteprüfung am Objektpfad.
