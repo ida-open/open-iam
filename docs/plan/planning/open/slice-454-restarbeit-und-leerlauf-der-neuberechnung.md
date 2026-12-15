@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [SPEC-486](../../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 und 1 a) ·
 `SPEC-510` · `SPEC-512` · [ARC-008](../../../../spec/architecture.md#arc-008).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig `slice-454`
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
@@ -108,6 +108,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md)
 liegt in `done/`. Ein eigener Arbeitsbaum reproduziert die Restmeldung bei Claim-Größe 2 und die auf 0 ms
 reduzierte Wartezeit bei 999.999 ns am übernommenen Stand.
+
+Auf dem veröffentlichten Stand `c34ee8924` bestätigen JDK 21 und JDK 25 beide Startbefunde.
+`make test` endete nach 328 s mit Exit 2 an den beiden erwarteten Assertions.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
