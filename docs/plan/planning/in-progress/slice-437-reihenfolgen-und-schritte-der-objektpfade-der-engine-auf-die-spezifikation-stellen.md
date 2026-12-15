@@ -300,7 +300,7 @@ Die Einzelproben liefen mit `make test` im getrennten Arbeitsbaum auf Teststand 
 Alle 26 Varianten wurden einzeln nach Ressourcenprüfung unter einem 6-GiB-Scope mit `timeout` ausgeführt.
 Acht Varianten blieben grün, 18 machten die erwarteten Fälle rot. Diff, Exit und frisches JUnit-Ergebnis
 beider Engine-Tasks (JDK 21 und 25) liegen in der dauerhaften Laufablage
-von Slice 437. Der Stand `baff0f62f` präzisiert zwei KDoc-Stellen in den Testquellen. Die Varianten für
+von Slice 437. Der Folge-Diff der Testquellen seit `e7c50cdd2` besteht aus KDoc-Tags. Die Varianten für
 Seitenausgaben, eine bleibende Relationsversion und bleibende Transaktionswirkungen verändern die jeweilige
 Beobachtung am Testaufbau. Die übrigen Varianten greifen an der jeweils beprobten Engine-Stelle oder am
 Rücknehmen der Speicher-Fixture an.

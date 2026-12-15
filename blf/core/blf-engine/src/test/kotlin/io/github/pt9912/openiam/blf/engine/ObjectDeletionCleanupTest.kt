@@ -174,8 +174,7 @@ class ObjectDeletionCleanupTest {
      * Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
      * @spec SPEC-240 Nr. 1
-     * @spec SPEC-441 Nr. 2 a)
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-441 Nr. 2 a) und g)
      */
     @Test
     fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {

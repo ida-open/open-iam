@@ -75,8 +75,7 @@ class ObjectWriteBackTest {
      *
      * @spec SPEC-004 j)
      * @spec SPEC-042 e)
-     * @spec SPEC-440 Nr. 5 l)
-     * @spec SPEC-440 Nr. 5 n)
+     * @spec SPEC-440 Nr. 5 l) und n)
      */
     @Test
     fun `das Rueckschreiben schreibt Objekt, Ereignis und Mitschreibende vor dem Audit`() {
@@ -207,8 +206,7 @@ class ObjectWriteBackTest {
      * Nach einem verlorenen Compare-and-Set bleiben die bestätigte Version, Historie, Outbox, Mitschreibstand und
      * Audit erhalten.
      *
-     * @spec SPEC-441 Nr. 2 a)
-     * @spec SPEC-441 Nr. 4 b)
+     * @spec SPEC-441 Nr. 2 a) und Nr. 4 b)
      */
     @Test
     fun `ein Rueckschreiben an eine inzwischen geaenderte Version schreibt weder Ereignis noch Audit`() {

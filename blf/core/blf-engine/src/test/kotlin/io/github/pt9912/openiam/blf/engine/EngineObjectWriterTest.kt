@@ -305,10 +305,8 @@ class EngineObjectWriterTest {
      * Scheitert das Zählen des beibehaltenen Tokens, erhält die Transaktion die alte Version, Historie, Referenzzahl
      * und Outbox. Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
      *
-     * @spec SPEC-236 Nr. 2
-     * @spec SPEC-236 Nr. 5 c) Satz 2
-     * @spec SPEC-441 Nr. 2 a)
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-236 Nr. 2 und Nr. 5 c) Satz 2
+     * @spec SPEC-441 Nr. 2 a) und g)
      */
     @Test
     fun `ein gescheitertes Zaehlen im Tresor bricht die Version ab`() {

@@ -236,8 +236,7 @@ class MutationReadViewTest {
      * Über Relationsseiten mit höchstens 100 Einträgen erscheinen die 100 bestehenden Beziehungen und nachher
      * zusätzlich die neue Beziehung. Die Kennungen steigen strikt über den Cursor.
      *
-     * @spec SPEC-388 Nr. 1 b)
-     * @spec SPEC-388 Nr. 7
+     * @spec SPEC-388 Nr. 1 b) und Nr. 7
      * @spec SPEC-441 Nr. 4 e)
      */
     @Test

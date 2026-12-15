@@ -147,8 +147,7 @@ class RecalculationRightCheckTest {
      * schreibt.
      *
      * @spec SPEC-386 Nr. 9 a)
-     * @spec SPEC-441 Nr. 6 d)
-     * @spec SPEC-441 Nr. 6 i)
+     * @spec SPEC-441 Nr. 6 d) und i)
      */
     @Test
     fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
@@ -178,8 +177,7 @@ class RecalculationRightCheckTest {
      * `version` fort.
      *
      * @spec SPEC-386 Nr. 9 a) (2)
-     * @spec SPEC-441 Nr. 6 d)
-     * @spec SPEC-441 Nr. 6 i)
+     * @spec SPEC-441 Nr. 6 d) und i)
      */
     @Test
     fun `ein Speicher ohne portablen Zugang führt einen bestehenden Vermerk mit allen Feldern fort`() {
