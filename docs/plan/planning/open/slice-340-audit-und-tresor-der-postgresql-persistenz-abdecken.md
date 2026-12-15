@@ -45,7 +45,7 @@ Prüfpunkte, für die Herkunft geschriebener Objektversionen und für die Operat
 PostgreSQL-Fälle in §3 belegen Transaktionen, Datenbank-Prädikate, Sperren, Constraints und Datenbankrollen.
 
 **Ist und Ziel:** Die Vorabmessung steht in §1 von
-[slice-347](../in-progress/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
+[slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von slice-339 trägt §3 die neue Messung für Modul und Klassen mit Commit und Untergrenze.
 Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchstich-abdeckung` zählt nicht zum Ziel.
