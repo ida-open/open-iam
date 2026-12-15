@@ -121,7 +121,15 @@ class RecalculationRunner(
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
         val claimed = claim(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
         val processed = claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
-        return WorkResult(processed, more = claimed.size >= claimSize)
+        return WorkResult(processed, more = hasDueJobs(tenantId))
+    }
+
+    /** Prüft die erste fällige, frei sperrbare Zeile im aktiven Mandanten (SPEC-486 Nr. 1). */
+    private fun hasDueJobs(tenantId: TenantId): Boolean = persistence {
+        retrying(TransactionScope.Tenant(tenantId)) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            active(tx, tenantId) && jobs.due(tx, tenantId, clock.now(), limit = 1).isNotEmpty()
+        }
     }
 
     /**

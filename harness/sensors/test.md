@@ -11,9 +11,10 @@ entstehen im selben Lauf.
 ## Testbindung der Neuberechnung
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
-Lifecycle-Koordination sowie Bindungen, Fäden und Leerlauf des Workers. Der Testquellsatz von `blf-testing`
-prüft Claim, ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung
-der Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
+Lifecycle-Koordination sowie Bindungen, Fäden und die angeforderte Leerlaufdauer des Workers bis zur Nanosekunde.
+Der Testquellsatz von `blf-testing` prüft Claim, die Restmeldung für fällige Aufträge im Aufrufbereich,
+ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung der
+Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
 Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
 erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 
