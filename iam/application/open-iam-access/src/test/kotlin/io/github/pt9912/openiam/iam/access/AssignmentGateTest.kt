@@ -53,10 +53,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Prüfungen und Ereignisse der Zuweisungsschranke (SPEC-309 Nr. 2, Nr. 3 a) bis e), h) und Nr. 5, SPEC-314 Nr. 4 b),
- * SPEC-465 Nr. 4) gegen Speicher im Arbeitsspeicher, ohne Datenbank. [log] hält die Reihenfolge von Sperre,
- * `assignmentRevision`, Öffnen der Rechteprüfung und erstem Lesen. Das Bild gegen PostgreSQL liefern `ProzessTest`,
- * `ProzessRechtePostgresTest` und `GanzerWegTest`.
+ * Die Doubles der Zuweisungsschranke halten Fachstand, Auditentwürfe und Aufrufe des `EventWriter` fest.
+ * [log] protokolliert Sperren, Rechteöffnung und Lesungen. `ProzessTest`, `ProzessRechtePostgresTest` und
+ * `GanzerWegTest` führen die Schranke mit PostgreSQL aus.
  */
 class AssignmentGateTest {
     private val tenant = TenantId("a")
@@ -348,6 +347,14 @@ class AssignmentGateTest {
         "validFrom" to "2026-12-03T10:00:00.123Z",
     )
 
+    /**
+     * Die sofortige Zuweisung wirkt und schreibt `ACTIVE` mit dem formatierten `validFrom` in die Nutzlast.
+     * Das Audit nennt die Kennung der Zuweisung mit Übergang `CREATE` und ohne Endgrund.
+     *
+     * @spec SPEC-309 Nr. 2 Zustand ACTIVE im Ereignis der sofort wirksamen Zuweisung
+     * @spec SPEC-314 Nr. 4 b) Auditübergang CREATE
+     * @spec SPEC-465 Nr. 4 Nutzlast der Anlage
+     */
     @Test
     fun `Zuweisen setzt transition CREATE, validFrom ist der Zeitpunkt in der Form nach SPEC-268`() {
         val result = gate.assign.execute(tx, context, fields)
@@ -360,6 +367,12 @@ class AssignmentGateTest {
         assertEquals("ACTIVE", drafts().single().payload["state"])
     }
 
+    /**
+     * Der `EventWriter` erhält den Mandanten und den Entwurf `RoleAssignmentChanged.v1` mit Version, Urhebern,
+     * Schlüssel und Nutzlast.
+     *
+     * @spec SPEC-465 Nr. 1 und 4 Felder des Ereignisentwurfs und typgebundene Nutzlast
+     */
     @Test
     fun `die Zuweisung haengt RoleAssignmentChanged v1 ueber EventWriter an, Umschlag und payload nach SPEC-465`() {
         val result = gate.assign.execute(tx, context, fields)
@@ -378,6 +391,14 @@ class AssignmentGateTest {
         )
     }
 
+    /**
+     * Das Ende führt `REVOKED` im Audit und `END` als Übergang. Der Ereignisentwurf führt die neue Version, den
+     * Zeitpunkt des Endes und in `validFrom` den ursprünglichen Beginn der Zuweisung.
+     *
+     * @spec SPEC-309 Nr. 5 Ende der Zuweisung
+     * @spec SPEC-314 Nr. 4 b) Auditübergang END mit REVOKED
+     * @spec SPEC-465 Nr. 4 Schlüssel und Nutzlast des Endereignisses
+     */
     @Test
     fun `Beenden setzt transition END mit endReason REVOKED, validFrom ist der Beginn der Zuweisung`() {
         gate.assign.execute(tx, context, fields)
@@ -398,6 +419,12 @@ class AssignmentGateTest {
         )
     }
 
+    /**
+     * Das Abweisungsereignis nennt den versuchten Übergang `CREATE` und die Identität. Der `EventWriter` erhält
+     * keinen Entwurf.
+     *
+     * @spec SPEC-314 Nr. 4 b) Abgewiesener Übergang im Audit
+     */
     @Test
     fun `eine Abweisung nennt den abgewiesenen Uebergang CREATE, ohne endReason`() {
         identityExists = false
@@ -412,6 +439,12 @@ class AssignmentGateTest {
         assertEquals(emptyList<EventDraft>(), drafts(), "eine Abweisung schreibt keine Nachricht")
     }
 
+    /**
+     * Eine fehlende Identität ergibt `OBJECT_NOT_FOUND`. Die vorhandene Objektzeile ohne Lebenszyklus im Aufbau
+     * ergibt `IDENTITY_NOT_ASSIGNABLE`.
+     *
+     * @spec SPEC-309 Nr. 3 b) OBJECT_NOT_FOUND bei unbekannter Identität
+     */
     @Test
     fun `eine Identitaet ohne Lebenszyklus und ohne Objekt fuehrt der Mandant nicht`() {
         identityExists = false
@@ -422,6 +455,12 @@ class AssignmentGateTest {
         assertEquals("IDENTITY_NOT_ASSIGNABLE", rejection(), "Objekt ohne Lebenszyklus")
     }
 
+    /**
+     * Ausgetretene und gelöschte Identitäten sowie Dienstidentitäten ohne wirksame Verantwortliche weist die
+     * Schranke mit `IDENTITY_NOT_ASSIGNABLE` ab.
+     *
+     * @spec SPEC-309 Nr. 3 b) Zuweisbarkeit einer Identität
+     */
     @Test
     fun `ausgetretene, geloeschte und unverantwortete Identitaeten sind nicht zuweisbar`() {
         for (state in listOf(
@@ -436,6 +475,13 @@ class AssignmentGateTest {
         assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
     }
 
+    /**
+     * Bei `SECURITY_HOLD` ist die Zuweisung aktiv. Bei einer noch nie aktiven geplanten Identität ist sie
+     * `SCHEDULED` und es entsteht keine Relation. Die Nutzlast nennt den jeweiligen Zustand.
+     *
+     * @spec SPEC-309 Nr. 2 und Nr. 3 b) Zustand und Zuweisbarkeit
+     * @spec SPEC-465 Nr. 4 Zustand in der Nutzlast des Zuweisungsereignisses
+     */
     @Test
     fun `DISABLED aus anderem Grund ist zuweisbar, PLANNED ohne everActive wird SCHEDULED ohne Relation`() {
         assignee = assignee(state = DirectoryState.DISABLED, reason = DirectoryReason.SECURITY_HOLD)
@@ -454,6 +500,11 @@ class AssignmentGateTest {
         assertEquals("SCHEDULED", drafts().last().payload["state"])
     }
 
+    /**
+     * Eine unzulässige Identitätsart führt zuerst zur Abweisung. Ist die Art erlaubt, greift die Genehmigungspflicht.
+     *
+     * @spec SPEC-309 Nr. 3 c) und d) Reihenfolge von Art und Genehmigungspflicht
+     */
     @Test
     fun `die Art der Identitaet steht in identityKinds, geprueft vor der Genehmigungspflicht`() {
         approvalRequired = true
@@ -470,6 +521,12 @@ class AssignmentGateTest {
         assertEquals(CommandResult.Outcome.APPLIED, gate.assign.execute(tx, context, fields).outcome)
     }
 
+    /**
+     * Fehlen die Angaben zur zulässigen Art und zur Genehmigung, behandelt die Schranke die Rolle als
+     * genehmigungspflichtig und allein für `PERSON` zulässig.
+     *
+     * @spec SPEC-309 Nr. 3 d) Ablehnung bei gesetztem Genehmigungskennzeichen
+     */
     @Test
     fun `ohne identityKinds gilt PERSON, ohne approvalRequired die Genehmigungspflicht, auch unter dem Attributnamen`() {
         assignee = assignee(kind = IdentityKind.SERVICE, responsible = true)
@@ -486,6 +543,12 @@ class AssignmentGateTest {
         assertEquals(CommandResult.Outcome.APPLIED, gate.assign.execute(tx, context, fields).outcome)
     }
 
+    /**
+     * Die Schranke weist den auslösenden Urheber auch bei einer vorhandenen Zuweisung ab. Ist die Person
+     * unbeteiligt, bleibt der frische Prozessbefehl bei vorhandener Zuweisung ohne Wirkung.
+     *
+     * @spec SPEC-309 Nr. 3 e) und h) Vorteileprüfung bei erster und bestehender Zuweisung
+     */
     @Test
     fun `die Identitaet der Person eines ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung`() {
         triggering += "p"
@@ -501,6 +564,12 @@ class AssignmentGateTest {
         assertEquals(CommandResult.Outcome.NO_EFFECT, gate.assign.execute(tx, context, fields).outcome)
     }
 
+    /**
+     * Enthält der Aufbau nur Aktivierungs- und Zieländerungseinträge, erfolgt die Zuweisung. Ein Eintrag mit
+     * `OWN_ASSIGNMENT` oder ein zusätzlicher auslösender Eintrag löst hier die Abweisung aus.
+     *
+     * @spec SPEC-309 Nr. 3 h) Abweisung auslösender Personen
+     */
     @Test
     fun `onlyBy ACTIVATION und TARGET_CHANGE sind nicht ausloesend, OWN_ASSIGNMENT und ein weiterer Eintrag schon`() {
         triggering += "p"
@@ -521,6 +590,12 @@ class AssignmentGateTest {
         assertEquals(emptyList<String>(), log)
     }
 
+    /**
+     * Die Schranke sperrt die Zuordnungen und erhöht die `assignmentRevision` für Dienstidentität und Person,
+     * bevor sie deren Stände liest.
+     *
+     * @spec SPEC-309 Nr. 3 a) Serialisierung beider Identitäten vor dem Lesen
+     */
     @Test
     fun `Zuweisen sperrt die Zuordnungen, erhoeht assignmentRevision von Identitaet und Person, dann liest es`() {
         val person = UUID.fromString("00000000-0000-0000-0000-0000000000c1")
@@ -534,6 +609,12 @@ class AssignmentGateTest {
         assertEquals(listOf(listOf(identity)), reported)
     }
 
+    /**
+     * Das Protokoll erfasst die Rechteöffnung, die Revisionserhöhung und danach das Lesen. Der Guard erhält
+     * das Endedelta mit dem Verarbeitungskontext und den Urhebern des Aufrufs.
+     *
+     * @spec SPEC-309 Nr. 3 a) und Nr. 5 Revision vor Lesen und Rechteprüfung beim Entzug
+     */
     @Test
     fun `Beenden mit Rechtepruefung oeffnet sie vor assignmentRevision und prueft das Ende im Kontext PROCESSING`() {
         guarded = true
@@ -554,6 +635,12 @@ class AssignmentGateTest {
         assertTrue(change.planned.objects.isEmpty() && change.planned.relations.isEmpty() && change.roles.isEmpty())
     }
 
+    /**
+     * Beim Beenden prüft der Guard die auslösenden Einträge des Aufbaus. Das Orakel liest seine Argumente und
+     * unterscheidet `ACTIVATION`, `TARGET_CHANGE`, `OWN_ASSIGNMENT` und den Eintrag ohne `onlyBy`.
+     *
+     * @spec SPEC-309 Nr. 5 Beenden durch den Prozess über die Rechteprüfung
+     */
     @Test
     fun `Beenden reicht der Rechtepruefung allein die ausloesenden Eintraege, ohne ACTIVATION und TARGET_CHANGE`() {
         guarded = true
@@ -572,6 +659,13 @@ class AssignmentGateTest {
         assertEquals(setOf(plain, own), checked.single().second.toSet(), "ohne onlyBy und OWN_ASSIGNMENT bleiben")
     }
 
+    /**
+     * Bei Vorteilsabweisung bleibt die Zuweisung bestehen. Der Schrankenaufruf trägt das Ereignis des
+     * abgewiesenen Übergangs `END` mit der bisherigen Kennung und schreibt nichts weiter.
+     *
+     * @spec SPEC-309 Nr. 5 Vorteileabweisung des Entzugs
+     * @spec SPEC-314 Nr. 4 b) Abgewiesener Übergang END
+     */
     @Test
     fun `ein abgewiesenes Beenden schreibt nichts als das Ereignis der Abweisung`() {
         guarded = true
@@ -592,6 +686,12 @@ class AssignmentGateTest {
         assertEquals(listOf("CREATE"), transitions())
     }
 
+    /**
+     * Die Schranke sperrt die Zuordnungen auch bei fehlender Rechteprüfung. Die geplante Zuweisung endet
+     * ohne Änderung einer Relation.
+     *
+     * @spec SPEC-309 Nr. 5 Ende der SCHEDULED-Zuweisung
+     */
     @Test
     fun `Beenden ohne Rechtepruefung sperrt die Zuordnungen, eine SCHEDULED-Zuweisung hat keine Relation`() {
         assignee = assignee(state = DirectoryState.PLANNED, everActive = false)

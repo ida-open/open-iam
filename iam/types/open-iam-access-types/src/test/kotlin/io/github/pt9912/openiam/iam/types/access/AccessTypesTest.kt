@@ -6,10 +6,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Typen `role` und `access_offer` des Typartefakts (SPEC-253 Nr. 7). Die Deklaration der Typen hält `TypartefakteTest` der Referenzanwendung gegen die
- * Typregistratur: Die Build-Datei eines Typartefakts kennt allein `blf-api`.
+ * Der Provider des Zugriffstypartefakts. Die Referenzanwendung hält in `TypartefakteTest` die
+ * Deklaration der Typen gegen die Typregistratur.
  */
 class AccessTypesTest {
+    /** @spec SPEC-253 Nr. 7 ServiceLoader-Registrierung mit role und access_offer */
     @Test
     fun `der Provider ist über ServiceLoader der einzige und nennt role und access_offer`() {
         assertEquals(

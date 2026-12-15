@@ -33,10 +33,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-/**
- * Objekt im Delta des Rückschreibens nach SPEC-386 Nr. 4 e) Satz 2: Die erste Bestimmung eines berechneten Attributs
- * aus der Anlage, deren Urheber allein die der Anlage sind, geht ohne Vorherbild in die Prüfung, jede andere mit.
- */
+/** Vorherbild und Rechteprüfung beim Neuberechnen mit offenen Urhebern, Vermerken und der Rückschreibentscheidung. */
 class RecalculationRightCheckTest {
     private val tenant = TenantId("a")
     private val state = InMemoryState().apply { tenants += tenant }
@@ -116,7 +113,12 @@ class RecalculationRightCheckTest {
         return seen.last()
     }
 
-    /** Rot, wenn das Rückschreiben die Ausnahme nicht kennt; auch der Auftrag einer eingebetteten Relation zählt. */
+    /**
+     * Bei erstmaliger Bestimmung allein aus der Anlage fehlt das Vorherbild. Der Auftrag aus einer eingebetteten
+     * Relation trägt dieselbe Anlageherkunft.
+     *
+     * @spec SPEC-386 Nr. 4 e) Satz 2 Rückschreiben der Erstbestimmung als Anlage
+     */
     @Test
     fun `Erstbestimmung allein aus der Anlage prüft das Objekt als angelegt`() {
         assertNull(before())
@@ -124,7 +126,12 @@ class RecalculationRightCheckTest {
         assertNull(before(job.copy(cause = RecalculationCause.Change(UUID.randomUUID()))))
     }
 
-    /** Rot, wenn die Ausnahme fremde Urheber oder Herkunftsarten, spätere Versionen oder bestimmte Vorwerte erfasst. */
+    /**
+     * Andere Urheber oder Herkunftsarten, eine spätere Version, ein bestimmter Vorwert sowie die Berechnung ohne
+     * offenen Anlageursprung behalten das Vorherbild.
+     *
+     * @spec SPEC-386 Nr. 4 e) Satz 2 Grenzen der Anlageausnahme
+     */
     @Test
     fun `jede andere Berechnung prüft das Objekt als bestehendes`() {
         open[1] = open[1].copy(causes = other)
@@ -141,13 +148,11 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Ein Speicher ohne `PortableRecalculationBlocks` führt allein `TypedValue` (SPEC-441 Nr. 6 i)): Das Schreiben
-     * eines Vermerks mit einem anderen Ausgangswert endet mit `POLICY_UNAVAILABLE`, ohne dass ein Vermerk entsteht.
-     * Die Wahl nennt SPEC-441 Nr. 6 i). Rot, wenn die Engine den Ausgangswert verkürzt oder den Vermerk ohne den Wert
-     * schreibt.
+     * Mit dem Speicher für `TypedValue` wird der Einzelwert als Ausgangswert geschrieben. Ein Listenwert ergibt
+     * `POLICY_UNAVAILABLE` ohne geschriebenen Vermerk.
      *
-     * @spec SPEC-386 Nr. 9 a)
-     * @spec SPEC-441 Nr. 6 d) und i)
+     * @spec SPEC-386 Nr. 9 a) Vermerk mit letztem bestimmten Wert nach Abweisung
+     * @spec SPEC-441 Nr. 6 d) und i) Anlage mit leerer erwarteter Version, Grenze des nicht portablen Speichers
      */
     @Test
     fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
@@ -250,9 +255,10 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Ein Ergebnis gleich dem gespeicherten Stand liefert keine Änderung (`changed` falsch).
+     * Ein gleiches Berechnungsergebnis liefert keine Änderung zum Zurückschreiben. Ein abweichender Wert steht in der
+     * Entscheidung zum Rückschreiben.
      *
-     * @spec SPEC-440 Nr. 6 a)
+     * @spec SPEC-004 j) Schreibentscheidung der Neuberechnung für gleichen und geänderten Wert
      */
     @Test
     fun `ein Ergebnis gleich dem gespeicherten Stand liefert keine Aenderung`() {
@@ -385,11 +391,10 @@ class RecalculationRightCheckTest {
     }
 
     /**
-     * Ein verlorenes Compare-and-Set des Vermerks überschreibt ihn nicht: Die Berechnung ersetzt den Vermerk allein
-     * gegen seine gelesene Version (3), und der Speicher behält den der gleichzeitigen Änderung. Wie sie danach endet, legt die
-     * Spezifikation nicht fest; der Fall nimmt jedes Ende hin.
+     * Die Rechteprüfung gibt die gelesene Version an den Compare-and-Set-Aufruf. Der Speicher nimmt den Ersatz
+     * bei negativem Ergebnis nicht auf.
      *
-     * @spec SPEC-441 Nr. 6 d)
+     * @spec SPEC-441 Nr. 6 d) Ersatz gegen gelesene Version
      */
     @Test
     fun `ein verlorenes Schreiben eines Vermerks bricht die Berechnung ab und schreibt keinen Vermerk`() {

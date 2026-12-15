@@ -29,9 +29,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
 
-/**
- * Die `schemaVersion` im Ergebnis und ihre Abweisung (SPEC-440 Nr. 2 g)) sowie der interne Schreibvertrag (Nr. 6).
- */
+/** Snapshot-Version am Objektport und Ergebnis des internen `ObjectWriter`. */
 class ObjectComponentSpecTest {
     private val state = InMemoryState().apply { tenants += TenantId("a") }
     private val catalog = CatalogView { typeId ->
@@ -57,6 +55,11 @@ class ObjectComponentSpecTest {
     )
     private val name = mapOf("given_name" to TypedValue.Text("Ada"))
 
+    /**
+     * Die Anlage ohne Versionsangabe und der Leseaufruf liefern die Version des Snapshots.
+     *
+     * @spec SPEC-440 Nr. 1 und Nr. 2 g) Snapshot-Version in Ergebnis und gelesener Instanz
+     */
     @Test
     fun `das Ergebnis und die gelesene Instanz tragen die Version des Snapshots, Mandant und Kennung`() {
         val created = component.create(writer, ObjectCreation("c-1", "identity", name))
@@ -68,6 +71,12 @@ class ObjectComponentSpecTest {
         assertEquals("sha256:one", read.schemaVersion)
     }
 
+    /**
+     * Der Writer liefert Ergebnis, Subjekt und Auditentwurf. Die Outbox erhält den Eintrag, der Aufrufer erhält das
+     * Audit zum Anhängen. Bei gleicher Zeit in der Speicherauflösung liefert der Writer das vorhandene Ergebnis.
+     *
+     * @spec SPEC-440 Nr. 6 a), c) und e) Schreibresultat, Auditentwurf vor Append und Subjekt
+     */
     @Test
     fun `der Writer gibt Subjekt, Aenderung und Auditentwurf vor dem Append an den Aufrufer`() {
         val tenant = TenantId("a")
@@ -107,6 +116,13 @@ class ObjectComponentSpecTest {
         }
     }
 
+    /**
+     * Anlage und Änderung mit fremder Snapshot-Version ergeben `UNSUPPORTED_CONTRACT_VERSION`. Nach der ersten
+     * Abweisung sind Objekt- und Outbox-Bestand leer. Die Anlage mit passender Version ist der einzige
+     * Eintrag in der Historie.
+     *
+     * @spec SPEC-440 Nr. 2 g) Fremde und passende schemaVersion
+     */
     @Test
     fun `eine fremde schemaVersion weist ohne Mutation ab, die des Snapshots und keine gelten`() {
         val other = assertThrows<BlfException> {

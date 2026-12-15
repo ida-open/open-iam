@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
-/** Sperrwahl vor der Rechtezählersperre und Abgleich der gelesenen Stände danach (SPEC-386 Nr. 6). */
+/** Sperrwahl, Prüfung gelesener Stände und Mandantengrenze der vorbereiteten Änderung. */
 internal class ObjectMutationRightsTest : RecalculationFixture() {
     private val model = ModelStand("policy", "1", 1)
     private var activeModel: ObjectMutationModel? = null
@@ -59,8 +59,10 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         ObjectMutationModel(model, attributes.mapTo(mutableSetOf()) { CalculatedAttributeRef("identity", it) }, relations)
 
     /**
-     * Rot, wenn `prepare` eine der Quellen (Modell, Regelstand, Abbildung, Relation eines Wegs, Anlegen) übergeht
-     * oder den Sperrmodus fest setzt.
+     * Modell, aktiver Regelstand und Abbildung beeinflussen den vorbereiteten Sperrmodus. Der Fall führt
+     * Änderung und Anlage über `prepare`.
+     *
+     * @spec SPEC-386 Nr. 6 Wahl des Sperrmodus aus aktivem Modell, Regelstand und Abbildung
      */
     @Test
     fun `jede Quelle des aktiven Rechtebilds macht die Änderung zur erhöhenden`() {
@@ -85,7 +87,11 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         assertEquals(CounterMode.ADVANCE, prepare(create).mode)
     }
 
-    /** Rot, wenn `prepare` die Relationen auf den Lesewegen der aktiven Regelstände übergeht. */
+    /**
+     * Die Relation des Regellesewegs führt nach der Aktivierung des Regelstands zum erhöhenden Modus.
+     *
+     * @spec SPEC-386 Nr. 6 Sperrwahl für Relation auf Regelleseweg
+     */
     @Test
     fun `eine Relation auf dem Leseweg eines Regelstands macht die Änderung zur erhöhenden`() {
         val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
@@ -112,7 +118,12 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         assertEquals(CounterMode.ADVANCE, mode())
     }
 
-    /** Rot, wenn `verify` eine Komponente von `Versions` nicht neu liest oder nicht vergleicht. */
+    /**
+     * Ein Wechsel von Modell, Regelstand oder Abbildung ergibt bei `verify` einen Transaktionskonflikt.
+     * Ein unveränderter Stand passiert den Vergleich.
+     *
+     * @spec SPEC-386 Nr. 6 Vergleich der Stände nach der Vorbereitung
+     */
     @Test
     fun `eine geänderte Version von Modell, Regelstand oder Abbildung nach der Sperre ist ein Konflikt`() {
         activeModel = modelOf(attributes = setOf("display_name"))

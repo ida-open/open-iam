@@ -35,9 +35,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Zustand und Grund aus dem Datensatz des Lebenszyklus (SPEC-224 Nr. 1, SPEC-341 Nr. 1 a)), über die gebundenen Doubles
- * von `RecordStore`, `RelationStore`, `UnitOfWork` und `Clock`; die Tabellen kommen aus der Schemaressource des Moduls,
- * die Zeitzone des Mandanten ist `UTC`.
+ * Die gebundenen Doubles von `RecordStore`, `RelationStore`, `UnitOfWork` und `Clock` führen die Datensätze
+ * des Verzeichnisses mit den Tabellen der Schemaressource. Die Zeitzone des Mandanten ist `UTC`.
  */
 class RecordIdentityDirectoryTest {
     private val tenant = TenantId("t-1")
@@ -80,6 +79,12 @@ class RecordIdentityDirectoryTest {
 
     private fun personIds(id: UUID) = tx { directory.personIds(it, tenant, id) }
 
+    /**
+     * Das Verzeichnis liefert Art, Zustand, `everActive` und die Wirksamkeit der Verantwortlichen.
+     *
+     * @spec SPEC-224 Nr. 1 Lesebestand von Art, Zustand und everActive
+     * @spec SPEC-341 Nr. 1 a) Verzeichnisfelder der Zuweisungsschranke
+     */
     @Test
     fun `die Schranke liest Art, Zustand, everActive und die Wirksamkeit der Verantwortlichen`() {
         val person = store(LifecycleState.ACTIVE, null)
@@ -100,6 +105,11 @@ class RecordIdentityDirectoryTest {
         )
     }
 
+    /**
+     * Eine Verantwortliche mit `SECURITY_HOLD` und eine `ACTIVE`-Verantwortliche mit fälligem Austritt sind unwirksam.
+     *
+     * @spec SPEC-341 Nr. 1 a) Auskunft über die Wirksamkeit der Verantwortlichen
+     */
     @Test
     fun `eine Verantwortliche ausser ACTIVE oder mit fälligem Austritt ist nicht wirksam`() {
         val held = store(LifecycleState.DISABLED, LifecycleReason.SECURITY_HOLD)
@@ -114,6 +124,12 @@ class RecordIdentityDirectoryTest {
         assertEquals(false, assignee(second)?.responsibleEffective)
     }
 
+    /**
+     * Das Verzeichnis liest aus dem gespeicherten Zustand den zugehörigen Grund oder dessen Abwesenheit.
+     *
+     * @spec SPEC-224 Nr. 1 Zustand und Grund im Lebenszyklusdatensatz
+     * @spec SPEC-341 Nr. 1 a) Zustand und Grund aus dem Verzeichnis
+     */
     @Test
     fun `Zustand und Grund kommen aus dem Datensatz`() {
         assertEquals(DirectoryLifecycle(DirectoryState.ACTIVE, null), lifecycle(store(LifecycleState.ACTIVE, null)))
@@ -158,12 +174,14 @@ class RecordIdentityDirectoryTest {
         assertNull(lifecycle(UUID.randomUUID()))
     }
 
+    /** @spec SPEC-341 Nr. 1 a) Person einer Personenidentität */
     @Test
     fun `die Person einer Identität der Art PERSON ist sie selbst`() {
         val id = store(LifecycleState.ACTIVE, null)
         assertEquals(listOf(id.toString()), personIds(id))
     }
 
+    /** @spec SPEC-341 Nr. 1 a) Person einer Dienstidentität aus identity_responsible */
     @Test
     fun `die Person einer Dienstidentität ist das Ziel von identity_responsible`() {
         val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
@@ -184,6 +202,12 @@ class RecordIdentityDirectoryTest {
         assertEquals(listOf(first.toString()), personIds(service))
     }
 
+    /**
+     * Ohne die Verantwortlichenrelation entspricht die Person der Dienstidentität ihrer eigenen Kennung. Der Fall hält
+     * auch die Antwort für eine unbekannte Kennung fest.
+     *
+     * @spec SPEC-341 Nr. 1 a) Person einer Dienstidentität ohne Verantwortlichenrelation
+     */
     @Test
     fun `ohne identity_responsible ist die Person die Identität selbst, die Liste nie leer`() {
         val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
@@ -192,6 +216,12 @@ class RecordIdentityDirectoryTest {
         assertEquals(listOf(unknown.toString()), personIds(unknown))
     }
 
+    /**
+     * Der Lebenszyklus-Recorder schreibt `ACTIVE` ohne Grund. Das Verzeichnis liest beide Felder danach.
+     *
+     * @spec SPEC-224 Nr. 1 ACTIVE ohne Grund
+     * @spec SPEC-341 Nr. 1 a) Lesen von Zustand und Grund nach Mitschreiben
+     */
     @Test
     fun `die Anlage über die Objektports schreibt ACTIVE ohne Grund, und das Verzeichnis liest es`() {
         val id = UUID.randomUUID()
