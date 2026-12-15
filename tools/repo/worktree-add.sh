@@ -24,7 +24,8 @@ target_parent="$(cd -P -- "$(dirname -- "$target")" && pwd)"
 [ "$target_parent" = "${root%/*}" ] || die "Worktree muss neben dem Quell-Worktree liegen: $target"
 worktree="$target_parent/$target_name"
 [ ! -e "$worktree" ] && [ ! -L "$worktree" ] || die "Worktree-Pfad ist belegt: $worktree"
-seed="$(cd -P -- "$source_tools/gradle" && pwd)" || die "Gradle-Quellcache fehlt unter $source_tools"
+seed="$root/.cache-gradle"
+[ -d "$seed" ] && [ ! -L "$seed" ] || die "lokaler Gradle-Quellcache fehlt: $seed"
 
 base="$(git -C "$root" rev-parse --verify --end-of-options "${3:-HEAD}^{commit}")"
 git -C "$root" cat-file -e "$base:gradle/wrapper/gradle-wrapper.properties" ||

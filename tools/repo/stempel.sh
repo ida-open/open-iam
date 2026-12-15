@@ -86,7 +86,8 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/architecture-check.sh tools/repo/architecture-fixtures.sh tools/repo/architecture/beispiele
 	tools/repo/stempel.sh"
 	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures
-	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh gradle/libs.versions.toml
+	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh tools/repo/bind-worktree-tools.sh
+	gradle/libs.versions.toml
 	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh"
 	[fixtures-coverage-check]="build-logic tools/repo/coverage/fixtures tools/repo/coverage-check.sh
 	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml

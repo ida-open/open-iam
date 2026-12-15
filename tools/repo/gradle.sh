@@ -7,7 +7,7 @@
 #         gradle.sh gestellt <verzeichnis>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
-# Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ fuer den lokalen Cache
+# Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt. Das Gradle-User-Home ist .cache-gradle/.
 # (Distribution, Caches, Daemon-Verzeichnis). Gradle laeuft auf der JDK `default`.
 # JAVA_HOME, GRADLE_USER_HOME und VIPER_HOME der Umgebung werden nicht gelesen, Optionen an die JVM aus der Umgebung
 # (Liste bei `unset`) werden entfernt, und die Pruefsummen der Abhaengigkeiten gelten ausser beim Schreiben streng.
@@ -52,7 +52,7 @@
 set -euo pipefail
 
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
-root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+root="$(cd -P "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 targets="$root/gradle/jvm-targets.properties"
 wrapper="$root/gradle/wrapper"
 pruefer="$root/tools/repo/solid/pruefer"
@@ -103,11 +103,11 @@ if [ "$command" = test ]; then
 	rm -rf "$root/build/stempel/abdeckung"
 fi
 
-# Die Werkzeugbindung liefert den physischen Pfad des Gradle-User-Homes.
+# Die Werkzeugbindung liefert die gepinnten JDKs. Der Gradle-Cache gehoert zum Arbeitsbaum.
 tools="$(cd -P "$root/.harness/state/tools" 2>/dev/null && pwd)" ||
 	die "$root/.harness/state/tools fehlt oder zeigt ins Leere — ./.viper.sh"
-gradle_home="$(readlink -f -- "$tools/gradle")" || die "Gradle-Ablage unter $tools/gradle ist nicht aufloesbar"
-export GRADLE_USER_HOME="$gradle_home"
+export GRADLE_USER_HOME="$root/.cache-gradle"
+[ ! -L "$GRADLE_USER_HOME" ] || die "Gradle-Ablage muss ein lokales Verzeichnis sein: $GRADLE_USER_HOME"
 # Rahmen der Laeufe (ADR-0070 Nr. 6): das Gradle-User-Home traegt kein Init-Skript und keine gradle.properties.
 for name in init.gradle init.gradle.kts gradle.properties; do
 	[ ! -e "$GRADLE_USER_HOME/$name" ] || die "$GRADLE_USER_HOME/$name liegt vor — Init-Skripte und Eigenschaften dort wirken auf jeden Lauf"

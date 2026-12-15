@@ -636,6 +636,9 @@ cp "$wurzel/tools/repo/gradle.sh" "$wurzel/tools/repo/tool-pins.txt" "$w/tools/r
 cp -R "$wurzel/gradle/wrapper" "$w/gradle/wrapper"
 cp "$wurzel/gradle/jvm-targets.properties" "$w/gradle/"
 ln -s "$(cd -P "$wurzel/.harness/state/tools" && pwd)" "$w/.harness/state/tools"
+dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$w/gradle/wrapper/gradle-wrapper.properties")"
+mkdir -p "$w/.cache-gradle/wrapper/dists/$dist/fixture"
+: >"$w/.cache-gradle/wrapper/dists/$dist/fixture/$dist.zip.ok"
 printf 'exit 0\n' >"$w/tools/repo/stempel.sh"
 {
 	printf '#!/bin/sh\n{\n'
@@ -643,6 +646,7 @@ printf 'exit 0\n' >"$w/tools/repo/stempel.sh"
 	printf 'else echo "docker fehlt"; fi\n'
 	printf '\techo "DOCKER_HOST $DOCKER_HOST"\n'
 	printf '\t[ -S "${DOCKER_HOST#unix://}" ] && echo "Socket da" || echo "Socket fehlt"\n'
+	printf '\techo "$GRADLE_USER_HOME"\n'
 	printf '} >"%s"\n' "$tmp/gradlew-umgebung"
 } >"$w/gradlew"
 chmod +x "$w/gradlew"
@@ -656,6 +660,8 @@ ist "make test ohne Docker: docker im PATH des Test-Tasks" "$(sed -n 1p "$tmp/gr
 ist "make test ohne Docker: DOCKER_HOST zeigt ins Laufverzeichnis" \
 	"$(sed -n 's|^DOCKER_HOST unix://.*/kein-docker.sock$|leer|p' "$tmp/gradlew-umgebung" 2>/dev/null)" leer
 ist "make test ohne Docker: Socket" "$(sed -n 3p "$tmp/gradlew-umgebung" 2>/dev/null)" "Socket fehlt"
+ist "make test verwendet den lokalen Gradle-Cache" "$(sed -n 4p "$tmp/gradlew-umgebung" 2>/dev/null)" \
+	"$(cd -P "$w" && pwd)/.cache-gradle"
 docker_gerufen "make test ohne Docker" nein
 
 # --- Stufengrenze des Klassenpfads (Nr. 2): ein gestellter Gradle-Build mit je einem Adapter je Fall ---

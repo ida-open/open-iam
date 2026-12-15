@@ -49,7 +49,7 @@ make environment-check-repo d-check-verify build-tools-verify
 ```
 
 Bei einer vorhandenen externen Bindung dient `$(cd -P .harness/state/tools/gradle && pwd)` als Quellcache.
-`tools/repo/gradle.sh` folgt dem Ordner `gradle/` der Werkzeugbindung zu `.cache-gradle/`. Der Cache ist in Git
+`tools/repo/gradle.sh` setzt das Gradle-User-Home auf `.cache-gradle/`. Der Cache ist in Git
 und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage mit entfernt.
 
 ## Targets
@@ -133,7 +133,7 @@ Netz, laufender Dienst) gehört in einen eigenen Task wie `durchstichTest`, nie 
 |---|---|
 | Werkzeugverzeichnis | Ziel der Verknüpfung `.harness/state/tools` |
 | JDKs | darin `jdk<n>-<version>`; Version aus `tools/repo/tool-pins.txt` |
-| Gradle-User-Home (Distribution, Caches) | `.cache-gradle/` des Checkouts, gebunden als `gradle/` |
+| Gradle-User-Home (Distribution, Caches) | `.cache-gradle/` des Checkouts |
 | Gradle selbst | Wrapper `gradlew`, Version und Prüfsumme in `gradle/wrapper/` |
 
 `make test` startet keinen Daemon, der den Lauf überdauert, auch keinen Kotlin-Daemon. Die Bindung kann dieselben
