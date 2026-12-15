@@ -267,6 +267,23 @@ erreichten Einstieg des Satzes. Dessen Abbruch war `gelaufen ERROR`, der jeweili
 vollständiger Eingangs- und Probehash, Ausgang und geprüfter Rückbau in `hashpfade.tsv` und die zugehörigen Logs und
 Patches unter `.harness/state/runs/slice-464/` ein. Der Gegenprobenbaum blieb auf seinem unmodifizierten Feststand.
 
+**Reguläres Vollgate.** `make -j2 gates spec-abdeckung` endete auf `5ae7211a9` nach 544 Sekunden mit Exit 0.
+Der Plan führte 44 JVM-Testeinheiten und fünf Fixture-Sätze. 44 JVM-Einheiten und vier Fixture-Sätze liefen frisch
+und bestanden. Die gewöhnliche Rotation nach Arbeitsbaum-Hash wählte `fixtures-spec-abdeckung-selbsttest`. Die
+Stichprobe führte den Satz mit dem Hash `f27c8589e3f376ac5c8e93e9dc8dd5cc51980eb55bdb64f049c08fc21c24b26e` aus
+und meldete `PASS`. `make contract-test` führte 558 bestandene Fälle. Die Fallliste für 2094 Fälle und die Matrix
+mit 511 Festlegungen ohne Nachweis waren im Bytevergleich mit den Ergebnissen des Verifiers von Slice 443 gleich.
+Der Lauf nannte 0 Formbefunde. `e88977823` committet die 70 aus dem Gate erneuerten Belegdateien.
+
+**Native Integrationen.** `make stempel-check` nannte trotz Gate-Exit 0 fünf ungültige Integrationseingänge.
+`make integration-test` endete auf `e88977823` nach 224 Sekunden mit Exit 0. Die Generatoren für Archiv und
+Persistenz sowie die Integrationen von Archiv, PostgreSQL-Persistenz und Keycloak liefen frisch und bestanden.
+`4f9b8f223` committet genau deren fünf Stempel. Die Logs, `vollgate-saetze.tsv`, `vollgate-matrix.sha256` und
+`integration-einheiten.tsv` liegen unter `.harness/state/runs/slice-464/`. Der abgebrochene erste Gate-Anlauf mit
+zu langer Sensor-Vertragszelle und Gradle-Arbeitsverzeichnis im Worktree liegt getrennt unter
+`erster-vollgate-anlauf/`. Der grüne Lauf verwendet eine kürzere Zelle und ein privates Laufverzeichnis
+außerhalb des Worktrees.
+
 **E2E-Übergabe.** Beide Änderungen im gemeinsamen Rahmen lösen `SPEC-542` Anm. 10 Nr. 7 aus. Der Beleg je E2E-Target
 folgt in der Planner-Closure am Stand nach dem letzten Merge von `main` nach
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
