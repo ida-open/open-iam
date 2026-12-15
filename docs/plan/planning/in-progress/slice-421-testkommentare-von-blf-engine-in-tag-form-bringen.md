@@ -401,7 +401,8 @@ Lauf nach dem Umformen überein. Alle 22 Modulwerte für Zeilen und Zweige stimm
 
 ### Eingrenzung der Fallbelege nach Review
 
-Die Nacharbeit zu F-1 bis F-5 des unabhängigen Reviews hält die Grenzen der Doubles fest. Die Protokolle prüfen die Aufrufreihenfolge und Sperrmodi.
+Die Nacharbeit zu F-1 bis F-5 des unabhängigen Reviews hält die Grenzen der Doubles fest.
+Die Protokolle prüfen die Aufrufreihenfolge und Sperrmodi.
 Die gespeicherten Zustände und das letzte Audit-Ereignis bleiben eigene Orakel. Der Outbox-Ersatz im Erfolgsfall
 hält die Reihenfolge und die Zeile fest. Den Vergleich der Aufrufertransaktion trägt die Beobachtung am Starter.
 Zwei Fälle liefern nach der Eingrenzung technische Belege ohne Vertrags-Tag. Der Outbox-Fehlerfall belegt die
