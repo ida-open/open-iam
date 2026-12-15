@@ -20,7 +20,7 @@
 > `regelwerk/grundlagen-harness-dateien.md` §harness/README.md als
 > Einstiegspunkt — diese Zeile ist selbst ein Beispiel der Form).
 
-
+**Eingangs-Kontext**
 
 - Erstbericht `docs/reviews/2026-12-15-slice-443-review.md` aus `30901b943af4ce3ce6d3938515a087e3e1f8e39d`
   (F-1 bis F-3) und erste Nachschau `docs/reviews/2026-12-15-slice-443-review-nachschau.md` aus
@@ -28,7 +28,8 @@
 - `SPEC-545` Anm. 12 Nr. 1 c) (1), (4) und Nr. 4–5, `SPEC-121` Nr. 4,
   [ADR-0113](../plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) und
   [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
-  Die laufbezogene Herkunft bleibt durch [ADR-0099](../plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+  Die laufbezogene Herkunft bleibt durch
+  [ADR-0099](../plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
   gebunden.
 - `AGENTS.md` §§ 3–4 zu Werkzeugbindung und Sensoren. Der Diff berührt keine Lastenheftanforderung
   und keine Vertrauensgrenze der Architektursicht.
