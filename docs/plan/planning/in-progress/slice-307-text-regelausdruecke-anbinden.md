@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460.
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-443 · SPEC-460 · SPEC-461.
 
 **Verantwortlich:** Codex · Zweig `slice-307`
 
@@ -93,6 +93,10 @@ Die Zeichenindizes, Suche und Ordnung liegen in `blf-model` (`TextExpressions.kt
 übernimmt die Semantik fehlender Argumente beim Vergleich. Die Unit-Fälle liegen in
 `RuleCheckerTest.kt`, `EvaluatorTest.kt` und `ModelConditionMatrixTest.kt`.
 Der Leser-Fall in `RulePackageReaderTest.kt` prüft die Ablehnung einer weiterhin ungebundenen Funktion.
+Der produktive Textfall liegt in `NeuberechnungTest.kt`.
+
+Die Literalersetzung zählt die UTF-8-Bytes des Ergebnisses vor der Expansion. Die Auswerter verwenden
+ihre bestehenden Wertgrenzen. Die Umwandlung in Text hält die kanonische Dezimal- und Zeitform.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
