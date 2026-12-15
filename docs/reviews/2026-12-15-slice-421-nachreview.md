@@ -24,8 +24,7 @@
 
 **Eingangs-Kontext**
 
-- `slice-421` §1 und §3, `wave-011-testabdeckung` §5, `slice-434` §1 Nr. 17 und der
-  [Erstbericht](2026-12-15-slice-421-review.md) F-1 bis F-5.
+- `slice-421` §1 und §3, `wave-011-testabdeckung` §5, `slice-434` §1 Nr. 17 und der Erstbericht F-1 bis F-5.
 - `AGENTS.md` §3.7 und §6. Tag-Form und Teilbelege folgen
   [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, 5 und 6.
   Die Sensorbelege folgen [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) und
