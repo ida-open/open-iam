@@ -426,6 +426,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Die erzeugte Matrix führt danach 502 Festlegungen im Block *Ohne Nachweis*.
 - Die vorhandenen Objektprüfungen tragen den nächsten Versionsnachweis.
   [Slice 471](in-progress/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md) trägt beide Orakel.
+  §7 belegt den Unit-Konflikt und den nativen Versionswechsel. Die Matrix führt danach 500 offene Positionen.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
