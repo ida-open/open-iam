@@ -100,6 +100,7 @@ die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Z
 Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
 Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und Präfixaufträge. Sie unterscheiden
 vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
+Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmaligen Schriftbeleg und Feldzuordnung im Codec.
 
 ## Testbindung des PostgreSQL-Archivs
 

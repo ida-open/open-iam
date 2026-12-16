@@ -77,6 +77,7 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Schreiben oder Rückrollen von Ereignis und Kopf.
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet.
+  Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
 
 ## Grenze
 

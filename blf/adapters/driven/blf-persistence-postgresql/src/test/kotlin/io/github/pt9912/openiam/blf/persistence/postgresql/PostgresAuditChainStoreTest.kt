@@ -68,7 +68,7 @@ class PostgresAuditChainStoreTest {
 
     /** @spec SPEC-441 Nr. 7 a) · unbekannter Cursor ist von einer leeren Seite unterscheidbar */
     @Test
-    fun `Ein fehlender Cursor meldet denselben fachlichen Cursorfehler`() {
+    fun `Unbekannter Cursor meldet AuditCursorNotFound`() {
         val cursor = UUID(0, 99)
         probe.page = listOf(Row(emptyMap()))
 
@@ -113,10 +113,16 @@ class PostgresAuditChainStoreTest {
     @Test
     fun `Fehler beim Datenzugriff liefert keinen beschädigten Eintrag`() {
         val error = SQLException("nicht lesbare Speichereinheit")
-        probe.readError = error
+        val event = eventRow().also { it.unreadable = "action" to error }
+        val checkpoint = checkpointRow(3L).also { it.unreadable = "head_hash" to error }
+        probe.page = listOf(event)
+        probe.checkpoints = listOf(checkpoint)
 
         assertSame(error, assertThrows<SQLException> { store.verificationRecords(tx, scope, null, 2) })
         assertSame(error, assertThrows<SQLException> { store.verificationCheckpoints(tx, scope) })
+        assertEquals(listOf("audit_id", "action"), event.columns.takeLast(2))
+        assertEquals("sequence", checkpoint.columns.first())
+        assertEquals("head_hash", checkpoint.columns.last())
     }
 
     /** @spec SPEC-441 Nr. 7 b) · Prüfpunkte, Sequenz und gespeicherter Gap werden abgebildet */
@@ -136,7 +142,7 @@ class PostgresAuditChainStoreTest {
 
     /** @spec SPEC-441 Nr. 7 b) und c) · Prüfpunktauftrag folgt Mandant und Kopfbindung */
     @Test
-    fun `Prüfpunktänderung sperrt den passenden Kopf und behält die Eingabewerte`() {
+    fun `Prüfpunktänderung fordert den passenden Kopf vor dem Schreibauftrag an`() {
         val foreign = checkpoint.copy(tenantId = TenantId("labor"))
         assertThrows<ScopeViolation> { store.saveCheckpoint(tx, scope, foreign) }
         assertTrue(probe.operations.isEmpty())
@@ -209,11 +215,20 @@ class PostgresAuditChainStoreTest {
     private data class Page(val after: UUID?, val limit: Int)
 
     private class Row(private val fields: Map<String, Any?>) : AuditRow {
-        override fun raw(column: String): Any? = fields[column]
-        override fun text(column: String): String? = fields[column] as String?
-        override fun integer(column: String): Long = fields[column] as Long? ?: 0L
-        override fun flag(column: String): Boolean = fields[column] as Boolean? ?: false
-        override fun <T : Any> value(column: String, type: Class<T>): T? = type.cast(fields[column])
+        val columns = mutableListOf<String>()
+        var unreadable: Pair<String, SQLException>? = null
+
+        override fun raw(column: String): Any? = field(column)
+        override fun text(column: String): String? = field(column) as String?
+        override fun integer(column: String): Long = field(column) as Long? ?: 0L
+        override fun flag(column: String): Boolean = field(column) as Boolean? ?: false
+        override fun <T : Any> value(column: String, type: Class<T>): T? = type.cast(field(column))
+
+        private fun field(column: String): Any? {
+            columns += column
+            unreadable?.let { (name, failure) -> if (column == name) throw failure }
+            return fields[column]
+        }
     }
 
     private class ReadAccessProbe(override val tenantId: TenantId?) : AuditChainStoreAccess {
@@ -228,7 +243,6 @@ class PostgresAuditChainStoreTest {
         var checkpoints: List<AuditRow> = emptyList()
         var head: AuditHead? = null
         var prefix: Long? = null
-        var readError: SQLException? = null
 
         fun store(installationId: String? = null) = PostgresAuditChainStore(installationId) { tx, scope, id ->
             bindings += Binding(tx, scope, id)
@@ -252,12 +266,10 @@ class PostgresAuditChainStoreTest {
 
         override fun eventRows(after: UUID?, limit: Int, read: (AuditRow) -> Unit) {
             pages += Page(after, limit)
-            readError?.let { throw it }
             page.forEach(read)
         }
 
         override fun checkpointRows(read: (AuditRow) -> Unit) {
-            readError?.let { throw it }
             checkpoints.forEach(read)
         }
 
