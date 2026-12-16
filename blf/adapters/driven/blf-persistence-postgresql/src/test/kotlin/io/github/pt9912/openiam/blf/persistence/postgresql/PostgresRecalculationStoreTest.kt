@@ -99,6 +99,7 @@ class PostgresRecalculationStoreTest {
         val conflicts = listOf(
             job.copy(objectId = UUID(0, 10)),
             job.copy(ruleVersion = job.ruleVersion.copy(version = "v3")),
+            job.copy(ruleVersion = job.ruleVersion.copy(packageId = "anderes-profil")),
             job.copy(cause = RecalculationCause.Change(UUID(0, 14))),
             job.copy(causeVersion = job.causeVersion + 1),
         )

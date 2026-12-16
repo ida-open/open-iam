@@ -137,8 +137,8 @@ class PostgresRecalculationInputsTest {
     }
 
     /**
-     * @spec SPEC-441 Nr. 6 a) · atomarer Abschluss eines Auftrags an Urheberzeilen
-     * @spec SPEC-386 Nr. 8 e) · Anheften und Entfernen ungebundener Urheber
+     * @spec SPEC-441 Nr. 6 a) · Abschlussauftrag mit der Kennung des betroffenen Auftrags
+     * @spec SPEC-386 Nr. 8 e) · Aufträge zum Anheften und Entfernen ungebundener Urheber
      */
     @Test
     fun `Anheften ohne Jobs räumt ungebundene Einträge auf und Abschluss adressiert allein den Auftrag`() {

@@ -69,6 +69,7 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Die Objektfälle prüfen die Zeilensperre bis zum Transaktionsende und den Berechnungsstand bei veralteter Version und
   erfolgreicher Löschung. Die registrierte Relation prüft die Fehlerzuordnung bei einem doppelten Schlüssel.
   Die Fälligkeitsprobe prüft die Lease-Grenze auf Nanosekunden und lässt verworfene Aufträge aus.
+  Ein gespeicherter Versuchszähler außerhalb des Int-Bereichs behält seine JDBC-Fehlerklassifikation.
 
 ## Grenze
 

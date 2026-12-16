@@ -109,6 +109,7 @@ internal class RecordRowsProbe(
     override fun text(index: Int): String? = cell(index) as String?
     override fun boolean(index: Int): Boolean? = cell(index) as Boolean?
     override fun integer(index: Int): Long? = cell(index) as Long?
+    override fun int32(index: Int): Int = Math.toIntExact(integer(index) ?: 0L)
     override fun decimal(index: Int): BigDecimal? = cell(index) as BigDecimal?
     override fun <T : Any> value(index: Int, type: Class<T>): T? = type.cast(cell(index))
 

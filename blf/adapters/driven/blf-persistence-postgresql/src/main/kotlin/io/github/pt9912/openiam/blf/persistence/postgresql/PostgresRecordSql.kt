@@ -35,6 +35,7 @@ internal interface RecordRows {
     fun text(index: Int): String?
     fun boolean(index: Int): Boolean?
     fun integer(index: Int): Long?
+    fun int32(index: Int): Int
     fun decimal(index: Int): BigDecimal?
     fun <T : Any> value(index: Int, type: Class<T>): T?
 }
@@ -106,6 +107,7 @@ internal class JdbcRecordRows(private val rows: ResultSet) : RecordRows {
     override fun text(index: Int): String? = rows.getString(index)
     override fun boolean(index: Int): Boolean? = rows.getBoolean(index).takeUnless { rows.wasNull() }
     override fun integer(index: Int): Long? = rows.getLong(index).takeUnless { rows.wasNull() }
+    override fun int32(index: Int): Int = rows.getInt(index)
     override fun decimal(index: Int): BigDecimal? = rows.getBigDecimal(index)
     override fun <T : Any> value(index: Int, type: Class<T>): T? = rows.getObject(index, type)
 }

@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
@@ -57,6 +58,7 @@ import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
@@ -163,6 +165,17 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
         umgebung.sql(url, clear)
         NeuberechnungsWerte(unit, store).pruefen()
+
+        val jobId = UUID(0, 51)
+        val tenant = ContractTenants.A
+        val outOfRange = Int.MAX_VALUE.toLong() + 1L
+        umgebung.sql(url, "UPDATE blf_recalculation_job SET attempts = $outOfRange " +
+            "WHERE tenant_id = '${tenant.value}' AND job_id = '$jobId'")
+        val failure = assertThrows(TransactionFailed::class.java) {
+            unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.find(tx, tenant, jobId, false) }
+        }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+        assertEquals("22003", (failure.cause as SQLException).sqlState)
     }
 
     @Test

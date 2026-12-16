@@ -196,7 +196,7 @@ class PostgresRecalculationStore internal constructor(
         causeVersion = rows.recalculationLong("cause_version"),
         causes = rows.recalculationCauses(),
         status = RecalculationStatus.valueOf(rows.recalculationText("status")),
-        attempts = rows.recalculationLong("attempts").toInt(),
+        attempts = rows.int32(rows.index("attempts")),
         nextRunAt = requireNotNull(rows.recalculationInstant("next_run_at")),
         leaseVersion = rows.recalculationLong("lease_version"),
         leaseUntil = rows.recalculationInstant("lease_until"),
