@@ -7,7 +7,7 @@
 #   build/reports/contract-test/herkunft            Module der Vertragsfaelle; je Modul <modul>/contract-test.json
 #   *.kt und *.java unter einem Verzeichnis src/    verfolgte und neue, nicht ignorierte Dateien (git ls-files)
 # Geschrieben werden build/spec-abdeckung/faelle.tsv (Fallliste, Nr. 3 a)) und docs/developer/spec-abdeckung.md
-# (Matrix, Nr. 3 b)), beide ohne Datum, Rechner und Commit; bei Exit 2 keines von beiden.
+# (Matrix, Nr. 3 b)), beide ohne Datum, Rechner und Commit. Fehler vor der Ablage lassen beide Dateien unverändert.
 # Der Linkbefund belässt eine vorhandene Matrix unverändert und hält ihre Ausgabe an.
 # Tag (Nr. 1): eine Zeile eines KDoc (`/** … */`), die nach `/**` bzw. `*` und Leerraum mit `@spec` beginnt; das KDoc
 # steht unmittelbar vor einer Klasse oder einem Fall, dazwischen allein Annotationen. Erstes Wort die Kennung, nach
@@ -79,10 +79,17 @@ while read -r modul _; do
 			r = substr($0, RSTART + length(n) + 4, RLENGTH - length(n) - 5)
 			return r
 		}
-		NR == 1 { if ($0 !~ /^\{"gate":"contract-test",/) { print "kopf" > "/dev/stderr"; exit 3 } ; next }
+		NR == 1 {
+			if ($0 !~ /^\{"gate":"contract-test","status":"(PASS|FAIL)","befunde":\[$/) {
+				print "kopf" > "/dev/stderr"; exit 3
+			}
+			next
+		}
 		$0 == "]}" && !geschlossen && !komma { geschlossen = 1; next }
 		$0 == "],\"kataloge\":[" && !geschlossen && !katalogabschnitt && !komma { katalogabschnitt = 1; next }
-		/^\{"katalog":.*\},?$/ && !geschlossen && katalogabschnitt { next }
+		/^\{"katalog":.*\},?$/ && !geschlossen && katalogabschnitt && (katalogzeilen == 0 || komma) {
+			katalogzeilen++; komma = ($0 ~ /,$/); next
+		}
 		/^\{"ruleId":/ && !geschlossen && !katalogabschnitt && (n == 0 || komma) {
 			r = feld("ruleId"); p = feld("portId"); m = feld("modul"); e = feld("ergebnis")
 			if (r == "" || p == "" || e !~ /^(PASS|FAIL)$/ || $0 !~ /\},?$/) {
@@ -104,7 +111,7 @@ done <"$vertrag/herkunft"
 # `G abschnitt anm nummer buchstabe` fuehrt die vorhandenen Marker; der jeweils gelesene Marker steht zuletzt.
 read -r -d '' DEFINITIONEN <<'AWK' || true
 function anker(s) {
-	sub(/^#+[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
+	sub(/^#{1,6}([ \t]+|$)/, "", s); sub(/[ \t]+$/, "", s)
 	s = tolower(s)
 	gsub(/[^[:alnum:] \t_-]/, "", s)
 	gsub(/[ \t]/, "-", s)
@@ -173,19 +180,21 @@ match(zaunzeile, /^[ \t]*(```+|~~~+)/) {
 	next
 }
 zaun != "" { next }
-/^#+[ \t]+/ {
+/^#{1,6}([ \t]|$)/ {
 	stamm = anker($0); abschnittanker = stamm
-	if (stamm in ankerzahl) abschnittanker = stamm "-" ankerzahl[stamm]
-	ankerzahl[stamm]++
+	if (stamm != "") {
+		if (stamm in ankerzahl) abschnittanker = stamm "-" ankerzahl[stamm]
+		ankerzahl[stamm]++
+	}
 }
-datei == "L" && /^#+[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+datei == "L" && /^#{1,6}[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "L\t%s\n", id
 	link(id, "U")
 	next
 }
 datei != "S" { next }
-/^#+([ \t]|$)/ {
+/^#{1,6}([ \t]|$)/ {
 	abschnitt = FNR; anmerkung = nummer = ""; teilspalte = 0
 	if ($0 ~ /^## /) werkzeug = ($0 ~ /^## 7\. Festlegungen der Harness-Werkzeuge/) ? 1 : 0
 }
@@ -193,15 +202,15 @@ datei != "S" { next }
 !tabelle { teilspalte = 0 }
 werkzeug == 2 && !tabelle { werkzeug = 0 }
 werkzeug == 1 && tabelle { werkzeug = 2 }
-/^#+[ \t]+SPEC-[0-9]+([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+/^#{1,6}[ \t]+SPEC-[0-9]+([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "S\t%s\n", id
 	printf "P\t%s\t%s\n", id, abschnitt
 	link(id, "U")
 	next
 }
-/^#+[ \t]+LH-FA-[0-9]+\.[a-z]([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+/^#{1,6}[ \t]+LH-FA-[0-9]+\.[a-z]([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "V\t%s\n", id
 	link(id, "U")
 	next
@@ -741,21 +750,27 @@ END {
 	block("Y", "Befunde", "| Datei | Zeile | Befund | Kennung |", "|---|---|---|---|")
 }
 AWK
-matrixausgabe="Matrix docs/developer/spec-abdeckung.md"
+fallliste=build/spec-abdeckung/faelle.tsv
+matrix=docs/developer/spec-abdeckung.md
+matrixausgabe="Matrix $matrix"
 if [ -s "$arbeit/linkbefunde" ]; then
 	matrixausgabe="Matrixausgabe wegen Linkbefund ausgesetzt"
 else
 	awk "$MATRIX" "$arbeit/links" "$arbeit/zeilen" >"$arbeit/matrix.md" || die "die Matrix scheitert"
-	mv "$arbeit/matrix.md" docs/developer/spec-abdeckung.md || die "die Matrix ist nicht ablegbar"
+	[ ! -d "$matrix" ] || die "$matrix ist ein Verzeichnis"
 fi
-mv "$arbeit/faelle.tsv" build/spec-abdeckung/faelle.tsv || die "die Fallliste ist nicht ablegbar"
+[ ! -d "$fallliste" ] || die "$fallliste ist ein Verzeichnis"
+mv -T "$arbeit/faelle.tsv" "$fallliste" || die "die Fallliste ist nicht ablegbar"
+if [ -f "$arbeit/matrix.md" ]; then
+	mv -T "$arbeit/matrix.md" "$matrix" || die "die Matrix ist nicht ablegbar"
+fi
 
 awk -F '\t' '$1 == "I" { print "spec-abdeckung: Hinweis: " $2 }' "$arbeit/zusammen" | sort || die "die Ausgabe scheitert"
 sort -t "$(printf '\t')" -k1,1 -k2,2n -k3,3 -k4,4 "$arbeit/befunde" "$arbeit/linkbefunde" >"$arbeit/befunde-alle" ||
 	die "die Befundliste scheitert"
 awk -F '\t' '{ printf "%s:%s: %s: %s%s\n", $1, $2, $3, $4, ($5 == "" ? "" : " " $5) }' "$arbeit/befunde-alle" ||
 	die "die Ausgabe scheitert"
-faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' build/spec-abdeckung/faelle.tsv | sort -u |
+faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' "$fallliste" | sort -u |
 	wc -l)" || die "die Summe scheitert"
 ohne="$(awk -F '\t' '$1 == "O"' "$arbeit/zeilen" | wc -l)" || die "die Summe scheitert"
 befunde="$(wc -l <"$arbeit/befunde-alle")" || die "die Summe scheitert"

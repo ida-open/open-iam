@@ -46,7 +46,9 @@ vertragsergebnis-uebersehen|s/(m == "" ? "-" : m), e, b, NR$/(m == "" ? "-" : m)
 befund-ohne-exit|s/\[ "\$befunde" -eq 0 \] || exit 1/true/
 herkunft-ungeprueft|s/^\[ -f "\$herkunft" \] \&\& \[ -s "\$herkunft" \] || die/true || die/
 bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$bericht fehlt/true || die "$bericht fehlt/
-kopf-ungeprueft|s/if (\$0 !~ \/^\\{"gate":"contract-test",\/)/if (0)/
+kopf-ungeprueft|s/if (\$0 !~ .*"gate":"contract-test".*) {/if (0) {/
+fremdes-fallfeld-akzeptiert|s/,"befunde":/,"[^"]+":/
+offenes-katalogkomma-akzeptiert|s/ \&\& !komma { geschlossen/ { geschlossen/
 code-span-als-katalog-uebersehen|/if (s ~ \/^`\[^`\]\*`\$\/) s = substr(s, 2, length(s) - 2)/d
 tabelle-nur-am-zeilenanfang|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^/
 tabelle-ohne-tabulator|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^ */
@@ -79,7 +81,7 @@ ohne-nachweis-als-ganzes|s/if (f !~ \/^LH-FA-\/) {/if (1) {/
 ohne-nachweis-ohne-kriterium|s/kennung(f\[2\]) (f\[3\] == "-" ? "" : " " f\[3\])/kennung(f[2])/
 katalog-immer-gueltig|s/function gueltig(k) { return (k in def) }/function gueltig(k) { return 1 }/
 lastenheft-uebersehen|s/printf "L\\t%s\\n", id/id = id/
-lh-ueberschrift-der-spezifikation|s/^datei == "L" \&\& \/\^#+/\/^#+/
+lh-ueberschrift-der-spezifikation|s/^datei == "L" \&\& //
 tabelle-des-lastenhefts-als-katalog|/^datei != "S" { next }$/d
 spec-ueberschrift-uebersehen|/^\tprintf "S\\t%s\\n", id$/d
 spec-tabellenzeile-uebersehen|/^\t\tprintf "S\\t%s\\n", id$/d
@@ -126,6 +128,7 @@ erste-definition-als-linkziel|s/if (n > 1 || (id in kanonisch))/if (0)/
 erste-zuordnung-als-linkziel|s/kanonisch\[id\] != 1/kanonisch[id] < 1/
 fachfremdes-linkziel|s/ || !((id, typ, ort) in zeile)//
 satzzeichen-im-anker|s/\[\^\[:alnum:\] \\t_-\]/[^[:alnum:] \\t_→-]/
+zu-viele-hashes-als-ueberschrift|s/\^#{1,6}/^#+/g
 matrix-mit-linkbefund|s/if \[ -s "\$arbeit\/linkbefunde" \]; then/if false; then/
 zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
@@ -238,7 +241,12 @@ pruefe() {
 	[ "$rc" = "$SOLL_EXIT" ] || melde "Exit $rc, Soll $SOLL_EXIT"
 	local tsv="$dir/baum/build/spec-abdeckung/faelle.tsv" md="$dir/baum/docs/developer/spec-abdeckung.md"
 	if [ "$SOLL_EXIT" = 2 ]; then
-		[ ! -e "$tsv" ] && [ ! -e "$md" ] || melde "Fallliste oder Matrix trotz Exit 2"
+		if [ -f "$SOLL/falllistenverzeichnis" ]; then
+			[ -d "$tsv" ] && [ ! -e "$tsv/faelle.tsv" ] || melde "Falllisten-Verzeichnis hat sich geändert"
+			cmp -s "$SOLL/matrix-alt" "$md" || melde "vorhandene Matrix hat sich geändert"
+		else
+			[ ! -e "$tsv" ] && [ ! -e "$md" ] || melde "Fallliste oder Matrix trotz Exit 2"
+		fi
 	else
 		if [ -f "$tsv" ]; then
 			ist="$(awk -F '\t' -v v="$MIT_VERTRAG" 'NR > 1 && (v == 1 || $5 != "Contract")' "$tsv")"

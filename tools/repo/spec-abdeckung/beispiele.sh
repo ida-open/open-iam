@@ -1474,11 +1474,35 @@ b_bericht_ohne_ende() {
 	zeile 'contract-test.json ist unlesbar'
 }
 
+b_bericht_falsches_fallfeld() {
+	sed -i 's/"befunde":/"ergebnisse":/;s/K-CT-01/FREMD-01/' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar (kopf)'
+}
+
+b_bericht_offenes_katalogkomma() {
+	vertragsbericht k <<-'DATEN'
+		FREMD-01;port-z;memory;PASS
+	DATEN
+	sed -i '/"katalog":/s/}$/},/' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar (zeile 5)'
+}
+
 b_bericht_exit_vorrang() {
 	sed -i 's/K-CT-01/FREMD-01/' build/reports/contract-test/k/contract-test.json
 	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
 	soll 2
 	zeile 'build/reports/contract-test/m/contract-test.json fehlt'
+}
+
+b_falllistenablage_verzeichnis() {
+	mkdir -p build/spec-abdeckung/faelle.tsv
+	printf '# Vorhandene Matrix\n' >"$SOLL/vorlage"
+	matrix_unveraendert "$SOLL/vorlage"
+	: >"$SOLL/falllistenverzeichnis"
+	soll 2
+	zeile 'build/spec-abdeckung/faelle.tsv ist ein Verzeichnis'
 }
 
 # Die Matrix besitzt zwei Definitionsorte und eine fachfremde Überschrift.
@@ -1591,13 +1615,28 @@ b_matrixziel_fachfremd() {
 }
 
 b_anker_satzzeichen() {
-	printf '\n### SPEC-203 — Text → Überschrift\n' >>spec/specification.md
+	cat >>spec/specification.md <<-'MD'
+
+		### SPEC-203 — Text → Überschrift
+
+		####### SPEC-204 — Sieben Rauten
+
+		1. Nummer unter der aktiven Überschrift
+
+		| ID | Fall |
+		|---|---|
+		| KAT-11 | Unter der aktiven Überschrift |
+	MD
 	stellen_tags <<-'TAGS'
-		SPEC-203
+		SPEC-203 Nr. 1
+		KAT-11
 	TAGS
 	soll 0
 	faelle <<-'TSV'
-		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle01;test;Unit;SPEC-203;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle01;test;Unit;SPEC-203;-;Nr. 1;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle02;test;Unit;KAT-11;-;-;PASS
 	TSV
 	matrix '| [SPEC-203](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-11](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
+	nicht_matrix '| [SPEC-204](../../spec/specification.md#spec-204--sieben-rauten) |'
 }

@@ -85,6 +85,8 @@ eindeutig zugeordnet. Damit darf eine `ruleId` an mehreren Ports vorkommen. Eine
 [Bereichstabelle](../../spec/specification.md#bereiche-der-vertragskennungen) definiert die Kennung. Familienpräfix
 und Anzahl der Dezimalstellen müssen übereinstimmen, beide Bereichsgrenzen zählen mit. Bei einer Teilkennung
 bestimmt die Szenariozeile der Elternkennung die erlaubten Teilnummern. Sie beginnen mit einer Ziffer von 1 bis 9.
+Der Berichtsleser erwartet die Fallliste im Feld `befunde` und akzeptiert den optionalen Kataloganhang. Beide Listen
+folgen der Zeilenform der Testkits mit Kommas zwischen den Einträgen.
 
 ## Die Matrix
 
@@ -126,7 +128,8 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    Annotation zählt es mit. Ein KDoc vor einem `companion object` ohne Namen ist `ohne-ziel`. KDoc-Zeichen in
    Zeichenketten, auch in mehrzeiligen, liest es wie Quelltext. Zwei Klassen gleichen einfachen Namens in derselben
    Datei teilen ihre Tags.
-4. **Anker** — Der Lauf leitet den Anker aus der Überschrift ab. Buchstaben werden klein, Ziffern, `-` und `_`
+4. **Anker** — Der Lauf leitet den Anker aus Überschriften mit ein bis sechs Rauten ab. Buchstaben werden klein,
+   Ziffern, `-` und `_`
    bleiben stehen, Leerraum wird `-`, die übrigen Zeichen entfallen. `make docs-check-host` löst die Verweise auf.
    Eine undefinierte Kennung im Befundblock steht als Text. Ein Slice committet die Matrix nach befundfreiem Lauf.
 5. **Spezifikation** — Das Werkzeug liest Überschriften, Tabellenzeilen und Gliederung zeilenweise. Außerhalb von
@@ -161,7 +164,10 @@ bleibt bytegleich. Auf einem Baum ohne Matrix entsteht bei diesem Befund nur die
 |---|---|
 | 0 | Kein Befund; Festlegungen ohne Nachweis und Hinweise sind möglich |
 | 1 | Mindestens ein Formbefund. Die Fallliste führt die gültigen Einträge. Die Matrix wird bei gültigen Linkzielen neu geschrieben. |
-| 2 | Spec-Datei, Herkunft oder Vertragsbericht fehlen, ein Bericht ist unlesbar oder ein Werkzeug scheitert. Exit 2 hat Vorrang. Fallliste und Matrix bleiben unberührt. |
+| 2 | Fehlende oder unlesbare Eingänge, ein Werkzeugfehler oder eine gescheiterte Dateiablage. Exit 2 hat Vorrang. |
+
+Eingangs- und Verarbeitungsfehler vor der Ablage lassen vorhandene Ausgaben unverändert. Ein Ausgabepfad, an dem
+ein Verzeichnis steht, ergibt Exit 2 vor der Ablage. Der Lauf legt die Fallliste zuerst ab, anschließend die Matrix.
 
 ## Beispiele
 
@@ -185,7 +191,8 @@ festgelegte Breite. Sie prüfen Teilnummern und doppelte Paare auch über Berich
 `FAIL` bleibt in der Fallliste und im Block *Getaggt, nicht bestanden* und zählt in der Contract-Spalte null.
 Die Linkproben lösen reine Tag-Zeilen und Festlegungen ohne Nachweis auf. Sie prüfen eine Zuordnung zur zweiten
 Definitionsüberschrift sowie fehlende, doppelte, unauflösbare und fachfremde Zuordnungen. Bei Linkbefunden
-vergleichen sie die alte Matrix byteweise oder prüfen, dass keine Ausgabedatei entsteht.
+vergleichen sie die alte Matrix byteweise oder prüfen, dass keine Ausgabedatei entsteht. Ein gestellter Ordner am
+Pfad der Fallliste belegt den Exit 2 und den Erhalt der alten Matrix bei diesem Ablagefehler.
 Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Beispiel hält die
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
