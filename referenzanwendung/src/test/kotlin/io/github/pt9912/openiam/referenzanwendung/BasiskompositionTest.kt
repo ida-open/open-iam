@@ -1,10 +1,19 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OutboundMessage
+import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
@@ -212,5 +221,125 @@ class BasiskompositionTest {
         val error = assertThrows<InitializationFailed> { Basiskomposition(untouched, registry = accountRegistry) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
         assertEquals("DerivedEffectGuard", error.port)
+    }
+
+    /**
+     * @spec SPEC-346 Nr. 2 b) Pflichtbindung des Suchschlüssels
+     * @spec SPEC-428 Nr. 3 a) fehlender Vertrag vor der Hauptverbindung
+     */
+    @Test
+    fun `Registriertes Identity-Profil meldet die fehlende Suchschlüsselbindung`() {
+        val registry = Basiskomposition.registry()
+
+        val failure = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, registry = registry)
+        }
+
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        assertEquals("LookupKeyProvider", failure.port)
+    }
+
+    /**
+     * @spec SPEC-411 Nr. 1 Pflichtbindung des Löschprotokolls
+     * @spec SPEC-428 Nr. 3 a) fehlender Vertrag vor der Hauptverbindung
+     */
+    @Test
+    fun `Mit gebundenem Suchschlüssel wird die fehlende Löschablage gemeldet`() {
+        val registry = Basiskomposition.registry()
+
+        val failure = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, registry = registry, identityLookupKeys = UnusedLookupKeys)
+        }
+
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        assertEquals("DeletionLogArchive", failure.port)
+    }
+
+    /** @spec SPEC-388 Nr. 1 Modellpolicy benötigt die wirksame Rollensicht. */
+    @Test
+    fun `Modellpolicy in Bestandsprofil und Identity-Profil ohne Rolle meldet EffectiveRoleSource`() {
+        for (registry in listOf(null, Basiskomposition.registry())) {
+            val failure = assertThrows<InitializationFailed> {
+                Basiskomposition(untouched, registry = registry, tenantPolicyEnabled = true)
+            }
+
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals("EffectiveRoleSource", failure.port)
+        }
+    }
+
+    /** @spec SPEC-418 Die Untergrenze der Ereignisaufbewahrung ist ein Tag. */
+    @Test
+    fun `Gebundener Broker weist null Tage ab und passiert mit einem Tag die Vorprüfung`() {
+        val messaging = CalculationMessaging(UnusedPublisher, UnusedObservability, retentionDays = 1)
+        val failure = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, processEventsFromBroker = true, calculationMessaging = messaging.copy(retentionDays = 0))
+        }
+        assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
+        assertEquals("EVENT_CAUSES_RETENTION", failure.parameter)
+
+        assertReachesDataSource { connections ->
+            Basiskomposition(connections, processEventsFromBroker = true, calculationMessaging = messaging)
+        }
+    }
+
+    /** @spec SPEC-419 Die Untergrenze des Bereinigungsintervalls ist eine Sekunde. */
+    @Test
+    fun `Bereinigungsintervall prüft die Grenze auf eine Sekunde vor der Hauptverbindung`() {
+        val minimum = Duration.ofSeconds(1)
+        val failure = assertThrows<BlfException> {
+            Basiskomposition(untouched, eventCausesCleanupInterval = minimum.minusNanos(1))
+        }
+        assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
+
+        assertReachesDataSource { connections ->
+            Basiskomposition(connections, eventCausesCleanupInterval = minimum)
+        }
+    }
+
+    /** @spec SPEC-420 Eine Gruppe mit einer Zeile ist zulässig. */
+    @Test
+    fun `Lokale Basis erreicht mit der kleinsten Aktivierungsgruppe die Hauptverbindung`() {
+        assertReachesDataSource { connections ->
+            Basiskomposition(connections, eventCausesCleanupBatchSize = 1)
+        }
+    }
+
+    private fun assertReachesDataSource(build: (() -> Connection) -> Basiskomposition) {
+        val stop = FirstConnectionRequested()
+
+        val observed = assertThrows<FirstConnectionRequested> {
+            build { throw stop }.close()
+        }
+
+        assertSame(stop, observed)
+    }
+
+    private class FirstConnectionRequested : RuntimeException()
+
+    private object UnusedLookupKeys : LookupKeyProvider {
+        override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String =
+            throw AssertionError("Die Vorprüfung liest keinen Suchschlüssel")
+
+        override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> =
+            throw AssertionError("Die Vorprüfung liest keinen Suchschlüssel")
+
+        override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray =
+            throw AssertionError("Die Vorprüfung liest keinen Suchschlüssel")
+    }
+
+    private object UnusedPublisher : MessagePublisher {
+        override fun verify(request: BrokerVerification) = throw AssertionError("Kein Brokeraufruf in der Vorprüfung")
+
+        override fun publish(message: OutboundMessage) = throw AssertionError("Kein Brokeraufruf in der Vorprüfung")
+    }
+
+    private object UnusedObservability : ObservabilityPort {
+        override fun startSpan(span: SpanStart) = throw AssertionError("Keine Telemetrie in der Vorprüfung")
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) = Unit
+        override fun record(name: String, value: Double, attributes: Map<String, String>) = Unit
+        override fun gauge(name: String, read: () -> List<Sample>) = throw AssertionError("Keine Telemetrie in der Vorprüfung")
+        override fun log(entry: LogEntry) = Unit
+        override fun currentTraceContext() = null
     }
 }

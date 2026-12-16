@@ -116,6 +116,12 @@ werden mit Fakes der Modulnähte geprüft. Der öffentliche Archivstart meldet e
 als `ARCHIVE_CONFIGURATION_INVALID`; der Fehler gibt keine Secret-Werte aus.
 Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
 
+## Testbindung der Referenzkomposition
+
+Die Unit-Fälle beobachten die gebundenen Pflichtports und Grenzwerte der Ereignisbereinigung an der Basiswurzel.
+Ein aufzeichnender Lieferant beendet die positive Kontrolle beim ersten Verbindungsaufruf. Den vollständigen
+Start mit PostgreSQL und Broker tragen die Durchstiche.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
