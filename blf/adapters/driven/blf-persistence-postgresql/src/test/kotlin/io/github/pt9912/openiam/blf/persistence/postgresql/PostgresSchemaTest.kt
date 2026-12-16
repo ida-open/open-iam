@@ -24,7 +24,10 @@ class PostgresSchemaTest {
     @TempDir
     lateinit var root: Path
 
-    /** @spec SPEC-256 Nr. 6 und Nr. 10 b) */
+    /**
+     * @spec SPEC-256 Nr. 6 und Nr. 10 b)
+     * @spec SPEC-259 · SHA-256 mit Präfix und Hexform über die vollständigen Dateibytes
+     */
     @Test
     fun `Kanonisierung ignoriert die Eingabereihenfolge und ein reines Umordnen einer Werteliste`() {
         resource("module", module)
@@ -89,6 +92,28 @@ class PostgresSchemaTest {
         assertTrue(text.contains("schema_format: \"1.1\""))
         assertTrue(text.contains("type: equality, unique: true"))
         assertTrue(text.endsWith("version: \"1.0.0\"\n"))
+    }
+
+    /** @spec SPEC-263 · Objektspalten beider Modi als Text ohne Längengrenze, Formspalte als Text der Länge 128 */
+    @Test
+    fun `Pseudonymisierte Objektattribute und Formtabellen haben getrennte Spaltendefinitionen`() {
+        val original = snapshot(listOf("LOCKED", "ACTIVE"))
+        val token = PropertyDefinition(
+            "token", DataType.TEXT, size = SizeDefinition(null, 24), pseudonymization = Pseudonymization.TOKENIZED,
+        )
+        val withToken = original.copy(propertyDefinitions = original.propertyDefinitions + token)
+        val schema = derive(listOf(withToken, destination)).toByteArray().decodeToString()
+        val objectColumns = schema.substringAfter("\n  obj_test:\n    columns:\n", "")
+            .lineSequence()
+            .takeWhile { it.startsWith("      ") }
+            .toSet()
+
+        assertTrue("      a_secret: { type: text }" in objectColumns)
+        assertTrue("      a_token: { type: text }" in objectColumns)
+
+        val expectedFormColumn =
+            "\n  pfm_bb082f6f37798bb2:\n    columns:\n      form: { max_length: 128, required: true, type: text }\n"
+        assertTrue(expectedFormColumn in schema)
     }
 
     @Test

@@ -63,6 +63,19 @@ class PseudonymEqualityFormsTest {
         assertTrue(vault.calls.isEmpty())
     }
 
+    /** @spec SPEC-263 · vollständige D1-Gleichheitsform mit 64-Zeichen-Kennung und 111 Zeichen Gesamtlänge */
+    @Test
+    fun `Die längste reguläre D1-Gleichheitsform enthält die vollständige Kennung und den MAC`() {
+        val keyId = "k".repeat(64)
+        keys.activeId = keyId
+        keys.states = listOf(active.copy(keyId = keyId))
+        val form = equality.forms(tx, attribute, Pseudonymization.DETERMINISTIC, TypedValue.Text("Probe")).single()
+
+        assertEquals(expectedForm(keyId, "Probe"), form)
+        assertEquals(111, form.form.length)
+        assertEquals(43, form.form.substringAfterLast('.').length)
+    }
+
     /**
      * @spec SPEC-236 Nr. 3 a) und Nr. 5
      * @spec SPEC-235 Nr. 7 d)
@@ -178,6 +191,7 @@ class PseudonymEqualityFormsTest {
 
     private inner class FixtureKeys : PseudonymKeyProvider {
         var states = listOf(previous, active)
+        var activeId = active.keyId
         var unavailableKey: String? = null
         var calls = 0
 
@@ -190,7 +204,7 @@ class PseudonymEqualityFormsTest {
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
             check(tenantId == tenant && purpose == KeyPurpose.MAC)
             calls++
-            return active.keyId
+            return activeId
         }
 
         override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {

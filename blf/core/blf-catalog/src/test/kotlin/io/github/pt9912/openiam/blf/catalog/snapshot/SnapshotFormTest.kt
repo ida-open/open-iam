@@ -43,7 +43,10 @@ class SnapshotFormTest {
         assertFalse(SnapshotForm.canonical(golden).contains("version"))
     }
 
-    /** @spec SPEC-255 Nr. 2 */
+    /**
+     * @spec SPEC-255 Nr. 2
+     * @spec SPEC-259 · Versionskennung aus SHA-256 über die kanonischen Bytes ohne Versionsfeld
+     */
     @Test
     fun `die Version ist sha256 und die 64 Hexziffern von SHA-256 über die kanonische Form`() {
         val golden = registry(Golden::class.java).snapshot("golden")!!
