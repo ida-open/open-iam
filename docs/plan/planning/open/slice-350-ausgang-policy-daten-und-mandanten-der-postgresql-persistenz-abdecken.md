@@ -169,9 +169,12 @@ Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der
 Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der Planner §4 vor dem ersten Fall.
 
 **Erweiterung vor dem Start.** Der Operator hat am 2026-12-16 zusätzliche fachliche Persistenzpfade bei
-weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt. `make coverage-check` misst auf
-`1b4266602` 2.130 von 3.230 Zeilen (65,9 %) bei einer Untergrenze von 65 %. Bei unverändertem Nenner
-braucht das Ziel 2.584 gedeckte Zeilen. Der Abstand beträgt 454 Zeilen.
+weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt. `make coverage-check` misst im
+Liefergate von [Slice 353](../done/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+auf `99446054f` 2.137 von 3.230 Zeilen bei Untergrenze 65 %. Bei unverändertem Nenner braucht das Ziel
+2.584 gedeckte Zeilen. Der Abstand beträgt 447 Zeilen. Die sieben seit `1b4266602` zusätzlich gedeckten
+Zeilen betreffen Konstruktion und JDBC-Bindung außerhalb der unten angesetzten Unit-Orakel und
+JDBC-Ausnahmekandidaten. Die fünf Bereiche in der Tabelle behalten daher denselben offenen Zeilenbestand.
 
 | Bestehender Klassenbereich | Ungedeckte Zeilen | Träger der nativen Wirkung |
 |---|---:|---|
@@ -182,7 +185,7 @@ braucht das Ziel 2.584 gedeckte Zeilen. Der Abstand beträgt 454 Zeilen.
 | `PostgresPolicyBudget` | 30 | `TenantPolicyGraphDurchstichTest` mit wirklicher Frist und erneutem Zugriff |
 
 Die fünf Bereiche enthalten 287 ungedeckte Zeilen, davon 148 überwiegend in nativ belegten JDBC-Pfaden.
-Selbst die vollständige Abdeckung aller 287 Zeilen ergäbe im unveränderten Nenner 74,8 %. Die folgenden
+Selbst die vollständige Abdeckung aller 287 Zeilen ergäbe im unveränderten Nenner 75,0 %. Die folgenden
 Ergänzungen enthalten fachliche Orakel für weiteren Code. Die Schätzung ist ein Startabgleich, die Unit-Läufe
 am Lieferstand entscheiden die Abnahme.
 
@@ -197,17 +200,17 @@ am Lieferstand entscheiden die Abnahme.
   Fremdschlüsselfolge. §3 benennt die Normstellen und unterscheidet den YAML-Formbeleg von der Datenbankwirkung.
 
 Für die drei Erweiterungen sind 17 bis 28 zusätzlich erreichbare Unit-Zeilen geschätzt. Mit allen 287 Zeilen des
-bisherigen Schnitts und weiteren 28 gedeckten Zeilen ergäben sich 2.445 von 3.230 Zeilen (75,7 %).
+bisherigen Schnitts und weiteren 28 gedeckten Zeilen ergäben sich 2.452 von 3.230 Zeilen (75,9 %).
 Eine weiter gefasste Rechnung mit Prüfkandidaten zur gebundenen Audit-Kette und zu typisierten
 RecordStore-Schlüsseln setzt bis zu 44 zusätzliche Zeilen an. Vor ihrer Aufnahme sind die vorhandenen Orakel
 abzugleichen. Mit allen 287 Zeilen des bisherigen Schnitts und weiteren 44 gedeckten Zeilen ergäben sich
-2.461 von 3.230 Zeilen (76,2 %), 123 Zeilen unter dem Ziel.
+2.468 von 3.230 Zeilen (76,4 %), 116 Zeilen unter dem Ziel.
 
 Für die JDBC-Auswertung sind fünf bereits getrennte, kompilierte Klassen mit zusammen 56 ungedeckten Zeilen
 und null JaCoCo-Zweigen ermittelt. Die vorhandenen PostgreSQL-Fälle halten deren einzelne Operationen.
 Die Voraussetzung eines auflösbaren gleichnamigen Quelldateipfads der bestehenden Auswertung fehlt.
 Die Startmessung enthält diese Zeilen. Selbst mit deren Ausschluss und 331 zusätzlich gedeckten Unit-Zeilen
-ergäben sich 2.461 von 3.174 Zeilen (77,5 %), 79 gedeckte Zeilen unter dem Ziel. Der Start bleibt an einen
+ergäben sich 2.468 von 3.174 Zeilen (77,8 %), 72 gedeckte Zeilen unter dem Ziel. Der Start bleibt an einen
 belastbaren fachlichen Zuschnitt für 80 % gebunden.
 
 Die geplanten Nähte bieten auch Kandidaten für JDBC-Klassen. `PostgresOutboxStoreIntegrationTest` und
