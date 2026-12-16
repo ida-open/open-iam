@@ -41,7 +41,7 @@ bleiben im Unit-Messumfang. Der native Adapterlauf trägt die Wirkung der getren
 Der Plan begrenzt den Umbau auf diese Aufrufe. Event- und Prüfpunktseiten sowie `PostgresRecordSql` haben eigene
 Cursor-, Bindungs- oder Iterationsregeln und bleiben beim bestehenden Zuschnitt. Die veröffentlichte Untergrenze
 von 70 % und das Abschlussziel von 80 % für
-[Slice 350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
+[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
 bleiben verbindlich.
 
 ## 2. Definition of Done
