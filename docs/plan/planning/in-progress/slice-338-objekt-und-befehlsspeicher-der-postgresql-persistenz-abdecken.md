@@ -108,10 +108,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
-      `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
+      `blf/adapters/driven/blf-persistence-postgresql/src/test/` und `src/integration/` desselben Moduls,
+      `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
-      und die Testbindung in `harness/README.md` und `harness/sensors/test.md` nach AGENTS.md §4. Bei einer ersten
-      JDBC-Klassenausnahme kommen die Gate- und Spezifikationsänderungen aus §3 hinzu.
+      und die Testbindung in `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md`
+      nach AGENTS.md §4. Bei einer ersten JDBC-Klassenausnahme kommen die Gate- und Spezifikationsänderungen hinzu.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -143,13 +144,21 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Native Nacharbeit in den bestehenden Objekt- und Relationsfixtures |
 | `PostgresStores.kt` und interne Nähte im selben Paket | update, neu | Objektzeile, Historie, Relation und Katalog an Modulnähte anbinden |
 | `PostgresCommandStore.kt` und interne Befehlsnaht | update, neu | Schlüssel, Sperr- und Speicheraufträge |
 | `PostgresObjectDeletionLog.kt` und interne Protokollnaht | update, neu | Speicher- und Bestätigungsaufträge |
 | `harness/README.md`, `harness/sensors/test.md` | update | Testbindung der neuen Fälle nach AGENTS.md §4 |
+| `harness/sensors/integration-test.md` | update | Beschreibung der nativen Nacharbeit nach AGENTS.md §4 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Native Nacharbeit nach unabhängiger Verifikation.** Die vorhandenen Fixtures ergänzen drei PostgreSQL-Fälle.
+Zwei reguläre Transaktionen beobachten Objektzeilensperre und Freigabe mit begrenzter Warteprobe sowie lesender
+Kontrolle. Eine veraltete Objektversion lässt den Berechnungsstand stehen, die erfolgreiche Löschung entfernt
+ihn gemeinsam mit dem Objekt im Commit. Ein doppelter Relationsschlüssel im registrierten Typ ohne `max` 1
+belegt `UNIQUENESS_VIOLATED` am Datenbank-Constraint. In der Sensorliste und Sensorbeschreibung stehen diese Fälle.
 
 **Startabgleich.** `make coverage-check` misst Modulabdeckung aus `make test`. Der Implementer trägt vor dem ersten
 Fall Ausgangscommit, Berichtsstand, Modulwert mit Untergrenze und ungedeckte Zeilen der vier Klassen hier ein.
