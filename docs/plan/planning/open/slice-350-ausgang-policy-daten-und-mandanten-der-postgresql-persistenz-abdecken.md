@@ -465,6 +465,23 @@ Der kombinierte Versuchsstand trägt 558 Vertrags- und 143 native PostgreSQL-Fä
 Lauf endete um 15:10:53 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:11:34 MEZ die gültigen
 Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
 
+### Gemessener Zusatz zum Audit-Kopf
+
+Zwei zusätzliche Fälle in `PostgresAuditChainStoreTest` prüfen den fehlenden, leeren und befüllten Kopf,
+den Lese- und Sperrleseauftrag, die Einrichtung vor dem Sperrleseauftrag sowie Identität und Wurzel als
+Eingabe des gebundenen Prüfers. Die PostgreSQL-Abfrage für das gemeinsame Lesebild und ihre Prüfpunktfolge
+sind im nativen Prüfumfang enthalten.
+
+Die kumulative Messung auf `04d2601b4` endete um 15:16:06 MEZ mit Exit 0. Beide JDKs führen je zwölf Fälle
+der Unit-Suite ohne Fehler. Die optionale Unit-Messung mit den sechs bereits aufgenommenen JDBC-Klassen
+im getrennten JDBC-Zähler ergibt 2.223 von 3.184 Zeilen (69,8 %) und 1.335 von 1.992 Zweigen. Bis zu den für
+80 % benötigten 2.548 Zeilen fehlen im Versuch 325. Das Liefergate auf `e7c9a657c` weist für den Hauptzweig
+418 fehlende Zeilen aus.
+
+Auf diesem Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Fälle. Der native Lauf endete um
+15:19:43 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:20:30 MEZ gültige Stempel und Selbstprobe.
+Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
