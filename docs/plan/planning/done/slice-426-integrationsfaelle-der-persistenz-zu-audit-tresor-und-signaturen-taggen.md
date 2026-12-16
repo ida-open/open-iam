@@ -84,7 +84,8 @@ Tabelle der Abgrenzung nennt), `slice-427` und `slice-428` (Gegenstand, §3 und 
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)); ob und wie das
   Ergebnis lesbar wird, trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), nicht dieser
+  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+  nicht dieser
   Slice.
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
 - Kein Umbenennen von Fällen und keine Änderung der Fixtures, des DDL oder der Compose-Datei — die Eingänge der
