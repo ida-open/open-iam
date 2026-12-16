@@ -60,7 +60,7 @@ class ArchiveTlsProfile(private val anchors: KeyStore? = null) {
     }
 }
 
-private class ArchiveServerTrust(private val platform: X509ExtendedTrustManager) : X509ExtendedTrustManager() {
+internal class ArchiveServerTrust(private val platform: X509ExtendedTrustManager) : X509ExtendedTrustManager() {
     override fun getAcceptedIssuers(): Array<X509Certificate> = platform.acceptedIssuers
 
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
@@ -110,7 +110,7 @@ private class ArchiveServerTrust(private val platform: X509ExtendedTrustManager)
     }
 }
 
-private class CertificateSignatures : PKIXCertPathChecker() {
+internal class CertificateSignatures : PKIXCertPathChecker() {
     override fun init(forward: Boolean) {
         if (forward) throw CertPathValidatorException("Pfadprüfung beginnt am Vertrauensanker")
     }
