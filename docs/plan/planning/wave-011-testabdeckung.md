@@ -155,7 +155,8 @@ Die Matrix weist für beide Kriterien einen bestandenen PostgreSQL-Integrationsf
 490 Positionen ohne direkt zugeordneten Nachweis. Das Boundary-Kriterium bleibt dort offen.
 
 [Slice 481](done/slice-481-schema-snapshots-beim-neustart-belegen.md#7-closure-notiz)
-belegt Happy und Negative zu [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich)
+belegt Happy und Negative zu
+[LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich)
 mit zwei bestandenen Fällen am eingebetteten Schemaport und am vorhandenen PostgreSQL-Schema.
 Die Matrix führt 488 Positionen ohne direkt zugeordneten Nachweis und meldet keine Befunde.
 
