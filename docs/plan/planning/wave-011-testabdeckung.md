@@ -70,7 +70,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
   angehoben. Die Referenzanwendung erreicht 982 von 1.218 Unit-Zeilen (80,6 %) bei 80 % Untergrenze.
-  [Slice 469 §7](in-progress/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md#7-closure-notiz)
+  [Slice 469 §7](done/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md#7-closure-notiz)
   hält den Laufbeleg fest.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
@@ -180,7 +180,7 @@ vergessen wird.
 | [slice-466](done/slice-466-offline-schemaprofile-und-herkunftsplan-vorbereitung-belegen.md) | Offline-Schemaprofile und Herkunftsplan-Vorbereitung belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-467](done/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md) | Audit-Aufbau und gebundenen Migrationsablauf belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-468](done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md) | Audit-CLI, Brokerbindung und Schemaprojektion belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
-| [slice-469](in-progress/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md) | Rollenbindung, Neuberechnung und Messmodelle belegen | `referenzanwendung` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
+| [slice-469](done/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md) | Rollenbindung, Neuberechnung und Messmodelle belegen | `referenzanwendung` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -396,7 +396,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   §7 belegt 924 von 1.212 gedeckten Unit-Zeilen (76,2 %) bei 75 % Untergrenze.
   Der Abstand zum Wellenziel nach §3 ist um 23 auf 46 Zeilen gesunken.
 - Nach der veröffentlichten Etappe 468 folgt
-  [Slice 469](in-progress/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md).
+  [Slice 469](done/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md).
   §7 belegt 982 von 1.218 gedeckten Unit-Zeilen (80,6 %) bei 80 % Untergrenze.
   Die Referenzanwendung erreicht damit ihr Modulziel nach §3.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
