@@ -37,23 +37,23 @@ beider Zuordnungen. Die bestehenden Assertions zum kompatiblen Release-Standsver
 
 ## 2. Definition of Done
 
-- [ ] Der Katalogfall belegt `DRAFT`, `PUBLISHED` und `RETIRED` je Paketkennung, Version und Digest.
+- [x] Der Katalogfall belegt `DRAFT`, `PUBLISHED` und `RETIRED` je Paketkennung, Version und Digest.
       Der abgewiesene Rückaktivierungsversuch erhält den aktiven Stand und die Lifecycle-Werte. Die kanonische
       Snapshotform bleibt beim Paketwechsel gleich und enthält kein Feld `status`. Der unveränderte Begleitfall
       `SnapshotFormTest` hält die vollständige kanonische Form und die Version eines registrierten Snapshots.
-- [ ] Der Vergleichsfall belegt beide Boundary-Sätze aus
+- [x] Der Vergleichsfall belegt beide Boundary-Sätze aus
       [LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich).
       Der Wechsel von nullbar zu Pflicht meldet Inkompatibilität mit Typ und Feld bei unveränderten Snapshots.
       Die fünf benannten inkompatiblen Änderungen und das kompatible neue nullbare Feld ergeben je den
-      vollständigen Bericht. Der Vergleich hält pro Aufruf beide Versionen und kanonischen Bytes fest.
-- [ ] Die erzeugte Matrix enthält `SPEC-008` und das Boundary-Kriterium mit regulär bestandenen Unit-Nachweisen.
+      vollständigen Bericht. Jeder Boundary-Vergleich hält beide Versionen und kanonischen Bytes fest.
+- [x] Die erzeugte Matrix enthält `SPEC-008` und das Boundary-Kriterium mit regulär bestandenen Unit-Nachweisen.
       Der Vergleich vor und nach dem Lauf belegt die beiden Abgänge aus *Ohne Nachweis*, den Fallbezug und
       0 Befunde. Die Zuordnung der übrigen Kriterien folgt dem bestehenden Bestand.
-- [ ] `make test` belegt beide Methoden und die Begleitfälle auf JDK 21 und 25. `make coverage-check`,
+- [x] `make test` belegt beide Methoden und die Begleitfälle auf JDK 21 und 25. `make coverage-check`,
       `make spec-abdeckung` und `make gates` sind auf dem Prüfstand belegt. `make stempel-check` bestätigt
       die gültigen Integrations- und Generatorstempel. Bei einem fehlenden oder ungültigen Stempel fährt
       `make integration-test` nach bestehender Bindung. §7 belegt den Diffabgleich für den E2E-Auslöser.
-- [ ] Getrennte Reviewer- und Verifierberichte liegen in `docs/reviews/`. §7 nennt den Steering-Loop-Lerneintrag,
+- [x] Getrennte Reviewer- und Verifierberichte liegen in `docs/reviews/`. §7 nennt den Steering-Loop-Lerneintrag,
       die Registersichtung und je Risiko einen belegten Ausgang.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -153,10 +153,84 @@ Matrixabgleich belegt. Vollgate, Stempelabgleich, unabhängige Rollenberichte un
 
 ## 7. Closure-Notiz
 
-- **Liefermessung und Matrix** · Stand, beide Unit-Quittungen, Fallbezug und Zeilendifferenz.
-- **Review, Verifikation und Gates** · Berichte, Gegenproben, gültige Stempel und Diffprüfung zum E2E-Auslöser.
-- **Steering-Loop-Eintrag, Registersichtung und Risikoausgänge** · bei Closure belegen.
-- **Drei Paarungen** · Prüfung durch die Wellen-Closure.
+**Lieferung.** Zwei bestehende Unit-Methoden tragen die neuen Matrixzuordnungen. Der Katalogfall prüft
+`DRAFT`/`DRAFT`, `PUBLISHED`/`DRAFT` und `RETIRED`/`PUBLISHED` nach Paketkennung, Version und Digest.
+Die abgewiesene Rückaktivierung meldet `RULE_PACKAGE_SUPERSEDED` und erhält Lifecycle und aktiven Stand.
+Die kanonische Snapshotform bleibt beim Paketwechsel gleich und enthält kein Feld `status`.
+`SnapshotFormTest` hält die vollständige kanonische Form und die Version eines registrierten Snapshots.
+Der Schemavergleich belegt beide Boundary-Sätze. Er prüft die vollständige Änderungsliste einschließlich
+Typ, Feld und Merkmal sowie die Klassifikation. Bei jedem Boundary-Vergleich bleiben Versionen und kanonische
+Bytes beider Eingaben gleich. Der bestehende Gleichheitsfall prüft `COMPATIBLE` und den leeren Bericht.
+
+**Messung.** Veröffentlichter Anspruch `c1a8fd43b`. Der reguläre Lauf auf
+`aa023b1704ef508c5b0ed250378c6e136b5f3448` endete am 16.12.2026 um 14:25:25 MEZ mit Exit 0
+(`technik-unit-ende.tsv`). Die bestehende Menge von 2.353 Fällen mit Kennung blieb bei 0 Befunden erhalten.
+Im Block *Ohne Nachweis* entfallen `SPEC-008` und das Boundary-Kriterium aus
+[LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich).
+Der Rest sinkt von 504 auf 502.
+Beide neuen Zuordnungen stehen mit `Unit` und `PASS` in der Fallliste. Der Nachweis für das Boundary-Kriterium
+umfasst den Pflichtwechsel und die sechs Änderungsarten. Die Katalogmessung belegt 1.296/1.350 Zeilen (96,0 %)
+bei 95 % Untergrenze und 919/1.048 Zweige.
+
+| Unit-Suite | JDK 21 | JDK 25 |
+|---|---:|---:|
+| `RulePackageCatalogTest` | 13 bestanden | 13 bestanden |
+| `SnapshotComparatorTest` | 17 bestanden | 17 bestanden |
+| `SnapshotFormTest` | 11 bestanden | 11 bestanden |
+
+Die Originalberichte stehen in den JUnit-Sätzen `test` und `testJdk25`. Die Dateinamen beginnen mit
+`TEST-io.github.pt9912.openiam.blf.catalog.`. Die beiden Snapshot-Suiten liegen unter `snapshot.`.
+Im Belegordner tragen die sechs Kopien das Muster `technik-{test,testJdk25}-<Suite>.xml`.
+Der technische Kandidat `475f59a46b045a6ae64df670c4adec0ccb9a2dbc` übernimmt nur die Matrix und neun durch
+reguläre Läufe entstandene Dateien. Sie gehören zu den auf beiden JDKs erneut gelaufenen Unit-Einheiten
+von `blf-catalog`, `blf-testing` und `referenzanwendung`.
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-470-abschluss-review.md)
+  · Lieferfreigabe für `475f59a46` mit §2-Präzisierung im Closure-Inhalt.
+  F-1 grenzt die Vorher-/Nachher-Prüfung in §2 auf die Boundary-Vergleiche ein.
+- [Unabhängige Verifikation](../../../reviews/2026-12-16-slice-470-abschluss-verifikation.md)
+  · technische DoD auf `475f59a46` bestätigt.
+- `make gates` · `475f59a46`, 14:30:39 MEZ, Exit 0 (`technik-gates-ende.tsv`). Der Unit-Nachlauf bestätigte
+  gültige Integrations- und Generatorstempel. Der technische Gate-Beleg bestätigt gültige Selbstprobe und Stempel.
+- Lieferstand und Gate-Prüfmarker · Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+- Der Lieferdiff umfasst Katalog-Testquellen, Markdown und erzeugte Unit-Stempel. Dieser Pfadumfang
+  trifft keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Gültige Integrations- und Generatorstempel
+  erfüllen die Bedingung nach Anm. 10 Nr. 6 a).
+
+### Gegenproben
+
+Die isolierte Prüfkopie verwendet `475f59a46`. Die Varianten ändern allein die Erwartung
+in je einer zusätzlichen Testmethode. Die regulären Tests bleiben im Prüflauf enthalten.
+`make test` endete um 14:32:11 MEZ mit dem erwarteten Exit 2 (`orakel-ende.tsv`).
+Auf beiden JDKs blieben die regulären Fälle grün und beide Proben wurden rot.
+Die Belege stehen in `orakel-test.log` und den JUnit-Sätzen.
+
+| JUnit-Suite | Gezielte Abweichung im Unit-Test | Beobachtung auf JDK 21 und 25 |
+|---|---|---|
+| `RulePackageCatalogTest` | Nach der Übergabe erwartet die Statusabbildung für Version 2 bereits `PUBLISHED`. | Die Assertion meldet für Version 2 den tatsächlichen Wert `DRAFT`. |
+| `SnapshotComparatorTest` | Für den Wechsel von nullbar zu Pflicht erwartet der vollständige Bericht `COMPATIBLE` bei Typ `release`, Feld `a` und Merkmal `required`. | Der vollständige Bericht meldet `INCOMPATIBLE`. |
+
+### Risikoausgänge zu §6
+
+- **Teilnachweis · entfallen.** Satzmatrix, getrennter Form-Begleitfall und Review halten
+  die Reichweite der beiden Unit-Zuordnungen fest. F-1 präzisiert den Wortlaut der DoD zu den Eingabeständen.
+- **Abhängigkeit von Sortierung oder Teilvergleich · entfallen.** Die Statusabbildung wird
+  nach Paketstand verglichen. Der Snapshot-Vergleich prüft den vollständigen Fachbericht.
+  Die getrennten Gegenproben trafen je JDK die erwarteten Assertions.
+- **Abweichung der Matrixbasis · entfallen.**
+  Der offizielle Abgleich bestätigt 504 auf 502 durch genau die beiden beabsichtigten Abgänge.
+
+### Steering-Loop und Beobachtungs-Register
+
+Ein Vergleichshelfer trägt nur die Aufrufe, die ihn verwenden. Die Zusage zur Erhaltung von Versionen und
+kanonischen Bytes nennt deshalb die Boundary-Vergleiche ausdrücklich. Der bestehende Gleichheitsfall trägt
+seinen eigenen Ausgang mit leerem Änderungsbericht. Tags folgen den in der Satzmatrix beobachteten Aussagen.
+
+- [F-1 · Vergleichsumfang](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-470.md)
+
+**Drei Paarungen.** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

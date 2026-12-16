@@ -420,7 +420,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Die Referenzanwendung erreicht damit ihr Modulziel nach §3.
 - Die bestehende Katalog-Suite trägt zwei weitere Matrixzuordnungen.
   [Slice 470](in-progress/slice-470-zwei-katalognachweise-in-der-matrix-verankern.md) verankert die beiden Belege.
-  Die Vorabmessung belegt den Versionswechsel und die Boundary-Fälle des Schemavergleichs.
+  §7 belegt den Lifecycle und den Schemavergleich, beide mit regulären Unit-Läufen.
+  Die erzeugte Matrix führt danach 502 Festlegungen im Block *Ohne Nachweis*.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
