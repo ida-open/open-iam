@@ -274,14 +274,16 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
   in Live und Historie. Kein Treffer beim Versionsvergleich ergibt `false` ohne Historienauftrag. `versions` hält
   gespeicherte Zustände getrennt einschließlich der aktuellen Version. `ObjektUndRelationsspeicherIntegrationTest`
   prüft Mandant und Schemaversion in Zeile und Historie, die Byteordnung der Seiten und den fremden Update-Mandanten.
-  Der Unit-Fall belegt die Auswahl des Sperrmodus. Der genannte Integrationsfall liest das Altobjekt ohne Sperrauftrag.
+  Der Unit-Fall belegt die Auswahl des Sperrmodus. Der native Fall zur Objektzeilensperre beobachtet den vom
+  Halter blockierten Schreibzugriff bis zum Commit. Ein lesender Zugriff bleibt währenddessen möglich.
   `PERS-CT-20` und `PERS-CT-21` am registrierten Schema halten weitere Historien- und Formfälle bei Slice 348.
 - **Objektlöschung.** Passende Version entfernt Zustand, Historie und Berechnungsstand. Fehlende oder veraltete
   Version lässt sie stehen und ergibt `false`. Für den Berechnungsstand beobachtet der Unit-Fall den Auftrag bei
   Erfolg und sein Ausbleiben bei fehlendem Treffer. Referenzverletzung am Löschauftrag übersetzt die spezifizierten
   Fremdschlüsselzustände je einzeln nach `OBJECT_REFERENCED`. Andere Speicherfehler folgen der Transaktionsbehandlung.
-  `ObjektUndRelationsspeicherIntegrationTest` prüft Version, Referenz, Objekt und Historie. Das Entfernen des
-  Berechnungsstands nach `SPEC-441` Nr. 6 h) ist in diesem Fall unbeobachtet.
+  `ObjektUndRelationsspeicherIntegrationTest` prüft Version, Referenz, Objekt und Historie. Der Fall zum
+  Berechnungsstand prüft dessen Fortbestand bei veralteter Version und die gemeinsame Sichtbarkeit der
+  Löschung von Altobjekt und Berechnungsstand vor und nach dem erfolgreichen Commit (`SPEC-441` Nr. 6 h)).
   `PersistenzVertragsfaelleTest` hält `PERS-CT-04` an registrierten Tabellen mit `RESTRICT` und ohne explizite
   Löschaktion. Das Orakel des lokalen Protokolls folgt unten.
 - **Relation.** `find`, `between`, `bySource` und `byTarget` nehmen ihre jeweiligen Schlüssel samt Mandant und Typ.
@@ -290,8 +292,8 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
   Ziel je einzeln, verletzten `max`-1-Index, andere Eindeutigkeit des registrierten Pfads und übrige Fehler.
   `ObjektUndRelationsspeicherIntegrationTest` prüft Auswahl, Byteordnung, `RELATION_INVALID` und Tilgung je Mandant.
   `RelationStoreContract` in `PersistenzVertragsfaelleTest` prüft `PERS-CT-04` einschließlich Versionsfall und beider
-  Enden. Die andere Eindeutigkeitsverletzung im registrierten Relationspfad bekommt ein Unit-Orakel der
-  Fehlerabbildung. Für ihre Wirkung auf PostgreSQL fehlt in diesen Fällen ein eigener Beleg. Für die Altform gilt §1.
+  Enden. Im registrierten Pfad belegt `PersistenzVertragsfaelleTest` die Zuordnung eines doppelten
+  Primärschlüssels zu `UNIQUENESS_VIOLATED` am Relationstyp ohne `max` 1. Für die Altform gilt §1.
 - **Befehlsaufzeichnung.** Schlüssel vorhanden oder unbelegt. Gleicher Schlüssel für Sperre und Lesen/Schreiben.
   Mandant, Aufrufer (Principal, Prozess, Quellenlauf), Operation und Kennung je einzeln variieren. Principal umfasst
   Aussteller und Kennung. Vollständiger Record bleibt fachlich gleich, auch mit fehlendem Digest und `macKeyId` sowie
@@ -359,7 +361,7 @@ des veröffentlichten Stands mit ihren Festlegungen.
 | `PostgresObjectDeletionLogTest` | „Mandanteneintrag verwendet bei Aufzeichnung und Bestätigung keine Objektkennung“ | `SPEC-441` Nr. 4 a) (4) |
 | `PostgresObjectDeletionLogTest` | „Objektaufzeichnung und Bestätigung verwenden denselben Schlüssel“ | `SPEC-441` Nr. 4 a) (4) |
 
-Die folgenden PostgreSQL-Methoden trugen die Zusagen am Stand `a0292fbb4`, jeweils mit `PASS`. Die Vertragsmethode
+Die folgenden PostgreSQL-Methoden trugen die Zusagen am Stand `c93659bb9`, jeweils mit `PASS`. Die Vertragsmethode
 für Objekte und Relationen führt `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` bis `PERS-CT-22` und `ISO-06` aus.
 Die Befehlsvertragsmethode führt `PERS-CT-01`, `PERS-CT-08`, `PERS-CT-17` bis `PERS-CT-19` sowie
 `ISO-01` und `ISO-03` aus.
@@ -388,13 +390,14 @@ Die Befehlsvertragsmethode führt `PERS-CT-01`, `PERS-CT-08`, `PERS-CT-17` bis `
 | `ProvisionierungsspeicherIntegrationTest` | „delete entfernt allein bei passender Version“ | Relation · passendes/abweichendes expectedVersion |
 | `ProvisionierungsspeicherIntegrationTest` | „bySource blättert mit after aufsteigend nach relationId, ohne den Cursor und ohne Wiederholung“ | Relation · Seitenfolge |
 | `ProvisionierungsspeicherIntegrationTest` | „bySource liefert allein die Relationen der Quelle im eigenen Mandanten“ | Relation · Quelle und Mandant |
+| `ObjektUndRelationsspeicherIntegrationTest` | „forUpdate hält die Objektzeile bis zum Commit der lesenden Transaktion“ | Objektzeilensperre · kontrollierte Leseoperation, blockierter Schreibzugriff, Freigabe am Commit |
+| `ObjektUndRelationsspeicherIntegrationTest` | „Objektlöschung entfernt den Berechnungsstand erst bei passender Version“ | Altobjekt · Berechnungsstand bei veralteter Version und im erfolgreichen Löschcommit |
+| `PersistenzVertragsfaelleTest` | „Doppelter Schlüssel einer registrierten Relation meldet UNIQUENESS_VIOLATED“ | Registrierte Relation · gewöhnliche Eindeutigkeit am echten Primärschlüssel |
 
-Der PostgreSQL-Bericht erfasst 139 Methoden in 30 Suiten. Die weiteren Methoden belegen die Grenzen des Slice
-und die Regression der übrigen Adapterpfade. Versionsherkunft gehört zum eigenen Port. Die physische
-Bereinigung des Berechnungsstands im Altpfad und die gewöhnliche Eindeutigkeit registrierter Relationen tragen
-hier die Unit-Orakel der Auftragswahl und der Fehlerabbildung. Bei der Objektzeilensperre
-beobachtet der Unit-Fall die Wahl des `FOR UPDATE`-Auftrags. Für die tatsächliche Sperrwirkung im Altpfad steht
-kein eigenständiger nativer Fall im Bericht.
+**Nativer Lauf der Nacharbeit.** `make integration-test-blf-persistence-postgresql` endete auf
+`c93659bb9` am 2026-12-16 um 05:11 MEZ mit Exit 0. Der PostgreSQL-Bericht zählt 142 Methoden in 30 Suiten,
+ohne SKIP oder Fehler. Die Integration schrieb ihren Stempel, der Generator übernahm seinen gültigen Stempel.
+Die weiteren Methoden belegen die Regression der übrigen Adapterpfade. Versionsherkunft gehört zum eigenen Port.
 
 ### Gezielte Gegenproben
 
@@ -413,6 +416,9 @@ kein eigenständiger nativer Fall im Bericht.
 | Zeitgrenze der Befehlsbereinigung | `PostgresCommandStoreIntegrationTest` hält eine Aufzeichnung exakt an der Grenze und löscht nur ältere. | `a0292fbb4`, PostgreSQL PASS |
 | Digest ohne passenden Objektbezug und Wiederholung | `PERS-CT-17` hält die übrigen Felder und die Zeilen ohne den Objektbezug. Wiederholter Entzug wirkt idempotent. | `a0292fbb4`, PostgreSQL PASS |
 | Wiederholter oder unbekannter Löschprotokollschlüssel | `PERS-CT-22` hält ersten Zeitpunkt, Reihenfolge und Fortbestand des Protokolls. Wiederholte oder unbekannte Bestätigung bleibt wirkungslos. | `a0292fbb4`, PostgreSQL PASS |
+| Belegte Altobjektzeile | Die Schreibtransaktion wartet nach erfolgreicher Kontrolllese auf den Halter; nach dessen Commit speichert sie die neue Version. | `c93659bb9`, PostgreSQL PASS |
+| Berechnungsstand bei veralteter Version | Die veraltete Version lässt Objekt und Marker stehen. Die unabhängige Lese-Transaktion sieht beide bis zum erfolgreichen Löschcommit. | `c93659bb9`, PostgreSQL PASS |
+| Doppelter Schlüssel im registrierten Typ | Der wiederholte Relationsschlüssel meldet `UNIQUENESS_VIOLATED`. Die festgeschriebene Relation bleibt vollständig erhalten. | `c93659bb9`, PostgreSQL PASS |
 
 **JDBC-Ausnahme.** Eine Ausnahme setzt eine nach JaCoCo tatsächlich verzweigungsfreie Klasse und einen
 Integrationsträger für ihre gesamte Wirkung voraus
@@ -500,8 +506,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Veröffentlichter technischer Stand.** `c1f57fcaf` enthält die Testnähte, 30 neue Unit-Fälle in sechs
 Kotlin-Dateien, die gültigen Stempel und die Untergrenze von 50 %. `make gates` endete für diesen Commit mit Exit 0.
-Der Nachweisabgleich folgt der auf `main` veröffentlichten Regel in `5e1bb0858` und ergänzt Markdown. `git diff`
-zu `c1f57fcaf` weist dieselben technischen Eingänge aus.
+Der Nachweisabgleich folgt der auf `main` veröffentlichten Regel in `5e1bb0858`. Die Nacharbeit ergänzt drei
+native Methoden in zwei bestehenden Integrationsklassen und ihre Sensorbindung. Der Diff zu `c1f57fcaf` hält
+die Produktionsquellen unverändert. `c93659bb9` trägt die native Nachprüfung und die daraus erzeugten Stempel
+stehen mit dem Beleg in §3.
 
 **Geltungsgrenzen.** Die Altform des doppelten Relationsschlüssels hat ihren Träger in
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
