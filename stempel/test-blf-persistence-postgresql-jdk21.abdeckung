@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash bac8b3a4e4507313c36b13ece3ce440c8f5a8e14df837e8170ad224f781503d3
+hash e771f56dc264e0cde1f2cefe86d769d7242b3f1494d4660dcb48f57a1c06dc10
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -172,7 +172,7 @@ klasse 22b97c554205750f io/github/pt9912/openiam/blf/persistence/postgresql/Obje
 klasse 3f86ae84aa68aa94 io/github/pt9912/openiam/blf/persistence/postgresql/PendingDeletionRow 111100000000000000000
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 111111111111111111110000000000000000000000111
 klasse e870e4120437a27c io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings$Companion 1001
-klasse 650a129e5ff1ae54 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore 110000000111111111110001111111111111111111111111111111001111111
+klasse 96dfa72ebb8573d4 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore 110000000111111111110001111111111111111111111111111111001111111
 klasse cc85b3978b1b3e51 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore$checkpoints$1 11111
 klasse e20feef8a5a22ee8 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore$records$1 11111
 klasse 2a467a070a7d5d44 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore$verificationCheckpoints$1 11111
