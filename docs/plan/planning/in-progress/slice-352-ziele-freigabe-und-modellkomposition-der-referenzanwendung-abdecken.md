@@ -86,43 +86,44 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Ziel: `BetreibergebundenesZiel` prüft Mandant, Zielkonfiguration und Bindung für Lesen und Schreiben.
+- [x] Ziel: `BetreibergebundenesZiel` prüft Mandant, Zielkonfiguration und Bindung für Lesen und Schreiben.
       Beim passenden Aufruf bleiben Nutzdaten, Sitzung und Zieladressen erhalten. Die Referenzen stammen aus dem
       wirksamen Betreiberstand. Abweisungen und der fehlende Stand lassen den Connector unberührt.
-- [ ] Freigabe: `Freigabe` erzeugt prüfbare kanonische Nachweisbytes je Mandant und Rolle für Regel- und
+- [x] Freigabe: `Freigabe` erzeugt prüfbare kanonische Nachweisbytes je Mandant und Rolle für Regel- und
       Modellpakete. Die Erstellerprobe liefert einen Nachweis mit Erstellerunterschrift und ohne Freigabesignatur.
-- [ ] Komposition: Fälle beobachten Vorprüfung und neutrales Profil der Modellwurzel, den Auditentwurf ohne
+- [x] Komposition: Fälle beobachten Vorprüfung und neutrales Profil der Modellwurzel, den Auditentwurf ohne
       Identitätsbestand, die begrenzten Policy-Lesesichten und die Übergabe der Broker-Konfiguration und Signale.
       Die Tabelle in §3 benennt das eigene Orakel je Grenze und den vorhandenen Beleg für ihre Produktanbindung.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Die Satz- und Zustandsmatrix in §3 ordnet jeder berührten Zusage ihre Eingangsstände, vertragliche Vorrangpaare,
+- [x] Die Satz- und Zustandsmatrix in §3 ordnet jeder berührten Zusage ihre Eingangsstände, vertragliche Vorrangpaare,
       Unit-Fall, vorhandenen Produktbeleg oder Abgrenzung zu. Orakel und Tags folgen dem Wortlaut der Zusage.
-- [ ] Die Zeilen für `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgen der
+- [x] Die Zeilen für `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgen der
       Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
       §7 nennt den gemessenen Ausgangswert und den neuen Stand, einschließlich des Restes bis zum Modulziel.
       Eine Anhebung steht in beiden Einträgen und in der Historie der Spezifikation.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Der Diff in §7 bleibt auf die Datei-Tabelle in §3 begrenzt. Jeder neue oder geänderte Fall hat seine tatsächlich
+- [x] Der Diff in §7 bleibt auf die Datei-Tabelle in §3 begrenzt. Jeder neue oder geänderte Fall hat seine tatsächlich
       geprüften Festlegungen als `@spec` im KDoc
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, 5 und 6).
       `make spec-abdeckung` endet mit Exit 0 und die Matrix wird nach dem letzten Merge von `main` im Zweig
       erzeugt und committet. Den verbleibenden Unit-Bestand trägt
       [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
-- [ ] `make gates` ist grün. `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einem
+- [x] `make gates` ist grün. `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einem
       ungültigen Stempel folgen `make contract-test` und `make integration-test`. Die erzeugten Stempel liegen
       mit Commit vor (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff unter `referenzanwendung/` löst `SPEC-542` Anm. 10 Nr. 7 aus. Die Planner-Closure fährt die
+- [x] Der Diff unter `referenzanwendung/` löst `SPEC-542` Anm. 10 Nr. 7 aus. Die Planner-Closure fährt die
       bestehenden `make e2e-embedded` und `make keycloak-e2e-embedded` jeweils einmal nacheinander auf dem
       Stand, der nach `main` geht. §7 belegt Exit und Commit je Target
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
       [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review und getrennte Verifikation sind in `docs/reviews/` verankert, Doku ist bei geändertem öffentlichem
+- [x] Review und getrennte Verifikation sind in `docs/reviews/` verankert, Doku ist bei geändertem öffentlichem
       Vertrag aktualisiert. §7 trägt den Steering-Loop-Eintrag, den Register-Beleg oder den Ausgang ohne
-      Beobachtung und die Ausgänge aus §6. Die Wellen-Closure prüft Anker, Folge-Slice und Register zusammen.
+      Beobachtung und die Ausgänge aus §6.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -370,11 +371,6 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Implementer-Befund.** Auf `310a4ced8` steigt `referenzanwendung` von 25,3 % (301/1186) auf
-35,5 % (422/1187) und die Untergrenze nach `SPEC-539` von 25 % auf 35 %. Damit sind bei vollem Nenner
-121 weitere Zeilen gedeckt. Bis zum Modulziel fehlen beim gemessenen Nenner 528 Zeilen. Die nachfolgenden
-Startabgleiche halten die bereits belegbaren Pfade je Klasse fest.
-
 Die scheinbar gleiche Abweisung am Ziel-Wrapper und am Connector hat getrennte Ursachen. `BetreibergebundenesZielTest`
 belegt `CONNECTOR_CONFIGURATION_INVALID` aus der Konfiguration. Die tatsächlich abweichende Gegenstelle mit
 `BINDING_VIOLATION` trägt [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
@@ -383,7 +379,63 @@ Erfolgreichen Verbindungsaufbau und Modelltransaktionen trägt `TenantModelPostg
 der ausgelieferten Modellpolicy liegt im PostgreSQL-Adapter. Die Policy-Tags des Slice bezeichnen nur das
 Objektlese-Orakel und die gebundene Mandantengeltung.
 
-Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese technischen Ergebnisse.
+### Lieferung und Prüfbelege
+
+Der technische Lieferdiff `b48212c2a..5708ad8ce` umfasst 16 Dateien. Die Unit-Proben halten
+Zielbindung, unabhängige Freigabewerte sowie das neutrale Modellprofil, die Lesesichten und die Broker-Portbindung.
+Die Produktfälle in §3 tragen den erfolgreichen Aufbau, die Datenbankwirkung und den gebundenen Connector.
+Der Diff bis zur Closure-Notiz umfasst 20 Dateien einschließlich Rollenberichten und
+Registerbelegen. Der Lifecycle-Move und seine Verweise folgen getrennt.
+
+Die JVM-Matrix bestätigt auf JDK 21 und 25 je 21 neue Unit-Fälle in fünf Suiten. `make coverage-check` misst
+für `referenzanwendung` 422 von 1.187 Zeilen (35,5 %) und 184 von 749 Zweigen. Die Untergrenze nach der
+Sperrklinke beträgt 35 % und steht gleich in Gate und Spezifikation. Bei unverändertem Nenner fehlen 528
+Zeilen bis 80 %. Die bislang erfassten Familien des Folgeschnitts enthalten höchstens 342 offene Zeilen.
+Der Startabgleich für Slice 353 prüft die fachlich belegbaren Pfade und den verbleibenden Bedarf.
+
+`make stempel-check` bestätigt fünf gültige Integrations- und Generator-Einheiten. Die Matrix aus
+`make spec-abdeckung` enthält 2.306 Fälle mit Kennung, 506 Festlegungen ohne Nachweis und 0 Formbefunde.
+Alle drei ausgewiesenen Integrationseinheiten melden `Einheit PASS`. Die Vertragsprüfung meldet 558 Fälle PASS.
+
+Die seriellen Produktdurchstiche liefen auf dem sauberen `5708ad8ce` nach dem letzten Main-Abgleich am
+16. Dezember. Die drei Laufdatensätze nennen diesen Commit, den technischen Inhaltshash und Exit 0.
+
+| Target | Laufzeit MEZ | Exit | JUnit |
+|---|---|---:|---|
+| `make e2e-embedded` | 09:30:49 bis 09:35:18 | 0 | 172 Fälle in `durchstichTest` |
+| `make keycloak-e2e-embedded` | 09:35:19 bis 09:37:36 | 0 | 12 Fälle in `keycloakTest`, 1 Fall in `ganzerWegTest` |
+
+Die JUnit-Berichte melden jeweils null Fehler und übersprungene Fälle. Bis zum Liefercommit folgen die
+Closure-Dokumentation und ihre Lifecycle-Verweise im Rahmen der Ausnahme aus `SPEC-542` Anm. 10 Nr. 6 und 7.
+
+Das technische Vollgate endete auf `5708ad8ce` nach 322 s mit Exit 0. Die Doku-Prüfung prüfte 2.760 Dateien
+ohne Befund. Der Gate-Inhaltshash stimmt mit dem sauberen Arbeitsbaum überein und lautet
+`14c6e2254f82a549461a526ab606e4deda49474c953732e781827b733bf8423f`.
+
+Das [Code-Review](../../../reviews/2026-12-16-slice-352-abschluss-review.md) und die unabhängige
+[Verifikation](../../../reviews/2026-12-16-slice-352-abschluss-verifikation.md) verankern die Prüfungen.
+Der separate Validator entfällt für den internen Testschnitt. Die Produktdurchstiche beobachten die
+reale Datenbank-, Broker- und Connector-Verdrahtung im jeweils angegebenen Aufbau.
+
+### Risikoausgänge
+
+- **Eingetreten.** Der Wrapper weist die übergebene Konfiguration vor dem Lookup ab. Den getrennten Fachnachweis
+  der tatsächlich angesprochenen Gegenstelle trägt der in §3 verlinkte Slice 250.
+- **Eingetreten.** Die verbleibende Reichweite der Modellwurzel und der Abstand zum Modulziel stehen in §3 und
+  in der Abschlussmessung. Die tatsächliche Komposition zeigen die benannten Produktfälle. Der Startabgleich
+  für [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+  prüft den noch belegbaren Umfang.
+- **Entfallen.** Tags der Lesesicht nennen die tatsächlich beobachtete Übergabe. Die fachlich engeren
+  Hilfsadapterproben halten ihren technischen Ausgang, die Produktträger der ganzen Lesesicht stehen in §3.
+
+### Lerneintrag und Beobachtungs-Register
+
+Die Konfigurationsprobe am Ziel-Wrapper zeichnet Lookup und Connector getrennt auf. Eine abweichende Adresse
+im Auftrag und die tatsächlich angesprochene Gegenstelle haben verschiedene Träger. Die Freigabeprobe bildet
+unabhängige Paketbytes und prüft die beiden tatsächlich signierenden Schlüssel an ihren öffentlichen Daten.
+
+- [Reichweite des Abdeckungstags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-352.md)
+- [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-352.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
