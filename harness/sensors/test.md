@@ -101,6 +101,8 @@ Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Ei
 Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und Präfixaufträge. Sie unterscheiden
 vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmaligen Schriftbeleg und Feldzuordnung im Codec.
+Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge
+bei Fund, Fehlen, Duplikat und begrenzter Tilgung.
 
 ## Testbindung des PostgreSQL-Archivs
 
