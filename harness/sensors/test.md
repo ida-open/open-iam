@@ -98,6 +98,8 @@ die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
 die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Zeitwert liegen im typisierten
 Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
+Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und Präfixaufträge. Sie unterscheiden
+vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
 
 ## Testbindung des PostgreSQL-Archivs
 

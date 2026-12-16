@@ -48,7 +48,7 @@ internal class PostgresAuditChain(
     /** Leerer Bestand lässt sich ohne Anlage eines Kopfes abweisen. */
     fun lockExistingHead(): Pair<Long, AuditHead>? = readHead(lock = true)
 
-    fun readHead(): AuditHead = readHead(lock = false)?.second ?: AuditHead(null, null)
+    fun readHead(): AuditHead? = readHead(lock = false)?.second
 
     fun verifyInstallation() {
         if (installationId != null) readHead(lock = false)

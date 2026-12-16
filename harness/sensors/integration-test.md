@@ -75,6 +75,8 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Ein gespeicherter Versuchszähler außerhalb des Int-Bereichs behält seine JDBC-Fehlerklassifikation.
   Der Audit-Schreibpfad beobachtet in beiden Ketten die Kopfsperre, gespeicherte Ergänzungen und das gemeinsame
   Schreiben oder Rückrollen von Ereignis und Kopf.
+  Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
+  PostgreSQL-Lesebild beobachtet.
 
 ## Grenze
 
