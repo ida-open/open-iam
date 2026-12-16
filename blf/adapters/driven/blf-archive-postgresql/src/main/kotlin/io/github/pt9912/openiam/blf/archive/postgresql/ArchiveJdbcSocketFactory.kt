@@ -10,8 +10,10 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /** Durch pgJDBC instanziierte Socket-Fabrik des Profils `archive`. */
-class ArchiveJdbcSocketFactory(properties: Properties) : SSLSocketFactory() {
-    private val delegate = checkNotNull(factories[properties.getProperty("sslfactoryarg")]).socketFactory
+class ArchiveJdbcSocketFactory internal constructor(private val delegate: SSLSocketFactory) : SSLSocketFactory() {
+    constructor(properties: Properties) :
+        this(checkNotNull(factories[properties.getProperty("sslfactoryarg")]).socketFactory)
+
     private val suites = SUITES.filter { it in delegate.supportedCipherSuites }.toTypedArray()
 
     override fun getDefaultCipherSuites() = suites.copyOf()

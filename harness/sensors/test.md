@@ -69,6 +69,12 @@ und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
 Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurationsklasse.
 
+Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
+prüfen den Erfolg erst nach Commit und die getrennten Fehlerbilder. Konfiguration, Auflösung je Rolle und TLS-Parameter
+werden mit Fakes der Modulnähte geprüft. Der öffentliche Archivstart meldet ein nicht auflösbares Schreibrollen-Secret
+als `ARCHIVE_CONFIGURATION_INVALID`; der Fehler gibt keine Secret-Werte aus.
+Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
