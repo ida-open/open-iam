@@ -70,7 +70,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
   angehoben. Der gemessene Rest der Referenzanwendung steht in
-  [Slice 466 §7](done/slice-466-offline-schemaprofile-und-herkunftsplan-vorbereitung-belegen.md#7-closure-notiz).
+  [Slice 467 §7](in-progress/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md#7-closure-notiz).
   §7 des Slice nennt die offenen Pfade und ihre jeweiligen Nachweis- oder Produktträger.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
@@ -385,8 +385,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Der Abstand zum Wellenziel nach §3 beträgt 93 Zeilen.
 - Am freien Modulplatz folgt auf die veröffentlichte Etappe 466
   [Slice 467](in-progress/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md).
-  Die Vorabmessung belegt die Audit- und Migrationsorakel sowie den geringeren
-  Zielrest bei verändertem Nenner. Die Wellen-Closure prüft das Modulziel.
+  §7 belegt 899 von 1.209 gedeckten Unit-Zeilen (74,3 %) bei 70 % Untergrenze.
+  Der Abstand zum Wellenziel nach §3 ist um 24 auf 69 Zeilen gesunken.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)

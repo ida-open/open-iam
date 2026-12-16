@@ -47,34 +47,34 @@ arbeitet mit einem vorhandenen Prüfvektor und Java-Signaturprüfung.
 
 ## 2. Definition of Done
 
-- [ ] Die über ihren öffentlichen Konstruktor aufgebaute Auditkomposition meldet vor der Initialisierung
+- [x] Die über ihren öffentlichen Konstruktor aufgebaute Auditkomposition meldet vor der Initialisierung
       `NOT_INITIALIZED`. Die beobachteten Verbindungs- und Schlüsselzugriffe bleiben leer. Aus einem gültigen
       Betreiberbestand liefert der Dateileser den öffentlichen P-256-Schlüssel als X.509/SPKI mit Mandant,
       Schlüsselkennung, Algorithmus und den angegebenen Gültigkeitsdaten. Der Installationsbestand bleibt
       für diesen Mandantenschlüssel leer. Die Java-Signaturprüfung bestätigt den vorhandenen Prüfpunktvektor.
-- [ ] Die reguläre Migrationsvorbereitung öffnet an der internen Naht erst den Quell- und dann den Zielkatalog,
+- [x] Die reguläre Migrationsvorbereitung öffnet an der internen Naht erst den Quell- und dann den Zielkatalog,
       prüft und schließt beide und schreibt das erwartete Manifest. Dieses enthält Revision, Quell- und
       Zielschema-Digests, die von der Naht gelieferten Katalogdigests sowie DDL- und Berichtsdigest.
       Die Installation verarbeitet die gebundenen Dateien an einer Sitzung. Die Probe beobachtet
       ausgeschaltetes Auto-Commit, den Aufruf für exklusiven Zugang mit der Tabellenmenge, die Reihenfolge
       Ausgangskatalog, unveränderter DDL-Text und Zielkatalog sowie Commit-Aufruf und Schließen.
-- [ ] `make test` belegt vier neue reguläre Fälle auf JDK 21 und 25. Die Matrix aus `make spec-abdeckung`
+- [x] `make test` belegt vier neue reguläre Fälle auf JDK 21 und 25. Die Matrix aus `make spec-abdeckung`
       und die Stempel stammen aus bestandenen Läufen. Sensorindex und Beschreibung nennen die Fallgrenzen.
       `make coverage-check` hält je Stand Zähler, Nenner, Zielrest und fällige Untergrenze fest.
       Bei unverändertem Ergebnis der Sperrklinke gilt 70 % weiter. Eine anhand des Lieferlaufs fällige
       Fortschreibung folgt dem bestehenden Verfahren.
-- [ ] `make gates` und `make stempel-check` sind für den Lieferstand belegt. Bei fehlendem oder ungültigem
+- [x] `make gates` und `make stempel-check` sind für den Lieferstand belegt. Bei fehlendem oder ungültigem
       Integrations- oder Generatorstempel folgt `make integration-test` nach der bestehenden Regel.
-- [ ] Die Änderungen unter `referenzanwendung/` lösen die Slice-E2E aus. Die derzeitigen Targets
+- [x] Die Änderungen unter `referenzanwendung/` lösen die Slice-E2E aus. Die derzeitigen Targets
       `make e2e-embedded` und `make keycloak-e2e-embedded` laufen je einmal und nacheinander nach dem
       letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. Die vorhandenen Berichte
       belegen die Registry- und Herkunfts-Durchstiche mit ihrem regulären JDBC-Pfad. §7 nennt je Target
       Exit 0 und Commit. Weitere Eingangsänderungen lösen die Wiederholung nach `SPEC-542` aus.
-- [ ] Reviewer und Verifier prüfen aus getrennten Kontexten. Beide Berichte unter `docs/reviews/`
+- [x] Reviewer und Verifier prüfen aus getrennten Kontexten. Beide Berichte unter `docs/reviews/`
       nennen ihren Stand, die Orakelgrenzen und den Abgleich der JDBC-Adapterstrecke. Die Verifikation
       hält erwartete und tatsächlich beobachtete Ausgänge der Gegenproben sowie Gate-Herkunft fest.
-- [ ] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
-      Die drei Paarungen prüft die Wellen-Closure.
+- [x] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -182,11 +182,81 @@ Untergrenze und Rest bis 80 % fest. Beide unabhängigen Berichte und der Lernein
 
 ## 7. Closure-Notiz
 
-- **Lieferung, was funktionierte und was anders lief** — bei Closure eintragen.
-- **Messstände mit Zähler, Nenner, Untergrenze und Rest bis 80 %** — bei Closure eintragen.
-- **Review, Verifikation, Gegenproben, Gate- und E2E-Belege** — bei Closure mit Commit und Exit eintragen.
-- **Steering-Loop-Eintrag, Registersichtung und Risikoausgänge** — bei Closure eintragen.
-- **Drei Paarungen** — Prüfung durch die Wellen-Closure.
+**Lieferung.** Zwei Auditfälle beobachten `NOT_INITIALIZED` vor Verbindungs- und Schlüsselzugriff
+über den öffentlichen Installationsprüfpfad und den öffentlichen P-256-Schlüssel des Mandanten
+aus dem Betreiberbestand. Die Java-Signaturprüfung nutzt den gelesenen Schlüssel und den vorhandenen Prüfpunktvektor.
+Die Migrationsfälle beobachten die gebundenen Manifestwerte sowie die Katalog-, Sitzungs- und
+DDL-Übergaben an der internen Naht. Die öffentlichen Registry- und Herkunftspfade nutzen weiter
+die standardmäßige JDBC-Sitzung für physischen Katalogvergleich, Sperre und Transaktionswirkung.
+
+**Messung.** Die veröffentlichte Anspruchsbasis ist `b79f0ce77`. Gegen den Ausgang `2df74c336`
+mit 857/1.187 gedeckten Unit-Zeilen erreichte der reguläre Lauf auf `2a7fe95ac` 899/1.209 Zeilen
+(74,3 %) und 416/749 Zweige. Er endete am 2026-12-16 um 13:01:12 MEZ mit Exit 0. Die vier
+neuen Fälle bestanden auf JDK 21 und 25. Zähler und Nenner steigen um 42 beziehungsweise 22 Zeilen.
+Die Untergrenze nach `SPEC-539` bleibt 70 %. Die Matrix zählt 2.347 Fälle mit Kennung, 504
+Festlegungen ohne Nachweis und 0 Befunde. `3cd881b1e` übernimmt Matrix und echte Unit-Stempel
+bei unveränderten Testquellen. 968 Zeilen sind mit dem neuen Nenner nötig.
+Der Rest zum [80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sinkt netto um 24 auf 69 Zeilen.
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-467-abschluss-review.md) · F-1 und F-2 auf `3cd881b1e` geschlossen.
+- [Unabhängige Verifikation](../../../reviews/2026-12-16-slice-467-abschluss-verifikation.md)
+  · technische DoD auf `3cd881b1e` bestätigt.
+- `make gates` auf `3cd881b1e` endete um 13:06:11 MEZ mit Exit 0. Der enthaltene
+  Stempelabgleich meldete gültige Selbstprobe und Stempel.
+- Lieferstand und Gate-Prüfmarker · der Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+- Validator n/a. Die Lieferung belegt bestehendes Verhalten und prüft die Übergaben an einer internen Naht.
+
+| E2E-Target | Commit und Exit | Native Prüfberichte |
+|---|---|---|
+| `make e2e-embedded` | Exit 0 auf `3cd881b1e` um 13:12:25 MEZ | 172 bestandene Fälle |
+| `make keycloak-e2e-embedded` | Exit 0 auf `3cd881b1e` um 13:15:02 MEZ | 12 Keycloak-Fälle und 1 ganzer Weg bestanden |
+
+Der JDBC-Migrationsbeleg stammt aus den beiden konkreten JUnit-Suiten des `durchstichTest`-Laufs.
+
+- `e2e-RegistryTextUpgradeDurchstichTest.xml` · `3cd881b1e`, 1 bestanden.
+- `e2e-ObjectVersionProvenancePostgresTest.xml` · `3cd881b1e`, 3 bestanden.
+
+### Gegenproben
+
+In der separaten Kopie von `3cd881b1e` ergänzte allein der Testdiff drei Gegenproben.
+`make test` endete um 13:06:26 MEZ mit dem erwarteten Exit 2. Die Suiten auf JDK 21
+und 25 melden dieselben drei fehlgeschlagenen Assertions.
+
+| Orakel | Abweichung im Unit-Test | Beobachteter Ausgang auf beiden JDKs |
+|---|---|---|
+| Zielkatalogdigest | Der synthetische Zielkatalog liefert einen anderen Digest. | Der Manifestvergleich schlägt fehl. |
+| DDL-Übergabe | Zusätzliches LF ausschließlich im gelesenen Testwert. | Der Textvergleich schlägt fehl. |
+| Audit-Vorprüfung | Probe meldet Initialisierung abgeschlossen. | Die abweisende Verbindung wird aufgerufen. |
+
+Der DDL-Produktaufruf bleibt in der Gegenprobe unverändert.
+
+### Risikoausgänge zu §6
+
+- **Abweichung im JDBC-Ablauf · entfallen.** Das statische Review hält Reihenfolge,
+  Statement-Lebensdauer und Fehlerweitergabe gegen den bisherigen JDBC-Pfad. Die Registry- und
+  Herkunftssuiten tragen die Prüfung am realen Zugriff · beide Suiten sind auf `3cd881b1e` grün.
+- **Überdehnte Tags · entfallen.** An der Sitzungsnaht stehen Katalog- und DDL-Übergaben.
+  Der Manifest-Tag belegt die gelesenen Bindungswerte. Die Audit-Tags halten die öffentliche
+  Vorprüfung und den P-256-Bestand im Umfang ihrer jeweiligen Orakel fest.
+- **Unberücksichtigter Nennerwechsel · entfallen am regulären Messstand.** Die Rechnung mit
+  1.209 Modulzeilen ergibt 70 % Untergrenze und 69 Zeilen Rest.
+  Das Vollgate auf `3cd881b1e` bestätigt 899/1.209 und 70 %.
+
+### Steering-Loop und Beobachtungs-Register
+
+Ein Manifest-Orakel prüft alle Bindungswerte, die das Einlesen liefert. Der Wertvergleich
+hält damit die Aussage unabhängig von Zeilenreihenfolge und abschließendem Zeilenende.
+Das Installationsorakel beobachtet die Weitergabe der unveränderten DDL und die Aufrufe am
+selben Sitzungsträger. Der Vergleich physischer Kataloge und die Transaktionswirkung haben
+ihren Nachweis im regulären JDBC-Durchstich.
+
+- [F-1 · Reichweite des Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-467.md)
+- [F-2 · Manifest](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-467.md)
+
+**Weitere Arbeit.** Den gemessenen Rest von 69 Zeilen trägt die Closure von Welle 011 §3.
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
