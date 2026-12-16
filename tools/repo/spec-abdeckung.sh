@@ -5,6 +5,8 @@
 #   spec/lastenheft.md, spec/specification.md       Kennungen, Gliederung, Festlegungen eines Werkzeugs (§7)
 #   build/stempel/abdeckung/herkunft                Ergebnis je Einheit test-<Projekt>-jdk<z> des letzten make test
 #   build/reports/contract-test/herkunft            Module der Vertragsfaelle; je Modul <modul>/contract-test.json
+#   build/stempel/einheiten                        Registrierte Integrationskennungen des letzten make test
+#   stempel/integration-*                          Form und Eingangsbindung des Integrationsstempels
 #   *.kt und *.java unter einem Verzeichnis src/    verfolgte und neue, nicht ignorierte Dateien (git ls-files)
 # Geschrieben werden build/spec-abdeckung/faelle.tsv (Fallliste, Nr. 3 a)) und docs/developer/spec-abdeckung.md
 # (Matrix, Nr. 3 b)), beide ohne Datum, Rechner und Commit. Fehler vor der Ablage lassen beide Dateien unverändert.
@@ -35,13 +37,15 @@
 set -euo pipefail
 export LC_ALL=C
 
-skript="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
-wurzel="$(cd "$skript/../.." && pwd)"
+skriptdatei="$(readlink -f "${BASH_SOURCE[0]}")" || { echo "spec-abdeckung: Werkzeugpfad ist unlesbar" >&2; exit 2; }
+skript="${skriptdatei%/*}"
+werkzeugwurzel="$(cd "$skript/../.." && pwd -P)"
+wurzel="$werkzeugwurzel"
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--wurzel)
 		[ $# -ge 2 ] || { echo "spec-abdeckung: --wurzel ohne Wert" >&2; exit 2; }
-		wurzel="$(cd "$2" && pwd)" || { echo "spec-abdeckung: $2 ist kein Verzeichnis" >&2; exit 2; }
+		wurzel="$(cd "$2" && pwd -P)" || { echo "spec-abdeckung: $2 ist kein Verzeichnis" >&2; exit 2; }
 		shift 2
 		;;
 	*) echo "spec-abdeckung: unbekannte Option $1" >&2; exit 2 ;;
@@ -52,6 +56,23 @@ umzugsbilanz="${SPEC_ABDECKUNG_UMZUGSBILANZ:-$skript/umzugsbilanz.sh}"
 arbeit="$(mktemp -d)"
 trap 'rm -rf "$arbeit"' EXIT
 die() { echo "spec-abdeckung: $*" >&2; exit 2; }
+
+hashdaten="${SPEC_ABDECKUNG_FIXTURE_HASHES:-}"
+if [ "$wurzel" = "$werkzeugwurzel" ] && [ -n "$hashdaten" ]; then
+	die "Fixture-Hashdaten gelten nur ausserhalb des Werkzeugbaums"
+fi
+
+# Der echte Hashleser gehoert zum eigenen Werkzeugbaum. Gestellte Baeume bekommen Hashausgaben als Eingabedateien.
+integrationshash_lesen() {
+	local kennung="$1" datei
+	if [ "$wurzel" = "$werkzeugwurzel" ]; then
+		bash "$skript/stempel.sh" integration-hash "$kennung"
+		return
+	fi
+	[ -n "$hashdaten" ] || die "Hashpruefung ausserhalb des Werkzeugbaums braucht explizite Fixture-Hashdaten"
+	datei="$hashdaten/$kennung"
+	[ -f "$datei" ] && [ -r "$datei" ] && cat "$datei"
+}
 
 cd "$wurzel"
 lastenheft=spec/lastenheft.md
@@ -102,6 +123,62 @@ while read -r modul _; do
 		END { if (n == 0 || !geschlossen) exit 3 }
 	' "$bericht" >>"$arbeit/vertraege" 2>"$arbeit/fehler" || die "$bericht ist unlesbar ($(head -n 1 "$arbeit/fehler"))"
 done <"$vertrag/herkunft"
+
+# Integrationsstatus beziehen sich auf die registrierten Einheiten im ausgewerteten Baum.
+einheiten=build/stempel/einheiten
+[ -f "$einheiten" ] && [ -r "$einheiten" ] || die "$einheiten fehlt oder ist unlesbar — make test"
+awk '
+	/^[[:space:]]*integration(-|[[:space:]]|$)/ {
+		if ($0 !~ /^integration-[A-Za-z0-9._-]+-jdk[0-9]+$/ || gesehen[$0]++) {
+			printf "%s Zeile %d: formwidrige oder doppelte Integrationskennung\n", FILENAME, FNR > "/dev/stderr"
+			exit 2
+		}
+		print
+	}
+' "$einheiten" >"$arbeit/integration-einheiten" || die "$einheiten ist nicht auswertbar"
+sort "$arbeit/integration-einheiten" >"$arbeit/integration-sortiert" || die "Sortieren der Integrationskennungen scheitert"
+: >"$arbeit/integration-zeilen"
+while IFS= read -r kennung; do
+	stempel="stempel/$kennung"
+	status="nicht bewertet"
+	if [ -L "$stempel" ] || { [ -e "$stempel" ] && [ ! -f "$stempel" ]; }; then
+		grund="Stempelform ungültig"
+	elif [ ! -e "$stempel" ]; then
+		grund="Stempel fehlt"
+	else
+		[ -r "$stempel" ] || die "$stempel ist unlesbar"
+		stempelhash="$(awk -v kennung="$kennung" '
+			NR == 1 && $0 == "format 1" { format = 1 }
+			NR == 2 && $0 == "einheit " kennung { einheit = 1 }
+			NR == 3 && $0 ~ /^hash [0-9a-f]+$/ && length($0) == 69 { hash = substr($0, 6) }
+			NR == 4 && $0 == "ergebnis PASS" { ergebnis = 1 }
+			END { if (NR == 4 && format && einheit && hash != "" && ergebnis) print hash }
+		' "$stempel")" || die "$stempel ist unlesbar"
+		if [ -z "$stempelhash" ]; then
+			grund="Stempelform ungültig"
+		else
+			integrationshash_lesen "$kennung" >"$arbeit/integration-hash" ||
+				die "Hashaufruf fuer $kennung gescheitert"
+			eingangshash="$(awk '
+				END {
+					if (NR != 1 || !($0 ~ /^nicht-stempelbar \(.+\)$/ || ($0 ~ /^[0-9a-f]+$/ && length($0) == 64)))
+						exit 2
+					print
+				}
+			' "$arbeit/integration-hash")" || die "Ausgabe des Hashaufrufs fuer $kennung ist ungueltig"
+			if [[ "$eingangshash" == "nicht-stempelbar ("* ]]; then
+				grund="Einheit nicht stempelbar"
+			elif [ "$stempelhash" != "$eingangshash" ]; then
+				grund="Eingangshash weicht ab"
+			else
+				status="Einheit PASS"
+				grund="[Stempel](../../$stempel)"
+			fi
+		fi
+	fi
+	printf 'I\t%s\t%s\t%s\n' "$kennung" "$status" "$grund" >>"$arbeit/integration-zeilen" ||
+		die "die Integrationszeilen sind nicht ablegbar"
+done <"$arbeit/integration-sortiert"
 
 # Definitionen: `L id` (Lastenheft), `V id` (Verfeinerung), `S id`, `K id` (Katalog), `W id` (§7).
 # Linkkandidat: Q Kennung Datei Anker Definitionszeile Form (Ueberschrift oder Tabelle); J Kennung Anker Zeile.
@@ -744,6 +821,15 @@ END {
 	}
 	block("O", "Ohne Nachweis", "| Festlegung |", "|---|")
 	block("A", "Allein außerhalb von `make test`", "| Festlegung | Integration | E2E |", "|---|---|---|")
+	print "\n## Integrationsnachweis je Einheit\n"
+	print "Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von `make e2e-report`."
+	print ""
+	print "| Integrationseinheit | Status | Beleg oder Hinweis |"
+	print "|---|---|---|"
+	for (i = 1; i <= zn["I"]; i++) {
+		split(z["I", i], f, "\t")
+		printf "| `%s` | %s | %s |\n", f[2], f[3], f[4]
+	}
 	block("W", "Festlegungen eines Werkzeugs", "| Festlegung |", "|---|")
 	block("N", "Getaggt, nicht bestanden", "| Art | Datei | Klasse | Fall | Kennung | Ergebnis |",
 		"|---|---|---|---|---|---|")
@@ -756,7 +842,8 @@ matrixausgabe="Matrix $matrix"
 if [ -s "$arbeit/linkbefunde" ]; then
 	matrixausgabe="Matrixausgabe wegen Linkbefund ausgesetzt"
 else
-	awk "$MATRIX" "$arbeit/links" "$arbeit/zeilen" >"$arbeit/matrix.md" || die "die Matrix scheitert"
+	awk "$MATRIX" "$arbeit/links" "$arbeit/zeilen" "$arbeit/integration-zeilen" >"$arbeit/matrix.md" ||
+		die "die Matrix scheitert"
 	[ ! -d "$matrix" ] || die "$matrix ist ein Verzeichnis"
 fi
 [ ! -d "$fallliste" ] || die "$fallliste ist ein Verzeichnis"

@@ -55,7 +55,7 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
 - Berechtigung, Kürzung und öffentliche Cursorfehler des `AuditQueryPort` liegen nach `SPEC-481` in `blf-security`.
   `SPEC-482` und `SPEC-222` tragen dort auch Signatur, Verifikation, Fristen und Restore. Die Persistenz liefert den
   unveränderten Inhalt und den Speicherfehlervertrag aus `SPEC-441` Nr. 7.
-- [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md) trägt die externe Ablage mit Verbindung und TLS
+- [slice-341](../done/slice-341-postgresql-archiv-abdecken.md) trägt die externe Ablage mit Verbindung und TLS
   nach
   `SPEC-411`. `AuditChainStore.archive` gehört hierher. Es führt das Präfix im Auditspeicher derselben Installation.
 - Den Inhalt der Versionsherkunft bestimmt der Kern nach `SPEC-441` Nr. 4 f) (3). Objektmutation und ihre

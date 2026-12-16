@@ -84,7 +84,7 @@ Tabelle der Abgrenzung nennt), `slice-427` und `slice-428` (Gegenstand, §3 und 
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)); ob und wie das
   Ergebnis lesbar wird, trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
   nicht dieser
   Slice.
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
@@ -137,7 +137,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 |---|---|---|---|
 | Persistenz, Quellsatz `integration`: Audit, Tresor, Signaturen | Test-Slices der Persistenz ändern `src/test`, nicht `src/integration`: [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) | alle Fälle der acht Dateien | jetzt; drei Gruppen, ein Lauf `make integration-test` |
 | Persistenz, Quellsatz `integration`: Objekte, Datensätze, Sperren, Zähler | [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md), [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der 13 Dateien | jetzt |
-| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md), [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt |
+| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`a267612d8`, 2026-12-14) mit `git ls-files` über die
 Kotlin- und Java-Dateien in `src/integration` der drei Projekte. Messbefehle je Datei:
@@ -295,7 +295,7 @@ dasteht.
   gegen den Wortlaut; ein zweifelhafter Fall bleibt ohne Tag. **Ausgang: eingetreten.** Die Korrekturen und die
   ausstehenden Vertragsentscheidungen mit Trägern stehen in §7.
 - Die Integrationsspalte der Matrix zeigt Tags. Die Bewertung des Ergebnisses trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
   **Ausgang: eingetreten.** Die Fallliste führt die Integrations-Tags als `nicht bewertet`. Der Vertragsbericht und
   die Laufbelege führen die Ergebnisse.
 - Docker und Speicher: `make integration-test` läuft allein und mit gedeckeltem Speicher.

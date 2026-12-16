@@ -58,7 +58,7 @@ Tabelle der Abgrenzung nennt).
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)); ob und wie das
   Ergebnis lesbar wird, trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
   nicht dieser
   Slice.
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
@@ -108,7 +108,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md), [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt; drei Integrationseinheiten, ein Lauf `make integration-test` |
+| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt; drei Integrationseinheiten, ein Lauf `make integration-test` |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
 genannten Dateien und die Hilfsdateien daneben in `src/integration` von `blf-persistence-postgresql`,
@@ -201,7 +201,7 @@ dasteht.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
   bis dahin steht
   die Zahl neben dem Hinweis der Matrix.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von

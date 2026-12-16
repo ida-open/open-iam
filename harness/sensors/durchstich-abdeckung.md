@@ -28,17 +28,20 @@ Ablauf ([Skript](../../tools/repo/durchstich-abdeckung.sh)):
    `hash -`; `<Lauf>` ist die Kennung der Integrationseinheit, `e2e-embedded`, `keycloak-e2e-embedded-keycloak` oder
    `keycloak-e2e-embedded-ganzer-weg`. Nie unter `stempel/`.
 4. Dreimal `openiam.abdeckung.Abdeckung auswerten` gegen die Module aus `make test`: Läufe mit Testumgebung allein,
-   `make test` allein, vereinigt.
+   `make test` allein, vereinigt. Die drei Auswertungen verwenden dieselben JDBC-Klassenausnahmen wie
+   [`make coverage-check`](coverage-check.md#jdbc-klassen).
 
 Bericht unter `build/reports/durchstich-abdeckung/`: `bericht.tsv` (Stand mit Commit und Arbeitsbaum, je Modul mit
 Hauptcode Zeilen und Zweige gesamt und gedeckt für die Läufe mit Testumgebung, `make test` und vereinigt) und
-`roh-*.txt` der drei Auswertungen; je Modul eine Zeile in Prozent auf stdout.
+`roh-*.txt` der drei Auswertungen. Rohdaten und Ausgabe nennen die Werte jeder JDBC-Ausnahme je Auswertung
+in einer eigenen Zeile. Die Ausgabe nennt je Modul eine Zeile in Prozent.
 
 ## Ausgänge
 
 - Exit 0 mit Bericht.
 - Exit 2 ohne `bericht.tsv`: ein Aufruf mit Argument; Herkunft, Module oder Werkzeug fehlen (ohne vorigen
-  `make test`); eine Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf; die
+  `make test`); die JDBC-Ausnahmeliste fehlt oder ist unlesbar; eine Einheit der Herkunft ist nicht `PASS`, ihre
+  Messdatei fehlt oder trägt einen fremden Kopf; die
   Hülle einer Integrationseinheit nennt kein Projekt; ein Lauf endet mit einem Exit außer 0 (kein Bericht über einen
   roten Lauf); die Messdatei eines Laufs fehlt oder nennt keine Klasse (der Agent lief nicht oder erfasste nichts);
   eine Auswertung scheitert oder meldet einen Befund, etwa eine fremde Klassen-Kennung; die drei Auswertungen zählen

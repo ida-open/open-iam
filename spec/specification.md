@@ -5846,7 +5846,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
 | `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`, gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
-| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 75, blf-catalog 90, blf-engine 90, blf-model 85, blf-persistence-postgresql 50, blf-policy 95, blf-process 85, blf-rules 85, blf-security 95, blf-testing testkit, open-iam-access 90, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 80, blf-catalog 90, blf-engine 90, blf-model 85, blf-persistence-postgresql 50, blf-policy 95, blf-process 85, blf-rules 85, blf-security 95, blf-testing testkit, open-iam-access 90, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -8458,17 +8458,29 @@ Anm. 8: Abdeckung der Hauptquellen.
    `uebernommen`, `nicht-stempelbar`), Hash (`-` ohne Stempel), Ergebnis und Pfad der Messdatei, durch Tabulator
    getrennt. Die Messdatei einer nicht stempelbaren Einheit liegt unter `build/stempel/abdeckung/`, nicht unter
    `stempel/`, mit dem Hash `-`. Daneben liegen die Klassenverzeichnisse des Quellsatzes `main` je Projekt (`module`)
-   und das Werkzeug der Auswertung (`werkzeug`). Der Test-Einstieg entfernt das Verzeichnis.
+   und das Werkzeug der Auswertung (`werkzeug`). Jede Modulzeile nennt Projektname, repo-relatives
+   Projektverzeichnis und Klassenverzeichnisse. Der Test-Einstieg entfernt das Verzeichnis.
 4. **Auswertung:** `make coverage-check` läuft in `make gates` nach `make test` und fährt keinen Test. Es führt die
    Messdateien der Herkunft zusammen — eine Probe gilt als ausgeführt, wenn eine Einheit sie ausführte — und zählt
    gegen die Hauptklassen, die derselbe Lauf übersetzt hat, je Projekt Zeilen und Zweige, wie JaCoCo sie zählt. Ein
-   Projekt hat Hauptcode, wenn es mindestens eine Zeile zählt. Das Gate prüft die Zeilen gegen die Untergrenze nach
+   Projekt hat Hauptcode, wenn es mindestens eine Zeile zählt. Die Modulwerte folgen den JDBC-Ausnahmen nach
+   Nr. 5 a). Das Gate prüft die Zeilen gegen die Untergrenze nach
    SPEC-539: Es hält sie, wenn gedeckte Zeilen mal 100 mindestens Untergrenze mal Zeilen gesamt sind.
 5. **Konfiguration:** `tools/repo/coverage/untergrenzen.txt`; Zeilen mit `#` und Leerzeilen zählen nicht. Genau eine
    Zeile `untergrenzen: <Eintrag>, <Eintrag>, …`, aufsteigend nach Projekt in Byte-Ordnung, je Eintrag
    `<Projekt> <ganze Zahl von 0 bis 100>` oder `<Projekt> testkit`. `testkit` tragen allein `blf-testing` und
    `open-iam-testing`, deren `src/main` Testcode ist; das Gate prüft für sie keine Untergrenze und berichtet ihre Werte.
    Ein Projekt ohne Hauptcode steht nicht in der Konfiguration.
+   - a) **JDBC-Klassen.** `tools/repo/coverage/jdbc-ausnahmen.tsv` führt je Eintrag Projekt, repo-relativen
+     Pfad der Hauptquelldatei und den Grund `trägt der Durchstich`, getrennt durch Tabulator. Leerzeilen und Zeilen
+     mit `#` zählen nicht. Zulässige Projekte sind `blf-archive-postgresql`, `blf-persistence-postgresql` und
+     `referenzanwendung`. Der Pfad nennt das Projekt, die Paketverzeichnisse und die Quelldatei der Klasse.
+     Die Auswertung löst genau den vollständigen JVM-Namen aus Paketpfad und Dateistamm samt Quelldateiname
+     gegen die übersetzte Klasse des Projekts auf. Die Quelle ist eine reguläre Datei auf ihrem kanonischen
+     Pfad im selben Projektverzeichnis, das der Build mit den Klassenverzeichnissen nach Nr. 3 meldet.
+     Ein Eintrag ist eindeutig und die Klasse hat null JaCoCo-Zweige.
+     Sie trägt die JDBC-Abfrage und Spaltenzuordnung hinter einem schmalen Modulinterface. Ihr Nachweis liegt im
+     regulären Lauf gegen die Testumgebung. Die Klasse zählt weder bei Zeilen noch bei Zweigen in den Modulwert.
 6. **Exit:** 0, wenn jedes Projekt mit Hauptcode außer `testkit` seine Untergrenze hält. 1, wenn eines darunter liegt;
    die Ausgabe nennt Projekt, Ist und Untergrenze. 2 nach SPEC-121 Nr. 4, nie grün: Herkunft, Module, Werkzeug oder
    Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5, darunter `testkit` an einem anderen
@@ -8480,13 +8492,19 @@ Anm. 8: Abdeckung der Hauptquellen.
    Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
    Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
-   kein Projekt mit Hauptcode; die Auswertung scheitert.
+   kein Projekt mit Hauptcode; die Ausnahmeliste fehlt oder ist unlesbar. Eine fehlerhafte Ausnahmeliste, eine
+   fehlende übersetzte Klasse, eine fehlende Datei, ein abweichender Quell- oder Projektpfad, ein falsches oder
+   unzulässiges Projekt, eine doppelte Klasse in der Ausnahmeliste oder ein JaCoCo-Zweig in der genannten Klasse
+   endet ebenfalls mit Exit 2.
+   Dasselbe gilt, wenn die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
    Ziel nach SPEC-538 und `befunde[]`, je Projekt `ruleId` `COVERAGE_LINE_FLOOR`, `modul`, `ergebnis`, `exceptionId`
    (`null`), `ausnahme` (`testkit` oder `null`), Zeilen und Zweige je gedeckt und gesamt, `untergrenze`,
    `abstandZiel` in Prozentpunkten und `regelUntergrenze`, dazu `einheiten[]` mit Kennung, Herkunft, Hash und Ergebnis;
    `coverage-check.xml` als JUnit XML mit einem Fall je Projekt. Die Ausgabe nennt je Projekt eine Zeile mit Zeilen,
-   Zweigen, Untergrenze, Abstand zum Ziel und Ergebnis.
+   Zweigen, Untergrenze, Abstand zum Ziel und Ergebnis. Der JSON-Bericht nennt in `klassenausnahmen[]`
+   je ausgenommener JDBC-Klasse Modul, Quelle, Grund sowie gedeckte und gesamte Zeilen und Zweige. Die Ausgabe und
+   `roh.txt` nennen diese Werte in einer separaten Zeile je Klasse.
 8. **Hinweis:** Ergibt die Regel nach SPEC-539 für ein Projekt eine höhere Untergrenze als die geltende, nennt die
    Ausgabe sie als Hinweis und der Bericht sie in `regelUntergrenze`; Exit 0.
 9. **Beispiele:** `make coverage-fixtures` ist der Fixture-Satz `fixtures-coverage-check` (SPEC-513 Anm. 6). Es
@@ -8504,7 +8522,10 @@ Anm. 8: Abdeckung der Hauptquellen.
    fehlende Liste der Einheiten, je relativ genannt eine fehlende Zieldatei und eine fehlende Liste der Einheiten mit
    ihrem absoluten Pfad in der Meldung; je Exit 0 die Einheit eines Projekts mit eigenem Ziel, mit absoluten und mit
    relativen Pfaden beider Listen ab dem Arbeitsverzeichnis des Aufrufs. Die Fälle lesen eine eigene Zieldatei und
-   eine eigene Liste der Einheiten.
+   eine eigene Liste der Einheiten. Die JDBC-Fixtures verwenden eine eigene Ausnahmeliste. Der gültige Fall
+   zählt die gleichnamige Klasse in einem anderen Paket weiter und berichtet die ausgenommene Klasse separat.
+   Je Exit 2 stehen eine Klasse mit Zweig, eine fehlende übersetzte Klasse, eine fehlende Quelle, eine
+   gleichnamige Quelle in einem anderen Projektverzeichnis und ein falsches oder unzulässiges Projekt.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsätze `durchstich` und `integration`) zählen im Gate nicht, ihre Abdeckung berichtet
     `make durchstich-abdeckung` ohne Schwelle (Anm. 9); für die Adapter mit Tests mit Testumgebung hält das Gate die
@@ -8535,13 +8556,16 @@ Anm. 9: Abdeckung durch die Tests mit Testumgebung.
    unter `stempel/` und sind kein Eingang einer Einheit. Das Target entfernt das Verzeichnis zu Beginn.
 5. **Auswertung:** dreimal nach Anm. 8 Nr. 4 gegen die Module aus `make test`: die Messdateien der Läufe, die
    Messdateien der Herkunft und beide vereinigt; eine Probe gilt als ausgeführt, wenn eine der Messdateien sie
-   ausführte.
+   ausführte. Alle drei Auswertungen lesen dieselben JDBC-Ausnahmen nach Anm. 8 Nr. 5 a) wie
+   `make coverage-check`.
 6. **Bericht** unter `build/reports/durchstich-abdeckung/`: `bericht.tsv` mit dem Stand (Commit, Arbeitsbaum sauber
    oder geändert), der Zahl der Messdateien und je Projekt mit Hauptcode einer Zeile mit Zeilen und Zweigen gesamt
    und gedeckt durch die Läufe mit Testumgebung, durch `make test` und vereinigt; daneben die Ausgaben der drei
-   Auswertungen. Die Ausgabe nennt je Projekt eine Zeile mit den Werten in Prozent.
+   Auswertungen. Die Ausgabe nennt je Projekt eine Zeile mit den Werten in Prozent. Die drei Rohberichte und
+   die Ausgabe führen die Werte der JDBC-Ausnahmen je Auswertung getrennt von den Modulwerten.
 7. **Exit:** 0 mit Bericht. 2 nach SPEC-121 Nr. 4, ohne `bericht.tsv`: ein Aufruf mit Argument; Herkunft, Module
-   oder Werkzeug fehlen; eine Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht
+   oder Werkzeug fehlen, oder die JDBC-Ausnahmeliste fehlt oder ist unlesbar. Eine Einheit der Herkunft ist nicht
+   `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht
    ihre Kennung und ihren Hash; die Herkunft nennt keine Einheit; die Hülle einer Integrationseinheit nennt kein
    Projekt; ein Lauf endet mit einem Exit außer 0; die Messdatei eines Laufs fehlt oder nennt keine Klasse; eine
    Auswertung scheitert oder meldet einen Befund nach Anm. 8 Nr. 6; die drei Auswertungen zählen für ein Projekt
@@ -8920,7 +8944,17 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Elternkennung genau diese Teilnummer zulässt. Die Teilnummer ist eine positive Dezimalzahl ohne
      führende Null. Eine geführte Kennung braucht im aktuellen Bericht keinen Eintrag.
    - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der
-     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet`, nie als bestanden.
+     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet` in der Fallliste.
+     Den Integrationsnachweis bildet der Stempel je Einheit. Die Einheitenliste `build/stempel/einheiten` aus
+     `make test` bestimmt die registrierten Integrationskennungen der Form `integration-<Projekt>-jdk<z>`.
+     `<Projekt>` besteht aus Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich, `<z>` aus Ziffern. Jede
+     Integrationskennung ist eindeutig. Der Lauf prüft je Kennung `stempel/<Einheitenkennung>` als reguläre Datei
+     ohne Symlink mit genau vier Zeilen in dieser Reihenfolge: `format 1`, `einheit <Einheitenkennung>`,
+     `hash <64 kleingeschriebene Hexzeichen>` und `ergebnis PASS`.
+     Für einen formgültigen Stempel liest `bash tools/repo/stempel.sh integration-hash <Einheitenkennung>` im
+     ausgewerteten Baum den neu berechneten Eingangshash. Die Operation liefert bei Exit 0 genau eine Zeile
+     mit 64 kleingeschriebenen Hexzeichen oder `nicht-stempelbar (<Grund>)`. Die Berechnung verwendet die
+     tatsächlichen Plattformwerte von `uname -s` und `uname -m`. Die veröffentlichte Matrix entsteht auf Linux x86_64.
    - d) Ein Tag in einem anderen Quellsatz zählt nicht und steht als Hinweis.
 3. **Ausgaben:** Bei gleichem Eingang byte-gleich, ohne Datum, Rechner und Commit.
    - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
@@ -8934,7 +8968,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      als Eintrag in diesem Block und ergibt in der Contract-Spalte `0`.
      Danach die Blöcke *Ohne Nachweis* (jede Festlegung, also `SPEC-<NNN>`, `LH-FA-<NN>` je Kriterium und
      `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
-     `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der Tabelle dieses
+     `make test`* (allein Integration oder E2E), *Integrationsnachweis je Einheit*, *Festlegungen eines Werkzeugs*
+     (Kennungen der Tabelle dieses
      Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht bestanden* und
      *Befunde*. Jede Festlegung steht damit genau einmal in der Tabelle, unter *Ohne Nachweis* oder unter
      *Festlegungen eines Werkzeugs*; der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle.
@@ -8948,6 +8983,12 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Bei mehreren verschiedenen Zielüberschriften gibt allein die
      [Tabelle der kanonischen Matrixziele](#kanonische-matrixziele) die Zuordnung vor. Genau eine Zuordnung ist
      Pflicht und ihr Ziel muss eine Überschrift sein, unter der die Kennung definiert ist.
+     *Integrationsnachweis je Einheit* führt die registrierten Integrationskennungen nach Nr. 2 c) in
+     aufsteigender Reihenfolge, die Liste ohne Integrationskennung ergibt eine leere Tabelle. Bei passendem
+     Eingangshash steht `Einheit PASS` mit relativem Link auf den geprüften Stempel. Sonst steht `nicht bewertet`
+     mit einem dieser Gründe: `Stempel fehlt` bei fehlender Datei, `Stempelform ungültig` bei falschem Dateityp,
+     Format, Einheit oder Ergebnis, `Eingangshash weicht ab` bei abweichendem Hash und `Einheit nicht stempelbar`
+     bei der entsprechenden Ausgabe des Hashaufrufs.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
    gibt es nicht. Exit 1 sind Befunde der Tag-Form, der Kennungen in Vertragsberichten und der Matrixziele.
    Je Tag-Zeile gilt allein der erste zutreffende Grund:
@@ -8968,8 +9009,11 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Bei diesem Befund belässt der Lauf eine bestehende Matrix bytegleich und erzeugt auf einem Baum ohne
    Matrix keine Ausgabedatei. Exit 2 sind eine fehlende Herkunft, auch
    nach einem `make test`, der nicht mit `PASS` endete, ein fehlender oder unlesbarer Bericht nach Nr. 2 b) und eine
-   fehlende Spec-Datei. Exit 2 geht vor Exit 1. Das Skript liest mit Werkzeugen der Inventare (Anm. 4: bash, git,
-   awk, sed), ohne Gradle und ohne Parser.
+   fehlende Spec-Datei. `nicht bewertet` im Integrationsnachweis ist ein Hinweis. Exit 2 sind eine fehlende oder
+   unlesbare Einheitenliste, formwidrige oder doppelte Integrationskennungen, ein Lesefehler an einer regulären
+   Stempeldatei, ein fehlgeschlagener Hashaufruf oder dessen formwidrige Ausgabe. Exit 2 geht vor Exit 1.
+   Auswertungsfehler vor der Ablage lassen vorhandene Ausgaben unverändert. Das Skript liest mit Werkzeugen der
+   Inventare (Anm. 4: bash, git, awk, sed), ohne Gradle und ohne Parser.
 5. **Selbsttest:** `make spec-abdeckung-selbsttest` fährt das Werkzeug über gestellte Bäume aus Quelltexten,
    Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
    ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Die Beispiele der
@@ -8978,6 +9022,9 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Zählung und Link der Kennung gleich. Die Beispiele der Berichtsprüfung halten Bereichsgrenzen, dezimale Breite,
    Teilmengen, Paare und die Contract-Zählung bei `FAIL`. Die Linkbeispiele halten reine Tag-Zeilen, Festlegungen
    ohne Nachweis sowie gültige, fehlende, mehrfache, unauflösbare und fachfremde kanonische Zuordnungen.
+   Die Integrationsbeispiele halten den sortierten Block, den passenden, fehlenden, formwidrigen, hashfremden
+   und nicht stempelbaren Einheitenbeleg und den Vorrang technischer Eingangsfehler. Sie halten die unveränderte
+   Falllistenform einschließlich des Felds `nicht bewertet` für Integration und E2E.
    Danach fährt er eine feste Liste von Mutationen des Werkzeugs. Eine Mutation, die kein Beispiel rot macht,
    ist Exit 1. Er arbeitet
    mit gestellten Bäumen ohne Docker, Netz und Gradle. Als Prüfeinheit `fixtures-spec-abdeckung-selbsttest` schreibt
@@ -8989,9 +9036,11 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    innerhalb desselben Kontexts mehrfach vorkommt. Die Prüfung nach Nr. 1 c) ermittelt die Existenz der Stelle auf
    den beschriebenen Gliederungsebenen. Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im
    Rumpf abbricht, zählt als bestanden. Ein Tag an der Klasse gilt auch für ihre Fälle ohne Nachweis der Festlegung.
-   Integration und E2E haben kein Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits;
-   kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8
-   nicht. Klasse, Fall und Annotation
+   `Einheit PASS` ist der geprüfte Integrationsstatus je Einheit. Der getaggte Integrationstestfall führt
+   `nicht bewertet`, sein fallgenaues Ergebnis folgt aus dem Einheitsstatus nicht. Das fallgenaue E2E-Ergebnis
+   liefert `make e2e-report` aus den Laufberichten des zugeordneten sauberen Commits. Die Matrix im Repository zeigt
+   den Stand ihres Commits; kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung
+   der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
    erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit. Die
    Tabellenzeilen für die Kennungen, Vertragsbereiche, kanonischen Zuordnungen und die Gliederung der
    Festlegungen liest es ebenfalls zeilenweise am Text.
@@ -23953,3 +24002,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-15 | Vertragskennungen der Abdeckungsmatrix: exakte Familienbereiche, Teilmengen, eindeutige Port-Kennungspaare und definierende Linkziele (SPEC-545 Anm. 12, SPEC-242) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 50 (SPEC-539) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-archive-postgresql` 75 (SPEC-539) |
+| 2026-12-16 | Integrationsnachweis je registrierter Einheit mit Form- und Eingangshashprüfung sowie unveränderter Fallliste für den E2E-Bericht (SPEC-545 Anm. 12) |
+| 2026-12-16 | JDBC-Ausnahmen je aufgelöster Klasse für Coverage und Durchstich-Diagnose, Modul- und Zweigprüfung, separate Berichtswerte und Fixture-Fälle (SPEC-537 Anm. 8 und 9, SPEC-539) |
+| 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-archive-postgresql` 80 (SPEC-539) |

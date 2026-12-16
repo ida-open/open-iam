@@ -29,7 +29,8 @@ unter `build/stempel/abdeckung/werkzeug` ablegt.
 
 Bericht unter `build/reports/coverage-check/`
 ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Modul eine Zeile auf stdout,
-`coverage-check.json`, `coverage-check.xml` (JUnit) und `roh.txt` der Auswertung.
+`coverage-check.json`, `coverage-check.xml` (JUnit) und `roh.txt` der Auswertung. Das JSON-Feld
+`klassenausnahmen`, die Rohdaten und die Ausgabe führen die Werte jeder JDBC-Klassenausnahme separat.
 
 ## Untergrenzen
 
@@ -40,12 +41,22 @@ in `SPEC-539` hält der Pin `coverage-line-floor` des Moduls `pinsync` von `make
 `open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft. Die Menge ist
 geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Ausnahme braucht eine ADR.
 
+## JDBC-Klassen
+
+`tools/repo/coverage/jdbc-ausnahmen.tsv` führt Modul, genauen Quelldateipfad und den Grund `trägt der Durchstich`.
+Die gemeinsame JaCoCo-Auswertung nimmt eine übersetzte Klasse ohne Zweige aus den Zeilen- und Zweigzählern
+ihres Moduls. Nur die drei Module aus [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md)
+Nr. 7 sind zugelassen. Der kanonische Quellpfad bezeichnet eine reguläre Datei im vom Build gemeldeten
+Projektverzeichnis. Exit 2 meldet einen ungültigen Eintrag, eine fehlende Quelle oder Klasse, falsche
+Modulzugehörigkeit oder einen JaCoCo-Zweig. Der reguläre Integrationslauf hält die Wirkung der JDBC-Anweisungen.
+
 ## Beispiele
 
 `make coverage-fixtures` ist der Fixture-Satz `fixtures-coverage-check`: Zwei Beispielmodule unter
 `tools/repo/coverage/fixtures/quelle/` werden übersetzt, mit dem Agent gefahren und umgewandelt; dann fährt das Gate
-mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird
-übernommen.
+mit gestellter Herkunft und Konfiguration. Die JDBC-Beispiele halten auch die Auflösung von gleichnamigen Klassen
+in verschiedenen Paketen und die Ablehnung eines Zweigs, eines falschen Moduls und einer fehlenden Klasse.
+Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird übernommen.
 
 ## Grenze
 

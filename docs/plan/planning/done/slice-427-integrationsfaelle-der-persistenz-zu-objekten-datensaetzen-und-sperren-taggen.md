@@ -58,7 +58,7 @@ Tabelle der Abgrenzung nennt).
 - Kein Ergebnis in der Matrix: Integration zählt getaggt, nicht bestanden
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)); ob und wie das
   Ergebnis lesbar wird, trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
   nicht dieser
   Slice.
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
@@ -201,7 +201,7 @@ dasteht.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md).
 - Integration zählt in der Matrix getaggt, nicht bestanden: Die Spalte zeigt Tags, keinen Lauf. Das Ergebnis trägt
-  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
+  [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
   bis dahin steht
   die Zahl neben dem Hinweis der Matrix.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von

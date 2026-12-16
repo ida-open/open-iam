@@ -26,6 +26,7 @@ set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 quelle="$root/build/stempel/abdeckung"
+jdbc_ausnahmen="$root/tools/repo/coverage/jdbc-ausnahmen.tsv"
 messung="$root/build/durchstich-abdeckung"
 bericht="$root/build/reports/durchstich-abdeckung"
 
@@ -44,6 +45,7 @@ mkdir -p "$messung" "$bericht" || die "mkdir scheitert"
 for datei in herkunft module werkzeug; do
 	[ -f "$quelle/$datei" ] || die "$quelle/$datei fehlt — make test (ein gruener Lauf legt es ab)"
 done
+[ -f "$jdbc_ausnahmen" ] && [ -r "$jdbc_ausnahmen" ] || die "$jdbc_ausnahmen fehlt oder ist unlesbar"
 java_home="$(awk -F '\t' '$1 == "java" { print $2 }' "$quelle/werkzeug")"
 klassenpfad="$(awk -F '\t' '$1 == "klassenpfad" { print $2 }' "$quelle/werkzeug")"
 [ -x "$java_home/bin/java" ] && [ -n "$klassenpfad" ] || die "$quelle/werkzeug nennt kein JDK oder keinen Klassenpfad"
@@ -104,7 +106,7 @@ auswerten() {
 	local name="$1"
 	shift
 	"$java_home/bin/java" -cp "$klassenpfad" openiam.abdeckung.Abdeckung auswerten "$quelle/module" \
-		"$bericht/roh-$name.txt" "$@" >"$messung/java-$name.log" 2>&1 || {
+		"$bericht/roh-$name.txt" "$jdbc_ausnahmen" "$root" "$@" >"$messung/java-$name.log" 2>&1 || {
 		cat "$messung/java-$name.log" >&2
 		die "die Auswertung $name scheiterte"
 	}
@@ -138,7 +140,8 @@ awk -F '\t' '
 		}
 	}' "$bericht/roh-testumgebung.txt" "$bericht/roh-test.txt" "$bericht/roh-vereinigt.txt" >"$tabelle"
 ! grep -q '^UNGLEICH' "$tabelle" || die "die drei Auswertungen zaehlen verschieden: $(grep '^UNGLEICH' "$tabelle" | cut -f2)"
-gedeckt="$(awk -F '\t' '{ s += $3 } END { print s + 0 }' "$tabelle")"
+gedeckt="$(awk -F '\t' '$1 == "modul" { s += $3 } $1 == "jdbc-ausnahme" { s += $5 }
+	END { print s + 0 }' "$bericht/roh-testumgebung.txt")"
 [ "$gedeckt" -gt 0 ] || die "die Laeufe mit Testumgebung decken zusammen keine Zeile — der Agent erfasste nichts"
 
 {
@@ -156,5 +159,12 @@ while IFS=$'\t' read -r m lt ld lte lv bt bd bte bv; do
 		"$(prozent "$bd" "$bt")" "$(prozent "$bte" "$bt")"
 	printf ' vereinigt %s (von %s)\n' "$(prozent "$bv" "$bt")" "$bt"
 done <"$tabelle"
+for name in testumgebung test vereinigt; do
+	while IFS=$'\t' read -r art modul quelle_klasse grund lc lt bc bt; do
+		[ "$art" = jdbc-ausnahme ] || continue
+		printf 'durchstich-abdeckung: JDBC-Ausnahme (%s) %s %s (%s), Zeilen %s/%s, Zweige %s/%s\n' \
+			"$name" "$modul" "$quelle_klasse" "$grund" "$lc" "$lt" "$bc" "$bt"
+	done <"$bericht/roh-$name.txt"
+done
 echo "durchstich-abdeckung: Stand $stand ($sauber), $(wc -l <"$tabelle") Module, ${SECONDS} s;" \
 	"Bericht unter ${bericht#"$root"/}" >&2

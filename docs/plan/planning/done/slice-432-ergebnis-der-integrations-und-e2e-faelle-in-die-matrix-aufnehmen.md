@@ -17,7 +17,10 @@ Re-Evaluierungs-Trigger zu Ergebnissen von Integration und E2E) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme).
 
-**Berührte Spec-Stellen:** —
+**Berührte Spec-Stellen:**
+[`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b) und 4 bis 6.
+
+**Folgeentscheidung:** [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
 **Verantwortlich:** Codex · Zweig: `slice-432`.
 
@@ -36,15 +39,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Entschieden und, soweit die Entscheidung es trägt, gebaut ist, ob die Matrix der Festlegungen für die Arten
-Integration und E2E ein Ergebnis führt statt `nicht bewertet`. Anlass: Die Matrix zählt getaggte Fälle dieser Arten,
-nicht bestandene ([SPEC-545](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Grenze 2
-des Sensors); danach tragen die Nachtag-Slices
+**Ziel:** Die Matrix der Festlegungen zeigt für jede registrierte Integrationseinheit den Status ihres geprüften
+Stempels. Die Integrations- und E2E-Spalten zeigen die Zahl getaggter Fälle. Anm. 12 Nr. 6 beschreibt die Grenze
+der Statusaussage. Integrationstestfälle führen in der Fallliste `nicht bewertet`. Das fallgenaue E2E-Ergebnis
+ist über [`make e2e-report`](../../../../harness/sensors/e2e-report.md) an den ausgewerteten Commit gebunden.
+[ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md)
+legt Quelle, Herkunftsprüfung und die Anzeige fehlender Belege fest.
+Die Nachtag-Slices
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) bis
-[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
-Tags in diese Arten, deren Ergebnis die Matrix als `nicht bewertet` führt. Die abgeschlossenen Läufe von 426 und 429
-zeigen die verfügbaren Quellen auf Einheits- und Fallebene (§3). Der Architect entscheidet über die Quelle, ihre
-Bindung an den Laufstand und den Umgang mit fehlenden Belegen.
+[slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) tragen die Tags.
+Die Laufbelege von 426 und 429 unterscheiden Einheitsstatus und Fallresultat (§3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -54,6 +58,8 @@ Bindung an den Laufstand und den Umgang mit fehlenden Belegen.
   ändert keinen Testquelltext.
 - Kein strenger Modus und keine Aufnahme der Matrix in `make gates` — das ist der erste Re-Evaluierungs-Trigger der
   ADR (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`) und folgt der Closure der Nachtag-Slices.
+- Die dauerhafte Ablage und Veröffentlichung von Fallberichten braucht eine Quelle mit überprüfbarer Zuordnung
+  der Fälle zum Eingang oder Commit (§Re-Evaluierungs-Trigger der Folge-ADR).
 - Kein Ergebnis je Fall für Unit — Alternative C2 der ADR ist an einen eigenen Beleg gebunden (ein Fall, der eine
   Annahme im Rumpf abbricht und eine Lücke verdeckt); sie ist nicht Gegenstand.
 - Keine Änderung des Lastenhefts — die Matrix ist ein Werkzeug der Entwicklung
@@ -66,27 +72,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Eine Folge-ADR zu
-      [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Supersedes oder Schärfung
-      nach Prüfung) legt fest, ob und aus welcher Quelle die Matrix für Integration und für E2E ein Ergebnis führt und
-      wie sie damit umgeht, dass die Laufnachweise der E2E nicht im Repo liegen; die Spezifikation führt die neue
-      Fassung von `SPEC-545` Anm. 12 mit Historienzeile.
-- [ ] Umsetzung nach der Entscheidung: `tools/repo/spec-abdeckung.sh` mit Selbsttest (`make
-      spec-abdeckung-selbsttest`) und Sensor-Beschreibung (`harness/sensors/spec-abdeckung.md`, Grenze 2) tragen sie;
-      jedes neue Ergebnis hat ein Beispiel mit gestelltem Baum, jede Mutation der Liste ein rotes Beispiel.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0, die Matrix liegt mit Commit vor und zeigt für jede Art, für die
-      die Entscheidung ein Ergebnis festlegt, dieses statt `nicht bewertet`. Ist der Integrationsstempel die Quelle,
-      gilt `PASS` je Einheit. Ein Ergebnis je Fall braucht einen fallgenauen Nachweis (§3). Für E2E bleibt `nicht
-      bewertet`, solange die Entscheidung keine Quelle für die eingecheckte Matrix nennt. Die Laufnachweise unter
-      `build/e2e/` liegen außerhalb des Repositories.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Entscheidung: [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md)
+      steht auf `Accepted`. Die Spezifikation führt
+      [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b)
+      und 4 bis 6 mit Historienzeile zu Einheitenstatus, Herkunft, Fehlerfällen und der Grenze des Status.
+- [x] Umsetzung: Erzeuger, Sensorbindung und Fixture-Satz tragen die Entscheidung. Der Selbsttest deckt die
+      Statuszeilen samt Fehlerfällen und die E2E-Eingangsform ab. Jede Änderung aus der Mutationsliste lässt
+      mindestens ein gestelltes Beispiel fehlschlagen.
+- [x] Matrix: `make spec-abdeckung` endet auf den Eingängen des Lieferstands mit Exit 0. Die eingecheckte
+      Matrix führt die Integrationsnachweise je Einheit mit stabilen Verweisen auf die geprüften Stempel.
+      Fallresultate für E2E kommen aus dem Bericht ihres zugeordneten sauberen Commits (§3).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -98,12 +101,32 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (Folge-ADR), `spec/specification.md` (`SPEC-545` Anm. 12, Historie) | neu, update | Entscheidung des Architects |
-| `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/`, `harness/sensors/spec-abdeckung.md`, `harness/README.md` §Sensors | update | Umsetzung der Entscheidung |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig |
+| `docs/plan/adr/` und sein Index, `spec/specification.md` | neu, update | Folgeentscheidung und Nachzug ihrer Planstellen |
+| `tools/repo/spec-abdeckung.sh` | update | Einheitenbestand, Form- und Hashprüfung sowie Integrationstabelle |
+| `tools/repo/spec-abdeckung/` und `tools/repo/spec-abdeckung-selbsttest.sh` | update | Fixtures für die Status- und Fehlerfälle |
+| `harness/sensors/spec-abdeckung.md`, `harness/README.md` §Sensors | update | Ausgang und Grenze des Matrixsensors |
+| `docs/developer/bauen-und-testen.md` | update | Integrationsnachweis und gemeinsamer Stand von Stempel und Matrix beim E2E-Bericht |
+| `docs/developer/spec-abdeckung.md` | update | Regeneration auf dem letzten zusammengeführten Stand |
 
-- Der Slice ist ein Architect-Slice mit anschließender Umsetzung; trägt ein Lauf beides nicht, schneidet der Planner
-  die Umsetzung als eigenen Slice ab.
+**Weg.** Nach unabhängiger Prüfung und Annahme der ADR zieht die Umsetzung Anm. 12 Nr. 2 c), 3 b) und 4 bis 6 nach.
+In Nr. 6 beschreibt sie den geprüften Integrationsstatus je Einheit, den Eintrag `nicht bewertet` je getaggtem
+Integrationstestfall und den fallgenauen E2E-Beleg im Laufbericht. Der Erzeuger liest
+`build/stempel/einheiten` aus seinem bestehenden `make test`-Vorlauf. Er prüft die registrierten Integrationskennungen
+und die zugehörigen Stempel im ausgewerteten Baum. Im eigenen Werkzeugbaum nutzt der Hashaufruf
+`stempel.sh integration-hash` dessen Bestand. Der Selbsttest stellt für seine separaten Bäume explizite Hashdaten
+aus dem Sollverzeichnis bereit. Die Prüfung nimmt allein den attestierten Einheitsstatus in die Matrix auf.
+Für Tags, Fallliste und Vertragskennungen gilt die Umsetzung aus
+[slice-451](../done/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+
+**Laufstand des E2E-Berichts.** Ändert ein erneuerter Integrationsstempel den Status in der Matrix, liegen der
+geprüfte Stempel und die neu erzeugte Matrix vor `make e2e-report` gemeinsam im Commit. Der Bericht startet mit
+`make spec-abdeckung` und verlangt anschließend einen sauberen Arbeitsbaum mit der versionierten Matrix.
+Seine Fallliste und Laufdaten beziehen sich auf diesen Commit.
+
+**Belege.** Gestellte Bäume belegen jeden Status und Fehler nach der Folge-ADR, einschließlich Ausgabeform des
+Hashaufrufs, fremder Kennung und abweichendem Eingangshash einer anderen Plattform. `make spec-abdeckung` belegt auf
+Linux x86_64 die Statuszeilen über echte Hüllen und Stempel. `make e2e-report-selbsttest` hält die Falllistenbindung.
+`make gates` führt den Fixture-Satz. Den jeweiligen Stempel schreibt der Lauf seiner Einheit.
 
 ### Quellenbelege aus den abgeschlossenen Läufen
 
@@ -134,9 +157,9 @@ führen 184 `PASS`-Zeilen, darunter 182 mit leerer `scenarioId`. `ohne-szenario`
 Szenariozuordnung. Der Fallstatus bleibt dabei `PASS`. Der Bericht endet mit Befunden und schreibt die Laufberichte.
 `bericht.json` fasst die Abdeckung je Anforderung und Komposition zusammen.
 
-Die archivierten Läufe belegen ihre jeweiligen Stände. Welche Quelle die Matrix auf einem anderen Stand auswertet,
-welchen Herkunftsbeleg sie verlangt und welche Ergebnisse bei fehlenden fallgenauen Daten stehen, bleibt der
-Entscheidung des Architects vorbehalten.
+Die archivierten Läufe belegen ihre jeweiligen Stände. Für den Eingang der Matrix gilt der Hashvergleich aus
+[ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
+Die Fallliste trägt bei Integration und E2E `nicht bewertet`.
 
 ## 4. Trigger
 
@@ -146,12 +169,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Nutzer oder der Architect hat die Aufnahme verlangt; mindestens ein
 Nachtag-Slice für Integration
 ([slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md))
-liegt in `done/`, damit die Matrix Fälle dieser Art trägt. Kein Slice in `in-progress/` ändert
-`tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
-[slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md),
-und beide schärfen [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
-mit einer Folge-ADR.
-Wer zuerst startet, schließt zuerst; der zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach.
+liegt in `done/`, damit die Matrix Fälle dieser Art trägt. Kein anderer Slice in `in-progress/` ändert
+`tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12.
+Beim Anspruch auf `239a7b092` liegen 426,
+[slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) und
+[slice-451](../done/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
+in `done/`. Die Berichts- und Linkregeln von [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md)
+bilden den Ausgangspunkt des Werkzeugdiffs.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -191,7 +215,49 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Entscheidung und Prüfbelege
+
+Der Operator hat [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md)
+angenommen. Die Matrix bildet den Integrationsnachweis je Einheit aus dem gültigen Stempel und der aktuellen
+Hashnachrechnung. Auf der Basis `38c99b67e` belegen die drei nachgerechneten Einheiten den Status `Einheit PASS`.
+Der Matrixdiff ergänzt dafür zehn Zeilen. Der reale Lauf auf `25121eecc` meldete 2.198 Fälle mit Kennung,
+508 Festlegungen ohne Nachweis und 0 Befunde. Die Fallliste blieb bytegleich zum alten Werkzeuglauf.
+
+Der formale Selbsttest auf `2c34ea631` bestätigte 59 Beispiele und 110 rote Gegenproben. Dazu gehört der regulär
+erzeugte Stempel `fixtures-spec-abdeckung-selbsttest`, Eingang `ae889a68…`. Die Quell- und Stammdaten des
+kanonischen Make-Aufrufs werden vor der Ausgabe geprüft. Die unzulässige Einspeisung gestellter Hashdaten endet
+mit Exit 2 und bytegleichen Ausgaben. Die vorhandene Fallliste bindet `make e2e-report` weiter an den konkreten
+Lauf-Commit. Der E2E-Berichtsselbsttest bestand im Vollgate. Der Slice-Diff hat nach `SPEC-542` Anm. 10 Nr. 7
+keinen E2E-Auslöser.
+
+### Abgleich der Festlegungen
+
+| SPEC-545 Anm. 12 | Beleg |
+|---|---|
+| Nr. 2 c) und Nr. 3 b), Registrierung und Ergebnis | `integrationsstatus`, `voll`, reale Matrix auf Linux x86_64 |
+| Nr. 4, Register- und Lesefehler mit Exit 2 | `integrationsregister_*`, `integrationsstempel_lesefehler` |
+| Nr. 4, Herkunft, Hashfehler und Ausgaben | `integrationshash_fremdwurzel`, `integrationshash_scheitert` |
+| Nr. 5, Selbsttest und Reihenfolge | 59 Beispiele, 110 Gegenproben und der reguläre Fixture-Stempel |
+| Nr. 6, Reichweite von Einheit und Fall | Bytegleiche Fallliste und Selbsttest von `make e2e-report` |
+
+### Risikoausgang und Lerneintrag
+
+**Entfallen.** Die Matrix erfasst jetzt den Integrations-Einheitenstatus auch bei fehlendem oder unpassendem
+Beleg. Ein strenger Matrixmodus bleibt der eigenständigen Re-Evaluierung der geltenden ADR zugeordnet.
+
+Die Integrationstabelle bindet `Einheit PASS` an einen geprüften aktuellen Stempel. Der normale Make-Lauf
+berechnet den Hash über seine Werkzeugwurzel. Fixture-Daten stammen aus einer eigenen Datenablage.
+
+liegt in `harness/sensors/spec-abdeckung.md §Grenze`.
+
+[Beobachtung zur Eingabegrenze](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-432.md)
+und unabhängiges [Review](../../../reviews/2026-12-16-slice-432-review.md) halten die Nachschau fest.
+
+[Verifikation](../../../reviews/2026-12-16-slice-432-verifikation.md),
+[Review-Basisabgleich](../../../reviews/2026-12-16-slice-432-basisabgleich-review.md) und
+[Verifikations-Nachschau](../../../reviews/2026-12-16-slice-432-basisabgleich-verifikation.md)
+belegen die DoD und den beobachteten Basiswechsel. Der Validator ist für das interne Werkzeug
+ohne unmittelbare Endnutzerwirkung nicht anwendbar.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -210,9 +276,11 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
 Spezifikation, ein ADR und das Werkzeug `make spec-abdeckung` dieser einen Sub-Area.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-16 geprüft. Treffer:
 `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das Review liest ihn
 gegen den Wortlaut; `BEO-ALL/zusage-ohne-prueffall` — die Matrix macht sie sichtbar;
-`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` — die Matrix wird nach dem letzten Merge von `main` neu erzeugt.
+`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` — die Matrix entsteht nach dem letzten Merge von `main` erneut.
+`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` — fehlende gültige Einheitenbelege erscheinen als Hinweise
+der Matrix. Der Fixture-Satz hält die richtige Ausgabe im Gate.
 
 Alle berührten Sub-Areas GF.

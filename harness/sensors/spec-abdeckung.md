@@ -11,8 +11,9 @@ Tag-Form, Art, Ergebnis, Ausgaben und Exit legt
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 fest; Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Entscheidung
 [ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
-[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) und
-[ADR-0114](../../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md).
+[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
+[ADR-0114](../../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md) und
+[ADR-0115](../../docs/plan/adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
 `make spec-abdeckung-selbsttest` steht in `make gates` und prüft das Werkzeug allein an gestellten Bäumen (unten,
 [Beispiele](#beispiele)); es liest den Bestand nicht und wird von ihm nie rot.
@@ -89,6 +90,26 @@ Der Berichtsleser erwartet die Fallliste im Feld `befunde` und akzeptiert den op
 folgen der Zeilenform der Testkits mit Kommas zwischen den Einträgen.
 Der Berichtskopf kann `PASS`, `FAIL` oder `ERROR` tragen. Für die Zählung gilt das `ergebnis` der einzelnen Einträge.
 
+### Integrationsnachweis je Einheit
+
+Der Lauf liest `build/stempel/einheiten` aus `make test` und führt registrierte Kennungen
+`integration-<Projekt>-jdk<z>` in der Matrix. Die Reihenfolge folgt der Kennung. Der Lauf prüft je Einheit
+die reguläre Stempeldatei ohne Symlink auf Format, Einheit, Hash und `PASS`. Anschließend rechnet
+`stempel.sh integration-hash` den Eingangshash im ausgewerteten Baum nach. Er bindet Betriebssystem und
+Architektur ein. Die veröffentlichte Matrix entsteht auf Linux x86_64.
+Der echte Hashaufruf läuft im eigenen Werkzeugbaum. Bei einem davon abweichenden `--wurzel` mit formgültigem
+Stempel erwartet der Prüfer explizite Hashdaten, wie sie der Selbsttest aus seinem Sollverzeichnis bereitstellt.
+Fehlende Hashdaten dort oder gesetzte Fixture-Hashdaten im eigenen Werkzeugbaum ergeben Exit 2.
+
+| Prüfstatus | Beleg oder Hinweis |
+|---|---|
+| `Einheit PASS` | Relativer Link auf die Datei mit dem passenden Eingangshash |
+| `nicht bewertet` | `Stempel fehlt`, `Stempelform ungültig`, `Eingangshash weicht ab` oder `Einheit nicht stempelbar` |
+
+Ein Stempel mit abweichendem Plattformhash führt zu `Eingangshash weicht ab`. Die Fallliste führt für Integration
+und E2E weiter `nicht bewertet`. Das fallgenaue E2E-Ergebnis kommt aus dem Laufbericht für den zugehörigen
+sauberen Commit. [E2E-Bericht](e2e-report.md)
+
 ## Die Matrix
 
 Die Tabelle *Festlegungen mit Fällen* hat eine Zeile je Kennung, die ein Fall oder ein Vertragsfall nennt, bei
@@ -120,8 +141,9 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    Kontext auf. Ein Tag der Klasse gilt auch für Fälle ohne Nachweis der Festlegung. Permanent
    ([ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Entscheidung Nr. 4).
 2. **Ergebnis je Einheit** — Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden, solange seine Einheit
-   `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Integration und E2E haben kein Ergebnis in
-   der Matrix. Heilbar mit einer Ablage je Fall neben dem Stempel (Re-Evaluierungs-Trigger der ADR).
+   `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Der Integrationsnachweis gilt je Einheit.
+   Die Integrations- und E2E-Spalten zählen Tags. Heilbar mit einer Ablage je Unit-Fall neben dem Stempel
+   (Re-Evaluierungs-Trigger der ADR).
 3. **Erkennung über Text** — Ein Ziel erkennt das Werkzeug zeilenweise: Klasse an `class`, `interface`, `object`,
    `enum` oder `record` mit Namen, Fall an einer der drei Fall-Annotationen vor `fun` bzw. vor einer Java-Methode. Ein
    Fallname in Backticks ist nie eine Klasse, auch mit einem dieser Wörter darin; nach einer Annotation über mehrere
@@ -169,6 +191,10 @@ bleibt bytegleich. Auf einem Baum ohne Matrix entsteht bei diesem Befund nur die
 
 Eingangs- und Verarbeitungsfehler vor der Ablage lassen vorhandene Ausgaben unverändert. Ein Ausgabepfad, an dem
 ein Verzeichnis steht, ergibt Exit 2 vor der Ablage. Der Lauf legt die Fallliste zuerst ab, anschließend die Matrix.
+Die Integrationshinweise lassen Exit 0 zu. Exit 2 gilt bei fehlender oder unlesbarer Einheitenliste, formwidriger
+oder doppelter Integrationskennung, einem Lesefehler an einer regulären Stempeldatei sowie einem gescheiterten
+Hashaufruf oder dessen formwidriger Ausgabe. Der Hashaufruf liefert entweder einen kleingeschriebenen
+64-stelligen Hexwert oder `nicht-stempelbar (<Grund>)` in genau einer Zeile.
 
 ## Beispiele
 
@@ -190,6 +216,9 @@ hält die byte-gleichen Ausgaben für gültige Stellen.
 Die Berichtsproben halten explizite Katalogzeilen, Einzelwerte, beide eingeschlossenen Bereichsgrenzen und die
 festgelegte Breite. Sie prüfen Teilnummern und doppelte Paare auch über Berichtsgrenzen hinweg. Ein gültiges
 `FAIL` bleibt in der Fallliste und im Block *Getaggt, nicht bestanden* und zählt in der Contract-Spalte null.
+Die Integrationsproben prüfen die sortierten Statuszeilen aus gültigen, fehlenden, formwidrigen, hashfremden und
+nicht stempelbaren Belegen. Sie halten die unbewerteten Zeilen der Fallliste für Integration und E2E. Fehler am
+Register, am Stempelleser und am Hashaufruf gehen vor einem Formbefund und lassen die vorhandenen Ausgaben stehen.
 Die Linkproben lösen reine Tag-Zeilen und Festlegungen ohne Nachweis auf. Sie prüfen eine Zuordnung zur zweiten
 Definitionsüberschrift sowie fehlende, doppelte, unauflösbare und fachfremde Zuordnungen. Bei Linkbefunden
 vergleichen sie die alte Matrix byteweise oder prüfen, dass keine Ausgabedatei entsteht. Ein gestellter Ordner am
@@ -217,5 +246,6 @@ lässt den gültigen Stempel unverändert übernehmen.
 [ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
 [ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
 [ADR-0114](../../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md),
+[ADR-0115](../../docs/plan/adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md),
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Erkennung der Fälle nach
 [`SPEC-544`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 11 Nr. 2.
