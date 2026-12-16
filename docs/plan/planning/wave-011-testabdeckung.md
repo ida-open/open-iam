@@ -197,6 +197,10 @@ Der separate
 misst 2.313 von 3.240 gedeckten Unit-Zeilen (71,3 %) und
 1.403 von 1.988 gedeckten Zweigen. Bis 80 % fehlen 279 Unit-Zeilen.
 
+[Slice 483](in-progress/slice-483-grenzen-von-indizes-und-constraints-der-schemaableitung-belegen.md#7-closure-notiz)
+belegt sechs Index- und Constraint-Orakel an der vorhandenen Schemaableitung. Die Persistenz erreicht
+2.319 von 3.240 gedeckten Unit-Zeilen (71,5 %). Bis 80 % fehlen 273 Unit-Zeilen.
+
 ### Durchstich-Abdeckungsmessung nach Slice 480
 
 `make durchstich-abdeckung` endete auf `6fc5b4e31` am 16. Dezember 2026 um 20:15:41 MEZ mit Exit 0.

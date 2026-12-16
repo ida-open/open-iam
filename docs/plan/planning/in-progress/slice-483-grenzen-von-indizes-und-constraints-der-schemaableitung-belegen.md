@@ -45,14 +45,14 @@ und DDL-Freiheit. Die Reproduzierbarkeit je Komposition bleibt Teil des gesonder
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte. Gate-Läufe und Closure-Pflichten zählen getrennt.
 
-- [ ] Die öffentliche Ableitung akzeptiert gültige Indizes und Fremdschlüssel. Sie weist eine abweichende
+- [x] Die öffentliche Ableitung akzeptiert gültige Indizes und Fremdschlüssel. Sie weist eine abweichende
       Spaltenreihenfolge, einen Gleichheitsindex im Quellenformat und eine unbekannte Constraint-Art gezielt ab.
-- [ ] Der reine Validator prüft Spaltenfolge und Typen der Gleichheitsregel sowie Spalten und Typen der erzeugten
+- [x] Der reine Validator prüft Spaltenfolge und Typen der Gleichheitsregel sowie Spalten und Typen der erzeugten
       CHECKs. Der Bericht hält die tatsächlich zusätzlich gedeckten Zeilen und den Modulrest fest.
-- [ ] `make test` auf beiden JDKs, `make coverage-check`, `make stempel-check` und `make gates` sind grün.
+- [x] `make test` auf beiden JDKs, `make coverage-check`, `make stempel-check` und `make gates` sind grün.
       Der Sensorindex und die Sensorbeschreibung bilden die neue Fallbindung ab.
-- [ ] Getrennter Review- und Verifier-Bericht liegt in `docs/reviews/`.
-- [ ] Closure-Notiz mit Laufbelegen, Risikoausgängen, Registersichtung und Steering-Loop-Lerneintrag.
+- [x] Getrennter Review- und Verifier-Bericht liegt in `docs/reviews/`.
+- [x] Closure-Notiz mit Laufbelegen, Risikoausgängen, Registersichtung und Steering-Loop-Lerneintrag.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -112,7 +112,36 @@ Gegenprobe tragen die Testaussagen. Vollgate, gültige Stempel und getrennte Rol
 
 ## 7. Closure-Notiz
 
-Der Lieferlauf trägt hier Messstand, Prüfausgänge, Risikoausgänge, Registersichtung und Steering-Loop ein.
+**Lieferung.** Drei Ressourcenfälle prüfen Indexreihenfolge, Indexart im Quellenformat und die Menge der
+Constraint-Arten. Ein weiterer Ressourcenfall prüft den lokalen Mandantenbezug im zusammengesetzten Fremdschlüssel.
+Zwei Unit-Fälle prüfen im typisierten Schema die Spaltenfolge des Gleichheitsindex und die Spalte eines erzeugten
+ENUM-CHECKs. Sie verwenden den produktiven Validator und prüfen jeweils die genaue Fehlerursache.
+Die Tags benennen ihre konkreten SPEC-256- und SPEC-470-Aussagen.
+
+**Messung.** Der Lieferstand `17950583b` erreicht 2.319 von 3.240 Unit-Zeilen
+(71,5 %), ein Plus von 6 gedeckten Zeilen gegenüber Slice 482. Die Untergrenze beträgt 70 %.
+Bis zum Modulziel fehlen 273 Zeilen bei diesem Nenner.
+
+**Läufe.** Die sechs neuen Fälle bestanden auf JDK 21 und JDK 25. Die zulässigen Varianten der Testdaten auf
+`d15951cb9` ließen im getrennten Prüfbaum je sechs erwartete Fehler-Assertions scheitern. Die Gegenprobe
+endete um 21:15:44 MEZ mit Make-Exit 2. Die Integrations- und Generatorstempel waren gültig.
+Neu ausgeführte PostgreSQL-Fälle bestanden vollständig (145).
+`make gates` endete auf `17950583b` um 21:25:00 MEZ mit Exit 0.
+Der Lieferdiff ist nach SPEC-542 Anm. 10 Nr. 7 auf E2E-Auslöser abgeglichen. Der Diff betrifft
+Modul-Unit-Fälle, Harness-Beschreibung und Nachweise.
+
+[Review](../../../reviews/2026-12-16-slice-483-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-483-abschluss-verifikation.md) tragen die getrennten Befunde.
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit.
+
+**Risikoausgänge.** Die spezifischen Diagnoseausgänge unterscheiden die Ablehnungen. Die Matrix-Tags
+binden die Satzteile an die bestehenden Eingänge. Das vollständige Boundary-Kriterium wird in der Welle separat geführt.
+
+**Steering-Loop.**
+[Tag nennt mehr als der Fall prüft](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+ist gesichtet. Technische Pfade und Fehlerorakel tragen die jeweils beobachtete Norm. Keine neue Beobachtung.
+Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
