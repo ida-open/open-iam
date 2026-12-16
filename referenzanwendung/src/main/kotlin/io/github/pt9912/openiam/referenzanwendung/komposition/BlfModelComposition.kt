@@ -188,7 +188,7 @@ class BlfModelComposition(
     }
 }
 
-private class IdentityFreeAuthorization(
+internal class IdentityFreeAuthorization(
     private val authorization: AuthorizationStep,
     private val clock: Clock,
 ) : AuthorizationStep by authorization {

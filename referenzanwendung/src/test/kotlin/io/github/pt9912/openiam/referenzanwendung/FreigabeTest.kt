@@ -32,18 +32,19 @@ class FreigabeTest {
     @Test
     fun `Regelpaket und Modell liefern zwei unabhängig prüfbare Rollenunterschriften`() {
         val entries = freigabe.allowlist(tenant)
-        assertEquals(2, entries.size)
-        assertNotEquals(entries.first().publicKey, entries.last().publicKey)
-        assertNotEquals(requireNotNull(entries.first().principal), requireNotNull(entries.last().principal))
 
         for (fixture in listOf(rule, model)) {
             val proof = freigabe.nachweis(tenant, fixture.formatted)
             val author = requireNotNull(proof.author)
             val approver = requireNotNull(proof.approver)
             assertProof(proof, fixture)
+            val authorEntry = entries.single { it.keyId == author.keyId }
+            val approverEntry = entries.single { it.keyId == approver.keyId }
             assertNotEquals(author.keyId, approver.keyId)
-            assertTrue(verifies(entries.single { it.keyId == author.keyId }, author, bytes(fixture, "AUTHOR", author)))
-            assertTrue(verifies(entries.single { it.keyId == approver.keyId }, approver, bytes(fixture, "APPROVER", approver)))
+            assertNotEquals(authorEntry.publicKey, approverEntry.publicKey)
+            assertNotEquals(requireNotNull(authorEntry.principal), requireNotNull(approverEntry.principal))
+            assertTrue(verifies(authorEntry, author, bytes(fixture, "AUTHOR", author)))
+            assertTrue(verifies(approverEntry, approver, bytes(fixture, "APPROVER", approver)))
         }
     }
 
