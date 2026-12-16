@@ -193,11 +193,23 @@ späteren Anspruch von Slice 350 werden Port- und Fixture-Diff sowie die zugehö
 veröffentlichten Referenzstand abgeglichen. Der Modul-WIP-Platz und die gemeinsamen Abschlussläufe folgen
 [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
 
-Der Start gleicht auch die vorhandenen Fälle mit `git ls-files referenzanwendung/src/test` und
+Der Startabgleich auf `9ddacb7e6` zählt 14 Dateien unter `referenzanwendung/src/test` und 64 Testdeklarationen.
+Die Bestandsabfrage verwendet `git ls-files referenzanwendung/src/test` und
 `rg -c '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b' referenzanwendung/src/test` ab.
 `BasiskompositionTest` führt bereits Konto ohne gebundenen Guard, Broker-Prozessbetrieb ohne Intake,
 Konfigurationsgrenzen und fehlenden Secret-Provider vor. Neue Fälle ergänzen die fehlenden Zellen. Die
 vorhandenen Fälle unter `durchstich` bleiben Träger der in der Tabelle konkret beschriebenen Aussagen.
+
+**Erster Testschnitt an der Basiswurzel.** Die bestehenden Kotlin-Fälle bleiben erhalten.
+
+| Gegenprobe und Norm | Erwarteter Ausgang | Träger |
+|---|---|---|
+| Registrierte Identity ohne Suchschlüssel, `SPEC-346` Nr. 2 b) und `SPEC-428` Nr. 3 a) | `PORT_NOT_CONFIGURED` mit `LookupKeyProvider` vor der Hauptverbindung | Konstruktor und `PrincipalIdentityDurchstichTest` |
+| Identity mit Suchschlüssel und ohne Löschablage, `SPEC-411` Nr. 1 und `SPEC-428` Nr. 3 a) | `PORT_NOT_CONFIGURED` mit `DeletionLogArchive`; weder Hauptverbindung noch Schlüsselabfrage | Konstruktor und `PrincipalIdentityDurchstichTest` |
+| Modellpolicy im Bestandsprofil oder mit Identity ohne Rolle, `SPEC-388` Nr. 1 | `PORT_NOT_CONFIGURED` mit `EffectiveRoleSource` vor der Hauptverbindung | Der registrierte Rollentyp setzt den Zieltyp Identity voraus. Rollen-/Identity-Bindung und die positive Kontrolle folgen im vollständigen Profil. |
+| Broker-Aufbewahrung 0 und 1 Tag, `SPEC-418` | `EVENT_CONFIGURATION_INVALID` bei 0, erster Verbindungsauftrag bei 1 mit gebundenem Broker | Der bestehende Prozess-Broker-Durchstich trägt die erfolgreiche Brokerbindung. |
+| Bereinigungsintervall bei 1 s minus 1 ns und bei 1 s, `SPEC-419` | Abweisung mit `EVENT_CONFIGURATION_INVALID` oder erster Verbindungsauftrag | Konstruktor; erster Verbindungsauftrag beobachtet allein das Ende der Vorprüfung. |
+| Aktivierungsgruppe 1 als lokale Minimalbelegung, `SPEC-420` | Erster Verbindungsauftrag; bestehender Fall hält die Abweisung bei 0. | Konstruktor und vorhandener lokaler Produktweg. |
 
 ### Testnähte
 
