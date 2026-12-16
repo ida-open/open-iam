@@ -180,6 +180,7 @@ vergessen wird.
 | [slice-466](done/slice-466-offline-schemaprofile-und-herkunftsplan-vorbereitung-belegen.md) | Offline-Schemaprofile und Herkunftsplan-Vorbereitung belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-467](done/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md) | Audit-Aufbau und gebundenen Migrationsablauf belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-468](done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md) | Audit-CLI, Brokerbindung und Schemaprojektion belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
+| [slice-469](open/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md) | Rollenbindung, Neuberechnung und Messmodelle belegen | `referenzanwendung` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -344,6 +345,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 26 | slice-466 nach veröffentlichter 465 | `referenzanwendung` 68,5 % (814/1.187) nach Slice 465 | Offline-Schemaprofile und Herkunftsplan-Vorbereitung belegen, Untergrenze und Rest ausweisen |
 | 27 | slice-467 nach veröffentlichter 466 | `referenzanwendung` 72,1 % (857/1.187) nach Slice 466 | Audit-Aufbau und gebundene Migration belegen und Rest bis 80 % ausweisen |
 | 28 | slice-468 nach veröffentlichter 467 | `referenzanwendung` 74,3 % (899/1.209) nach Slice 467 | Audit-CLI, Brokerbindung und Schemaprojektion belegen, Untergrenze und Rest ausweisen |
+| 29 | slice-469 nach veröffentlichter 468 | `referenzanwendung` 76,2 % (924/1.212) nach Slice 468 | Rollenbindung, Neuberechnung, lokale Einstiege und Messmodelle belegen, Untergrenze nach Regel anheben |
 
 - Je Zeitpunkt hält höchstens ein Slice der Modulfolge `in-progress/`. Für die ausdrücklich parallel geführten
   Slices gelten die jeweiligen Startbedingungen. Abschließende Änderungen an
@@ -393,6 +395,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [Slice 468](done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md).
   §7 belegt 924 von 1.212 gedeckten Unit-Zeilen (76,2 %) bei 75 % Untergrenze.
   Der Abstand zum Wellenziel nach §3 ist um 23 auf 46 Zeilen gesunken.
+- Nach der veröffentlichten Etappe 468 folgt
+  [Slice 469](open/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md).
+  Der isolierte Unit-Lauf erreicht 982 von 1.218 Zeilen (80,6 %).
+  Die Referenzuntergrenze von 80 % und den Modulnachweis bestätigt der Lieferlauf.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
