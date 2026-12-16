@@ -535,7 +535,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 15 | 0 | 0 | 0 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
 | [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 27 | 0 | 1 | 3 |
-| [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 35 | 0 | 1 | 2 |
+| [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 39 | 0 | 1 | 2 |
 | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
 | [SPEC-225](../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | 13 | 0 | 0 | 0 |
 | [SPEC-227](../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus) | 2 | 0 | 0 | 0 |
@@ -551,7 +551,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 79 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 13 | 0 | 6 | 1 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 17 | 0 | 6 | 1 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-267](../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) | 26 | 0 | 2 | 0 |
 | [SPEC-268](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
@@ -579,7 +579,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 19 | 0 | 0 | 1 |
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
-| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 8 | 0 | 1 | 0 |
+| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 11 | 0 | 1 | 0 |
 | [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-356](../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) | 10 | 0 | 0 | 1 |
 | [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) | 45 | 0 | 0 | 8 |
@@ -628,6 +628,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 21 | 0 | 0 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 11 | 0 | 0 | 0 |
+| [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 1 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 101 | 0 | 0 | 3 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 14 | 0 | 0 | 2 |
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 13 | 0 | 0 | 6 |
@@ -1180,7 +1181,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-437](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) |
-| [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) |
 | [SPEC-466](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) |
 | [SPEC-467](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-481](../../spec/specification.md#spec-481--port-zum-lesen-der-audit-ereignisse) |
