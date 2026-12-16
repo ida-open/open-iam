@@ -158,7 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle gegen Fakes und reine Wertefunktionen aus §2 |
-| `PersistenzVertragsfaelleTest.kt` im Integrationsquellsatz des Adapters | update | Bestehende Fälligkeitsprobe um die noch offenen Zustände aus der Satztabelle ergänzen |
+| `PersistenzVertragsfaelleTest.kt` im Integrationsquellsatz des Adapters | update | Bestehende Fälligkeitsprobe um Lease-Grenze und verworfenen Zustand ergänzen, JDBC-Zahlenbereich des Versuchszählers halten |
 | `PostgresRecalculationStore.kt` mit interner Auftragsnaht | update | Anfragen mit Mandant, Ursache, Sperrwahl, Zeit und Limit, Abbildung der Auftragszeile, Wiederholungsentscheidung |
 | `PostgresRecalculationInputs.kt` mit interner Eingangsnaht | update | Schlüssel und CAS der Aktivierung, Anheften und Entfernen, Eintragsanker und Löschbudget |
 | `PostgresRecalculationBlocks.kt` mit interner Vermerknaht | update | Schlüssel, Anker, CAS-Wahl, Abbildung zwischen skalarem und portablem Port |
@@ -168,7 +168,6 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Testbindung der Unit-Fälle und der nativen Fälligkeitsprobe |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenze nach der Sperrklinke, gleiche Zeile in beiden Trägern |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge aus `make spec-abdeckung`, ausschließlich aus Läufen geschriebene Stempel |
-| `tools/repo/coverage/`, `harness/README.md`, `harness/sensors/coverage-check.md`, `spec/specification.md` (`SPEC-537`, `SPEC-539`) | bedingt | tatsächlicher erster Klassenausschluss nach §4 mit Gate-Bindung, Fall, Beschreibung und Festlegung |
 
 **Startmessung auf `c773308a7`.** `make -j3 coverage-check` endete am 2026-12-16 um 05:27 MEZ mit Exit 0.
 Der Bericht unter `build/reports/coverage-check/coverage-check.json` misst für `blf-persistence-postgresql`
@@ -187,7 +186,7 @@ Danach folgen Aktivierung, offene Urheber und das Löschbudget, dann skalare und
 `RecordSql`-Naht trägt Zeilen und Schreibzahlen. UUID-Mengen verwenden dieselbe Transaktionsverbindung und die
 bestehende PostgreSQL-Arraybindung. `NeuberechnungsWerte.pruefen` ergänzt den Zeitpunkt nach Lease-Ablauf und
 einen zur Abrufzeit passenden `DISCARDED`-Auftrag. Die übrigen PostgreSQL-Träger stehen in der Satztabelle.
-Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Ausnahmeauswertung trägt Slice 341.
+Alle JDBC-Klassen der Persistenz zählen zur Modulabdeckung. Slice 341 trägt die gemeinsame Ausnahmeauswertung.
 
 **Nativer Vorabbeleg.** `make integration-test-blf-persistence-postgresql` endete auf `fbe6f0f7b` am
 2026-12-16 um 05:42 MEZ mit Exit 0. Die Vertragsmethode „RecalculationStore erfüllt den Persistenzvertrag
@@ -206,7 +205,7 @@ bestanden auf JDK 21 und 25. Die Matrix meldet keine Befunde, der Vertragsberich
 bei 54,7 % (1739/3177). Die native Lease-Probe liegt im Integrationsquellsatz.
 
 `PostgresRecalculationInputsTest` hält Aktivierungsidentität und Versionsvergleich, Urheberschlüssel und
-Mandantenabweichung, Anker und Job-Anheftung, atomaren Abschlussauftrag und Restlimit. Sieben Fälle bestanden
+Mandantenabweichung, Anker und Job-Anheftung, einzelnen Abschlussauftrag und Restlimit. Sieben Fälle bestanden
 auf JDK 21 und 25. Die Matrix meldet keine Befunde. Die Messung liegt bei 58,1 % Modulzeilen (1818/3128).
 
 **Testnähte und Umfang.** Der Startabgleich zählt die ungedeckten Zeilen in
@@ -296,7 +295,7 @@ beobachten Datenbankwirkung und Konkurrenz an der Adaptergrenze.
 | Fälligkeits- und Reihenfolgegrenze | `PERS-CT-12` vergleicht fällige und spätere Termine, Gleichstand, Limit und gehaltene Zeilen. `NeuberechnungsWerte.pruefen` hält Nanosekunden und den verworfenen Zustand. | PostgreSQL, Vertrags- und Integrationsfälle |
 | Unpassender Zustand oder Seitenanker | Die Listen- und Zählfälle beobachten getrennte Zustände, exklusive Anker und Objektmenge. `PERS-CT-24` belegt die Datenbankauswahl. | Unit JDK 21/25 PASS · `PERS-CT-24` |
 | Nicht passende Aktivierungsversion | „Aktivierungs-CAS meldet nur die passende Version als erfolgreich“ unterscheidet Treffer, veraltete Version und fehlenden Typ. | Unit JDK 21/25 PASS · `PERS-CT-12` |
-| Bereits vorhandener oder ungebundener Urheber | Die Eingangs-Unit-Fälle beobachten vollständigen Schlüssel, leere Anheftung und den atomaren Abschlussauftrag. `PERS-CT-24` und `PERS-CT-25` beobachten Restliste und Cursor. | Unit JDK 21/25 PASS · PostgreSQL-Vertragsfälle |
+| Bereits vorhandener oder ungebundener Urheber | Die Eingangs-Unit-Fälle beobachten vollständigen Schlüssel, leere Anheftung und den einzelnen Abschlussauftrag. `PERS-CT-24` und `PERS-CT-25` beobachten Restliste und Cursor. | Unit JDK 21/25 PASS · PostgreSQL-Vertragsfälle |
 | Löschbudget ausgeschöpft | „Tilgung gibt ein Restbudget weiter und endet genau bei verbrauchter Menge“ prüft 3, 1, 1 als Restbudgets und die Rückgabe 3. | Unit JDK 21/25 PASS · `PERS-CT-26` |
 | Belegter Vermerk oder veraltete Version | Die Vermerkfälle halten `false` bei Wiederholung und veralteter Version; bei passender Version schreiben oder löschen sie. | Unit JDK 21/25 PASS · `PERS-CT-12` und `PERS-CT-25` |
 | Portabler Ausgangswert am skalaren Port | „Portabler Ausgangswert bleibt im portablen Port erhalten und wird skalar abgewiesen“ prüft die Ausnahme in allen drei skalaren Lesepfaden. | Unit JDK 21/25 PASS · `PortableRecalculationBlocksIntegrationTest` |
