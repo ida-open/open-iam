@@ -49,21 +49,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die öffentliche JVM-Oberfläche und die bestehende Mandanten- und Transaktionsbindung sind belegt.
+- [x] Die öffentliche JVM-Oberfläche und die bestehende Mandanten- und Transaktionsbindung sind belegt.
       Der Bindung folgt bei beiden Löschaufrufen die Prüfung `limit > 0` vor dem ersten Statement.
       Die vier bestehenden SQL-Anweisungen behalten Prädikate, Parameter, Reihenfolge und Ressourcenlebensdauer.
-- [ ] Unit-Fälle belegen auf JDK 21 und JDK 25 Markierungsrückgabe, Zeit- und Kennungsweitergabe,
+- [x] Unit-Fälle belegen auf JDK 21 und JDK 25 Markierungsrückgabe, Zeit- und Kennungsweitergabe,
       Mandantenbindung, Löschgrenzen und Rückgabe der tatsächlichen Löschzahl. Der native PostgreSQL-Lauf
       belegt Markierung, Nutzlastaussonderung, Nanosekundengrenze, Löschbudget und Rollback. Die vorhandenen
       Keyset-Fälle bleiben als Regressionsnachweis grün.
-- [ ] `make coverage-check` verankert Ausgang, Technikstand mit der JDBC-Klasse im Nenner und gegebenenfalls
+- [x] `make coverage-check` verankert Ausgang, Technikstand mit der JDBC-Klasse im Nenner und gegebenenfalls
       den Stand mit separater JDBC-Zählung. Eine Ausnahme setzt die eindeutige übersetzte Klasse mit
       null JaCoCo-Zweigen und den bestandenen nativen PostgreSQL-Träger auf dem betreffenden Stand voraus.
-- [ ] Sensorindex und Beschreibung der tatsächlich geänderten Prüfung folgen der Fallbindung.
+- [x] Sensorindex und Beschreibung der tatsächlich geänderten Prüfung folgen der Fallbindung.
       `make gates` und `make stempel-check` sind auf dem exakten Lieferstand grün. Die Integration
       bestätigt die PostgreSQL-Einheit und die gültigen Generator- und Integrationsstempel.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] §7 verankert Laufbelege, Risikoausgänge, Registersichtung und Steering-Loop-Lerneintrag.
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
+- [x] §7 verankert Laufbelege, Risikoausgänge, Registersichtung und Steering-Loop-Lerneintrag.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -155,21 +155,93 @@ dasteht.
 
 - Die Verlagerung der Zeitbindung kann die Frist auf Mikrosekunden verkürzen. Die native Inklusivgrenze
   mit Restnanosekunden und das Unit-Orakel für den vollen `Instant` decken diesen Pfad.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 - Ein Kotlin-Konstruktor oder eine verlegte Konstante kann die öffentliche Java-Sicht ändern. Der Verifier
   vergleicht die kompilierten öffentlichen JVM-Deskriptoren mit dem veröffentlichten Ausgang.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 - Eine Klassenmessung auf einem anderen Compile-Stand kann eine falsche Ausnahme nahelegen. Der neue
   Lauf bindet JaCoCo-Kennung, Zähler und native PostgreSQL-Berichte an die tatsächlich gelieferte Klasse.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** Bei Closure aus den Laufbelegen übernehmen.
-- **Was ging anders als geplant:** Bei Closure aus Review und Verifikation übernehmen.
-- **ABI, Messstände und Prüfbelege:** Bei Closure Hashes, Klassenname, Zähler, Nenner, Zeit und Exit eintragen.
-- **Steering-Loop und Register:** Beleg zum tatsächlichen Messumfang und Folgepfad festhalten.
-- **Risiken aus §6:** Für jedes Risiko einen belegten Ausgang eintragen.
+**Lieferung.** Der öffentliche `PostgresOutboxStore` bindet die vier Schreibaufrufe der Outbox an
+den internen `OutboxWriter`. Die bestehende Aufrufertransaktion liefert die Verbindung für den
+angegebenen Mandanten. Der per Transaktion gebundene Pfad prüft beide Löschlimits vor dem ersten
+Statement. Die Markierungen bilden genau eine geänderte Zeile auf `true` ab. Beim Löschen
+erhält der Aufrufer die tatsächliche Zeilenzahl. Die vier physischen Anweisungen behalten
+SQL-Prädikate, Parameterpositionen, Nanosekundenreste, Reihenfolge und Statement-Lebensdauer.
+Der Vergleich der kompilierten öffentlichen JVM-Oberfläche auf `81e2bd207` mit `fd91fa72f`
+zeigt dieselben Deskriptoren und Konstanten.
+
+**Unit und Matrix.** Die Messung des veröffentlichten Ausgangs endete um 18:41:12 MEZ.
+Der erste Unit- und Matrixlauf mit dem Schreibdiff auf `fd91fa72f` endete um 18:42:42 MEZ.
+`PostgresOutboxWriteTest` belegt drei bestandene Fälle je JDK. Sie prüfen Markierungsargumente und
+Rückgabe, die Bindung der Löschaufträge sowie die positive Limitgrenze vor dem Löschauftrag.
+Die Fallbindung führt die Versandlöschung unter SPEC-441 Nr. 5 a) und die Mandantenlöschung
+unter Nr. 4 d). Der offene Matrixblock enthält 492 Festlegungen. Die Befundliste ist leer.
+
+**Coverage.** Die ersten beiden Zeilen vergleichen den veröffentlichten Ausgang und den
+Schreibdiff mit derselben Auswertungsregel. Die dritte Zeile trennt allein die
+`JdbcOutboxWriteAccess` auf dem Lieferstand `17cf49d33` von der Modulzählung.
+
+| Messstand | Gedeckte Zeilen | Zeilen gesamt | Gedeckte Zweige | Zweige gesamt | Fehlende Zeilen bis 80 % |
+|---|---:|---:|---:|---:|---:|
+| Ausgang `fd91fa72f` | 2.234 | 3.247 | 1.342 | 1.990 | 364 |
+| Schreibdiff mit JDBC-Schreibklasse im Nenner | 2.242 | 3.254 | 1.346 | 1.988 | 362 |
+| Lieferstand `17cf49d33` mit JDBC-Schreibklasse separat | 2.242 | 3.233 | 1.346 | 1.988 | 345 |
+
+Die separate Klasse `io.github.pt9912.openiam.blf.persistence.postgresql.JdbcOutboxWriteAccess`
+misst 0 von 21 gedeckten Zeilen und null JaCoCo-Zweige. Die Ausnahmemessung endete um
+18:47:27 MEZ. Die unabhängige kalte Reproduktion auf `81e2bd207` bestätigte die
+Modulzählung um 18:50:39 MEZ. Die Moduluntergrenze beträgt 65 %.
+
+**Klassenreproduktion.** `JdbcOutboxWriteAccess` und `OutboxWriter` sind zwischen der ersten
+und der kalten Kompilierung bytegleich. Die vollständige Store-Klasse trägt in der ersten
+Kompilierung die JaCoCo-Kennung `55283bde72c76837`, in der kalten `096ebf266e6b5efb`.
+Der Bytecodevergleich lokalisiert die Differenz im bestehenden Diagnosezweig von `append`.
+Die inlinierte `messmarke` verwendet dort in den verglichenen Klassen JVM-Lokale beziehungsweise
+Kotlin-Ref-Boxen. Der Quellstand und die Gradle-Konfiguration sind identisch.
+Die öffentliche JVM-Sicht des Stores ist bytegleich mit der des veröffentlichten Ausgangs.
+
+**Verträge und PostgreSQL.** `make contract-test` endete um 18:43:09 MEZ mit Exit 0.
+Das präzisierte KDoc ändert den Projekteingang. Der native PostgreSQL-Nachlauf auf
+`81e2bd207` endete um 18:57:08 MEZ mit Exit 0 und weist 143 bestandene Fälle aus.
+`PERS-CT-01` trägt die Rücknahme aller vier Schreibaufrufe. `PERS-CT-05`,
+`PERS-CT-13`, `PERS-CT-18` und `PERS-CT-23` tragen Markierung, Geltungsraum und Purge.
+Die vorhandenen Adapterfälle belegen Keyset, die inklusive Nanosekundengrenze, Nutzlastaussonderung
+und die mandantenbezogene Löschfolge 2, 1, 0 bei Limit 2.
+
+**Gegenprobe.** Der ursprünglich warme Arbeitsbaum prüft veränderte Test-Sollwerte auf
+`81e2bd207`. Je JDK melden drei Assertions
+die erwartete Abweichung. Die tatsächliche Markierungsrückgabe ist `true` bei erwartetem
+`false`. Der Löschaufruf gibt 2 bei erwarteten 3 zurück. Die Limitprüfung meldet
+`limit muss positiv sein` bei abweichend erwartetem Fehlertext. Der Lauf endete um
+18:54:16 MEZ mit Exit 2.
+
+**Prüfbelege.** [Review](../../../reviews/2026-12-16-slice-478-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-478-abschluss-verifikation.md) belegen den
+Technikstand `17cf49d33`. Der kalt kompilierte Prüfbaum übernimmt die Lieferung. Der Folgecommit
+zu `81e2bd207` trägt die frisch erzeugten PostgreSQL- und Referenz-Coverage-Messdateien, den
+Stempel des nativen PostgreSQL-Nachlaufs sowie die erzeugte Matrix mit `Einheit PASS`.
+`make gates` endete auf `17cf49d33` um 19:04:06 MEZ mit Exit 0.
+Für den geprüften Lieferdiff nach dem letzten Abgleich mit `main` greift der E2E-Auslöser
+nach SPEC-542 Anm. 10 Nr. 7 nicht.
+
+**Validierung.** n/a · technischer Umbau bestehender Persistenzoperationen mit
+unverändertem Produktvertrag.
+
+**Risikoausgänge.** Zeitbindung und inklusive Grenze sind nativ belegt. Der Bytecodevergleich
+hält die öffentliche JVM-Sicht fest. Die kalte Messung auf dem Quellcommit bindet
+Ausnahmeklasse und Modulzählung an die unveränderten Quellen des Lieferstands.
+Die nativen Reports belegen die betroffene SQL-Wirkung.
+
+**Steering-Loop.** Die Klassenzählung wird nach Auflösen des vollständigen JVM-Namens
+und mit separat belegter SQL-Wirkung freigegeben. Die Sichtung von
+[`BEO-ALL/aussage-ueber-den-messumfang-hinaus`](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/state.md)
+bindet die Ausnahme an den tatsächlich gemessenen Umfang. Der Pfadabgleich in
+[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#3-plan-vor-code)
+hält die vier Schreibwege bei Slice 478. Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

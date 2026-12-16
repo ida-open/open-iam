@@ -525,9 +525,14 @@ mit Exit 0.
 
 [Slice 474](../done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#3-plan-vor-code)
 besitzt `unsent`, `unhandled` und `trace` mit ihrer Lesenaht und den Pilot-Tests. Der offene Persistenz-Zuschnitt
-trägt die übrigen Outbox-Operationen, die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der Messlauf gleicht die
+trägt die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der Messlauf gleicht die
 archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
 ihrer jeweiligen belegten Messbasis.
+
+[Slice 478](../in-progress/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
+trägt `markHandled`, `markSent`, `purgeSent` und `eraseTenant` separat. Die Ereignisanlage
+bleibt bei Slice 350. Der neue Basisabgleich erfasst die vier Wege samt Orakeln als Lieferbestand und
+lässt sie beim Übernehmen archivierter 350-Diffs aus.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
