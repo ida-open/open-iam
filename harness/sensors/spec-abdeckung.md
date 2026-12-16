@@ -97,6 +97,9 @@ Der Lauf liest `build/stempel/einheiten` aus `make test` und führt registrierte
 die reguläre Stempeldatei ohne Symlink auf Format, Einheit, Hash und `PASS`. Anschließend rechnet
 `stempel.sh integration-hash` den Eingangshash im ausgewerteten Baum nach. Er bindet Betriebssystem und
 Architektur ein. Die veröffentlichte Matrix entsteht auf Linux x86_64.
+Der echte Hashaufruf läuft im eigenen Werkzeugbaum. Bei einem davon abweichenden `--wurzel` mit formgültigem
+Stempel erwartet der Prüfer explizite Hashdaten, wie sie der Selbsttest aus seinem Sollverzeichnis bereitstellt.
+Fehlende Hashdaten dort oder gesetzte Fixture-Hashdaten im eigenen Werkzeugbaum ergeben Exit 2.
 
 | Prüfstatus | Beleg oder Hinweis |
 |---|---|

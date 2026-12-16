@@ -37,13 +37,15 @@
 set -euo pipefail
 export LC_ALL=C
 
-skript="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
-wurzel="$(cd "$skript/../.." && pwd)"
+skriptdatei="$(readlink -f "${BASH_SOURCE[0]}")" || { echo "spec-abdeckung: Werkzeugpfad ist unlesbar" >&2; exit 2; }
+skript="${skriptdatei%/*}"
+werkzeugwurzel="$(cd "$skript/../.." && pwd -P)"
+wurzel="$werkzeugwurzel"
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--wurzel)
 		[ $# -ge 2 ] || { echo "spec-abdeckung: --wurzel ohne Wert" >&2; exit 2; }
-		wurzel="$(cd "$2" && pwd)" || { echo "spec-abdeckung: $2 ist kein Verzeichnis" >&2; exit 2; }
+		wurzel="$(cd "$2" && pwd -P)" || { echo "spec-abdeckung: $2 ist kein Verzeichnis" >&2; exit 2; }
 		shift 2
 		;;
 	*) echo "spec-abdeckung: unbekannte Option $1" >&2; exit 2 ;;
@@ -54,6 +56,23 @@ umzugsbilanz="${SPEC_ABDECKUNG_UMZUGSBILANZ:-$skript/umzugsbilanz.sh}"
 arbeit="$(mktemp -d)"
 trap 'rm -rf "$arbeit"' EXIT
 die() { echo "spec-abdeckung: $*" >&2; exit 2; }
+
+hashdaten="${SPEC_ABDECKUNG_FIXTURE_HASHES:-}"
+if [ "$wurzel" = "$werkzeugwurzel" ] && [ -n "$hashdaten" ]; then
+	die "Fixture-Hashdaten gelten nur ausserhalb des Werkzeugbaums"
+fi
+
+# Der echte Hashleser gehoert zum eigenen Werkzeugbaum. Gestellte Baeume bekommen Hashausgaben als Eingabedateien.
+integrationshash_lesen() {
+	local kennung="$1" datei
+	if [ "$wurzel" = "$werkzeugwurzel" ]; then
+		bash "$skript/stempel.sh" integration-hash "$kennung"
+		return
+	fi
+	[ -n "$hashdaten" ] || die "Hashpruefung ausserhalb des Werkzeugbaums braucht explizite Fixture-Hashdaten"
+	datei="$hashdaten/$kennung"
+	[ -f "$datei" ] && [ -r "$datei" ] && cat "$datei"
+}
 
 cd "$wurzel"
 lastenheft=spec/lastenheft.md
@@ -138,7 +157,7 @@ while IFS= read -r kennung; do
 		if [ -z "$stempelhash" ]; then
 			grund="Stempelform ungültig"
 		else
-			bash tools/repo/stempel.sh integration-hash "$kennung" >"$arbeit/integration-hash" ||
+			integrationshash_lesen "$kennung" >"$arbeit/integration-hash" ||
 				die "Hashaufruf fuer $kennung gescheitert"
 			eingangshash="$(awk '
 				END {

@@ -9015,8 +9015,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    `Einheit PASS` ist der geprüfte Integrationsstatus je Einheit. Der getaggte Integrationstestfall führt
    `nicht bewertet`, sein fallgenaues Ergebnis folgt aus dem Einheitsstatus nicht. Das fallgenaue E2E-Ergebnis
    liefert `make e2e-report` aus den Laufberichten des zugeordneten sauberen Commits. Die Matrix im Repository zeigt
-   den Stand ihres Commits; kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8
-   nicht. Klasse, Fall und Annotation
+   den Stand ihres Commits; kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung
+   der Hauptquellen nach Anm. 8 nicht. Klasse, Fall und Annotation
    erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit. Die
    Tabellenzeilen für die Kennungen, Vertragsbereiche, kanonischen Zuordnungen und die Gliederung der
    Festlegungen liest es ebenfalls zeilenweise am Text.

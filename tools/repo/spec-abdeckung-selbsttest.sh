@@ -246,9 +246,11 @@ pruefe() {
 	[ ! -e "$SOLL/vertrag" ] || MIT_VERTRAG=1
 	[ -s "$SOLL/faelle" ] || : >"$SOLL/faelle"
 	out="$dir/ausgabe"
-	local pfad="$PATH"
+	local pfad="$PATH" hashdaten=""
 	[ ! -d "$SOLL/bin" ] || pfad="$SOLL/bin:$PATH"
-	(cd "$dir/baum" && PATH="$pfad" bash "$werkzeug" --wurzel .) >"$out" 2>&1 || rc=$?
+	[ ! -d "$SOLL/hashdaten" ] || hashdaten="$SOLL/hashdaten"
+	(cd "$dir/baum" && PATH="$pfad" SPEC_ABDECKUNG_FIXTURE_HASHES="$hashdaten" bash "$werkzeug" --wurzel .) >"$out" 2>&1 ||
+		rc=$?
 	melde() { fehl=1; [ "$still" = 1 ] || echo "spec-abdeckung-selbsttest: $name: $*"; }
 	[ "$rc" = "$SOLL_EXIT" ] || melde "Exit $rc, Soll $SOLL_EXIT"
 	local tsv="$dir/baum/build/spec-abdeckung/faelle.tsv" md="$dir/baum/docs/developer/spec-abdeckung.md"
@@ -298,7 +300,8 @@ pruefe() {
 	if [ -f "$SOLL/voll" ]; then
 		cmp -s "$SOLL/voll" "$md" || melde "Matrix weicht ab:$(diff "$SOLL/voll" "$md" | head -n 20 | sed 's/^/  /')"
 		cp "$tsv" "$dir/tsv1" 2>/dev/null && cp "$md" "$dir/md1" 2>/dev/null || true
-		(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >/dev/null 2>&1 || true
+		(cd "$dir/baum" && PATH="$pfad" SPEC_ABDECKUNG_FIXTURE_HASHES="$hashdaten" bash "$werkzeug" --wurzel .) \
+			>/dev/null 2>&1 || true
 		cmp -s "$tsv" "$dir/tsv1" && cmp -s "$md" "$dir/md1" || melde "zweiter Lauf nicht byte-gleich"
 	fi
 	if [ -f "$SOLL/integrationszeilen" ] && [ -f "$md" ]; then

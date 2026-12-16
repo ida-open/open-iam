@@ -1665,7 +1665,7 @@ b_anker_satzzeichen() {
 INTEGRATIONS_HASH=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 FREMDER_HASH=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
-# Die gestellten Stempel und der gestellte Hashleser bilden die Schnittstelle des echten Lesers ab.
+# Gestellte Stempel und explizite Hashdaten bilden die Schnittstelle des echten Lesers ab.
 integrationsstempel() {
 	local kennung="$1"
 	mkdir -p stempel
@@ -1692,17 +1692,13 @@ b_integrationsstatus() {
 	sed -i 's/^einheit integration-f-jdk21$/einheit integration-a-jdk21/' stempel/integration-f-jdk21
 	sed -i 's/^ergebnis PASS$/ergebnis FAIL/' stempel/integration-g-jdk21
 	printf '\n' >>stempel/integration-h-jdk21
-	rm stempel/integration-i-jdk21
-	ln -s integration-a-jdk21 stempel/integration-i-jdk21
-	datei tools/repo/stempel.sh <<-SH
-		[ "\$1" = integration-hash ] || exit 3
-		case "\$2" in
-		integration-a-jdk21|integration-i-jdk21) printf '%s\n' '$INTEGRATIONS_HASH' ;;
-		integration-c-jdk21) printf '%s\n' '$FREMDER_HASH' ;;
-		integration-d_jdk-jdk21) printf '%s\n' 'nicht-stempelbar (gestellter Eingang)' ;;
-		*) exit 3 ;;
-		esac
-	SH
+	mv stempel/integration-i-jdk21 stempel/gestelltes-ziel
+	ln -s gestelltes-ziel stempel/integration-i-jdk21
+	mkdir -p "$SOLL/hashdaten"
+	printf '%s\n' "$INTEGRATIONS_HASH" >"$SOLL/hashdaten/integration-a-jdk21"
+	printf '%s\n' "$FREMDER_HASH" >"$SOLL/hashdaten/integration-c-jdk21"
+	printf '%s\n' 'nicht-stempelbar (gestellter Eingang)' >"$SOLL/hashdaten/integration-d_jdk-jdk21"
+	cp "$SOLL/hashdaten/integration-a-jdk21" "$SOLL/hashdaten/integration-i-jdk21"
 	datei a/src/integration/kotlin/p/AlphaIntegrationTest.kt <<-'KT'
 		class AlphaIntegrationTest {
 		    /** @spec SPEC-001 */
@@ -1769,9 +1765,7 @@ integrationshash_eingang() {
 
 b_integrationshash_scheitert() {
 	integrationshash_eingang
-	datei tools/repo/stempel.sh <<-'SH'
-		exit 3
-	SH
+	mkdir -p "$SOLL/hashdaten"
 	stellen_tags <<-'TAGS'
 		SPEC-999
 	TAGS
@@ -1784,18 +1778,21 @@ b_integrationshash_scheitert() {
 
 b_integrationshash_mehrzeilig() {
 	integrationshash_eingang
-	datei tools/repo/stempel.sh <<-SH
-		printf '%s\n' 'weitere Zeile' '$INTEGRATIONS_HASH'
-	SH
+	mkdir -p "$SOLL/hashdaten"
+	printf '%s\n' 'weitere Zeile' "$INTEGRATIONS_HASH" >"$SOLL/hashdaten/integration-a-jdk21"
 	zeile 'Ausgabe des Hashaufrufs fuer integration-a-jdk21 ist ungueltig'
 }
 
 b_integrationshash_falsche_ausgabe() {
 	integrationshash_eingang
-	datei tools/repo/stempel.sh <<-'SH'
-		printf '%s\n' 'nicht-stempelbar ()'
-	SH
+	mkdir -p "$SOLL/hashdaten"
+	printf '%s\n' 'nicht-stempelbar ()' >"$SOLL/hashdaten/integration-a-jdk21"
 	zeile 'Ausgabe des Hashaufrufs fuer integration-a-jdk21 ist ungueltig'
+}
+
+b_integrationshash_fremdwurzel() {
+	integrationshash_eingang
+	zeile 'Hashpruefung ausserhalb des Werkzeugbaums braucht explizite Fixture-Hashdaten'
 }
 
 b_integrationsstempel_lesefehler() {

@@ -112,9 +112,10 @@ Aussagen-Berührung steht hier gar nicht.
 In Nr. 6 beschreibt sie den geprüften Integrationsstatus je Einheit, den Eintrag `nicht bewertet` je getaggtem
 Integrationstestfall und den fallgenauen E2E-Beleg im Laufbericht. Der Erzeuger liest
 `build/stempel/einheiten` aus seinem bestehenden `make test`-Vorlauf. Er prüft die registrierten Integrationskennungen
-und die zugehörigen Stempel im ausgewerteten Baum. Der Hashaufruf `stempel.sh integration-hash` nutzt den dortigen
-Bestand. Die Prüfung nimmt allein den attestierten Einheitsstatus in die Matrix auf. Für Tags, Fallliste und
-Vertragskennungen gilt die Umsetzung aus
+und die zugehörigen Stempel im ausgewerteten Baum. Im eigenen Werkzeugbaum nutzt der Hashaufruf
+`stempel.sh integration-hash` dessen Bestand. Der Selbsttest stellt für seine separaten Bäume explizite Hashdaten
+aus dem Sollverzeichnis bereit. Die Prüfung nimmt allein den attestierten Einheitsstatus in die Matrix auf.
+Für Tags, Fallliste und Vertragskennungen gilt die Umsetzung aus
 [slice-451](../done/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 
 **Laufstand des E2E-Berichts.** Ändert ein erneuerter Integrationsstempel den Status in der Matrix, liegen der
