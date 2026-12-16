@@ -69,22 +69,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausstehende und noch nicht bearbeitete Seiten sowie die Einzelspur verwenden ein typisiertes internes
+- [x] Ausstehende und noch nicht bearbeitete Seiten sowie die Einzelspur verwenden ein typisiertes internes
       Kotlin-Interface. Die JDBC-Implementierung führt den bestehenden Zugriff aus und liefert Rohwerte.
       Fachliche Auswahl, Grenz- und Wertabbildung bleiben in reinen, ohne JDBC ausführbaren Regeln.
-- [ ] Unit-Fälle belegen die Übernahme zulässiger Zeilen bis zum fachlichen Limit, das Fortsetzen beim bestandsmäßig
+- [x] Unit-Fälle belegen die Übernahme zulässiger Zeilen bis zum fachlichen Limit, das Fortsetzen beim bestandsmäßig
       übersprungenen Ursprungswert, die Abbildung der Bestandsformate und die vorhandene Spur oder `null`.
       `make coverage-check` hält Vorher- und Nachherwerte auf der bestehenden Messbasis fest. Der Verifier
       prüft für eine mögliche Ausnahme den eindeutigen Klassenpfad, tatsächlich null JaCoCo-Zweige und den
       konkreten nativen Träger. Bei fehlender Qualifikation bleibt die Klasse im Modulzähler.
-- [ ] Die echte PostgreSQL-Integration bestätigt bestehende Datenbankwirkungen für Keyset, Unter-Mikrosekunden,
+- [x] Die echte PostgreSQL-Integration bestätigt bestehende Datenbankwirkungen für Keyset, Unter-Mikrosekunden,
       Altformate und Einzelspur nach dem Versand. Die betroffenen Operationen nutzen dieselbe mandantengebundene,
       vom Aufrufer gehaltene Transaktionsverbindung. Cursor- und Ressourcenlebensdauer entsprechen dem Bestand.
-- [ ] `make gates` ist auf dem exakten Lieferstand grün.
+- [x] `make gates` ist auf dem exakten Lieferstand grün.
       Unit-Stempel und alle Integrations- und Generatorstempel sind gültig.
-- [ ] Eigenständige Review- und Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] Die Sensoren weisen geänderte Fallbindungen im selben Commit aus. Die öffentliche Schnittstelle bleibt stabil.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag und dem Ausgang der Registerprüfung.
+- [x] Eigenständige Review- und Verifier-Berichte liegen in `docs/reviews/`.
+- [x] Die Sensoren weisen geänderte Fallbindungen im selben Commit aus. Die öffentliche Schnittstelle bleibt stabil.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag und dem Ausgang der Registerprüfung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang. Die drei Paarungen prüft die nächste zuständige Wellen-Closure.
 
 ## 3. Plan (vor Code)
@@ -148,8 +148,7 @@ ausgenommener Klasse. Die Messung hält Zeilen und Zweige je Klasse mit und ohne
 
 Sobald mehr als zehn JDBC-Klassen ausgenommen wären oder eine ausgenommene Klasse mehr als 50 gemessene Zeilen
 hätte, ist die Reevaluierung nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) fällig.
-Die Freigabe einer neuen Ausnahme ist bis zur Klassifikation
-ein offener Ausgang. Die Neuordnung qualifiziert die Klasse erst durch die tatsächlichen Prüfbelege.
+Der Nachweis für die aufgelöste JDBC-Ausführungsklasse steht in §7.
 
 Der freigegebene Pilot besitzt `unsent`, `unhandled`, `trace`, ihre Lesenaht und die zugehörigen Pilot-Tests.
 Der [Pfadabgleich mit Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#pfadabgleich-mit-slice-474)
@@ -170,10 +169,7 @@ Der bisherige Integrationsbeleg steht in
 Die erneute PostgreSQL-Stichprobe auf `6c55333b8` endete um 17:06:08 MEZ mit Exit 0. Die Integration lieferte
 143 bestandene Fälle, darunter alle sieben Fälle von `PostgresOutboxStoreIntegrationTest`.
 
-**Pilotmessung.** Beide JDKs führen die vier Unit-Fälle in `PostgresOutboxReadTest`. Die Messung ergibt
-2.223 von 3.264 gedeckten Unit-Zeilen (68,1 %) und 1.337 von 1.994 Zweigen. Bis 80 % fehlen 389 Zeilen.
-JaCoCo zählt sechs Zweige für `JdbcOutboxReadAccess` und neun für `JdbcOutboxCursor`. Beide bleiben
-im Modulzähler. Der Pilot verwendet die bestehende JDBC-Ausnahmeliste.
+**Pilotmessung.** §7 vergleicht den veröffentlichten Ausgang und den Pilot mit und ohne JDBC-Ausnahme.
 
 ## 4. Trigger
 
@@ -216,34 +212,68 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine vorgezogene Projektion könnte SQL-Reihenfolge, Auswahlgrenze oder die Cursor-Lebensdauer verändern.
-  Native Keyset-Fälle und Datei-Review prüfen die tatsächliche Abfolge. **Ausgang:** offen bis zur Closure.
+  Native Keyset-Fälle und Datei-Review prüfen die tatsächliche Abfolge. **Ausgang** · siehe §7.
 - Die Formate der Bestandszeilen unterscheiden sich in der physischen Spaltenbindung. Native Altformat-Fälle
-  binden die Interpretation an dieselben fachlichen Werte. **Ausgang:** offen bis zur Closure.
+  binden die Interpretation an dieselben fachlichen Werte. **Ausgang** · siehe §7.
 - Ein Messbericht kann die Wirkung bereits eingerechneter Versuchsausnahmen doppelt zuschreiben. Der getrennte
-  Vorher-Nachher-Vergleich führt den Zähler, Nenner und die Einträge je Messstand. **Ausgang:** offen bis zur Closure.
+  Vorher-Nachher-Vergleich führt den Zähler, Nenner und die Einträge je Messstand. **Ausgang** · siehe §7.
 - Eine Überschneidung mit Slice 350 würde dieselbe Änderung zweimal beanspruchen. Der Pfad- und Orakelabgleich
-  vor dem Start hält die Zuständigkeit fest. **Ausgang:** offen bis zur Closure.
+  vor dem Start hält die Zuständigkeit fest. **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Lieferung.** Der öffentliche `PostgresOutboxStore` delegiert Lesezugriffe an den internen `OutboxReader`.
+Er wählt zwischen der ersten unversandten Seite, dem Fortsetzen, den unbearbeiteten Einträgen und der
+Einzelspur. `JdbcOutboxReadAccess` führt feste Abfragen auf der vorhandenen Transaktionsverbindung aus.
+Der Reader prüft Ursprünge vor dem Lesen der Nutzdaten und hält das fachliche Limit ein. Der Cursor lebt
+innerhalb von Statement und Resultset.
 
-- **Was hat funktioniert:** Nach den Läufen befüllen.
-- **Was ging anders als geplant:** Nach Review und Verifikation befüllen.
-- **Steering-Loop-Eintrag:** Mit beobachtetem Ausgang befüllen.
-- **Beobachtungs-Register:** Vorhandene Kennung und Beleg anführen oder Prüfung ohne Beobachtung vermerken.
-- **Risiken aus §6:** Jeweils genau einen Ausgang ergänzen.
-- **Nachweis:** Basis- und Technikstand, Tests, echte Exit-/Zeitangaben und Coverage-Zähler aus den Läufen.
+**Unit-Zeilenabdeckung.** `make coverage-check` vergleicht den veröffentlichten Ausgang mit dem Pilot.
+Die beiden Pilotzeilen beruhen auf denselben kompilierten Kotlin-Quellen. Der zweite Lauf berücksichtigt
+den Eintrag in `tools/repo/coverage/jdbc-ausnahmen.tsv`.
+Die Moduluntergrenze beträgt 65 %. Die Tabelle gibt die Gate-Anzeige wieder.
+
+| Messstand | Gedeckte Zeilen | Zeilen gesamt | Anteil | Gedeckte Zweige | Zweige gesamt | Fehlende Zeilen bis 80 % |
+|---|---:|---:|---:|---:|---:|---:|
+| Ausgang `9d56d077f` | 2.166 | 3.230 | 67,0 % | 1.304 | 1.990 | 418 |
+| Pilot mit JDBC-Klasse im Nenner | 2.227 | 3.269 | 68,1 % | 1.339 | 1.990 | 389 |
+| Pilot `505e76353` mit JDBC-Ausnahme | 2.227 | 3.247 | 68,5 % | 1.339 | 1.990 | 371 |
+
+Die Ausnahme trifft `io.github.pt9912.openiam.blf.persistence.postgresql.JdbcOutboxReadAccess` mit
+0 gedeckten von 22 Zeilen und null JaCoCo-Zweigen. `JdbcOutboxCursor` bleibt mit seinen neun Zweigen Teil
+der Messung. Die Klasse ist der zweite Eintrag in der JDBC-Ausnahmeliste. Der Pilot deckt 61 zusätzliche
+Zeilen und verkleinert den Abstand zum 80-%-Ziel um 47 Zeilen. Slice 350 behält seinen eigenen Starttrigger.
+
+**Unit, Verträge und PostgreSQL.** `PostgresOutboxReadTest` besteht auf JDK 21 und 25 mit je fünf Fällen.
+`make contract-test` bestätigt 558 Vertragsfälle. `make integration-test` endete um 17:41:24 MEZ
+mit Exit 0. Die erneuerte PostgreSQL-Persistenzeinheit besteht mit 143 Fällen, darunter sieben in
+`PostgresOutboxStoreIntegrationTest`. Keyset mit und ohne Fortsetzungsanker, die unbearbeitete Seite,
+Unter-Mikrosekunden, JSONB und Bytea, Versand und Trace sowie der Outbox-Portvertrag tragen das Verhalten
+auf dem JDBC-Pfad. `make stempel-check` ist grün.
+
+**Gegenproben.** Zwei getrennte Prüfbäume belegen rote Assertions auf beiden JDKs. Die erste Fassung
+deckt Reihenfolge, Altformat-Header, Limitfehler und Versandzeit ab. Der feste SQL-Stand belegt die
+aufgezeichnete JDBC-Operation der ersten Seite ohne Anker. Die Berichte binden die regulären Quellen
+an die jeweiligen abweichenden Sollwerte.
+
+**Prüfbelege.** [Review](../../../reviews/2026-12-16-slice-474-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-474-abschluss-verifikation.md) bestätigen `505e76353`.
+`make gates` endete um 17:53:49 MEZ auf dem Technikstand mit Exit 0. Der Abschluss ergänzt danach
+Markdown, das der Pre-push-Hook über `make docs-check-host` prüft. Der Diff berührt keinen Auslöser
+aus SPEC-542 Anm. 10 Nr. 7.
+
+**Validierung:** entfällt. Der Pilot erhält das bestehende Produktverhalten.
+
+**Risikoausgänge.** Die native Keyset-Prüfung bestätigt Reihenfolge und Grenze. Die Nutzung des Cursors
+bleibt auf den Statement-Block begrenzt. Native Formatfälle belegen Text-, JSONB- und Bytea-Werte.
+Der Vergleich verwendet denselben kompilierten Piloten für beide Nenner. Der §3-Pfadabgleich ordnet
+die Leser diesem Pilot zu. Der kumulative Slice-350-Versuch hat seinen eigenen Messstand.
+
+**Steering-Loop.** Kotlin-`internal` erzeugte im ersten Entwurf einen öffentlichen JVM-Konstruktor.
+Die Testnaht liegt in der internen Reader-Klasse. Der Verifier vergleicht die kompilierten öffentlichen
+Deskriptoren und die vorhandenen Konstanten gegen die Ausgangsklasse. Die Laufberichte führen synthetische
+Compiler-Zugriffe separat.
+[Beobachtung zum Messbeleg](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-474.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
