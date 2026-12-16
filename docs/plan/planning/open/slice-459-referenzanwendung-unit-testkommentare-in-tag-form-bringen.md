@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-545` Anm. 12 (Tag-Form) · `SPEC-187` Nr. 13 und `SPEC-253` Nr. 7, 8, 10 und 12 d)
 (Fallzuordnung) · `SPEC-542` Anm. 10 Nr. 1, 6 und 7 (Closure).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-459`.
 
 **Autor:** Codex (Planner, Unit-Teil aus Slice 431). **Datum:** 2026-12-14.
 
@@ -35,8 +35,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die verbliebenen Kennungen in den Kommentaren der Unit-Fälle der Referenzanwendung stehen als `@spec`
-bei dem Fall, der die jeweilige Festlegung belegt. §3 misst neun Testdateien mit 64 Fällen am Planstand. Der
-Startabgleich bestimmt den Rest nach der Closure der Modul-Slices.
+bei dem Fall, der die jeweilige Festlegung belegt. §3 hält den Bestand nach dem veröffentlichten Slice 352 fest.
+Neue und geänderte Fälle in Slice 353 erhalten ihre Tags im selben Modul-Slice gemäß Welle §5.
 
 **Übernimmt:** Den Unit-Teil aus
 [slice-431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md)
@@ -48,7 +48,7 @@ mit denselben Dateien und Zuordnungsgrenzen.
   Start-Trigger.
 - Neue Tests, geänderte Assertions und neue Zuordnungen für Fälle ohne Kennung gehören zu den Modul-Slices 351 bis
   353 oder in einen eigenen Nachweisplan. Hier werden vorhandene zutreffende Kennungen im Kommentar umgeformt.
-- Die fünf Hilfsdateien aus §3 haben keinen Fall als Tag-Ziel. Ihre Zuordnung wird nur inventarisiert.
+- Die sechs Hilfsdateien aus §3 tragen die Testaufbauten. Ihre Zuordnung steht im Inventar.
 - Die Stufen, die Ergebnislogik der Matrix und der strenge Modus bleiben außerhalb des Kommentarschnitts. Die
   Teststufen stehen in [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md). Die Aufnahme der Ergebnisse aus
   Integration und E2E trägt
@@ -69,6 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Generatorstempel. Bei einem ungültigen Stempel fährt der Implementer `make integration-test` und committet
       die erzeugten Stempel. Bei einem Auslöser fährt die Closure die bestehenden E2E-Targets nach `SPEC-542`
       Anm. 10 Nr. 1 je einmal nacheinander auf dem Stand, der nach `main` geht. §7 nennt je Target Exit 0 und Commit.
+      `make coverage-check` bestätigt die veröffentlichte Untergrenze der Referenzanwendung von 35 %.
 - [ ] Review und Verifikation aus getrennten Rollenkontexten sind in `docs/reviews/` dokumentiert.
       Der Rollenwechsel folgt dem Minimal Agent Workflow (`AGENTS.md` §6, Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -97,30 +98,37 @@ Aussagen-Berührung steht hier gar nicht.
 git ls-files -- 'referenzanwendung/src/test/**/*.kt' 'referenzanwendung/src/test/**/*.java'
 ```
 
-Eine Zählung mit
-`rg -c '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b'` je Datei ergibt neun Testdateien mit 64 Fällen.
-Vier Dateien mit insgesamt 35 Fällen enthalten Kennungen im Kommentar, fünf Dateien mit insgesamt 29 Fällen
-enthalten keine. Fünf Hilfsdateien tragen keinen Fall, keine Datei trägt ein `@spec`. Die Kennungen der Tabelle
-stammen aus der Kommentar-Inventur vor den Modul-Slices 351 bis 353. Der Startabgleich nach Slice 353 misst
-Dateien, Fälle, vorhandene Tags und verbliebene Kommentar-Kennungen neu und schreibt Abweichungen in §1 bis §3 fort.
-Die vier Zuordnungen unten gelten für die am Planstand gelesenen Orakel.
+Der ursprüngliche Planstand enthält neun Dateien mit insgesamt 64 Fallannotationen und fünf Hilfsdateien.
+Die veröffentlichte Lieferbasis nach Slice 352 ist `a910a8728`. Auf diesem Stand erfasst der Startabgleich
+23 Dateien mit 109 lokalen Fallannotationen aus `@Test`, `@TestFactory`, `@ParameterizedTest` und `@RepeatedTest`.
+17 Dateien tragen Fälle, sechs weitere liefern Testaufbauten. 55 Zeilen tragen bereits `@spec`. Die Zuordnung
+aus dem Ursprung gilt für die in der Tabelle bezeichneten Kommentar-Kennungen, soweit das Orakel sie trägt.
 
-| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar | erwartete Festlegungen |
-|---|---|---|---|---|
-| `AuditKopplungCoreTest.kt` | 3 | 0 | — | am Start zu messen |
-| `BasiskompositionTest.kt` | 19 | 0 | — | am Start zu messen |
-| `DateiSecretProviderTest.kt` | 16 | 0 | SPEC-187 | Nr. 13 a) bis d) je beobachteter Teilzusage |
+| Datei | Fälle | `@spec`-Zeilen | Kennungen im Kommentar ohne Tag | Zuordnung |
+|---|---:|---:|---|---|
+| `AuditKopplungCoreTest.kt` | 3 | 0 | — | Fälle ohne Kommentarzuordnung |
+| `BasiskompositionTest.kt` | 27 | 10 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `BetreibergebundenesZielTest.kt` | 7 | 8 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `DateiSecretProviderTest.kt` | 16 | 0 | SPEC-187 | `SPEC-187` Nr. 13 je beobachteter Teilzusage |
 | `DdlFixtureCoreTest.kt` | 10 | 0 | SPEC-542 | Bezug im Kopplungskommentar |
-| `DurchstichAltformTest.kt` | 4 | 0 | — | am Start zu messen |
-| `ListenobjektTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `PolicyDatenTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `PrincipalpaarKopplungTest.kt` | 1 | 0 | — | am Start zu messen |
-| `ProvisionierungsauftragKopplungTest.kt` | 2 | 0 | — | am Start zu messen |
+| `DurchstichAltformTest.kt` | 4 | 0 | — | Fälle ohne Kommentarzuordnung |
+| `FreigabeTest.kt` | 4 | 5 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `ListenobjektTestTypes.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| `PolicyDatenTestTypes.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| `PolicyLesesichtTest.kt` | 4 | 2 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `PrincipalpaarKopplungTest.kt` | 1 | 0 | — | Fälle ohne Kommentarzuordnung |
+| `ProvisionierungsauftragKopplungTest.kt` | 2 | 0 | — | Fälle ohne Kommentarzuordnung |
 | `RealmRechteKopplungTest.kt` | 1 | 0 | SPEC-212 | Bezug im Kopplungskommentar |
-| `RegistryStoreTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `SchemaAbleitungTestTypes.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `TestZertifikate.kt` | 0 | — | — | kein Fall, kein Tag-Ziel |
-| `TypartefakteTest.kt` | 8 | 0 | SPEC-076 SPEC-253 | SPEC-253 je Fall, SPEC-076 als Begründung des Testorts |
+| `ReferenceBrokerReceptionTest.kt` | 2 | 3 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `RegistryStoreTestTypes.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| `SchemaAbleitungTestTypes.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| `TestZertifikate.kt` | 0 | 0 | — | Hilfsdatei ohne Fall |
+| `TypartefakteTest.kt` | 8 | 0 | SPEC-076 SPEC-253 | `SPEC-253` je Fall, `SPEC-076` als Begründung des Testorts |
+| `AuditVerificationCompositionTest.kt` | 5 | 6 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `BlfModelCompositionTest.kt` | 4 | 5 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `CompositionReadProbe.kt` | 0 | 0 | SPEC-301 | Hilfsdatei ohne Fall |
+| `IdentityArchiveStartupTest.kt` | 5 | 7 | — | Vorhandene Tags sind der Ausgangsbestand |
+| `IdentityReadAuthorizationTest.kt` | 6 | 9 | — | Vorhandene Tags sind der Ausgangsbestand |
 
 Ein Klassentag gilt für alle Fälle. Aus den vorhandenen Kommentaren folgen diese Zuordnungsgrenzen nach
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 e) und Nr. 5:
@@ -154,18 +162,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
-liegt in `done/` und ist auf `main` gemergt. Der Startabgleich hält in §3 den verbliebenen Bestand nach den Modul-Slices
-fest. `make spec-abdeckung` liegt auf `main`. Kein Slice in `in-progress/` ändert die Testdateien oder die
-Komposition der Referenzanwendung in großem Umfang. Die Closure fährt die E2E-Targets auf dem freien Docker-Slot.
+[slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) liegt auf `main`
+in `done/`. Der Startabgleich hält in §3 den verbliebenen Bestand und die veröffentlichte Untergrenze fest.
+`make spec-abdeckung` liegt auf `main`. Slice 353 befindet sich in Planung. Der Anspruch prüft die tatsächlichen
+Unit- und Kompositionspfade gegen die laufenden Slices, in Welle 004 insbesondere 073, 279, 315 und 316.
+Die Closure fährt die E2E-Targets auf dem freien Docker-Slot.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Startabgleich zeigt zusätzliche Sachgruppen mit einer
   eigenen Zuordnungsentscheidung, die kein vorhandener Kommentar trägt. Der Planner verankert sie im passenden
   Nachweisplan.
-- `in-progress` → `open` (blockiert): Ein laufender Slice ändert gleichzeitig die betroffenen Unit-Dateien, die
-  Referenzkomposition oder hält den E2E-Lauf für seine Closure. Der Start wartet auf dessen Closure.
+- `in-progress` → `open` (blockiert): Ein laufender Slice ändert gleichzeitig die betroffenen Unit-Dateien oder
+  die Referenzkomposition. Der Start wartet auf dessen Closure.
 - Zurück an den Implementer: Ein rotes E2E-Target hält den Merge nach
   [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b) auf.
 
@@ -188,8 +197,8 @@ dasteht.
 
 - Ein vorhandener Kommentar kann mehr behaupten, als der Test belegt. Das Review liest die Assertion gegen den
   Wortlaut der Festlegung. §7 nennt die Kennung und den beobachteten Teil, falls der Kommentar zu weit reicht.
-- Nach Slice 353 kann die Restmenge kleiner sein. §3 misst den Stand vor der Umstellung und ordnet bereits getaggte
-  Fälle dem jeweiligen Modul-Slice zu.
+- Der veröffentlichte Bestand nach Slice 352 enthält bereits zugeordnete und noch offene Kommentare. §3 misst den
+  Stand vor der Umstellung und ordnet vorhandene Tags dem jeweiligen Modul-Slice zu.
 - Auch der Kommentar-Diff unter `referenzanwendung/src/test` braucht vor dem Merge einen vollständigen, seriellen
   E2E-Lauf. Die Closure prüft den Stand nach dem letzten Merge von `main` und nennt je Target Exit und Commit.
 
