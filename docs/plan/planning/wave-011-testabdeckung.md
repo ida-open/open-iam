@@ -165,7 +165,8 @@ Die [Matrix](../../developer/spec-abdeckung.md#ohne-nachweis) zählt dieselbe Ze
 offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Die historische Messung
 des [Outbox-Piloten von Slice 474](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz)
 ergab 2.227 von 3.247 gedeckten Unit-Zeilen und 371 fehlende Zeilen bis 80 %.
-Die unabhängige [Nachprüfung der Klassenmessung](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung)
+Die unabhängige
+[Nachprüfung](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung)
 bestätigt diese Werte auf `a334715c2` mit der korrigierten Klassenkennung.
 Mit den zusätzlichen Referenz-Unit-Fällen von Slice 477 misst die vollständige Liefermessung
 auf `78bdac9ba` 2.234 von 3.247 gedeckten Unit-Zeilen und 1.342 von 1.990 gedeckten Zweigen.
