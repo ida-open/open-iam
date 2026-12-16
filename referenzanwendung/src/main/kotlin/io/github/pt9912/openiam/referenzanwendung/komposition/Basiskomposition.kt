@@ -213,24 +213,14 @@ class Basiskomposition(
     private val tenantPolicyEnabled: Boolean = false,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
-    private val identityRegistered = registry?.snapshot("identity") != null
+    private val identityRegistered = requireBaseStartupPorts(
+        registry, tenantPolicyEnabled,
+        lookupKeysBound = identityLookupKeys != null,
+        deletionArchiveBound = identityDeletionArchive != null,
+        markArchiveBound = identityMarkArchive != null,
+    )
 
     init {
-        if (tenantPolicyEnabled && (!identityRegistered || registry?.snapshot("role") == null)) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
-        }
-        if (registry?.snapshot("account") != null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
-        }
-        if (identityRegistered && identityLookupKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
-        }
-        if (identityRegistered && identityDeletionArchive == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
-        }
-        if (identityRegistered && identityMarkArchive == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
-        }
         if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
                 it.pseudonymization != Pseudonymization.NONE
             }
@@ -790,4 +780,31 @@ class Basiskomposition(
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
+}
+
+/** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
+internal fun requireBaseStartupPorts(
+    registry: TypeRegistry?,
+    tenantPolicyEnabled: Boolean,
+    lookupKeysBound: Boolean,
+    deletionArchiveBound: Boolean,
+    markArchiveBound: Boolean,
+): Boolean {
+    val identityRegistered = registry?.snapshot("identity") != null
+    if (tenantPolicyEnabled && (!identityRegistered || registry?.snapshot("role") == null)) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
+    }
+    if (registry?.snapshot("account") != null) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
+    }
+    if (identityRegistered && !lookupKeysBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
+    }
+    if (identityRegistered && !deletionArchiveBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
+    }
+    if (identityRegistered && !markArchiveBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
+    }
+    return identityRegistered
 }

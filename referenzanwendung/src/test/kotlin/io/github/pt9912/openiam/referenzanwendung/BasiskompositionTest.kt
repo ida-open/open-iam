@@ -19,11 +19,14 @@ import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
+import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
+import io.github.pt9912.openiam.referenzanwendung.komposition.requireBaseStartupPorts
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -303,6 +306,35 @@ class BasiskompositionTest {
         assertReachesDataSource { connections ->
             Basiskomposition(connections, eventCausesCleanupBatchSize = 1)
         }
+    }
+
+    /** @spec SPEC-346 Nr. 2 b) Der gebundene Identity-Bestand verlangt den Suchschlüssel auch mit vollständiger Ablage. */
+    @Test
+    fun `Nur fehlender Suchschlüssel hält das ansonsten vollständig gebundene Profil an`() {
+        val registry = Basiskomposition.registry(listOf(AccessTypeModule()))
+
+        val failure = assertThrows<InitializationFailed> {
+            requireBaseStartupPorts(
+                registry, tenantPolicyEnabled = true, lookupKeysBound = false,
+                deletionArchiveBound = true, markArchiveBound = true,
+            )
+        }
+
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        assertEquals("LookupKeyProvider", failure.port)
+    }
+
+    /** @spec SPEC-388 Nr. 1 Das vollständige Identity- und Rollenprofil passiert die Prüfung der Pflichtbindungen. */
+    @Test
+    fun `Registrierte Rollen und vollständige Identity-Bindungen passieren die Präsenzprüfung`() {
+        val registry = Basiskomposition.registry(listOf(AccessTypeModule()))
+
+        val identityRegistered = requireBaseStartupPorts(
+            registry, tenantPolicyEnabled = true, lookupKeysBound = true,
+            deletionArchiveBound = true, markArchiveBound = true,
+        )
+
+        assertTrue(identityRegistered)
     }
 
     private fun assertReachesDataSource(build: (() -> Connection) -> Basiskomposition) {

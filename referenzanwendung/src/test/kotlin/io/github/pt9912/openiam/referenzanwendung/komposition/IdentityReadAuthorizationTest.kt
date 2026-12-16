@@ -35,9 +35,8 @@ class IdentityReadAuthorizationTest {
     private val principal = Principal("https://idp.example", "arbeit", "person")
     private val actor = Actor(principal.issuer, principal.principalId)
     private val identityId = UUID(0, 7)
-    private val personId = UUID(0, 8)
     private val identity = CallerIdentity(identityId.toString(), IdentityKind.PERSON, true)
-    private val actorRecord = ActorRecord(actor.issuer, actor.principalId, identityId, personId)
+    private val actorRecord = ActorRecord(actor.issuer, actor.principalId, identityId, identityId)
     private val correlationId = UUID(0, 9).toString()
     private val tx = LocalTransaction(TransactionScope.Tenant(tenant))
     private val order = mutableListOf<String>()
@@ -52,14 +51,14 @@ class IdentityReadAuthorizationTest {
         resolutions.getValue(id)
     }
 
-    /** @spec SPEC-346 Nr. 3 a) bis d) Mandant, Principal und Aufrufzeit bestimmen die gelieferte Identität. */
+    /** @spec SPEC-346 Nr. 3 d) Der Aufrufer übernimmt die Identität der gebundenen Auflösung. */
     @Test
     fun `Lesesicht übernimmt die Auflösung für jeden gebundenen Mandanten`() {
         val alternateId = UUID(0, 12)
         val alternate = CallerIdentity(alternateId.toString(), IdentityKind.SERVICE, true)
         val otherTx = LocalTransaction(TransactionScope.Tenant(other))
         resolutions[tenant] = identity to actorRecord
-        resolutions[other] = alternate to actorRecord.copy(identityId = alternateId, personId = null)
+        resolutions[other] = alternate to actorRecord.copy(identityId = alternateId, personId = alternateId)
 
         val first = authorization.resolve(tx, context(claimed = identity.identityId), LockMode.NONE)
         val second = authorization.resolve(otherTx, context(other, alternate.identityId), LockMode.SHARED)
@@ -94,7 +93,7 @@ class IdentityReadAuthorizationTest {
         val resolved = authorization.completeMutation(tx, context, bound)
 
         assertEquals(bound.copy(identity = identity), resolved.caller)
-        assertSame(actorRecord, resolved.actor)
+        assertEquals(actorRecord, resolved.actor)
         assertEquals(listOf(Resolution(tx, tenant, actor, identity.identityId, time)), requests)
         assertEquals(listOf("Kontext", "Identität"), order)
     }
@@ -111,7 +110,7 @@ class IdentityReadAuthorizationTest {
     }
 
     /**
-     * @spec SPEC-346 Nr. 3 b), c) und e) Die fachliche Abweisung trägt einen Audit-Entwurf.
+     * @spec SPEC-346 Nr. 3 e) Die fachliche Abweisung trägt einen Audit-Entwurf.
      * @spec SPEC-349 Nr. 3 c) Der Entwurf enthält die Identität nur in Kennungsform.
      */
     @Test
