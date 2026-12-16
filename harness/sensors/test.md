@@ -139,7 +139,9 @@ gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachwei
 Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
 Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
 Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
-Upgradefälle prüfen die Dateibindung, den Verbindungsbezug und neutrale Historienprojektionen.
+Upgradefälle prüfen die Dateibindung, die neutrale Historienprojektion und den ersten Quellverbindungsbezug
+eines passenden Herkunftsplans. Die Schema-CLI-Fälle prüfen die Dateien der Offline-Profile anhand ihrer Bytes,
+Schlüssel und Digests. · seit slice-466
 Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Verbindungsbezug fest.
 Die Offline-Auditfälle beobachten Prüfport, JSON-Bericht und Status sowie den TSV-Schlüsselbestand.
 

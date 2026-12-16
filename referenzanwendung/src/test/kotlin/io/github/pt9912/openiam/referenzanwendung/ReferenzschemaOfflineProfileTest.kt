@@ -1,0 +1,92 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.snakeyaml.engine.v2.api.Load
+import org.snakeyaml.engine.v2.api.LoadSettings
+import org.snakeyaml.engine.v2.schema.CoreSchema
+
+class ReferenzschemaOfflineProfileTest {
+    @TempDir
+    lateinit var directory: Path
+
+    /** @spec SPEC-256 Nr. 6 Das Standardprofil und die explizite Legacy-Ableitung schreiben dieselben Schemabytes. */
+    @Test
+    fun `Ohne Profilangabe wird dieselbe Modulergänzung wie für legacy geschrieben`() {
+        val default = writeProfile("standard.yaml")
+        val explicit = writeProfile("legacy.yaml", "legacy")
+
+        assertArrayEquals(default, explicit)
+        assertArtifact(Referenzschema.legacy(), default)
+        val tables = schemaTables(default)
+        assertTrue("iam_provisioning_order" in tables)
+        assertTrue("blf_command" in tables)
+        assertTrue(tables.keys.filterIsInstance<String>().none { it.startsWith("obj_") })
+    }
+
+    /**
+     * @spec SPEC-256 Nr. 2 Das neutrale Profil schreibt Objekt- und Historientabelle des Messpersonentyps.
+     * @spec SPEC-256 Nr. 6 Wiederholte Ableitungen desselben Modellprofils schreiben bytegleiche Dateien.
+     */
+    @Test
+    fun `Das Modellprofil schreibt den neutralen Messpersonentyp reproduzierbar`() {
+        val first = writeProfile("modell.yaml", "modell")
+        val second = writeProfile("modell-wiederholt.yaml", "modell")
+
+        assertArrayEquals(first, second)
+        assertArtifact(BlfModelComposition.schema(), first)
+        val tables = schemaTables(first)
+        val objectTables = tables.keys.filterIsInstance<String>().filter { it.startsWith("obj_") }.toSet()
+        assertEquals(setOf("obj_blf_messperson", "obj_blf_messperson_history"), objectTables)
+        val person = tables["obj_blf_messperson"] as Map<*, *>
+        val columns = person["columns"] as Map<*, *>
+        val attributes = columns.keys.filterIsInstance<String>().filter { it.startsWith("a_") }.toSet()
+        assertEquals(setOf("a_x_given_name", "a_x_family_name", "a_x_email", "a_x_display_name"), attributes)
+        assertEquals(listOf("tenant_id", "id"), person["primary_key"])
+        val history = tables["obj_blf_messperson_history"] as Map<*, *>
+        assertEquals(listOf("tenant_id", "id", "version"), history["primary_key"])
+    }
+
+    /** @spec SPEC-256 Nr. 6 Der Berechnungsstand entspricht bytegenau der kanonischen Ein-Tabellen-Datei. */
+    @Test
+    fun `Das Berechnungsstandprofil schreibt ausschließlich die neutrale Standtabelle`() {
+        val first = writeProfile("berechnungsstand.yaml", "recalculation-stand")
+        val second = writeProfile("berechnungsstand-wiederholt.yaml", "recalculation-stand")
+        val fixture = checkNotNull(javaClass.getResourceAsStream("/persistenz/ddl/berechnungsstand/schema.yaml"))
+            .use { it.readAllBytes() }
+
+        assertArrayEquals(first, second)
+        assertArrayEquals(fixture, first)
+        assertArtifact(Referenzschema.recalculationStands(), first)
+        val tables = schemaTables(first)
+        assertEquals(setOf("blf_recalculation_stand"), tables.keys)
+        val stand = tables["blf_recalculation_stand"] as Map<*, *>
+        assertEquals(listOf("tenant_id", "object_id", "package_id", "attribute_id"), stand["primary_key"])
+    }
+
+    private fun writeProfile(fileName: String, vararg profile: String): ByteArray {
+        val path = directory.resolve(fileName)
+        Referenzschema.main(arrayOf(path.toString(), *profile))
+        return Files.readAllBytes(path)
+    }
+
+    private fun assertArtifact(expected: PostgresSchemaFile, bytes: ByteArray) {
+        assertArrayEquals(expected.toByteArray(), bytes)
+        val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        assertEquals("sha256:$digest", expected.persistenceSchemaDigest)
+    }
+
+    private fun schemaTables(bytes: ByteArray): Map<*, *> {
+        val parser = Load(LoadSettings.builder().setSchema(CoreSchema()).build())
+        val document = parser.loadFromString(bytes.decodeToString()) as Map<*, *>
+        return document["tables"] as Map<*, *>
+    }
+}
