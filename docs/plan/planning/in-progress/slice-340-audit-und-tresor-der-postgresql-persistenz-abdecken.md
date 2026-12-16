@@ -104,7 +104,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jedes normative Orakel nennt im KDoc die
       geprüfte `LH-*`- oder `SPEC-*`-Stelle. §3 begründet die technischen Proben für unlesbare Herkunft und
-      Byteform anhand der Fehlerzuordnung der Codecs.
+      Byteform anhand der Fehlerzuordnung der Codecs und die bestehende technische Prüfung des Audit-Entwurfs.
 - [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
@@ -353,16 +353,47 @@ gehören zum Provider und zur Komposition. Die Isolation umfasst auch identische
 - `ObjectVersionProvenanceIntegrationTest` nutzt das Referenzschema und prüft Bereich, Altversion, Doppelbelegung,
   Rollback, Mandant und Löschung. `ObjectVersionProvenancePostgresTest` in der Referenzanwendung trägt den
   Kompositionsfall nach Outbox-Bereinigung und die gebundenen Registry- und Legacy-Upgrades. Das sind vorhandene
-  Belege. Ein fehlender Integrationsträger am konkreten JDBC-Auslagerungsschnitt bleibt als Grenze sichtbar.
+  Belege der Komposition. Die Persistenzmessung zählt sämtliche Klassen.
 - `PersistenzVertragsfaelleTest` führt `VLT-CT-01` bis `VLT-CT-06` und die Tresor-Isolation mit eingeschränktem
   Anwendungslogin. `PostgresPseudonymVaultIntegrationTest` prüft getrennte Datenbankrollen, die Vorprüfungen und
   unveränderten Bestand nach Kollision. Funktionssemantik, Endpunkt des Zählers, Datenbank-Constraints und Rollenrechte
   werden dort beobachtet. Ein Fake dieser Funktion weist keine dieser Datenbankgarantien nach.
 
-**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
-regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
-zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
-Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
+**Geprüfter Stand.** Die 33 Fälle in `PostgresAuditLogTest` (9), `PostgresAuditChainStoreTest` (9),
+`PostgresObjectVersionProvenanceTest` (4), `ObjectVersionProvenanceJsonTest` (3) und
+`PostgresPseudonymVaultTest` (8) bestanden auf JDK 21 und JDK 25. Die XML-Suiten tragen je JDK 33 Fälle,
+0 Fehler, 0 Fehlschläge und 0 übersprungene Fälle. `make coverage-check` misst 65,9 % Zeilen (2130/3230)
+und 65,4 % Zweige (1302/1990) auf dem vollständigen Persistenznenner. Die Untergrenze folgt mit 65 %.
+`make contract-test` meldet 558 bestandene Vertragsfälle. Der Unit-Nachlauf auf `0414cef30` endete am
+2026-12-16 um 07:35:48 MEZ mit Exit 0. Die Matrix enthält 2264 Fallkennungen und 0 Formbefunde.
+
+| Zusage oder Fehlerklasse | Gezielter Unit-Fall und beobachteter Ausgang | PostgreSQL-Träger und dessen Wirkung |
+|---|---|---|
+| Audit-Raum und erster Kopf | „Installationsauftrag übernimmt Bindung und Ereigniswert“, „Kopflesen liefert leeren oder vorhandenen Kopf ohne Sperrauftrag“: gebundener Raum und leerer oder gelieferter Kopf | `PERS-CT-18` und `AuditPruefLesebildIntegrationTest`: Geltungsraum und schreibfreies Lesebild |
+| Audit-Bindung und fremder Entwurf | „Abgewiesene Bindung hinterlässt die Audit-Operationen leer“: `ScopeViolation` ohne Ereignisauftrag | `PERS-CT-18`: mandantengebundene und installationsweite Transaktionssicht |
+| Unpassender Ereignisentwurf | „ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert“: `IllegalStateException` nach Kopfauftrag, ohne Ereignis oder Fortschreibung | Vorhandene technische Probe für die Prüfung des von `seal` gelieferten Entwurfs; `PERS-CT-18` prüft die fachliche Transaktionsbindung |
+| Audit-Anhängen und Folge | „Anhängen fordert den Kopf vor seal und das Ereignis vor der Kopffortschreibung an“, „der Kopf nimmt Audit-Id und Hash des Eintrags auf“: richtiger Kopf, Ereignis vor Fortsetzung | `AuditSchreibpfadIntegrationTest`, `PERS-CT-01/07`: echte Wurzelbindung, Kopf-Sperre, Append und Rollback |
+| Zusatzfelder und Zeit | „Drift und Governance gehen als kanonische Werte an den Ereignisauftrag“, „Ereignisauftrag hält den kanonischen Millisekundenanteil“: gespeicherte Fachfelder und kanonische Zeit | `KetteMitDriftIntegrationTest`, `AuditSupplementIntegrationTest`: SQL-NULL, Inhalte und ihre lesbare Speicherform |
+| Cursor und Seitengrenze | „Seite reicht Cursor und Limit durch und erhält den vollständigen Eintrag“, „Unbekannter Cursor meldet AuditCursorNotFound“: letzter Cursor leer, unbekannter Cursor mit `AuditCursorNotFound` | `PERS-CT-16`: Anfang und Ende, unbekannter, entfernter und fremder Cursor |
+| Installationsseite | „Installationsseite erhält Kennung und Nutzdaten aus der gebundenen Zeile“: Installationsbindung und Ergebniswerte vollständig | `AuditLesepfadIntegrationTest`: Altform und Installationsbindung |
+| Beschädigte Struktur | „Beschädigte Ereignisstruktur liefert in der Prüfsicht allein ihre Kennung“: vollständiges Ereignis und `Damaged(id)`; im gewöhnlichen Lesen `SQLException` | `AuditSupplementIntegrationTest`: unlesbare Speicherzeile mit fehlerhafter Ergänzung |
+| Prüfpunkt nach Sequenz | „Prüfpunkte behalten Folge und Signaturdaten und unterscheiden beschädigte Struktur“: gelieferte Prüfpunktfolge und `Damaged(sequence)` im Prüfbild, `SQLException` im gewöhnlichen Lesen | `AuditPruefLesebildIntegrationTest` und `AuditCheckpointSignaturenIntegrationTest`: Zahlen, Signaturzeit, Gap und beschädigter Gap |
+| Feldlesefehler | „Fehler beim Datenzugriff liefert keinen beschädigten Eintrag“: dieselbe `SQLException` nach gelesener Ereigniskennung beziehungsweise Prüfpunktsequenz | `AuditPruefLesebildIntegrationTest`: nicht lesbare Kette ergibt `TransactionFailed` und Daten im gemeinsamen Lesebild |
+| Prüfpunktbindung | „Prüfpunktänderung fordert den passenden Kopf vor dem Schreibauftrag an“: fremder Fall `ScopeViolation`, gültiger Auftrag nach Kopfsperre | `AuditLesepfadIntegrationTest`: Lesesicht des Prüfpunktes an der Installationsbindung; `PERS-CT-16`: Kettenauswahl und Kopf |
+| Unpassendes Audit-Präfix | „Präfixauflösung lässt eine leere oder unbekannte Kette ohne Auftrag“: `IllegalArgumentException`, im gültigen Fall Archiv- und Löschauftrag zur aufgelösten Folge | `PERS-CT-16` und `AuditLesepfadIntegrationTest`: echtes Präfix, wiederholte Überführung, Kopf und Transaktion |
+| Herkunft lesen | „Lesen reicht beide Grenzen und den Historienpfad durch und ordnet gelieferte Belege zu“: beide Grenzen, leere Rückgabe und Version mit beziehungsweise ohne Beleg | `ObjectVersionProvenanceIntegrationTest`: reale Grenzen, Lücke, Altversion, falscher Mandant und gleiche Kennung |
+| Herkunft schreiben | „Eine ergänzte Version verbraucht genau ihren Schreibnachweis“: ein Auftrag, Wiederholung ergibt eine Aufruferausnahme | `ObjectVersionProvenanceIntegrationTest`: eigenes Schreiben, unveränderte Altversion, Doppelbelegung und Rollback |
+| Fehlender Herkunftsschlüssel | „Ein ungebundener Versionsschlüssel lässt den Schreibauftrag aus“: Aufruferausnahme ohne Auftrag, Nachweis bleibt | `ObjectVersionProvenanceIntegrationTest`: fremde Transaktion und unveränderte fehlende beziehungsweise alte Version |
+| Herkunft ohne Schreibwirkung | „Schreibwirkung null meldet Fehler und erhält den Transaktionsnachweis“: Ausnahme, ausstehender Nachweis bleibt | `ObjectVersionProvenanceIntegrationTest`: tatsächlich gebundener Beleg und Transaktionswirkung |
+| Herkunfts-Fachfelder | „Codec erhält Urheber Ereignis und alle Felder des Prozessbelegs“, „Abwesende Ereignis- und Prozessbezüge bleiben abwesend“: Werte und Optionals im Rundweg | `ObjectVersionProvenancePostgresTest`: fachliche Herkunft über Outbox-Bereinigung und Historienlöschung |
+| Unlesbare Herkunft | „Unlesbare Herkunft ergibt einen Speicherfehler“: `SQLException` für unvollständiges gespeichertes JSON | Technische Bestandsprobe der Codec-Fehlerzuordnung; der Fachvertrag legt keine JSON-Feldform fest |
+| Tresor-Fund und Bereich | „Suchschlüssel und Token liefern den Eintrag im Aufrufkontext oder null“: Bytewerte; „Unpassender Kontext und abgewiesene Mandantenbindung lassen Aufträge aus“: `ScopeViolation` | `VLT-CT-01` und `PostgresPseudonymVaultIntegrationTest`: echte Funktionswirkung, getrennte Mandanten und Rollen |
+| Tresor-Anfangsstand und Duplikat | „Anlage prüft den Anfangszähler und ordnet die Eindeutigkeitsverletzung zu“: `IllegalArgumentException` vor Zugriff und `UNIQUENESS_VIOLATED` mit Kontext | `VLT-CT-02/06` und `PostgresPseudonymVaultIntegrationTest`: Vorprüfung, Duplikat und Bestand nach der Kollision |
+| Tresor-Referenz und Fehlen | „Erhöhung und Freigabe geben den Schlüssel weiter und behandeln Fehlen getrennt“: Ausnahme bei fehlender Erhöhung, Freigabe endet regulär | `VLT-CT-03/06`: Referenzgrenze, Löschen bei null und wirkungslose Freigabe bei Fehlen |
+| Tresor-Fehler bei Zugriff | „Eine unterbrochene Referenzoperation ergibt den wertfreien Tresorfehler“: Ausnahme ohne synthetisches Speicherdetail, Referenzauftrag beobachtet | Framework-Ausgang `PSEUDONYMIZATION_UNAVAILABLE` in `EngineObjectWriterTest`; native Fälle tragen den Funktionsaufruf |
+| Tresor-Wechsel und Kollision | „Neusiegelung übergibt die neuen Werte und unterscheidet Fehlen von Duplikat“: Ausnahme bei Fehlen, `UNIQUENESS_VIOLATED` bei Kollision, gültiger Auftrag mit neuen Bytes | `VLT-CT-04/06` und `PostgresPseudonymVaultIntegrationTest`: Siegelwechsel, Suchschlüssel und unveränderter Bestand nach Kollision |
+| Tresor-Tilgungsgrenze | „Begrenzte Tilgung reicht nur zulässige Grenzen weiter und gibt die Anzahl zurück“: nicht positives Limit vor Zugriff abgewiesen, Ausgänge 2, 1 und 0 | `VLT-CT-05/06`: beschränkte Tilgung, Endmenge und zweiter Mandant |
+| Unlesbare Tresor-Byteform | „Ungültige Byteform ergibt einen Lesefehler ohne Speicherwert“: `IllegalStateException` mit wertfreier Meldung | Technische Bestandsprobe der Codec-Fehlerzuordnung; der Fachvertrag legt keine Base64-Speicherform fest |
 
 **Bedingte JDBC-Ausnahme.** Nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 gilt für jede konkret auszulagernde Klasse:
