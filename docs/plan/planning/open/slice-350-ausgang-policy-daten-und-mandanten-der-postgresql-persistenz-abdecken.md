@@ -106,9 +106,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
-- [ ] Mutationsproben: Jede tragende Bedingung, jedes Glied und jede Grenze im Gegenstand erhält einen einzeln
-      beobachteten roten Fall im eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6).
-      §3 enthält Stelle, Mutation und Ausgang einschließlich eines Trägers für eine offene Spec-Lücke.
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Scope-Diff in §7: Testquellen, geplante Modulnähte, Messkonfiguration und zugehörige Dokumente, Matrix
       sowie die im Lauf geschriebenen Stempel folgen der Dateitabelle. Ports und öffentliche Konstruktoren behalten
       den Vertrag; eine erste JDBC-Ausnahme hat den bedingten Dokumentations- und Gate-Diff aus §3.
@@ -198,13 +198,10 @@ liefern diese Fälle nicht. Der kompositionsweite Fall beobachtet die Frist der 
 Metadatenoperationen prüfen die Unit-Proben je Zugriff die Restfrist; ein PostgreSQL-Adapterorakel ist für diese
 Zugriffe bei einer JDBC-Klassenausnahme nach der folgenden Regel nötig.
 
-**Einzelproben vor Review.** Die Proben ändern je einen tragenden Teil: Mandant oder Scope je Zugriffspfad,
-Weitergabe des Transaktionsträgers, Commit vor `work`, Ergebnis trotz fehlender Bestätigung, veraltete
-Mandantenversion, Verlust eines gespeicherten Optionalfelds, `SOURCE` oder `TARGET` an der falschen Leserbindung,
-verlorenes Ruhend-Kennzeichen, eine Ablaufbedingung der Budgetfrist oder übergangene Rücksetzung.
-Für die DB-Sätze beobachten die echten Träger jede einzelne relevante Markierbedingung, Mandantenprädikat,
-Frist um eine Nanosekunde und beide Schlüssel des Seitenvergleichs. Die Seitenprobe enthält jeweils zwei
-Mandanten. Der Fake rekonstruiert keine PostgreSQL-Ordnung und keine Konkurrenzwirkung.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **Bedingte JDBC-Ausnahme.** Die konkret übersetzte Zugriffsklasse trägt nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 nur Abfragen und Spaltenzuordnung

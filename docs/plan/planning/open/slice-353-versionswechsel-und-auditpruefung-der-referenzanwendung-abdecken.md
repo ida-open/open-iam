@@ -113,9 +113,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Schlusslauf nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7 und steht an beiden Stellen gleich. §7 belegt mindestens 80 % oder den konkret vermessenen Rest
       mit einer Spec-Lücke und deren Träger.
-- [ ] Jede tragende Entscheidung aus §3 hat eine beobachtete Einzelgegenprobe im getrennten Arbeitsbaum
-      des committeten Stands. Die Tabelle nennt Stelle, Einzeländerung und roten Fall; das Orakel stammt
-      aus der zugesagten Grenze und lässt offen gelassene Varianten zu (`AGENTS.md` §3.7 und §3.9).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Der Diff enthält Unit-Fälle, bei Bedarf den PostgreSQL-Fall und Testnähte aus §3, die generierte Matrix,
       Untergrenzen und Laufstempel. Jeder betroffene Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
       `make spec-abdeckung` endet mit Exit 0 ohne Formbefund; die Matrix stammt aus dem letzten Merge-Stand.
@@ -203,12 +203,10 @@ Sperrzusage aus `SPEC-256` Nr. 2 b) braucht am bestehenden Träger zusätzlich d
 Verbindung, etwa eines abgewiesenen Zugriffs mit `NOWAIT` nach dem beantragten exklusiven Zugang und vor dem
 ersten DDL. Der Unit-Fall beobachtet die Anforderung der Sperre und ihre Reihenfolge zum Katalogvergleich.
 
-**Einzelgegenproben.** Je Schemafingerabdruck und je Katalogvergleich einen isolierten abweichenden Wert,
-je fehlendem Vertragsglied im Report eine getrennte Probe und eine fehlende geplante Historie. DDL oder
-Commit eine Phase zu früh macht den Spurenvergleich rot. Ein fehlendes Modul oder eine falsche Profilwahl
-bricht den Schemafall. Falsche bekannte Sequenz je Bereich, Gleichsetzen von leer und ungeladen,
-Auslassen der Installation oder Vertauschen der Priorität 1/2 bricht je einen Auditfall. Die
-Datenbankwirkung der Sperre, der Nullable-Spalte und der Wertüberführung beobachtet der echte Träger.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **JDBC-Ausnahme.** Eine Klasse ist erst mit JaCoCo-Zweigzahl 0 auf dem übersetzten Stand und mit einem
 realen Beleg sämtlicher ausgelagerter Operationen geeignet. Gibt es nach dem Startabgleich noch keinen

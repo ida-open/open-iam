@@ -116,11 +116,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, die Fälligkeitsprobe der Adapterintegration aus §3,
@@ -203,13 +201,10 @@ Zeilenzahlen. Vorhandene Port-Signaturen, öffentliche Konstruktion und Delegati
 | `SPEC-441` Nr. 6 f) und Nr. 4 d) (1): Limit erreicht, Rest über mehrere Arten oder keine Zeile, Eintrag mit mehreren Kindern, zwei Mandanten | Nach jedem Teilergebnis wird das verbleibende Limit weitergegeben. Der Rückgabewert zählt gelöschte Datensätze. Die nächste Teiloperation entfällt bei ausgeschöpftem Budget. Das Orakel hängt nicht an einer Reihenfolge der Arten. | `PERS-CT-26`, `OutboxUndNeuberechnungsspeicherIntegrationTest` und `PortableRecalculationBlocksIntegrationTest` prüfen vollständige Zeilen und unveränderte Zeilen des anderen Mandanten. |
 | `SPEC-441` Nr. 6 g/h), `SPEC-402` (Urheber): Auftrags-/Eingangs-/Vermerkwerte, unveränderte Urheber aus aktuellem Text und alter gespeicherter Darstellung | Dieselbe gültige Urhebermenge kommt aus erlaubten Darstellungen. Die Probe auf fehlende/gültige Werte bindet nur den Vertragsausgang des Kodeks. Bei Ständen nach h) trägt slice-339. | `PersistenzVertragsfaelleTest` bindet die Vertragsfälle auf das Grundschema. `AuftragsspeicherUpgradeIntegrationTest` prüft aktuelle und historische Auftragsdaten mit echtem Schema. `PostgresRecalculationIntegrationTest` prüft alte JSONB-Urheber und Text nach Umstellung. SQL-Typen und konkrete Migrationsschritte bleiben Integrationsgegenstand. |
 
-**Einzelproben vor dem Review.** §3 führt für jede tragende Bedingung Stelle, Einzeländerung und den roten
-Fall aus einem getrennten Arbeitsbaum. Mindestgegenproben sind je eine für jeden Teil des Wiedereinfügeschlüssels,
-vertauschte erwartete und neue Version, weggelassene Prüfung eines fremden Mandanten am jeweiligen Eingang,
-fehlendes Schlüsselfeld im Seitenanker, fehlende Restbudgetrechnung und Verlust der Abweisung des portablen Werts.
-Bei den Zeitgrenzen trennt die Datenbankprobe vor/gleich/nach für beide Zeitfelder, jeweils um eine Nanosekunde.
-Teilbedingungen der SQL-Prädikate, die Sperrauswahl, Ordnungsanker und atomare Abschlusswirkung werden am bestehenden
-PostgreSQL-Träger beobachtet. Ein Fake, der das SQL-Ergebnis selbst nachbaut, ist dafür kein rotes Orakel.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **JDBC-Ausnahme.** Die Eignung hängt für jede konkrete JDBC-Klasse am späteren übersetzten Stand, der
 JaCoCo-Verzweigungszahl 0 und einem vorhandenen PostgreSQL-Fall, der den ausgelagerten Zugriff tatsächlich prüft.

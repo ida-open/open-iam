@@ -64,6 +64,20 @@ Historie und Formtabellen des registrierten Objektspeichers an gebundenen Auftr�
 prüfen die vom Snapshot bestimmte Spaltenzuordnung, SQL-NULL und die kanonischen Formen von Text
 und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und Schemawirkung.
 
+## Testbindung des PostgreSQL-Befehlsspeichers
+
+Die Unit-Fälle prüfen Aufruferschlüssel, Sperrauftrag, vollständige Aufzeichnung und Digest-Entzug. Die Bereinigung
+prüft Zeitgrenze, Limit und Löschanzahl.
+Die Adapter-Integration prüft die tatsächliche Auswahl und Reihenfolge der gelöschten Aufzeichnungen.
+
+## Testbindung der PostgreSQL-Seiten und des Löschprotokolls
+
+Die Unit-Fälle für Objekt- und Relationsseiten prüfen Cursor, Limit und Rückgabeform an der SQL-Naht.
+Die Schreibfälle prüfen Versionsvergleich, Historienaufträge, Constraint-Zuordnung und verbleibendes Löschlimit.
+Die Argumentfälle prüfen die Abweisung abweichender Mandantenzuordnung vor dem ersten Speicherauftrag.
+Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
+Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der

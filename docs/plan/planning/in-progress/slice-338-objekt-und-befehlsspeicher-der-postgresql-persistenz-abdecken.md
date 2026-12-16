@@ -103,16 +103,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
-      und bei einer ersten JDBC-Klassenausnahme die Gate- und Spezifikationsänderungen aus §3.
+      und die Testbindung in `harness/README.md` und `harness/sensors/test.md` nach AGENTS.md §4. Bei einer ersten
+      JDBC-Klassenausnahme kommen die Gate- und Spezifikationsänderungen aus §3 hinzu.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -147,6 +146,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresStores.kt` und interne Nähte im selben Paket | update, neu | Objektzeile, Historie, Relation und Katalog an Modulnähte anbinden |
 | `PostgresCommandStore.kt` und interne Befehlsnaht | update, neu | Schlüssel, Sperr- und Speicheraufträge |
 | `PostgresObjectDeletionLog.kt` und interne Protokollnaht | update, neu | Speicher- und Bestätigungsaufträge |
+| `harness/README.md`, `harness/sensors/test.md` | update | Testbindung der neuen Fälle nach AGENTS.md §4 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -157,6 +157,71 @@ Fall Ausgangscommit, Berichtsstand, Modulwert mit Untergrenze und ungedeckte Zei
 `e0b00f807` gelesen. Die Integrationsfälle in §3 von
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
 sind nach ihren Assertions zugeordnet.
+
+**Messung am veröffentlichten Ausgangscommit `67be3d205`.** `make coverage-check` endete am 2026-12-16 um
+03:59 MEZ mit Exit 0. `coverage-check.json` unter `build/reports/coverage-check/` meldet für
+`blf-persistence-postgresql` 43,1 % Zeilen (1385/3208) und 47,7 % Zweige (924/1934), Untergrenze 40 %.
+Die Klassenauswertung nutzt dieselben PASS-Messdateien und zählt die Klassen einschließlich ihrer Binnenklassen.
+
+| Klasse | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresObjectStore` | 0 / 142 | 142 | 0 / 42 |
+| `PostgresRelationStore` | 0 / 105 | 105 | 0 / 60 |
+| `PostgresCommandStore` | 1 / 81 | 80 | 0 / 11 |
+| `PostgresObjectDeletionLog` | 1 / 35 | 34 | 0 / 14 |
+
+**Erster Schnitt.** `PostgresCommandStore` zerlegt die exakte Löschgrenze wie den gespeicherten Befehlszeitpunkt in
+UTC-Mikrosekunde und Nanosekundenrest. Eine schmale Naht erhält die typisierte Grenze und das positive Limit.
+`purge` und `eraseTenant` geben die erhaltene Anzahl zurück. Der jeweilige JDBC-Auftrag behält seine Auswahl und
+Reihenfolge. `PostgresCommandStoreIntegrationTest` „CommandStore löscht auch innerhalb einer Mikrosekunde strikt vor
+der Grenze und älteste zuerst“ belegt die Wirkung an der Grenze in PostgreSQL. Die folgende Matrix trägt die
+weiteren Fälle und ihre Integrationsträger.
+
+`PostgresCommandStoreTest` prüft die Übergabe der Löschgrenze mit und ohne Nanosekundenrest und die bestätigte
+Anzahl bei Bereinigung und Tilgung. Alle drei Fälle bestanden auf JDK 21 und 25. `make spec-abdeckung` meldet
+0 Befunde. `make coverage-check` meldet nach diesem Schnitt 43,3 % Modulabdeckung (1397/3222), Untergrenze 40 %.
+
+**Weitere Schnitte.** `PostgresObjectDeletionLogTest` prüft die Übereinstimmung des fachlichen Schlüssels bei
+Aufzeichnung und Bestätigung für die beiden regulären Eintragsformen sowie Seitengröße und Zeitabbildung der
+ausstehenden Einträge. Die Wirkung von Wiederholung, Reihenfolge und Bestätigung in PostgreSQL hält `PERS-CT-22`.
+Die Seitenfälle von `PostgresObjectStore` und `PostgresRelationStore` beobachten gewählte Seite und Rückgabeform an
+der bestehenden SQL-Naht. Sie prüfen den ersten Seitenaufruf sowie Folgeaufrufe mit exklusivem Cursor und Limit.
+`ObjektUndRelationsspeicherIntegrationTest` trägt die Datenbankwirkung der Objekt- und Relationsseiten.
+
+`PostgresObjectAndRelationPagesTest` und `PostgresObjectDeletionLogTest` bestehen mit drei Fällen je Klasse auf JDK 21
+und 25. Die Matrix meldet keine Befunde. Die Messung liegt bei 45,0 % Modulzeilen (1456/3231), Untergrenze 40 %.
+
+**Schreibpfade.** Für Objekte bleiben Spaltenkatalog, Zustands- und Versionsauswahl, Historienauftrag und
+Referenzfehlermeldung im Adapter. Die Fälle beobachten positive Schreibzahl, Versionskonflikt, Lesen der Historie
+sowie die Zuordnung der Referenzfehler. Für Relationen prüfen die Fälle den Versionsvergleich, die tatsächliche
+Löschmenge aus mehreren Tabellen und die Zuordnung der Constraint-Fehler. Für Befehlsspeichern und -lesen bleiben
+Schlüssel, Aufruferform, Zeit und die Nutzdaten im bestehenden Datenformat. Die Fälle verwenden reguläre Aufträge und
+beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen Ergebnis.
+
+| Zusage | Unit-Beleg | PostgreSQL-Beleg |
+|---|---|---|
+| Objektzustand und Historie, Versionsvergleich, Referenzfehler | `PostgresObjectStoreTest` liest Zustand und Historie, schreibt Objekt und Historie und prüft Version, Löschfolgen und Referenzmeldung. | `ObjektUndRelationsspeicherIntegrationTest` hält Zustand, Historie, Version und den Referenzfehler. |
+| Objektseite, Relationsauswahl und Cursor | `PostgresObjectAndRelationPagesTest` prüft Objektseite, Quell- und Zielseite sowie `between`. | `ObjektUndRelationsspeicherIntegrationTest` liest Objekt- und Relationsseiten mit der PostgreSQL-Byteordnung. |
+| Relationsschreibpfade, Löschlimit und Constraint-Zuordnung | `PostgresRelationStoreTest` prüft Schreibwerte, Versionsvergleich, kumuliertes Limit und getrennte Fehlerzuordnung. | `ObjektUndRelationsspeicherIntegrationTest` und `PERS-CT-04` tragen die referenzielle Wirkung und das Löschlimit. |
+| Vollständige Befehlsaufzeichnung, Schlüssel und Digest-Entzug | `PostgresCommandRecordTest` prüft Rundweg, unbelegten Schlüssel, Aufruferformen, Digest-Entzug und Aufruferbereinigung. | `PostgresCommandStoreIntegrationTest` hält die genaue Zeit und `PERS-CT-17` die Wirkung des Digest-Entzugs. |
+| Befehlslimit, tatsächliche Löschzahl und Löschprotokoll | `PostgresCommandStoreTest` und `PostgresObjectDeletionLogTest` prüfen die gebundenen Aufträge und zurückgegebenen Ergebnisse. | `PostgresCommandStoreIntegrationTest` hält die genaue Löschgrenze und `PERS-CT-22` die Wirkung des Protokolls. |
+
+**Stand der regulären Fälle.** 30 neue Fälle bestanden auf JDK 21 und 25. `make contract-test` meldet 558 PASS,
+`make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 52,0 % Zweige
+(1018/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
+
+**Nativer Beleg zu `a0292fbb4`.** `make integration-test-blf-persistence-postgresql` endete am 2026-12-16 um
+04:27 MEZ mit Exit 0. JDK 21 führte 139 Tests ohne Skip aus und schrieb den Integrationsstempel. Die DDL-Einheit
+übernahm den gültigen Stempel. Vier Unit-Fälle mit synthetischen Mandanten belegen `ScopeViolation` und das
+Ausbleiben des ersten SQL- oder Speicherauftrags. Die vorhandenen Vertragsfälle `PERS-CT-18` und `PERS-CT-19`
+prüfen den unveränderten Datenstand und die Meldung in PostgreSQL.
+
+| Argument | Unit-Methode | Wirkung in PostgreSQL |
+|---|---|---|
+| Objektzustand | `PostgresObjectStoreTest` „Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen“ | `ObjektUndRelationsspeicherIntegrationTest` · Schreiben ohne Wirkung |
+| Relation | `PostgresRelationStoreTest` „Abweichender Relationsmandant wird vor einem SQL Auftrag abgewiesen“ | `RelationStoreContract.scopeIsChecked` · `PERS-CT-18` |
+| Befehlsschlüssel und Aufzeichnung | `PostgresCommandRecordTest` „Abweichender Befehlsmandant wird vor dem Datenbankzugang abgewiesen“ | `CommandStoreContract.tenantInTheArgumentMatches` · `PERS-CT-19` |
+| Eintrag des Löschprotokolls | `PostgresObjectDeletionLogTest` „Abweichender Protokollmandant wird vor einem Speicherauftrag abgewiesen“ | `ObjectStoreContract.scopeIsChecked` · `PERS-CT-18` |
 
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
@@ -241,14 +306,10 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
   Zeitpunkt, Reihenfolge, Wiederholung, Bestätigung und Fortbestand nach Mandantentilgung. `ISO-06` dort trägt
   den Protokollteil. Auslösen, externe Ablage und Restore liegen außerhalb von 338.
 
-**Einzelproben.** Vor dem Review wird jede tragende Bedingung aus der Matrix separat im committeten Wegwerfstand
-geprüft. Kandidaten sind ein abweichender Mandant in je einem Eingangsargument, Vertauschung von Quell- und Zielwahl,
-ein ignorierter Cursor oder eine ignorierte Version, ein Historienauftrag nach einem fehlgeschlagenen Update,
-Weglassen eines der beiden Fremdschlüsselzustände, falsch eingeordnete andere Eindeutigkeit, Überschreiten des
-Restlimits und falscher Schlüsselbestandteil an der Befehlssperre. Für Bereinigung und Löschprotokoll sind die
-falsche Zeitgrenze, ein ausgelassener Filter oder ein Bestätigungsauftrag mit verändertem Schlüssel jeweils eine
-eigene Probe. Der Unit-Fall beobachtet die Adapterentscheidung. Für eine ausschließlich in SQL ausgedrückte
-Bedingung nennt die Mutationstabelle den vorhandenen PostgreSQL-Fall.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **JDBC-Ausnahme.** Eine Ausnahme setzt eine nach JaCoCo tatsächlich verzweigungsfreie Klasse und einen
 Integrationsträger für ihre gesamte Wirkung voraus

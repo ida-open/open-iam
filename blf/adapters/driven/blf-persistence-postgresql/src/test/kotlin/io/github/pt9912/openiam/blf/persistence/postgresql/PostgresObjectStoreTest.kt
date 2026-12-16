@@ -1,0 +1,190 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.sql.SQLException
+import java.util.UUID
+
+class PostgresObjectStoreTest {
+    private val tenant = TenantId("werkstatt")
+    private val tx = ProbeTransaction(TransactionScope.Tenant(tenant))
+    private val id = UUID(0, 3)
+    private val probe = LegacyObjectProbe()
+    private val store = PostgresObjectStore { _, _ -> probe }
+    private val instance = ObjectInstance(
+        tenant, id, "werkzeug", "v2", 4L, mapOf("inventar" to TypedValue.Text("003")),
+    )
+
+    @AfterEach
+    fun verifySql() = probe.sql.assertComplete()
+
+    /** @spec SPEC-441 Nr. 4 b) · Objektlesen mit und ohne Auftrag zur Zeilensperre */
+    @Test
+    fun `Lesen gibt vorhandenes oder fehlendes Objekt für den gewählten Sperrmodus zurück`() {
+        probe.found = instance
+        assertEquals(instance, store.find(tx, tenant, "werkzeug", id, true))
+        probe.found = null
+        assertNull(store.find(tx, tenant, "werkzeug", id, false))
+
+        val query = "SELECT * FROM obj_werkzeug WHERE tenant_id = ? AND id = ?"
+        assertEquals(
+            listOf(
+                LegacyObjectProbe.Read("$query FOR UPDATE", tenant, id, "werkzeug"),
+                LegacyObjectProbe.Read(query, tenant, id, "werkzeug"),
+            ),
+            probe.finds,
+        )
+    }
+
+    /** @spec SPEC-441 Nr. 4 e) (2) · gespeicherte Zustände in aufsteigender Versionsreihenfolge */
+    @Test
+    fun `Historie liefert gespeicherte Versionen und die aktuelle Version`() {
+        probe.history = listOf(instance.copy(version = 3L), instance)
+
+        assertEquals(probe.history, store.versions(tx, tenant, "werkzeug", id))
+        assertEquals(
+            listOf(
+                LegacyObjectProbe.Read(
+                    "SELECT * FROM obj_werkzeug_history WHERE tenant_id = ? AND id = ? ORDER BY version",
+                    tenant, id, "werkzeug",
+                ),
+            ),
+            probe.versions,
+        )
+    }
+
+    /** @spec SPEC-441 Nr. 4 a) · Einfügen desselben Objektzustands in Objektzeile und Historie */
+    @Test
+    fun `Einfügen schreibt denselben Zustand in Objektzeile und Historie`() {
+        expectColumns()
+        expectInsert("obj_werkzeug")
+        expectInsert("obj_werkzeug_history")
+
+        store.insert(tx, tenant, instance, emptyMap())
+        assertEquals(listOf(instance), probe.tracked)
+    }
+
+    /** @spec SPEC-441 Nr. 4 a), b) · Schreiben der Historie bei passender Version */
+    @Test
+    fun `Änderung schreibt nur bei passender Version in die Historie`() {
+        expectColumns()
+        probe.sql.expectUpdate(UPDATE, listOf("v2", 4L, "003", tenant.value, id, 2L), 0)
+        probe.sql.expectUpdate(UPDATE, listOf("v2", 4L, "003", tenant.value, id, 3L), 1)
+        expectInsert("obj_werkzeug_history")
+
+        assertFalse(store.update(tx, tenant, instance, 2L, emptyMap()))
+        assertEquals(emptyList<ObjectInstance>(), probe.tracked)
+        assertTrue(store.update(tx, tenant, instance, 3L, emptyMap()))
+        assertEquals(listOf(instance), probe.tracked)
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 4 a), b) · historische Zeilen werden nach erfolgreicher Objektlöschung entfernt
+     * @spec SPEC-441 Nr. 6 h) · beim Löschen wird der zum Objekt gehörende Berechnungsstand entfernt
+     */
+    @Test
+    fun `Löschen räumt den Berechnungsstand und die Historie nur nach dem Treffer auf`() {
+        probe.sql.expectUpdate(DELETE, listOf(tenant.value, id, 2L), 0)
+        probe.sql.expectUpdate(DELETE, listOf(tenant.value, id, 4L), 1)
+        probe.sql.expectUpdate(
+            "DELETE FROM obj_werkzeug_history WHERE tenant_id = ? AND id = ?", listOf(tenant.value, id), 2,
+        )
+
+        assertFalse(store.delete(tx, tenant, "werkzeug", id, 2L))
+        assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removed)
+        assertTrue(store.delete(tx, tenant, "werkzeug", id, 4L))
+        assertEquals(listOf(tenant to id), probe.removed)
+    }
+
+    /** @spec SPEC-441 Nr. 4 c) · Fremdschlüsselfehler werden zu OBJECT_REFERENCED */
+    @Test
+    fun `Löschen meldet beide Referenzformen als OBJECT_REFERENCED`() {
+        for (state in listOf("23001", "23503")) {
+            probe.sql.expectWriteError(DELETE, listOf(tenant.value, id, 4L), SQLException("Referenz", state))
+
+            val failure = assertThrows<StoreViolation> { store.delete(tx, tenant, "werkzeug", id, 4L) }
+            assertEquals(StoreViolationCode.OBJECT_REFERENCED, failure.code)
+            assertEquals("werkzeug", failure.typeId)
+        }
+        val unexpected = SQLException("Speicherfehler", "XX000")
+        probe.sql.expectWriteError(DELETE, listOf(tenant.value, id, 4L), unexpected)
+        assertSame(unexpected, assertThrows<SQLException> { store.delete(tx, tenant, "werkzeug", id, 4L) })
+        assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removed)
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Objektmandanten vor dem ersten SQL-Auftrag */
+    @Test
+    fun `Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen`() {
+        val differentlyAssigned = instance.copy(tenantId = TenantId("labor"))
+
+        assertThrows<ScopeViolation> { store.insert(tx, tenant, differentlyAssigned, emptyMap()) }
+        assertThrows<ScopeViolation> { store.update(tx, tenant, differentlyAssigned, 3L, emptyMap()) }
+        assertTrue(probe.tracked.isEmpty())
+    }
+
+    private fun expectColumns() {
+        val columns = listOf("tenant_id", "id", "schema_version", "version", "inventar")
+        probe.sql.expectQuery(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name " +
+                "= ? ORDER BY ordinal_position",
+            listOf("obj_werkzeug"),
+            RecordRowsProbe(emptyList(), columns.map { listOf(it) }),
+        )
+    }
+
+    private fun expectInsert(table: String) {
+        probe.sql.expectUpdate(
+            "INSERT INTO $table (tenant_id, id, schema_version, version, inventar) VALUES (?, ?, ?, ?, ?)",
+            listOf(tenant.value, id, "v2", 4L, "003"),
+            1,
+        )
+    }
+
+    private companion object {
+        const val UPDATE = "UPDATE obj_werkzeug SET schema_version = ?, version = ?, inventar = ? " +
+            "WHERE tenant_id = ? AND id = ? AND version = ?"
+        const val DELETE = "DELETE FROM obj_werkzeug WHERE tenant_id = ? AND id = ? AND version = ?"
+    }
+}
+
+internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlProbe()) : LegacyObjectAccess {
+    data class Read(val query: String, val tenantId: TenantId, val objectId: UUID, val typeId: String)
+
+    val finds = mutableListOf<Read>()
+    val versions = mutableListOf<Read>()
+    val tracked = mutableListOf<ObjectInstance>()
+    val removed = mutableListOf<Pair<TenantId, UUID>>()
+    var found: ObjectInstance? = null
+    var history = emptyList<ObjectInstance>()
+
+    override fun find(query: String, tenantId: TenantId, objectId: UUID, typeId: String): ObjectInstance? {
+        finds.add(Read(query, tenantId, objectId, typeId))
+        return found
+    }
+
+    override fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance> {
+        versions.add(Read(query, tenantId, objectId, typeId))
+        return history
+    }
+
+    override fun trackWrittenVersion(instance: ObjectInstance) {
+        tracked.add(instance)
+    }
+
+    override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) {
+        removed.add(tenantId to objectId)
+    }
+}
