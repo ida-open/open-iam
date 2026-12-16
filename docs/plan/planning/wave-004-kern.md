@@ -264,6 +264,12 @@ vergessen wird.
   Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
   `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
   `FrameworkLifecycle` in `blf-engine` baut.
+- Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
+  [slice-351](in-progress/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der Aufruf
+  `FrameworkLifecycle.initialize` prüft das Bereinigungsintervall und die Gruppengröße nach `SPEC-428` Nr. 3 a)
+  und Nr. 4. Bei einer Abweisung nennt `InitializationFailed.parameter` `EVENT_CAUSES_CLEANUP_INTERVAL` oder
+  `EVENT_CAUSES_CLEANUP_BATCH_SIZE`, der Lebenszyklus kehrt nach `CREATED` zurück. Der Trigger ist der Start des
+  Slice, der `FrameworkLifecycle` in `blf-engine` baut.
 - aus `slice-149` weiter offen: `OBJECT_REFERENCED` bei ausgehenden Relationen (der Anwendungsfall entfernt sie
   vorher, `SPEC-440` Nr. 2 f)) und `RELATION_INVALID` bei fehlender Quelle (Sache des Anwendungsfalls, `SPEC-441`
   Nr. 4 c)), Trigger: Start des Slice, der `ObjectCommandPort` oder `ObjectQueryPort` umsetzt (`slice-181`; die

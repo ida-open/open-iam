@@ -95,56 +95,56 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Basiswurzel: Die Unit-Fälle beobachten Code und betroffenen Vertrag der Konfigurationsfehler vor Zugriff auf die
+- [x] Basiswurzel: Die Unit-Fälle beobachten Code und betroffenen Vertrag der Konfigurationsfehler vor Zugriff auf die
       Hauptdatenhaltung. Sie trennen das Bestandsprofil ohne registriertes `identity`, die nach Typen erforderlichen
       Bindungen und den bedingten Brokeranschluss. §3 benennt die vorhandenen Produktbelege und die offenen Bindungen.
-- [ ] Identitätssicht: Die Unit-Fälle beobachten die Zuordnung vor der Policy, mit Geltungsraum, Principal und
+- [x] Identitätssicht: Die Unit-Fälle beobachten die Zuordnung vor der Policy, mit Geltungsraum, Principal und
       Aufrufzeit. Abweichung und eine Zuordnung ohne vorhandene Zielidentität liefern die jeweilige Abweisung
       samt Audit-Entwurf. Ein Principal ohne Zuordnung und ohne beanspruchte Identität bleibt ohne Identität.
       Zugriffe auf Daten, Ergebnis der Policy und Audit-Persistenz tragen die gebundenen Fälle in §3.
-- [ ] Archiv- und Audit-Verdrahtung: Die Unit-Fälle beobachten die Freigabegrenze der Archivvorprüfung, einen
+- [x] Archiv- und Audit-Verdrahtung: Die Unit-Fälle beobachten die Freigabegrenze der Archivvorprüfung, einen
       gelesenen oder abgewiesenen Archivstand je Mandant und die gemeinsame schreibfreie Sicht der Audit-Prüfung.
       §3 nennt die Produktbelege und den Träger der vollständigen Wiederanwendung.
 
 ### Abnahme und Closure
 
-- [ ] Satz- und Zustandsmatrix: §3 enthält je Satz im Gegenstand den ausführbaren Fall, den Träger der
+- [x] Satz- und Zustandsmatrix: §3 enthält je Satz im Gegenstand den ausführbaren Fall, den Träger der
       Produktprobe oder die begründete Grenze. Die Namen der Fälle entsprechen den unmittelbar beobachteten Zusagen.
-- [ ] Untergrenze: Die Zeilen von `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach
+- [x] Untergrenze: Die Zeilen von `referenzanwendung` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach
       der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7:
       größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in
       der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
       `docs/developer/spec-abdeckung.md`, `stempel/` und die Unit-Sensorbindung in §3, dazu bei Bedarf die internen
       Nähte aus §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der Unit-Dateien trägt
       [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
       nach den drei Modul-Slices.
-- [ ] `make gates` und `make stempel-check` sind grün. Falls ein Integrations- oder Generator-Stempel ungültig ist,
+- [x] `make gates` und `make stempel-check` sind grün. Falls ein Integrations- oder Generator-Stempel ungültig ist,
       fährt der Implementer `make contract-test` und `make integration-test` und committet die erzeugten Stempel
       (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Jede Datei unter `referenzanwendung/` löst die Closure-E2E aus (`SPEC-542` Anm. 10 Nr. 7). Nach dem letzten
+- [x] Jede Datei unter `referenzanwendung/` löst die Closure-E2E aus (`SPEC-542` Anm. 10 Nr. 7). Nach dem letzten
       Merge von `main` in den Zweig fährt die Closure alle bestehenden Targets aus `make help`, derzeit
       `make e2e-embedded` und `make keycloak-e2e-embedded`, einmal nacheinander auf dem Stand für `main`.
       §7 nennt je Target Exit 0 und Commit. Eine spätere Änderung außerhalb der Ausnahme nach `SPEC-054`
       löst den Lauf erneut aus ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -432,7 +432,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und Prüfbelege
+
+Der technische Lieferdiff `9ddacb7e6..01c793943` umfasst 18 Dateien. Die regulären Unit-Fälle
+beobachten Pflichtbindungen, Startgrenzen, Principal-Auflösung und Urheber, Archivvorprüfung sowie die
+Verdrahtung des Audit-Lesestands. Die Basiswurzel und der Audit-Adapter nutzen ihre öffentlichen
+Produktbindungen. Die Satztabelle in §3 benennt die vorhandenen realen Träger und die neu beobachteten Grenzen.
+
+Bis zum Commit der Closure-Notiz umfasst der Diff 24 Dateien. Die Rollenberichte, Registerbelege
+und der Lifecycle-Trigger in Welle 004 ergänzen den technischen Diff. Der Move und seine Verweise folgen getrennt.
+
+Die JVM-Matrix bestätigt auf JDK 21 und 25 je 43 Fälle in vier Suiten. 24 Fälle sind neu. `make coverage-check`
+misst für `referenzanwendung` 301 von 1.186 Zeilen (25,3 %) und 150 von 749 Zweigen. Die Untergrenze nach der
+Sperrklinke beträgt 25 % und steht gleich in Gate und Spezifikation. Bei unverändertem Nenner fehlen 648 Zeilen
+bis 80 %. Die bisher abgegrenzten Klassenfamilien der beiden Folgeschnitte enthalten rechnerisch höchstens 533
+offene Zeilen. Der Startabgleich der Folgeschnitte prüft ihre belegbaren Zusagen und den verbleibenden Umfang.
+
+`make stempel-check` bestätigt fünf gültige Integrations- und Generator-Einheiten. Die Matrix aus
+`make spec-abdeckung` enthält 2.288 Fälle mit Kennung, 507 Festlegungen ohne Nachweis und 0 Formbefunde.
+Alle drei ausgewiesenen Integrationseinheiten melden `Einheit PASS`. Die Vertragsprüfung meldet 558 Fälle PASS.
+
+Die seriellen Produktdurchstiche liefen auf dem sauberen `01c793943` nach dem letzten Main-Abgleich am
+16. Dezember. Die drei Laufdatensätze nennen diesen Commit, den technischen Inhaltshash und Exit 0.
+
+| Target | Laufzeit MEZ | Exit | JUnit |
+|---|---|---:|---|
+| `make e2e-embedded` | 08:47:36 bis 08:52:39 | 0 | 172 Fälle in `durchstichTest` |
+| `make keycloak-e2e-embedded` | 08:52:40 bis 08:55:01 | 0 | 12 Fälle in `keycloakTest`, 1 Fall in `ganzerWegTest` |
+
+Die JUnit-Berichte melden jeweils null Fehler und übersprungene Fälle. Bis zum Liefercommit folgen die
+Closure-Dokumentation und ihre Lifecycle-Verweise im Rahmen der Ausnahme aus `SPEC-542` Anm. 10 Nr. 6 und 7.
+
+Das technische Vollgate endete auf `01c793943` nach 311 s mit Exit 0. Die Doku-Prüfung prüfte 2.755 Dateien
+ohne Befund. Der Gate-Inhaltshash stimmt mit dem sauberen Arbeitsbaum überein und lautet
+`4da5f9d020e393dbad6d6018b1225543d97326c8f47b958c7125e0d5612a347f`.
+
+Das [Code-Review](../../../reviews/2026-12-16-slice-351-abschluss-review.md) und die unabhängige
+[Verifikation](../../../reviews/2026-12-16-slice-351-abschluss-verifikation.md) verankern die Prüfungen.
+Der separate Validator entfällt für den internen Testschnitt. Die Produktdurchstiche beobachten die reale
+Verdrahtung.
+
+Die Referenzwurzel prüft Aufbewahrung, Bereinigungsintervall und Gruppengröße im Konstruktor.
+Die regulären Fälle nach `SPEC-419` und `SPEC-420` beobachten die Wertgrenzen, den Fehlercode und den nächsten
+Verbindungsaufruf. `SPEC-428` Nr. 1, 3 a) und 4 fordert die Prüfung im ausdrücklich aufgerufenen
+`FrameworkLifecycle.initialize`, die beiden Parameternamen in `InitializationFailed.parameter` und die
+Rückkehr nach `CREATED`. Diese Produktpflicht hat ihren Trigger mit der Lifecycle-Bindung in
+[Welle 004 §4](../wave-004-kern.md#4-slices-in-dieser-welle).
+
+### Risikoausgänge
+
+- **Eingetreten.** Die noch erreichbare Zeilenzahl bis 80 % gehört in den Startabgleich der Folgeschnitte.
+  Die dafür geplanten Klassenfamilien und ihre Grenzen stehen in §3. Die verbleibenden Träger sind
+  [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
+  [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+- **Entfallen.** Die zulässigen Unit-Nähte halten die Vorprüfung und die gebundenen Aufrufe. Die beiden
+  Produktläufe belegen die Komposition mit tatsächlichen PostgreSQL- und Keycloak-Verbindungen.
+- **Eingetreten.** Ein vorhandener Archivtreffer hält die Freigabe zurück. Die vollständige Wiederanwendung
+  vor `READY` trägt der in §6 verlinkte Slice 315.
+- **Eingetreten.** Die verbleibende Form des Initialisierungsfehlers wird mit der Lifecycle-Bindung aus
+  Welle 004 geprüft. §7 nennt den konkreten Aufruf, Parameter und erwarteten Endzustand.
+
+### Lerneintrag und Beobachtungs-Register
+
+Eine Positivprobe für gebundene Lesepfade beginnt mit einem im Produkt möglichen Speicherzustand. Mandantenstatus
+und Audit-Kopfbild haben dieselben Herkunftsregeln wie im Durchstich. Der Unit-Fall beobachtet Transaktion und
+Geltungsraum für jede Leseart. Der Produktlauf belegt die wirkliche Verbindung und die fachliche Wirkung.
+
+- [Tag-Reichweite](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-351.md)
+- [Leseorakel](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-351.md)
+- [Tragende Reihenfolge](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-351.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
