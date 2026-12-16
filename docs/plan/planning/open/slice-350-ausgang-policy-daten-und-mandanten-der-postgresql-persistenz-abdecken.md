@@ -12,6 +12,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) ·
 [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
@@ -22,7 +23,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-026` · `SPEC-094` (lokaler Commit) · `SPEC-300` Nr. 5 und 6 ·
 `SPEC-301` Nr. 1 d) und e) · `SPEC-402` Nr. 3 · `SPEC-441` Nr. 2, Nr. 3 d) bis f), Nr. 4 d) und Nr. 5 ·
-`SPEC-385` Nr. 6, 10 und 11 · `SPEC-388` Nr. 7 · `SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
+`SPEC-385` Nr. 6, 10 und 11 · `SPEC-386` Nr. 6 · `SPEC-388` Nr. 7 · `SPEC-441` Nr. 3 a) · `SPEC-446` Nr. 3 i) ·
+`SPEC-256` Nr. 3, 4 und 11 · `SPEC-470` Nr. 5 b), 6 und 9 · `SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -40,8 +42,10 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Unit-Fälle belegen die Zusagen des PostgreSQL-Adapters zur Outbox, zum Mandantenregister und zur
-Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Die Integration beobachtet die tatsächliche
-Datenbankwirkung der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
+Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Zum Gegenstand gehören das gemeinsame Löschbudget
+für deklarierte Mandantentabellen, der Ablauf des Lesestands bei gemeinsam gehaltenen Rechten und die Schlüssel-
+und Indexableitung des Adapters. Die Integration beobachtet die tatsächliche Datenbankwirkung der Transaktion,
+Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in §1 von
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
@@ -63,8 +67,9 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
 - Registrierte Objekte und Relationen bleiben bei
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
-  Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor bleiben in ihren Modul-Slices der Reihe.
-  Hier gelten diese Speicher als Bindungen der Lesesicht oder Transaktionsbelege. Die Policy wertet Regeln, Pfade,
+  Die bestehende Abdeckung für Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor tragen ihre
+  Modul-Slices. Dieser Schnitt ergänzt das tabellenübergreifende Löschbudget und die Bindung der Lesesicht.
+  Die Policy wertet Regeln, Pfade,
   Modell und deterministischen Aufwand in `blf-policy` aus. Der PostgreSQL-Adapter begrenzt die blockierende
   Datenlesung nach `SPEC-388` Nr. 7 e).
 - `PostgresConnectionPool` bleibt die vorhandene Verbindungsquelle. Neue Transaktionsfälle beobachten Leihe,
@@ -90,19 +95,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       Markierung mit definiertem Ergebnis, Trace und begrenzte Aufbewahrung bzw. Löschung. Die reale Integration
       bestätigt atomaren Rollback und die Mandanten- und DB-Grenzen.
 - [ ] Mandanten und Transaktion: Die Fallmatrix belegt Port-Geltungsräume, Mandantensatz einschließlich Zeitwerten
-      und Sperrintervallen, Versionsvergleich sowie den Abschluss, Rollback und die Fehlergrenzen der Arbeitseinheit.
-      Die Integration hält Sperrkonkurrenz, tatsächlichen Commit und den gemeinsamen Rollback.
-- [ ] Policy-Daten: Die Fallmatrix belegt gebundenen Scope, Objekte, Lesegrenzen, beide Relationsrichtungen, ruhende
-      Relationen und die Restfrist mit Wiederherstellung. §3 benennt die Adapterfälle für die Speicherlesung und die
-      E2E-Fälle für den kompositionsweiten Lesestand und die blockierte Graphlesung.
+      und Sperrintervallen, Versionsvergleich, das Löschbudget über deklarierte Tabellen sowie Abschluss, Rollback
+      und Fehlergrenzen der Arbeitseinheit. Die Integration hält Löschung, Sperrkonkurrenz und Transaktionswirkung.
+- [ ] Policy-Daten und Schema: Die Fallmatrix belegt gebundenen Scope, Lesestand, Objekte, Lesegrenzen, beide
+      Relationsrichtungen, ruhende Relationen und Restfrist mit Wiederherstellung. Die Schemafälle prüfen die
+      zusammengesetzten Schlüssel und Indizes. §3 benennt die Träger für die tatsächliche Datenbankwirkung.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
       oder die begründete Grenze. Die Erwartungen folgen Lastenheft und Spezifikation.
-- [ ] Abdeckung: §7 enthält die Messung auf dem Closure-Stand mit Zielabstand 0 oder den konkret vermessenen Rest mit
-      getragener Spec-Lücke. `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` führen dieselbe bestätigte
-      Untergrenze. Sie folgt der Sperrklinke gemäß
+- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand mindestens 80 % Unit-Zeilenabdeckung für
+      `blf-persistence-postgresql`. §7 nennt den Messwert. `SPEC-539` und `tools/repo/coverage/untergrenzen.txt`
+      führen dieselbe bestätigte Untergrenze. Sie folgt der Sperrklinke gemäß
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7. Eine Erhöhung
       hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
@@ -145,6 +150,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `PostgresStores.kt` (allein `PostgresTenantRegistry`) und lokale Naht | update | Mandantensatz, erwartete Version, Setzen der Sperranforderung und Auswahl des Zustandsfilters |
 | `PostgresUnitOfWork.kt` und lokale Transaktionsnaht | update | Aufruf-/Commit-/Rollback-Klammer, Ergebnisabbildung, Geltungsraum und Lebensdauer des Tokens |
 | `PostgresPolicyDataSource.kt`, `PostgresPolicyBudget.kt` und lokale Nähte | update | Vorhandene Speicherleser, befristete SQL-Lesefrist, Wiederherstellung und Ergebnisabbildung |
+| `RecordErasure.kt` und lokale Löschnaht, `RecordErasureTest.kt` | update | Eingabe des verbleibenden Löschbudgets und Rückgabe der Löschanzahl pro deklarierter Tabelle |
+| `PostgresCounterStore.kt`, `PostgresUnitOfWorkTest.kt` | update | Gebundene Reihenfolge des Lesestands mit gemeinsam gehaltenen Rechten |
+| `PostgresSchemaTest.kt` | update | Öffentliche Schemaableitung für Modell, Schlüsselreihenfolge und Indexform |
+| `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung des Moduls im selben Commit mit den neuen Fällen |
+| `harness/README.md` §Sensors, `harness/sensors/integration-test.md` | bedingt | Geänderte Integrationseinheit oder neue native Fälle im selben Commit nachziehen |
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gleiche Untergrenzen aus der Messung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und Sensorbeschreibung | bedingt | Erste tatsächliche JDBC-Klassenausnahme |
@@ -157,6 +167,55 @@ Aus den Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,8 × geme
 mindestens 0. Der Lauf gleicht sie mit den **vertraglich belegbaren** ungedeckten Zeilen im Schnitt ab. Änderungen der
 Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der Abschlussbericht mit Zielabstand 0.
 Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der Planner §4 vor dem ersten Fall.
+
+**Erweiterung vor dem Start.** Der Operator hat am 2026-12-16 zusätzliche fachliche Persistenzpfade bei
+weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt. `make coverage-check` misst auf
+`1b4266602` 2.130 von 3.230 Zeilen (65,9 %) bei einer Untergrenze von 65 %. Bei unverändertem Nenner
+braucht das Ziel 2.584 gedeckte Zeilen. Der Abstand beträgt 454 Zeilen.
+
+| Bestehender Klassenbereich | Ungedeckte Zeilen | Träger der nativen Wirkung |
+|---|---:|---|
+| `PostgresOutboxStore` | 128 | `PostgresOutboxStoreIntegrationTest` und Outbox-Portverträge |
+| `PostgresTenantRegistry` | 76 | Registerverträge und `PostgresTenantLockIntegrationTest` |
+| `PostgresUnitOfWork` | 23 | Commit-/Rollback-Vertrag auf PostgreSQL |
+| `PostgresPolicyDataSource` | 30 | Fünf PostgreSQL-Vertragsfälle und der Graphlese-Durchstich |
+| `PostgresPolicyBudget` | 30 | `TenantPolicyGraphDurchstichTest` mit wirklicher Frist und erneutem Zugriff |
+
+Die fünf Bereiche enthalten 287 ungedeckte Zeilen, davon 148 überwiegend in nativ belegten JDBC-Pfaden.
+Selbst die vollständige Abdeckung aller 287 Zeilen ergäbe im unveränderten Nenner 74,8 %. Die folgenden
+Ergänzungen enthalten fachliche Orakel für weiteren Code. Die Schätzung ist ein Startabgleich, die Unit-Läufe
+am Lieferstand entscheiden die Abnahme.
+
+- **Mandantenbereinigung.** `RecordErasure.erase` gibt über mehrere deklarierte Tabellen das verbleibende
+  Löschbudget weiter und endet bei verbrauchter Menge. Die bestehenden Unit-Fälle beobachten Reihenfolge und
+  Zyklusabweisung. `PERS-CT-10` belegt die wirkliche Löschung und die Mandantengrenze nach `SPEC-446` Nr. 3 i).
+- **Lesestand.** Die Arbeitsphasen für gemeinsam gehaltene Rechte sind Leihe, Sperrerwerb, Beginn des Lesestands,
+  Aufruf und Freigabe. Der Unit-Fall hält Ablauf und Weitergabe bei Rückkehr und Aufruferfehler. Die nativen
+  Träger für die Sperren und den konsistenten Lesestand stehen in der Zustands- und Satztabelle.
+- **Schemaableitung für die gespeicherten Daten.** `PostgresSchemaTest` ergänzt auf sonst gültigen
+  Modell- und Ressourcenformen die Kardinalität 1 gegenüber anderem `max` und die Abweisung bei vertauschter
+  Fremdschlüsselfolge. §3 benennt die Normstellen und unterscheidet den YAML-Formbeleg von der Datenbankwirkung.
+
+Für die drei Erweiterungen sind 17 bis 28 zusätzlich erreichbare Unit-Zeilen geschätzt. Mit allen 287 Zeilen des
+bisherigen Schnitts und weiteren 28 gedeckten Zeilen ergäben sich 2.445 von 3.230 Zeilen (75,7 %).
+Eine weiter gefasste Rechnung mit Prüfkandidaten zur gebundenen Audit-Kette und zu typisierten
+RecordStore-Schlüsseln setzt bis zu 44 zusätzliche Zeilen an. Vor ihrer Aufnahme sind die vorhandenen Orakel
+abzugleichen. Mit allen 287 Zeilen des bisherigen Schnitts und weiteren 44 gedeckten Zeilen ergäben sich
+2.461 von 3.230 Zeilen (76,2 %), 123 Zeilen unter dem Ziel.
+
+Für die JDBC-Auswertung sind fünf bereits getrennte, kompilierte Klassen mit zusammen 56 ungedeckten Zeilen
+und null JaCoCo-Zweigen ermittelt. Die vorhandenen PostgreSQL-Fälle halten deren einzelne Operationen.
+Die Voraussetzung eines auflösbaren gleichnamigen Quelldateipfads der bestehenden Auswertung fehlt.
+Die Startmessung enthält diese Zeilen. Selbst mit deren Ausschluss und 331 zusätzlich gedeckten Unit-Zeilen
+ergäben sich 2.461 von 3.174 Zeilen (77,5 %), 79 gedeckte Zeilen unter dem Ziel. Der Start bleibt an einen
+belastbaren fachlichen Zuschnitt für 80 % gebunden.
+
+Die geplanten Nähte bieten auch Kandidaten für JDBC-Klassen. `PostgresOutboxStoreIntegrationTest` und
+`OutboxUndNeuberechnungsspeicherIntegrationTest` beobachten beide Markierungen, die exakte Löschgrenze und
+die gebundene Teillöschung. `PostgresTenantLockIntegrationTest` beobachtet die Wartewirkung beider Sperrmodi.
+Für eine isolierte Zugriffsklasse wären Advisory- und Zeilensperre zusätzlich als einzelne Operationen zu belegen.
+Die zugehörigen Quellzeilen sind bereits in den 287 Zeilen enthalten. Eine ausgenommene Zeile entfällt aus Zähler
+und Nenner. Der Abgleich verlangt den gemessenen Zweigwert 0 sowie den Operationsbeleg aus §3.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
@@ -178,6 +237,9 @@ der Integrationsseite.
   monotone Zeitquelle und eine Naht für Savepoint, Frist, Wiederherstellung und Rückgabe gebundener Leser.
   JDBC-Proxy und Metadatenbindung bleiben als physische Zugriffsgrenze. Bestehende JDBC-Proxy-Tests aus 419
   bleiben Bestandsprüfungen, die neuen Verzweigungsfälle laufen gegen die lokalen Nähte.
+- Mandantenbereinigung: Die lokale Löschnaht erhält deklarierte Tabelle, Mandant und verbleibende Anzahl. Sie
+  liefert die tatsächlich entfernte Anzahl für die weitere Aufteilung. Tabellenwahl, Gesamtgrenze und Summe
+  liegen in `RecordErasure`, die Datenbankwirkung am vorhandenen Adaptervertrag.
 
 ### Zustands- und Satztabelle
 
@@ -190,14 +252,17 @@ der Integrationsseite.
 | `SPEC-441` Nr. 5 a/b) und Nr. 4 d). Versandzeit vor, auf und nach Fristgrenze bzw. nicht vorhanden. Limit unter Bestand, Rest oder leer. Gleiche fachliche Schlüssel in A und B. | Zeitgrenze, Mandant und Limit an die zuständige Löschoperation reichen. Rückgabe folgt der Löschanzahl. `trace` und wiederholtes Markieren unterscheiden unbekannte und nur fremd vorhandene Kennungen im Ergebnis nicht. | `PERS-CT-23`, `PostgresOutboxStoreIntegrationTest` (exakte Grenze), `OutboxUndNeuberechnungsspeicherIntegrationTest` (begrenztes `eraseTenant` und Trace). Physische Teilspalten und Legacy-Form als technische Integrationsbelege aus 426. |
 | `SPEC-388` Nr. 7 a) bis d), `SPEC-385` Nr. 10 und 11. Mandant A/B mit gleicher Kennung, ungleicher Scope, Installation, unbekannter Typ oder Datensatz, beide Enden, Seite mit/ohne Quelle ruhender Relationen. | Nur die gebundene Transaktion und ihren Mandanten weiterreichen. Installation liefert leeren Objekt-/Relationsbestand. `count` und `relations` erhalten dieselbe Richtung, Anker und Limit bleiben am Seitenaufruf. Ruhend-Markierung gehört der gelieferten Relation. Abbildung erhält `UndeterminedValue` und die Pseudonymform. | `PDS-CT-01` bis `PDS-CT-05` und `ISO-01` über `PolicyDatenSicht` in `PersistenzVertragsfaelleTest`. Der echte Lesestand bei konkurrierendem Commit ist in `TenantPolicyGraphDurchstichTest` beobachtet. |
 | `SPEC-388` Nr. 7 e), `SPEC-385` Nr. 6. Positive Restfrist bzw. Ablauf, kürzere Aufruferfrist, Katalog/Metadaten und Datenlesung, erfolgreiche und abgebrochene Lesung, Transaktionskonflikt. | Ein Budget auf derselben Transaktion begrenzt jeden der drei Zugriffstypen mit seiner Restfrist. Kürzere vorhandene Frist gilt. Bei Ablauf `POLICY_UNAVAILABLE`; Savepoint und Frist sind danach wiederhergestellt. Das Signal des Transaktionsträgers bleibt bei Konflikt erhalten. | `TenantPolicyGraphDurchstichTest` belegt blockierte Graphlesung, kürzere Frist, wieder nutzbare Transaktion und Konflikt. §3 unten nennt die Grenze der Adapterfälle. Fachliche Aufwandszählung bleibt im Policy-Kern. |
+| `SPEC-446` Nr. 3 i). Leere und befüllte Tabellen mit Abhängigkeiten, Budget reicht ganz oder teilweise. | `RecordErasureTest` belegt im Bestand Reihenfolge und Zyklusabweisung. Neue Fälle prüfen Restbudget, Summe und Ende bei ausgeschöpftem Budget. | `PERS-CT-10` in `PersistenzVertragsfaelleTest` beobachtet tatsächliche Löschung über verweisende Tabellen. `RecordstoreUndMandantensatzIntegrationTest` belegt das wiederholte Löschen mit Limit und den Erhalt des fremden Bestands. |
+| `SPEC-385` Nr. 10, `SPEC-386` Nr. 6 und `SPEC-441` Nr. 2 a/c/h), Nr. 3 a). Lesestand bei Rückkehr und Aufruferfehler. | `PostgresUnitOfWorkTest` hält Erwerb, Beginn, Aufruf und Freigabe am selben Träger sowie unveränderte Fehlerweitergabe. | `TenantModelPostgresTest` beobachtet Warten und neuen Stand nach Commit. `PostgresCounterStoreIntegrationTest` beobachtet die transaktionsgebundene Zählersperre. `TenantPolicyGraphDurchstichTest` beobachtet die Konsistenz des begonnenen Lesestands. |
+| `SPEC-256` Nr. 3, 4 und 11, `SPEC-470` Nr. 5 b), 6 und 9. `max` ist 1 oder hat einen anderen Wert, die Spaltenfolge des Fremdschlüssels entspricht dem Primärschlüssel oder ist vertauscht. | `PostgresSchemaTest` belegt im Bestand die Folge `[tenant_id, id]` und die Indexform. Neue Fälle prüfen die Eindeutigkeit des Quellindex bei `max` 1 und die Abweisung des ansonsten gültigen Verweises mit vertauschter Folge. | `DdlFixtureTest` vergleicht den neutralen YAML-Stand bytegenau. `PostgresSchemaIntegrationTest` prüft die DB-Schlüssel und den Attributindex. |
 
 Im Mandantenregister belegen die `list`-Fälle die Byteordnung an Großbuchstaben, `_` und Kleinbuchstaben, die als
 Kennungen nach `SPEC-301` Nr. 1 a) zulässig sind. `PERS-CT-11` prüft zusätzlich die Reihenfolge der gefilterten Liste.
 Die Pflichtfälle `PDS-CT-01` bis `PDS-CT-05` beobachten die Speicherlesung in der PostgreSQL-Integration.
 `PolicyDatenSicht` delegiert die Speicherleser über `PolicyReadView`. Einen Adapterfall für `withinPolicyBudget`
 liefern diese Fälle nicht. Der kompositionsweite Fall beobachtet die Frist der Graphlesung. Für Katalog- und
-Metadatenoperationen prüfen die Unit-Proben je Zugriff die Restfrist; ein PostgreSQL-Adapterorakel ist für diese
-Zugriffe bei einer JDBC-Klassenausnahme nach der folgenden Regel nötig.
+Metadatenoperationen prüfen die geplanten Unit-Fälle je Zugriff die Restfrist. Bei einer JDBC-Klassenausnahme
+brauchen diese Zugriffe nach der folgenden Regel ein PostgreSQL-Adapterorakel.
 
 **Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
 regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
@@ -229,14 +294,14 @@ liegt in `done/` und der Modul-WIP-Platz
 nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
-in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger.
+in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
+belegbare Zuschnitt die in §2 geforderten 80 % rechnerisch erreichen kann.
 
 **Rückführungen vorab:**
 
 - `in-progress` → `next`. Die belegbaren Zeilen im Schnitt reichen rechnerisch nicht für den Modulrest oder eine
   notwendige Naht überschreitet die in §3 benannte Grenze. Der Planner schneidet anhand von Zeilen, Portzusagen
-  und Testträger neu. Eine konkret benannte Spec-Lücke mit Träger wird nach §5 ausgewiesen; ein allgemeiner
-  Hinweis auf ungedeckte Zeilen trägt die Closure nicht.
+  und Testträger neu. Eine konkret benannte Spec-Lücke mit Träger wird in §7 ausgewiesen.
 - `in-progress` → `open`. Ein paralleler Slice aus `wave-004-kern` ändert die Adapterkomponente. Der Lauf wartet
   auf deren Closure.
 
@@ -246,9 +311,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `blf-persistence-postgresql`
-den Zielabstand 0 oder §7 nennt den vermessenen Rest und die getragene Spec-Lücke. Die Closure-Notiz verankert Review
-und Verifikation.
+Die DoD ist erfüllt, `make gates` ist auf `main` grün und `make coverage-check` bestätigt für
+`blf-persistence-postgresql` mindestens 80 % Unit-Zeilenabdeckung. Die Closure-Notiz verankert Review und
+Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -256,7 +321,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst. Jedes Risiko erhält genau einen Ausgang.
 
 - Die Startmessung weist mehr Modulrest aus, als der Schnitt mit tatsächlich belegbaren Zeilen erreichen kann.
-  §3 nennt Restgröße und Klassen. §4 löst die Rückführung aus, soweit kein konkreter Spec-Träger die Grenze belegt.
+  §3 nennt Restgröße und Klassen. §4 bindet den Start und die Rückführung an die rechnerische Reichweite.
 - Eine Datenbankabfrage oder blockierende Leseart hat am späteren Schnitt keinen vollständigen realen Beleg.
   §3 nennt die betroffene Operation und ihren tatsächlichen Träger. Die Klasse bleibt im Nenner, solange der
   Integrationsträger die Operation nicht abdeckt.

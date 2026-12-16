@@ -310,9 +310,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 17 | slice-349 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 18 | slice-339 | `blf-persistence-postgresql` beim Start messen | Untergrenze 60 % bei gemessenen 63,3 %. Nächste Anhebung in der Persistenzfolge prüfen. |
 | 19 | slice-340 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
-| 20 | slice-350 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` ≥ 80 % |
-| 21 | slice-341, parallel zur Persistenzfolge | `blf-archive-postgresql` beim Start messen, historisch 0,0 % | `blf-archive-postgresql` ≥ 80 % |
-| 22 | slice-351 | `referenzanwendung` 19,0 % | `referenzanwendung` Untergrenze anheben |
+| 20 | slice-341, parallel zur Persistenzfolge | `blf-archive-postgresql` beim Start messen, historisch 0,0 % | `blf-archive-postgresql` ≥ 80 % |
+| 21 | slice-351 | `referenzanwendung` 19,2 % nach Slice 340 | `referenzanwendung` Untergrenze anheben |
+| 22 | slice-350, Start gemäß seinem §4 | `blf-persistence-postgresql` beim Start neu messen | `blf-persistence-postgresql` ≥ 80 % Unit-Zeilenabdeckung |
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
 | 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
 
@@ -323,8 +323,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) laufen.
   `blf-archive-postgresql` und `blf-persistence-postgresql` haben getrennte Quell-, DDL- und Integrationsdateien.
   Beim Anspruch gelten der Pfadabgleich und die Kernwellenbedingung in Slice 341 §4. Seine Startmessung erfasst
-  den Archivwert mit allen Klassen im Nenner. Die Modulfolge der Referenzanwendung beginnt mit Slice 351 nach
-  beiden Abschlüssen.
+  den Archivwert mit allen Klassen im Nenner. Der Operator hat am 2026-12-16 den Start von Slice 351 nach
+  den veröffentlichten Abschlüssen von Slice 340 und 341 vorgezogen. Slice 350 bleibt währenddessen in Planung.
+  Seine geprüften Erweiterungskandidaten betreffen Löschbudget, Lesestand und Schemaableitung. Für den Start von
+  350 ist eine belegbare Reichweite bis zu seinen 80 % erforderlich. Beim späteren Anspruch werden die gebundenen
+  Persistenzports und die gemeinsam genutzten Fixtures gegen den veröffentlichten Stand abgeglichen.
 - Die Slices zum Nachtaggen (slice-418 bis slice-432, slice-445, slice-447, slice-449 und slice-459, hervorgegangen
   aus slice-410 und den Closures von slice-418, slice-419 und slice-420) schreiben weder
   `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` und zählen außerhalb des WIP-Platzes der Modulfolge.
@@ -344,8 +347,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Die Zusammenführungen und ihre Abschlussläufe laufen nacheinander. Bei einer Anhebung misst
   `make coverage-check` nach dem letzten Merge von `main` erneut. Die Sperrklinke folgt dieser Messung.
   In der gemeinsamen Zeile von `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` prüft der Lauf für
-  `blf-archive-postgresql` und `blf-persistence-postgresql` den neuen Wert des eigenen Moduls und alle bereits
-  veröffentlichten Werte. Beim Merge hält der Lauf die Historienzeilen und Test-Sensorbindungen beider Zweige.
+  `blf-archive-postgresql`, `blf-persistence-postgresql` und `referenzanwendung` den neuen Wert des eigenen Moduls
+  und alle bereits veröffentlichten Werte. Beim Merge hält der Lauf die Historienzeilen und Test-Sensorbindungen.
   Der Lauf erzeugt die Matrix erneut und prüft die Stempel auf diesem Stand. Die Closure hält die nötigen
   Integrationsläufe und `make gates` auf dem zusammengeführten Stand. Die Docker-Läufe laufen nacheinander.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er

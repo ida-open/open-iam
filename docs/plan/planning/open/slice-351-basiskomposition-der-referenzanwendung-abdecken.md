@@ -28,7 +28,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-418` bis `SPEC-420` · `SPEC-441` Nr. 3 f) und Nr. 7 · `SPEC-482` Nr. 1, 2 und 7 · `SPEC-538` bis `SPEC-539` ·
 `SPEC-542` Anm. 10 Nr. 6 und 7.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-351`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -47,8 +47,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprüfung und der Audit-Lesekomposition.
 
 **Ist und Ziel.** Nach den Closures von [slice-341](../done/slice-341-postgresql-archiv-abdecken.md) und
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) misst der Lauf
-mit `make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
+[slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) misst der Lauf mit
+`make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
 Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
 Diese Etappe, [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
 und [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) tragen den Weg zum
@@ -121,7 +121,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
-      `docs/developer/spec-abdeckung.md` und `stempel/`, dazu bei Bedarf die internen Nähte aus §3.
+      `docs/developer/spec-abdeckung.md`, `stempel/` und die Unit-Sensorbindung in §3, dazu bei Bedarf die internen
+      Nähte aus §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -156,6 +157,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | ergänzen | Vorprüfung anhand fehlender Bindungen, vorhandene Konfigurationsfälle als Ausgang |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Unit-Fälle zu Principal-Auflösung, Archivvorprüfung und Audit-Lesekomposition |
 | `Basiskomposition.kt`, `ReferenceIdentityReads.kt`, `IdentityArchiveStartup.kt`, `AuditVerificationComposition.kt` unter `referenzanwendung/src/main/` | interne Naht bei Bedarf | dieselbe geprüfte Vorprüfung und dieselben gebundenen Verträge am Produktpfad |
+| `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung desselben Commits |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | beide Untergrenzen aus der Messung am Closure-Stand gleich fortschreiben |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge aus `make spec-abdeckung`, ausschließlich aus Läufen geschriebene Stempel |
 
@@ -165,6 +167,29 @@ Aussagen-Berührung steht hier gar nicht.
 den Rest bis zum Ziel mit dem vertraglich prüfbaren, disjunkten Umfang in 351, 352 und 353. Lässt sich eine
 Restmenge wegen eines fehlenden Vertrags oder eines größeren Umbaus nicht belegen, benennt §6 den Träger oder die
 Rückführung. Die Zahl der ausgeführten Zeilen bleibt eine Messgröße.
+
+**Messung am Lieferstand von Slice 340.** `make coverage-check` auf `1b4266602` meldet für `referenzanwendung`
+225 von 1.166 Zeilen (19,2 %) bei einer Untergrenze von 15 %. Die JaCoCo-Proben desselben Quellstands weisen
+folgende Klassenfamilien aus.
+
+| Familie | Gedeckt | Gesamt | Offen |
+|---|---:|---:|---:|
+| `Basiskomposition` | 121 | 392 | 271 |
+| `IdentityReadAuthorization` | 0 | 30 | 30 |
+| `IdentityArchiveStartup` | 0 | 20 | 20 |
+| `AuditVerificationComposition` | 0 | 8 | 8 |
+
+Bei unverändertem Nenner fehlen 708 gedeckte Zeilen bis 80 %. Die getrennten Familien von Slice 352 und 353
+enthalten zusammen 533 offene Zeilen. Der rechnerische Spielraum in den drei Plänen enthält produktive
+Konstruktor- und Laufpfade. Der Gegenstand dieses Slice umfasst die Vorprüfung und die drei gebundenen
+Kompositionspfade in §1. Der Fallabgleich nimmt deren bestehende Produktträger als Grenze. Weitere belegbare
+Zeilen bis zum Modulziel werden vor den folgenden Ansprüchen neu abgeglichen.
+
+**Pfadabgleich.** `Basiskomposition` verwendet die bereits vorhandenen PostgreSQL-Ports. Die Audit-Komposition
+verwendet deren schreibfreien Lesestand. Die Referenzanwendung bindet auch die Persistenz-Fixtures ein. Beim
+späteren Anspruch von Slice 350 werden Port- und Fixture-Diff sowie die zugehörigen Prüfungen gegen den
+veröffentlichten Referenzstand abgeglichen. Der Modul-WIP-Platz und die gemeinsamen Abschlussläufe folgen
+[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
 
 Der Start gleicht auch die vorhandenen Fälle mit `git ls-files referenzanwendung/src/test` und
 `rg -c '^\s*@(Test|TestFactory|ParameterizedTest|RepeatedTest)\b' referenzanwendung/src/test` ab.
@@ -242,11 +267,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`; seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-341](../done/slice-341-postgresql-archiv-abdecken.md) und
-[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) liegen in `done/`.
+[slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) liegen auf `main` in `done/`.
 Der Platz für einen Modul-Slice nach
 [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Kein Slice der Kernwelle, insbesondere
-315 und 316, ändert gleichzeitig diese Kompositionsdateien. §3 enthält die Messung am geltenden Startstand
-und den Abgleich der vorhandenen Fälle und Nähte.
+073, 279, 315 und 316, ändert gleichzeitig diese Kompositionsdateien. §3 enthält die Messung am geltenden
+Startstand, den Pfadabgleich sowie den Abgleich der vorhandenen Fälle und Nähte.
 
 **Rückführungen**
 
