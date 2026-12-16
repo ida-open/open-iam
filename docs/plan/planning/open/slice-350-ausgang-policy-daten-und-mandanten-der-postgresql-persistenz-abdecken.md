@@ -546,7 +546,7 @@ führt den separaten JDBC-Umbau der Zählersitzung, Zählertilgung und Audit-Kop
 fließt in den Startabgleich ein. Auf `d119cf5b1` sind 2.313 von 3.240 Unit-Zeilen
 abgedeckt (71,3 %). Bis 80 % fehlen 279 gedeckte Zeilen.
 
-[Slice 483](../in-progress/slice-483-grenzen-von-indizes-und-constraints-der-schemaableitung-belegen.md)
+[Slice 483](../done/slice-483-grenzen-von-indizes-und-constraints-der-schemaableitung-belegen.md)
 belegt weitere Index- und Constraint-Grenzen der Schemaableitung. Die Lieferung erreicht
 2.319 von 3.240 Unit-Zeilen (71,5 %). Bis 80 % fehlen 273 gedeckte Zeilen.
 
