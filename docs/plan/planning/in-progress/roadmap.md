@@ -41,7 +41,7 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | [slice-075](../open/slice-075-test-fuer-logik-im-typmodul.md), [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) | S |
 | `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | [slice-063](../open/slice-063-log-der-ablehnungen.md), [slice-174](../open/slice-174-ueberholter-wert-ohne-wertaenderung-und-nachlesen-der-einarbeitung.md), [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) | M |
 
-Prüfauflagen und Übergaben für die Wellen-Eröffnung stehen im bisherigen Detailstand der Roadmap.
+Prüfauflagen und Übergaben zu diesen Wellen stehen im bisherigen Detailstand der Roadmap.
 [Planungsdetails](https://github.com/ida-open/open-iam/blob/e30a2a53b91c6b1bf7e326a40dacba83703063fa/docs/plan/planning/in-progress/roadmap.md#L35-L42)
 
 Bei `wave-005-iam` folgen `reviewer`, `beneficiary`, `requestedRole` und `requestedTarget` nach SPEC-384 Nr. 2 c).
