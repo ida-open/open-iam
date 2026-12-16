@@ -133,9 +133,10 @@ das schreibfreie Lesebild.
 Die Zielbindung beobachtet Lese- und Apply-Aufträge am Connector, die Referenzen des wirksamen
 Betreiberstands und die getrennten Fehlerausgänge der Konfigurations- und Bindungsprüfung.
 Die Freigabefälle prüfen Paketdigest und Ed25519-Nachweis für Regel- und Modellpakete anhand unabhängig
-   Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
-   Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
 gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachweis ohne Freigabesignatur.
+Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
+Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
+Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
 
 ## Grenze
 

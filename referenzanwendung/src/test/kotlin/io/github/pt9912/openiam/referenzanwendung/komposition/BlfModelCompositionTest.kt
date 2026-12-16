@@ -65,7 +65,7 @@ class BlfModelCompositionTest {
         }
     }
 
-    /** @spec SPEC-253 Der registrierte Typ bestimmt den Snapshot und die abgeleiteten PostgreSQL-Spalten. */
+    /** @spec SPEC-256 Nr. 2 Die Schemadatei verwendet die registrierte Tabelle und die abgeleiteten Attributspalten. */
     @Test
     fun `Das neutrale Profil registriert nur den Messpersonentyp`() {
         val fields = setOf("x_given_name", "x_family_name", "x_email", "x_display_name")
@@ -75,7 +75,7 @@ class BlfModelCompositionTest {
         assertEquals(fields, BlfModelComposition.snapshot.attributes.keys)
         assertTrue(schema.contains("obj_blf_messperson"))
         assertFalse(schema.contains("obj_identity"))
-        fields.forEach { assertTrue(Regex("\\b$it\\b").containsMatchIn(schema), it) }
+        fields.forEach { assertTrue(Regex("\\ba_$it\\b").containsMatchIn(schema), it) }
     }
 
     /** @spec SPEC-346 Nr. 3 f) Ohne Identitätsbestand und ohne Angabe bleibt der aufgelöste Caller ohne Identität. */

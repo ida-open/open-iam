@@ -51,7 +51,10 @@ class PolicyLesesichtTest {
         )
     }
 
-    /** @spec SPEC-388 Nr. 1 und 7 Die mandantengebundene Objektsicht setzt den passenden Transaktionsraum voraus. */
+    /**
+     * @spec SPEC-388 Nr. 1 und 7 Abweichende Mandantengeltung endet vor dem Lesen.
+     * Der installationsweite Parameter wird in diesem mandantengebundenen Adapter ebenfalls abgewiesen.
+     */
     @Test
     fun `Abweichender oder installationsweiter Geltungsraum endet vor Objektabfragen`() {
         assertThrows<ScopeViolation> { policy.view(tx, TransactionScope.Tenant(TenantId("labor")), null) }
@@ -63,7 +66,7 @@ class PolicyLesesichtTest {
         assertTrue(objects.pages.isEmpty())
     }
 
-    /** @spec SPEC-388 Nr. 7 Der begrenzte Kompositionsadapter meldet die fehlende Relationsbindung. */
+    /** Der Hilfsadapter des Referenzprofils meldet die fehlende Relationsbindung. */
     @Test
     fun `Die begrenzte Objektsicht meldet den fehlenden Relationsport`() {
         val unused = RestrictedRelationSource { _, _, _ -> throw AssertionError("Kein Relationsport gebunden") }
@@ -80,7 +83,7 @@ class PolicyLesesichtTest {
         assertTrue(objects.pages.isEmpty())
     }
 
-    /** @spec SPEC-388 Nr. 7 Die feste Zuteilung erhält eine leere Sicht mit dem Aufruf-Geltungsraum. */
+    /** Die leere Sicht der festen Zuteilung führt die Transaktion und den Geltungsraum des Aufrufs. */
     @Test
     fun `Die feste Zuteilung erhält eine leere Aufrufsicht im Mandanten`() {
         val view = NoPolicyData.view(tx, scope, null)
