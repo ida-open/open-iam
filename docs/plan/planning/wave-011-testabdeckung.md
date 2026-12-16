@@ -204,6 +204,7 @@ vergessen wird.
 | [slice-470](done/slice-470-zwei-katalognachweise-in-der-matrix-verankern.md) | Zwei Katalognachweise in der Matrix verankern | `blf-catalog` | [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-471](done/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md) | Versionsfrage und Objektänderung in der Matrix belegen | `blf-engine`, `referenzanwendung` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-472](done/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md) | Eingabebytegrenze und Neuberechnungs-Lease belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-473](open/slice-473-schemasummen-und-pseudonymformate-belegen.md) | Schemasummen und Pseudonymformate belegen | `blf-catalog`, `blf-persistence-postgresql`, `blf-security` | [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -372,6 +373,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 30 | slice-470 nach veröffentlichter 469 | Beide Vorabfälle bestanden und genau zwei Abgänge aus dem Matrixrest | Katalog-Lifecycle und Schemavergleich mit den beiden bestehenden Methoden belegen |
 | 31 | slice-471 nach veröffentlichter 470 | Vorhandene Unit- und PostgreSQL-Träger zur Objektversion sind im Plan belegt | Versionskonflikt nach Berechtigung und gespeicherter Versionswechsel von 5 auf 6 |
 | 32 | slice-472 nach veröffentlichter 471 | Bestehende Engine-Träger und kombinierte Vorabmessung im Plan belegt | Standard-Eingabegrenze und Neuberechnungs-Defaults mit Lease-CAS belegen |
+| 33 | slice-473 nach veröffentlichter 472 | Kombinierte Vorabmessung und freier Schema-Testpfad zu Slice 350 | Vorhandene Digest-Orakel direkt zuordnen, Formspalten und `D1` belegen |
 
 - Je Zeitpunkt hält höchstens ein Slice der Modulfolge `in-progress/`. Für die ausdrücklich parallel geführten
   Slices gelten die jeweiligen Startbedingungen. Abschließende Änderungen an
@@ -436,6 +438,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [Slice 472](done/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md).
   Die Engine-Etappe belegt die Standard-Eingabebytegrenze und die Wiederholungs- und Lease-Regeln
   der Neuberechnung. §7 belegt beide Unit-Zuordnungen. Die Matrix führt danach 498 offene Positionen.
+- Auf den veröffentlichten Engine-Nachweis folgt am freien Schema-Testpfad
+  [Slice 473](open/slice-473-schemasummen-und-pseudonymformate-belegen.md).
+  Die Unit-Fälle verbinden die vorhandenen Schemasummen direkt mit der Matrix und belegen Formspalten sowie `D1`.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
