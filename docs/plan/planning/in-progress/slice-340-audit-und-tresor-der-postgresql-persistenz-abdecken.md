@@ -198,6 +198,27 @@ oder beobachten Aufträge an der Naht.
   Zuordnung der gespeicherten Werte. Bindung, vorhandene Funktionssignaturen und die Datenbankrolle liegen an JDBC.
   `Connection`, `PreparedStatement` oder `ResultSet` sind keine Fake-Grenze.
 
+**Erster Schreibschnitt.** `PostgresAuditLog.kt` führt den typisierten Append-Zugriff zum bestehenden Kettenkopf
+in `PostgresAuditChain.kt`. Der Zugriff liefert Folge und Kopf und nimmt Ereignisauftrag sowie Kopffortschreibung
+in derselben Transaktion an. `PostgresAuditLogTest.kt` im Unit-Quellsatz verwendet einen Mitschnitt dieser
+Aufträge. Er hält die bisher beobachteten kanonischen Ergänzungen, den Zeitwert für die Spalte, Folge, Kennung,
+Hash und die gewöhnliche Abweisung eines unpassenden Entwurfs. Die beiden ausgewiesenen Ketten erhalten
+ihren jeweiligen Bindungsauftrag. Bei abgewiesener Bindung bleibt der Mitschnitt leer. `PERS-CT-18`
+trägt die wirkliche Scope-Abweisung. `PERS-CT-01/07` sowie `AuditSchreibpfadIntegrationTest` tragen
+Kopfanlage, echte Kopfsperre, SQL-Bindung und Rückrollen. Die betroffenen Unit-Fälle und Bindungen stehen in
+`harness/README.md` und `harness/sensors/test.md`; den nativen Träger nennt `harness/sensors/integration-test.md`.
+
+Die Fälle zu Governance-Rundlauf, Folge und `seal`, Kopfübernahme von Audit-Kennung und Hash sowie fachlich
+abweichendem Entwurf behalten ihre Methode in `PostgresAuditLogTest.kt`.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PostgresAuditLogTest` „drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert“ | `PostgresAuditLogTest` „Drift und Governance gehen als kanonische Werte an den Ereignisauftrag“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ |
+| `PostgresAuditLogTest` „occurred_at traegt den Zeitpunkt in der Form des Hashes, auf Millisekunden abgeschnitten“ | `PostgresAuditLogTest` „Ereignisauftrag hält den kanonischen Millisekundenanteil“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ |
+| `PostgresAuditLogTest` „die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben“ | `PostgresAuditLogTest` „Anhängen sperrt den Kopf vor seal und schreibt Ereignis vor Kopf“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ · `AuditSchreibpfadIntegrationTest` „der konkurrierende Installationsappend wartet am SELECT des vorhandenen Kopfs“ |
+
 ### Zustands- und Satztabelle
 
 A und B sind unterschiedliche Testmandanten. Der Plan reicht ausschließlich synthetische Kennungen und Bytewerte an
