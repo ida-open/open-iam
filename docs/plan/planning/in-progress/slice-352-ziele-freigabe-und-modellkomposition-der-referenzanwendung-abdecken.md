@@ -134,6 +134,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/`, dort `BasiskompositionTest.kt`, `DateiSecretProviderTest.kt` als vorhandene Belege, dazu Fälle im Paket der Referenzanwendung | bei Bedarf update, neu | Die vorhandenen Fälle zu Provider-Wahl, Dateiform und Konfigurationsprüfung bleiben die Ausgangsbelege. Der Slice ergänzt die beobachtbaren Ziel-, Freigabe- und Kompositionsgrenzen. |
+| `BetreibergebundenesZielTest.kt` im Unit-Paket der Referenzanwendung | neu | Lese- und Apply-Aufträge, Bindungsreferenzen und getrennte Fehlerausgänge |
 | `referenzanwendung/src/main/`, darin `BetreibergebundenesZiel.kt` und `komposition/BlfModelComposition.kt` | bedingt | Ausschließlich die Zugriffs- und Sichtbarkeitsnähte aus dem folgenden Absatz. |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bedingt | Anhebung nach beobachtetem Sensorhinweis. |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bedingt | Dieselbe Änderung wie die Bindung eines Sensors, falls ein Lauf andere Eingänge erhält. |
@@ -187,6 +188,24 @@ Der Vertrag für die ausdrückliche Initialisierung und seine Fehlerform steht i
 Erfolgreiche Konstruktion, Verbindungsbezug und Transaktionen belegen die Produktträger. Die geprüfte
 Verdrahtung umfasst keine JDBC-Klassenausnahme nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8.
+
+**Erster Schnitt der Zielbindung.** Der vorhandene Konstruktor delegiert mit
+`AdoptOperatorBindings::activeTarget` an einen internen Konstruktor mit derselben Funktionssignatur. Die Unit-Probe
+verwendet reguläre Profile des Zielports mit synthetischen Kennungen und Referenzen. Sie beobachtet den Lookup,
+die übergebene Sitzung und die vom Connector gelieferten Ergebnisse.
+
+| Fallgruppe | Ort und erwarteter Ausgang |
+|---|---|
+| Wirksame Betreiberbindung | `SPEC-357` Nr. 5. Lookup mit Mandant, Ziel, Bindungskennung und Adaptertyp. Nur wirksame Secret-Referenzen in den beiden Connector-Aufträgen. |
+| Abweichender Mandant | `SPEC-300` Nr. 5, `SPEC-139`. `PERMANENT/SCOPE_VIOLATION` vor Lookup und Connector. Dasselbe Ergebnis bei zugleich abweichender Zielkennung. |
+| Abweichende Zielkonfiguration | `SPEC-357` Nr. 6. Andere Ziel- oder Bindungskennung, Adresse oder Aufrufreferenz ergibt `CONNECTOR_CONFIGURATION_INVALID` vor dem Lookup. |
+| Fehlender oder falscher Betreiberstand | `SPEC-357` Nr. 5 und 6. Fehlender Stand ergibt `RETRYABLE`. Abweichender Stand aus dem Lookup ergibt den Konfigurationsfehler. Beide enden ohne Connector-Auftrag. |
+| Prüfung der konfigurierten Adressen | `SPEC-357` Nr. 6. Eine passende erste Adresse genügt nur zusammen mit einer passenden zweiten. Abweichungen bei Schema, Host und Port werden einzeln beobachtet. |
+| Ausfall der Bindungsabfrage | Technische Bestandsprobe. Der gewöhnliche Datenhaltungsausfall erreicht den Aufrufer als `PERSISTENCE_UNAVAILABLE`. Der Connector-Auftrag bleibt aus. |
+
+Der native Fall „der Dateiprovider benötigt nur die tatsächlich übernommene Referenz“ hält den Übergang in
+den real gebundenen Dateiprovider. Die Prüfung der tatsächlich angesprochenen Gegenstelle nach
+`SPEC-357` Nr. 5 bleibt ein Connector-Orakel und ist vom Konfigurationsausgang nach Nr. 6 getrennt.
 
 ### Satz- und Zustandsmatrix
 
