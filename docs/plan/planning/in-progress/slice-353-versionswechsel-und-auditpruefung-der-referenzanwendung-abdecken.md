@@ -92,47 +92,47 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Lieferpunkte
 
-- [ ] Versionswechsel. Die Unit-Fälle prüfen die gebundenen, versionierten Eingaben des Registry-Text-Plans
+- [x] Versionswechsel. Die Unit-Fälle prüfen die gebundenen, versionierten Eingaben des Registry-Text-Plans
       und die vollständige Projektion der geeigneten Versionshistorien. §3 weist benachbarte physische
       Übergänge, Katalogabweichung und Rücknahme ihren bestehenden PostgreSQL-Fällen zu.
-- [ ] Schemaeingänge. Die vorhandenen Fixture-Bytevergleiche für Registry und Berechnungsstand bleiben Belege.
+- [x] Schemaeingänge. Die vorhandenen Fixture-Bytevergleiche für Registry und Berechnungsstand bleiben Belege.
       Der Legacy-Fall hält die vorgesehenen Module und Tabellen. Der Berechnungsstand-Installer weist eine
       fehlende DDL-Datei vor der Verbindung ab. §3 weist die Datenbank- und Generatorbelege aus.
-- [ ] Offline-Audit. Die Einsatzfälle unterscheiden Mandanten und Installation, fehlende und geladene leere
+- [x] Offline-Audit. Die Einsatzfälle unterscheiden Mandanten und Installation, fehlende und geladene leere
       Schlüsselbestände, die JSON-Ausgabe und die Rangfolge der fachlichen Status 0, 1 und 2. Die Prüfung
       erhält die bekannte Sequenz als Portargument. Die Datei liefert die öffentlichen Schlüssel des
       abgefragten Geltungsraums.
 
 ### Abnahme und Closure
 
-- [ ] Die Satz- und Zustandsmatrix in §3 benennt je betroffener Zusage Fall, bestehende Probe mit Träger oder
+- [x] Die Satz- und Zustandsmatrix in §3 benennt je betroffener Zusage Fall, bestehende Probe mit Träger oder
       begründete Grenze.
-- [ ] Untergrenze. Die Untergrenze des Moduls in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgt dem
+- [x] Untergrenze. Die Untergrenze des Moduls in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgt dem
       Schlusslauf nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7 und steht an beiden Stellen gleich. §7 nennt Ausgangs- und Schlussmessung mit Commit, gedeckten und
       gesamten Zeilen, Untergrenze sowie `max(0, ceil(0,8 × gesamte Zeilen) − gedeckte Zeilen)` als Modulrest.
       Der Schnitt hält die freigegebene Untergrenze von 35 % oder hebt sie nach der Sperrklinke an.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage der Etappe
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage der Etappe
       verweist in §3 auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. §7 verankert die verbleibenden Nachweisgrenzen.
-- [ ] Der Diff enthält Unit-Fälle, schmale Testnähte nach Bedarf, die generierte Matrix, Laufstempel und eine
+- [x] Der Diff enthält Unit-Fälle, schmale Testnähte nach Bedarf, die generierte Matrix, Laufstempel und eine
       nach der Sperrklinke fällige Anhebung. Jeder Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
       `make spec-abdeckung` endet mit Exit 0 ohne Formbefund; die Matrix stammt aus dem letzten Merge-Stand.
-- [ ] `make gates` und `make stempel-check` sind grün. Eine fehlende gültige Integrations- oder Generator-Einheit
+- [x] `make gates` und `make stempel-check` sind grün. Eine fehlende gültige Integrations- oder Generator-Einheit
       wird nach `make contract-test` mit `make integration-test` erneuert und ihr Stempel committet
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Wegen der Änderungen unter `referenzanwendung/` fährt die Closure alle E2E-Targets nach `SPEC-542`
+- [x] Wegen der Änderungen unter `referenzanwendung/` fährt die Closure alle E2E-Targets nach `SPEC-542`
       Anm. 10 Nr. 1 nacheinander. Das sind derzeit `make e2e-embedded` und `make keycloak-e2e-embedded`. Sie
       laufen nach letztem Merge von `main` in den Zweig und vor dem Merge nach `main`. §7 verankert Exit 0
       und Commit je Target. Bei Rot geht der Stand an den Implementer zurück
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -238,7 +238,7 @@ vertraglichen Fehlerausgang am zuständigen Träger. Bereits beobachtete Gegenpr
 
 ### Gelaufene Gegenproben und Ausgänge
 
-`126a600e3` lief auf JDK 21 und JDK 25. Die Unit-Orakel beobachten die Grenzen vor Datenbankzugriff oder
+`f05149fae` lief auf JDK 21 und JDK 25. Die Unit-Orakel beobachten die Grenzen vor Datenbankzugriff oder
 am bestehenden Port. Zur physischen Wirkung gelten die in der Satztabelle benannten Prüfstände.
 
 | Fehlerklasse | Fall und beobachteter Ausgang |
@@ -316,21 +316,67 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Implementer-Befund.** Auf `126a600e3` meldet der Unit-Sensor 16 neue und zehn vorhandene DDL-Fälle
-je JDK erfolgreich. `make coverage-check` misst 597 von 1187 Zeilen (50,2 %). Der Ausgangsstand
-`38797ec6d` liegt bei 422 von 1187 (35,5 %) und Untergrenze 35 %. Der Zuwachs beträgt 175 Zeilen bei
-unverändertem Nenner. Die Sperrklinke erhöht die Untergrenze in Gate und `SPEC-539` auf 50 %.
-Für 80 % sind 950 abgedeckte Zeilen nötig, der Rest beträgt `950 − 597 = 353` Zeilen. Die
-[Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) hält das Modulziel.
+**Technischer Stand.** Auf `72c73f7be` tragen sieben Unit-Fälle die gebundenen Upgrade-Eingänge und die
+Historienprojektion, zwei das Legacy-Schema und den DDL-Eingang, sieben die Auswertung und den öffentlichen
+Schlüsselbestand der Offline-Auditprüfung. Die 16 neuen und zehn vorhandenen DDL-Fälle bestanden auf JDK 21
+und 25. §3 hält die regulären Fehlerorakel je Familie und die Träger der nativen Beobachtungen fest.
 
-Weitere belegbare Unit-Familien betreffen Zielversionsprojektion, Modellwahl und die lokale Übergabe
-an den Anwendungsstart. Diesen Modulrest trägt die weitere Planung. Der tatsächliche Katalogvergleich,
-Rollback und der übernommene Altbestand bleiben am `RegistryTextUpgradeDurchstichTest` und
-`ObjectVersionProvenancePostgresTest`. Eine direkte Beobachtung der exklusiven Sperre und des unmittelbar
-erhaltenen SQL-NULL liegt beim PostgreSQL-Produktträger. Für die Offline-Prüfung trägt
-`AuditVerifierDurchstichTest` die echten Auditdaten; die Auswertung hat Reihungsfreiheit je Geltungsraum.
+| Messung | Commit | Unit-Zeilen | Untergrenze | Rest bis 80 % |
+|---|---|---:|---:|---:|
+| Ausgang | `38797ec6d` | 422/1.187 (35,5 %) | 35 % | 528 Zeilen |
+| Etappe | `72c73f7be` | 597/1.187 (50,2 %) | 50 % | 353 Zeilen |
 
-Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese technischen Ergebnisse.
+Der Gewinn beträgt 175 gedeckte Zeilen bei gleichem Nenner. Für das Modulziel sind bei diesem Nenner 950
+abgedeckte Zeilen nötig. Die Sperrklinke erhöht die Untergrenze in `SPEC-539` und in der Gate-Konfiguration
+auf 50 %. Das Modulziel bleibt in der [Wellen-Closure](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+
+**Verbleibende Nachweise.**
+
+Der Abgleich der JaCoCo-Proben am technischen Stand ordnet die 590 insgesamt ungedeckten Zeilen
+ohne Überschneidung diesen Bereichen zu. Die 353 Zeilen in der Tabelle oben sind der Zielabstand.
+
+| Bereich | Ungedeckte Zeilen | Träger oder weiterer Prüfgegenstand |
+|---|---:|---|
+| `Basiskomposition` und `BlfModelComposition` | 335 | Weitere Modellprojektion und Rollenübergabe. Die produktive Policy-, Tenant- und Archivbindung trägt Welle 004. |
+| `BlfModelMeasurement` | 57 | Skalierungsmessung in Welle §6. |
+| Sechs Versionswechsel-, Schema- und Auditdateien dieser Etappe | 169 | Gemischte Anwendungs- und Produktpfade. Die verbleibende Katalog- und Installationswirkung gehört zu den nativen Trägern unten. |
+| Übrige Kompositionsdateien | 29 | Unter anderem sechs offene Zeilen in der festen Zielversionsprojektion. Verdrahtung und Lesesichten werden getrennt nach ihrem Produktträger geprüft. |
+
+Die Startparametergrenzen sind durch Slice 351 und Slice 352 belegt. Die offenen Startzweige führen zu
+Pool-, Tenant- und Archivbindung. Die typisierte Lifecycle-Fehlerform bleibt beim Trigger der Welle 004.
+
+Katalogvergleich, Rücknahme und Altbestand tragen `RegistryTextUpgradeDurchstichTest` und
+`ObjectVersionProvenancePostgresTest`. Die exklusive Sperrwirkung und der direkte Erhalt von SQL-NULL nach
+erfolgreichem Upgrade bleiben an diesem PostgreSQL-Produktträger offen. `AuditVerifierDurchstichTest` trägt
+weiterhin die Wirkung mit echten Auditdaten. §1 verlinkt die vorhandenen Katalog- und Kompositionsträger.
+
+**Laufbelege.** Der technische Vollgate-Lauf endete um 10:34:25 MEZ mit Exit 0. Die Vertragsprüfung meldet
+558 bestandene Fälle. `make stempel-check` bestätigt die fünf gültigen Integrations- und
+Generator-Einheiten. `make spec-abdeckung` meldet 2.338 Fälle mit Kennung, 505 Festlegungen ohne Nachweis
+und 0 Formbefunde. Alle drei Integrationseinheiten melden `Einheit PASS`. `SPEC-458` erhält einen Unit-Beleg.
+
+Die Produktdurchstiche liefen seriell nach dem Abgleich mit `main` (`8d2ae51dc`) auf `72c73f7be`.
+
+| Target | Laufzeit MEZ | Exit | JUnit |
+|---|---|---:|---|
+| `make e2e-embedded` | 10:35:16 bis 10:39:48 | 0 | 172 Fälle in `durchstichTest` |
+| `make keycloak-e2e-embedded` | 10:39:48 bis 10:42:04 | 0 | 12 Fälle in `keycloakTest`, 1 in `ganzerWegTest` |
+
+Die drei Laufbelege nennen denselben Commit und Artefakt-Digest. Die JUnit-Berichte melden jeweils null
+Fehler und übersprungene Fälle. Der spätere Lieferdiff besteht aus Closure-Dokumentation und Verweisen.
+
+**Unabhängige Prüfung.** [Code-Review](../../../reviews/2026-12-16-slice-353-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-353-abschluss-verifikation.md) verankern die Prüfungen.
+
+**Risikoausgänge.** Modulrest und native Orakel bleiben mit den benannten Planungsträgern offen.
+Das Risiko einer unzutreffenden Abbildung der Audit-Statusrangfolge ist in dieser Etappe durch den echten
+Portträger und die abgeglichenen Fixtures aufgelöst. Die öffentlichen Testschlüssel entsprechen je
+Geltungsraum der übergebenen Sequenz. Die Produktdurchstiche belegen den integrierten Stand.
+
+**Steering-Loop.** Bei reihungsfreien Geltungsräumen prüfen die Orakel Menge und Anzahl. Der Fall ordnet
+Prüfgrenze und bekannte Sequenz dem beobachteten Bereich zu. Zwei Registerbelege halten die Nachschau zur
+[Reihungsfreiheit](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-353.md)
+und zur [Tag-Geltung](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-353.md) fest.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
