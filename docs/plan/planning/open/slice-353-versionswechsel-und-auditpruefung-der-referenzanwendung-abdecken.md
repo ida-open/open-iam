@@ -56,7 +56,8 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
 
 - Basiskomposition und schreibfreie Audit-Verdrahtung gehören zu
   [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md), Ziele, Freigabe und das
-  fachliche Modell zu [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
+  fachliche Modell zu
+  [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
   Hier zählen deren Schema- und Audit-Eingänge als vorgegebene Eingaben der Referenzwerkzeuge.
 - Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
   [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
@@ -221,7 +222,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`; seine [Folgeentscheidung](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) liegt in `done/`.
+[slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+liegt in `done/`.
 Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In Welle 004
 sind weder 315, 316 noch ein gleichzeitig an der Referenzkomposition schreibender Slice in `in-progress/`.
 §3 enthält die Startmessung und für eine geplante JDBC-Ausnahme den realen Integrations- oder Durchstichträger.

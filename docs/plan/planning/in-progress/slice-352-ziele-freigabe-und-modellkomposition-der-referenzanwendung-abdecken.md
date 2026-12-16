@@ -69,8 +69,8 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
   an den Connector weiter.
 - Prüfung der Freigabe und Aktivierungsreihenfolge liegen beim Katalog und im echten Modellpfad. Die Modellregeln,
   Graphsuche und Aufwandsermittlung liegen bei `blf-policy`, die zeitgebundene PostgreSQL-Sicht bei
-  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gegenstand hier
-  sind Nachweisbytes, Lookup und Grenzentscheidungen der Referenzkomposition.
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+  Gegenstand hier sind Nachweisbytes, Lookup und Grenzentscheidungen der Referenzkomposition.
 - Broker-Transport, fachliche Empfänger, Wiederanlauf und Katalog-Orakel haben die Produktträger in §3.
   Zum Unit-Anteil zählen Typmenge, Weitergabe der Konfiguration und Signale an den Eingang.
 - Der Quellsatz `test` liefert die Messdaten. `durchstich` bleibt Träger der vorhandenen Produktbelege,
@@ -209,8 +209,9 @@ Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Pr
 und [Slice 431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) tragen
 die dokumentierten Teilbelege. [Slice 455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
 verankert Versionskonflikt und Objektlöschung in
-[slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md), Regelaktivierungs- und Rückschreibfolge
-in [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) und Mandantenlöschung in
+[slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
+Regelaktivierungs- und Rückschreibfolge in
+[slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) und Mandantenlöschung in
 [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md). Die gesonderten Freigabe-, Prozess-, Broker- und
 Keycloak-Nachweise nach dem Tag-Abgleich liegen bei
 [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md). Die Unit-Fälle dieses Slice
