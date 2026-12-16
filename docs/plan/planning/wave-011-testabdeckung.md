@@ -87,6 +87,26 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-464](done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) §1.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
+### Zugeordnete Nachweise aus der Matrix
+
+Die Tabelle benennt bereits belegte Positionen des Blocks *Ohne Nachweis*. Die Prüfstände sind auf `main`
+veröffentlicht. An der Wellen-Closure werden die Nachweiszuordnungen gegen den endgültigen Stand geprüft.
+
+| Festlegung | Nachweis | Geprüfte Aussage |
+|---|---|---|
+| `SPEC-178` | [`make solid-check` und `make solid-fixtures`](../../../harness/sensors/solid-check.md), H01 | Zyklomatische Komplexität je Funktion, Grenzwert 15 und Befund bei Überschreitung. |
+| `SPEC-179` | [`make solid-check` und `make solid-fixtures`](../../../harness/sensors/solid-check.md), H02 und H05 | 60 Funktionszeilen, Befund bei Überschreitung und Behandlung von Leer- und Kommentarzeilen. |
+| `SPEC-180` | [`make solid-check` und `make solid-fixtures`](../../../harness/sensors/solid-check.md), H03 | 600 Klassenzeilen und Befund bei Überschreitung. |
+| `SPEC-539` | [`make coverage-check`](../../../harness/sensors/coverage-check.md) und Pinabgleich von `make docs-check` | Moduluntergrenzen, Abgleich mit der Spezifikation und Anwendung auf die Messung. Der Wellenstand wird nach der Regel in [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) erneut abgeglichen. |
+| `SPEC-259` | `make test` mit `SnapshotFormTest` und `PostgresSchemaTest`, beide auf JDK 21 und JDK 25 | Beide Tests vergleichen den Digest mit SHA-256 über die jeweiligen kanonischen Bytes und prüfen Präfix und Hexform. |
+| [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Happy Path | `PostgresSchemaIntegrationTest` im veröffentlichten PostgreSQL-Lauf von [Slice 341](done/slice-341-postgresql-archiv-abdecken.md#7-closure-notiz) | Die beiden Ableitungen und ihre Digests stimmen überein. Am installierten Schema prüft der Fall Speicherung und Lesen, die Zurückweisung des Duplikats und die Nutzung des Index. |
+
+Die Fortschreibung nach [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
+nutzt die bestandene Unit-Messung auf `adbfeee1a`. Die Regel ergibt
+`blf-api` 95 aus 2.257/2.316, `blf-catalog` 95 aus 1.296/1.350, `blf-model` 90 aus 1.401/1.534,
+`blf-rules` 90 aus 163/181 und `open-iam-access` 95 aus 297/312 gedeckten Zeilen. Die Untergrenzen stehen
+zeichengetreu in der Spezifikation und in der Gate-Konfiguration.
+
 ## 4. Slices in dieser Welle
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
