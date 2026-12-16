@@ -43,19 +43,19 @@ Verträge aus SPEC-457 sowie SPEC-463 folgen ihren bestehenden Trägern.
 
 ## 2. Definition of Done
 
-- [ ] Der Prozessschritt verliert in der Fixture seinen zuvor gebundenen Stand und erhält
+- [x] Der Prozessschritt verliert in der Fixture seinen zuvor gebundenen Stand und erhält
       `RULE_SNAPSHOT_UNAVAILABLE`. Der bestehende Lesepfad führt keine ausstehende Schreiboperation ein.
-- [ ] Eine gültige Objektanlage erzeugt zuerst einen Auftrag. Derselbe gespeicherte aktive Stand ist beim
+- [x] Eine gültige Objektanlage erzeugt zuerst einen Auftrag. Derselbe gespeicherte aktive Stand ist beim
       nächsten Start gegen ein boolesches statt textuelles Zielattribut nicht typprüfbar. Die neue Anlage
       meldet `RULE_SNAPSHOT_UNAVAILABLE` mit der Typursache. Objektbestand, Historie, Outbox, Befehlsbuch
       und Nachberechnungsaufträge sind nach dem Fehler gleich dem vorigen sichtbaren Stand.
-- [ ] `make test` belegt beide Unit-Orakel auf JDK 21 und JDK 25. `make spec-abdeckung` bindet beide geprüften
+- [x] `make test` belegt beide Unit-Orakel auf JDK 21 und JDK 25. `make spec-abdeckung` bindet beide geprüften
       Fälle an SPEC-030. Gegen den veröffentlichten Ausgangsstand geht exakt diese Zeile aus *Ohne Nachweis* ab.
       Die Zugangs- und Befundlisten sind leer.
-- [ ] `make contract-test`, `make gates` und der Stempelabgleich sind am technischen Nachweisstand belegt.
+- [x] `make contract-test`, `make gates` und der Stempelabgleich sind am technischen Nachweisstand belegt.
       Ungültige Integrations- oder Generator-Einheiten werden nach der geltenden Stempelregel erneuert.
-- [ ] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält sie, Risikoausgänge,
+- [x] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält sie, Risikoausgänge,
       die Registersichtung und den Steering-Loop-Lerneintrag.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -122,16 +122,54 @@ getrennte Rollenberichte und E2E-Triggerprüfung liegen vor. §7 verankert Stand
 ## 6. Risiken und offene Punkte
 
 - Ein bereits geladener Regelstand könnte die erneute Typprüfung überdecken. Das Orakel verwendet eine frische
-  Objektkomponente mit neuem Typkatalog und denselben gespeicherten Stand. **Ausgang** · bei Closure eintragen.
+  Objektkomponente mit neuem Typkatalog und denselben gespeicherten Stand. **Ausgang** · siehe §7.
 - Ein Fehler nach vorgemerkten Schreibzugriffen könnte als Fehler vor allen Zugriffen gelesen werden.
-  Das Orakel prüft den fachlichen Zustand nach der Rücknahme. **Ausgang** · bei Closure eintragen.
+  Das Orakel prüft den fachlichen Zustand nach der Rücknahme. **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** Bei Closure aus den Laufbelegen übernehmen.
-- **Was ging anders als geplant:** Bei Closure aus Review und Verifikation übernehmen.
-- **Prüfbelege und Matrixdifferenz:** Laufstand, Exit, Uhrzeit, JDK-Berichte und tatsächliche Schlüssel ergänzen.
-- **Steering-Loop-Eintrag, Register und Risikoausgänge:** Bei Closure mit den auflösbaren Belegen ergänzen.
+**Lieferung.** Beide Wege aus SPEC-030 sind belegt. Der Prozessschritt liefert bei fehlendem gebundenem
+Regelstand `RULE_SNAPSHOT_UNAVAILABLE` und hält die Schreibmenge der Aufrufertransaktion unverändert.
+Die Objektanlage liefert den Fehler nach der Typprüfung des aktiven Regelstands. Objektbestand, Historie,
+Outbox, Befehlsbuch und Nachberechnungsaufträge sind nach der Rücknahme gleich dem vorherigen Stand.
+
+**Unit und Matrix.** Auf Vorabbasis `d85f4f8dd` bestanden je JDK 31 Fälle in `RecalculationTest` und fünf
+in `ProcessStepEvaluationTest`. Das Vollgate für `f5ecc43ab` meldete `MAX_LINES_PER_CLASS` für
+`RecalculationTest`. Der zusätzliche Fall belegt dieselbe Zusage in der eigenen `RecalculationRuleStandTest`.
+Der bisherige `RecalculationTest` entspricht dem veröffentlichten Anspruch `7f5234edb`. Der korrigierte
+Lauf belegt einen Fall in der neuen Suite und fünf in `ProcessStepEvaluationTest` je JDK. Die Matrix meldet
+2.362 Fälle mit Kennung, 495 Festlegungen ohne Nachweis und 0 Befunde. Genau `SPEC-030` verlässt den
+offenen Block von 496 auf 495. Die Fallliste führt beide Unit-Orakel mit `PASS`.
+
+**Verträge und Integration.** `make contract-test` bestätigte um 16:35:38 MEZ 558 Vertragsfälle.
+Der Integrationslauf endete um 16:40:19 MEZ mit Exit 0. Die drei erneuerten Einheiten liefern 157 Fälle
+ohne Fehler oder Auslassung. Davon entfallen 8 auf das Archiv, 143 auf die Persistenz und 6 auf Keycloak.
+Beide Generatorstempel wurden übernommen. `make stempel-check` meldete um 16:41:24 MEZ gültige Selbstprobe und Stempel.
+Die Matrix des korrigierten Stands bestätigt die weiterhin gültigen Integrationsstempel.
+
+**Gegenproben.** Die separate Prüfkopie verwendet die Testquellen des korrigierten Technikstands auf Basis
+des veröffentlichten Anspruchs `7f5234edb`. Je Test und JDK wurde der erwartete Fehlercode auf
+`RULE_PACKAGE_INTEGRITY_FAILED` gesetzt. Alle vier Assertions meldeten den tatsächlichen Code
+`RULE_SNAPSHOT_UNAVAILABLE`. Die regulären Tests der Lieferung behalten den beobachteten Sollwert.
+
+**Prüfbelege.** [Review](../../../reviews/2026-12-16-slice-475-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-475-abschluss-verifikation.md) bestätigen den technischen
+Stand `c525ccee2`. `make gates` endete um 16:54:31 MEZ mit Exit 0. Der Abschluss ergänzt danach
+Markdown. Der Pre-push-Hook bindet dieses Delta an den Gate-Marker und prüft es mit `make docs-check-host`.
+Unit-Quellen, Dokumentation und Prüfartefakte sind im Diff enthalten. Der Auslöser nach SPEC-542 Anm. 10 Nr. 7
+greift für diesen Diff nicht.
+
+**Risikoausgänge.** Die neue Objektkomponente verwendet einen frischen Lader und prüft den gespeicherten
+Regelstand gegen den geänderten Typ. Damit entfällt das Risiko, dass ein geladener Stand die Typprüfung
+überdeckt. Das zweite Risiko entfällt durch die genaue zeitliche Grenze im Orakel. Es vergleicht den
+fachlichen Zustand nach der Rücknahme der zuvor vorgemerkten Schreibzugriffe.
+
+**Steering-Loop.** Bei einem fehlenden gebundenen Regelstand prüft der Fall erst den vorhandenen Stand
+über das eigene Digest-Orakel. Danach entfernt die Fixture genau diesen Stand. Das trennt Abwesenheit und
+Digestabweichung an derselben Referenz. Die Nacharbeit kombinierte `make solid-check` mit der Unit- und
+Matrixmessung, so war die Klassengrenze vor dem erneuten Vollgate belegt. Die Beobachtung
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+führt die Fallzuordnung je Teilzusage. Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
