@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und Nr. 6 · `SPEC-004` b) und j) · `SPEC-300` Nr. 5 ·
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und Nr. 6 · `SPEC-004` b), i) und j) · `SPEC-300` Nr. 5 ·
 `SPEC-386` Nr. 8 e) und Nr. 9 a) · `SPEC-402` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
 Nr. 4 und 5 · `SPEC-539` (Untergrenze) · `SPEC-537` (bedingt).
 
@@ -191,8 +191,8 @@ Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Aus
 
 **Nativer Vorabbeleg.** `make integration-test-blf-persistence-postgresql` endete auf `fbe6f0f7b` am
 2026-12-16 um 05:42 MEZ mit Exit 0. Die Vertragsmethode „RecalculationStore erfüllt den Persistenzvertrag
-und hält exakte Werte“ enthält die Fälligkeitsprobe an Lease-Ablauf +1 ns und den vorhandenen, aber nicht
-fälligen verworfenen Auftrag. Der Lauf schrieb den Integrationsstempel. Die endgültige Nachprüfung folgt
+und hält exakte Werte“ enthält die Fälligkeitsprobe an Lease-Ablauf +1 ns und den zeitlich passenden
+verworfenen Auftrag, der in der Auswahl fehlt. Der Lauf schrieb den Integrationsstempel. Die endgültige Nachprüfung folgt
 auf dem zusammengeführten Stand.
 
 **Review-Nacharbeit.** Die Ursachenzuordnung variiert zusätzlich die Paketkennung. Die Abschlussprobe
@@ -249,6 +249,59 @@ Zeilenzahlen. Vorhandene Port-Signaturen, öffentliche Konstruktion und Delegati
 regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
 zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
 Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
+
+### Fallgenaue Unit-Nachweise
+
+Die 23 Methoden bestanden auf JDK 21 und 25. `fe87fc518` enthält die ausgewerteten Testquellen. Die Messung
+ergibt 61,9 % Zeilen (1925/3106) und 60,2 % Zweige (1189/1974). Der Vertragsbericht meldet 558 PASS.
+`make spec-abdeckung` meldet 2221 Fälle mit Kennung und 0 Befunde.
+
+| Unit-Klasse | Methode | Festlegung |
+|---|---|---|
+| `PostgresRecalculationStoreTest` | „Abweichender Mandant im Auftrag wird vor dem Schreibauftrag abgewiesen“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresRecalculationStoreTest` | „Belegte Auftragskennung meldet Konflikt je abweichendem Teil der Ursachenzuordnung“ | `SPEC-004` i) |
+| `PostgresRecalculationStoreTest` | „Einfügen bindet gleichlautende Änderungs- und Aktivierungsursache an getrennte Spalten“ | `SPEC-004` i) |
+| `PostgresRecalculationStoreTest` | „Fälligkeitsabfrage übergibt Zeitpunkt und Nanosekundenrest an beide Zweige“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationStoreTest` | „Lease-CAS übergibt die erwartete Version getrennt und meldet nur einen Treffer als Erfolg“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationStoreTest` | „Speicherseite reicht die Filter unabhängig und gemeinsam weiter“ | `SPEC-441` Nr. 6 c) |
+| `PostgresRecalculationStoreTest` | „Suche bindet Auftragskennung und die vollständige Änderungsursache“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationStoreTest` | „Wiederholung akzeptiert denselben Ursachenschlüssel und eine bereits anderweitig zugeordnete Ursache“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationStoreTest` | „Zählungen trennen Status und Regelstand und unfertige Aufträge binden die Objektmenge“ | `SPEC-441` Nr. 6 b) |
+| `PostgresRecalculationInputsTest` | „Abweichende Argumente erreichen keinen Speicherauftrag“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresRecalculationInputsTest` | „Aktivierungen binden Paket Folge und Typ und lesen offene Zeilen“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationInputsTest` | „Aktivierungs-CAS meldet nur die passende Version als erfolgreich“ | `SPEC-441` Nr. 6 |
+| `PostgresRecalculationInputsTest` | „Anheften ohne Jobs räumt ungebundene Einträge auf und Abschluss adressiert allein den Auftrag“ | `SPEC-386` Nr. 8 e) · `SPEC-441` Nr. 6 a) |
+| `PostgresRecalculationInputsTest` | „Einfügen behält den Schlüssel und behandelt eine leere Jobliste als wirkungslos“ | `SPEC-441` Nr. 6 e) |
+| `PostgresRecalculationInputsTest` | „Seiten verwenden nur den fachlichen Anker und lesen vollständig gebundene Urheber“ | `SPEC-441` Nr. 6 e) |
+| `PostgresRecalculationInputsTest` | „Tilgung gibt ein Restbudget weiter und endet genau bei verbrauchter Menge“ | `SPEC-441` Nr. 6 f) |
+| `PostgresRecalculationBlocksTest` | „Fremde Zuordnung von Vermerk und Anker erreicht keinen Speicherauftrag“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresRecalculationBlocksTest` | „Historischer Versionswert wird getrennt von der neuen Vermerkversion gebunden“ | `SPEC-441` Nr. 6 d) |
+| `PostgresRecalculationBlocksTest` | „Neuanlage bindet alle Felder samt fehlendem Ausgangswert und meldet eine Wiederholung“ | `SPEC-441` Nr. 6 d) |
+| `PostgresRecalculationBlocksTest` | „Portabler Ausgangswert bleibt im portablen Port erhalten und wird skalar abgewiesen“ | `SPEC-441` Nr. 6 i) |
+| `PostgresRecalculationBlocksTest` | „Seiten verwenden vom alten Vermerk nur den fachlichen exklusiven Anker“ | `SPEC-441` Nr. 6 e) |
+| `PostgresRecalculationBlocksTest` | „Skalarer Leser behält einen vorhandenen Vermerk mit fehlendem Ausgangswert“ | `SPEC-441` Nr. 6 i) |
+| `PostgresRecalculationBlocksTest` | „Älterer Urhebertext hält dieselben Werte und ungültiger Urhebertext meldet CAUSES_MISSING“ | `SPEC-402` |
+
+### Gegenproben je Fehlerklasse
+
+Die Unit-Ausgänge stammen aus `fe87fc518` und liefen mit den beiden gepinnten JDKs. Die PostgreSQL-Verträge
+beobachten Datenbankwirkung und Konkurrenz an der Adaptergrenze.
+
+| Fehlerklasse | Fall und beobachteter Ausgang | Prüfstand |
+|---|---|---|
+| Abweichender Mandant in einem Argument | Die Argumentfälle für Auftrag, Aktivierung, Urheber, Vermerk und Seitenanker erwarten `ScopeViolation` vor dem Speicherauftrag. | Unit JDK 21/25 PASS |
+| Fremder Transaktionsgeltungsraum | `PERS-CT-18`, `OutboxUndNeuberechnungsspeicherIntegrationTest` und `PostgresRecalculationIntegrationTest` prüfen die Wirkung im wirklichen Transaktionsraum. | PostgreSQL, Vertrags- und Integrationsfälle |
+| Unterschiedliche Ursachenzuordnung zur gleichen Auftragskennung | „Belegte Auftragskennung meldet Konflikt je abweichendem Teil der Ursachenzuordnung“ hält `CONFLICT` für Objekt, Regelpaket, Regelstand, Ursache und Ursachen-Version. | Unit JDK 21/25 PASS |
+| Unbekannte oder veraltete Lease-Version | „Lease-CAS übergibt die erwartete Version getrennt und meldet nur einen Treffer als Erfolg“ hält `false` bei fehlender Kennung und Versionskonflikt. | Unit JDK 21/25 PASS · `PERS-CT-06` |
+| Fälligkeits- und Reihenfolgegrenze | `PERS-CT-12` vergleicht fällige und spätere Termine, Gleichstand, Limit und gehaltene Zeilen. `NeuberechnungsWerte.pruefen` hält Nanosekunden und den verworfenen Zustand. | PostgreSQL, Vertrags- und Integrationsfälle |
+| Unpassender Zustand oder Seitenanker | Die Listen- und Zählfälle beobachten getrennte Zustände, exklusive Anker und Objektmenge. `PERS-CT-24` belegt die Datenbankauswahl. | Unit JDK 21/25 PASS · `PERS-CT-24` |
+| Nicht passende Aktivierungsversion | „Aktivierungs-CAS meldet nur die passende Version als erfolgreich“ unterscheidet Treffer, veraltete Version und fehlenden Typ. | Unit JDK 21/25 PASS · `PERS-CT-12` |
+| Bereits vorhandener oder ungebundener Urheber | Die Eingangs-Unit-Fälle beobachten vollständigen Schlüssel, leere Anheftung und den atomaren Abschlussauftrag. `PERS-CT-24` und `PERS-CT-25` beobachten Restliste und Cursor. | Unit JDK 21/25 PASS · PostgreSQL-Vertragsfälle |
+| Löschbudget ausgeschöpft | „Tilgung gibt ein Restbudget weiter und endet genau bei verbrauchter Menge“ prüft 3, 1, 1 als Restbudgets und die Rückgabe 3. | Unit JDK 21/25 PASS · `PERS-CT-26` |
+| Belegter Vermerk oder veraltete Version | Die Vermerkfälle halten `false` bei Wiederholung und veralteter Version; bei passender Version schreiben oder löschen sie. | Unit JDK 21/25 PASS · `PERS-CT-12` und `PERS-CT-25` |
+| Portabler Ausgangswert am skalaren Port | „Portabler Ausgangswert bleibt im portablen Port erhalten und wird skalar abgewiesen“ prüft die Ausnahme in allen drei skalaren Lesepfaden. | Unit JDK 21/25 PASS · `PortableRecalculationBlocksIntegrationTest` |
+| Ungültig gespeicherter Urhebertext | „Älterer Urhebertext hält dieselben Werte und ungültiger Urhebertext meldet CAUSES_MISSING“ hält `CAUSES_MISSING` bei ungültiger Form. | Unit JDK 21/25 PASS |
+
 
 **JDBC-Ausnahme.** Die Eignung hängt für jede konkrete JDBC-Klasse am späteren übersetzten Stand, der
 JaCoCo-Verzweigungszahl 0 und einem vorhandenen PostgreSQL-Fall, der den ausgelagerten Zugriff tatsächlich prüft.
