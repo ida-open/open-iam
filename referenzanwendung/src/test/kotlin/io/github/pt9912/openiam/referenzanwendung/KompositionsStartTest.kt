@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -10,11 +12,13 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPoo
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.lang.reflect.Proxy
 import java.sql.Connection
+import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class KompositionsStartTest {
     /**
@@ -103,6 +107,46 @@ class KompositionsStartTest {
         for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) {
             assertBrokerBinding(false, durability, calculation)
             assertBrokerBinding(true, durability, combined)
+        }
+    }
+
+    /**
+     * @spec SPEC-511 Die Factory akzeptiert einen Faden und weist eine Fadenzahl von 0 ab.
+     * @spec SPEC-512 Die Factory akzeptiert eine positive Leerlaufwartezeit und weist Duration.ZERO ab.
+     */
+    @Test
+    fun `Die lokale Worker-Factory hält beide unteren Konfigurationsgrenzen`() {
+        val database = Verbindungsprobe()
+
+        Basiskomposition(
+            connections = database::open,
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+        ).use { app ->
+            app.worker().close()
+            app.worker(threads = 1, idleWait = Duration.ofMillis(1)).close()
+
+            assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
+            assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
+            assertEquals(0, database.leases)
+            assertEquals(0, database.closes)
+        }
+        assertEquals(1, database.closes)
+    }
+
+    @Test
+    fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {
+        val database = Verbindungsprobe()
+
+        Basiskomposition(
+            connections = database::open,
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+        ).use { app ->
+            val failure = assertThrows<BlfException> { app.accessReads() }
+
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals(0, database.leases)
         }
     }
 

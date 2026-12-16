@@ -42,45 +42,6 @@ class BlfModelMeasurement(
         return app.catalog.activate(caller, stand.packageId, stand.version, stand.digest)
     }
 
-    private fun models(control: Boolean): ByteArray {
-        val permission = callPermission()
-        val resource = mapOf("typeId" to BlfModelComposition.TYPE)
-        val rules = if (control) listOf(
-            rule("bestandsanlage", listOf("object.create", "object.read"), resource, permission),
-            rule("katalogpflege", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT", permission),
-        ) else listOf(
-            rule("anzeigenamen_lesen", listOf("object.read"), resource,
-                operation("and", permission, operation("eq", attribute("resource", "x_display_name"), text(EXPECTED)))),
-        )
-        val cases = if (control) listOf(testCase("anlage", "object.create", "ALLOW", display = null))
-        else listOf(testCase("richtiger_name", "object.read", "ALLOW", EXPECTED),
-            testCase("anderer_name", "object.read", "DENY", "Anderer Name"))
-        val model = mapOf("rules" to rules, "testCases" to cases, "protectedAttributes" to emptyList<Any>())
-        val name = if (control) MODEL_CONTROL else MODEL_RUN
-        return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to name, "version" to "1.0.0",
-            "policyModel" to model)).toByteArray()
-    }
-
-    private fun testCase(id: String, action: String, expected: String, display: String?): Map<String, Any> {
-        val type = BlfModelComposition.TYPE
-        val resource = if (display == null) mapOf("kind" to "NEW", "typeId" to type)
-            else mapOf("kind" to "OBJECT", "typeId" to type, "objectId" to CASE_OBJECT)
-        val objects = if (display == null) emptyList() else listOf(mapOf(
-            "typeId" to type, "objectId" to CASE_OBJECT, "attributes" to mapOf("x_display_name" to display),
-            "undetermined" to emptyList<String>(),
-        ))
-        val principal = mapOf("issuer" to "https://messung.example", "principalId" to "steuerung")
-        return mapOf(
-            "caseId" to id, "expected" to expected,
-            "state" to mapOf(
-                "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "objects" to objects,
-                "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
-            ),
-            "request" to mapOf("principal" to principal, "action" to action, "resource" to resource),
-            "call" to mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to listOf(PERMISSION)),
-        )
-    }
-
     companion object {
         const val INSTALLATION = "blf-modell-messung"
         const val RULE_PACKAGE = "anzeigename-blf-messung"
@@ -89,6 +50,45 @@ class BlfModelMeasurement(
         const val EXPECTED = "Vorname1 Familie1"
         private const val CASE_OBJECT = "00000000-0000-0000-0000-000000000001"
         private const val PERMISSION = "messung"
+
+        internal fun models(control: Boolean): ByteArray {
+            val permission = callPermission()
+            val resource = mapOf("typeId" to BlfModelComposition.TYPE)
+            val rules = if (control) listOf(
+                rule("bestandsanlage", listOf("object.create", "object.read"), resource, permission),
+                rule("katalogpflege", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT", permission),
+            ) else listOf(
+                rule("anzeigenamen_lesen", listOf("object.read"), resource,
+                    operation("and", permission, operation("eq", attribute("resource", "x_display_name"), text(EXPECTED)))),
+            )
+            val cases = if (control) listOf(testCase("anlage", "object.create", "ALLOW", display = null))
+            else listOf(testCase("richtiger_name", "object.read", "ALLOW", EXPECTED),
+                testCase("anderer_name", "object.read", "DENY", "Anderer Name"))
+            val model = mapOf("rules" to rules, "testCases" to cases, "protectedAttributes" to emptyList<Any>())
+            val name = if (control) MODEL_CONTROL else MODEL_RUN
+            return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to name, "version" to "1.0.0",
+                "policyModel" to model)).toByteArray()
+        }
+
+        private fun testCase(id: String, action: String, expected: String, display: String?): Map<String, Any> {
+            val type = BlfModelComposition.TYPE
+            val resource = if (display == null) mapOf("kind" to "NEW", "typeId" to type)
+                else mapOf("kind" to "OBJECT", "typeId" to type, "objectId" to CASE_OBJECT)
+            val objects = if (display == null) emptyList() else listOf(mapOf(
+                "typeId" to type, "objectId" to CASE_OBJECT, "attributes" to mapOf("x_display_name" to display),
+                "undetermined" to emptyList<String>(),
+            ))
+            val principal = mapOf("issuer" to "https://messung.example", "principalId" to "steuerung")
+            return mapOf(
+                "caseId" to id, "expected" to expected,
+                "state" to mapOf(
+                    "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "objects" to objects,
+                    "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+                ),
+                "request" to mapOf("principal" to principal, "action" to action, "resource" to resource),
+                "call" to mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to listOf(PERMISSION)),
+            )
+        }
 
         private fun rule(id: String, actions: List<String>, resource: Any, condition: Any) =
             mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions,

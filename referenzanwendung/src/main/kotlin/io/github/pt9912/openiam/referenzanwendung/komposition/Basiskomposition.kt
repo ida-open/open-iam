@@ -64,8 +64,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
-import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
-import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
+import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -409,13 +408,10 @@ class Basiskomposition(
         }
 
     private val targetRights = ReferenceRecalculationRights(targetBindings)
-    private val modelRights = RecalculationRightsSource { tx, tenant ->
-        val model = tenantPolicy?.mutationModel(tx, tenant)?.let { active ->
-            ModelRecalculationRights(active.stand, active.attributes.groupBy { it.typeId }
-                .mapValues { (_, attributes) -> attributes.mapTo(mutableSetOf()) { it.attributeId } })
-        }
-        targetRights.current(tx, tenant).copy(model = model)
-    }
+    private val modelRights = modelAndTargetRecalculationRights(
+        ObjectMutationModelSource { tx, tenant -> tenantPolicy?.mutationModel(tx, tenant) },
+        targetRights,
+    )
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
         commandRights = modelRights.takeIf { tenantPolicyEnabled },
@@ -463,13 +459,8 @@ class Basiskomposition(
 
     private fun policyWithRoles(): PolicyPort = object : PolicyPort {
         override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
-            val roles = request.subject.identity?.let { subject ->
-                configuredAccess.roles.effective(view.transaction, request.tenantId, UUID.fromString(subject.identityId),
-                    request.call?.time ?: clock.now())
-            }.orEmpty()
-            return checkNotNull(tenantPolicy).decideForAuthorization(
-                view, request.copy(subject = request.subject.copy(roles = roles)),
-            )
+            val enriched = request.withEffectiveRoles(view, clock) { configuredAccess.roles }
+            return checkNotNull(tenantPolicy).decideForAuthorization(view, enriched)
         }
 
         override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =

@@ -152,6 +152,9 @@ Der Audit-CLI-Fall beobachtet Pflichtkonfiguration, Verbindungsausfall, Laufstat
 JSON-Bericht. Die Broker-Startfälle prüfen Rollen, Typenmengen und Dauerhaftigkeit
 bei der Erstprüfung sowie den gespeicherten Prüfzustand beim Wiederaufruf. Die Herkunftsprojektion
 prüft die Legacy-Ressource und eine explizite Modelldatei an ihren neutralen Ausgabedateien. · seit slice-468
+Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesestand, Worker-Konfiguration,
+die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
+mit produktiver Kandidatenprüfung. · seit slice-469
 
 ## Grenze
 
