@@ -360,29 +360,24 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val before = obj(tenant, "identity", id)
         val after = before.copy(version = 2L)
         tx(tenant) { objects.insert(it, tenant, before) }
+        val scope = TransactionScope.Tenant(tenant)
+        val holderName = "object-holder-$id"
         val writerName = "object-writer-$id"
-        val writerUnit = PostgresUnitOfWork {
-            DriverManager.getConnection("$jdbcUrl&ApplicationName=$writerName&options=-c%20statement_timeout%3D8000")
-        }
+        val holderUnit = objectLockUnit(holderName)
+        val writerUnit = objectLockUnit(writerName)
 
         Executors.newVirtualThreadPerTaskExecutor().use { threads ->
-            val update = tx(tenant) { holder ->
+            val update = holderUnit.execute(scope) { holder ->
                 assertEquals(before, objects.find(holder, tenant, "identity", id, forUpdate = true))
-                val holderPid = holder.jdbc(tenant).createStatement().use { statement ->
-                    statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
-                        check(rows.next())
-                        rows.getInt(1)
-                    }
-                }
                 val plainRead = CompletableFuture<ObjectInstance?>()
                 val writing = threads.submit<Boolean> {
-                    writerUnit.execute(TransactionScope.Tenant(tenant)) { writer ->
+                    writerUnit.execute(scope) { writer ->
                         plainRead.complete(objects.find(writer, tenant, "identity", id, forUpdate = false))
                         objects.update(writer, tenant, after, before.version)
                     }
                 }
                 assertEquals(before, plainRead.get(5, TimeUnit.SECONDS))
-                awaitBlockedObjectWriter(writerName, holderPid)
+                awaitBlockedObjectWriter(writerName, holderName)
                 writing
             }
             assertTrue(update.get(10, TimeUnit.SECONDS))
@@ -400,7 +395,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val id = UUID.randomUUID()
         val initial = obj(tenant, "identity", id)
         val current = initial.copy(version = 2L)
-        val stands = PostgresRecalculationStands()
+        val stands = PostgresRecalculationStore()
         val packageId = "profile"
         val mark = mapOf("name" to 3L)
         tx(tenant) {
@@ -426,16 +421,21 @@ class ObjektUndRelationsspeicherIntegrationTest {
         }
     }
 
-    private fun awaitBlockedObjectWriter(applicationName: String, holderPid: Int) {
+    private fun objectLockUnit(applicationName: String) = PostgresUnitOfWork {
+        DriverManager.getConnection("$jdbcUrl&ApplicationName=$applicationName&options=-c%20statement_timeout%3D8000")
+    }
+
+    private fun awaitBlockedObjectWriter(writerName: String, holderName: String) {
         val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
         connections().use { connection ->
             connection.prepareStatement(
-                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity " +
-                    "WHERE application_name = ? AND ? = ANY(pg_blocking_pids(pid)))",
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity AS writer " +
+                    "JOIN pg_stat_activity AS holder ON holder.pid = ANY(pg_blocking_pids(writer.pid)) " +
+                    "WHERE writer.application_name = ? AND holder.application_name = ?)",
             ).use { statement ->
                 statement.queryTimeout = 1
-                statement.setString(1, applicationName)
-                statement.setInt(2, holderPid)
+                statement.setString(1, writerName)
+                statement.setString(2, holderName)
                 while (System.nanoTime() < deadline) {
                     val waiting = statement.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
                     if (waiting) return
