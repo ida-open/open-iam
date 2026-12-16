@@ -440,7 +440,7 @@ und 0/0 JaCoCo-Zweige. Die Klasse wurde um 14:46:12 MEZ im getrennten JDBC-Zähl
 
 Die optionale Unit-Messung mit diesem Eintrag ergibt 2.204 von 3.171 Zeilen (69,5 %) bei 65 % Untergrenze.
 Bis zu den für 80 % benötigten 2.537 Zeilen fehlen im Versuch 333 Zeilen. Der veröffentlichte Hauptstand
-liegt weiterhin bei 2.165 von 3.230 Zeilen und 419 Zeilen Rest.
+bezog sich hier auf die Messung mit 2.165 von 3.230 Zeilen und 419 Zeilen Rest.
 
 Auf diesem Stand bestanden 558 Vertrags- und 143 PostgreSQL-Fälle. Der native Lauf endete um
 14:50:09 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:50:48 MEZ gültige Stempel und Selbstprobe.
@@ -457,7 +457,9 @@ prüft die PostgreSQL-Wirkung und die einmalige Ergänzung des Herkunftsbelegs.
 Die Unit-Messung mit diesem Zusatz und den sechs separat erfassten JDBC-Klassen endete um 15:05:25 MEZ mit
 Exit 0. Sie ergibt 2.211 von 3.175 Zeilen (69,6 %) und 1.330 von 1.990 Zweigen. Bis zu den für 80 %
 benötigten 2.540 Zeilen fehlen im Versuch 329 Zeilen. Beide JDKs führen je 17 Fälle der Unit-Suite ohne
-Fehler. Im veröffentlichten Hauptstand fehlen weiterhin 419 Zeilen.
+Fehler. Das auf `e7c9a657c` veröffentlichte Liefergate von
+[Slice 471](../done/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md#7-closure-notiz)
+misst 2.166 von 3.230 Zeilen (67,0 %). Bis zu den erforderlichen 2.584 Zeilen fehlen 418.
 
 Der kombinierte Versuchsstand trägt 558 Vertrags- und 143 native PostgreSQL-Fälle. Der native
 Lauf endete um 15:10:53 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:11:34 MEZ die gültigen
