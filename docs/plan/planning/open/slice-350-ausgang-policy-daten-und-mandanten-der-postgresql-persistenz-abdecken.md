@@ -523,7 +523,7 @@ mit Exit 0.
 
 ### Pfadabgleich mit Slice 474
 
-[Slice 474](../next/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#3-plan-vor-code) besitzt `unsent`, `unhandled`
+[Slice 474](../in-progress/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#3-plan-vor-code) besitzt `unsent`, `unhandled`
 und `trace` mit ihrer Lesenaht und den Pilot-Tests. Der offene Persistenz-Zuschnitt trägt die übrigen
 Outbox-Operationen, die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der nächste Messlauf gleicht die
 archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
