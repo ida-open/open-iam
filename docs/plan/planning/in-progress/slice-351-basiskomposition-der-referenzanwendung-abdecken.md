@@ -228,8 +228,8 @@ Die Grenzfälle zu `SPEC-419` und `SPEC-420` tragen den vorgegebenen Fehlercode 
 Bestand legt in der Vorprüfung bei unzulässigem Intervall und unzulässiger Gruppe keinen strukturierten
 `InitializationFailed.parameter` fest. Ausdrücklicher Initialisierungsaufruf, Parameter und Rückkehr nach
 `CREATED` folgen `SPEC-428` Nr. 1, 3 a) und 4. Träger ist die
-[FrameworkLifecycle-Triggerstelle der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap). Die Closure verankert
-diese Grenze in §7.
+[FrameworkLifecycle-Triggerstelle der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap).
+Die Closure verankert diese Grenze in §7.
 
 **Identitätssicht.** Die interne Naht übernimmt die bereits gebundene Methode
 `RecordPrincipalIdentity.resolveActor`. Die Unit-Fälle von `IdentityReadAuthorizationTest` halten
@@ -238,7 +238,8 @@ Die gewöhnlichen fachlichen Fehlereingänge unterscheiden abweichende Identitä
 Zielidentität am beobachteten Audit-Entwurf. Die unveränderte Weitergabe von `PRINCIPAL_KEY_UNAVAILABLE`
 belegt die dritte Fehlerklasse. `PrincipalIdentityDurchstichTest` hält echte Datensicht, Policy und Audit-Persistenz.
 Die Weitergabe an die gebundene Auflösung und die Reihenfolge der beiden lokalen Aufrufe sind Unit-Orakel nach
-`SPEC-346` Nr. 3 d). Die Auswahl und Priorität nach a) bis c) tragen die echte Auflösung in
+`SPEC-346` Nr. 3 d). `PrincipalResolutionTest` belegt den Vorrang bei fehlendem Ziel und abweichender Angabe
+sowie den Urheberstand mit dem echten Resolver. Die Auswahl und Priorität nach a) bis c) trägt auch
 `PrincipalIdentityDurchstichTest` („anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden
 Schlüssel“). Die Policy-Reihenfolge am echten Objektport belegt dort „Objektlesepfad verwendet die Zuordnung und
 erfasst Abweisungen am Mandanten“. Den Audit-Entwurf bei übergebener fachlicher Abweisung trägt e).

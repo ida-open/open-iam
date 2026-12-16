@@ -791,7 +791,7 @@ internal fun requireBaseStartupPorts(
     markArchiveBound: Boolean,
 ): Boolean {
     val identityRegistered = registry?.snapshot("identity") != null
-    if (tenantPolicyEnabled && (!identityRegistered || registry?.snapshot("role") == null)) {
+    if (tenantPolicyEnabled && (!identityRegistered || registry.snapshot("role") == null)) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
     }
     if (registry?.snapshot("account") != null) {

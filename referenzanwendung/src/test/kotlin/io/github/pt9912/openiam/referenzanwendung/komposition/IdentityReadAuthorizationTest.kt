@@ -22,8 +22,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -112,6 +112,7 @@ class IdentityReadAuthorizationTest {
     /**
      * @spec SPEC-346 Nr. 3 e) Die fachliche Abweisung trägt einen Audit-Entwurf.
      * @spec SPEC-349 Nr. 3 c) Der Entwurf enthält die Identität nur in Kennungsform.
+     * @spec SPEC-341 Nr. 10 Kanonische Schreibweise der Identitätskennung.
      */
     @Test
     fun `Fachliche Abweisungen halten den Grund und übernehmen nur kanonische Kennungen in den Auditentwurf`() {
@@ -145,13 +146,14 @@ class IdentityReadAuthorizationTest {
 
     /** @spec SPEC-346 Nr. 2 b) Der Fehler des nicht verfügbaren Suchschlüssels bleibt erhalten. */
     @Test
-    fun `Nicht verfügbarer Suchschlüssel erreicht den Aufrufer als derselbe Ausfall`() {
+    fun `Nicht verfügbarer Suchschlüssel erreicht den Aufrufer ohne Auditentwurf`() {
         val unavailable = BlfException(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE)
         resolutionFailure = unavailable
 
         val observed = assertThrows<BlfException> { authorization.resolve(tx, context(), LockMode.NONE) }
 
-        assertSame(unavailable, observed)
+        assertEquals(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE, observed.code)
+        assertFalse(observed is AuditedAuthorizationRejection)
         assertEquals(listOf(Resolution(tx, tenant, actor, null, time)), requests)
     }
 

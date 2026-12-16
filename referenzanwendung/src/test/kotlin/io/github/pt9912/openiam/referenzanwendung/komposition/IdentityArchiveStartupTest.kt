@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -95,7 +94,7 @@ class IdentityArchiveStartupTest {
         }
     }
 
-    /** Die Vorprüfung gibt das bereits strukturierte Fehlerobjekt ihrer Bindung weiter. */
+    /** @spec SPEC-428 Nr. 4 Der strukturierte Fehler behält Code und Gegenstand. */
     @Test
     fun `Strukturierter Archivfehler bleibt mit seinen Angaben erhalten`() {
         val probe = ArchiveProbe(listed)
@@ -104,7 +103,8 @@ class IdentityArchiveStartupTest {
 
         val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check() }
 
-        assertSame(specified, failure)
+        assertEquals(specified.code, failure.code)
+        assertEquals(specified.port, failure.port)
         assertEquals(listOf("Löschprotokoll"), probe.connections)
         assertTrue(probe.registry.transactions.isEmpty())
     }

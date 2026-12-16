@@ -21,7 +21,6 @@ import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
-import io.github.pt9912.openiam.referenzanwendung.komposition.requireBaseStartupPorts
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
