@@ -61,22 +61,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Tags: Jede verbliebene Kennung im Kommentar der Unit-Fälle aus §3 steht als `@spec`, soweit der zugeordnete Fall
+- [x] Tags: Jede verbliebene Kennung im Kommentar der Unit-Fälle aus §3 steht als `@spec`, soweit der zugeordnete Fall
       die Festlegung prüft. §7 nennt je Datei die Fälle ohne Kennung und die Abweichungen zwischen Kommentar und Orakel.
-- [ ] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten Merge von `main` erzeugte
+- [x] Matrix: `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten Merge von `main` erzeugte
       Matrix liegt als Commit vor.
-- [ ] Läufe: `make gates` ist grün. `make stempel-check` belegt am Stand der Verifikation gültige Integrations- und
+- [x] Läufe: `make gates` ist grün. `make stempel-check` belegt am Stand der Verifikation gültige Integrations- und
       Generatorstempel. Bei einem ungültigen Stempel fährt der Implementer `make integration-test` und committet
       die erzeugten Stempel. Bei einem Auslöser fährt die Closure die bestehenden E2E-Targets nach `SPEC-542`
       Anm. 10 Nr. 1 je einmal nacheinander auf dem Stand, der nach `main` geht. §7 nennt je Target Exit 0 und Commit.
       `make coverage-check` bestätigt die veröffentlichte Untergrenze der Referenzanwendung von 35 %.
-- [ ] Review und Verifikation aus getrennten Rollenkontexten sind in `docs/reviews/` dokumentiert.
+- [x] Review und Verifikation aus getrennten Rollenkontexten sind in `docs/reviews/` dokumentiert.
       Der Rollenwechsel folgt dem Minimal Agent Workflow (`AGENTS.md` §6, Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -244,8 +244,40 @@ geprüft.
 | `RealmRechteKopplungTest.kt` | „der Service-Account traegt in beiden Realm-Dateien dieselben Rollen und Gruppen“. Der Spec-Bezug benennt die Pflichteinrichtung am laufenden Connector. |
 
 Die übrigen fallführenden Dateien aus §3 haben Tags für jeden vorhandenen Fall. Die sechs Hilfsdateien
-haben keine Fallannotation. Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese
-Zuordnung.
+haben keine Fallannotation.
+
+**Technischer Stand.** `8ccab5715` enthält den finalen Kommentar-Diff und die daraus erzeugte Matrix. Der
+Unit-Lauf meldet je 16 Dateiprovider- und acht Typfälle auf JDK 21 und 25. Alle 24 Fälle je JDK bestanden,
+einschließlich des an eine vorhandene Gerätedatei gebundenen Falls. Die Messung hält 422/1.187 Zeilen (35,5 %)
+bei Untergrenze 35 %. Die Klassendaten und Abdeckungsproben der Referenzmessdatei blieben gleich.
+
+Die Matrix meldet 2.329 Fälle mit Kennung, 506 Festlegungen ohne Nachweis und 0 Formbefunde. Ihre neuen
+Zuordnungen betreffen `SPEC-187` (15 Unit-Fälle) und `SPEC-253` (acht weitere Unit-Fälle). Der vollständige
+Gate-Lauf endete mit Exit 0 um 09:59:39. `make stempel-check` bestätigte die bestehenden Integrations-
+und Generatorbelege, darunter drei Integrationseinheiten und zwei DDL-Generatoren.
+Der Gate-Lauf meldet 558 bestandene Vertragsfälle.
+
+**Serielle E2E am Lieferstand.** Beide Ziele liefen nach dem Abgleich mit `main` (`6af075040`) auf dem
+sauberen Commit `8ccab5715`. `make e2e-embedded` lief von 10:00:12 bis 10:04:44 mit Exit 0.
+`make keycloak-e2e-embedded` lief von 10:04:44 bis 10:07:03 mit Exit 0.
+Die JUnit-Berichte enthalten 172 PostgreSQL-Durchstichfälle, 12 Keycloak-Fälle und
+1 systemübergreifenden Fall. Die drei Laufbelege nennen je denselben Commit und Artefakt-Digest.
+
+**Unabhängige Prüfung.** [Review](../../../reviews/2026-12-16-slice-459-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-459-abschluss-verifikation.md) belegen die Grenzen der
+Fallzuordnung und das technische DoD-Urteil. Die Rollen berücksichtigten die drei im Review präzisierten
+Dateifehlerbeschreibungen. Der Slice berührt die Nachweiszuordnung bestehender Fälle.
+
+**Risikoausgänge.** Der Kommentarumfang war bei den benannten Dateifehlern und beim bedingten Gerätezweig
+zu präzisieren. Die fallgenauen Kennungen entsprechen den tatsächlich beobachteten Zusagen. Das
+Bestandsrisiko ist durch Startinventar und Fallbilanz aufgelöst. Die E2E-Pflicht ist durch die seriellen
+Laufbelege auf dem festen Stand erfüllt.
+
+**Steering-Loop.** Änderte der übernommene Kommentar die Reichweite der Aussage, hielt der neue Fallkommentar
+konkreten Aufbau, Ergebnis und Bedingung fest. Die Matrix kann daraus die geprüfte Spec-Kennung führen. Die
+Abweichungen sind im Review und in der Fallbilanz belegt.
+Der [Registerbeleg](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-459.md)
+verankert die Nachschau für diesen Vorgang.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
