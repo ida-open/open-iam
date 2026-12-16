@@ -148,6 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RegistryTextUpgradePlan.kt`, `ObjectVersionProvenanceUpgrade.kt` unter `referenzanwendung/src/main/` | bedingt | Gebundene Dateien und reine Historienprojektion; die native Installation trägt ihr bestehender Datenbankpfad |
 | `Referenzschema.kt` unter `referenzanwendung/src/main/` | bedingt | Auswahl und Delegation am Testeingang prüfen; Ableitung und Dateiausgabe verwenden die vorhandenen Schnittstellen |
 | `AuditChainVerification.kt` unter `referenzanwendung/src/main/` | bedingt | Auswertung über vorhandenen `AuditVerifier` plus schmalen Mandantenleseeingang erreichbar machen; `AuditOperatorKeyFile` bereits über Datei testbar |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | update | Geänderte Bindung des Unit-Sensors |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Neu erzeugte Matrix, Test- und Messstempel aus echten Läufen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebung | Sperrklinke, gleicher Wert in beiden Trägern |
 
@@ -176,6 +177,19 @@ Kandidaten für die weitere Modulplanung.
   Ausgabefelder werden getrennt beobachtet. Die bekannte Sequenz kommt aus dem Betreiberbestand in den Aufruf.
   Die Sequenz einer Befundstelle kommt aus dem Bericht. Für den Schlüsselbestand nutzt der Fall ein temporäres
   TSV mit öffentlichen Schlüsseln aus Testschlüsselpaaren.
+
+**Erster Schnitt der Versionswechsel.** `RegistryTextUpgradeTest` schreibt im temporären Verzeichnis
+ein neutrales Quell- und Zielschema, den Generatorbericht, die DDL und den Auftrag. Er bildet SHA-256
+unabhängig und beobachtet den gültigen Übergang bis zum ersten Verbindungsbezug. Die Proben variieren
+jeweils einen der vier Dateidigests oder das vorhandene Konvertierungsdiagnostikum. Der Aufrufer sieht
+die Abweisung, bevor der Verbindungslieferant läuft. Die Bindung von Bericht und DDL mit gleichem Inhalt
+ist der technische Dateivertrag. Exklusive Sperre, Katalogvergleich und Commit liegen beim Produktträger.
+
+Die Herkunftsprojektion liefert geordnete neutrale Quell- und Zieltabellen aus zwei unsortierten geeigneten
+Historien. Ähnlicher Tabellenname und abweichender Schlüssel allein reichen bei der Auswahl nicht aus.
+Jedes Ziel ergänzt die Spalte `provenance` als einfaches nullable JSON; die Quelle führt den primären
+Schlüssel ohne diese Spalte. Eine fehlende geeignete Historie und eine Historie mit verpflichtender
+Herkunft lassen beide Projektionsdateien aus.
 
 ### Satz- und Zustandsmatrix
 
