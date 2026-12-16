@@ -70,7 +70,7 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
   Der Berechnungsstand-Installer trägt seine Altbestandsregeln im Adapter (slice-339). In `Referenzschema`
   zählt seine Delegation. `BlfModelMeasurement` gehört zur Messung von `make skalierungsmessung` (Welle §6).
 - Bestehende Unit-Kommentare trägt
-  [slice-459](../in-progress/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
+  [slice-459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
   Die neuen Unit-Orakel liegen im Quellsatz `test`. Der bestehende PostgreSQL-Träger hält die physische Wirkung (§3).
   Ein Durchstich kann eine JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
 - Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,

@@ -111,7 +111,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, 5 und 6).
       `make spec-abdeckung` endet mit Exit 0 und die Matrix wird nach dem letzten Merge von `main` im Zweig
       erzeugt und committet. Den verbleibenden Unit-Bestand trägt
-      [slice-459](../in-progress/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
+      [slice-459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
 - [x] `make gates` ist grün. `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einem
       ungültigen Stempel folgen `make contract-test` und `make integration-test`. Die erzeugten Stempel liegen
       mit Commit vor (`SPEC-542` Anm. 10 Nr. 6 a)).
