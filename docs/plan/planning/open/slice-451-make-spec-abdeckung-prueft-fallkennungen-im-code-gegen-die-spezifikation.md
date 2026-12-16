@@ -25,7 +25,7 @@ slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle,
 (hier nur gelesen, nicht geändert) · `SPEC-121` Nr. 4 (Exit, unverändert gelesen)
 · `SPEC-286` (Zeilenlänge der Matrix, gelesen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-451`
 
 **Autor:** Claude (Planner, aus der Frage des Nutzers vom 2026-12-14, ob falsche Kennungen im Testcode vergeben
 werden können). **Datum:** 2026-12-14.
