@@ -24,7 +24,7 @@ Nr. 5 als bestehender Outbox-Vertrag.
 [SPEC-537 und SPEC-542](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 als bestehende Nachweisregeln.
 
-**Verantwortlich:** —.
+**Verantwortlich:** Codex (Zweig `slice-474`).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-16.
 
@@ -102,7 +102,7 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Internes Kotlin-Interface und separat übersetzte JDBC-Implementierung. Die vorhandenen Selects, Parameterbindung, JDBC-Cursorsteuerung sowie Spalten- und Metadatenbindung am Adapterrand halten. |
 | `src/main/…/OutboxReadValues.kt` | neu | Rohwerte für Zeit, Ursprünge und Bestandsformate fachlich auswerten. Nur die zwei gewählten Zugriffe verwenden die tatsächlich gemeinsamen Projektionsschritte. |
 | `src/test/…/PostgresOutboxReadTest.kt` | neu | Reiner Fake der Lesenaht und eigenständige Orakel für die bestehende Auswahl und Abbildung nach SPEC-441 Nr. 5. |
-| `src/integration/…/PostgresOutboxStoreIntegrationTest.kt` | bei Beleglücke ergänzen | Vorhandene native Keyset-, Altformat- und Versandfälle ausführen. Datenbankwirkung einer in §2 verlangten Operation ergänzen, falls sie kein bestehender Fall beobachtet. |
+| `src/integration/…/PostgresOutboxStoreIntegrationTest.kt` und `PersistenzVertragsfaelleTest.kt` | bei Beleglücke ergänzen | Vorhandene native Keyset-, Altformat- und Versandfälle sowie den Vertragsfall zum Filter für unbehandelte Zeilen ausführen. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Neue Fallbindung dokumentieren. Wird ein nativer Fall ergänzt, zusätzlich den [Integrationssensor](../../../../harness/sensors/integration-test.md) nachziehen. |
 | [`tools/repo/coverage/jdbc-ausnahmen.tsv`](../../../../tools/repo/coverage/jdbc-ausnahmen.tsv) | bedingt | Ausschließlich eine tatsächlich qualifizierte und nativ belegte Klasse nach SPEC-537 mit Quellenpfad und Grund eintragen. |
 | `stempel/` | Läufe schreiben | Aktuelle, ausschließlich vom bestandenen Target erzeugte Einheiten liefern. |
@@ -116,10 +116,16 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 Das Interface bietet die bestehenden Leseoperationen mit typisierten Eingaben und Rohwerten an. `PostgresOutboxStore`
 nutzt produktiv die JDBC-Implementierung an der Verbindung der laufenden Transaktion. Unit-Tests setzen einen Fake
 ein, der dieselben Rohwerte liefert. `Connection`, `PreparedStatement` und `ResultSet` bleiben auf JDBC-Seite.
-Die Leseseite wertet die geordnete Folge aus, bis genug fachlich verwendbare Zeilen vorliegen. Der Zugriff auf
-diese Folge bleibt an den Ressourcenbereich von Statement und Resultset gebunden. Der Architect
-bestätigt die SQL-Aussagen und Parameterreihenfolge, die vorhandene Abbruchgrenze, `fetchSize`, die Cursorbindung,
-die Fehlerabbildung und die gleiche Transaktion. Rohwerte überleben den Cursor nur im fachlich benötigten Umfang.
+Der Architect bestätigt den Zuschnitt auf `6c55333b8`. Ein Callback hält den typisierten Cursor an den
+Ressourcenbereich von Statement und Resultset gebunden. Nach Erreichen des Limits wird kein weiterer
+Cursorschritt angefordert. Die Schleife liest zuerst den Ursprungsrohwert und bildet die übrigen Spalten
+bei einem gültigen Ursprungswert ab. SQL, Parameterreihenfolge, `fetchSize`, Fehlerabbildung und
+Transaktionsbindung folgen dem Bestand. Die Verbindung wird auch bei Limit 0 oder einem negativen Limit
+vor der Limitprüfung aus der vorhandenen Transaktion bezogen.
+
+`PostgresOutboxStoreIntegrationTest` beobachtet `unsent` und `unhandled` im Keyset-Fall, `trace` nach dem Versand
+und die historischen JSONB- und Bytea-Zeilen. Der bestehende Outbox-Vertragsfall in `PersistenzVertragsfaelleTest`
+beobachtet den physischen Filter für unbehandelte und unversandte Zeilen mitsamt Reihenfolge und Limit.
 
 **Bestandsinventar.** Auf dem veröffentlichten Stand `4fab466a3` verwenden 17 Kotlin-Hauptquelldateien im
 konkreten Adapterpaket einen der drei Statement-Aufrufe. Die Suchtreffer zählen auch schon getrennte
@@ -142,17 +148,24 @@ hätte, ist die Reevaluierung nach [ADR-0101](../../adr/0101-abdeckungsziel-alle
 Die Freigabe einer neuen Ausnahme ist bis zur Klassifikation
 ein offener Ausgang. Die Neuordnung qualifiziert die Klasse erst durch die tatsächlichen Prüfbelege.
 
-Der offene Slice 350 benennt den Outbox-Lesepfad bereits als möglichen Test- und Nahtträger. Vor dem Anspruch
-dieses Slice halten Planner und Architect die konkrete Zuständigkeit für diese Quellpfade fest.
-Im Testplan von 350 verbleiben die zugehörigen noch offenen vertragsbezogenen Orakel und seine eigene
-Coverage-Abnahme. Die sechs lokalen Nähte aus den bereits abgeschlossenen Slices dienen als vorhandene Beispiele.
+Der freigegebene Pilot besitzt `unsent`, `unhandled`, `trace`, ihre Lesenaht und die zugehörigen Pilot-Tests.
+Der [Pfadabgleich mit Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#pfadabgleich-mit-slice-474)
+hält dessen verbleibende fachliche Orakel, übrige Outbox-Operationen und eigene Coverage-Abnahme. Slice 350
+liegt in `open/`. Sein archivierter kumulativer Versuch wird vor der nächsten Messung gegen den veröffentlichten
+Pilotschnitt abgeglichen. Die sechs lokalen Nähte aus den bereits abgeschlossenen Slices dienen als Beispiele.
 
-Der lokale 350-Versuch mit 2.279 von 3.206 Zeilen (71,0 %) und einem Rest von 286 Zeilen ist ein separater
-Messstand. Darin sind bereits sechs Versuchsklassen mit insgesamt 92 ungedeckten Zeilen und null Zweigen
-getrennt erfasst. Bei gleichen 2.279 gedeckten Zeilen läge der Nenner ohne diese sechs Einträge bei 3.298 und
-der rechnerische Rest bei 360. Die Differenz von 74 Zeilen ist damit im Rest 286 bereits enthalten. §7 übernimmt
-ausschließlich die Abnahmemessung dieses Umbaus. Slice 350 beurteilt die eigene Startfähigkeit am veröffentlichten
-Stand.
+Der lokale 350-Versuch mit 2.282 von 3.206 Zeilen (71,1 %) und einem Rest von 283 Zeilen ist ein separater
+Messstand. Darin sind sechs Versuchsklassen mit 92 ungedeckten Zeilen und null Zweigen getrennt erfasst.
+Die Differenz von 74 zum Zielrest mit diesen Zeilen im Modulzähler ist im Rest 283 bereits enthalten.
+§7 hält für den Pilotschnitt Deckungszähler, Nenner, Untergrenze und verbleibende Zeilen bis 80 % fest.
+
+**Messbasis.** `make coverage-check spec-abdeckung` endete auf `9d56d077f` um 17:01:26 MEZ mit Exit 0.
+PostgreSQL-Persistenz erreicht 2.166 von 3.230 Zeilen (67,0 %) bei 65 % Untergrenze. Bis 80 % fehlen 418.
+`6c55333b8` ändert danach Plan-Markdown. Die Matrix des Ausgangslaufs führt die native Persistenzeinheit als PASS.
+Der bisherige Integrationsbeleg steht in
+[Slice 475 §7](../done/slice-475-abweisung-fehlender-und-nicht-typpruefbarer-regelstaende-belegen.md#7-closure-notiz).
+Die erneute PostgreSQL-Stichprobe auf `6c55333b8` endete um 17:06:08 MEZ mit Exit 0. Die Integration lieferte
+143 bestandene Fälle, darunter alle sieben Fälle von `PostgresOutboxStoreIntegrationTest`.
 
 ## 4. Trigger
 

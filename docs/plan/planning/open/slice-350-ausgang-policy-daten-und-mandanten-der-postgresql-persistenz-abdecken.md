@@ -521,8 +521,13 @@ entsprechen dem vorherigen Versuch.
 143 Fälle in 152 Sekunden und endete um 16:29:49 MEZ mit Exit 0. `make stempel-check` endete um 16:31:16 MEZ
 mit Exit 0.
 
-Der eigenständige vorbereitende Outbox-Zuschnitt steht in
-[Slice 474](slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md).
+### Pfadabgleich mit Slice 474
+
+[Slice 474](slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#3-plan-vor-code) besitzt `unsent`, `unhandled`
+und `trace` mit ihrer Lesenaht und den Pilot-Tests. Der offene Persistenz-Zuschnitt trägt die übrigen
+Outbox-Operationen, die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der nächste Messlauf gleicht die
+archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
+ihrer jeweiligen belegten Messbasis.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,

@@ -139,6 +139,10 @@ Die folgenden Positionen bleiben
 in der [Matrix unter „Ohne Nachweis“](../../developer/spec-abdeckung.md#ohne-nachweis). Für den Wellenabschluss gilt
 der Closure-Trigger in §3. Teilbelege und offene Produktabhängigkeiten werden dort mit ihrem Prüfumfang bewertet.
 
+Die Wiederholungsmessung auf `9d56d077f` bestätigt das Ziel von 80 % für 19 der 20 Module mit gemessenen
+Hauptquellen außerhalb der Testkits. Alle konfigurierten Untergrenzen sind grün. Die einzige verbleibende
+Ziellücke liegt in der PostgreSQL-Persistenz. Die Matrix enthält 495 Festlegungen ohne Nachweis und 0 Befunde.
+
 | Festlegung | Vorhandener Beleg | Offener Nachweis |
 |---|---|---|
 | [SPEC-010](../../../spec/specification.md#4-fehler-codes-und-logging-felder), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Negative | [`ObjectComponentTest`](../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponentTest.kt) prüft den Fehlercode für fehlende Pflichtfelder, Wertebereich und Listenlänge sowie den leeren Objektbestand. | Das vollständige Produktfehlerkriterium für Pflichtfeld, Wertebereich und Referenzkardinalität verlangt einen strukturierten Fehler mit Attributpfad ohne Feldwert und das Ausbleiben der Anlage. Der Referenzpfad führt [`RELATION_INVALID`](../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectRelationWriter.kt). |
