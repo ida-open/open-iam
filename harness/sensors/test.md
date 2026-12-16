@@ -27,6 +27,12 @@ Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschrieben
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
 neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
 
+## Testbindung der Katalognachweise
+
+Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
+von Paketkennung, Version und Digest. Die Snapshot-Fälle prüfen vollständige Kompatibilitätsberichte
+und erhaltene Versionen und kanonische Bytes beider Eingaben. · seit slice-470
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.

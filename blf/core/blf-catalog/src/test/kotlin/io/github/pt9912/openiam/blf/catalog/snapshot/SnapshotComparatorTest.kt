@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.catalog.snapshot.ChangeKind.TYPE_ADDED
 import io.github.pt9912.openiam.blf.catalog.snapshot.ChangeKind.TYPE_REMOVED
 import io.github.pt9912.openiam.blf.catalog.snapshot.Classification.COMPATIBLE
 import io.github.pt9912.openiam.blf.catalog.snapshot.Classification.INCOMPATIBLE
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
@@ -393,23 +394,51 @@ class SnapshotComparatorTest {
         ),
     ).snapshot("release")!!
 
+    /** @spec LH-FA-07 Boundary Vollständige Änderungsberichte und unveränderte Eingabesnapshots. */
     @Test
     fun `zwei Release-Stände der Typen - ein neues nullbares Feld ist kompatibel, ein neues Pflichtfeld nicht`() {
         val one = release(ReleaseOne::class.java)
         val two = release(ReleaseTwo::class.java)
         val three = release(ReleaseThree::class.java)
         assertNotEquals(one.version, two.version)
-        assertEquals(
-            SnapshotComparison(COMPATIBLE, listOf(SnapshotChange("release", "b", null, ATTRIBUTE_ADDED, null, COMPATIBLE))),
-            SnapshotComparator.compare(one, two),
-        )
-        assertEquals(
-            listOf(
-                SnapshotChange("release", "a", null, ATTRIBUTE_CHANGED, "required", INCOMPATIBLE),
-            ),
-            SnapshotComparator.compare(two, three).changes,
+        assertUnchangedComparison(one, two, SnapshotChange("release", "b", null, ATTRIBUTE_ADDED, null, COMPATIBLE))
+        assertUnchangedComparison(
+            two, three, SnapshotChange("release", "a", null, ATTRIBUTE_CHANGED, "required", INCOMPATIBLE),
         )
         assertEquals(one, release(ReleaseOne::class.java))
         assertEquals(SnapshotComparison(COMPATIBLE, emptyList()), SnapshotComparator.compare(one, release(ReleaseOne::class.java)))
+
+        val label = text()
+        val number = integer(range("1", "5")).copy(attributeId = "n")
+        val previous = SnapshotForm.derive("t", listOf(label, number), emptyList())
+        val changes = listOf(
+            listOf(label.copy(dataType = DataType.UUID), number) to
+                SnapshotChange("t", "a", null, ATTRIBUTE_CHANGED, "dataType", INCOMPATIBLE),
+            listOf(label, number, text("b") { it.copy(required = true) }) to
+                SnapshotChange("t", "b", null, ATTRIBUTE_ADDED, null, INCOMPATIBLE),
+            listOf(label, number.copy(range = range("2", "5"))) to
+                SnapshotChange("t", "n", null, ATTRIBUTE_CHANGED, "range", INCOMPATIBLE),
+            listOf(number) to SnapshotChange("t", "a", null, ATTRIBUTE_REMOVED, null, INCOMPATIBLE),
+            listOf(label.copy(pseudonymization = Pseudonymization.TOKENIZED), number) to
+                SnapshotChange("t", "a", null, ATTRIBUTE_CHANGED, "pseudonymization", INCOMPATIBLE),
+            listOf(label, number, text("b")) to SnapshotChange("t", "b", null, ATTRIBUTE_ADDED, null, COMPATIBLE),
+        )
+        for ((properties, change) in changes) {
+            assertUnchangedComparison(previous, SnapshotForm.derive("t", properties, emptyList()), change)
+        }
+    }
+
+    private fun assertUnchangedComparison(previous: SchemaSnapshot, next: SchemaSnapshot, change: SnapshotChange) {
+        val previousBytes = SnapshotForm.canonical(previous).encodeToByteArray()
+        val nextBytes = SnapshotForm.canonical(next).encodeToByteArray()
+        val previousVersion = previous.version
+        val nextVersion = next.version
+
+        val expected = SnapshotComparison(change.classification, listOf(change))
+        assertEquals(expected, SnapshotComparator.compare(previous, next))
+        assertEquals(previousVersion, previous.version)
+        assertEquals(nextVersion, next.version)
+        assertArrayEquals(previousBytes, SnapshotForm.canonical(previous).encodeToByteArray())
+        assertArrayEquals(nextBytes, SnapshotForm.canonical(next).encodeToByteArray())
     }
 }
