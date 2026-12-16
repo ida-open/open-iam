@@ -46,7 +46,8 @@ Untergrenze allein auf `make test`.
 
 **Ist und Ziel der Messung.** Die Vorabmessung der Persistenz steht in
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
-Nach der Closure von [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
+Nach der Closure von
+[slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 steht in §3 die neue Startmessung mit Commit, Modulstand, Untergrenze und ungedeckten Zeilen je Klasse. Dieser Slice
 hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) trägt das Ziel von 80 %.
@@ -54,7 +55,8 @@ hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Auswahl, Lease-CAS und fachliche Zustände der Aufträge sowie Persistenz von Aktivierung, offenen Urhebern und
-  Vermerkzeilen liegen in [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md).
+  Vermerkzeilen liegen in
+  [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md).
   Dort liegen auch CAS, Seiten und die Wahl des skalaren oder portablen Vermerkports. Hier liegen die direkte
   Abbildung des Ausgangswerts in `RecalculationBaselineJson` und der Markerspeicher.
 - Gepinnter Paketstand, Vorrang bei der Auswertung, Wirksamkeit des Rückschreibens, Lease-Abschluss und Policy
@@ -213,7 +215,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md) liegt in `done/`, der
+[slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
+liegt in `done/`, der
 Modul-WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner der
 Kern-Slices mit diesem Persistenzgegenstand (slice-289, slice-290, slice-304) liegt in `in-progress/`.
 §3 enthält die Startmessung und nennt den tatsächlichen Träger der Integration. Für eine geplante JDBC-Ausnahme

@@ -69,7 +69,8 @@ trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der 
   Wert samt Eingaben und Urhebern. Die Entscheidung, wann ein Vermerk entsteht, endet oder `rewritten` wechselt,
   bleibt in der Engine (`SPEC-386` Nr. 9 a)).
 - Berechnungsstände, ihre Migration und Zählersperren sowie das Kodekformat von `RecalculationBaselineJson` trägt
-  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md). Hier bleibt die Bindung des
+  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
+  Hier bleibt die Bindung des
   vorhandenen Kodeks am Vermerk. Satzspeicher und Schlüsselsperren liegen bei slice-347, registrierte Objekte und
   deren Wertzuordnung bei
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
