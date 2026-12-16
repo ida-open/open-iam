@@ -231,7 +231,7 @@ class PostgresAuditChainStoreTest {
         }
     }
 
-    private class ReadAccessProbe(override val tenantId: TenantId?) : AuditChainStoreAccess {
+    private class ReadAccessProbe(override val tenantId: TenantId?) : AuditStoreAccess {
         val operations = mutableListOf<String>()
         val bindings = mutableListOf<Binding>()
         val pages = mutableListOf<Page>()

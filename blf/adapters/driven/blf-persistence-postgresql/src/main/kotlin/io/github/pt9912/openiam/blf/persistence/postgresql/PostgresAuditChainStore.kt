@@ -19,10 +19,10 @@ import java.util.UUID
 /** Die Kettenfolge liest beide Bestände im selben SQL-Lesebild. Änderungen halten den Audit-Kopf gesperrt. */
 class PostgresAuditChainStore internal constructor(
     private val installationId: String?,
-    private val openAccess: (Transaction, TransactionScope, String?) -> AuditChainStoreAccess,
+    private val openAccess: (Transaction, TransactionScope, String?) -> AuditStoreAccess,
 ) : AuditChainStore {
     constructor(installationId: String? = null) : this(
-        installationId, { tx, scope, id -> JdbcAuditChainStoreAccess(postgresAuditChain(tx, scope, id)) },
+        installationId, { tx, scope, id -> JdbcAuditStoreAccess(postgresAuditChain(tx, scope, id)) },
     )
 
     constructor() : this(null)
@@ -90,13 +90,13 @@ class PostgresAuditChainStore internal constructor(
         chain.removeThrough(chain.lockAt(throughAuditId))
     }
 
-    private fun AuditChainStoreAccess.lockAt(auditId: UUID): Long {
+    private fun AuditStoreAccess.lockAt(auditId: UUID): Long {
         require(lockExistingHead()) { "Das Ereignis gehört nicht zum vorhandenen Kettenbestand" }
         return requireNotNull(sequenceFor(auditId)) { "Das Ereignis gehört nicht zum vorhandenen Kettenbestand" }
     }
 }
 
-internal interface AuditChainStoreAccess {
+internal interface AuditStoreAccess {
     val tenantId: TenantId?
     fun lockHead(): AuditHead
     fun readHead(): AuditHead?
@@ -110,7 +110,7 @@ internal interface AuditChainStoreAccess {
     fun removeThrough(sequence: Long)
 }
 
-private class JdbcAuditChainStoreAccess(private val chain: PostgresAuditChain) : AuditChainStoreAccess {
+private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : AuditStoreAccess {
     override val tenantId: TenantId? get() = chain.tenantId
 
     override fun lockHead(): AuditHead = chain.lockHead().second
