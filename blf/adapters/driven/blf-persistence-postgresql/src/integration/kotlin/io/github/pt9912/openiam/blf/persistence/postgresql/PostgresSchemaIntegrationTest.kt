@@ -1,13 +1,21 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.SCHEMAABLEITUNG
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 import java.sql.SQLException
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 @ExtendWith(MitPersistenzUmgebung::class)
 class PostgresSchemaIntegrationTest {
     /**
+     * @spec LH-FA-34 Happy · Reproduzierbares Schema, Adapter-Rundreise und wirksame Eindeutigkeit mit Index.
      * @spec LH-QA-34 · reproduzierbare Ableitung aus demselben Snapshot
      * @spec SPEC-256 Nr. 2 bis 4, 10 und 11 · Tabellen, Schlüssel, Indizes und Mandant
      * @spec SPEC-446 Nr. 2 · Zugriff allein auf deklarierte Tabellen
@@ -42,6 +51,9 @@ class PostgresSchemaIntegrationTest {
         }
         assertArrayEquals(fixture, first.toByteArray(), "das installierte DDL stammt aus diesem neutralen Schema")
         val probeUrl = umgebung.datenbank(SCHEMAABLEITUNG, mandanten = false)
+        val adapter = PostgresRegisteredObjectStore(DdlFixtureQuellen.schemaAbleitungTypes)
+        val unit = PostgresUnitOfWork { DriverManager.getConnection(probeUrl) }
+        roundTrip(unit, adapter, schemaDevice("happy-rundreise"))
         DriverManager.getConnection(probeUrl).use { connection ->
             checkTenantKeys(connection)
             checkIndex(connection)
@@ -49,6 +61,107 @@ class PostgresSchemaIntegrationTest {
         }
         checkInstallationTables(probeUrl)
     }
+
+    /** @spec LH-FA-34 Negative · Der Objektadapter benötigt beim Aufbau und im Betrieb allein die DML-Rolle. */
+    @Test
+    fun `Objektadapter startet und arbeitet mit DML-Rechten ohne Schemaverkehr`(umgebung: PersistenzTestumgebung) {
+        val url = umgebung.datenbank(SCHEMAABLEITUNG, mandanten = false)
+        configureDmlRole(umgebung, url)
+        val before = DriverManager.getConnection(url).use { admin ->
+            checkDmlRole(admin)
+            admin.publicCatalog()
+        }
+        assertTrue("relation:obj_schema_device:r" in before)
+
+        val jdbc = ObservedSchemaConnections { umgebung.connectionAs(url, DML_ROLE) }
+        val unit = PostgresUnitOfWork(jdbc::open)
+        val adapter = PostgresRegisteredObjectStore(DdlFixtureQuellen.schemaAbleitungTypes)
+        assertTrue(jdbc.traces.isEmpty(), "der Aufbau fordert keine JDBC-Verbindung zur Schemaprüfung an")
+        roundTrip(unit, adapter, schemaDevice("betrieb-rundreise"))
+
+        val insert = "INSERT INTO obj_schema_device (tenant_id, id, schema_version, version, a_code, a_state) " +
+            "VALUES (?, ?, ?, ?, ?, ?)"
+        val history = "INSERT INTO obj_schema_device_history (tenant_id, id, schema_version, version, state) " +
+            "VALUES (?, ?, ?, ?, ?)"
+        val read = "SELECT * FROM obj_schema_device WHERE tenant_id = ? AND id = ?"
+        val start = listOf("setAutoCommit", "setTransactionIsolation")
+        val end = listOf("commit", "close")
+        assertEquals(
+            listOf(
+                SchemaConnectionTrace(
+                    start + listOf("prepareStatement", "prepareStatement") + end,
+                    listOf(insert, history),
+                    listOf("executeUpdate" to insert, "executeUpdate" to history),
+                ),
+                SchemaConnectionTrace(start + "prepareStatement" + end, listOf(read), listOf("executeQuery" to read)),
+            ),
+            jdbc.traces,
+            "Schreib- und Lesetransaktion verwenden allein die erwarteten JDBC-Anweisungen",
+        )
+        DriverManager.getConnection(url).use { admin ->
+            checkDmlRole(admin)
+            assertEquals(before, admin.publicCatalog())
+        }
+    }
+
+    private fun roundTrip(unit: PostgresUnitOfWork, adapter: PostgresRegisteredObjectStore, expected: ObjectInstance) {
+        val scope = TransactionScope.Tenant(expected.tenantId)
+        unit.execute(scope) { tx -> adapter.insert(tx, expected.tenantId, expected) }
+        val observed = unit.execute(scope) { tx ->
+            adapter.find(tx, expected.tenantId, expected.typeId, expected.id, forUpdate = false)
+        }
+        assertEquals(expected, observed)
+    }
+
+    private fun schemaDevice(code: String) = ObjectInstance(
+        TenantId("a"), UUID(0, 3), "schema_device", "v", 1,
+        mapOf("code" to TypedValue.Text(code), "state" to TypedValue.Text("ACTIVE")),
+    )
+
+    private fun configureDmlRole(umgebung: PersistenzTestumgebung, url: String) {
+        val database = url.substringBefore('?').substringAfterLast('/')
+        umgebung.sql(url, """
+            CREATE ROLE $DML_ROLE LOGIN;
+            REVOKE CREATE, TEMPORARY ON DATABASE $database FROM PUBLIC;
+            REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+            GRANT USAGE ON SCHEMA public TO $DML_ROLE;
+            GRANT SELECT, INSERT ON public.obj_schema_device, public.obj_schema_device_history TO $DML_ROLE;
+        """.trimIndent())
+    }
+
+    private fun checkDmlRole(connection: Connection) {
+        val privileges = connection.values("""
+            SELECT (has_schema_privilege('$DML_ROLE', 'public', 'USAGE')
+                AND NOT has_schema_privilege('$DML_ROLE', 'public', 'CREATE')
+                AND NOT has_database_privilege('$DML_ROLE', current_database(), 'CREATE')
+                AND NOT has_database_privilege('$DML_ROLE', current_database(), 'TEMPORARY')
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_class WHERE oid IN (
+                        'public.obj_schema_device'::regclass, 'public.obj_schema_device_history'::regclass
+                    ) AND pg_has_role('$DML_ROLE', pg_get_userbyid(relowner), 'MEMBER')
+                ))::text
+        """.trimIndent())
+        assertEquals(listOf("true"), privileges, "der App-Rolle fehlen Schema-, Datenbank- und Eigentümerrechte")
+    }
+
+    private fun Connection.publicCatalog(): List<String> = values("""
+        SELECT 'relation:' || c.relname || ':' || c.relkind::text
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public'
+        UNION ALL
+        SELECT 'column:' || c.relname || ':' || a.attname || ':' || format_type(a.atttypid, a.atttypmod)
+                || ':' || a.attnotnull::text || ':' || COALESCE(pg_get_expr(d.adbin, d.adrelid), '')
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.oid
+            LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
+            WHERE n.nspname = 'public' AND a.attnum > 0 AND NOT a.attisdropped
+        UNION ALL
+        SELECT 'constraint:' || c.relname || ':' || k.conname || ':' || pg_get_constraintdef(k.oid)
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_constraint k ON k.conrelid = c.oid WHERE n.nspname = 'public'
+        UNION ALL
+        SELECT 'index:' || indexname || ':' || indexdef FROM pg_indexes WHERE schemaname = 'public'
+        ORDER BY 1
+    """.trimIndent())
 
     private fun checkInstallationTables(jdbcUrl: String) {
         val installation = "blf_installation_durchstich_record"
@@ -145,4 +258,55 @@ class PostgresSchemaIntegrationTest {
 
     private val deviceId = "00000000-0000-0000-0000-000000000001"
     private val targetId = "00000000-0000-0000-0000-000000000002"
+
+    private companion object {
+        const val DML_ROLE = "schema_adapter_dml"
+    }
+}
+
+private data class SchemaConnectionTrace(
+    val calls: List<String>,
+    val prepared: List<String>,
+    val executed: List<Pair<String, String>>,
+)
+
+/** Protokolliert die JDBC-Aufrufe und reicht sie an die echte Verbindung samt Originalausnahme weiter. */
+private class ObservedSchemaConnections(private val connections: () -> Connection) {
+    val traces = mutableListOf<SchemaConnectionTrace>()
+
+    fun open(): Connection {
+        val connection = connections()
+        val calls = mutableListOf<String>()
+        val prepared = mutableListOf<String>()
+        val executed = mutableListOf<Pair<String, String>>()
+        traces += SchemaConnectionTrace(calls, prepared, executed)
+        return observing(Connection::class.java, connection) { method, args, invoke ->
+            calls += method.name
+            if (method.name == "prepareStatement") {
+                val sql = args.first() as String
+                prepared += sql
+                observing(PreparedStatement::class.java, invoke() as PreparedStatement) { statementMethod, values, run ->
+                    if (statementMethod.name.startsWith("execute")) {
+                        executed += statementMethod.name to ((values.firstOrNull() as? String) ?: sql)
+                    }
+                    run()
+                }
+            } else invoke()
+        }
+    }
+
+    private fun <T : Any> observing(
+        type: Class<T>,
+        target: T,
+        call: (Method, Array<out Any?>, () -> Any?) -> Any?,
+    ): T = type.cast(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(type)) { _, method, arguments ->
+        val args = arguments ?: emptyArray()
+        call(method, args) {
+            try {
+                method.invoke(target, *args)
+            } catch (failure: InvocationTargetException) {
+                throw failure.targetException
+            }
+        }
+    })
 }

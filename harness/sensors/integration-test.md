@@ -67,6 +67,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit; dass der Service-Account dort dieselben
   Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
 - `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz (`SPEC-542` Anm. 10 Nr. 9).
+  Die Schemafälle prüfen die reproduzierbare Ableitung, den Adapter-Rundlauf auf der Fixture und die Wirkung von
+  Eindeutigkeit und Index. Ein zweiter Fixture-Klon prüft Aufbau und Speicherung mit DML-Rechten. Die JDBC-Spur
+  hält die Anweisungen beider Transaktionen fest, die getrennte Katalogprobe den erhaltenen Schema- und Rechtstand.
   Die Objektfälle prüfen die Zeilensperre bis zum Transaktionsende und den Berechnungsstand bei veralteter Version und
   erfolgreicher Löschung. Die registrierte Relation prüft die Fehlerzuordnung bei einem doppelten Schlüssel.
   Die begrenzte registrierte Mandantentilgung liest die Marker am entfernten Objekt, am übrigen Objekt und beim zweiten
