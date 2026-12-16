@@ -71,7 +71,7 @@ trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der 
   Wert samt Eingaben und Urhebern. Die Entscheidung, wann ein Vermerk entsteht, endet oder `rewritten` wechselt,
   bleibt in der Engine (`SPEC-386` Nr. 9 a)).
 - Berechnungsstände, ihre Migration und Zählersperren sowie das Kodekformat von `RecalculationBaselineJson` trägt
-  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
+  [slice-339](../next/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
   Hier bleibt die Bindung des
   vorhandenen Kodeks am Vermerk. Satzspeicher und Schlüsselsperren liegen bei slice-347, registrierte Objekte und
   deren Wertzuordnung bei
@@ -422,7 +422,7 @@ nicht anwendbar. Die benannten Folge-Slices tragen die Adapter- und Kompositions
 
 - **Entfallen.** Die Abschlussmessung bestätigt die geplante Untergrenze. Das Modulziel trägt die
   weitere Persistenzfolge ab
-  [Slice 339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
+  [Slice 339](../next/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
 - **Entfallen.** Das Review bestätigte die fachlichen Orakel und den erhaltenen Speichervertrag. Die
   Range-Probe verankert die bestehende Fehlerklassifikation für Daten außerhalb des JDBC-Int-Bereichs.
 - **Entfallen.** Die regulären PostgreSQL-Fälle belegen die zugesagte Sperr-, Speicher- und

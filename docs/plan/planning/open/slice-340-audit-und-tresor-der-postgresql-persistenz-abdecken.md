@@ -288,7 +288,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`. Die Folgeentscheidung
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`. Auch
-[slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der
+[slice-339](../next/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der
 Modul-WIP-Platz nach Welle §5 ist frei. Keiner aus `wave-004-kern`, der dieselbe Komponente ändert
 (slice-279, slice-280, slice-317), liegt in `in-progress/`. Vor dem Code stehen Startmessung, Nähte und Abgleich
 zur ersten JDBC-Ausnahme in §3.
