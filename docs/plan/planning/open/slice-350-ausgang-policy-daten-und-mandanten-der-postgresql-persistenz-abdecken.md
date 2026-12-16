@@ -285,6 +285,35 @@ im `RecordErasure`-Orakel. Die Herkunfts- und Audit-Orakel folgen
 Nenner enthält die betrachteten JDBC-Klassen. Eine Umsetzung der benannten Kandidaten ist noch zu messen und der
 Startabgleich muss die rechnerische Erreichbarkeit von 80 % nach §4 belegen.
 
+### Isolierter Machbarkeitsnachweis der JDBC-Klassen
+
+Zwei Unit-Läufe auf dem veröffentlichten Ausgang `b79f0ce77` prüfen den reinen Dateischnitt und anschließend die
+drei Klasseneinträge nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8.
+Der Dateischnitt ändert die Methoden nicht. Die private Rekalkulationsklasse zieht mit ihrer Factory um.
+Die Factory behält den bisherigen JVM-Eigentümer und bleibt im Modulzähler.
+
+| Messung | Gedeckte und gemessene Zeilen | Zweige | Untergrenze |
+|---|---:|---:|---:|
+| Reiner Dateischnitt, Exit 0 um 13:19:38 MEZ | 2.165/3.230 (67,0 %) | 1.304/1.990 | 65 % |
+| Drei Klasseneinträge in derselben Messkopie, Exit 0 um 13:20:35 MEZ | 2.165/3.199 (67,6 %) | 1.304/1.990 | 65 % |
+
+Der Sensor löst die folgenden Klassendateien exakt auf. Jede Klasse hat null JaCoCo-Zweige und null gedeckte Zeilen.
+
+| Klasse | Gemessene Zeilen | Nativer Träger |
+|---|---:|---|
+| `JdbcAuditRow.kt` | 6 | `AuditLesepfadIntegrationTest` und `AuditPruefLesebildIntegrationTest` für Ereigniswerte, Prüfpunkte und Lesestand. |
+| `JdbcCommandBatch.kt` | 14 | `PostgresCommandStoreIntegrationTest` und der `CommandStore`-Vertrag für zeitlich begrenztes und mandantengebundenes Löschen. |
+| `JdbcRecalculationAccess.kt` | 11 | `PERS-CT-12` und `PostgresRecalculationIntegrationTest` für die gebundene Abfrage offener Urheber. `PERS-CT-24` trägt Zählung und Abschluss. |
+
+Auf dem kombinierten Messstand endeten `make integration-test-blf-persistence-postgresql` um 13:23:30 MEZ und
+`make stempel-check` um 13:25:02 MEZ jeweils mit Exit 0. Der geprüfte PostgreSQL-Stempel stammt aus diesem Lauf.
+Die fünf zugeordneten Integrationssuiten enthalten zusammen 33 bestandene Tests. Die lokalen Belege liegen unter
+`.harness/state/runs/wave-011/aufsicht/slice-350-jdbc-messung-b79f0ce77/`.
+
+Im veröffentlichten Stand fehlen 419 Zeilen. Der Versuch mit den 31 Klassenausnahmezeilen braucht für 80 %
+mindestens 2.560 gedeckte Zeilen und hat einen Rest von 395. Die Versuchskonfiguration bleibt in der Messkopie.
+Der Startabgleich nach §4 verlangt weiterhin eine belegbare Unit-Reichweite bis 80 %.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
