@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -40,6 +41,24 @@ class PostgresRelationStoreTest {
 
     @AfterEach
     fun verifySql() = sql.assertComplete()
+
+    @Test
+    fun `Einzelabruf liefert die gespeicherte Relation oder keinen Treffer`() {
+        val find = "SELECT relation_id, source_id, target_id, version FROM rel_zuordnung " +
+            "WHERE tenant_id = ? AND relation_id = ? ORDER BY relation_id LIMIT ?"
+        val stored = namedRows(linkedMapOf(
+            "relation_id" to relation.relationId,
+            "source_id" to relation.sourceId,
+            "target_id" to relation.targetId,
+            "version" to relation.version,
+        ))
+        sql.expectQuery(find, listOf(tenant.value, relation.relationId, 1), stored)
+        val absentId = UUID(0, 4)
+        sql.expectQuery(find, listOf(tenant.value, absentId, 1), namedRows())
+
+        assertEquals(relation, store.find(tx, tenant, relation.relationTypeId, relation.relationId))
+        assertNull(store.find(tx, tenant, relation.relationTypeId, absentId))
+    }
 
     /** @spec SPEC-441 Nr. 4 · Einfügen einer Relation mit Quelle, Ziel und Version */
     @Test
@@ -105,6 +124,38 @@ class PostgresRelationStoreTest {
         sql.expectUpdate(batch("rel_zubehoer"), listOf(tenant.value, 1), 1)
 
         assertEquals(3, store.eraseTenant(tx, tenant, 3))
+    }
+
+    @Test
+    fun `Historische Relation ordnet den aus dem Katalog gelesenen Quellenindex zu`() {
+        val legacy = PostgresRelationStore(null) { _, _ -> sql }
+        val sourceIndex = "ux_legacy_source"
+        val catalog = "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = " +
+            "to_regclass(?) AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 2 AND " +
+            "(SELECT array_agg(a.attname::text ORDER BY k.position) FROM unnest(i.indkey::int2[]) WITH " +
+            "ORDINALITY AS k(attnum, position) JOIN pg_attribute a ON a.attrelid = i.indrelid AND " +
+            "a.attnum = k.attnum) = ARRAY['tenant_id', 'source_id']"
+        sql.expectQuery(catalog, listOf("rel_zuordnung"), namedRows(mapOf("relname" to sourceIndex)))
+        sql.expectWriteError(INSERT, values, PostgresRecordStoreTest.ServerFailure("23505", sourceIndex, null))
+
+        val failure = assertThrows<StoreViolation> { legacy.insert(tx, tenant, relation) }
+        assertEquals(StoreViolationCode.RELATION_INVALID, failure.code)
+        assertEquals(relation.relationTypeId, failure.relationTypeId)
+    }
+
+    @Test
+    fun `Tilgung historischer Relationen nutzt die Katalogtabellen bis zum Gesamtlimit`() {
+        val legacy = PostgresRelationStore(null) { _, _ -> sql }
+        val catalog = "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND " +
+            "table_name LIKE 'rel\\_%' ORDER BY table_name"
+        sql.expectQuery(catalog, emptyList(), namedRows(
+            mapOf("table_name" to "rel_bezug"), mapOf("table_name" to "rel_zubehoer"),
+            mapOf("table_name" to "rel_zuordnung"),
+        ))
+        sql.expectUpdate(batch("rel_bezug"), listOf(tenant.value, 3), 2)
+        sql.expectUpdate(batch("rel_zubehoer"), listOf(tenant.value, 1), 1)
+
+        assertEquals(3, legacy.eraseTenant(tx, tenant, 3))
     }
 
     /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Relationsmandanten vor dem ersten SQL-Auftrag */

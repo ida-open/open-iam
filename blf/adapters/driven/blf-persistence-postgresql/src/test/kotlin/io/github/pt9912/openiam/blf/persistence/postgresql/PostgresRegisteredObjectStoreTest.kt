@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -241,6 +242,43 @@ class PostgresRegisteredObjectStoreTest {
             EqualityForm("key-aktuell", "form-aktiv"), EqualityForm("key-frueher", "form-alt"),
         ))))
         assertEquals(listOf(written()), access.written)
+        sql.assertComplete()
+    }
+
+    @Test
+    fun writesAndReadsTheUndeterminedValueInRegisteredObjectHistory() {
+        val snapshot = SchemaSnapshot(
+            "scored", "schema",
+            listOf(
+                PropertyDefinition("note", DataType.TEXT),
+                PropertyDefinition("score", DataType.INTEGER, calculated = true),
+            ),
+            emptyList(),
+        )
+        val registered = PostgresRegisteredObjectStore(listOf(snapshot)) { _, _ -> access }
+        val uncomputed = instance.copy(typeId = "scored", properties = mapOf("score" to UndeterminedValue))
+        val header = key(tenant) + listOf("schema", 5L)
+        val state = """{"score":{"undetermined":true}}"""
+        sql.expectUpdate(
+            "INSERT INTO obj_scored (tenant_id, id, schema_version, version, a_note, a_score, " +
+                "undetermined_attributes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            header + listOf(null, null, RecordJsonParameter("""["score"]""")),
+            1,
+        )
+        sql.expectUpdate(
+            "INSERT INTO obj_scored_history (tenant_id, id, schema_version, version, state) VALUES (?, ?, ?, ?, ?)",
+            header + RecordJsonParameter(state),
+            1,
+        )
+
+        registered.insert(tx, tenant, uncomputed, emptyMap())
+        assertEquals(listOf(WrittenObjectVersion(tenant, "scored", id, 5)), access.written)
+
+        sql.expectQuery(
+            "SELECT * FROM obj_scored_history WHERE tenant_id = ? AND id = ? ORDER BY version", key(tenant),
+            namedRows(mapOf("id" to id, "schema_version" to "schema", "version" to 5L, "state" to state)),
+        )
+        assertEquals(listOf(uncomputed), registered.versions(tx, tenant, "scored", id))
         sql.assertComplete()
     }
 

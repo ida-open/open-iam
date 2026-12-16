@@ -146,8 +146,10 @@ class PostgresRecalculationBlocksTest {
     fun `Älterer Urhebertext hält dieselben Werte und ungültiger Urhebertext meldet CAUSES_MISSING`() {
         val legacyText = CauseSetCodec.write(causes).replace(",", ", ").replace("\\u000a", "\\n")
         sql.expectQuery(FIND, keys, rows(portable, storageType = "jsonb", storedCauses = legacyText))
+        sql.expectQuery(FIND, keys, rows(portable, storageType = "text", storedCauses = legacyText))
         sql.expectQuery(FIND, keys, rows(portable, storageType = "jsonb", storedCauses = "kein JSON"))
 
+        assertEquals(portable, store.findPortableBlock(tx, tenant, key.objectId, key.attributeId))
         assertEquals(portable, store.findPortableBlock(tx, tenant, key.objectId, key.attributeId))
         val failure = assertThrows<BlfException> { store.findPortableBlock(tx, tenant, key.objectId, key.attributeId) }
         assertEquals(ErrorCode.CAUSES_MISSING, failure.code)

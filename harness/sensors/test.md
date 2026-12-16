@@ -94,6 +94,11 @@ Die Unit-Fälle zur Abbildung registrierter Objektwerte prüfen kanonische Dezim
 Ganzzahllisten in Spalte und Historie.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
 
+Unit-Fälle prüfen den einzelnen Relationsfund, die Katalogbindung der historischen Relationsform und deren
+tabellenübergreifendes Löschlimit. Typisierte Sperrschlüssel unterscheiden Wahrheitswert und Kalendertag.
+Schemafälle prüfen Primär- und Fremdschlüsselformen. Weitere Fälle lesen unbestimmte Historienwerte und
+migrierte Urhebertexte, prüfen exakte Audit-Gap-Grenzen und die leere Policy-Lesesicht ohne gültige Typbindung.
+
 ## Testbindung registrierter PostgreSQL-Objekte
 
 Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,

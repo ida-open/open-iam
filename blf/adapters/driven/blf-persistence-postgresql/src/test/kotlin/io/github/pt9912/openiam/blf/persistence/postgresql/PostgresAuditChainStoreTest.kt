@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.JsonReader
 import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
@@ -138,6 +139,26 @@ class PostgresAuditChainStoreTest {
             store.verificationCheckpoints(tx, scope),
         )
         assertThrows<SQLException> { store.checkpoints(tx, scope) }
+    }
+
+    /** Die Schreibprojektion erhält die vorgegebenen Sequenz- und Zeitgrenzen. */
+    @Test
+    fun `Die Audit-Gap-Schreibprojektion erhält Long-Grenzen und Nanosekunden`() {
+        val gap = AuditGap(
+            fromSequence = 9_007_199_254_740_991L,
+            toSequence = 9_007_199_254_740_993L,
+            from = Instant.parse("2026-03-05T07:02:00.123456789Z"),
+            to = Instant.parse("2026-03-05T07:02:00.123456790Z"),
+        )
+
+        val json = encodeAuditGap(gap)
+
+        assertEquals(mapOf(
+            "from" to "2026-03-05T07:02:00.123456789Z",
+            "fromSequence" to 9_007_199_254_740_991L,
+            "to" to "2026-03-05T07:02:00.123456790Z",
+            "toSequence" to 9_007_199_254_740_993L,
+        ), JsonReader.read(json))
     }
 
     /** @spec SPEC-441 Nr. 7 b) und c) · Prüfpunktauftrag folgt Mandant und Kopfbindung */

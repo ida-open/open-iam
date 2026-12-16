@@ -160,6 +160,29 @@ class PostgresSchemaTest {
         assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
     }
 
+    @Test
+    fun `Schemaableitung weist fehlerhafte Primär- und Fremdschlüssel der Modulressource gezielt ab`() {
+        resource("keys", linkedTables())
+        val valid = derive(emptyList(), "keys").toByteArray().decodeToString()
+        val parentReference = "{ columns: [tenant_id, parent_id, parent_key_part], name: fk_iam_test_child_parent, " +
+            "references: { columns: [tenant_id, id, key_part], on_delete: restrict, table: iam_test_parent }, " +
+            "type: foreign_key }"
+        assertTrue(parentReference in valid)
+
+        val invalid = listOf(
+            linkedTables(parentId = "{ type: uuid }") to "Ungültiger Primärschlüssel in iam_test_parent",
+            linkedTables(targetColumns = "tenant_id, key_part, id") to
+                "iam_test_child.fk_iam_test_child_parent muss auf den Primärschlüssel von iam_test_parent verweisen",
+            linkedTables(sourceColumns = "tenant_id, absent_id, parent_key_part") to
+                "Ungültige Spalten in iam_test_child.fk_iam_test_child_parent",
+        )
+        for ((content, expectedMessage) in invalid) {
+            resource("keys", content)
+            val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "keys") }
+            assertEquals(expectedMessage, failure.message)
+        }
+    }
+
     /** @spec SPEC-446 Nr. 2 */
     @Test
     fun `SQL-CHECK in einer Ressource scheitert an allen Moduleinstiegen`() {
@@ -245,6 +268,35 @@ class PostgresSchemaTest {
     )
 
     private val destination = SchemaSnapshot("target", "sha256:target", emptyList(), emptyList())
+
+    private fun linkedTables(
+        parentId: String = "{ type: uuid, required: true }",
+        targetColumns: String = "tenant_id, id, key_part",
+        sourceColumns: String = "tenant_id, parent_id, parent_key_part",
+    ) = """
+        version: 1.0.0
+        schema_format: '1.0'
+        name: open-iam
+        tables:
+          iam_test_parent:
+            primary_key: [tenant_id, id, key_part]
+            columns:
+              id: $parentId
+              key_part: { type: uuid, required: true }
+              tenant_id: { type: text, required: true, max_length: 64 }
+          iam_test_child:
+            primary_key: [tenant_id, id]
+            columns:
+              id: { type: uuid, required: true }
+              parent_id: { type: uuid, required: true }
+              parent_key_part: { type: uuid, required: true }
+              tenant_id: { type: text, required: true, max_length: 64 }
+            constraints:
+              - name: fk_iam_test_child_parent
+                type: foreign_key
+                columns: [$sourceColumns]
+                references: { columns: [$targetColumns], on_delete: restrict, table: iam_test_parent }
+    """.trimIndent()
 
     private val module = """
         version: 1.0.0

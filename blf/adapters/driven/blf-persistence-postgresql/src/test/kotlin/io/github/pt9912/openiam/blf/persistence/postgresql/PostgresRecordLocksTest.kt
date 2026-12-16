@@ -14,6 +14,7 @@ import org.junit.jupiter.api.assertThrows
 import java.math.BigDecimal
 import java.sql.Savepoint
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 class PostgresRecordLocksTest {
@@ -73,6 +74,23 @@ class PostgresRecordLocksTest {
             expectShared("rot Dezimalwert Zeit UUID")
             locks.acquire(values, LockMode.SHARED)
         }
+    }
+
+    @Test
+    fun `Sperrschlüssel folgt Wahrheitswert und Kalendertag`() {
+        val date = RecordValue.Date(LocalDate.of(2026, 1, 2))
+        val sameDate = RecordValue.Date(LocalDate.parse("2026-01-02"))
+        val nextDate = RecordValue.Date(date.value.plusDays(1))
+
+        expectShared("false am 2. Januar")
+        locks.acquire(listOf(TypedValue.Bool(false), date), LockMode.SHARED)
+        expectShared("false am 2. Januar")
+        locks.acquire(listOf(TypedValue.Bool(false), sameDate), LockMode.SHARED)
+
+        expectShared("true am 2. Januar")
+        locks.acquire(listOf(TypedValue.Bool(true), date), LockMode.SHARED)
+        expectShared("false am 3. Januar")
+        locks.acquire(listOf(TypedValue.Bool(false), nextDate), LockMode.SHARED)
     }
 
     /** @spec SPEC-446 Nr. 3 d) · ungesperrtes Lesen und leere Ergebnisse halten keine Advisory-Schlüssel */
