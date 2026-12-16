@@ -153,6 +153,47 @@ class RegistryObjectPortIntegrationTest {
         assertEquals("Objektkennung ist im Mandanten mehrdeutig", failure.message)
     }
 
+    /**
+     * @spec SPEC-441 Nr. 4 d) · begrenzte registrierte Mandantentilgung
+     * @spec SPEC-441 Nr. 6 h) · Marker bleiben beim noch vorhandenen Objekt und beim zweiten Mandanten
+     */
+    @Test
+    fun `Begrenzte registrierte Tilgung entfernt Marker allein am gelöschten Objekt`() {
+        val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
+        val stands = PostgresRecalculationStore()
+        val ids = listOf(UUID(0, 51), UUID(0, 52))
+        val packageId = "profil"
+        val firstTenant = TransactionScope.Tenant(tenant)
+        val secondTenant = TransactionScope.Tenant(other)
+        val own = mapOf("name" to 3L)
+        val foreign = mapOf("name" to 9L)
+        for ((scope, markers) in listOf(firstTenant to own, secondTenant to foreign)) {
+            unit.execute(scope) { tx ->
+                val owner = scope.tenantId
+                for (id in ids) {
+                    objects.insert(tx, owner, ObjectInstance(owner, id, OBJECT, "", 1, emptyMap()))
+                    stands.recordCompletedSequence(tx, owner, id, packageId, markers.keys, markers.getValue("name"))
+                    assertEquals(markers, stands.completedSequences(tx, owner, id, packageId))
+                }
+            }
+        }
+
+        assertEquals(1, unit.execute(firstTenant) { objects.eraseTenant(it, tenant, 1) })
+
+        unit.execute(firstTenant) { tx ->
+            val (remaining, removed) = ids.partition { objects.find(tx, tenant, OBJECT, it, forUpdate = false) != null }
+            assertEquals(1, remaining.size)
+            assertTrue(stands.completedSequences(tx, tenant, removed.single(), packageId).isEmpty())
+            assertEquals(own, stands.completedSequences(tx, tenant, remaining.single(), packageId))
+        }
+        unit.execute(secondTenant) { tx ->
+            for (id in ids) {
+                assertTrue(objects.find(tx, other, OBJECT, id, forUpdate = false) != null)
+                assertEquals(foreign, stands.completedSequences(tx, other, id, packageId))
+            }
+        }
+    }
+
     private fun values(): Map<String, ObjectValue> = mapOf(
         "name" to TypedValue.Text("Gerät"),
         "active" to TypedValue.Bool(true),
