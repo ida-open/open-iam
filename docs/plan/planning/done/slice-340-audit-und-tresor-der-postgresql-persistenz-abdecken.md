@@ -64,7 +64,7 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
   Herkunftsspeicher und sein Codec tragen hier Lesen und Ergänzen des fertigen Belegs. Schema-Upgrades für die
   Versionsherkunft gehören zur Referenzanwendung in
-  [slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - Verfahren, Schlüsselbestand und Rückführung gehören zum Fachvertrag der Pseudonymisierung
   ([ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md)). Den Tresor erreicht nur das fertige Artefakt aus
   Token, Suchschlüsseln und gesiegelten Bytes. Einrichtung der Rolle und DDL bleiben bei den vorhandenen

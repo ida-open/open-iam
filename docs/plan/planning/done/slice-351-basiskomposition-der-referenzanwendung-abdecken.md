@@ -52,7 +52,7 @@ Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprü
 Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
 Diese Etappe,
 [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
-und [slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+und [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 tragen den Weg zum 80-%-Ziel aus `SPEC-538`. Die Startmessung zeigt den noch erreichbaren Anteil im Schnitt.
 Messläufe mit Testumgebung dienen der Diagnose.
 
@@ -63,7 +63,7 @@ Messläufe mit Testumgebung dienen der Diagnose.
   Policy-Fachdaten. Hier zählt die Vorprüfung der Basiswurzel für Identity- und Access-Bindungen und für die
   fehlende Guard-Bindung. Den Aufruf ohne Identitätsbestand nach `SPEC-346` Nr. 3 f) trägt die Modellkomposition
   in Slice 352.
-- [slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt
+- [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt
   Versionswechsel, Schema, den Audit-Betreiberaufruf in `AuditChainVerification` und die Ausgabe. Hier zählt die
   Übergabe von schreibfreiem Lesestand, Mandantenregister, Kettenleser und Schlüsseln in `AuditVerificationComposition`.
 - Die Archivvorprüfung beobachtet Erreichbarkeit und die Konstruktorfreigabe des registrierten Identity-Profils.
@@ -485,7 +485,7 @@ Rückkehr nach `CREATED`. Diese Produktpflicht hat ihren Trigger mit der Lifecyc
 - **Eingetreten.** Die noch erreichbare Zeilenzahl bis 80 % gehört in den Startabgleich der Folgeschnitte.
   Die dafür geplanten Klassenfamilien und ihre Grenzen stehen in §3. Die verbleibenden Träger sind
   [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
-  [slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - **Entfallen.** Die zulässigen Unit-Nähte halten die Vorprüfung und die gebundenen Aufrufe. Die beiden
   Produktläufe belegen die Komposition mit tatsächlichen PostgreSQL- und Keycloak-Verbindungen.
 - **Eingetreten.** Ein vorhandener Archivtreffer hält die Freigabe zurück. Die vollständige Wiederanwendung
