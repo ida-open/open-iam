@@ -61,7 +61,7 @@ selbst ändert keinen Code.
 - `TargetRemovalParticipant` (E7 a) aus slice-408) — Träger ist CO-008 R-45 mit der Zeile `wave-005-iam` der
   Roadmap.
 - Der Weg von „keine Bindung“ zum vorübergehenden Fehler in `BetreibergebundenesZiel` — Träger ist
-  [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
+  [slice-352](../next/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
 - Eine Änderung des Lastenhefts — beide Fragen betreffen die Spezifikation.
 
 ## 2. Definition of Done

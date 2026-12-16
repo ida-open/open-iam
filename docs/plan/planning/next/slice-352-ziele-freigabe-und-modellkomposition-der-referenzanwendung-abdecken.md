@@ -51,7 +51,7 @@ Produktlauf aus §3.
 [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) misst der Lauf den
 Modulstand mit `make coverage-check`. §3 nennt Commit, Zeilen, Untergrenze und Rest je Klasse. Die Untergrenze folgt der
 Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
-Die Reihe bis [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+Die Reihe bis [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der gemessene Rest nach diesem Slice bestimmt, welche Fälle der
 nachfolgende Schnitt für dieses Ziel liefern kann.
 
@@ -60,7 +60,7 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
 - Vorprüfung der Basiswurzel, Identitätsauflösung mit eingebundenen IAM-Ports sowie Archiv- und Audit-Verdrahtung
   trägt [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md).
   Versionswechsel, Referenzschema und Auditprüfung trägt
-  [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
   `BlfObjectPolicyData` gehört hier mit seinen Objektabfragen zum Nachweis. Der Produktfall bei Slice 353 prüft
   den historischen Versionsdatensatz und die Wirkung des folgenden Objektbefehls.
 - Annahme der Betreiberliste, Claims, Audit und Zielentfernung liegen in `blf-security` bzw. der Provisionierung.
@@ -69,7 +69,7 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
   an den Connector weiter.
 - Prüfung der Freigabe und Aktivierungsreihenfolge liegen beim Katalog und im echten Modellpfad. Die Modellregeln,
   Graphsuche und Aufwandsermittlung liegen bei `blf-policy`, die zeitgebundene PostgreSQL-Sicht bei
-  [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gegenstand hier
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gegenstand hier
   sind Nachweisbytes, Lookup und Grenzentscheidungen der Referenzkomposition.
 - Broker-Transport, fachliche Empfänger, Wiederanlauf und Katalog-Orakel haben die Produktträger in §3.
   Zum Unit-Anteil zählen Typmenge, Weitergabe der Konfiguration und Signale an den Eingang.
@@ -111,7 +111,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, 5 und 6).
       `make spec-abdeckung` endet mit Exit 0 und die Matrix wird nach dem letzten Merge von `main` im Zweig
       erzeugt und committet. Den verbleibenden Unit-Bestand trägt
-      [slice-459](slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
+      [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
 - [ ] `make gates` ist grün. `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einem
       ungültigen Stempel folgen `make contract-test` und `make integration-test`. Die erzeugten Stempel liegen
       mit Commit vor (`SPEC-542` Anm. 10 Nr. 6 a)).
@@ -209,11 +209,11 @@ Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Pr
 und [Slice 431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) tragen
 die dokumentierten Teilbelege. [Slice 455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
 verankert Versionskonflikt und Objektlöschung in
-[slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md), Regelaktivierungs- und Rückschreibfolge
-in [slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) und Mandantenlöschung in
-[slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md). Die gesonderten Freigabe-, Prozess-, Broker- und
+[slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md), Regelaktivierungs- und Rückschreibfolge
+in [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) und Mandantenlöschung in
+[slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md). Die gesonderten Freigabe-, Prozess-, Broker- und
 Keycloak-Nachweise nach dem Tag-Abgleich liegen bei
-[slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md). Die Unit-Fälle dieses Slice
+[slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md). Die Unit-Fälle dieses Slice
 ändern keinen dieser Katalogbefunde.
 
 ## 4. Trigger
