@@ -410,7 +410,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 32 | slice-472 nach veröffentlichter 471 | Bestehende Engine-Träger und kombinierte Vorabmessung im Plan belegt | Standard-Eingabegrenze und Neuberechnungs-Defaults mit Lease-CAS belegen |
 | 33 | slice-473 nach veröffentlichter 472 | Kombinierte Vorabmessung und freier Schema-Testpfad zu Slice 350 | Vorhandene Digest-Orakel direkt zuordnen, Formspalten und `D1` belegen |
 | 34 | slice-475 nach veröffentlichter 473 | Zwei grüne Unit-Orakel je JDK und nur `SPEC-030` als belegter Matrixabgang im Vorablauf | Fehlenden und nicht typprüfbaren Regelstand samt fachlich unverändertem Zustand belegen |
-| 35 | slice-476 nach veröffentlichter 475 | Unit-Orakel auf beiden JDKs grün, Vorablauf mit genau Happy und Negative zu LH-FA-03 als Abgänge | Anzeigenamen neu berechnen, zyklische Entwürfe mit erhaltenem aktiven Stand abweisen |
+| 35 | slice-476 nach veröffentlichter 475 | Unit-Orakel auf beiden JDKs grün, Vorablauf mit genau Happy und Negative zu [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) als Abgänge | Anzeigenamen neu berechnen, zyklische Entwürfe mit erhaltenem aktiven Stand abweisen |
 
 - Je Zeitpunkt hält höchstens ein Slice der Modulfolge `in-progress/`. Für die ausdrücklich parallel geführten
   Slices gelten die jeweiligen Startbedingungen. Abschließende Änderungen an
