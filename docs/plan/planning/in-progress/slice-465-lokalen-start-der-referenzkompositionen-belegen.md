@@ -1,7 +1,5 @@
 # Slice slice-465: Lokalen Start der Referenzkompositionen belegen
 
-> Entwurf mit Linkpfaden für den späteren Plan unter `docs/plan/planning/open/`. Startbasis ist `113504fae`.
-
 **Lifecycle:** Das Verzeichnis zeigt den Zustand dieses Slice. Ein reines `git mv` wechselt ihn.
 Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
@@ -94,12 +92,12 @@ Der Unit-Quellsatz erhält
 
 | Festlegung / Ausgang | Basiswurzel | Neutrale Modellkomposition |
 |---|---|---|
-| `SPEC-101`, Worker-Katalog einmal gebunden | Identisch mit `rules`. | Identisch mit `app.catalog`. |
+| Katalog am Konfigurations-Callback `workerCatalog` | Identisch mit `rules`. | Identisch mit `app.catalog`. |
 | Registrierter Typ am Katalog | `identity` | `blf_messperson`, `identity` fehlt. |
 | `SPEC-441` Nr. 2 h) (1) und `SPEC-514`, Vorratgröße eins | Ein Bezug. | Ein Bezug. |
 | Lease-Decorator beim Aufbau | Ein echter Pool, null Ausleihen. | Ein echter Pool, null Ausleihen. |
 | Abschalten über `close` | Ein physischer Schließaufruf. | Ein physischer Schließaufruf. |
-| `SPEC-453` Nr. 1 und 2, Ziel | Ziel- und Bindungskennung, Mandant, Zieltyp und Adresse. | — |
+| `SPEC-453` Nr. 1, Ziel | Ziel- und Bindungskennung, Mandant, Zieltyp und Adresse. | — |
 | Unerwarteter Zugriff | SQL und Provider-Aufruf führen zum Testfehler. | SQL führt zum Testfehler. |
 | Fehler und Infrastruktur | Slices 351/352, E2E. | Modell-Lifecycle und Schema getrennt. |
 
@@ -121,11 +119,14 @@ Verbindungen, an einer synthetisch geänderten Zielkennung und am Schließzähle
 
 ### Isolierte Vorabmessung
 
+Die Kopien verwenden den veröffentlichten Hauptstand `113504fae`. Der einzige Quellunterschied
+ist `KompositionsStartTest.kt` am in §3 benannten Pfad.
+
 | Stand | Unit-Zeilen | Untergrenze im Lauf | Rest bis 80 % |
 |---|---:|---:|---:|
 | Ausgang `113504fae` | 597/1.187 (50,2 %) | 50 % | 353 Zeilen |
-| Erster Messstand `0765c3b90` | 814/1.187 (68,5 %) | 50 % | 136 Zeilen |
-| Messstand mit geschärften Orakeln `ea4048dec` | 814/1.187 (68,5 %) | 50 % | 136 Zeilen |
+| Erste Messkopie auf `113504fae` | 814/1.187 (68,5 %) | 50 % | 136 Zeilen |
+| Messkopie mit geschärften Orakeln auf `113504fae` | 814/1.187 (68,5 %) | 50 % | 136 Zeilen |
 
 Beide Läufe endeten mit Exit 0. Der zweite belegt zusätzlich die getrennte Bindungskennung und die
 Abwesenheit des Typs `identity` im neutralen Katalog. Die 217 zusätzlichen Zeilen bei gleichem Nenner
