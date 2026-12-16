@@ -10,7 +10,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne eigene
-Untergrenze wie [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+Untergrenze wie
+[slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5 ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -72,7 +73,7 @@ Der Architect wählt je Nummer vor dem ersten Eingriff (§3).
   Fälle „POL CT 20 …“ — die Fälle der Module tragen die Slices der Nachtag-Reihe und
   [slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 - Keine Aufnahme der Ergebnisse von Integrations- und E2E-Fällen in die Matrix — das trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 - Kein strenger Modus und keine Formprüfung in `make gates` — die Entscheidung darüber folgt nach
   [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) der
   Closure des letzten Nachtag-Slice.
@@ -215,7 +216,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh` (bei
 Konflikt mit
-[slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) läuft zuerst dessen
+[slice-432](../in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md)
+läuft zuerst dessen
 Closure, weil beide das Werkzeug ändern).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

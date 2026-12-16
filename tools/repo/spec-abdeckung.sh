@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec-abdeckung.sh — das Werkzeug `make spec-abdeckung` (SPEC-545 Anm. 12, SPEC-121 Nr. 4; ADR-0111, ADR-0113).
+# spec-abdeckung.sh — das Werkzeug `make spec-abdeckung` (SPEC-545 Anm. 12, SPEC-121 Nr. 4; ADR-0111, ADR-0113, ADR-0114).
 # Aufruf: spec-abdeckung.sh [--wurzel <verz>]
 # Gelesen wird ab <verz>, ohne --wurzel ab der Wurzel dieses Repositorys:
 #   spec/lastenheft.md, spec/specification.md       Kennungen, Gliederung, Festlegungen eines Werkzeugs (§7)
@@ -7,7 +7,8 @@
 #   build/reports/contract-test/herkunft            Module der Vertragsfaelle; je Modul <modul>/contract-test.json
 #   *.kt und *.java unter einem Verzeichnis src/    verfolgte und neue, nicht ignorierte Dateien (git ls-files)
 # Geschrieben werden build/spec-abdeckung/faelle.tsv (Fallliste, Nr. 3 a)) und docs/developer/spec-abdeckung.md
-# (Matrix, Nr. 3 b)), beide ohne Datum, Rechner und Commit; bei Exit 2 keines von beiden.
+# (Matrix, Nr. 3 b)), beide ohne Datum, Rechner und Commit. Fehler vor der Ablage lassen beide Dateien unverändert.
+# Der Linkbefund belässt eine vorhandene Matrix unverändert und hält ihre Ausgabe an.
 # Tag (Nr. 1): eine Zeile eines KDoc (`/** … */`), die nach `/**` bzw. `*` und Leerraum mit `@spec` beginnt; das KDoc
 # steht unmittelbar vor einer Klasse oder einem Fall, dazwischen allein Annotationen. Erstes Wort die Kennung, nach
 # `LH-FA-<NN>` ein Wort Happy, Boundary oder Negative als Kriterium, der Rest Freitext. Ein Tag der Klasse gilt fuer
@@ -22,7 +23,8 @@
 # jedes LH-QA-<NN>, das kein Fall nennt.
 # Zusage: Exit 0 ohne Befund, auch mit Festlegungen ohne Nachweis. Exit 1 mit Befund: `ohne-kennung` (`@spec` ohne
 # Wort), `ohne-ziel` (kein gebundener Fall oder Klasse), `nicht-definiert` (Kennung fehlt) oder
-# `stelle-nicht-definiert` (Stelle oder Bereich nach Nr. 1 c) fehlt). Exit 2 vor Exit 1: fehlende Spec-Datei, fehlende
+# `stelle-nicht-definiert` (Stelle oder Bereich nach Nr. 1 c) fehlt); ebenso Berichtskennungen und Matrixziele.
+# Exit 2 vor Exit 1: fehlende Spec-Datei, fehlende
 # Herkunft, fehlender oder unlesbarer Vertragsbericht oder scheiterndes Werkzeug. Befunde auf stdout als
 # `pfad:zeile: grund: kennung`, beim Stellenbefund gefolgt von der Stelle. Hinweise und Summe beginnen mit
 # `spec-abdeckung:`.
@@ -65,7 +67,8 @@ done
 # Ergebnis je Einheit: `H kennung ergebnis`.
 awk -F '\t' 'NF >= 4 && $1 ~ /^test-/ { printf "H\t%s\t%s\n", $1, $4 }' "$herkunft" >"$arbeit/eingang" ||
 	die "die Herkunft ist unlesbar"
-# Vertragsfaelle: `C ruleId portId modul ergebnis`, je Modul aus der Herkunft der Vertragsfaelle.
+# Vertragsfaelle: `C ruleId portId modul ergebnis pfad zeile`, je Modul aus der Herkunft der Vertragsfaelle.
+: >"$arbeit/vertraege"
 while read -r modul _; do
 	[ -n "$modul" ] || continue
 	bericht="$vertrag/$modul/contract-test.json"
@@ -76,34 +79,78 @@ while read -r modul _; do
 			r = substr($0, RSTART + length(n) + 4, RLENGTH - length(n) - 5)
 			return r
 		}
-		NR == 1 { if ($0 !~ /^\{"gate":"contract-test",/) { print "kopf" > "/dev/stderr"; exit 3 } ; next }
-		/"ruleId":/ {
-			r = feld("ruleId"); p = feld("portId"); m = feld("modul"); e = feld("ergebnis")
-			if (r == "" || e == "") { print "zeile " NR > "/dev/stderr"; exit 3 }
-			printf "C\t%s\t%s\t%s\t%s\n", r, (p == "" ? "-" : p), (m == "" ? "-" : m), e
-			n++
+		NR == 1 {
+			if ($0 !~ /^\{"gate":"contract-test","status":"(PASS|FAIL|ERROR)","befunde":\[$/) {
+				print "kopf" > "/dev/stderr"; exit 3
+			}
+			next
 		}
-		END { if (n == 0 && NR > 0) exit 3 }
-	' "$bericht" >>"$arbeit/eingang" 2>"$arbeit/fehler" || die "$bericht ist unlesbar ($(head -n 1 "$arbeit/fehler"))"
+		$0 == "]}" && !geschlossen && !komma { geschlossen = 1; next }
+		$0 == "],\"kataloge\":[" && !geschlossen && !katalogabschnitt && !komma { katalogabschnitt = 1; next }
+		/^\{"katalog":.*\},?$/ && !geschlossen && katalogabschnitt && (katalogzeilen == 0 || komma) {
+			katalogzeilen++; komma = ($0 ~ /,$/); next
+		}
+		/^\{"ruleId":/ && !geschlossen && !katalogabschnitt && (n == 0 || komma) {
+			r = feld("ruleId"); p = feld("portId"); m = feld("modul"); e = feld("ergebnis")
+			if (r == "" || p == "" || e !~ /^(PASS|FAIL)$/ || $0 !~ /\},?$/) {
+				print "zeile " NR > "/dev/stderr"; exit 3
+			}
+			printf "C\t%s\t%s\t%s\t%s\t%s\t%d\n", r, p, (m == "" ? "-" : m), e, b, NR
+			n++; komma = ($0 ~ /,$/); next
+		}
+		{ print "zeile " NR > "/dev/stderr"; exit 3 }
+		END { if (n == 0 || !geschlossen) exit 3 }
+	' "$bericht" >>"$arbeit/vertraege" 2>"$arbeit/fehler" || die "$bericht ist unlesbar ($(head -n 1 "$arbeit/fehler"))"
 done <"$vertrag/herkunft"
 
-# Definitionen: `L id anker` (Lastenheft), `V id anker` (Verfeinerung), `S id`, `K id` (Katalog), `W id` (§7).
+# Definitionen: `L id` (Lastenheft), `V id` (Verfeinerung), `S id`, `K id` (Katalog), `W id` (§7).
+# Linkkandidat: Q Kennung Datei Anker Definitionszeile Form (Ueberschrift oder Tabelle); J Kennung Anker Zeile.
+# Berichtsbereiche: E Praefix Breite Untergrenze Obergrenze Datei Anker Zeile; U Elternkennung Untergrenze
+# Obergrenze Datei Anker Zeile.
 # Gliederung: `P id abschnitt [anm]` bindet die Kennung an die Zeile ihrer Ueberschrift oder an eine Tabellenzelle.
 # `G abschnitt anm nummer buchstabe` fuehrt die vorhandenen Marker; der jeweils gelesene Marker steht zuletzt.
 read -r -d '' DEFINITIONEN <<'AWK' || true
 function anker(s) {
-	sub(/^#+[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
+	sub(/^#{1,6}([ \t]+|$)/, "", s); sub(/[ \t]+$/, "", s)
 	s = tolower(s)
-	gsub(/\303\204/, "\303\244", s); gsub(/\303\226/, "\303\266", s); gsub(/\303\234/, "\303\274", s)
-	gsub(/\342\200[\223\224\234\235\236]/, "", s)
-	gsub(/[^a-z0-9 _\200-\377-]/, "", s)
-	gsub(/ /, "-", s)
+	gsub(/[^[:alnum:] \t_-]/, "", s)
+	gsub(/[ \t]/, "-", s)
 	return s
 }
 function zelle(s) {
+	sub(/^[ \t]+/, "", s)
 	sub(/[ \t]*\|.*$/, "", s)
+	sub(/[ \t]+$/, "", s)
 	if (s ~ /^`[^`]*`$/) s = substr(s, 2, length(s) - 2)
 	return s
+}
+function link(id, form) { printf "Q\t%s\t%s\t%s\t%d\t%s\n", id, FILENAME, abschnittanker, FNR, form }
+function grenzen(s, g,   n) {
+	n = split(s, g, /–/)
+	if (n == 1) g[2] = g[1]
+	return n <= 2 && g[1] ~ /^[0-9]+$/ && g[2] ~ /^[0-9]+$/
+}
+function vertragstabelle(s,   spalten, g, p, b, ziel, id) {
+	gsub(/\\./, "?", s)
+	split(s, spalten, /\|/)
+	if (stamm == "bereiche-der-vertragskennungen") {
+		p = zelle(spalten[1]); b = zelle(spalten[2])
+		if (p ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/ && b ~ /^[1-9][0-9]*$/ && grenzen(zelle(spalten[3]), g) &&
+			length(g[1]) == b && length(g[2]) == b)
+			printf "E\t%s\t%s\t%s\t%s\t%s\t%s\t%d\n", p, b, g[1], g[2], FILENAME, abschnittanker, FNR
+	} else if (stamm == "kanonische-matrixziele") {
+		id = zelle(spalten[2])
+		ziel = zelle(spalten[1])
+		if (id !~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+(\.[1-9][0-9]*)?$/) return
+		if (match(ziel, /\]\(#[^()]+\)$/)) ziel = substr(ziel, RSTART + 3, RLENGTH - 4)
+		else ziel = (ziel == "" ? "-" : ziel)
+		printf "J\t%s\t%s\t%d\n", id, ziel, FNR
+	} else if (teilspalte && grenzen(zelle(spalten[teilspalte]), g) &&
+		g[1] ~ /^[1-9][0-9]*$/ && g[2] ~ /^[1-9][0-9]*$/) {
+		id = zelle(spalten[1])
+		if (id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/)
+			printf "U\t%s\t%s\t%s\t%s\t%s\t%d\n", id, g[1], g[2], FILENAME, abschnittanker, FNR
+	}
 }
 function tabellenbindung(id, s,   spalten, anzahl, i, anm) {
 	gsub(/\\./, "?", s)
@@ -133,37 +180,56 @@ match(zaunzeile, /^[ \t]*(```+|~~~+)/) {
 	next
 }
 zaun != "" { next }
-datei == "L" && /^#+[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
-	printf "L\t%s\t%s\n", id, anker($0)
+/^#{1,6}([ \t]|$)/ {
+	stamm = anker($0); abschnittanker = stamm
+	if (stamm != "") {
+		if (stamm in ankerzahl) abschnittanker = stamm "-" ankerzahl[stamm]
+		ankerzahl[stamm]++
+	}
+}
+datei == "L" && /^#{1,6}[ \t]+LH-(FA|QA|RB)-[0-9]+([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+	printf "L\t%s\n", id
+	link(id, "U")
 	next
 }
 datei != "S" { next }
-/^#+([ \t]|$)/ {
-	abschnitt = FNR; anmerkung = nummer = ""
+/^#{1,6}([ \t]|$)/ {
+	abschnitt = FNR; anmerkung = nummer = ""; teilspalte = 0
 	if ($0 ~ /^## /) werkzeug = ($0 ~ /^## 7\. Festlegungen der Harness-Werkzeuge/) ? 1 : 0
 }
 { tabelle = match($0, /^[ \t]*\|[ \t]*/); if (tabelle) zellen = substr($0, RLENGTH + 1) }
+!tabelle { teilspalte = 0 }
 werkzeug == 2 && !tabelle { werkzeug = 0 }
 werkzeug == 1 && tabelle { werkzeug = 2 }
-/^#+[ \t]+SPEC-[0-9]+([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+/^#{1,6}[ \t]+SPEC-[0-9]+([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
 	printf "S\t%s\n", id
 	printf "P\t%s\t%s\n", id, abschnitt
+	link(id, "U")
 	next
 }
-/^#+[ \t]+LH-FA-[0-9]+\.[a-z]([ \t]|$)/ {
-	id = $0; sub(/^#+[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
-	printf "V\t%s\t%s\n", id, anker($0)
+/^#{1,6}[ \t]+LH-FA-[0-9]+\.[a-z]([ \t]|$)/ {
+	id = $0; sub(/^#{1,6}[ \t]+/, "", id); sub(/[ \t].*$/, "", id)
+	printf "V\t%s\n", id
+	link(id, "U")
 	next
 }
 tabelle {
+	spaltenzahl = split(zellen, spalte, /\|/)
+	for (i = 1; i <= spaltenzahl; i++)
+		if (zelle(spalte[i]) == "Vertragsteilnummern nach Anm. 12 Nr. 2 b)") teilspalte = i
+	vertragstabelle(zellen)
 	id = zelle(zellen)
 	if (id ~ /^SPEC-[0-9]+$/) {
 		printf "S\t%s\n", id
 		if (werkzeug == 2) printf "W\t%s\n", id
 		tabellenbindung(id, zellen)
-	} else if (id !~ /^LH-/ && id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) printf "K\t%s\n", id
+		link(id, "T")
+	} else if (id !~ /^LH-/ && id ~ /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$/) {
+		printf "K\t%s\n", id
+		link(id, "T")
+	}
 	next
 }
 match($0, /^Anm[.][ \t]+[1-9][0-9]*:/) {
@@ -180,10 +246,10 @@ match($0, /^[ \t]*[-+*][ \t]+(\([a-z]\)|[a-z]\))([ \t]|$)/) {
 }
 AWK
 {
-	awk -v datei=L "$DEFINITIONEN" "$lastenheft"
-	awk -v datei=S "$DEFINITIONEN" "$spezifikation"
+	LC_ALL=C.UTF-8 awk -v datei=L "$DEFINITIONEN" "$lastenheft"
+	LC_ALL=C.UTF-8 awk -v datei=S "$DEFINITIONEN" "$spezifikation"
 } >"$arbeit/definitionen" || die "das Lesen der Spezifikation scheitert"
-cat "$arbeit/definitionen" >>"$arbeit/eingang" || die "die Ablage der Definitionen scheitert"
+cat "$arbeit/definitionen" "$arbeit/vertraege" >>"$arbeit/eingang" || die "die Ablage der Eingaenge scheitert"
 
 # Quelltext: `pfad SOH zeile SOH inhalt` je Zeile jeder Datei unter src/.
 git ls-files -z -c -o --exclude-standard -- '*.kt' '*.java' >"$arbeit/liste" 2>"$arbeit/fehler" ||
@@ -323,12 +389,28 @@ awk "$TAGS" "$arbeit/dump" >>"$arbeit/eingang" || die "das Lesen der Tags scheit
 # Zusammenfuehrung: `R <Zeile der Fallliste>`, `B …` fuer jeden Befund, `I <Hinweis>`.
 read -r -d '' ZUSAMMEN <<'AWK' || true
 BEGIN { FS = OFS = "\t" }
-$1 == "L" || $1 == "V" || $1 == "S" || $1 == "K" { def[$2] = 1; next }
+$1 == "L" || $1 == "V" || $1 == "S" { def[$2] = 1; next }
+$1 == "K" { def[$2] = katalog[$2] = 1; next }
+$1 == "E" {
+	k = $2 SUBSEP (++bereichzahl[$2])
+	breite[k] = $3; minimum[k] = $4; maximum[k] = $5; bereichziel[k] = $6 OFS $7 OFS $8
+	next
+}
+$1 == "U" {
+	k = $2 SUBSEP (++teilzahl[$2])
+	teilminimum[k] = $3; teilmaximum[k] = $4; teilziel[k] = $5 OFS $6 OFS $7
+	next
+}
 $1 == "P" && NF == 3 { ueberschrift[$2] = $3; next }
 $1 == "P" { tabellenabschnitt[$2, $4] = $3; next }
 $1 == "G" { glieder[$2, $3, $4, $5] = 1; next }
 $1 == "H" { n = $2; sub(/^test-/, "", n); sub(/-jdk[0-9a-z]+$/, "", n); einheit[n] = $3; next }
-$1 == "C" { print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " $4, $5; next }
+$1 == "C" {
+	if (portkennung[$3, $2]++) print "B", $6, $7, "vertrag-kennung-doppelt", $2, "portId=" $3
+	else if (!vertragskennung($2)) print "B", $6, $7, "vertrag-kennung-nicht-definiert", $2, "portId=" $3
+	else print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " $4, $5
+	next
+}
 $1 == "X" { nf++; fp[nf] = $6; fk[nf] = $3; fm[nf] = $4; fo[nf] = $5; fz[nf] = $7; next }
 $1 == "A" { aufbau[$2] = aufbau[$2] " Zeile " $3 " (" $4 ")"; next }
 $1 == "D" { aus[$2 SUBSEP $3 SUBSEP $4] = 1; next }
@@ -344,6 +426,38 @@ $1 == "T" {
 }
 # Definiert ist allein, was DEFINITIONEN als L, V, S oder K liefert; die Form der Kennung haelt DEFINITIONEN.
 function gueltig(k) { return (k in def) }
+
+# Der Vergleich bleibt auch fuer Dezimalzahlen ausserhalb des exakten awk-Zahlenbereichs ein Textvergleich.
+function kleiner(a, b) { return length(a) != length(b) ? length(a) < length(b) : ("n" a) < ("n" b) }
+function im_bereich(n, a, b) {
+	sub(/^0+/, "", n); sub(/^0+/, "", a); sub(/^0+/, "", b)
+	return !kleiner(n, a) && !kleiner(b, n)
+}
+function vertragskennung(id,   stamm, n, k, i, gefunden) {
+	if (match(id, /\.[1-9][0-9]*$/)) {
+		stamm = substr(id, 1, RSTART - 1); n = substr(id, RSTART + 1)
+		for (i = 1; i <= teilzahl[stamm]; i++) {
+			k = stamm SUBSEP i
+			if (im_bereich(n, teilminimum[k], teilmaximum[k])) {
+				print "Q", id, teilziel[k], "T"
+				gefunden = 1
+			}
+		}
+		return gefunden
+	}
+	stamm = id
+	if (sub(/-[0-9]+$/, "", stamm)) {
+		n = substr(id, length(stamm) + 2)
+		for (i = 1; i <= bereichzahl[stamm]; i++) {
+			k = stamm SUBSEP i
+			if (length(n) == breite[k] && im_bereich(n, minimum[k], maximum[k])) {
+				print "Q", id, bereichziel[k], "T"
+				gefunden = 1
+			}
+		}
+	}
+	return gefunden || (id in katalog)
+}
 # Die Wortgrenze liest Buchstaben und Zahlen in der UTF-8-Locale dieses Programms.
 function markenende(s) { return s !~ /^[[:alnum:]_]/ }
 function anfangszahl(s) {
@@ -487,7 +601,7 @@ mkdir -p build/spec-abdeckung docs/developer || die "die Ablage ist nicht anlegb
 	printf 'Datei\tKlasse\tFall\tQuellsatz\tArt\tKennung\tKriterium\tFreitext\tErgebnis\n'
 	awk -F '\t' '$1 == "R" { sub(/^R\t/, ""); print }' "$arbeit/zusammen" | sort
 } >"$arbeit/faelle.tsv" || die "die Fallliste scheitert"
-awk -F '\t' '$1 == "B" { printf "%s\t%s\t%s\t%s\n", $2, $3, $4, $5 }' "$arbeit/zusammen" | sort -t "$(printf '\t')" \
+awk -F '\t' '$1 == "B" { printf "%s\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5, $6 }' "$arbeit/zusammen" | sort -t "$(printf '\t')" \
 	-k1,1 -k2,2n -k3,3 -k4,4 >"$arbeit/befunde" || die "die Befundliste scheitert"
 
 # Matrix, Schritt 1: Zeilen und Bloecke als sortierbare Saetze.
@@ -499,7 +613,7 @@ FILENAME ~ /definitionen$/ {
 	else if ($1 == "L" && $2 !~ /^LH-RB-/) lh[$2] = 1
 	next
 }
-FILENAME ~ /befunde$/ { print "Y", $1, $2, $3, $4; next }
+FILENAME ~ /befunde$/ { print "Y", $1, $2, $3, $4, $5; next }
 FNR == 1 { next }
 {
 	schl = $6 ($7 == "-" ? "" : " " $7)
@@ -526,15 +640,72 @@ AWK
 awk "$ZEILEN" "$arbeit/definitionen" "$arbeit/faelle.tsv" "$arbeit/befunde" | sort >"$arbeit/zeilen" ||
 	die "die Matrix scheitert"
 
+# Matrixziele: Ziele in derselben Ueberschrift sind eins; eine eigene Spec-Ueberschrift hat Vorrang vor Tabellen.
+read -r -d '' LINKS <<'AWK' || true
+BEGIN { FS = OFS = "\t" }
+FILENAME ~ /zeilen$/ {
+	if ($1 == "Z") ausgabe[$3] = 1
+	if ($1 == "O" || $1 == "W") ausgabe[$2] = 1
+	if ($1 == "Y") {
+		id = $5; sub(/ .*/, "", id)
+		if (id in definierte) ausgabe[id] = 1
+	}
+	next
+}
+$1 == "Q" {
+	definierte[$2] = 1
+	if ($6 == "U") ueberschrift[$2] = 1
+	ort = $3 SUBSEP $4
+	if (!(($2, $6, ort) in zeile)) {
+		orte[$2, $6, ++anzahl[$2, $6]] = ort
+		zeile[$2, $6, ort] = $5
+	}
+	next
+}
+$1 == "J" {
+	if (++kanonisch[$2] == 1) { ziel[$2] = $3; zuordnung[$2] = $4 }
+	zieltext[$2] = zieltext[$2] (kanonisch[$2] > 1 ? ", " : "") "#" $3
+}
+END {
+	for (id in ausgabe) {
+		typ = (id in ueberschrift ? "U" : "T")
+		n = anzahl[id, typ]; ort = orte[id, typ, 1]
+		if (n > 1 || (id in kanonisch)) {
+			ort = "spec/specification.md" SUBSEP ziel[id]
+			if (kanonisch[id] != 1 || !((id, typ, ort) in zeile)) ort = ""
+		}
+		split(ort, teile, SUBSEP)
+		if (teile[2] != "") { print "Q", id, teile[1], teile[2]; continue }
+		erlaubt = ""
+		for (i = 1; i <= n; i++) {
+			split(orte[id, typ, i], teile, SUBSEP)
+			erlaubt = erlaubt (i > 1 ? ", " : "") "#" teile[2]
+		}
+		z = (id in zuordnung ? zuordnung[id] : zeile[id, typ, orte[id, typ, 1]])
+		print "B", "spec/specification.md", z, "matrix-linkziel-ungueltig", id,
+			"Ziel: " (id in zieltext ? zieltext[id] : "-") "; zulässig: " erlaubt
+	}
+}
+AWK
+awk "$LINKS" "$arbeit/definitionen" "$arbeit/zusammen" "$arbeit/zeilen" | sort >"$arbeit/links" ||
+	die "die Matrixziele scheitern"
+awk -F '\t' '$1 == "B" { sub(/^B\t/, ""); print }' "$arbeit/links" >"$arbeit/linkbefunde" ||
+	die "die Befundliste der Matrixziele scheitert"
+
 # Matrix, Schritt 2: Markdown.
 read -r -d '' MATRIX <<'AWK' || true
 BEGIN { FS = "\t" }
-FILENAME ~ /definitionen$/ { if ($1 == "L") lh[$2] = $3; else if ($1 == "V") vf[$2] = $3; next }
+FILENAME ~ /links$/ { if ($1 == "Q") link[$2] = "../../" $3 "#" $4; next }
 function zelle(s) { gsub(/\|/, "\\|", s); return s }
 function kennung(k) {
-	if (k in lh) return "[" k "](../../spec/lastenheft.md#" lh[k] ")"
-	if (k in vf) return "[" k "](../../spec/specification.md#" vf[k] ")"
+	if (k in link) return "[" k "](" link[k] ")"
 	return "`" k "`"
+}
+function befundkennung(s,   id) {
+	if (s == "-") return "-"
+	id = s; sub(/ .*/, "", id)
+	if (id in link) return kennung(id) (s == id ? "" : " " zelle(substr(s, length(id) + 2)))
+	return "`" zelle(s) "`"
 }
 { z[$1, ++zn[$1]] = $0 }
 function block(t, titel, kopf, trenn,   i, f) {
@@ -547,7 +718,8 @@ function block(t, titel, kopf, trenn,   i, f) {
 		else if (t == "A") printf "| %s | %d | %d |\n", kennung(f[3]) (f[4] == "-" ? "" : " " f[4]), f[7], f[8]
 		else if (t == "N") printf "| %s | %s | %s | %s | %s | %s |\n", f[2], zelle(f[3]), zelle(f[4]), zelle(f[5]),
 			kennung(f[6]), f[7]
-		else if (t == "Y") printf "| %s | %s | %s | %s |\n", zelle(f[2]), f[3], f[4], (f[5] == "-" ? "-" : "`" f[5] "`")
+		else if (t == "Y") printf "| %s | %s | %s | %s |\n", zelle(f[2]), f[3], f[4],
+			befundkennung(f[5]) (f[6] == "" ? "" : " " zelle(f[6]))
 	}
 }
 END {
@@ -578,17 +750,30 @@ END {
 	block("Y", "Befunde", "| Datei | Zeile | Befund | Kennung |", "|---|---|---|---|")
 }
 AWK
-awk "$MATRIX" "$arbeit/definitionen" "$arbeit/zeilen" >"$arbeit/matrix.md" || die "die Matrix scheitert"
-
-mv "$arbeit/faelle.tsv" build/spec-abdeckung/faelle.tsv || die "die Fallliste ist nicht ablegbar"
-mv "$arbeit/matrix.md" docs/developer/spec-abdeckung.md || die "die Matrix ist nicht ablegbar"
+fallliste=build/spec-abdeckung/faelle.tsv
+matrix=docs/developer/spec-abdeckung.md
+matrixausgabe="Matrix $matrix"
+if [ -s "$arbeit/linkbefunde" ]; then
+	matrixausgabe="Matrixausgabe wegen Linkbefund ausgesetzt"
+else
+	awk "$MATRIX" "$arbeit/links" "$arbeit/zeilen" >"$arbeit/matrix.md" || die "die Matrix scheitert"
+	[ ! -d "$matrix" ] || die "$matrix ist ein Verzeichnis"
+fi
+[ ! -d "$fallliste" ] || die "$fallliste ist ein Verzeichnis"
+mv "$arbeit/faelle.tsv" "$fallliste" || die "die Fallliste ist nicht ablegbar"
+if [ -f "$arbeit/matrix.md" ]; then
+	mv "$arbeit/matrix.md" "$matrix" || die "die Matrix ist nicht ablegbar"
+fi
 
 awk -F '\t' '$1 == "I" { print "spec-abdeckung: Hinweis: " $2 }' "$arbeit/zusammen" | sort || die "die Ausgabe scheitert"
-awk -F '\t' '{ printf "%s:%s: %s: %s\n", $1, $2, $3, $4 }' "$arbeit/befunde" || die "die Ausgabe scheitert"
-faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' build/spec-abdeckung/faelle.tsv | sort -u |
+sort -t "$(printf '\t')" -k1,1 -k2,2n -k3,3 -k4,4 "$arbeit/befunde" "$arbeit/linkbefunde" >"$arbeit/befunde-alle" ||
+	die "die Befundliste scheitert"
+awk -F '\t' '{ printf "%s:%s: %s: %s%s\n", $1, $2, $3, $4, ($5 == "" ? "" : " " $5) }' "$arbeit/befunde-alle" ||
+	die "die Ausgabe scheitert"
+faelle="$(awk -F '\t' 'NR > 1 && $1 != "-" { print $1 "\t" $2 "\t" $3 }' "$fallliste" | sort -u |
 	wc -l)" || die "die Summe scheitert"
 ohne="$(awk -F '\t' '$1 == "O"' "$arbeit/zeilen" | wc -l)" || die "die Summe scheitert"
-befunde="$(wc -l <"$arbeit/befunde")" || die "die Summe scheitert"
+befunde="$(wc -l <"$arbeit/befunde-alle")" || die "die Summe scheitert"
 echo "spec-abdeckung: $((faelle)) Faelle mit Kennung, $((ohne)) Festlegungen ohne Nachweis, $((befunde)) Befunde;" \
-	"Matrix docs/developer/spec-abdeckung.md, Fallliste build/spec-abdeckung/faelle.tsv"
+	"$matrixausgabe, Fallliste build/spec-abdeckung/faelle.tsv"
 [ "$befunde" -eq 0 ] || exit 1

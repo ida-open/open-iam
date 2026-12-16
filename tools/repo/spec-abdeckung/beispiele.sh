@@ -11,6 +11,8 @@
 #   matrix <zeile>           <zeile> ist eine Zeile der Matrix
 #   nicht_matrix <zeile>     <zeile> ist keine Zeile der Matrix
 #   voll                     die Matrix ist genau stdin
+#   matrix_unveraendert      Byte-Vergleich mit der vor dem Lauf abgelegten Matrix
+#   ohne_matrix              bei einem Linkbefund entsteht keine Matrix
 #   $SOLL/bin                Verzeichnis, das vorn im PATH des Laufs steht
 # Bei Exit 2 entsteht weder Fallliste noch Matrix.
 # Basisbaum: Lastenheft LH-FA-01 (Anker mit Ö und Satzzeichen), LH-FA-02, LH-QA-01, LH-RB-01, Tabellenzeile LAS-01;
@@ -99,14 +101,14 @@ b_voll() {
 
 		| Festlegung | Unit | Contract | Integration | E2E |
 		|---|---|---|---|---|
-		| \`K-CT-01\` | 0 | 1 | 0 | 0 |
-		| \`K-CT-02\` | 0 | 0 | 0 | 0 |
+		| [K-CT-01](../../spec/specification.md#spec-001--eins) | 0 | 1 | 0 | 0 |
+		| [K-CT-02](../../spec/specification.md#spec-001--eins) | 0 | 0 | 0 | 0 |
 		| $LINK Boundary | 1 | 0 | 0 | 0 |
 		| [LH-FA-01.a](../../spec/specification.md#lh-fa-01a--verfeinerung-eins) | 0 | 0 | 0 | 1 |
 		| [LH-QA-01](../../spec/lastenheft.md#lh-qa-01--qualität) | 0 | 0 | 0 | 0 |
-		| \`REG-E2E-016\` | 0 | 0 | 0 | 1 |
-		| \`SPEC-001\` | 2 | 0 | 0 | 0 |
-		| \`SPEC-003\` | 0 | 0 | 1 | 0 |
+		| [REG-E2E-016](../../spec/specification.md#spec-001--eins) | 0 | 0 | 0 | 1 |
+		| [SPEC-001](../../spec/specification.md#spec-001--eins) | 2 | 0 | 0 | 0 |
+		| [SPEC-003](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 0 | 0 | 1 | 0 |
 
 		## Ohne Nachweis
 
@@ -117,29 +119,29 @@ b_voll() {
 		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Boundary |
 		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Happy |
 		| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--zweite-anforderung) Negative |
-		| \`SPEC-002\` |
-		| \`SPEC-005\` |
-		| \`SPEC-006\` |
+		| [SPEC-002](../../spec/specification.md#spec-001--eins) |
+		| [SPEC-005](../../spec/specification.md#spec-005--fünf) |
+		| [SPEC-006](../../spec/specification.md#spec-005--fünf) |
 
 		## Allein außerhalb von \`make test\`
 
 		| Festlegung | Integration | E2E |
 		|---|---|---|
 		| [LH-FA-01.a](../../spec/specification.md#lh-fa-01a--verfeinerung-eins) | 0 | 1 |
-		| \`REG-E2E-016\` | 0 | 1 |
-		| \`SPEC-003\` | 1 | 0 |
+		| [REG-E2E-016](../../spec/specification.md#spec-001--eins) | 0 | 1 |
+		| [SPEC-003](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 1 | 0 |
 
 		## Festlegungen eines Werkzeugs
 
 		| Festlegung |
 		|---|
-		| \`SPEC-004\` |
+		| [SPEC-004](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
 
 		## Getaggt, nicht bestanden
 
 		| Art | Datei | Klasse | Fall | Kennung | Ergebnis |
 		|---|---|---|---|---|---|
-		| Contract | - | - | - | \`K-CT-02\` | FAIL |
+		| Contract | - | - | - | [K-CT-02](../../spec/specification.md#spec-001--eins) | FAIL |
 		| Unit | f/src/test/kotlin/p/DeltaTest.kt | DeltaTest | fuenf | [LH-QA-01](../../spec/lastenheft.md#lh-qa-01--qualität) | FAIL |
 
 		## Befunde
@@ -361,8 +363,8 @@ b_disabled() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;zwei;test;Unit;SPEC-001;-;-;nicht gelaufen
 		a/src/test/kotlin/p/BetaTest.kt;BetaTest;vier;test;Unit;SPEC-002;-;-;nicht gelaufen
 	TSV
-	matrix "| \`SPEC-001\` | 1 | 0 | 0 | 0 |"
-	matrix "| Unit | a/src/test/kotlin/p/AlphaTest.kt | AlphaTest | eins | \`SPEC-001\` | nicht gelaufen |"
+	matrix "| [SPEC-001](../../spec/specification.md#spec-001--eins) | 1 | 0 | 0 | 0 |"
+	matrix "| Unit | a/src/test/kotlin/p/AlphaTest.kt | AlphaTest | eins | [SPEC-001](../../spec/specification.md#spec-001--eins) | nicht gelaufen |"
 }
 
 # Kennung: Erste Spalte mit horizontaler Einrueckung; Freitext aendert den Schluessel nicht.
@@ -407,12 +409,12 @@ b_katalogtabellen() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;KAT-04;-;-;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;SPEC-299;-;Nr. 5 Vertragsfall KAT-05;PASS
 	TSV
-	matrix '| `KAT-01` | 1 | 0 | 0 | 0 |'
-	matrix '| `KAT-02` | 1 | 0 | 0 | 0 |'
-	matrix '| `KAT-03` | 1 | 0 | 0 | 0 |'
-	matrix '| `KAT-04` | 1 | 0 | 0 | 0 |'
-	matrix '| `SPEC-299` | 1 | 0 | 0 | 0 |'
-	nicht_matrix '| `KAT-05` | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-01](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-02](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-03](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-04](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
+	matrix '| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
+	nicht_matrix '| [KAT-05](../../spec/specification.md#spec-299--eigener-adapter) | 1 | 0 | 0 | 0 |'
 }
 
 # Befund: Die erste Spalte eines Zitats oder Codebeispiels definiert keine Kennung.
@@ -518,7 +520,7 @@ b_codezaun_am_listenmarker() {
 	faelle <<-'TSV'
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-01;-;-;PASS
 	TSV
-	matrix '| `LIST-CAT-01` | 1 | 0 | 0 | 0 |'
+	matrix '| [LIST-CAT-01](../../spec/specification.md#spec-005--fünf) | 1 | 0 | 0 | 0 |'
 }
 
 # Mehr als neun Ziffern oder fehlender Abstand lassen die Marke im Text stehen.
@@ -553,8 +555,8 @@ b_zaunmarke_nach_text() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-02;-;-;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;LIST-CAT-03;-;-;PASS
 	TSV
-	matrix '| `LIST-CAT-02` | 1 | 0 | 0 | 0 |'
-	matrix '| `LIST-CAT-03` | 1 | 0 | 0 | 0 |'
+	matrix '| [LIST-CAT-02](../../spec/specification.md#spec-005--fünf) | 1 | 0 | 0 | 0 |'
+	matrix '| [LIST-CAT-03](../../spec/specification.md#spec-005--fünf) | 1 | 0 | 0 | 0 |'
 }
 
 # Art: Ergebnis der Einheit gleich mit welcher Entscheidung und welchem JDK.
@@ -571,7 +573,7 @@ b_herkunft() {
 	faelle <<-'TSV'
 		g/src/test/kotlin/p/GammaTest.kt;GammaTest;eins;test;Unit;SPEC-005;-;-;PASS
 	TSV
-	matrix '| `SPEC-005` | 1 | 0 | 0 | 0 |'
+	matrix '| [SPEC-005](../../spec/specification.md#spec-005--fünf) | 1 | 0 | 0 | 0 |'
 }
 
 # Art: anderer Quellsatz, Projekt ohne Herkunft, Klasse ohne Fall zaehlen nicht und stehen als Hinweis.
@@ -608,9 +610,9 @@ b_zaehlt_nicht() {
 	zeile "spec-abdeckung: Hinweis: a/src/messung/kotlin/p/MessTest.kt: MessTest \"eins\": Quellsatz messung hat keine Art"
 	zeile 'FremdTest "zwei": Projekt x hat keine Zeile in der Herkunft'
 	nicht_zeile 'FremdTest "ohneTag":'
-	nicht_matrix '| `SEC-01` | 0 | 0 | 0 | 0 |'
+	nicht_matrix '| [SEC-01](../../spec/specification.md#spec-001--eins) | 0 | 0 | 0 | 0 |'
 	zeile "spec-abdeckung: Hinweis: $A/Hilfe.kt: Klasse Hilfe traegt einen Tag und hat keinen erkannten Fall"
-	matrix "| \`SPEC-001\` |"
+	matrix "| [SPEC-001](../../spec/specification.md#spec-001--eins) |"
 }
 
 # Form: Fallname in Backticks mit einem Schluesselwort einer Klasse; Rest der Schlusszeile einer mehrzeiligen
@@ -829,9 +831,9 @@ b_stellen_fehlen() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle17;test;Unit;REG-E2E-016;-;z);PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle19;test;Unit;SPEC-120;-;Nr. 01;PASS
 	TSV
-	matrix '| `SPEC-120` | 3 | 0 | 0 | 0 |'
-	matrix "| $A1 | 2 | stelle-nicht-definiert | \`SPEC-120 Nr. 1 b)\` |"
-	nicht_matrix '| `SPEC-002` | 1 | 0 | 0 | 0 |'
+	matrix '| [SPEC-120](../../spec/specification.md#spec-120--abschnitt) | 3 | 0 | 0 | 0 |'
+	matrix "| $A1 | 2 | stelle-nicht-definiert | [SPEC-120](../../spec/specification.md#spec-120--abschnitt) Nr. 1 b) |"
+	nicht_matrix '| [SPEC-002](../../spec/specification.md#spec-001--eins) | 1 | 0 | 0 | 0 |'
 }
 
 # Eine Anmerkung gilt nur im gebundenen Abschnitt und trägt ihren eigenen Nummernkontext.
@@ -1017,7 +1019,7 @@ b_stellen_vorrang() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;eins;test;Unit;SPEC-001;-;Nr. 1;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;BetaTest;zwei;test;Unit;SPEC-001;-;Nr. 1;PASS
 	TSV
-	matrix '| `SPEC-001` | 2 | 0 | 0 | 0 |'
+	matrix '| [SPEC-001](../../spec/specification.md#spec-001--eins) | 2 | 0 | 0 | 0 |'
 	nicht_matrix '| `SPEC-999` | 1 | 0 | 0 | 0 |'
 }
 
@@ -1175,7 +1177,7 @@ b_stellen_formgrenzen() {
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle65;test;Unit;SPEC-150;-;Nr. 1 b)2;PASS
 		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle66;test;Unit;SPEC-150;-;Nr. 999字;PASS
 	TSV
-	matrix '| `SPEC-150` | 34 | 0 | 0 | 0 |'
+	matrix '| [SPEC-150](../../spec/specification.md#spec-150--marker-und-fortsetzungen) | 34 | 0 | 0 | 0 |'
 }
 
 # Befund: @spec ohne Kennung, auch einzeilig.
@@ -1361,4 +1363,293 @@ b_ohne_spezifikation() {
 	rm spec/specification.md
 	soll 2
 	zeile "spec/specification.md fehlt"
+}
+
+# Vertragsberichte folgen der Fallzeilenform der beiden Testkits.
+vertragsbericht() {
+	awk -F ';' '
+		BEGIN { print "{\"gate\":\"contract-test\",\"status\":\"PASS\",\"befunde\":[" }
+		{
+			if (NR > 1) printf ",\n"
+			printf "{\"ruleId\":\"%s\",\"portId\":\"%s\",\"modul\":\"%s\",\"ergebnis\":\"%s\"}", $1, $2, $3, $4
+		}
+		END { print "\n],\"kataloge\":[\n{\"katalog\":\"driven\",\"portId\":\"port-z\",\"faelle\":\"\"}\n]}" }
+	' | datei "build/reports/contract-test/$1/contract-test.json"
+}
+
+# Bericht: geschlossene Bereiche mit Breite, Einzelwert, eingerückter Katalog und erlaubte Teilnummern.
+b_vertragskennungen() {
+	cat >>spec/specification.md <<-'MD'
+
+		### Bereiche der Vertragskennungen
+
+		| Familienpräfix | Dezimale Breite | Zulässige Nummern |
+		|---|---:|---|
+		| `PQP-SC` | 2 | `01–03` |
+		| `CVP-CT` | 2 | `01` |
+
+		### SPEC-242 — Szenarien
+
+		   | ID | Ablauf | Verbindliches Orakel | Vertragsteilnummern nach Anm. 12 Nr. 2 b) |
+		   |---|---|---|---|
+		   | PSEUDO-E2E-006 | Szenario | Soll | - |
+		   | `PSEUDO-E2E-009` | Szenario | Soll | `1–11` |
+		   | `REPORT-CT-01` | Prüffall | Soll | - |
+	MD
+	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
+	vertragsbericht m <<-'DATEN'
+		PQP-SC-01;port-z;memory;PASS
+		PQP-SC-03;port-z;memory;PASS
+		PQP-SC-04;port-z;memory;PASS
+		PQP-SC-3;port-z;memory;PASS
+		PQP-SC-00;port-z;memory;PASS
+		PQX-SC-01;port-z;memory;PASS
+		CVP-CT-01;port-z;memory;PASS
+		CVP-CT-02;port-z;memory;PASS
+		PSEUDO-E2E-009.10;port-z;memory;PASS
+		PSEUDO-E2E-009.11;port-z;memory;PASS
+		PSEUDO-E2E-009.12;port-z;memory;PASS
+		PSEUDO-E2E-009.0;port-z;memory;PASS
+		PSEUDO-E2E-009.01;port-z;memory;PASS
+		PSEUDO-E2E-006.1;port-z;memory;PASS
+		REPORT-CT-01;port-z;memory;PASS
+	DATEN
+	soll 1
+	mit_vertrag
+	local bericht=build/reports/contract-test/m/contract-test.json
+	befund "$bericht:4: vertrag-kennung-nicht-definiert: PQP-SC-04 portId=port-z"
+	befund "$bericht:5: vertrag-kennung-nicht-definiert: PQP-SC-3 portId=port-z"
+	befund "$bericht:6: vertrag-kennung-nicht-definiert: PQP-SC-00 portId=port-z"
+	befund "$bericht:7: vertrag-kennung-nicht-definiert: PQX-SC-01 portId=port-z"
+	befund "$bericht:9: vertrag-kennung-nicht-definiert: CVP-CT-02 portId=port-z"
+	befund "$bericht:12: vertrag-kennung-nicht-definiert: PSEUDO-E2E-009.12 portId=port-z"
+	befund "$bericht:13: vertrag-kennung-nicht-definiert: PSEUDO-E2E-009.0 portId=port-z"
+	befund "$bericht:14: vertrag-kennung-nicht-definiert: PSEUDO-E2E-009.01 portId=port-z"
+	befund "$bericht:15: vertrag-kennung-nicht-definiert: PSEUDO-E2E-006.1 portId=port-z"
+	faelle <<-'TSV'
+		-;-;-;-;Contract;CVP-CT-01;-;port-z memory;PASS
+		-;-;-;-;Contract;K-CT-01;-;port-k memory;PASS
+		-;-;-;-;Contract;K-CT-02;-;port-k memory;FAIL
+		-;-;-;-;Contract;PQP-SC-01;-;port-z memory;PASS
+		-;-;-;-;Contract;PQP-SC-03;-;port-z memory;PASS
+		-;-;-;-;Contract;PSEUDO-E2E-009.10;-;port-z memory;PASS
+		-;-;-;-;Contract;PSEUDO-E2E-009.11;-;port-z memory;PASS
+		-;-;-;-;Contract;REPORT-CT-01;-;port-z memory;PASS
+	TSV
+	matrix '| [PQP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |'
+	matrix '| [PSEUDO-E2E-009.10](../../spec/specification.md#spec-242--szenarien) | 0 | 1 | 0 | 0 |'
+	matrix '| [REPORT-CT-01](../../spec/specification.md#spec-242--szenarien) | 0 | 1 | 0 | 0 |'
+}
+
+# Die Portzuordnung gilt über beide Berichte. Ein abweichender Adapter macht kein neues Paar.
+b_vertragspaare() {
+	printf '| PERS-CT-01 | Prüffall |\n' >>spec/specification.md
+	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
+	vertragsbericht k <<-'DATEN'
+		PERS-CT-01;port-a;memory;PASS
+	DATEN
+	vertragsbericht m <<-'DATEN'
+		PERS-CT-01;port-b;memory;PASS
+		PERS-CT-01;port-a;daten;FAIL
+	DATEN
+	soll 1
+	mit_vertrag
+	befund 'build/reports/contract-test/m/contract-test.json:3: vertrag-kennung-doppelt: PERS-CT-01 portId=port-a'
+	faelle <<-'TSV'
+		-;-;-;-;Contract;PERS-CT-01;-;port-a memory;PASS
+		-;-;-;-;Contract;PERS-CT-01;-;port-b memory;PASS
+	TSV
+	matrix '| [PERS-CT-01](../../spec/specification.md#spec-005--fünf) | 0 | 2 | 0 | 0 |'
+}
+
+b_bericht_ohne_port() {
+	sed -i 's/"portId":"port-k",//' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar (zeile 2)'
+}
+
+b_bericht_ohne_ende() {
+	sed -i '$d' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar'
+}
+
+b_bericht_falsches_fallfeld() {
+	sed -i 's/"befunde":/"ergebnisse":/;s/K-CT-01/FREMD-01/' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar (kopf)'
+}
+
+b_bericht_error_lesbar() {
+	sed -i 's/"status":"FAIL"/"status":"ERROR"/;s/"art":"FAIL"/"art":"ERROR"/' \
+		build/reports/contract-test/k/contract-test.json
+	soll 0
+	mit_vertrag
+	faelle <<-'TSV'
+		-;-;-;-;Contract;K-CT-01;-;port-k memory;PASS
+		-;-;-;-;Contract;K-CT-02;-;port-k memory;FAIL
+	TSV
+	matrix '| [K-CT-02](../../spec/specification.md#spec-001--eins) | 0 | 0 | 0 | 0 |'
+	matrix '| Contract | - | - | - | [K-CT-02](../../spec/specification.md#spec-001--eins) | FAIL |'
+}
+
+b_bericht_offenes_katalogkomma() {
+	vertragsbericht k <<-'DATEN'
+		FREMD-01;port-z;memory;PASS
+	DATEN
+	sed -i '/"katalog":/s/}$/},/' build/reports/contract-test/k/contract-test.json
+	soll 2
+	zeile 'contract-test.json ist unlesbar (zeile 5)'
+}
+
+b_bericht_exit_vorrang() {
+	sed -i 's/K-CT-01/FREMD-01/' build/reports/contract-test/k/contract-test.json
+	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
+	soll 2
+	zeile 'build/reports/contract-test/m/contract-test.json fehlt'
+}
+
+b_falllistenablage_verzeichnis() {
+	mkdir -p build/spec-abdeckung/faelle.tsv
+	printf '# Vorhandene Matrix\n' >"$SOLL/vorlage"
+	matrix_unveraendert "$SOLL/vorlage"
+	: >"$SOLL/falllistenverzeichnis"
+	soll 2
+	zeile 'build/spec-abdeckung/faelle.tsv ist ein Verzeichnis'
+}
+
+# Die Matrix besitzt zwei Definitionsorte und eine fachfremde Überschrift.
+matrixziele() {
+	cat >>spec/specification.md <<-'MD'
+
+		### SPEC-304 — Erste Überschrift
+
+		| ID | Fall |
+		|---|---|
+		| ISO-01 | Erste Definition |
+		| ISO-01 | Zweite Zeile unter derselben Überschrift |
+
+		### SPEC-458 — Zweite Überschrift
+
+		| ID | Fall |
+		|---|---|
+		| ISO-01 | Weitere Definition |
+
+		### Fremde Überschrift
+
+	MD
+	stellen_tags <<-'TAGS'
+		ISO-01
+	TAGS
+}
+
+kanonische_ziele() {
+	cat >>spec/specification.md <<-'MD'
+		### Kanonische Matrixziele
+
+		| Kanonische Überschrift | Kennung |
+		|---|---|
+	MD
+	cat >>spec/specification.md
+}
+
+b_matrixziele_kanonisch() {
+	matrixziele
+	sed -i '/Erste Definition/a | SPEC-201 | Definition unter dem ersten Titel |\n| TAB-01 | Erste Zeile |\n| TAB-01 | Zweite Zeile |' \
+		spec/specification.md
+	sed -i '/Weitere Definition/a | SPEC-201 | Definition unter dem zweiten Titel |' spec/specification.md
+	kanonische_ziele <<-'MD'
+		| [`SPEC-304`](#spec-304--erste-überschrift) | `ISO-01` |
+		| [`SPEC-458`](#spec-458--zweite-überschrift) | `SPEC-201` |
+	MD
+	stellen_tags <<-'TAGS'
+		ISO-01
+		SPEC-201
+		TAB-01
+	TAGS
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle01;test;Unit;ISO-01;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle02;test;Unit;SPEC-201;-;-;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle03;test;Unit;TAB-01;-;-;PASS
+	TSV
+	matrix '| [ISO-01](../../spec/specification.md#spec-304--erste-überschrift) | 1 | 0 | 0 | 0 |'
+	matrix '| [SPEC-201](../../spec/specification.md#spec-458--zweite-überschrift) | 1 | 0 | 0 | 0 |'
+	matrix '| [TAB-01](../../spec/specification.md#spec-304--erste-überschrift) | 1 | 0 | 0 | 0 |'
+}
+
+linkbefund() {
+	local zeile="$1" ziel="$2" zulaessig='#spec-304--erste-überschrift, #spec-458--zweite-überschrift'
+	soll 1
+	befund "spec/specification.md:$zeile: matrix-linkziel-ungueltig: ISO-01 Ziel: $ziel; zulässig: $zulaessig"
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle01;test;Unit;ISO-01;-;-;PASS
+	TSV
+}
+
+b_matrixziel_fehlt() {
+	matrixziele
+	printf '# Vorhandene Matrix\n\nStand der vorigen Auswertung.\n' >"$SOLL/vorlage"
+	matrix_unveraendert "$SOLL/vorlage"
+	local zeile
+	zeile="$(grep -nF '| ISO-01 | Erste Definition |' spec/specification.md | cut -d: -f1)"
+	linkbefund "$zeile" -
+}
+
+b_matrixziel_doppelt() {
+	matrixziele
+	kanonische_ziele <<-'MD'
+		| [`SPEC-304`](#spec-304--erste-überschrift) | `ISO-01` |
+		| [`SPEC-458`](#spec-458--zweite-überschrift) | `ISO-01` |
+	MD
+	ohne_matrix
+	local zeile
+	zeile="$(grep -nF '](#spec-304--erste-überschrift)' spec/specification.md | cut -d: -f1)"
+	linkbefund "$zeile" '#spec-304--erste-überschrift, #spec-458--zweite-überschrift'
+}
+
+b_matrixziel_unaufloesbar() {
+	matrixziele
+	kanonische_ziele <<-'MD'
+		| [Unbekannt](#unbekannt) | `ISO-01` |
+	MD
+	ohne_matrix
+	linkbefund "$(wc -l <spec/specification.md)" '#unbekannt'
+}
+
+b_matrixziel_fachfremd() {
+	matrixziele
+	kanonische_ziele <<-'MD'
+		| [Fremde Überschrift](#fremde-überschrift) | `ISO-01` |
+	MD
+	printf '# Vorhandene Matrix\n' >"$SOLL/vorlage"
+	matrix_unveraendert "$SOLL/vorlage"
+	linkbefund "$(wc -l <spec/specification.md)" '#fremde-überschrift'
+}
+
+b_anker_satzzeichen() {
+	cat >>spec/specification.md <<-'MD'
+
+		### SPEC-203 — Text → Überschrift
+
+		####### SPEC-204 — Sieben Rauten
+
+		1. Nummer unter der aktiven Überschrift
+
+		| ID | Fall |
+		|---|---|
+		| KAT-11 | Unter der aktiven Überschrift |
+	MD
+	stellen_tags <<-'TAGS'
+		SPEC-203 Nr. 1
+		KAT-11
+	TAGS
+	soll 0
+	faelle <<-'TSV'
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle01;test;Unit;SPEC-203;-;Nr. 1;PASS
+		a/src/test/kotlin/p/AlphaTest.kt;AlphaTest;stelle02;test;Unit;KAT-11;-;-;PASS
+	TSV
+	matrix '| [SPEC-203](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
+	matrix '| [KAT-11](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
+	nicht_matrix '| [SPEC-204](../../spec/specification.md#spec-204--sieben-rauten) |'
 }

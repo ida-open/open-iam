@@ -115,11 +115,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `referenzanwendung/src/test/`,
       `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt`,
@@ -231,12 +229,10 @@ jeweils beobachteten Teil. Die aus
 [slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) abgeleiteten vier
 offenen Träger stehen in §1. Jeder Tag bleibt am beobachteten Unit- oder Produkt-Orakel.
 
-**Einzelproben vor dem Review.** Für jede tragende Bedingung hält die Tabelle Stelle, einzelne Änderung und
-beobachteten roten Fall aus einem isolierten Stand. Proben umfassen das Weglassen jeweils einer Pflichtbindung,
-die Vertragsgrenze um eins, Weitergabe des falschen Transaktions- oder Mandantenkontexts und das Weglassen
-einer Archiveingangsart oder einer betroffenen Vermerkkategorie. Am Audit entscheidet die Probe für einen abweichenden
-Lesestand, ob die Assertions die gemeinsame Sicht tatsächlich halten. Für nicht festgelegte Reihenfolgen sind
-beide zulässigen Abfolgen am beobachteten Ergebnis gleichwertig.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 ## 4. Trigger
 

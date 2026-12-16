@@ -118,7 +118,7 @@ vergessen wird.
 | [slice-430](done/slice-430-e2e-faelle-zu-neuberechnung-regeln-objekten-und-registry-taggen.md) | E2E-Fälle zu Neuberechnung, Regeln, Objekten und Registry mit Szenario und Anforderung taggen | Gegenstand bei [slice-429](done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-431](done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) | E2E-Fälle zu Prozessen, Broker, Pseudonymen, Keycloak taggen | Quellsatz `durchstich` der Referenzanwendung (Prozesse, Broker, Pseudonyme, Keycloak) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-459](open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) | Unit-Testkommentare der Referenzanwendung in Tag-Form bringen | Quellsatz `test` der Referenzanwendung nach Slice 353 | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) | Ergebnis der Integrations- und E2E-Fälle in die Matrix der Festlegungen aufnehmen | Matrix der Festlegungen, `tools/repo/spec-abdeckung.sh` (Architect) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-432](in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) | Ergebnis der Integrations- und E2E-Fälle in die Matrix der Festlegungen aufnehmen | Matrix der Festlegungen, `tools/repo/spec-abdeckung.sh` (Architect) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
 | [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) | Lesen von Modellpaket und Prüffällen belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
 | [slice-330](done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) | Laden und Auswerten des Berechtigungsmodells belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) |
@@ -159,7 +159,7 @@ vergessen wird.
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
 | [slice-450](done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md) | Kennungen der Vertragsfälle und Form der Matrix der Festlegungen entscheiden | Spezifikation (`SPEC-545` Anm. 12, Tabellen der Kennungen), Architect | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
-| [slice-451](in-progress/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
+| [slice-451](done/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) | `make spec-abdeckung` prüft Fallkennungen im Code gegen die Spezifikation und verlinkt die Matrix | Werkzeug `tools/repo/spec-abdeckung.sh`, Matrix `docs/developer/spec-abdeckung.md` (nach slice-450) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md) |
 | [slice-464](done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) | Spec-Abdeckungs-Selbsttest als Fixture-Satz stempeln | `make spec-abdeckung-selbsttest`, Stempel und Sensoren (Architect, dann Implementer) | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | [slice-455](done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) | Offene E2E-Nachweise der Referenzanwendung zuschneiden | Szenarien-Katalog und Träger der fehlenden Pflicht-Orakel (Architect) | [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](../adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 
@@ -191,7 +191,7 @@ Stelle eines gebundenen `SPEC`-Tags in ihrem Abschnitt. Falsche Nummern und Buch
 der Tag-Zeile gemeldet. Die fachliche Zuordnung von Wortlaut und Fall hält das Review. Anlass waren die
 Nachschauen von `slice-334`, `slice-418`, `slice-420` und `slice-424`. Der Slice teilt
 `tools/repo/spec-abdeckung.sh` mit
-[slice-432](open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+[slice-432](in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 
 `slice-450` und `slice-451` sind Träger am Werkzeug der Matrix wie `slice-442` und `slice-443`, kein Modul-Slice. Anlass
 ist die Frage des Nutzers vom 2026-12-14, was `PSEUDO-E2E-009.10` sei: Die Kennung eines Vertragsfalls im Testcode steht
@@ -358,15 +358,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Untergrenzen jeden späteren Slice aus `wave-004-kern` und `wave-005-iam`: Wer Code eines Moduls ändert, bringt die
   Fälle mit, die die Untergrenze halten.
 - Blockiert: keine Welle. Wird blockiert von: keiner Welle; der Trigger in §2 ist ein Slice.
-- Mutationsproben der Modul-Slices: Zu den Teilen einer tragenden Bedingung, die die DoD-Zeile „Mutationsproben“ nennt,
-  gehört auch der Schlüssel, unter dem ein Zustand gilt (Mandant, Geltungsraum): Fest auf einen Wert gesetzt, macht er
-  einen Fall rot, sonst bekommt er einen Fall mit zwei Mandanten. Sagt die Spezifikation die Form einer Antwort nicht
-  zu (`null` oder Wurf), lässt der Fall beide zu, statt die Form des Ist festzuschreiben (Verifikation von
-  [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md), V-1 und V-3).
-- Sagt ein Plan eine Aufzählung der Spezifikation zu („jede genannte Abweisung“, „ein Pflichtfeld als optional
-  gelesen“), läuft die Mutationstabelle je Glied der Aufzählung an der Stelle der Spezifikation. Ein Punkt heißt in §6
-  erst „Lücke“, wenn der Wortlaut ihn nicht trägt; steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine
-  Abweichung, und ihr Träger gleicht den Code an (Reviews und Verifikation von
+- Nachweisregel für die offenen Modul-Slices 338, 349, 339, 340, 350, 351, 352 und 353, vom Operator am
+  2026-12-16 bestätigt. Jede testbare Zusage erhält einen bestandenen Unit- oder Integrationsfall. Für jede
+  Fehlerklasse hält die Tabelle vor dem Review eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand fest.
+  Die relevanten regulären Eingabestände bleiben in der Satztabelle. Der Lauf nutzt beobachtete Gegenproben
+  weiter als Belege und bindet eine ausgewählte Code-Mutation an den getrennten Prüfstand nach `AGENTS.md` §6.
+  Die Zuordnung für Slice 341 hält dessen eigener Plan nach gesonderter Betreiberentscheidung fest.
+- Die Satztabelle erfasst jedes zugesagte Glied einer Aufzählung, jeweils mit passendem regulärem Test oder
+  benanntem Träger. Für die genannten Modul-Slices folgt die Auswahl der Gegenproben den Fehlerklassen.
+  Eine Spec-Lücke braucht einen fehlenden Spezifikationssatz. Eine Abweichung vom geltenden Wortlaut bekommt
+  den zuständigen Träger für den Code-Abgleich (Verifikation von
   [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md), F-1, F-4, V-1, H-3).
 - Führt ein Plan eine Übergabeliste „Benannt statt gebaut“, ist sie abschließend: Sie entsteht aus jeder Meldestelle
   des Codes im Gegenstand, gehalten gegen die Spezifikation, nicht aus den Fällen, die dem Lauf begegnen (Review und
@@ -378,12 +379,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Speicher, Tresor, Guard und Participant), nie aus den Fällen oder aus der Liste „Zeilen ohne Fall“: Eine Zeile, die
   läuft, steht dort nicht, ihr Ergebnis kann ungeprüft sein. (2) Eine Assertion auf Ordnung, Schrittfolge oder
   „nichts geschrieben“ nach einer Ausnahme steht nur dort, wo die Spezifikation sie nennt; sonst prüft der Fall die
-  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) `make spec-abdeckung` prüft die
-  Kennung und die Existenz der strukturierten Stelle. Das Review liest deren Wortlaut gegen das beobachtete
-  Testergebnis · seit slice-443. Ein Klassen-Tag steht nur, wenn jeder Fall der Klasse den Gegenstand prüft.
+  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) `make spec-abdeckung` prüft
+  Tag-Kennungen und strukturierte Stellen. Für beide Testkits prüft es die Regelkennungen und die Eindeutigkeit
+  der Port-Regel-Paare. Die Matrixlinks verweisen auf die definierenden Überschriften · seit slice-451. Das Review
+  liest den Wortlaut gegen das beobachtete Testergebnis. Ein Klassen-Tag gilt, wenn alle Fälle ihn tragen.
   (4) Ersetzt ein Lauf eine KDoc, liest er danach die ganze Datei auf die alte, die stehen blieb.
-  Die Mutationsläufe des Verifiers stehen im Plan. Er nennt
-  Stelle, Mutation und erwartete Farbe, und die ersten Mutationen laufen vor dem Review. · seit slice-334 —
+  Die Gegenproben des Verifiers stehen mit Fall, Erwartung und beobachtetem Ausgang im Plan. Geplante
+  Mutationsläufe benennen Stelle und erwartete Farbe und beginnen vor dem Review. · seit slice-334 —
   Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Ein Nachtag-Slice, der Kommentare in Tag-Form bringt, trägt drei weitere Regeln (Lerneintrag von
   [slice-424](done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md):

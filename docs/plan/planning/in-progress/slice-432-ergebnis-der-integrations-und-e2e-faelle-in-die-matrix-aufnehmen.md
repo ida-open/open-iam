@@ -19,7 +19,7 @@ Re-Evaluierungs-Trigger zu Ergebnissen von Integration und E2E) ·
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-432`.
 
 **Autor:** Claude (Planner, benannte Lücke aus dem Anlass von
 [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md), Schnitt aus
