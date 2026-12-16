@@ -194,9 +194,9 @@ class PostgresTenantRegistry : TenantRegistry {
  * `wave-003-persistenz` der Roadmap.
  */
 class PostgresObjectStore internal constructor(
-    private val openPage: (Transaction, TenantId) -> RecordSql,
+    private val openAccess: (Transaction, TenantId) -> LegacyObjectAccess,
 ) : ObjectStore, ObjectVersionProvenanceStore {
-    constructor() : this({ tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
+    constructor() : this({ tx, tenantId -> JdbcLegacyObjectAccess(tx, tx.jdbc(tenantId)) })
 
     private val columns = ConcurrentHashMap<String, List<String>>()
 
@@ -217,11 +217,8 @@ class PostgresObjectStore internal constructor(
     ): ObjectInstance? {
         val table = table(typeId)
         val lock = if (forUpdate) " FOR UPDATE" else ""
-        return tx.jdbc(tenantId).prepareStatement("SELECT * FROM $table WHERE tenant_id = ? AND id = ?$lock").use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, objectId)
-            it.executeQuery().use { rows -> if (rows.next()) instance(typeId, rows) else null }
-        }
+        val query = "SELECT * FROM $table WHERE tenant_id = ? AND id = ?$lock"
+        return openAccess(tx, tenantId).find(query, tenantId, objectId, typeId)
     }
 
     override fun insert(
@@ -230,14 +227,14 @@ class PostgresObjectStore internal constructor(
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
-        val connection = tx.jdbc(tenantId)
+        val database = openAccess(tx, tenantId)
         if (instance.tenantId != tenantId) throw ScopeViolation()
         requireNoForms(equalityForms)
         val table = table(instance.typeId)
-        val attributes = attributeColumns(connection, table)
-        write(connection, "INSERT INTO $table", tenantId, instance, attributes)
-        write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
-        tx.trackWrittenVersion(instance)
+        val attributes = attributeColumns(database.sql, table)
+        write(database.sql, table, tenantId, instance, attributes)
+        write(database.sql, "${table}_history", tenantId, instance, attributes)
+        database.trackWrittenVersion(instance)
     }
 
     override fun update(
@@ -247,28 +244,22 @@ class PostgresObjectStore internal constructor(
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
-        val connection = tx.jdbc(tenantId)
+        val database = openAccess(tx, tenantId)
         if (instance.tenantId != tenantId) throw ScopeViolation()
         requireNoForms(equalityForms)
         val table = table(instance.typeId)
-        val attributes = attributeColumns(connection, table)
+        val attributes = attributeColumns(database.sql, table)
         unknown(instance, attributes)
         val assignments = (listOf("schema_version", "version") + attributes).joinToString(", ") { "$it = ?" }
-        val updated = connection.prepareStatement(
+        val fields = attributes.map { legacyObjectParameter(instance.properties[it]) }
+        val key = listOf(tenantId.value, instance.id, expectedVersion)
+        val updated = database.sql.update(
             "UPDATE $table SET $assignments WHERE tenant_id = ? AND id = ? AND version = ?",
-        ).use {
-            it.setString(1, instance.schemaVersion)
-            it.setLong(2, instance.version)
-            attributes.forEachIndexed { index, column -> bind(it, index + 3, instance.properties[column]) }
-            var next = attributes.size + 3
-            it.setString(next++, tenantId.value)
-            it.setObject(next++, instance.id)
-            it.setLong(next, expectedVersion)
-            it.executeUpdate()
-        }
+            listOf(instance.schemaVersion, instance.version) + fields + key,
+        )
         if (updated == 0) return false
-        write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
-        tx.trackWrittenVersion(instance)
+        write(database.sql, "${table}_history", tenantId, instance, attributes)
+        database.trackWrittenVersion(instance)
         return true
     }
 
@@ -283,15 +274,13 @@ class PostgresObjectStore internal constructor(
         objectId: UUID,
         expectedVersion: Long,
     ): Boolean {
-        val connection = tx.jdbc(tenantId)
+        val database = openAccess(tx, tenantId)
         val table = table(typeId)
+        val key = listOf(tenantId.value, objectId)
         val removed = try {
-            connection.prepareStatement("DELETE FROM $table WHERE tenant_id = ? AND id = ? AND version = ?").use {
-                it.setString(1, tenantId.value)
-                it.setObject(2, objectId)
-                it.setLong(3, expectedVersion)
-                it.executeUpdate()
-            }
+            database.sql.update(
+                "DELETE FROM $table WHERE tenant_id = ? AND id = ? AND version = ?", key + expectedVersion,
+            )
         } catch (failure: SQLException) {
             if (failure.sqlState in REFERENCED_STATES) {
                 throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId)
@@ -299,25 +288,16 @@ class PostgresObjectStore internal constructor(
             throw failure
         }
         if (removed == 0) return false
-        connection.removeRecalculationStands(tenantId, objectId)
-        connection.prepareStatement("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?").use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, objectId)
-            it.executeUpdate()
-        }
+        database.removeRecalculationStands(tenantId, objectId)
+        database.sql.update("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?", key)
         return true
     }
 
-    override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> =
-        tx.jdbc(tenantId).prepareStatement(
-            "SELECT * FROM ${table(typeId)}_history WHERE tenant_id = ? AND id = ? ORDER BY version",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, objectId)
-            it.executeQuery().use { rows ->
-                buildList { while (rows.next()) add(instance(typeId, rows, historical = true)) }
-            }
-        }
+    override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
+        val database = openAccess(tx, tenantId)
+        val query = "SELECT * FROM ${table(typeId)}_history WHERE tenant_id = ? AND id = ? ORDER BY version"
+        return database.versions(query, tenantId, objectId, typeId)
+    }
 
     override fun read(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
@@ -340,7 +320,7 @@ class PostgresObjectStore internal constructor(
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry> {
-        val database = openPage(tx, tenantId)
+        val database = openAccess(tx, tenantId).sql
         val cursor = if (after == null) "" else " AND id > ?"
         val query = "SELECT id, version FROM ${table(typeId)} WHERE tenant_id = ?$cursor ORDER BY id LIMIT ?"
         return database.query(query, listOfNotNull(tenantId.value, after, limit)) { rows ->
@@ -404,24 +384,20 @@ class PostgresObjectStore internal constructor(
     }
 
     private fun write(
-        connection: Connection,
-        insert: String,
+        database: RecordSql,
+        table: String,
         tenantId: TenantId,
         instance: ObjectInstance,
         attributes: List<String>,
     ) {
         unknown(instance, attributes)
         val names = listOf("tenant_id", "id", "schema_version", "version") + attributes
-        connection.prepareStatement(
-            "$insert (${names.joinToString(", ")}) VALUES (${names.joinToString(", ") { "?" }})",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, instance.id)
-            it.setString(3, instance.schemaVersion)
-            it.setLong(4, instance.version)
-            attributes.forEachIndexed { index, column -> bind(it, index + 5, instance.properties[column]) }
-            it.executeUpdate()
-        }
+        val values = listOf(tenantId.value, instance.id, instance.schemaVersion, instance.version) +
+            attributes.map { legacyObjectParameter(instance.properties[it]) }
+        database.update(
+            "INSERT INTO $table (${names.joinToString(", ")}) VALUES (${names.joinToString(", ") { "?" }})",
+            values,
+        )
     }
 
     private fun unknown(instance: ObjectInstance, attributes: List<String>) {
@@ -429,41 +405,73 @@ class PostgresObjectStore internal constructor(
         require(missing.isEmpty()) { "die Tabelle des Typs ${instance.typeId} führt nicht alle Attribute" }
     }
 
-    private fun instance(typeId: String, rows: ResultSet, historical: Boolean = false): ObjectInstance {
-        val meta = rows.metaData
-        val properties = (1..meta.columnCount)
-            .map { meta.getColumnName(it) to it }
-            .filter { (name, _) -> name !in FRAMEWORK_COLUMNS && (!historical || name != "provenance") }
-            .mapNotNull { (name, index) -> read(rows, index, meta.getColumnType(index))?.let { name to it } }
-            .toMap()
-        return ObjectInstance(
-            TenantId(rows.getString("tenant_id")),
-            rows.getObject("id", UUID::class.java),
-            typeId,
-            rows.getString("schema_version"),
-            rows.getLong("version"),
-            properties,
-        )
-    }
-
-    private fun attributeColumns(connection: Connection, table: String): List<String> = columns.getOrPut(table) {
-        connection.prepareStatement(
+    private fun attributeColumns(database: RecordSql, table: String): List<String> = columns.getOrPut(table) {
+        database.query(
             "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name " +
                 "= ? ORDER BY ordinal_position",
-        ).use {
-            it.setString(1, table)
-            it.executeQuery().use { rows ->
-                buildList { while (rows.next()) add(rows.getString(1)) }
-            }
-        }.filter { it !in FRAMEWORK_COLUMNS }
+            listOf(table),
+        ) { rows ->
+            buildList { while (rows.next()) add(checkNotNull(rows.text(1))) }
+        }.filter { it !in LEGACY_OBJECT_FRAMEWORK_COLUMNS }
     }
 
     private fun table(typeId: String): String = identifier("obj_$typeId")
 
     private companion object {
-        val FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")
         val REFERENCED_STATES = setOf("23001", "23503")
     }
+}
+
+internal interface LegacyObjectAccess {
+    val sql: RecordSql
+    fun find(query: String, tenantId: TenantId, objectId: UUID, typeId: String): ObjectInstance?
+    fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance>
+    fun trackWrittenVersion(instance: ObjectInstance)
+    fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
+}
+
+private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
+    LegacyObjectAccess {
+    override val sql: RecordSql = JdbcRecordSql(connection)
+
+    override fun find(query: String, tenantId: TenantId, objectId: UUID, typeId: String): ObjectInstance? =
+        read(query, tenantId, objectId) { rows -> if (rows.next()) instance(typeId, rows) else null }
+
+    override fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance> =
+        read(query, tenantId, objectId) { rows ->
+            buildList { while (rows.next()) add(instance(typeId, rows, historical = true)) }
+        }
+
+    override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
+
+    override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) =
+        connection.removeRecalculationStands(tenantId, objectId)
+
+    private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
+        connection.prepareStatement(query).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, objectId)
+            it.executeQuery().use(map)
+        }
+}
+
+private val LEGACY_OBJECT_FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")
+
+private fun instance(typeId: String, rows: ResultSet, historical: Boolean = false): ObjectInstance {
+    val meta = rows.metaData
+    val properties = (1..meta.columnCount)
+        .map { meta.getColumnName(it) to it }
+        .filter { (name, _) -> name !in LEGACY_OBJECT_FRAMEWORK_COLUMNS && (!historical || name != "provenance") }
+        .mapNotNull { (name, index) -> read(rows, index, meta.getColumnType(index))?.let { name to it } }
+        .toMap()
+    return ObjectInstance(
+        TenantId(rows.getString("tenant_id")),
+        rows.getObject("id", UUID::class.java),
+        typeId,
+        rows.getString("schema_version"),
+        rows.getLong("version"),
+        properties,
+    )
 }
 
 /**
@@ -883,7 +891,7 @@ class PostgresRecordStore internal constructor(
  */
 class PostgresRelationStore internal constructor(
     snapshots: Collection<SchemaSnapshot>?,
-    private val openSelection: (Transaction, TenantId) -> RecordSql,
+    private val openSql: (Transaction, TenantId) -> RecordSql,
 ) : RelationStore {
     constructor(snapshots: Collection<SchemaSnapshot>? = null) :
         this(snapshots, { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
@@ -926,7 +934,7 @@ class PostgresRelationStore internal constructor(
         sourceId: UUID,
         targetId: UUID,
     ): RelationInstance? {
-        val database = openSelection(tx, tenantId)
+        val database = openSql(tx, tenantId)
         val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} " +
             "WHERE tenant_id = ? AND source_id = ? AND target_id = ? ORDER BY relation_id LIMIT 1"
         return database.query(sql, listOf(tenantId.value, sourceId, targetId)) { rows ->
@@ -935,22 +943,16 @@ class PostgresRelationStore internal constructor(
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
-        val connection = tx.jdbc(tenantId)
+        val database = openSql(tx, tenantId)
         if (relation.tenantId != tenantId) throw ScopeViolation()
         val relationTable = table(relation.relationTypeId)
-        val maxOne = maxOneIndexes(connection, relation.relationTypeId, relationTable)
+        val maxOne = maxOneIndexes(database, relation.relationTypeId, relationTable)
         try {
-            connection.prepareStatement(
+            database.update(
                 "INSERT INTO $relationTable (tenant_id, relation_id, source_id, target_id, " +
                     "version) VALUES (?, ?, ?, ?, ?)",
-            ).use {
-                it.setString(1, tenantId.value)
-                it.setObject(2, relation.relationId)
-                it.setObject(3, relation.sourceId)
-                it.setObject(4, relation.targetId)
-                it.setLong(5, relation.version)
-                it.executeUpdate()
-            }
+                listOf(tenantId.value, relation.relationId, relation.sourceId, relation.targetId, relation.version),
+            )
         } catch (failure: SQLException) {
             if (isInvalidRelation(failure, maxOne)) {
                 throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
@@ -962,8 +964,8 @@ class PostgresRelationStore internal constructor(
         }
     }
 
-    private fun maxOneIndexes(connection: Connection, relationId: String, table: String): Set<String> {
-        val definition = relations?.getValue(relationId) ?: return uniqueSourceIndexes(connection, table)
+    private fun maxOneIndexes(database: RecordSql, relationId: String, table: String): Set<String> {
+        val definition = relations?.getValue(relationId) ?: return uniqueSourceIndexes(database, table)
         return if (definition.max == 1) setOf(RegisteredTableNames.index(table, "source_id", true)) else emptySet()
     }
 
@@ -971,17 +973,14 @@ class PostgresRelationStore internal constructor(
      * Die Namen der eindeutigen Indizes auf genau `[tenant_id, source_id]`, gelesen vor dem Schreiben: Nach einem
      * Fehler lässt die Transaktion keine Abfrage mehr zu.
      */
-    private fun uniqueSourceIndexes(connection: Connection, table: String): Set<String> =
-        connection.prepareStatement(
-            "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = " +
-                "to_regclass(?) AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 2 AND " +
-                "(SELECT array_agg(a.attname::text ORDER BY k.position) FROM unnest(i.indkey::int2[]) WITH " +
-                "ORDINALITY AS k(attnum, position) JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = " +
-                "k.attnum) = ARRAY['tenant_id', 'source_id']",
-        ).use {
-            it.setString(1, table)
-            it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
-        }
+    private fun uniqueSourceIndexes(database: RecordSql, table: String): Set<String> = database.query(
+        "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = " +
+            "to_regclass(?) AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 2 AND " +
+            "(SELECT array_agg(a.attname::text ORDER BY k.position) FROM unnest(i.indkey::int2[]) WITH " +
+            "ORDINALITY AS k(attnum, position) JOIN pg_attribute a ON a.attrelid = i.indrelid AND " +
+            "a.attnum = k.attnum) = ARRAY['tenant_id', 'source_id']",
+        listOf(table),
+    ) { rows -> buildSet { while (rows.next()) add(checkNotNull(rows.text(1))) } }
 
     private fun isInvalidRelation(failure: SQLException, maxOne: Set<String>): Boolean =
         failure.sqlState in FOREIGN_KEY_VIOLATIONS ||
@@ -994,14 +993,10 @@ class PostgresRelationStore internal constructor(
         relationId: UUID,
         expectedVersion: Long,
     ): Boolean =
-        tx.jdbc(tenantId).prepareStatement(
+        openSql(tx, tenantId).update(
             "DELETE FROM ${table(relationTypeId)} WHERE tenant_id = ? AND relation_id = ? AND version = ?",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, relationId)
-            it.setLong(3, expectedVersion)
-            it.executeUpdate() == 1
-        }
+            listOf(tenantId.value, relationId, expectedVersion),
+        ) == 1
 
     override fun byTarget(
         tx: Transaction,
@@ -1023,9 +1018,9 @@ class PostgresRelationStore internal constructor(
 
     /** Löscht je Tabelle eine einmal anhand des fachlichen Schlüssels ausgewählte Menge. */
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        val connection = tx.jdbc(tenantId)
+        val database = openSql(tx, tenantId)
         require(limit > 0) { "limit muss positiv sein" }
-        val tables = relations?.keys?.map(::table) ?: legacyTables(connection)
+        val tables = relations?.keys?.map(::table) ?: legacyTables(database)
         var removed = 0
         for (table in tables) {
             if (removed >= limit) break
@@ -1035,19 +1030,16 @@ class PostgresRelationStore internal constructor(
                     ORDER BY relation_id LIMIT ? FOR UPDATE
                 ) DELETE FROM $table WHERE (tenant_id, relation_id) IN (SELECT tenant_id, relation_id FROM batch)
             """.trimIndent()
-            removed += connection.prepareStatement(sql).use {
-                it.setString(1, tenantId.value)
-                it.setInt(2, limit - removed)
-                it.executeUpdate()
-            }
+            removed += database.update(sql, listOf(tenantId.value, limit - removed))
         }
         return removed
     }
 
-    private fun legacyTables(connection: Connection): List<String> = connection.prepareStatement(
+    private fun legacyTables(database: RecordSql): List<String> = database.query(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND " +
             "table_name LIKE 'rel\\_%' ORDER BY table_name",
-    ).use { it.executeQuery().use { rows -> buildList { while (rows.next()) add(identifier(rows.getString(1))) } } }
+        emptyList(),
+    ) { rows -> buildList { while (rows.next()) add(identifier(checkNotNull(rows.text(1)))) } }
 
     /** Relationen mit `column` gleich [value], aufsteigend nach `relation_id`; für `relation_id` höchstens eine. */
     private fun select(
@@ -1059,7 +1051,7 @@ class PostgresRelationStore internal constructor(
         after: UUID?,
         limit: Int,
     ): List<RelationInstance> {
-        val database = openSelection(tx, tenantId)
+        val database = openSql(tx, tenantId)
         val cursor = if (after == null) "" else " AND relation_id > ?"
         val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?$cursor " +
             "ORDER BY relation_id LIMIT ?"
@@ -1095,16 +1087,17 @@ class PostgresRelationStore internal constructor(
     }
 }
 
-internal fun bind(statement: PreparedStatement, index: Int, value: ObjectValue?) {
-    when (value) {
-        null -> statement.setNull(index, Types.NULL)
-        is TypedValue.Text -> statement.setString(index, value.value)
-        is TypedValue.Bool -> statement.setBoolean(index, value.value)
-        is TypedValue.Integer -> statement.setLong(index, value.value)
-        else -> throw IllegalArgumentException(
-            "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
-        )
-    }
+internal fun bind(statement: PreparedStatement, index: Int, value: ObjectValue?) =
+    statement.bindRecordParameter(index, legacyObjectParameter(value))
+
+private fun legacyObjectParameter(value: ObjectValue?): Any? = when (value) {
+    null -> null
+    is TypedValue.Text -> value.value
+    is TypedValue.Bool -> value.value
+    is TypedValue.Integer -> value.value
+    else -> throw IllegalArgumentException(
+        "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
+    )
 }
 
 private fun read(rows: ResultSet, index: Int, sqlType: Int): TypedValue? {

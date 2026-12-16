@@ -27,7 +27,7 @@ class PostgresObjectAndRelationPagesTest {
      */
     @Test
     fun `Objektseite gibt Kennung und Version nach dem gewählten Cursor zurück`() {
-        val store = PostgresObjectStore { _, _ -> sql }
+        val store = PostgresObjectStore { _, _ -> LegacyObjectProbe(sql) }
         val select = "SELECT id, version FROM obj_werkzeug WHERE tenant_id = ?"
         val first = ObjectEntry(cursor, 3L)
         val next = ObjectEntry(id, 5L)

@@ -200,6 +200,18 @@ Löschmenge aus mehreren Tabellen und die Zuordnung der Constraint-Fehler. Für 
 Schlüssel, Aufruferform, Zeit und die Nutzdaten im bestehenden Datenformat. Die Fälle verwenden reguläre Aufträge und
 beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen Ergebnis.
 
+| Zusage | Unit-Beleg | PostgreSQL-Beleg |
+|---|---|---|
+| Objektzustand und Historie, Versionsvergleich, Referenzfehler | `PostgresObjectStoreTest` liest Zustand und Historie, schreibt Objekt und Historie und prüft Version, Löschfolgen und Referenzmeldung. | `ObjektUndRelationsspeicherIntegrationTest` hält Zustand, Historie, Version und den Referenzfehler. |
+| Objektseite, Relationsauswahl und Cursor | `PostgresObjectAndRelationPagesTest` prüft Objektseite, Quell- und Zielseite sowie `between`. | `ObjektUndRelationsspeicherIntegrationTest` liest Objekt- und Relationsseiten mit der PostgreSQL-Byteordnung. |
+| Relationsschreibpfade, Löschlimit und Constraint-Zuordnung | `PostgresRelationStoreTest` prüft Schreibwerte, Versionsvergleich, kumuliertes Limit und getrennte Fehlerzuordnung. | `ObjektUndRelationsspeicherIntegrationTest` und `PERS-CT-04` tragen die referenzielle Wirkung und das Löschlimit. |
+| Vollständige Befehlsaufzeichnung, Schlüssel und Digest-Entzug | `PostgresCommandRecordTest` prüft Rundweg, unbelegten Schlüssel, Aufruferformen, Digest-Entzug und Aufruferbereinigung. | `PostgresCommandStoreIntegrationTest` hält die genaue Zeit und `PERS-CT-17` die Wirkung des Digest-Entzugs. |
+| Befehlslimit, tatsächliche Löschzahl und Löschprotokoll | `PostgresCommandStoreTest` und `PostgresObjectDeletionLogTest` prüfen die gebundenen Aufträge und zurückgegebenen Ergebnisse. | `PostgresCommandStoreIntegrationTest` hält die genaue Löschgrenze und `PERS-CT-22` die Wirkung des Protokolls. |
+
+**Stand der regulären Fälle.** 26 neue Fälle bestanden auf JDK 21 und 25. `make contract-test` meldet 558 PASS,
+`make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 51,7 % Zweige
+(1012/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
+
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
 Mandant, Typ, Ende, Cursor und erwarteter Version, Folgeschritte bei erfolgreicher Zeilenmutation, Fehlerzuordnung

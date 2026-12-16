@@ -21,10 +21,10 @@ class PostgresCommandStoreTest {
 
         assertEquals(2, store.purge(tx, tenant, cutoff, 5))
         assertEquals(
-            listOf(PurgeOrder(PostgresTimestamp(OffsetDateTime.parse("2026-12-01T10:00:00.999999Z"), 999L), 5)),
+            listOf(PurgeOrder(tenant, PostgresTimestamp(OffsetDateTime.parse("2026-12-01T10:00:00.999999Z"), 999L), 5)),
             batch.purgeOrders,
         )
-        assertEquals(emptyList<Int>(), batch.eraseLimits)
+        assertEquals(emptyList<Pair<TenantId, Int>>(), batch.eraseOrders)
     }
 
     /** @spec SPEC-441 Nr. 8 a) · volle Mikrosekunde als Grenze und leere Bereinigung */
@@ -36,7 +36,7 @@ class PostgresCommandStoreTest {
 
         assertEquals(0, store.purge(tx, tenant, cutoff, 1))
         assertEquals(
-            listOf(PurgeOrder(PostgresTimestamp(cutoff.atOffset(ZoneOffset.UTC), 0L), 1)),
+            listOf(PurgeOrder(tenant, PostgresTimestamp(cutoff.atOffset(ZoneOffset.UTC), 0L), 1)),
             batch.purgeOrders,
         )
     }
@@ -48,23 +48,23 @@ class PostgresCommandStoreTest {
         val store = PostgresCommandStore { _, _ -> batch }
 
         assertEquals(2, store.eraseTenant(tx, tenant, 3))
-        assertEquals(listOf(3), batch.eraseLimits)
+        assertEquals(listOf(tenant to 3), batch.eraseOrders)
         assertEquals(emptyList<PurgeOrder>(), batch.purgeOrders)
     }
 
-    private data class PurgeOrder(val cutoff: PostgresTimestamp, val limit: Int)
+    private data class PurgeOrder(val tenantId: TenantId, val cutoff: PostgresTimestamp, val limit: Int)
 
     private class CommandBatchProbe(private val deletedRows: Int) : CommandBatch {
         val purgeOrders = mutableListOf<PurgeOrder>()
-        val eraseLimits = mutableListOf<Int>()
+        val eraseOrders = mutableListOf<Pair<TenantId, Int>>()
 
         override fun purge(tenantId: TenantId, cutoff: PostgresTimestamp, limit: Int): Int {
-            purgeOrders.add(PurgeOrder(cutoff, limit))
+            purgeOrders.add(PurgeOrder(tenantId, cutoff, limit))
             return deletedRows
         }
 
         override fun eraseTenant(tenantId: TenantId, limit: Int): Int {
-            eraseLimits.add(limit)
+            eraseOrders.add(tenantId to limit)
             return deletedRows
         }
     }

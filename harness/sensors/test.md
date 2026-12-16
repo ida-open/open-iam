@@ -66,12 +66,14 @@ und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und 
 
 ## Testbindung des PostgreSQL-Befehlsspeichers
 
-Die Unit-Fälle prüfen die Mikrosekunde und den Nanosekundenrest der Löschgrenze, das Limit und die Löschanzahl.
+Die Unit-Fälle prüfen Aufruferschlüssel, Sperrauftrag, vollständige Aufzeichnung und Digest-Entzug. Die Bereinigung
+prüft Zeitgrenze, Limit und Löschanzahl.
 Die Adapter-Integration prüft die tatsächliche Auswahl und Reihenfolge der gelöschten Aufzeichnungen.
 
 ## Testbindung der PostgreSQL-Seiten und des Löschprotokolls
 
 Die Unit-Fälle für Objekt- und Relationsseiten prüfen Cursor, Limit und Rückgabeform an der SQL-Naht.
+Die Schreibfälle prüfen Versionsvergleich, Historienaufträge, Constraint-Zuordnung und verbleibendes Löschlimit.
 Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
 Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
 

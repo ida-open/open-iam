@@ -24,8 +24,8 @@ class PostgresObjectDeletionLogTest {
         log.recordDeletion(tx, tenant, DeletionEntry(tenant, objectId, deletedAt))
         log.confirmArchived(tx, tenant, DeletionEntry(tenant, objectId, deletedAt.plusSeconds(1)))
 
-        assertEquals(listOf(RecordOrder(objectId.toString(), objectId, PostgresTimestamp(micros, 789L))), probe.records)
-        assertEquals(listOf(objectId.toString()), probe.confirmedKeys)
+        assertEquals(listOf(RecordOrder(tenant, objectId.toString(), objectId, PostgresTimestamp(micros, 789L))), probe.records)
+        assertEquals(listOf(tenant to objectId.toString()), probe.confirmOrders)
     }
 
     /** @spec SPEC-441 Nr. 4 a) (4) · Schlüssel des Mandanteneintrags ohne Objektkennung */
@@ -35,11 +35,11 @@ class PostgresObjectDeletionLogTest {
         log.recordDeletion(tx, tenant, entry)
         log.confirmArchived(tx, tenant, entry)
 
-        assertEquals(listOf(RecordOrder("", null, PostgresTimestamp(micros, 789L))), probe.records)
-        assertEquals(listOf(""), probe.confirmedKeys)
+        assertEquals(listOf(RecordOrder(tenant, "", null, PostgresTimestamp(micros, 789L))), probe.records)
+        assertEquals(listOf(tenant to ""), probe.confirmOrders)
     }
 
-    /** @spec SPEC-441 Nr. 4 e) (3) · Seitengröße und Reihenfolge der ausstehenden Einträge */
+    /** @spec SPEC-441 Nr. 4 e) (3) · Limit-Weitergabe und Erhalt der gelieferten Reihenfolge */
     @Test
     fun `Löschprotokoll gibt die angeforderte Seite mit genauen Zeitpunkten zurück`() {
         probe.pendingRows = listOf(
@@ -51,28 +51,28 @@ class PostgresObjectDeletionLogTest {
             listOf(DeletionEntry(tenant, null, micros.toInstant()), DeletionEntry(tenant, objectId, deletedAt)),
             log.pendingDeletions(tx, tenant, 2),
         )
-        assertEquals(listOf(2), probe.limits)
+        assertEquals(listOf(tenant to 2), probe.limits)
     }
 
-    private data class RecordOrder(val key: String, val objectId: UUID?, val deletedAt: PostgresTimestamp)
+    private data class RecordOrder(val tenantId: TenantId, val key: String, val objectId: UUID?, val deletedAt: PostgresTimestamp)
 
     private class DeletionLogProbe : ObjectDeletionLogAccess {
         val records = mutableListOf<RecordOrder>()
-        val confirmedKeys = mutableListOf<String>()
-        val limits = mutableListOf<Int>()
+        val confirmOrders = mutableListOf<Pair<TenantId, String>>()
+        val limits = mutableListOf<Pair<TenantId, Int>>()
         var pendingRows = emptyList<PendingDeletionRow>()
 
         override fun record(tenantId: TenantId, key: String, objectId: UUID?, deletedAt: PostgresTimestamp) {
-            records.add(RecordOrder(key, objectId, deletedAt))
+            records.add(RecordOrder(tenantId, key, objectId, deletedAt))
         }
 
         override fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow> {
-            limits.add(limit)
+            limits.add(tenantId to limit)
             return pendingRows
         }
 
         override fun confirm(tenantId: TenantId, key: String) {
-            confirmedKeys.add(key)
+            confirmOrders.add(tenantId to key)
         }
     }
 }
