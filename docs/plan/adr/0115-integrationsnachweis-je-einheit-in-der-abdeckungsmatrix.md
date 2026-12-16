@@ -6,15 +6,16 @@
 
 **Autor:** Codex (Architect)
 
-**Supersedes:** [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c), soweit
-die eingecheckte Matrix für Integration neben den getaggten Fällen einen Prüfstatus je Einheit führt.
+**Supersedes:** [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 2 c) für den
+zusätzlichen Block *Integrationsnachweis je Einheit* und Nr. 3 c) für den Prüfstatus je Integrationseinheit.
 
 **Bezug:** [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0102](0102-teststufen-unit-integration-e2e.md),
 [ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md).
 
 **Schärft:** [`SPEC-545`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12
-Nr. 2 c), 3 b), 4 und 5.
+Nr. 2 c), 3 b) und 4 bis 6. Nr. 6 beschreibt die Grenze zwischen dem Integrationsstatus je geprüfter
+Einheit, den unbewerteten Integrationstestfällen und den Fallresultaten im E2E-Bericht.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -38,7 +39,7 @@ den sauberen Commit und führt das Ergebnis je Fall und Komposition. Die Laufdat
 Wir führen in der eingecheckten Matrix den **geprüften Integrationsnachweis je Einheit**. Die Matrixspalten
 für Integration und E2E zählen die getaggten Fälle. Die Integrationstabelle weist je Einheit die Kennung,
 ihren Prüfstatus und bei `Einheit PASS` einen Verweis auf den geprüften Stempel aus. Die Reihenfolge folgt den
-Kennungen. Der Stempel führt den Eingangshash.
+Kennungen. Der Stempel führt den Eingangshash. Die Tabelle steht im Block *Integrationsnachweis je Einheit*.
 Die Fallliste führt für Integration und E2E `nicht bewertet` in der Ergebnisspalte ihrer Tabulatorstruktur.
 Der fallgenaue E2E-Nachweis steht im Bericht von `make e2e-report` für den zugehörigen sauberen Commit.
 
@@ -97,6 +98,14 @@ Der fallgenaue E2E-Nachweis steht im Bericht von `make e2e-report` für den zuge
   [`SPEC-542`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 10 Nr. 5 und 10.
 - Dieselben Eingänge ergeben dieselben Ausgaben. Die Gültigkeit einer Zeile bezieht sich auf die dokumentierten
   Eingänge beim Erzeugen der Matrix.
+- Die fünf Blöcke *Ohne Nachweis*, *Allein außerhalb von `make test`*, *Festlegungen eines Werkzeugs*,
+  *Getaggt, nicht bestanden* und *Befunde* folgen
+  [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 2 c) mit den Links nach
+  [ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md).
+- `make e2e-report` ruft zuerst `make spec-abdeckung` auf und prüft dann den sauberen Arbeitsbaum einschließlich
+  der versionierten Matrix. Ändert ein erneuerter Integrationsstempel den Status in der Matrix, bildet der Commit
+  mit dem geprüften Stempel und der neu erzeugten Matrix den Eingang des E2E-Berichts.
+  [E2E-Reportsensor](../../../harness/sensors/e2e-report.md#vertrag)
 - Nach Annahme folgt der Nachzug von Spezifikation und Historie, Abdeckungswerkzeug, Fixture-Satz und
   Sensorbeschreibung.
 

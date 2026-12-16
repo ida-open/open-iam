@@ -18,7 +18,7 @@ Re-Evaluierungs-Trigger zu Ergebnissen von Integration und E2E) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme).
 
 **Berührte Spec-Stellen:**
-[`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b), 4 und 5.
+[`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b) und 4 bis 6.
 
 **Folgeentscheidung:** [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
@@ -40,8 +40,9 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Matrix der Festlegungen zeigt für jede registrierte Integrationseinheit den Status ihres geprüften
-Stempels. Die Integrations- und E2E-Spalten zeigen die Zahl getaggter Fälle. Das fallgenaue E2E-Ergebnis ist über
-[`make e2e-report`](../../../../harness/sensors/e2e-report.md) an den ausgewerteten Commit gebunden.
+Stempels. Die Integrations- und E2E-Spalten zeigen die Zahl getaggter Fälle. Anm. 12 Nr. 6 beschreibt die Grenze
+der Statusaussage. Integrationstestfälle führen in der Fallliste `nicht bewertet`. Das fallgenaue E2E-Ergebnis
+ist über [`make e2e-report`](../../../../harness/sensors/e2e-report.md) an den ausgewerteten Commit gebunden.
 [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md)
 legt Quelle, Herkunftsprüfung und die Anzeige fehlender Belege fest.
 Die Nachtag-Slices
@@ -73,8 +74,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Entscheidung: [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md)
       steht auf `Accepted`. Die Spezifikation führt
-      [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b), 4
-      und 5 mit Historienzeile zu Einheitenstatus, Herkunft und Fehlerfällen.
+      [`SPEC-545`](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 Nr. 2 c), 3 b)
+      und 4 bis 6 mit Historienzeile zu Einheitenstatus, Herkunft, Fehlerfällen und der Grenze des Status.
 - [ ] Umsetzung: Erzeuger, Sensorbindung und Fixture-Satz tragen die Entscheidung. Der Selbsttest deckt die
       Statuszeilen samt Fehlerfällen und die E2E-Eingangsform ab. Jede Änderung aus der Mutationsliste lässt
       mindestens ein gestelltes Beispiel fehlschlagen.
@@ -106,12 +107,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/spec-abdeckung.md`, `harness/README.md` §Sensors | update | Ausgang und Grenze des Matrixsensors |
 | `docs/developer/spec-abdeckung.md` | update | Regeneration auf dem letzten zusammengeführten Stand |
 
-**Weg.** Nach unabhängiger Prüfung und Annahme der ADR zieht die Umsetzung Anm. 12 nach. Der Erzeuger liest
+**Weg.** Nach unabhängiger Prüfung und Annahme der ADR zieht die Umsetzung Anm. 12 Nr. 2 c), 3 b) und 4 bis 6 nach.
+In Nr. 6 beschreibt sie den geprüften Integrationsstatus je Einheit, den Eintrag `nicht bewertet` je getaggtem
+Integrationstestfall und den fallgenauen E2E-Beleg im Laufbericht. Der Erzeuger liest
 `build/stempel/einheiten` aus seinem bestehenden `make test`-Vorlauf. Er prüft die registrierten Integrationskennungen
 und die zugehörigen Stempel im ausgewerteten Baum. Der Hashaufruf `stempel.sh integration-hash` nutzt den dortigen
 Bestand. Die Prüfung nimmt allein den attestierten Einheitsstatus in die Matrix auf. Für Tags, Fallliste und
 Vertragskennungen gilt die Umsetzung aus
 [slice-451](../done/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+
+**Laufstand des E2E-Berichts.** Ändert ein erneuerter Integrationsstempel den Status in der Matrix, liegen der
+geprüfte Stempel und die neu erzeugte Matrix vor `make e2e-report` gemeinsam im Commit. Der Bericht startet mit
+`make spec-abdeckung` und verlangt anschließend einen sauberen Arbeitsbaum mit der versionierten Matrix.
+Seine Fallliste und Laufdaten beziehen sich auf diesen Commit.
 
 **Belege.** Gestellte Bäume belegen jeden Status und Fehler nach der Folge-ADR, einschließlich Ausgabeform des
 Hashaufrufs, fremder Kennung und abweichendem Eingangshash einer anderen Plattform. `make spec-abdeckung` belegt auf
