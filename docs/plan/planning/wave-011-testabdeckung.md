@@ -168,11 +168,10 @@ ergab 2.227 von 3.247 gedeckten Unit-Zeilen und 371 fehlende Zeilen bis 80 %.
 Die unabhängige
 [Nachprüfung](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung)
 bestätigt diese Werte auf `a334715c2` mit der korrigierten Klassenkennung.
-Mit den zusätzlichen Referenz-Unit-Fällen von Slice 477 misst die vollständige Liefermessung
-auf `78bdac9ba` 2.234 von 3.247 gedeckten Unit-Zeilen und 1.342 von 1.990 gedeckten Zweigen.
-Bis 80 % fehlen 364 Zeilen.
-Der kumulierte Vorversuch zu Slice 350 ergab 283 fehlende Zeilen auf seiner eigenen Basis.
-Die Kombination verlangt eine neue Messung.
+Der zuletzt veröffentlichte [Outbox-Schreibschnitt in Slice 478](done/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
+misst auf `17cf49d33` 2.242 von 3.233 gedeckten Unit-Zeilen (69,3 %) und 1.346 von 1.988 gedeckten Zweigen.
+Bis 80 % fehlen 345 gedeckte Zeilen. Der kumulierte Vorversuch zu Slice 350 mit 283 fehlenden Zeilen
+beruht auf einer eigenen Messbasis. Für die Kombination ist eine gemeinsame Messung erforderlich.
 
 
 ## 4. Slices in dieser Welle
@@ -255,6 +254,7 @@ vergessen wird.
 | [slice-475](done/slice-475-abweisung-fehlender-und-nicht-typpruefbarer-regelstaende-belegen.md) | Abweisung fehlender und nicht typprüfbarer Regelstände belegen | `blf-engine`, `blf-testing` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-476](done/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md) | Anzeigenamen-Neuberechnung und Zyklusabweisung belegen | `blf-catalog`, `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-477](done/slice-477-ablehnungen-am-objektport-belegen.md) | Ablehnungen am Objektport belegen | `referenzanwendung` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-479](open/slice-479-schemaableitung-und-ddl-freien-betrieb-belegen.md) | Schemaableitung und DDL-freien Betrieb belegen | `blf-persistence-postgresql` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0115](../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
