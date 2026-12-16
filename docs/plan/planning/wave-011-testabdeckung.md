@@ -101,12 +101,29 @@ veröffentlicht. An der Wellen-Closure werden die Nachweiszuordnungen gegen den 
 | `SPEC-539` | [`make coverage-check`](../../../harness/sensors/coverage-check.md) und Pinabgleich von `make docs-check` | Moduluntergrenzen, Abgleich mit der Spezifikation und Anwendung auf die Messung. Der Wellenstand wird nach der Regel in [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) erneut abgeglichen. |
 | `SPEC-259` | `make test` mit `SnapshotFormTest` und `PostgresSchemaTest`, beide auf JDK 21 und JDK 25 | Beide Tests vergleichen den Digest mit SHA-256 über die jeweiligen kanonischen Bytes und prüfen Präfix und Hexform. |
 | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Happy Path | `PostgresSchemaIntegrationTest` im veröffentlichten PostgreSQL-Lauf von [Slice 341](done/slice-341-postgresql-archiv-abdecken.md#7-closure-notiz) | Die beiden Ableitungen und ihre Digests stimmen überein. Am installierten Schema prüft der Fall Speicherung und Lesen, die Zurückweisung des Duplikats und die Nutzung des Index. |
+| `SPEC-136` | `make help`, bestanden auf dem über [Slice 459](done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) veröffentlichten Stand `8ccab5715` | Listet die öffentlichen Targets aus den eingebundenen Make-Dateien. Der damalige Lauf führt beide eingebetteten E2E-Einstiege auf. |
+| `SPEC-538` | [`make coverage-check`](../../../harness/sensors/coverage-check.md), `make coverage-fixtures` auf `d78025267`, [historische Vereinigungsrechnung](../adr/belege/0099/durchstiche/bericht.tsv) | Der historische Lauf beobachtet die Vereinigung komplementärer Messdaten. Gate und Fixtures belegen 80-%-Ziel, Abstand, separate Untergrenze und Unit-Eingangsauswahl. Die Modul-Zielerreichung steht im jeweiligen Lieferbeleg. |
 
 Die Fortschreibung nach [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7
 nutzt die bestandene Unit-Messung auf `adbfeee1a`. Die Regel ergibt
 `blf-api` 95 aus 2.257/2.316, `blf-catalog` 95 aus 1.296/1.350, `blf-model` 90 aus 1.401/1.534,
 `blf-rules` 90 aus 163/181 und `open-iam-access` 95 aus 297/312 gedeckten Zeilen. Die Untergrenzen stehen
 zeichengetreu in der Spezifikation und in der Gate-Konfiguration.
+
+### Werkzeugfestlegungen
+
+Die folgenden Belege gehören zur Matrixsektion *Festlegungen eines Werkzeugs*. Das auf `191a6df78`
+veröffentlichte Liefergate von [Slice 468](done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md)
+bindet die gepinnten Werkzeuge sowie die gültigen Fixture-Stempel. Die Doku-Prüfung lief im Liefergate über
+`make docs-check-host` mit der gepinnten d-check-Version.
+
+| Festlegung | Prüfträger | Geprüfte Aussage |
+|---|---|---|
+| `SPEC-286` | [`make docs-check`](../../../harness/sensors/docs-check.md), `d-check`-Zeilenlängenfälle zu Grenze und Format | Das gepinnte Werkzeug zählt Markdown-Codepunkte und meldet Überschreitungen mit Ort und Länge. Tabellen, Zäune und überlange Wörter folgen ihrer jeweiligen Prüfregel. |
+| `SPEC-294` | `make docs-check` mit den konfigurierten Pins, `d-check`-Pin-Fixtures | Je Quelle wird genau ein Treffer verlangt. Die Fälle prüfen gleiche Werte, Abweichung, fehlenden und mehrdeutigen Treffer. |
+| `SPEC-504` | `make docs-check` mit aktivem Review-Modul, `d-check`-Review-Fixtures | Lebende Pläne mit Review-Zusage brauchen den zugeordneten Bericht. Rekursive Suche und der erlaubte reine Archivbestand sind geprüft. |
+| `SPEC-544` | `make umzugsbilanz` und `make umzugsbilanz-fixtures` | Git-Basis, Wegfall oder Wechsel von Testfällen, Ziel- und Restzeile sowie Exit und Berichte. |
+| `SPEC-545` | `make spec-abdeckung` und `make spec-abdeckung-selbsttest` | Deterministische Fallliste und Matrix, Quellenbindung samt Integrationsstempeln und definierte Eingabe- und Abweisungsfälle. |
 
 ## 4. Slices in dieser Welle
 
