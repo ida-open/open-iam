@@ -528,6 +528,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-165](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-166](../../spec/specification.md#3-defaults-und-konstanten) | 23 | 0 | 0 | 0 |
 | [SPEC-172](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-174](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-181](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-185](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 2 |
 | [SPEC-186](../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) | 7 | 0 | 0 | 0 |
@@ -538,6 +539,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-208](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 15 | 0 | 0 | 0 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
+| [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 27 | 0 | 1 | 3 |
 | [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 39 | 0 | 1 | 2 |
 | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
@@ -1026,7 +1028,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-170](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-171](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-173](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-174](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-175](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-176](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-177](../../spec/specification.md#3-defaults-und-konstanten) |
@@ -1055,7 +1056,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-206](../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) |
 | [SPEC-209](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-211](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-214](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-215](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-216](../../spec/specification.md#6-externe-verträge) |
