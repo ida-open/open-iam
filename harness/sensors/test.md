@@ -69,6 +69,12 @@ und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und 
 Die Unit-Fälle prüfen die Mikrosekunde und den Nanosekundenrest der Löschgrenze, das Limit und die Löschanzahl.
 Die Adapter-Integration prüft die tatsächliche Auswahl und Reihenfolge der gelöschten Aufzeichnungen.
 
+## Testbindung der PostgreSQL-Seiten und des Löschprotokolls
+
+Die Unit-Fälle für Objekt- und Relationsseiten prüfen Cursor, Limit und Rückgabeform an der SQL-Naht.
+Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
+Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der

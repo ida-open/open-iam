@@ -87,7 +87,7 @@ class PostgresCommandStore internal constructor(
     }
 
     override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int =
-        deletionBatch(tx, tenantId, limit).purge(tenantId, createdUntil.commandTimestamp(), limit)
+        deletionBatch(tx, tenantId, limit).purge(tenantId, createdUntil.postgresTimestamp(), limit)
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
         deletionBatch(tx, tenantId, limit).eraseTenant(tenantId, limit)
@@ -120,7 +120,7 @@ class PostgresCommandStore internal constructor(
     }
 
     private fun PreparedStatement.bindInstant(start: Int, instant: Instant) {
-        val timestamp = instant.commandTimestamp()
+        val timestamp = instant.postgresTimestamp()
         setObject(start, timestamp.utcMicros)
         setLong(start + 1, timestamp.submicroNanos)
     }

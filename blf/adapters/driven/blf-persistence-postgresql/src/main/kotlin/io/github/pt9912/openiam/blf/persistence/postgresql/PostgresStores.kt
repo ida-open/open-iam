@@ -193,7 +193,11 @@ class PostgresTenantRegistry : TenantRegistry {
  * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
  * `wave-003-persistenz` der Roadmap.
  */
-class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
+class PostgresObjectStore internal constructor(
+    private val openPage: (Transaction, TenantId) -> RecordSql,
+) : ObjectStore, ObjectVersionProvenanceStore {
+    constructor() : this({ tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
+
     private val columns = ConcurrentHashMap<String, List<String>>()
 
     private fun unsupported(operation: String): Nothing =
@@ -335,18 +339,18 @@ class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
         typeId: String,
         after: UUID?,
         limit: Int,
-    ): List<ObjectEntry> =
-        tx.jdbc(tenantId).prepareStatement(
-            "SELECT id, version FROM ${table(typeId)} WHERE tenant_id = ?" +
-                (if (after == null) "" else " AND id > ?") + " ORDER BY id LIMIT ?",
-        ).use {
-            it.setString(1, tenantId.value)
-            if (after != null) it.setObject(2, after)
-            it.setInt(if (after == null) 2 else 3, limit)
-            it.executeQuery().use { rows ->
-                buildList { while (rows.next()) add(ObjectEntry(rows.getObject(1, UUID::class.java), rows.getLong(2))) }
+    ): List<ObjectEntry> {
+        val database = openPage(tx, tenantId)
+        val cursor = if (after == null) "" else " AND id > ?"
+        val query = "SELECT id, version FROM ${table(typeId)} WHERE tenant_id = ?$cursor ORDER BY id LIMIT ?"
+        return database.query(query, listOfNotNull(tenantId.value, after, limit)) { rows ->
+            buildList {
+                while (rows.next()) {
+                    add(ObjectEntry(checkNotNull(rows.value(1, UUID::class.java)), rows.integer(2) ?: 0L))
+                }
             }
         }
+    }
 
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
         tx.jdbc(tenantId)
@@ -877,7 +881,15 @@ class PostgresRecordStore internal constructor(
  * seinem Namen, den SPEC-256 Nr. 4 aus einem Hash ableitet, sondern an seinen Spalten im Katalog der Datenbank; der
  * Schlüssel der Relation (`relation_id`) ist es nicht.
  */
-class PostgresRelationStore(snapshots: Collection<SchemaSnapshot>? = null) : RelationStore {
+class PostgresRelationStore internal constructor(
+    snapshots: Collection<SchemaSnapshot>?,
+    private val openSelection: (Transaction, TenantId) -> RecordSql,
+) : RelationStore {
+    constructor(snapshots: Collection<SchemaSnapshot>? = null) :
+        this(snapshots, { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
+
+    constructor() : this(null)
+
     private val relations: Map<String, RelationDefinition>? =
         snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
 
@@ -913,14 +925,13 @@ class PostgresRelationStore(snapshots: Collection<SchemaSnapshot>? = null) : Rel
         relationTypeId: String,
         sourceId: UUID,
         targetId: UUID,
-    ): RelationInstance? = tx.jdbc(tenantId).prepareStatement(
-        "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND source_id = ? AND target_id = ? " +
-            "ORDER BY relation_id LIMIT 1",
-    ).use {
-        it.setString(1, tenantId.value)
-        it.setObject(2, sourceId)
-        it.setObject(3, targetId)
-        it.executeQuery().use { rows -> relations(rows, tenantId, relationTypeId).firstOrNull() }
+    ): RelationInstance? {
+        val database = openSelection(tx, tenantId)
+        val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} " +
+            "WHERE tenant_id = ? AND source_id = ? AND target_id = ? ORDER BY relation_id LIMIT 1"
+        return database.query(sql, listOf(tenantId.value, sourceId, targetId)) { rows ->
+            relations(rows, tenantId, relationTypeId).firstOrNull()
+        }
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
@@ -1047,27 +1058,26 @@ class PostgresRelationStore(snapshots: Collection<SchemaSnapshot>? = null) : Rel
         value: UUID,
         after: UUID?,
         limit: Int,
-    ): List<RelationInstance> = tx.jdbc(tenantId).prepareStatement(
-        "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?" +
-            (if (after == null) "" else " AND relation_id > ?") + " ORDER BY relation_id LIMIT ?",
-    ).use {
-        it.setString(1, tenantId.value)
-        it.setObject(2, value)
-        if (after != null) it.setObject(3, after)
-        it.setInt(if (after == null) 3 else 4, limit)
-        it.executeQuery().use { rows -> relations(rows, tenantId, relationTypeId) }
+    ): List<RelationInstance> {
+        val database = openSelection(tx, tenantId)
+        val cursor = if (after == null) "" else " AND relation_id > ?"
+        val sql = "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?$cursor " +
+            "ORDER BY relation_id LIMIT ?"
+        return database.query(sql, listOfNotNull(tenantId.value, value, after, limit)) { rows ->
+            relations(rows, tenantId, relationTypeId)
+        }
     }
 
-    private fun relations(rows: ResultSet, tenantId: TenantId, relationTypeId: String) = buildList {
+    private fun relations(rows: RecordRows, tenantId: TenantId, relationTypeId: String) = buildList {
         while (rows.next()) {
             add(
                 RelationInstance(
                     tenantId,
-                    rows.getObject(1, UUID::class.java),
+                    checkNotNull(rows.value(1, UUID::class.java)),
                     relationTypeId,
-                    rows.getObject(2, UUID::class.java),
-                    rows.getObject(3, UUID::class.java),
-                    rows.getLong(4),
+                    checkNotNull(rows.value(2, UUID::class.java)),
+                    checkNotNull(rows.value(3, UUID::class.java)),
+                    rows.integer(4) ?: 0L,
                 ),
             )
         }

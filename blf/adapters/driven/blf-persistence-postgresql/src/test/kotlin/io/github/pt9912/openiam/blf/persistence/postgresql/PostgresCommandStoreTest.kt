@@ -21,7 +21,7 @@ class PostgresCommandStoreTest {
 
         assertEquals(2, store.purge(tx, tenant, cutoff, 5))
         assertEquals(
-            listOf(PurgeOrder(CommandTimestamp(OffsetDateTime.parse("2026-12-01T10:00:00.999999Z"), 999L), 5)),
+            listOf(PurgeOrder(PostgresTimestamp(OffsetDateTime.parse("2026-12-01T10:00:00.999999Z"), 999L), 5)),
             batch.purgeOrders,
         )
         assertEquals(emptyList<Int>(), batch.eraseLimits)
@@ -36,7 +36,7 @@ class PostgresCommandStoreTest {
 
         assertEquals(0, store.purge(tx, tenant, cutoff, 1))
         assertEquals(
-            listOf(PurgeOrder(CommandTimestamp(cutoff.atOffset(ZoneOffset.UTC), 0L), 1)),
+            listOf(PurgeOrder(PostgresTimestamp(cutoff.atOffset(ZoneOffset.UTC), 0L), 1)),
             batch.purgeOrders,
         )
     }
@@ -52,13 +52,13 @@ class PostgresCommandStoreTest {
         assertEquals(emptyList<PurgeOrder>(), batch.purgeOrders)
     }
 
-    private data class PurgeOrder(val cutoff: CommandTimestamp, val limit: Int)
+    private data class PurgeOrder(val cutoff: PostgresTimestamp, val limit: Int)
 
     private class CommandBatchProbe(private val deletedRows: Int) : CommandBatch {
         val purgeOrders = mutableListOf<PurgeOrder>()
         val eraseLimits = mutableListOf<Int>()
 
-        override fun purge(tenantId: TenantId, cutoff: CommandTimestamp, limit: Int): Int {
+        override fun purge(tenantId: TenantId, cutoff: PostgresTimestamp, limit: Int): Int {
             purgeOrders.add(PurgeOrder(cutoff, limit))
             return deletedRows
         }

@@ -188,7 +188,17 @@ Aufzeichnung und Bestätigung für die beiden regulären Eintragsformen sowie Se
 ausstehenden Einträge. Die Wirkung von Wiederholung, Reihenfolge und Bestätigung in PostgreSQL hält `PERS-CT-22`.
 Die Seitenfälle von `PostgresObjectStore` und `PostgresRelationStore` beobachten gewählte Seite und Rückgabeform an
 der bestehenden SQL-Naht. Sie prüfen den ersten Seitenaufruf sowie Folgeaufrufe mit exklusivem Cursor und Limit.
-`PERS-CT-20` und `PERS-CT-04` tragen die Datenbankwirkung.
+`ObjektUndRelationsspeicherIntegrationTest` trägt die Datenbankwirkung der Objekt- und Relationsseiten.
+
+`PostgresObjectAndRelationPagesTest` und `PostgresObjectDeletionLogTest` bestehen mit drei Fällen je Klasse auf JDK 21
+und 25. Die Matrix meldet keine Befunde. Die Messung liegt bei 45,0 % Modulzeilen (1456/3231), Untergrenze 40 %.
+
+**Schreibpfade.** Für Objekte bleiben Spaltenkatalog, Zustands- und Versionsauswahl, Historienauftrag und
+Referenzfehlermeldung im Adapter. Die Fälle beobachten positive Schreibzahl, Versionskonflikt, Lesen der Historie
+sowie die Zuordnung der Referenzfehler. Für Relationen prüfen die Fälle den Versionsvergleich, die tatsächliche
+Löschmenge aus mehreren Tabellen und die Zuordnung der Constraint-Fehler. Für Befehlsspeichern und -lesen bleiben
+Schlüssel, Aufruferform, Zeit und die Nutzdaten im bestehenden Datenformat. Die Fälle verwenden reguläre Aufträge und
+beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen Ergebnis.
 
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
