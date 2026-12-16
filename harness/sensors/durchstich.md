@@ -9,7 +9,11 @@ veröffentlichten JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh
 zusammen. Die Fälle mit den Tags `keycloak` und `ganzer-weg` fährt `make keycloak-e2e-embedded`.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
-Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Der Text-Upgrade-Fall liest die
+Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Beim Schema-Neustart belegt
+der öffentliche Schemaport identische Versionen für dieselben Typen und den vollständigen kompatiblen Vergleich
+für ein zusätzliches nullbares Feld. Ein inkompatibler Typstand startet am Altschema und liefert seinen
+Snapshot am Schemaport. Der physische Katalog, Altobjekt und Historie halten ihre bisherigen Werte.
+Der Text-Upgrade-Fall liest die
 historischen Ausgangs- und Zielstände der Registry ein und lässt d-migrate das Upgrade erzeugen. Er prüft
 Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
 Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
