@@ -7,8 +7,6 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
-import java.sql.PreparedStatement
-import java.sql.ResultSet
 import java.util.UUID
 
 /** Zuordnung zwischen unveränderlichen Snapshot-Deklarationen und den Spalten einer Objekttabelle. */
@@ -27,9 +25,9 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     val valueColumns: List<String> = properties.map { it.column } +
         if (calculated) listOf("undetermined_attributes") else emptyList()
 
-    fun live(row: ResultSet, tenantId: TenantId): ObjectInstance = storedObject(row, tenantId) {
+    fun live(row: RecordRows, tenantId: TenantId): ObjectInstance = storedObject(row, tenantId) {
         val undetermined = if (calculated) {
-            row.getString("undetermined_attributes")?.let { JsonReader.read(it) as List<*> }.orEmpty().toSet()
+            row.text(row.index("undetermined_attributes"))?.let { JsonReader.read(it) as List<*> }.orEmpty().toSet()
         } else emptySet<Any>()
         check(undetermined.all { it is String && byAttribute[it]?.calculated == true })
         buildMap {
@@ -45,26 +43,22 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
         }
     }
 
-    fun historical(row: ResultSet, tenantId: TenantId): ObjectInstance = storedObject(row, tenantId) {
-        val state = JsonReader.read(row.getString("state")) as Map<*, *>
+    fun historical(row: RecordRows, tenantId: TenantId): ObjectInstance = storedObject(row, tenantId) {
+        val state = JsonReader.read(checkNotNull(row.text(row.index("state")))) as Map<*, *>
         state.entries.associate { (key, value) ->
             val attribute = key as String
             attribute to byAttribute.getValue(attribute).fromHistory(checkNotNull(value))
         }
     }
 
-    fun bindValues(statement: PreparedStatement, start: Int, instance: ObjectInstance): Int {
+    fun parameters(instance: ObjectInstance): List<Any?> = buildList {
         require(instance.properties.keys.all { it in byAttribute }) { "Objekt enthält ein nicht registriertes Attribut" }
-        var index = start
-        for (property in properties) {
-            statement.bindRecord(index++, recordValue(instance, property))
-        }
+        properties.forEach { add(recordParameter(recordValue(instance, it))) }
         if (calculated) {
             val undetermined = instance.properties.filterValues { it == UndeterminedValue }.keys.sorted()
             val marker = undetermined.takeIf { it.isNotEmpty() }?.let { RecordValue.Json(recordJson(it)) }
-            statement.bindRecord(index++, marker)
+            add(recordParameter(marker))
         }
-        return index
     }
 
     private fun recordValue(instance: ObjectInstance, property: RegisteredObjectProperty): RecordValue? {
@@ -74,12 +68,13 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     }
 
     private inline fun storedObject(
-        row: ResultSet,
+        row: RecordRows,
         tenantId: TenantId,
         values: () -> Map<String, ObjectValue>,
     ): ObjectInstance = try {
-        ObjectInstance(tenantId, row.getObject("id", UUID::class.java), typeId, row.getString("schema_version"),
-            row.getLong("version"), values())
+        val id = checkNotNull(row.value(row.index("id"), UUID::class.java))
+        val schemaVersion = checkNotNull(row.text(row.index("schema_version")))
+        ObjectInstance(tenantId, id, typeId, schemaVersion, row.integer(row.index("version")) ?: 0L, values())
     } catch (_: RuntimeException) {
         error("gespeicherter Objektstand passt nicht zum registrierten Typ")
     }

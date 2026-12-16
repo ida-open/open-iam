@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
 import java.math.BigDecimal
-import java.sql.ResultSet
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -56,22 +55,26 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         null
     }
 
-    fun live(rows: ResultSet): ObjectValue? = when (definition.dataType) {
-        DataType.TEXT -> rows.getString(column)?.let { stored ->
-            if (definition.usesJsonText) TypedValue.Text(logicalText(JsonReader.read(stored))) else text(stored)
+    fun live(rows: RecordRows): ObjectValue? {
+        val index = rows.index(column)
+        return when (definition.dataType) {
+            DataType.TEXT -> rows.text(index)?.let { stored ->
+                if (definition.usesJsonText) TypedValue.Text(logicalText(JsonReader.read(stored))) else text(stored)
+            }
+            DataType.ENUM -> rows.text(index)?.let(::text)
+            DataType.INTEGER -> rows.scalar(index, Long::class.javaObjectType) { TypedValue.Integer(it) }
+            DataType.BOOLEAN -> rows.scalar(index, Boolean::class.javaObjectType) { TypedValue.Bool(it) }
+            DataType.DECIMAL -> rows.decimal(index)?.let { ObjectValue.Decimal(it) }
+            DataType.DATE -> rows.scalar(index, LocalDate::class.java) { ObjectValue.Date(it) }
+            DataType.DATETIME -> rows.scalar(index, OffsetDateTime::class.java) { ObjectValue.DateTime(it.toInstant()) }
+            DataType.UUID -> rows.scalar(index, UUID::class.java) { TypedValue.Text(it.toString()) }
+            DataType.LIST -> rows.text(index)?.let { list(JsonReader.read(it) as List<*>) }
         }
-        DataType.ENUM -> rows.getString(column)?.let(::text)
-        DataType.INTEGER -> rows.scalar(Long::class.javaObjectType) { TypedValue.Integer(it) }
-        DataType.BOOLEAN -> rows.scalar(Boolean::class.javaObjectType) { TypedValue.Bool(it) }
-        DataType.DECIMAL -> rows.getBigDecimal(column)?.let { ObjectValue.Decimal(it) }
-        DataType.DATE -> rows.scalar(LocalDate::class.java) { ObjectValue.Date(it) }
-        DataType.DATETIME -> rows.scalar(OffsetDateTime::class.java) { ObjectValue.DateTime(it.toInstant()) }
-        DataType.UUID -> rows.scalar(UUID::class.java) { TypedValue.Text(it.toString()) }
-        DataType.LIST -> rows.getString(column)?.let { list(JsonReader.read(it) as List<*>) }
     }
 
-    private inline fun <T : Any> ResultSet.scalar(type: Class<T>, convert: (T) -> ObjectValue): ObjectValue? =
-        getObject(column, type)?.let(convert)
+    private inline fun <T : Any> RecordRows.scalar(
+        index: Int, type: Class<T>, convert: (T) -> ObjectValue,
+    ): ObjectValue? = value(index, type)?.let(convert)
 
     fun fromHistory(value: Any): ObjectValue {
         if (value == undetermined) {

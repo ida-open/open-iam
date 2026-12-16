@@ -27,7 +27,7 @@ des Lastenhefts.
 `PSEUDO-E2E-nnn`) · `SPEC-283` Nr. 4 und `SPEC-089` (Katalog der Szenarien, nur gelesen) · die Tabellen der
 Katalog-Kennungen der Vertragsfälle (`*-CT-*`, `*-SC-*`, `ISO-*`).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig `slice-450`
 
 **Autor:** Claude (Planner, aus der Frage des Nutzers vom 2026-12-14, was `PSEUDO-E2E-009.10` sei und wo sie stehe).
 **Datum:** 2026-12-14.
@@ -54,7 +54,8 @@ Kennungen, und `make spec-abdeckung` liest die Kennung eines Vertragsfalls aus d
 Matrix, die `d-check` prüft.
 
 **Ausgangsstand** (gemessen 2026-12-14 am Stand `d05bd69f5`; das Werkzeug-Slice
-[slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) misst am Start neu):
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
+misst am Start neu):
 
 - **`ContractCase("…")` in `blf/testing/blf-testing/src/main`, Kennung der Form `<FAM>-<TYP>-<n>[.<m>]`:** 307
   Vorkommen, 287 verschieden, davon 33 mit Teilnummer. Messbefehl:
@@ -151,8 +152,8 @@ Matrix führt Kennungen, die kein Mensch und kein Werkzeug zur Spezifikation zur
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Werkzeug, an der Matrix, am Selbsttest oder an `harness/` — das trägt
-  [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md); die Entscheidung
-  geht dem Bau voraus, sonst baut der Lauf eine Lesart.
+  [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md);
+  die Entscheidung geht dem Bau voraus, sonst baut der Lauf eine Lesart.
 - Keine Änderung von Testquelltext und keine Umnummerierung von Kennungen im Code — bei Lesart C der Fragen 1 oder 3
   trägt
   sie ein Folge-Slice, den der Planner nach der Entscheidung schneidet; dieser Slice bliebe sonst ein Test-Slice mit
@@ -175,31 +176,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect hat die Fragen 1 bis 8 aus §1 beantwortet, je Frage mit der gewählten Lesart und dem
+- [x] Entscheidung: Der Architect hat die Fragen 1 bis 8 aus §1 beantwortet, je Frage mit der gewählten Lesart und dem
       Grund in §7; die Messung aus §1 ist am Start neu gelaufen, und jede Abweichung von der Tabelle steht in §7.
-- [ ] Spezifikation: Die gewählten Lesarten stehen in `SPEC-545` Anm. 12 (Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4) und, wo
+- [x] Spezifikation: Die gewählten Lesarten stehen in `SPEC-545` Anm. 12 (Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4) und, wo
       Frage 1 oder 2 es verlangt, in den Tabellen der Kennungen; jede Änderung trägt eine Historienzeile ohne ADR- oder
       Slice-Kennung. Die Zeile je Kennung, die die Entscheidung verlangt, steht in der Spezifikation: Die Zahl der
       neuen Zeilen steht in §7 und wird mit dem Messbefehl aus §1 belegt.
-- [ ] Übergabe: §7 nennt dem Werkzeug-Slice
-      [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md) je Befund der
-      neuen Prüfung Grund, Exit und Form des Beispiels, die Form der Matrix (Link je Kennung, Ankerziel je Familie,
-      Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt, die Slices für Umnummerierung im Code; eine
+- [x] Übergabe: §7 nennt dem Werkzeug-Slice
+      [slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md)
+      je Befund der neuen Prüfung Grund, Exit und Form des Beispiels sowie die Form der Matrix
+      (Link je Kennung, Ankerziel je Familie, Kennungen ohne Anker) und, wenn Frage 4 oder 5 es verlangt,
+      die Slices für Umnummerierung im Code; eine
       Folge-ADR zu [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) trägt `Schärft:`
       auf `SPEC-545` und steht im ADR-Index, oder §7 sagt, warum keine nötig ist.
-- [ ] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
+- [x] Kein Test-Slice: Zustandsraum und Satztabelle trägt der Werkzeug-Slice; dieser Slice ändert keinen Testquelltext
       und kein Werkzeug (Diff: `spec/`, gegebenenfalls `docs/plan/adr/`).
-- [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
+- [x] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
       keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, also fährt die Closure kein E2E-Target.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün auf dem Umsetzungsstand. Die Closure prüft den vollständigen Lieferstand erneut.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Die Liefer-Punkte sind die ersten drei: Entscheidung, Spezifikation, Übergabe; die übrigen Punkte belegen sie.
@@ -242,14 +244,18 @@ wartet dieser Slice bis zu ihrer Closure oder die drei Architect-Läufe fallen i
 das am Start und hält es in §7 fest. Der Slice startet mit dem Architect. Der Werkzeug-Slice beginnt, wenn die
 Entscheidung in §7 steht.
 
+Auf `a6048071d` liegt
+[Slice 464](../done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md)
+in `done/`. Die laufenden Modul-Slices 341 und 348 ändern in der Spezifikation ihre Abdeckungs-Untergrenzen.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die gewählten Lesarten verlangen mehr als 60 neue Zeilen
   in den Tabellen der Spezifikation (die Zahl steht in §7); dann teilt der Planner nach Familie der Kennung und der
   Architect-Lauf schließt mit der Form, die Zeilen je Familie tragen eigene Slices.
 - `in-progress` → `open` (blockiert): Lesart C der Frage 1 oder 3 verlangt die Umnummerierung im Code, und
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) oder
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) oder
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   steht
   in `in-progress/` und ändert dieselben Fälle (`git grep -l 'blf-testing' -- docs/plan/planning/in-progress/`); der
   Planner schneidet den Umnummerierungs-Slice nach deren Closure, §7 nennt die Dateien.
@@ -262,10 +268,12 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die Entscheidung steht in §7 (acht Fragen mit Lesart und Grund), die Spezifikation trägt sie mit Historienzeile und,
 falls
-verlangt, Folge-ADR auf `Accepted`, `make gates` ist auf dem Stand grün, der nach `main` geht, und §7 übergibt die Form
-an [slice-451](slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md). Der Lerneintrag
-benennt die Spec-Lücke oder die Regel: ob eine Kennung im Code eine Zeile der Spezifikation braucht, bevor sie im Code
-stehen darf, und wo dieser Satz künftig steht (Regel des Architects, `.claude/agents/`, oder `SPEC-545`).
+verlangt, Folge-ADR auf `Accepted`, `make gates` ist auf dem Stand grün, der nach `main` geht,
+und §7 übergibt die Form an
+[slice-451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+Der Lerneintrag benennt die Spec-Lücke oder die Regel: ob eine Kennung im Code eine Zeile der Spezifikation braucht,
+bevor sie im Code stehen darf, und wo dieser Satz künftig steht
+(Regel des Architects, `.claude/agents/`, oder `SPEC-545`).
 
 ## 6. Risiken und offene Punkte
 
@@ -300,7 +308,109 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+Der Umsetzungsstand `480ea7896` bestand `make gates` mit Exit 0. Die Nacharbeit `bbf3dd773` präzisiert
+den Geltungsbereich der Zielzuordnung und führt den zusätzlichen Soll-Fall in der Übergabe.
+Das [Review](../../../reviews/2026-12-15-slice-450-review.md) bestätigt beide Korrekturen. Die
+[Verifikation](../../../reviews/2026-12-15-slice-450-verifikation.md) bestätigt auf der Nacharbeit
+`make stempel-check` mit gültigen Integrations- und Generatorstempeln und `make docs-check-host`.
+Der Diff enthält keinen E2E-Auslöser. Die Closure prüft den Lieferstand nach dem Lifecycle-Wechsel
+mit `make gates`. Die Paarungsprüfung findet in der Wellen-Closure statt.
+
+
+### Messung und Entscheidungsentwurf
+
+Die Ist-Messung gilt für den veröffentlichten Stand `ad940fdd4`. Zwischen `a6048071d` und diesem Stand sind die
+beiden Testkit-Quellbäume, die Spezifikation, das Werkzeug und die Matrix bytegleich. Die 558 Kennungsvorkommen
+der vorhandenen Testkit-Berichte im Hauptcheckout stimmen beim Vergleich sortiert mit dem PASS-Vertragsbericht
+des Archivlaufs auf der Basis `a6048071d` überein.
+
+| Merkmal | Messung auf `ad940fdd4` |
+|---|---|
+| BLF, einfache bisherige Literalform | 309 Vorkommen, 289 Kennungen, 258 verschiedene Basiskennungen. |
+| BLF, Definitionen der 258 Basiskennungen | 94 Katalogzeilen, 28 nur im Text, 136 im Spec-Text nicht gefunden. |
+| IAM, einfache bisherige Literalform | 109 Kennungen, 16 Katalogzeilen, keine nur im Text, 93 im Spec-Text nicht gefunden. |
+| Gesamte Kotlin-Quellen beider Testkits | 482 `ContractCase`-Aufrufe und 376 verschiedene statisch extrahierbare Literale. |
+| PASS-Berichte beider Testkits | 558 Einträge, 489 verschiedene Kennungen, 456 Basiskennungen. 113 Kennungen fehlen als erfasstes Literal. |
+| Fehlende Basisdefinitionen | 335 Werte in 32 Familien. Jede Familie bildet einen durchgehenden zweistelligen Bereich oder einen Einzelwert. |
+| Teile | `PSEUDO-E2E-006` vollständig `1–24`, `PSEUDO-E2E-009` vollständig `1–11` im Bericht. Die frühere Lücke entfällt im Bericht. |
+| Doppelung | Zehn Kennungen an verschiedenen Ports, kein wiederholtes Paar. `ISO-01` erscheint an 24 Ports. |
+| Linkziel | Sechs Katalogkennungen der Matrix unter unterschiedlichen Spec-Überschriften. |
+| Matrix | 1.001 Zeilen mit Code-Span, davon 499 Spec-Zeilen. 214 Linkzeilen, davon 173 fachliche und 41 Qualitätsanforderungen. |
+| Spec-Fundstellen | 495 verschiedene Kennungen in diesen Zeilen, davon 277 mit Überschrift und 218 allein mit Tabellenzeile. |
+| Enger BLF-Abgleich der Literale | Vier wiederholte Kennungen wie zuvor, zusammen 24 Vorkommen. Der Bericht deckt zusätzlich weitere Ports ab. |
+| E2E-Kennungen der drei Suchbäume | Sechs unterschiedliche Quellvorkommen; die Berichtsauswertung folgt ihrer Stufe. |
+| Markdown-Erwähnungen | 3.500 Vorkommen in 342 versionierten Dateien, davon 1.541 in der Spezifikation. |
+
+Die Zeilen des Spec-Katalogs wurden mit dem vorhandenen Definitionsleser von `tools/repo/spec-abdeckung.sh`
+ermittelt. Die Literalmessung und die Berichtsmessung unterscheiden Aufrufvorkommen, vollständige Kennung und
+Basiskennung. Der Rohabgleich und die 32 fehlenden Familienbereiche liegen in der ignorierten
+Laufablage zu Slice 450.
+
+| Frage | Lesart und Gegenbeispiel |
+|---|---|
+| 1 · Teilfälle | B mit expliziter Teilmenge. `PSEUDO-E2E-009.10` führt zu seiner Szenarioüberschrift. `.12` ergibt einen Befund. |
+| 2 · Liste | B mit exakten Bereichen. `PQP-SC-01` bis `PQP-SC-51` sind enthalten, `PQP-SC-52` und die Kurzform `PQP-SC-1` fallen auf. |
+| 3 · Doppelung | B für die Fallidentität. `PERS-CT-01` bleibt je Port auswertbar. Die Contract-Spalte zählt nur gültige `PASS`-Paare. |
+| 4 · Reichweite | A für die Berichte beider Testkits. Der Bericht wertet generierte Fallnamen aus, etwa bei `PQP-SC`. |
+| 5 · Richtung | A. Eine geführte Kennung ohne Eintrag im aktuellen Bericht bleibt eine zulässige Festlegung. |
+| 6 · Matrix | B. Alle definierten Kennungen verlinken ihre Überschrift. `ISO-01` braucht eine eindeutige kanonische Zuordnung. |
+| 7 · Prüfung | A. Unbekannte Kennungen, doppelte Paare und ungültige Matrixziele ergeben Exit 1. Ohne Nachweis allein bleibt Exit 0. |
+| 8 · ADR | Folge-ADR zur Vertrags- und Linkprüfung. Die bestehenden Stellenprüfungen und Teststufen gelten weiter. |
+
+Für die doppelt geführten Kennungen zeigt das Matrixziel auf die Portdefinition beziehungsweise den allgemeinen
+Mandantentrennungsnachweis.
+
+| Kennung | Kanonisches Ziel | Weitere Definition |
+|---|---|---|
+| `AKP-CT-03` | `SPEC-458` | `SPEC-087` |
+| `ISO-01` | `SPEC-304` | `SPEC-458` |
+| `LKP-CT-03` | `SPEC-500` | `SPEC-087` |
+| `PKP-CT-03` | `SPEC-236` | `SPEC-087` |
+| `PRC-CT-06` | `SPEC-454` | `SPEC-087` |
+| `SPV-CT-03` | `SPEC-500` | `SPEC-087` |
+
+Die Folge-ADR [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) steht mit Variante C auf
+`Accepted`. Der Operator hat am 2026-12-15 „adr 0114 accepted“ entschieden. Die Spec führt die Bereichs- und
+Zieltabellen unter Anm. 12 und die zwei Teilmengen direkt in den Szenariozeilen von `SPEC-242`. Der Abgleich
+expandiert die 32 Bereiche auf 335 verschiedene Basiskennungen aus dem gemessenen Bericht. Die sechs
+kanonischen Links führen zu Überschriften, unter denen die jeweilige Kennung definiert ist. In Anm. 12
+gelten die eingerückten Tabellen aus Slice 442 und die Tag-Stellenprüfung aus Slice 443 weiter. Frage 7 A
+belässt das Diagnosewerkzeug außerhalb der Gates und dessen Selbsttest im Gate.
+
+**Lerneintrag:** Eine Vertragskennung braucht eine Definition als Katalogzeile, als Mitglied eines exakt
+deklarierten Bereichs oder als zulässige Teilnummer am Elternszenario. Die Definition steht in
+`SPEC-545` Anm. 12 Nr. 2 b). Der Vertragsbericht umfasst auch generierte Kennungen.
+
+**Risiko-Ausgänge:** Die erstgenannte umfangreiche Einzelauflistung entfällt durch die exakten Bereiche
+und Teilmengen. Der Bedeutungsabgleich bleibt im Review und der entsprechende Beobachtungseintrag
+offen. Der Konflikt mit Slice 442 und 443 ist entfallen. Der Bestandsabgleich hat den Definitionsleser
+mit eingerückten Tabellen aus Slice 442 verwendet, damit ist auch dieses Messrisiko für den Lauf
+aufgelöst. Die Beobachtung zum Gate über rotem Bestand bleibt offen. Der akzeptierte Entwurf hält den
+Selbsttest im Gate, und Slice 451 prüft den vollständigen Bericht am Bestand.
+
+### Übergabe an Slice 451 nach Annahme
+
+- Berichtsparser: Namen und Reihenfolge der bestehenden Testkit-Eingänge beibehalten, Berichtszeile und
+  `portId` für das eindeutige Paar auswerten. `vertrag-kennung-nicht-definiert` und `vertrag-kennung-doppelt`
+  führen zu Exit 1. Ein unlesbarer Eingang hat mit Exit 2 Vorrang.
+- Ergebnis: Kennung, Port und Status in der Fallliste führen. Nur gültige `PASS`-Paare zählen in der
+  Contract-Spalte. Im Selbsttest steht `K-CT-02` mit `FAIL` in der Fallliste und unter
+  *Getaggt, nicht bestanden*. Seine Contract-Spalte ist `0`.
+- Definitionsleser und Ausgabe: Kennung oder expliziten geschlossenen Bereich auflösen, Teilnummer an ihrer
+  Szenariozeile prüfen und die definierende Überschrift verlinken. Ein reiner Unit-Tag auf eine tabellarisch
+  definierte `SPEC`-Kennung und eine `SPEC`-Kennung unter *Ohne Nachweis* erhalten je einen Link auf ihre
+  jeweilige Überschrift. Ein weiterer Soll-Fall belegt die bestehende Tag-Stellenprüfung nach
+  [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
+- Gestellte Zielprobe: `ISO-01` steht unter `SPEC-304` und `SPEC-458`. Die kanonische Zuordnung zu
+  `SPEC-304` ergibt den Link auf diese Überschrift und Exit 0. Für eine fehlende oder doppelte Zuordnung,
+  einen nicht vorhandenen Anker und eine vorhandene dritte Überschrift ohne Definition verlangt der Selbsttest
+  je `matrix-linkziel-ungueltig` mit Spec-Pfad, Zeile, Kennung, etwaigem Ziel und beiden zulässigen Überschriften.
+  Diese Fälle ergeben Exit 1. Mit einer vorhandenen Matrix verlangt der Test bytegleichen Inhalt, auf einem
+  gestellten Baum ohne Matrix das Fehlen der Ausgabedatei.
+- Weitere Soll-Fälle: gültige Grenze, unmittelbar folgende ungültige Nummer, falsches Padding, Teilnummer
+  außerhalb der Menge, eine Kennung an zwei Ports und ein doppeltes Paar.
+- Regeneration am Bestand und `make docs-check-host` prüfen die Verweise. Die Umsetzung liegt in
+  [Slice 451](../open/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
+import io.github.pt9912.openiam.blf.model.TextExpressions
 
 /** Typisierte Restbedingung der Vorher-/Nachher-Prüfung (SPEC-386 Nr. 4 a)). */
 internal sealed interface MutationCondition {
@@ -62,7 +63,9 @@ internal class MutationConditionReader(
         val known = args.filterIsInstance<MutationCondition.Fixed>().map { it.value }
         if (UndeterminedValue in known) return MutationCondition.Fixed(UndeterminedValue)
         if (null in known && op !in DETERMINING) {
-            return MutationCondition.Fixed(if (op in NumericExpressions.arithmetic) null else UndeterminedValue)
+            return MutationCondition.Fixed(
+                if (op in NumericExpressions.arithmetic || op in TextExpressions.operations) null else UndeterminedValue,
+            )
         }
         return MutationCondition.Call(op, args)
     }

@@ -64,7 +64,7 @@ Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Fol
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 begrenzt. Reine Wertlogik wird direkt getestet.
   Entscheidungen über Geltungsraum, Abfrage, Typ, Sperrmodus und Fehler bleiben über den JDBC-Zugriffen.
 - Kein Fall zu registrierten Objekten, Objekten, Relationen, Befehlen, Neuberechnung, Zählern, Audit, Tresor und Ausgang
-  — die tragen [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
+  — die tragen [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
   [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
   [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
   [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
@@ -614,7 +614,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-347.md)
   und
   [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-347.md).
-- **Weiterer Träger:** [slice-348](../in-progress/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md)
+- **Weiterer Träger:** [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md)
   belegt die registrierten Objekte.
   [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
   hält das Ziel von 80 % Modulzeilen für den Abschluss der Persistenzfolge.

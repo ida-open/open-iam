@@ -368,7 +368,7 @@ Katalogfassung und ihren Trägern übernimmt
 enthält Teilbelege zu bestehenden Szenarien, eigenständige Vertragsproben wie `AVR-SC-01` bis `AVR-SC-03` und
 technische Varianten wie die Migration offener Neuberechnungsaufträge. Die Vertragsproben haben ihren Bezug in
 `SPEC-482` Nr. 9. Die Entscheidung über die Form von Vertragsfall-Kennungen führt
-[slice-450](../open/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
+[slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md).
 
 **Beobachtungs-Register:** Ein Beleg unter
 [`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-429.md)

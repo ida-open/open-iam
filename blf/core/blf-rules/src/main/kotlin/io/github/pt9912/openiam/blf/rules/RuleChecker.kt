@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader.OBJECT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_SUBJECT_TYPE
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.TextExpressions
 import io.github.pt9912.openiam.blf.model.Trigger
 
 /** Ein Attribut an einem Typ. */
@@ -288,15 +289,18 @@ object RuleChecker {
         args: () -> List<ValueType>,
         fail: (String, String) -> Nothing,
     ): ValueType = when (call.op) {
-        "concat", "trim", "lower", "upper" -> allOf(args(), text, fail)
         "and", "or", "not" -> allOf(args(), boolean, fail)
         "isNull" -> args().let { boolean }
         "exists" -> existsType(call, args, fail)
         "eq", "ne" -> comparisonType(args(), fail)
         in NumericExpressions.ordering -> {
-            if (args().any { !NumericExpressions.isNumber(it.type) }) fail("", "Vergleich verlangt zwei Zahlen")
+            val types = args()
+            if (types.any { !NumericExpressions.isNumber(it.type) } && types.any { it != text }) {
+                fail("", "Vergleich verlangt zwei Zahlen oder zwei Texte")
+            }
             boolean
         }
+        in TextExpressions.operations -> ValueType(TextExpressions.resultType(call.op, args().map { it.type }, fail))
         in NumericExpressions.arithmetic -> {
             val types = args()
             val elementType = types.singleOrNull()?.elementType

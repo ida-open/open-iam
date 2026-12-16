@@ -8,6 +8,12 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung der Textoperationen
+
+Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die Textsignaturen,
+Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
+die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
+
 ## Testbindung der Neuberechnung
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
@@ -47,9 +53,21 @@ Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen S
 Schlüssel- und Vergleichsprädikate, Seitengrenzen und die Zuordnung der Schreibfehler. Für erneut gelesene Sperrseiten
 prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehaltenen Advisory-Schlüssel. Der Quellsatz
 liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
+Die Unit-Fälle zur Abbildung registrierter Objektwerte prüfen kanonische Dezimalwerte in Listen und geordnete Text- und
+Ganzzahllisten in Spalte und Historie.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
 
+## Testbindung registrierter PostgreSQL-Objekte
+
+Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,
+Historie und Formtabellen des registrierten Objektspeichers an gebundenen Aufträgen. Die Wertfälle
+prüfen die vom Snapshot bestimmte Spaltenzuordnung, SQL-NULL und die kanonischen Formen von Text
+und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und Schemawirkung.
+
 ## Testbindung des PostgreSQL-Archivs
+
+Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
+Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurationsklasse.
 
 Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
 prüfen den Erfolg erst nach Commit und die getrennten Fehlerbilder. Konfiguration, Auflösung je Rolle und TLS-Parameter
