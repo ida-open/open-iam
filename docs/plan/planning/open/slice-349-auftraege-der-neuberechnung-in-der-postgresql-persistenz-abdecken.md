@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-386` Nr. 8 e) und Nr. 9 a) · `SPEC-402` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
 Nr. 4 und 5 · `SPEC-539` (Untergrenze) · `SPEC-537` (bedingt).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-349`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
