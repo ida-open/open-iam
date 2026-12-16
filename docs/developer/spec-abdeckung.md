@@ -575,9 +575,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 30 | 0 | 0 | 1 |
 | [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 31 | 0 | 0 | 0 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
-| [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 25 | 0 | 0 | 2 |
-| [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 18 | 0 | 0 | 1 |
-| [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 3 | 0 | 1 | 0 |
+| [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 30 | 0 | 0 | 2 |
+| [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 19 | 0 | 0 | 1 |
+| [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 4 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
 | [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 8 | 0 | 1 | 0 |
 | [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |

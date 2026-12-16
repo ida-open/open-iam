@@ -158,6 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | ergänzen | Vorprüfung anhand fehlender Bindungen, vorhandene Konfigurationsfälle als Ausgang |
 | `IdentityReadAuthorizationTest.kt` unter `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Kontext, Auflösung, Urheber und Audit-Entwurf an der gebundenen Identitätsmethode |
+| `IdentityArchiveStartupTest.kt` und `CompositionReadProbe.kt` im Unit-Paket `komposition` | neu | Archivprüfung mit gestellter Mandantenliste, getrennten Archivrollen und aufgezeichnetem Lesestand |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Unit-Fälle zu Principal-Auflösung, Archivvorprüfung und Audit-Lesekomposition |
 | `Basiskomposition.kt`, `ReferenceIdentityReads.kt`, `IdentityArchiveStartup.kt`, `AuditVerificationComposition.kt` unter `referenzanwendung/src/main/` | interne Naht bei Bedarf | dieselbe geprüfte Vorprüfung und dieselben gebundenen Verträge am Produktpfad |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung desselben Commits |
@@ -227,7 +228,7 @@ Die Grenzfälle zu `SPEC-419` und `SPEC-420` tragen den vorgegebenen Fehlercode 
 Bestand legt in der Vorprüfung bei unzulässigem Intervall und unzulässiger Gruppe keinen strukturierten
 `InitializationFailed.parameter` fest. Ausdrücklicher Initialisierungsaufruf, Parameter und Rückkehr nach
 `CREATED` folgen `SPEC-428` Nr. 1, 3 a) und 4. Träger ist die
-[FrameworkLifecycle-Triggerstelle der Kernwelle](../wave-004-kern.md#5-abhängigkeiten). Die Closure verankert
+[FrameworkLifecycle-Triggerstelle der Kernwelle](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap). Die Closure verankert
 diese Grenze in §7.
 
 **Identitätssicht.** Die interne Naht übernimmt die bereits gebundene Methode
@@ -236,6 +237,23 @@ Transaktion, Mandant, Principal, angegebene Kennung und Aufrufzeit sowie die Rü
 Die gewöhnlichen fachlichen Fehlereingänge unterscheiden abweichende Identitätsangabe und fehlende
 Zielidentität am beobachteten Audit-Entwurf. Die unveränderte Weitergabe von `PRINCIPAL_KEY_UNAVAILABLE`
 belegt die dritte Fehlerklasse. `PrincipalIdentityDurchstichTest` hält echte Datensicht, Policy und Audit-Persistenz.
+Die Weitergabe an die gebundene Auflösung und die Reihenfolge der beiden lokalen Aufrufe sind Unit-Orakel nach
+`SPEC-346` Nr. 3 d). Die Auswahl und Priorität nach a) bis c) tragen die echte Auflösung in
+`PrincipalIdentityDurchstichTest` („anonymisierte Zeile unterscheidet Abweichung fehlendes Ziel und fehlenden
+Schlüssel“). Die Policy-Reihenfolge am echten Objektport belegt dort „Objektlesepfad verwendet die Zuordnung und
+erfasst Abweisungen am Mandanten“. Den Audit-Entwurf bei übergebener fachlicher Abweisung trägt e).
+
+Die Prüfung des Identitätsschnitts auf `2a9651544` endete am 2026-12-16 um 08:22:31 MEZ mit Exit 0.
+Fünf Fälle bestanden je JDK. Die Referenzanwendung erreicht 22,8 % (266/1166), die Architekturprüfung null Befunde.
+
+**Archivvorprüfung und Portpräsenz.** Die Basiswurzel verwendet dieselbe Prüfung der Bindungen vor der ersten
+Hauptverbindung. `BasiskompositionTest` isoliert den fehlenden Suchschlüssel bei beiden vorhandenen
+Archivbindungen und hält das vollständige Profil mit dem wirklichen registrierten Rollenmodul. Das Orakel
+beobachtet die Bindungsprüfung. Die Fälle isolierter Archive bleiben am nativen Träger oben.
+`IdentityArchiveStartupTest` beobachtet gemeinsame und getrennte Verbindungsprüfungen, die native
+Fehlerkategorie bei einer abgewiesenen Archivrolle, die Auswahl aus der Installationsliste und die
+Freigabegrenze sowohl für einen leeren Archivstand als auch für eine Löschung oder einen Vermerk. Verbindungsversuche
+und echte Lesefolgen trägt der vorhandene Durchstich. Der Unit-Fake modelliert keinen PostgreSQL-Zustand.
 
 ### Testnähte
 
