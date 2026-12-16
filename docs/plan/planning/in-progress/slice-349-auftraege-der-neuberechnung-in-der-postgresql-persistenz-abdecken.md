@@ -192,8 +192,8 @@ Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Aus
 **Nativer Vorabbeleg.** `make integration-test-blf-persistence-postgresql` endete auf `fbe6f0f7b` am
 2026-12-16 um 05:42 MEZ mit Exit 0. Die Vertragsmethode „RecalculationStore erfüllt den Persistenzvertrag
 und hält exakte Werte“ enthält die Fälligkeitsprobe an Lease-Ablauf +1 ns und den zeitlich passenden
-verworfenen Auftrag, der in der Auswahl fehlt. Der Lauf schrieb den Integrationsstempel. Die endgültige Nachprüfung folgt
-auf dem zusammengeführten Stand.
+verworfenen Auftrag, der in der Auswahl fehlt. Der Lauf schrieb den Integrationsstempel. Die endgültige
+Nachprüfung folgt auf dem zusammengeführten Stand.
 
 **Review-Nacharbeit.** Die Ursachenzuordnung variiert zusätzlich die Paketkennung. Die Abschlussprobe
 beobachtet den SQL-Auftrag und seinen Schlüssel. Die Integrationsfälle tragen die atomare Wirkung.
