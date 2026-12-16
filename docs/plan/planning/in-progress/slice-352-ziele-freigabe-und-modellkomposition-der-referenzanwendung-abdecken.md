@@ -135,6 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `referenzanwendung/src/test/`, dort `BasiskompositionTest.kt`, `DateiSecretProviderTest.kt` als vorhandene Belege, dazu Fälle im Paket der Referenzanwendung | bei Bedarf update, neu | Die vorhandenen Fälle zu Provider-Wahl, Dateiform und Konfigurationsprüfung bleiben die Ausgangsbelege. Der Slice ergänzt die beobachtbaren Ziel-, Freigabe- und Kompositionsgrenzen. |
 | `BetreibergebundenesZielTest.kt` im Unit-Paket der Referenzanwendung | neu | Lese- und Apply-Aufträge, Bindungsreferenzen und getrennte Fehlerausgänge |
+| `FreigabeTest.kt` im Unit-Paket der Referenzanwendung | neu | Paketdigest, kanonische Signaturbytes und Rollen der Nachweise |
 | `referenzanwendung/src/main/`, darin `BetreibergebundenesZiel.kt` und `komposition/BlfModelComposition.kt` | bedingt | Ausschließlich die Zugriffs- und Sichtbarkeitsnähte aus dem folgenden Absatz. |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bedingt | Anhebung nach beobachtetem Sensorhinweis. |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bedingt | Dieselbe Änderung wie die Bindung eines Sensors, falls ein Lauf andere Eingänge erhält. |
@@ -204,10 +205,23 @@ die übergebene Sitzung und die vom Connector gelieferten Ergebnisse.
 | Ausfall der Bindungsabfrage | Technische Bestandsprobe. Der gewöhnliche Datenhaltungsausfall erreicht den Aufrufer als `TransactionFailed(UNAVAILABLE)`. Der Connector-Auftrag bleibt aus. |
 
 Der native Fall „der Dateiprovider benötigt nur die tatsächlich übernommene Referenz“ hält den Übergang in
-den real gebundenen Dateiprovider. Die Prüfung der tatsächlich angesprochenen Gegenstelle nach
-`SPEC-357` Nr. 5 trägt das Connector-Orakel des [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
+den real gebundenen Dateiprovider. Das Connector-Orakel für die Gegenstelle nach `SPEC-357` Nr. 5 trägt
+[Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
 Der Unit-Schnitt beobachtet den Konfigurationsausgang nach Nr. 6. Bei bestehender externer Kennung liefert der
 reguläre unveränderte Zielzustand `ACCEPTED` und dieselbe Kennung. Beide Connector-Resultate bleiben erhalten.
+
+Die sieben Zielbindungsfälle auf `931af9d41` bestanden am 2026-12-16 auf JDK 21 und JDK 25.
+`make coverage-check` misst 28,1 % (334/1187), 33 gedeckte Zeilen mehr als am Start. Die Matrix meldet
+2294 Fallkennungen und null Formbefunde. Architektur meldet null Befunde. Die Dokumentation meldete die
+Zeilenlänge des Slice-250-Verweises im ersten Satz. Dieser Planstand prüft den Zeilenumbruch erneut.
+
+**Freigabeschnitt.** `FreigabeTest` verifiziert ein Regel- und ein Modellpaket im `TENANT`-Scope. Die
+erwarteten kanonischen Bytes der beiden gültigen Paketdateien stehen im Test. Der Test berechnet SHA-256
+und das signierte Array selbst und prüft die Ed25519-Signaturen mit den jeweiligen öffentlichen Schlüsseln.
+Er beobachtet verschiedene Schlüssel und Principals, UTC-Zeitform, gleichwertig angeordnete JSON-Schlüssel
+und separate Rollen-, Mandanten- und Installationswerte in den zur Prüfung verwendeten Bytes. Die vierte
+Probe hält den Erstellernachweis ohne Approver bei beiden Paketarten. `TenantModelPostgresTest` trägt die
+Katalogannahme und Aktivierung. Diese Funktionen gehören zur Reichweite des Produktträgers.
 
 ### Satz- und Zustandsmatrix
 
