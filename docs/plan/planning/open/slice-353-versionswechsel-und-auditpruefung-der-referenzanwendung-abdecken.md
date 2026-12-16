@@ -69,7 +69,8 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
   Entscheidungen und Ausgaben der Anwendung an bestehenden Ports oder an den schmalen Nähten aus §3.
   Der Berechnungsstand-Installer trägt seine Altbestandsregeln im Adapter (slice-339). In `Referenzschema`
   zählt seine Delegation. `BlfModelMeasurement` gehört zur Messung von `make skalierungsmessung` (Welle §6).
-- Bestehende Unit-Kommentare trägt [slice-459](../in-progress/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
+- Bestehende Unit-Kommentare trägt
+  [slice-459](../in-progress/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
   Die neuen Unit-Orakel liegen im Quellsatz `test`. Der bestehende PostgreSQL-Träger hält die physische Wirkung (§3).
   Ein Durchstich kann eine JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
 - Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,
@@ -160,6 +161,13 @@ Aussagen-Berührung steht hier gar nicht.
 `AuditChainVerification` und `AuditOperatorKeyFile`. Der Lauf ordnet die ungedeckten Entscheidungen zunächst
 den Unit-Orakeln, dann den realen Trägern in der Matrix zu. Bleibt die Summe erreichbarer Zeilen unter dem
 Abdeckungsziel oder passt der Rest nicht in eine Review-Sitzung, schneidet der Planner vorab nach Lieferwert.
+
+[Slice 352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+belegt 422 von 1.187 Unit-gedeckten Zeilen (35,5 %). Für 80 % sind auf dieser Basis 950 gedeckte Zeilen nötig.
+Die sechs oben benannten Quellfamilien enthalten 342 offene Zeilen. Selbst bei vollständiger Deckung dieser
+Familien bleiben mindestens 186 zusätzliche Zeilen bis zum Ziel. Für einen erweiterten Zuschnitt sind die feste
+Projektion der Zielversionen, das Rollenmodell und die lokale Übergabe an den Anwendungsstart Kandidaten.
+Der Start bleibt an den Abgleich eines fachlich belegbaren Zuschnitts bis 80 % gebunden.
 
 ### Nähte für prüfbare Entscheidungen
 
