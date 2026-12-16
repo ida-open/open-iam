@@ -243,6 +243,42 @@ regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine 
 zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
 Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
+### Beobachtete Gegenproben und Prüfstände
+
+Die Unit-Zeilen beziehen sich auf `5aab782c3`. Alle 19 Fälle liefen auf JDK 21 und JDK 25 mit PASS.
+`make integration-test` endete auf `d56dd991b` am 2026-12-16 um 06:43 MEZ mit Exit 0.
+Die PostgreSQL-Stichprobe führte 143 Fälle in 30 Suiten aus. Vier weitere gültige Stempel wurden übernommen.
+Der Lauf schrieb `integration-blf-persistence-postgresql-jdk21` mit dem Hash
+`66d91648e17b3fed091d1d5a9017f945c37300f1a061289e792dfbafe2a9d05c`.
+
+| Gegenstand | Fall und beobachteter Ausgang | Prüfstand |
+|---|---|---|
+| Falscher Markerschlüssel | „Lesen unterscheidet Mandant Objekt Paket und Attribut“ erhält Schlüssel und je Attribut gelieferte Werte. Der fehlende Objektschlüssel liefert die leere Zuordnung. `PERS-CT-25` hält dieselbe Trennung an gespeicherten Zeilen. | Unit und PostgreSQL |
+| Fehlendes Attribut oder andere Folge beim Schreiben | „Fortschreibung übergibt die vollständige Menge und unveränderte Folge“ beobachtet den einzelnen Auftrag samt Schlüssel, Menge und Folge. | Unit |
+| Leere Attributmenge | „Leere Fortschreibung bindet die Transaktion und lässt den Schreibauftrag aus“ beobachtet den Bindungsauftrag und einen leeren Schreibmitschnitt. | Unit |
+| Abgewiesene Mandantenbindung | „Abgewiesene Bindung hinterlässt keinen Lese- oder Schreibauftrag“ und „Abgewiesene Bindung hinterlässt keinen Zählerauftrag“ beobachten den Bindungsauftrag und den leeren Mitschnitt. `PERS-CT-18` beobachtet am realen Transaktionsraum `ScopeViolation` ohne fremde Kennung. | Unit und PostgreSQL |
+| Unvollständige Fortschreibung | „Unvollständige Fortschreibung meldet Konflikt“ liefert `CONFLICT` bei nur einer betroffenen Zeile für zwei Attribute. `PERS-CT-25` beobachtet bei älterer Folge den Fehler und den erhaltenen Bestand. | Unit und PostgreSQL |
+| Falscher Löschumfang | „Begrenzte registrierte Tilgung entfernt Marker allein am gelöschten Objekt“ prüft Rückgabe 1, den leeren Marker am entfernten Objekt, den unveränderten Marker am übrigen Objekt und beide unveränderten gleichnamigen Objekte und Marker im zweiten Mandanten. | PostgreSQL |
+| Abwesenheit und skalare Wertform | „Abwesende und skalare Ausgangswerte erhalten ihre Form“ unterscheidet Abwesenheit, Bool, Integer, Text und Pseudonymform mit gleichem Wortlaut. | Unit |
+| Portabler Typ oder leere Liste | „Portable Ausgangswerte erhalten Typ Reihenfolge und leere Listen“ liest gespeicherte Formen, liest und schreibt den Zeitpunkt auf Mikrosekunden und erhält Typ, Listenlänge, Reihenfolge und Wiederholung. | Unit |
+| Dezimalskalierung und Reihenfolge | „Zulässige Dezimaldarstellungen gelten gleich und Listenpositionen bleiben erhalten“ beobachtet gleiche skalare und Listenwerte bei anderer Skalierung und verschiedene Werte bei geänderter Reihenfolge oder Länge. | Unit |
+| Unicode-Zeichen | „Text und Textliste bewahren Nullzeichen und Zeichen der Zusatzebene“ erhält den vollständigen Wert aus gültiger gespeicherter Darstellung und beim Codec-Rundlauf. | Unit |
+| Unbestimmt oder ungültiger UTF-16-Text | „Unbestimmte Werte und ungültiges Unicode im Text werden abgewiesen“ beobachtet die Abweisung beim Schreiben und das Lesefehlergebnis für ungültigen Text. | Unit |
+| Ungültige gespeicherte JSON-Form | „Ungültige Kennung Feldform und Listenelemente werden getrennt abgewiesen“ meldet die jeweilige Form als technischen Codec-Fehler ohne eigenen Spec-Tag. | Unit |
+| Zählerschlüssel und Sperrfolge | „Lese- und Sperrmodi erhalten Schlüssel und Reihenfolge“ beobachtet lesenden, geteilten und ausschließlichen Zugriff je Schlüssel. Die Integrationsfälle „Paketsperren gelten je Paketkennung“ und „wartender Exklusivzugriff hat Vorrang und der Halter kann erneut eintreten“ halten die effektive Sperrwirkung. | Unit und PostgreSQL |
+| Vorgehaltener geteilter Rechtezugriff | „Vorgehaltener Rechtezugriff erspart allein den geteilten Rechte-Sperrauftrag“ beobachtet den Leseauftrag bei vorhandener Rechtebindung und den Sperrauftrag bei Paketbindung oder ausschließlichem Rechtezugriff. | Unit |
+| Anfangsstand und Erhöhung | „Erhöhung vergleicht den alten Stand und gibt den geschriebenen Nachfolger zurück“ liefert 0 bei fehlender Zeile, 1 beim ersten und 5 beim Fortschreiben von 4. Der Integrationsfall „Erhöhungen vergleichen den Vorzustand und bleiben bei Rollback aus“ trägt die Wirkung am Speicher. | Unit und PostgreSQL |
+| Abweichender Vorzustand | „Abweichender Erwartungswert meldet Konflikt für beide Zählerschlüssel“ beobachtet `CONFLICT` und einen leeren Schreibmitschnitt bei kleinerem oder größerem Erwartungswert. | Unit |
+| Numerische Obergrenze | „Obergrenze bricht die Erhöhung vor dem Schreibauftrag ab“ beobachtet den Fehler vor dem Schreibauftrag bei `Long.MAX_VALUE`. | Unit |
+| Falsches Löschbudget | „Tilgung verwendet das verbleibende Limit und summiert beide Zählerarten“ beobachtet Aufträge und Restlimit. „Zählerschlüssel bleiben mandantengebunden und Löschen hält die Batch-Grenze“ trägt gespeicherte Zählergrenzen. | Unit und PostgreSQL |
+| Löschlimit null | „Null als Löschlimit hinterlässt keinen Löschauftrag“ beobachtet an der technischen Adaptergrenze die Abweisung und einen leeren Mitschnitt. | Unit |
+
+Die abschließende Klassenauswertung mit den Unit-Messdateien zählt für die Markerfamilie 15/44 Zeilen,
+für den Codec 47/49, für den Upgrade-Einstieg 0/44 und für die Zählerfamilie 24/119. Die fachliche
+Markerklasse hat 14/14 Zeilen, die fachliche Zählerklasse 23/26. Die verbliebenen JDBC-Klassen für
+Marker und Zähler weisen kompilierte Zweige auf. Die Löschfunktion liegt in der Dateifassade der
+Marker-Quelldatei und umfasst fünf Zeilen. Der Upgrade-Einstieg hat seinen technischen PostgreSQL-Träger.
+
 **Bedingte JDBC-Ausnahme.** [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 setzt eine
 konkret übersetzte JDBC-Klasse ohne JaCoCo-Zweig und einen vollständigen realen Integrationsträger ihrer Operationen
 voraus. Klassen mit Logik, Kotlin-Zweig oder fehlendem Beleg bleiben in der Messung.
