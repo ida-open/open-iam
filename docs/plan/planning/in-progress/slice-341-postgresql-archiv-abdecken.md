@@ -57,6 +57,11 @@ hinter `ArchiveWrites`. Die Sitzung behält Verbindung, berechtigende Rolle und 
 kompilierte Modul mit vollem Nenner. Eine Aufnahme in die Ausnahmeliste braucht den Klassenbefund und die
 zugehörige Gate-Bindung nach §4.
 
+**Zuweisung der ersten Klassenausnahme.** Slice 341 übernimmt die gemeinsame Auswertung nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 6–8. Zugelassen ist in dieser Lieferung
+`JdbcArchiveWrites.kt` auf Basis des Klassenbefunds und des vollständig grünen PostgreSQL-Trägers in §7.
+Der erwartete Modulwert mit diesem Eintrag ist 300 von 371 Zeilen. Das Ziel bleibt 80 %.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
@@ -105,9 +110,10 @@ Archivlauf belegt beide Schreibformate und das vorhandene Löschverhalten. Die D
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
       Beide Archivwerte sind gleich. Beide Dateien halten die veröffentlichten Werte der anderen Module.
       Die Historie der Spezifikation trägt die Änderung.
-- [ ] Eine geplante JDBC-Ausnahme erfüllt §3 und §4. Beim ersten Ausschluss liegen Gate-Bindung,
-      Festlegungsstellen und Gegenproben vor. §7 nennt den Integrationsträger der Klasse oder den Ausgang
-      mit vollem Nenner.
+- [ ] Die Ausnahme für `JdbcArchiveWrites.kt` erfüllt §3 und §4. §7 belegt 29 Klassenzeilen, null JaCoCo-Zweige
+      und den vollständigen PostgreSQL-Träger. Gate und Diagnose verwenden dieselbe Auswertung und berichten den
+      Träger separat. Die Festlegungsstellen und Fixture-Fälle belegen die gültige Auflösung sowie Ablehnung einer
+      Klasse mit Zweig, einer fehlenden übersetzten Klasse und eines falschen oder unzulässigen Moduls.
 - [ ] Erwartungen und Tags: Jeder neue oder geänderte Fall prüft die in seinem `@spec`-Tag genannte Zusage.
       `make spec-abdeckung` meldet Exit 0 ohne Formbefund. Die Matrix liegt nach dem letzten Merge von `main`
       committet vor ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5).
@@ -155,7 +161,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gemessene Untergrenze an gleicher Stelle in Gate und Spezifikation. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Erzeugte Matrix und Laufbelege. |
 | `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
-| `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
+| `tools/repo/coverage/jdbc-ausnahmen.tsv` | neu | Genau ein Eintrag mit Modul, Quelldatei und dem Grund „trägt der Durchstich“. | <!-- d-check:ignore (geplanter Konfigurationspfad) -->
+| `blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt` | Träger | 29 Zeilen, null JaCoCo-Zweige. Der PostgreSQL-Lauf hält das Anhängen beider Eintragstypen, Purge sowie Spalten- und Zeitbindung. |
+| `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh` | update | Gemeinsame Zählung und separate Berichtswerte je ausgenommener Klasse. Die Auswertung löst Pfad und Modul anhand der kompilierten Klasse auf. |
+| `tools/repo/coverage-fixtures.sh`, `tools/repo/coverage/fixtures/`, `tools/repo/stempel.sh` | update | Gestellte Klassen und Fixture-Eingänge für gültigen Eintrag, Zweig, fehlende Klasse und unzulässige Zuordnung. |
+| `spec/specification.md` (`SPEC-513`, `SPEC-537`, `SPEC-539`, `SPEC-540`), Sensorbeschreibungen und Sensor-Zeilen | update | Form, Zählung, Bericht, Fehlerfälle und Stempelbindung der ersten Klassenausnahme. |
+
+**Liefernachweis für den geänderten Build-Rahmen.** Der gemeinsame Auswerter liegt in `build-logic/` und fällt
+unter `SPEC-513` Anm. 6 Nr. 3. Das löst nach `SPEC-542` Anm. 10 Nr. 7 `make e2e-embedded` und
+`make keycloak-e2e-embedded` am Lieferstand aus. Sie laufen nacheinander. Der Lieferlauf prüft die neu berechneten
+Integrations- und Generator-Eingänge am gemeinsamen Stand. Der native Pilot in §7 trägt die fachliche Eignung.
 
 **Orakel des Schreibträgers.** Eine feste Uhr liefert die Aufnahmezeit des Löschprotokolls. Das Orakel liest
 nach den Portaufrufen Mikrosekundenwert und getrennten Nanosekundenrest für Löschzeit, Aufnahmezeit und
