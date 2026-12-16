@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-254` Nr. 5 (Unicode-Skalarwerte) · `SPEC-300` Nr. 5 und 6 · `SPEC-441` Nr. 2 c), d), g), Nr. 3 a) bis c),
 Nr. 4 d), Nr. 6 h) und i), Nr. 9 (Vertragsfälle) · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-339`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -144,11 +144,24 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Nur der erste tatsächliche JDBC-Klassenausschluss löst die Folgepflicht nach Nr. 8 aus. |
 
-**Startabgleich.** `make coverage-check` misst den Modulstand aus `make test`. Gegenstand der Auswertung je Klasse
-sind `PostgresRecalculationStands`, `RecalculationBaselineJson`, `PostgresRecalculationStandUpgrade` und
-`PostgresCounterStore`. Hier stehen vor den Fällen der auflösbare Messstand, die aktuelle Moduluntergrenze,
-vorhandene Orakel je Datei und die ungedeckten Zeilen aus den Messdateien unter `stempel/`. Der Wert bestimmt auch,
-ob der Gegenstand nach §4 weiter zu schneiden ist.
+**Startmessung auf `89be67754`.** Das Liefergate des veröffentlichten Vorgängers enthält `make test` und
+`make coverage-check`. Es misst für `blf-persistence-postgresql` 61,9 % Zeilen (1925/3106) und
+60,2 % Zweige (1189/1974) bei 60 % Untergrenze. Die Klassenauswertung nutzt dieselben bestandenen
+Messdateien und erfasst Binnenklassen und Dateifassaden. Alle Persistenzklassen bleiben im Nenner.
+
+| Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt | Vorhandenes Orakel |
+|---|---:|---:|---:|---|
+| `PostgresRecalculationStands` | 1 / 33 | 32 | 0 / 6 | `PERS-CT-18/25` und `RecalculationPriorityPostgresTest` tragen echte Markerfolge, Geltungsraum und Objektschlüssel. |
+| `RecalculationBaselineJson` | 25 / 49 | 24 | 22 / 71 | `PERS-CT-25`, `PortableRecalculationBlocksIntegrationTest` und `PostgresRecalculationIntegrationTest` tragen den Speicher-Rundlauf. |
+| `PostgresRecalculationStandUpgrade` | 0 / 44 | 44 | 0 / 18 | `BerechnungsstandUpgradeIntegrationTest` trägt die technischen Vorbedingungen und den erfolgreichen Schemaübergang. |
+| `PostgresCounterStore` | 0 / 103 | 103 | 0 / 58 | `PERS-CT-01/02/15/18` und `PostgresCounterStoreIntegrationTest` tragen Sperrfolge, Rollback und Geltungsraum in PostgreSQL. |
+
+Die PostgreSQL-Persistenzeinheit meldete im Vorgänger 142 bestandene Fälle. Die reguläre Objektlöschung trägt
+`ObjektUndRelationsspeicherIntegrationTest` für den Altpfad und `RecalculationPriorityPostgresTest` für den
+registrierten Speicher. Der neue Fall in `RegistryObjectPortIntegrationTest.kt` liest nach begrenzter
+registrierter Mandantentilgung die Marker des entfernten und des übrigen Objekts sowie des zweiten Mandanten.
+Zu den Teständerungen gehören die Sensorbindungen in `harness/README.md`, `harness/sensors/test.md` und
+`harness/sensors/integration-test.md`.
 
 **Schmale Modulnähte.** Die Adapterlogik öffnet den modul-lokalen Zugriff mit `Transaction` und Mandant. Allein
 die JDBC-Umsetzung bindet die Verbindung über `tx.jdbc(tenantId)`. Diese Bindung prüft den Scope vor
