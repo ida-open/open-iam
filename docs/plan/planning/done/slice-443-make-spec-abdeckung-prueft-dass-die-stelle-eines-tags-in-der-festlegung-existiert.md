@@ -74,7 +74,7 @@ Buchstabe ist mechanisch prüfbar und braucht kein Review.
   (`BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`); die Aufnahme der Matrix in `make gates` ist eine eigene
   Entscheidung.
 - Kein Ergebnis für Integration und E2E — das trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../next/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
   Beide Slices ändern dasselbe Werkzeug und teilen den Start-Trigger in §4.
 - Keine Änderung des Lastenhefts und keine Änderung der Untergrenzen — die Matrix ist ein Werkzeug der Entwicklung,
   und `tools/repo/coverage/untergrenzen.txt` bleibt unverändert.
@@ -262,7 +262,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`,
 `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das tut auch
-[slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), und beide schärfen
+[slice-432](../next/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md), und beide schärfen
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit einer Folge-ADR. Geprüft wird am
 Start mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`; wer zuerst startet, schließt zuerst, der
 zweite zieht seinen Plan nach dem Merge gegen den neuen Stand der Datei nach. Der Slice startet mit dem Lauf des
@@ -564,7 +564,7 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
   `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` bleibt für den Wortlaut und das tatsächlich beobachtete Verhalten
   beim Review. Die Nachschau trägt die in diesem Slice aufgelösten Formbefunde.
 - **Weitere Träger:** Die Matrix-Auswertung der weiteren Teststufen folgt in
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../next/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
   Die Form und die Verlinkung der Kennungen von Vertragsfällen tragen Slice 450 und Slice 451. Die Stempelbindung
   des Selbsttests trägt Slice 464.
 - **Drei Paarungen:** Die Wellen-Closure prüft Anker, Folge-Slices und Register.

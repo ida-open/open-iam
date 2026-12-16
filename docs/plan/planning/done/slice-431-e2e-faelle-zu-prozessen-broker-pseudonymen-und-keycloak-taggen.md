@@ -61,7 +61,7 @@ Tabelle der Abgrenzung nennt).
 - Kein Ergebnis der E2E-Fälle in der Matrix der Festlegungen — Art E2E zählt getaggt, nicht bestanden
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 3 c)); das Ergebnis je
   Szenario liefert `make e2e-report`, die Aufnahme in die Matrix trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../next/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
 - Die verbleibenden Unit-Testkommentare unter `referenzanwendung/src/test` übernimmt
   [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)

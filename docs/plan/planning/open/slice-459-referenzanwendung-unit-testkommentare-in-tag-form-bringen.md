@@ -52,7 +52,7 @@ mit denselben Dateien und Zuordnungsgrenzen.
 - Die Stufen, die Ergebnislogik der Matrix und der strenge Modus bleiben außerhalb des Kommentarschnitts. Die
   Teststufen stehen in [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md). Die Aufnahme der Ergebnisse aus
   Integration und E2E trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
+  [slice-432](../next/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 
 ## 2. Definition of Done
 
