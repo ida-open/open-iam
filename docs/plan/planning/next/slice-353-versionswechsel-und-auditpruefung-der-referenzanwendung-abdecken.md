@@ -60,8 +60,8 @@ Das Modulziel von 80 % Unit-Zeilenabdeckung gehört zur
 - Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
   [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
   [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), Wiederanwendung und explizite Abschaltung die
-  [Slices 315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
-  [316](slice-316-explizite-archivabschaltung-anbinden.md). Der Betreiberlauf verwendet den prüfenden Port.
+  [Slices 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
+  [316](../open/slice-316-explizite-archivabschaltung-anbinden.md). Der Betreiberlauf verwendet den prüfenden Port.
   Aufbewahrung, Restore, Prüfpunktbildung, Signaturprüfung und Regelaktivierung haben dort bzw. im Kern ihre Träger.
 - Der Build führt gepinnte Generatoren und reale PostgreSQL-Gegenproben (§3). Unit-Fälle beobachten Eingaben,
   Entscheidungen und Ausgaben der Anwendung an bestehenden Ports oder an den schmalen Nähten aus §3.
@@ -73,10 +73,10 @@ Das Modulziel von 80 % Unit-Zeilenabdeckung gehört zur
   Die Etappe misst die bestehenden JDBC-Klassen weiter im Modul. Für die Zeilenmessung zählt `make test`.
 - Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,
   Mandantenlöschlauf sowie Prozess, Broker, Tresor und Keycloak liegen in der geplanten Welle 007 bei
-  [456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
-  [457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
-  [458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
-  [463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+  [456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
+  [457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
+  [458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
+  [463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
   Die Zuordnungen der Closures
   [429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#7-closure-notiz),
   [431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md#7-closure-notiz)

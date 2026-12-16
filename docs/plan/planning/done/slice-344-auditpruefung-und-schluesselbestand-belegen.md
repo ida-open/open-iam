@@ -66,7 +66,7 @@ bisher kein Fall aus `make test`.
   slice-408; die übrigen Klassen liegen außerhalb von Audit und Schlüsselbestand und gehen, wo sie eine Zusage ohne
   Fall tragen, in die Matrix aus slice-342.
 - Keine Auditprüfung der Referenzanwendung (`make audit-chain-verify`, Exit des Gates nach `SPEC-222` Nr. 4 g)) —
-  die trägt [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  die trägt [slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Keine produktive Anbindung von Rückführung oder Pseudonymisierung — `slice-279`, `slice-280` und `slice-317` aus

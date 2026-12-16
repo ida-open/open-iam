@@ -244,7 +244,7 @@ der Pläne in `in-progress/` auf `main`. Umfangreiche Änderungen an Testdateien
 an einer der Testdateien aus diesem §3 blockieren den Start. Die §3-Dateitabellen von
 [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
 [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
-[slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+[slice-353](../next/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 führen Unit-Quellen und Testnähte.
 
 **E2E-Closure:** Die Closure fährt jedes bestehende Target nach dem letzten Merge von `main` in den Zweig. Sie
