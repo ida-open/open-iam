@@ -122,7 +122,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
-      `blf/adapters/driven/blf-persistence-postgresql/src/test/`, die Fälligkeitsprobe der Adapterintegration aus §3,
+      `blf/adapters/driven/blf-persistence-postgresql/src/test/`, die Fälligkeits- und Bereichsproben aus §3,
       `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
       und die Testbindungen in `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md`.
@@ -164,6 +164,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecalculationBlocks.kt` mit interner Vermerknaht | update | Schlüssel, Anker, CAS-Wahl, Abbildung zwischen skalarem und portablem Port |
 | `PostgresRecalculationData.kt` | update | reine Abbildung der Zeitwerte und Urheber aus gelesenen Spaltenwerten |
 | `PostgresRecalculationAccess.kt` | neu | Wiederverwendete SQL-Naht und die getypte UUID-Mengenbindung |
+| `PostgresRecordSql.kt` | update | Bestehenden JDBC-32-Bit-Zugriff für den Auftragsversuchszähler in der Zeilennaht anbieten |
 | `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Testbindung der Unit-Fälle und der nativen Fälligkeitsprobe |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenze nach der Sperrklinke, gleiche Zeile in beiden Trägern |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge aus `make spec-abdeckung`, ausschließlich aus Läufen geschriebene Stempel |
@@ -187,6 +188,17 @@ Danach folgen Aktivierung, offene Urheber und das Löschbudget, dann skalare und
 bestehende PostgreSQL-Arraybindung. `NeuberechnungsWerte.pruefen` ergänzt den Zeitpunkt nach Lease-Ablauf und
 einen zur Abrufzeit passenden `DISCARDED`-Auftrag. Die übrigen PostgreSQL-Träger stehen in der Satztabelle.
 Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Ausnahmeauswertung trägt Slice 341.
+
+**Nativer Vorabbeleg.** `make integration-test-blf-persistence-postgresql` endete auf `fbe6f0f7b` am
+2026-12-16 um 05:42 MEZ mit Exit 0. Die Vertragsmethode „RecalculationStore erfüllt den Persistenzvertrag
+und hält exakte Werte“ enthält die Fälligkeitsprobe an Lease-Ablauf +1 ns und den vorhandenen, aber nicht
+fälligen verworfenen Auftrag. Der Lauf schrieb den Integrationsstempel. Die endgültige Nachprüfung folgt
+auf dem zusammengeführten Stand.
+
+**Review-Nacharbeit.** Die Ursachenzuordnung variiert zusätzlich die Paketkennung. Die Abschlussprobe
+beobachtet den SQL-Auftrag und seinen Schlüssel. Die Integrationsfälle tragen die atomare Wirkung.
+Der numerische JDBC-Leseweg des Auftragsversuchszählers bleibt 32 Bit. Am vorhandenen Integrationsfall
+belegt ein synthetischer gespeicherter Wert jenseits der Int-Grenze die bisherige Fehlerklassifikation.
 
 `PostgresRecalculationStoreTest` beobachtet die Auftrags- und Ursachensuche, Wiederholung, Konflikt bei belegter
 Auftragskennung, Mandantenargument, Lease-CAS, Fälligkeit, offene Zustände und Seitenfilter. Neun neue Fälle
