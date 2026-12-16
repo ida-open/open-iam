@@ -83,50 +83,50 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Speicher: Unit-Fälle zu Lesen und Seitengrenze, Anlage und bedingter Mutation, Historie, Gleichheitsformen
+- [x] Speicher: Unit-Fälle zu Lesen und Seitengrenze, Anlage und bedingter Mutation, Historie, Gleichheitsformen
       und begrenzter Löschung im registrierten Speicher. Der Geltungsraum geht jedem Zugriff voraus
       (`SPEC-441` Nr. 2 g)). Abfragen und Mutationen halten den Mandanten (`SPEC-300` Nr. 5).
-- [ ] Layout und Werte: `RegisteredObjectLayout` und die Wertabbildung in `RegisteredObjectValues.kt` halten
+- [x] Layout und Werte: `RegisteredObjectLayout` und die Wertabbildung in `RegisteredObjectValues.kt` halten
       die Zuordnung der Spalten und Historie, jede zulässige Wertart und die Abweisung unzulässiger Speicherformen
       aus `SPEC-001`, `SPEC-254` und `SPEC-256`. Fachliche Gleichheit und kanonische Eingabe sind getrennt belegt
       (`AGENTS.md` §3.9).
-- [ ] Fallmatrix und Satztabelle in §3 ordnen jeder Zusage Eingangsstände, festgelegte Rangpaare und einen Unit-Fall,
+- [x] Fallmatrix und Satztabelle in §3 ordnen jeder Zusage Eingangsstände, festgelegte Rangpaare und einen Unit-Fall,
       einen vorhandenen Integrationsträger oder eine begründete Grenze zu.
-- [ ] Nimmt der Slice eine JDBC-Klasse aus, liegen Nachweis und Gate-Bindung gemäß §3 und §4 vor. Die Closure
+- [x] Nimmt der Slice eine JDBC-Klasse aus, liegen Nachweis und Gate-Bindung gemäß §3 und §4 vor. Die Closure
       nennt die Klasse und den Integrationsträger oder gibt die unerfüllte Folgepflicht gemäß Welle §5 weiter.
-- [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
+- [x] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
       Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Gegenproben und Fallnachweise: Die 46 in §3 und §7 belegten Gegenproben bilden die Abschlussauswahl.
+- [x] Gegenproben und Fallnachweise: Die 46 in §3 und §7 belegten Gegenproben bilden die Abschlussauswahl.
       Die Verifikation gleicht die weiteren Zusagen mit den zugeordneten Unit- und Integrationsfällen am
       Lieferstand ab. Die bestätigte Reduktion vom 16. Dezember 2026 gilt für Slice 348.
-- [ ] Test-Slice mit interner JDBC-Testnaht, belegt durch den Diff vom Start- bis zum Closure-Stand.
+- [x] Test-Slice mit interner JDBC-Testnaht, belegt durch den Diff vom Start- bis zum Closure-Stand.
       Außer Planung und Review ändern sich der Testquellsatz und die vier in §3 benannten Adapterdateien
       `PostgresRecordSql.kt`, `PostgresRegisteredObjectStore.kt`, `RegisteredObjectLayout.kt` und
       `RegisteredObjectValues.kt`. Die Naht hält den bestehenden Port-, Transaktions- und JDBC-Vertrag.
       Dazu kommen die Untergrenze samt Spec-Historie, erzeugte Matrix, Stempel und Testbindung.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Unit-Bestand hat
       [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) abgeglichen.
-- [ ] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
+- [x] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
       Generator-Stempel. Gibt es eine ungültige Einheit, fährt der Implementer `make contract-test` und
       `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand, der nach `main` geht. §7 verankert Exit und Commit je Target
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -657,6 +657,45 @@ Untergrenze. Der Stempelcheck bestätigte die Stempel. Der erste Lauf auf `07869
 Exit 2 wegen dreier zu langer Planzeilen. `f362f2764` bricht diese Zeilen inhaltlich unverändert um. Der
 gezielte Dokumentationscheck endete danach mit Exit 0 in 3 s. Die Rohbelege stehen in `hauptbasis-a6048071/`
 unter `gates.log` und `gates-wiederholung/gates.log`.
+
+### Abschluss auf der Hauptbasis vom 16. Dezember 2026
+
+Der Lieferdiff geht von `668cdc9b7` aus. Der Prüfstand `afd15a579` vereint die Tests für registrierte Objekte,
+die interne JDBC-Testnaht und die bereits auf `main` veröffentlichten Listenfälle. Seit dem Gegenprobenstand
+`9706ae64e` sind Haupt- und Integrationsquellen des Adapters bytegleich. Im Unit-Quellsatz ist allein
+`RegisteredObjectListValuesTest.kt` hinzugekommen.
+
+Die Verifikation bestätigt 46 Gegenproben auf JDK 21 und JDK 25. Für die weiteren 44 Zuordnungen hat der
+Verifier 14 verschiedene reguläre Unit-Fälle je JDK mit PASS beobachtet. Die fünf nativen und
+Generator-Einheiten waren grün, darunter 139 neu gelaufene PostgreSQL-Integrationsfälle. Der Vertragslauf
+meldete 558 PASS. `make spec-abdeckung` meldete null Formbefunde. `make gates` endete auf `afd15a579`
+mit Exit 0 und gültigen Stempeln. Der Lieferlauf prüft den Abschlussstand nach Berichten und Lifecycle-Wechsel.
+
+[Review](../../../reviews/2026-12-16-slice-348-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-348-verifikation.md) sind abgeschlossen. Der Pfadabgleich
+nach `SPEC-542` Anm. 10 Nr. 7 ergab keinen E2E-Auslöser. Die Paarungen prüft die Wellen-Closure.
+
+Die Zeilenabdeckung beträgt 43,1 % im vollständigen Klassennenner. Die Sperrklinke erhöht die Untergrenze
+von 30 % auf 40 %. Die JDBC-Auswertung nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) trägt nach §5 der Welle der erste Slice,
+der eine JDBC-Klasse tatsächlich vom Nenner ausnimmt.
+
+**Risiko-Ausgänge**
+
+- Eingetreten. Die registrierten Objektpfade erreichen allein noch keine 80 % Modulabdeckung. Die
+  Persistenzfolge ab [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+  übernimmt den restlichen Modulgegenstand.
+- Entfallen. Review und Verifikation fanden in der internen Testnaht keinen abweichenden Port-,
+  Transaktions- oder Treibervertrag. Die native Integration bestätigt die fachliche Wirkung.
+- Weiter offen. Die Unit-Orakel sind teilweise an den genauen SQL-Text gebunden. Die native Integration
+  belegt die Wirkung der Anfrage. Der [Registerbeleg](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-348.md)
+  hält die verbleibende Formkopplung fest.
+
+**Lerneintrag**
+
+Die Fallmatrix ordnet jedem Test seine fachliche Zusage und den Integrationsträger zu. Die Auswahl der
+Gegenproben ist für Slice 348 ausdrücklich begrenzt. Die übrigen Zusagen brauchen zugeordnete und beobachtete
+reguläre Orakel auf dem tatsächlichen Lieferstand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
