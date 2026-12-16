@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-222` Nr. 1 und 2 · `SPEC-352` Nr. 1 · `SPEC-236` Nr. 1, 2 und 8 · `SPEC-500` (Tresor-Vertragsfälle) ·
 `SPEC-539` (Untergrenze) · `SPEC-537` (bei der ersten JDBC-Klassenausnahme).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-340`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -154,9 +154,27 @@ Die Kotlin-Dateien liegen im Paket `io.github.pt9912.openiam.blf.persistence.pos
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge und Belege der Testläufe |
 | Abdeckungsgate mit Sensor, erste JDBC-Ausnahme | bedingt | Auswertung, Gegenproben und Bindung nach §3 |
 
-**Startabgleich.** `make coverage-check` misst den Modulwert und den Abstand zum Ziel aus `make test`. Der Plan hält vor
-dem Code Basiscommit, Untergrenze sowie die ungedeckten Zeilen der oben genannten Klassen fest. Abgleich der vorhandenen
-Fälle und Klassenpfade mit `git ls-files` und `rg`. Die Zahl der Orakel und der Nähte am Start entscheidet den Schnitt.
+**Startmessung auf `bc61acfd1`.** `make test` und `make coverage-check` im Liefergate des Vorgängers
+messen 63,3 % Zeilen (1985/3133) und 63,6 % Zweige (1258/1976) bei 60 % Untergrenze der Persistenz. Die
+Klassenauswertung nutzt die gültigen Unit-Messdateien und zählt Binnenklassen und Dateifassaden mit.
+Der Startwert erfasst alle Persistenzklassen.
+
+| Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresAuditChain` | 41 / 61 | 20 | 20 / 58 |
+| `PostgresAuditLog` | 64 / 84 | 20 | 14 / 24 |
+| `PostgresAuditChainStore` | 0 / 104 | 104 | 0 / 36 |
+| `PostgresAuditRows` | 0 / 70 | 70 | 0 / 18 |
+| `PostgresObjectVersionProvenance` | 5 / 35 | 30 | 0 / 10 |
+| `ObjectVersionProvenanceJson` | 0 / 49 | 49 | 0 / 14 |
+| `PostgresPseudonymVault` | 0 / 102 | 102 | 0 / 32 |
+
+Die bestehende PostgreSQL-Einheit des Vorgängers belegt Audit-Schreiben, Lesewege, Versionen und Tresoroperationen
+mit `AuditSchreibpfadIntegrationTest`, `AuditPruefLesebildIntegrationTest`, `AuditLesepfadIntegrationTest`,
+`AuditSupplementIntegrationTest`, `AuditCheckpointSignaturenIntegrationTest`,
+`ObjectVersionProvenanceIntegrationTest` und `PostgresPseudonymVaultIntegrationTest`. Der Träger für die
+Vertragsfälle ist `PersistenzVertragsfaelleTest`. §3 ordnet jeder geprüften Wirkung den passenden Fall zu.
+
 Der bestehende `PostgresAuditLogTest` beobachtet JDBC-Aufrufe und SQL-Bindungen. Dessen Zusagen an Kopf, Ereignis und
 Reihenfolge erhalten ein Orakel an der Naht. Die echten Bindungen belegen die PostgreSQL-Fälle weiter.
 
