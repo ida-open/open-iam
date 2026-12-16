@@ -68,9 +68,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausstehende und noch nicht bearbeitete Seiten sowie die Einzelspur verwenden eine typisierte modulinterne
-      Lesenaht. JDBC führt ausschließlich den bestehenden Zugriff aus und liefert Rohwerte. Fachliche Auswahl,
-      Grenz- und Wertabbildung bleiben in reinen, ohne JDBC ausführbaren Regeln.
+- [ ] Ausstehende und noch nicht bearbeitete Seiten sowie die Einzelspur verwenden ein typisiertes internes
+      Kotlin-Interface. Die JDBC-Implementierung führt den bestehenden Zugriff aus und liefert Rohwerte.
+      Fachliche Auswahl, Grenz- und Wertabbildung bleiben in reinen, ohne JDBC ausführbaren Regeln.
 - [ ] Unit-Fälle belegen die Übernahme zulässiger Zeilen bis zum fachlichen Limit, das Fortsetzen beim bestandsmäßig
       übersprungenen Ursprungswert, die Abbildung der Bestandsformate und die vorhandene Spur oder `null`.
       `make coverage-check` hält Vorher- und Nachherwerte auf der bestehenden Messbasis fest. Der Verifier
@@ -99,7 +99,7 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/main/…/PostgresOutboxStore.kt` | refactor | Bestandsaufrufe von `unsent`, `unhandled` und `trace` an die interne Lesenaht anschließen. |
-| `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Schmale Lesenaht und separat übersetzte JDBC-Klasse. Die vorhandenen Selects, Parameterbindung, JDBC-Cursorsteuerung sowie Spalten- und Metadatenbindung am Adapterrand halten. |
+| `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Internes Kotlin-Interface und separat übersetzte JDBC-Implementierung. Die vorhandenen Selects, Parameterbindung, JDBC-Cursorsteuerung sowie Spalten- und Metadatenbindung am Adapterrand halten. |
 | `src/main/…/OutboxReadValues.kt` | neu | Rohwerte für Zeit, Ursprünge und Bestandsformate fachlich auswerten. Nur die zwei gewählten Zugriffe verwenden die tatsächlich gemeinsamen Projektionsschritte. |
 | `src/test/…/PostgresOutboxReadTest.kt` | neu | Reiner Fake der Lesenaht und eigenständige Orakel für die bestehende Auswahl und Abbildung nach SPEC-441 Nr. 5. |
 | `src/integration/…/PostgresOutboxStoreIntegrationTest.kt` | bei Beleglücke ergänzen | Vorhandene native Keyset-, Altformat- und Versandfälle ausführen. Datenbankwirkung einer in §2 verlangten Operation ergänzen, falls sie kein bestehender Fall beobachtet. |
@@ -113,8 +113,11 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | Einzelspur fehlt oder ist nach dem Versand noch vorhanden | Abwesendes Ergebnis, vorhandene fachliche Ursprünge, exakte Zeitwerte und persistierten Digest prüfen. | Der Versand-Bestandsfall beobachtet den vorhandenen Spurbestand mit entferntem Nutzinhalt. |
 | Gültiges Text-, JSONB- oder Bytea-Bestandsformat der jeweiligen Spalten | Gültige Nutzwerte und vorhandene Regeln für die Herkunftsabbildung aus Rohwerten prüfen. | Bestehende JSONB-/Bytea-Läufe lesen die tatsächlichen PostgreSQL-Spaltentypen einschließlich der bestehenden Konvertierung. |
 
-Die Leseseite wertet die geordnete Folge aus, bis genug fachlich verwendbare Zeilen vorliegen. Die
-JDBC-Implementierung hält Statement und Resultset innerhalb des ursprünglichen Ressourcenbereichs. Der Architect
+Das Interface bietet die bestehenden Leseoperationen mit typisierten Eingaben und Rohwerten an. `PostgresOutboxStore`
+nutzt produktiv die JDBC-Implementierung an der Verbindung der laufenden Transaktion. Unit-Tests setzen einen Fake
+ein, der dieselben Rohwerte liefert. `Connection`, `PreparedStatement` und `ResultSet` bleiben auf JDBC-Seite.
+Die Leseseite wertet die geordnete Folge aus, bis genug fachlich verwendbare Zeilen vorliegen. Der Zugriff auf
+diese Folge bleibt an den Ressourcenbereich von Statement und Resultset gebunden. Der Architect
 bestätigt die SQL-Aussagen und Parameterreihenfolge, die vorhandene Abbruchgrenze, `fetchSize`, die Cursorbindung,
 die Fehlerabbildung und die gleiche Transaktion. Rohwerte überleben den Cursor nur im fachlich benötigten Umfang.
 
