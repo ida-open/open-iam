@@ -130,7 +130,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der Unit-Dateien trägt
-      [slice-459](../next/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
+      [slice-459](../in-progress/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
       nach den drei Modul-Slices.
 - [x] `make gates` und `make stempel-check` sind grün. Falls ein Integrations- oder Generator-Stempel ungültig ist,
       fährt der Implementer `make contract-test` und `make integration-test` und committet die erzeugten Stempel
