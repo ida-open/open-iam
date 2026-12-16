@@ -30,24 +30,25 @@ Nr. 11 · [SPEC-470](../../../../spec/specification.md#spec-470--schemaformat-de
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die PostgreSQL-Schemaableitung prüft gewöhnliche Schemadeklarationen für Indizes und Fremdschlüssel
-an den bestehenden Eingängen. Die Unit-Fälle belegen die Form zulässiger Indizes und die gezielte Ablehnung
-abweichender Deklarationen. Der Schnitt betrifft Schemaformen und ist auf den vorhandenen Validator begrenzt.
+**Ziel:** Die PostgreSQL-Schemaableitung prüft Schemadeklarationen für Indizes und Fremdschlüssel am
+öffentlichen Ressourceneingang. Die Unit-Fälle belegen die zulässigen Formen und die konkrete Abweisung.
+Der vorhandene Validator prüft die Spaltentypen von Gleichheitsindizes und erzeugten CHECKs vor der Ausgabe.
 Der
 [Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
 übernimmt die gemessene Zahl der neu gedeckten Unit-Zeilen. Die vollständige Produktabnahme von
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)
-folgt den dort beschriebenen Kriterien.
+umfasst Datenbankanwendung, Mandantenbetrieb, pseudonymisierte Felder, Portverträge bei eigener Persistenz
+und DDL-Freiheit. Die Reproduzierbarkeit je Komposition bleibt Teil des gesonderten Abnahmenachweises.
 
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte. Gate-Läufe und Closure-Pflichten zählen getrennt.
 
-- [ ] Die öffentliche Ableitung akzeptiert ein gültiges Grundschema und weist abweichende Indexspalten,
-      eine für das Format unzulässige Indexart und eine unbekannte Constraint-Art am richtigen Orakel ab.
-- [ ] Der produktive reine Validator prüft die für einen Gleichheitsindex verbindliche Reihenfolge und Spaltentypen.
-      Der Bericht hält die tatsächlich zusätzlich gedeckten Zeilen und den Modulrest fest.
+- [ ] Die öffentliche Ableitung akzeptiert gültige Indizes und Fremdschlüssel. Sie weist eine abweichende
+      Spaltenreihenfolge, einen Gleichheitsindex im Quellenformat und eine unbekannte Constraint-Art gezielt ab.
+- [ ] Der reine Validator prüft Spaltenfolge und Typen der Gleichheitsregel sowie Spalten und Typen der erzeugten
+      CHECKs. Der Bericht hält die tatsächlich zusätzlich gedeckten Zeilen und den Modulrest fest.
 - [ ] `make test` auf beiden JDKs, `make coverage-check`, `make stempel-check` und `make gates` sind grün.
       Der Sensorindex und die Sensorbeschreibung bilden die neue Fallbindung ab.
 - [ ] Getrennter Review- und Verifier-Bericht liegt in `docs/reviews/`.
@@ -66,15 +67,19 @@ Die Tabelle hält Pfad-Kandidaten für §8 fest.
 | [Abdeckungsmatrix](../../../developer/spec-abdeckung.md) | Lauf erzeugt | Die Fälle an die jeweils beobachtete Spec-Stelle binden. |
 | `stempel/` | Lauf erzeugt | Echte Ergebnisse der bestandenen Einheiten übernehmen. |
 
-Die gültige Modulressource verwendet das Quellenprofil `1.0`. Ihre gewöhnliche Indexdefinition beginnt mit
-`tenant_id`. Die negative Variante ändert nur die Reihenfolge der Indexspalten und erhält den gültigen
-Primärschlüssel. Der Gleichheitsindex in `1.0` scheitert an der Formprüfung. Eine normale Fremdschlüsselressource
-wird mit einer unbekannten Constraint-Art variiert. Beide Parserfälle prüfen die konkrete Fehlerursache.
-Die positive Modulableitung vergleicht den tatsächlichen Index- bzw. Fremdschlüsselinhalt.
+| Fall | Gültiger Stand | Abweichung und beobachteter Ausgang |
+|---|---|---|
+| Führende Indexspalte | Format `1.0`, Index `[tenant_id, id]` in der Ausgabe | `[id, tenant_id]` scheitert an der führenden Mandantenspalte (SPEC-256 Nr. 11). |
+| Format der Indexart | Format `1.0` gibt den gewöhnlichen Index auf `text,json` aus. Der abgeleitete Typstand belegt `1.1`. | `type: equality` in derselben Ressource scheitert an der Indexart (SPEC-470 Nr. 6 a), 8 und 9). |
+| Constraint-Art | Der vorhandene Fall mit `linkedTables()` beobachtet den ausgegebenen Fremdschlüssel. | Eine unbekannte Art scheitert mit Ressource und Constraint-Name (SPEC-470 Nr. 5 und 9). |
+| Typisierter Gleichheitsindex | Die Typableitung liefert `[tenant_id, a_code]` und der Validator akzeptiert `text,json`. | Der falsche Werttyp oder die umgekehrte Reihenfolge einer Installationstabelle scheitert an der Gleichheitsregel (SPEC-470 Nr. 6 a)). |
+| Lokaler Fremdschlüssel | Der vorhandene Fall beobachtet den ausgegebenen Verweis mit führendem `tenant_id`. | Eine andere erste Quellspalte bei gültigem Zielschlüssel scheitert an der Mandantengrenze (SPEC-256 Nr. 11 b)). |
+| Typisierter CHECK | Die Typableitung erzeugt den ENUM-CHECK für die TEXT-Spalte. | Falscher Typ oder fehlende Spalte scheitern vor der Ausgabe an der zugeordneten CHECK-Spalte (SPEC-470 Nr. 9). |
 
-Den Typvertrag für Gleichheitsindizes prüft `SchemaTableValidation.validate` am typisierten Schema mit zwei
-unterschiedlichen Spalten. Zum zulässigen Paar `text, json` kommt eine sonst gültige Deklaration mit falschem
-Wertspaltentyp. Der Positivbeleg für das Format `1.1` bleibt die aus Typen abgeleitete Datei.
+Im typisierten Orakel läuft `SchemaTableValidation.validate` auf der aus Snapshots abgeleiteten Struktur.
+Die Reihenfolge des Gleichheitsindex wird zusätzlich an einer Installationstabelle geprüft, deren normale
+Spalten und Primärschlüssel bei beiden Varianten gültig bleiben. Der CHECK-Fall beobachtet die Spalten- und
+Typprüfung der erzeugten Struktur vor der Dateiausgabe.
 
 Die Prüfreichweite ergibt sich aus den wirklichen Fällen. Die neuen Tags bezeichnen die geprüften Satzteile.
 Die gemessene Ausgangsbasis steht in
