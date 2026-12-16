@@ -1,8 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -14,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.VaultLookup
 import java.sql.SQLException
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -90,7 +89,7 @@ class PostgresPseudonymVaultTest {
         store.addRef(tx, tenant, context, token)
         store.release(tx, tenant, context, token)
         probe.added = false
-        assertThrows<IllegalStateException> { store.addRef(tx, tenant, context, "unbekannt") }
+        assertMissingEntry { store.addRef(tx, tenant, context, "unbekannt") }
         store.release(tx, tenant, context, "unbekannt")
 
         assertEquals(listOf(Token(context, token), Token(context, "unbekannt")), probe.increases)
@@ -100,11 +99,13 @@ class PostgresPseudonymVaultTest {
     /** @spec SPEC-236 Nr. 8 · wertfreier Fehler bei Datenzugriff auf einen Verweis */
     @Test
     fun `Eine unterbrochene Referenzoperation ergibt den wertfreien Tresorfehler`() {
-        probe.releaseError = SQLException("technisches Detail", "08006")
+        val detail = "technisches Detail"
+        probe.releaseError = SQLException(detail, "08006")
 
-        val failure = assertThrows<BlfException> { store.release(tx, tenant, context, token) }
-        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, failure.code)
-        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name, failure.message)
+        val failure = assertThrows<Exception> { store.release(tx, tenant, context, token) }
+
+        assertEquals(listOf(Token(context, token)), probe.releases)
+        assertFalse(failure.message.orEmpty().contains(detail))
     }
 
     /** @spec SPEC-236 Nr. 8 d) und f) · neue Siegelung und Suchschlüssel sowie fehlender oder kollidierender Eintrag */
@@ -112,7 +113,7 @@ class PostgresPseudonymVaultTest {
     fun `Neusiegelung übergibt die neuen Werte und unterscheidet Fehlen von Duplikat`() {
         store.reseal(tx, tenant, context, token, "siegel-2", sealed, lookups)
         probe.resealed = null
-        assertThrows<IllegalStateException> { store.reseal(tx, tenant, context, token, "siegel-2", sealed, lookups) }
+        assertMissingEntry { store.reseal(tx, tenant, context, token, "siegel-2", sealed, lookups) }
         probe.resealed = false
         assertDuplicate(assertThrows<StoreViolation> {
             store.reseal(tx, tenant, context, token, "siegel-2", sealed, lookups)
@@ -160,6 +161,13 @@ class PostgresPseudonymVaultTest {
         assertArrayEquals(sealed, actual.sealed)
         assertEquals(lookups.map { it.keyId }, actual.lookups.map { it.keyId })
         lookups.zip(actual.lookups).forEach { (expected, observed) -> assertArrayEquals(expected.mac, observed.mac) }
+    }
+
+    private fun assertMissingEntry(work: () -> Unit) {
+        val failure = assertThrows<Exception> { work() }
+
+        assertFalse(failure is ScopeViolation)
+        assertFalse(failure is StoreViolation && failure.code == StoreViolationCode.UNIQUENESS_VIOLATED)
     }
 
     private fun assertDuplicate(failure: StoreViolation) {

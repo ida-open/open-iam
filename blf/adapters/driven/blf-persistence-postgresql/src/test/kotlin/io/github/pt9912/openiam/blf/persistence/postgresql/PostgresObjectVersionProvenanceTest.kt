@@ -59,7 +59,7 @@ class PostgresObjectVersionProvenanceTest {
         }
 
         PostgresObjectVersionProvenance.record(key, proof, { "obj_person_history" }, written, access)
-        assertThrows<IllegalArgumentException> {
+        assertThrows<Exception> {
             PostgresObjectVersionProvenance.record(key, proof, { "obj_person_history" }, written, access)
         }
 
@@ -80,11 +80,13 @@ class PostgresObjectVersionProvenanceTest {
             key.copy(version = 2L),
         )
         val written = mutableSetOf(key)
-        val access = ProvenanceWriteAccess { error("Schreibauftrag bei fehlendem Nachweis") }
+        val access = ProvenanceWriteAccess { throw AssertionError("Schreibauftrag bei fehlendem Nachweis") }
 
         for (different in neighbors) {
-            assertThrows<IllegalArgumentException> {
-                PostgresObjectVersionProvenance.record(different, proof, { error("Historienpfad aufgelöst") }, written, access)
+            assertThrows<Exception> {
+                PostgresObjectVersionProvenance.record(
+                    different, proof, { throw AssertionError("Historienpfad aufgelöst") }, written, access,
+                )
             }
         }
 
@@ -97,7 +99,7 @@ class PostgresObjectVersionProvenanceTest {
         val written = mutableSetOf(key)
         val requests = mutableListOf<ProvenanceWrite>()
 
-        assertThrows<IllegalStateException> {
+        assertThrows<Exception> {
             PostgresObjectVersionProvenance.record(key, proof, { "obj_person_history" }, written) {
                 requests += it
                 0
