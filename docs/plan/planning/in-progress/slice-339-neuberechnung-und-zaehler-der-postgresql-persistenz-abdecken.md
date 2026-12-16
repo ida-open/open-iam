@@ -199,6 +199,11 @@ Die fünf Markerfälle bestanden auf JDK 21 und JDK 25 am 2026-12-16 um 06:35 ME
 `make coverage-check` misst dort 62,2 % Zeilen (1939/3117) und 1193/1974 Zweige. Vertragsbericht, Matrix und
 Dokumentationsprüfung endeten mit Exit 0. Der reguläre Tilgungsfall ist dem Integrationslauf zugeordnet.
 
+Die sechs Codec-Fälle bestanden auf JDK 21 und JDK 25 am 2026-12-16 um 06:37 MEZ auf `4ee7128dc`.
+`make coverage-check` misst dort 62,9 % Zeilen (1961/3117) und 62,5 % Zweige (1234/1974).
+Matrix und Dokumentationsprüfung endeten mit Exit 0. Die anschließende Nachschau begrenzt den positiven
+Zeitwert auf Mikrosekunden und führt interne JSON-Fehlerformen als technische Bestandsprobe.
+
 ### Zustandsraum und Satztabelle
 
 | Stelle | Eingänge und getrenntes Orakel der Adapterlogik | Integration und Grenze |
