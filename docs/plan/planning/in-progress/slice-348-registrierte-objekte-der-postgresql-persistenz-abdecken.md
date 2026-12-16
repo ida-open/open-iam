@@ -104,12 +104,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Gegenproben und Fallnachweise: Die 46 in §3 und §7 belegten Gegenproben bilden die Abschlussauswahl.
       Die Verifikation gleicht die weiteren Zusagen mit den zugeordneten Unit- und Integrationsfällen am
       Lieferstand ab. Die bestätigte Reduktion vom 16. Dezember 2026 gilt für Slice 348.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
-      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
-      `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
-      `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md`, `stempel/` und die Testbindung
-      in `harness/README.md` und `harness/sensors/test.md`. §3 führt die lokalen Testnähte und die bedingten
-      Dateien für eine JDBC-Klassenausnahme.
+- [ ] Test-Slice mit interner JDBC-Testnaht, belegt durch den Diff vom Start- bis zum Closure-Stand.
+      Außer Planung und Review ändern sich der Testquellsatz und die vier in §3 benannten Adapterdateien
+      `PostgresRecordSql.kt`, `PostgresRegisteredObjectStore.kt`, `RegisteredObjectLayout.kt` und
+      `RegisteredObjectValues.kt`. Die Naht hält den bestehenden Port-, Transaktions- und JDBC-Vertrag.
+      Dazu kommen die Untergrenze samt Spec-Historie, erzeugte Matrix, Stempel und Testbindung.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne

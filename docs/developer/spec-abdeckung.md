@@ -490,7 +490,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SOD-SC-07` | 0 | 1 | 0 | 0 |
 | `SOD-SC-08` | 0 | 1 | 0 | 0 |
 | `SOD-SC-09` | 0 | 1 | 0 | 0 |
-| `SPEC-001` | 2 | 0 | 0 | 0 |
+| `SPEC-001` | 3 | 0 | 0 | 0 |
 | `SPEC-002` | 1 | 0 | 0 | 0 |
 | `SPEC-004` | 9 | 0 | 0 | 9 |
 | `SPEC-005` | 1 | 0 | 0 | 1 |
@@ -549,7 +549,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-244` | 1 | 0 | 0 | 0 |
 | `SPEC-249` | 0 | 0 | 0 | 6 |
 | `SPEC-253` | 71 | 0 | 0 | 0 |
-| `SPEC-254` | 12 | 0 | 2 | 0 |
+| `SPEC-254` | 13 | 0 | 2 | 0 |
 | `SPEC-255` | 41 | 0 | 0 | 0 |
 | `SPEC-256` | 12 | 0 | 6 | 1 |
 | `SPEC-262` | 2 | 0 | 0 | 0 |
