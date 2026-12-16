@@ -482,6 +482,34 @@ Auf diesem Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Fälle.
 15:19:43 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:20:30 MEZ gültige Stempel und Selbstprobe.
 Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
 
+### Gemessener Zusatz zum Mandantenregister, Schema und zur Policy-Lesesicht
+
+Der kumulative Versuch auf dem veröffentlichten Hauptzweig-Vorgänger `e30a2a53b` übernimmt den
+Audit-Kopf-Versuch mit denselben sechs separat gezählten JDBC-Klassen. Der Wiederholungslauf endete
+um 15:59:15 MEZ mit Exit 0 und bestätigte 2.223/3.184 Unit-Zeilen sowie 325 Zeilen Zielrest.
+
+Die drei Mandantenregister-Fälle beobachten Sperrmodi, alle Zustandsfilter, optionale Satzwerte und
+getrennte Schreib- und Vergleichsversionen. Der Unit-Lauf endete um 16:02:13 MEZ mit Exit 0 und
+misst mit diesem Zusatz 2.247/3.201 Zeilen (70,1 %). Der Zielrest beträgt 314 Zeilen.
+
+Die zusätzliche Schema-Unit prüft unabhängige Primär- und Fremdschlüsselformen an der erzeugten Datei.
+Der Historienfall prüft einen unbestimmten berechneten Wert sowie ein fehlendes optionales Attribut.
+Die drei Policy-Lesesichtfälle beobachten die gebundene Transaktion, registrierte Typen, gerichtete
+Seitenaufrufe und zugehörige Ruhend-Kennzeichen. Der kombinierte Unit-Lauf endete um 16:07:23 MEZ mit
+Exit 0. Die vier betroffenen Suiten bestehen je JDK mit zusammen 34 Fällen, darunter acht zusätzliche
+Methoden gegenüber dem Audit-Kopf-Versuch.
+
+Die kumulative Messung ergibt 2.279 von 3.206 Zeilen (71,0 %) und 1.401 von 1.992 Zweigen. Bis zu den
+für 80 % benötigten 2.565 Zeilen fehlen 286. Die Abdeckungsrechnung berücksichtigt sechs physische
+JDBC-Klassen mit zusammen 92 Zeilen im getrennten Zähler. Im veröffentlichten Hauptstand fehlen 418.
+
+Die Vertragsberichte liefern 558 PASS. Der neue PostgreSQL-Lauf belegt 143 Fälle ohne Auslassungen
+oder Fehler und endete um 16:11:22 MEZ mit Exit 0. `make stempel-check` bestätigte um 16:11:48 MEZ die
+gültigen Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+
+Der eigenständige vorbereitende Outbox-Zuschnitt steht in
+[Slice 474](slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md).
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
