@@ -138,6 +138,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu | `PostgresRecalculationStandsTest`, `RecalculationBaselineJsonTest` und `PostgresCounterStoreTest` mit Fakes der benötigten Modulnähte |
+| `RegistryObjectPortIntegrationTest.kt` im Integrationsquellsatz des Persistenzadapters | update | Begrenzte Tilgung liest Berechnungsstände für entferntes Objekt, übrigen Bestand und zweiten Mandanten |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md` | update | Unit-Fälle und tatsächliche Wirkung der registrierten Tilgung an ihre Targets binden |
 | `PostgresRecalculationStands.kt` im Hauptquellsatz des Persistenzadapters | update | Testnaht zwischen Schlüssel- und Ergebnisauswertung und physischem Lesen bzw. Fortschreiben |
 | `PostgresCounterStore.kt` im Hauptquellsatz des Persistenzadapters | update | Testnaht zwischen Zähleroperation und physischer Sperre, Lese-, Schreib- und Löschoperation |
 | `RecalculationBaselineJson.kt` und `PostgresRecalculationStandUpgrade.kt` | Bestand | Den Codec prüfen direkte Fälle. Den Upgrade-Einstieg hält `BerechnungsstandUpgradeIntegrationTest`. |
@@ -184,6 +186,14 @@ bleibt ein Integrationsorakel.
 - Upgrade. `PostgresRecalculationStandUpgrade` ist ein eigener, vom Betreiber aufgerufener Transaktionspfad.
   Dessen abgegrenztes technisches Orakel hält die Integration. Die Tabellenwahl, Abfragegestalt, Sperrart und
   Fehlertexte des Einstiegs werden im Unit-Quellsatz nicht zu einem Portvertrag.
+
+**Erster Schnitt.** `PostgresRecalculationStandsTest.kt` im Unit-Paket des Adapters beobachtet
+Mandant, Objekt und Paket bei der Bindung sowie die Zuordnung der Attributfolgen beim Lesen. Beim Schreiben
+hält er Attributmenge und Folge, die leere Menge nach der Bindung und `CONFLICT` bei weniger betroffenen Zeilen.
+Die gewöhnliche Scope-Abweisung durch die gebundene Naht lässt den Auftragsmitschnitt leer. Den echten
+Transaktionsgeltungsraum trägt `PERS-CT-18`, die SQL-Wirkung und die Wiederholung der Folge tragen `PERS-CT-25`.
+Im registrierten PostgreSQL-Fall behalten zwei Objekte im zweiten Mandanten die Kennungen und Marker. Aus
+dem gelesenen Bestand ergibt sich das entfernte Objekt. Das Orakel setzt keine Auswahlreihenfolge voraus.
 
 ### Zustandsraum und Satztabelle
 
