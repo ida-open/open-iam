@@ -49,7 +49,7 @@ class SchemaRestartDurchstichTest {
         identityId = null,
         permissions = setOf("iam-admin"),
         authenticatedAt = Instant.EPOCH,
-        correlationId = "schema-restart",
+        correlationId = UUID.randomUUID().toString(),
     )
 
     /** @spec LH-FA-07 Happy Neustart und kompatible Erweiterung ergeben die erwarteten Snapshot-Versionen. */
