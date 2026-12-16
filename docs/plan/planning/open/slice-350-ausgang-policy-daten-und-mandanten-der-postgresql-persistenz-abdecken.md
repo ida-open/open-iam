@@ -408,6 +408,28 @@ Auf demselben Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Inte
 `make stempel-check` bestätigte um 14:17:46 MEZ die gültigen Stempel und Selbstprobe.
 Die Versuchsquellen, Messberichte und JUnit-Sätze sind in `slice-350-outbox-vorab517` gesichert.
 
+### Gemessene JDBC-Schreibzugriffe nach dem kombinierten Versuch
+
+Die Quellmessung mit drei zusätzlichen physischen JDBC-Zugriffen endete auf der Versuchsbasis
+`04d2601b4` am 16.12.2026 um 14:35:29 MEZ mit Exit 0. Bei den drei zuvor separat erfassten Klassen misst
+das Modul 2.204/3.230 Unit-Zeilen und 1.329/1.990 Zweige. Die drei neuen Klassen halten dieselbe gebundene
+PostgreSQL-Verbindung. Auswahl der Kette, fachliches Konfliktergebnis, Limits und Rückgaben verbleiben in den Stores.
+
+| Zusätzliche Klasse | Zeilen | JaCoCo-Zweige | Nativer Träger und Auswertung |
+|---|---:|---:|---|
+| `JdbcOutboxWrites.kt` | 0/25 | 0/0 | `PostgresOutboxStoreIntegrationTest` und PostgreSQL-`PERS-CT-01`, einschließlich Rücknahme von Markierungen und Batch-Löschungen. Im Versuch separat erfasst. |
+| `JdbcRecalculationStandWrites.kt` | 0/19 | 0/0 | PostgreSQL-`PERS-CT-25` in `PersistenzVertragsfaelleTest`, ergänzt durch die Markerfälle in `ObjektUndRelationsspeicherIntegrationTest` und `RegistryObjectPortIntegrationTest`. Im Versuch separat erfasst. |
+| `JdbcInstallationAuditInsert.kt` | 0/20 | 0/0 | `AuditSchreibpfadIntegrationTest` und `AuditLesepfadIntegrationTest`. Die inlinierte Diagnoseverzweigung ist im JVM-Bytecode vorhanden. Die Klasse bleibt im Modulzähler. |
+
+Die optionale Konfiguration mit den ersten beiden zusätzlichen Klassen wurde am 16.12.2026 um 14:36:23 MEZ
+mit Exit 0 gemessen. Sie ergibt 2.204 von 3.186 Zeilen (69,1 %) bei 65 % Untergrenze. Das Ziel von 80 %
+entspricht 2.549 gedeckten Zeilen. Der Rest in der Messkopie beträgt 345 Zeilen. Im veröffentlichten Stand
+fehlen 419 Zeilen. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+
+Auf diesem kombinierten Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Fälle. Der native
+Lauf endete um 14:39:59 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:40:28 MEZ die gültigen
+Stempel und Selbstprobe. Die Belege liegen unter `slice-350-outbox-vorab517/weitere-jdbc-entwuerfe`.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
