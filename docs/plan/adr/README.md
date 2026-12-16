@@ -117,6 +117,7 @@
 | [0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | Stand und Träger des E2E-Laufs an der Slice-Closure | Accepted | [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0102](0102-teststufen-unit-integration-e2e.md), [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0103](0103-e2e-an-der-slice-closure-je-betroffener-komposition.md) |
 | [0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) | Existenz von Stellen in Abdeckungstags prüfen | Accepted, teils abgelöst durch [0114](0114-kennungen-aus-vertragsberichten-pruefen.md) | keine Anforderung des Lastenhefts; [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [0114](0114-kennungen-aus-vertragsberichten-pruefen.md) | Kennungen aus Vertragsberichten prüfen und in der Abdeckungsmatrix verlinken | Accepted | [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
+| [0115](0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md) | Integrationsnachweis je Einheit in der Abdeckungsmatrix | Proposed | [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md) |
 
 ## Konventionen
 
