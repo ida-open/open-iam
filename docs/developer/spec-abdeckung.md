@@ -616,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 20 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 62 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 204 | 0 | 84 | 15 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 206 | 0 | 84 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 9 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -625,6 +625,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 31 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
+| [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 1 | 0 | 0 | 0 |
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 21 | 0 | 0 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 11 | 0 | 0 | 0 |
@@ -1179,7 +1180,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-435](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-436](../../spec/specification.md#spec-436--sammelanfrage) |
 | [SPEC-437](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) |
 | [SPEC-466](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) |
 | [SPEC-467](../../spec/specification.md#6-externe-verträge) |
