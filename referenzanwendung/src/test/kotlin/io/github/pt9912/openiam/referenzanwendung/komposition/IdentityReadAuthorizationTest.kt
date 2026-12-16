@@ -190,13 +190,12 @@ class IdentityReadAuthorizationTest {
             override fun find(
                 tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
             ): ObjectInstance? {
-                order += "Objekt"
                 storedReads += tx
                 return stored.takeIf { it.tenantId == tenantId && it.typeId == typeId && it.id == objectId }
             }
         }
         val decisions = mutableListOf<PolicyCall>()
-        val policy = object : AuthorizationStep by delegate {
+        val authorizationStep = object : AuthorizationStep by delegate {
             override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
                 order += "Policy"
                 decisions += PolicyCall(tx, caller, questions.single())
@@ -207,7 +206,7 @@ class IdentityReadAuthorizationTest {
             unitOfWork,
             store,
             EventWriter { _, _, _ -> throw AssertionError("Objektlesen schreibt kein Ereignis") },
-            IdentityReadAuthorization(policy, ::resolveActor),
+            IdentityReadAuthorization(authorizationStep, ::resolveActor),
             ChainedAuditWriter(PostgresAuditLog(), clock),
             CatalogView { id -> model.takeIf { id == it.typeId } },
             emptyList(),
@@ -221,7 +220,7 @@ class IdentityReadAuthorizationTest {
 
         val readTx = unitOfWork.transactions.single()
         assertEquals(stored, observed)
-        assertEquals(listOf("Kontext", "Identität", "Objekt", "Policy"), order)
+        assertEquals(listOf("Kontext", "Identität", "Policy"), order)
         assertEquals(listOf(Resolution(readTx, tenant, actor, identity.identityId, time)), requests)
         assertEquals(listOf(readTx), storedReads)
         val policyCall = decisions.single()

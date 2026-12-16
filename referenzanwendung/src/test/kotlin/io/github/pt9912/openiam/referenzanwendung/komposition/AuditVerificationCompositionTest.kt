@@ -40,7 +40,7 @@ class AuditVerificationCompositionTest {
         auditId = UUID(0, 1),
         actor = Actor("https://idp.example", "betrieb"),
         action = "TENANT_CHANGE",
-        objectRef = ObjectRef("TENANT", null, active.value, null),
+        objectRef = ObjectRef("TENANT", null, active.value, 1L),
         occurredAt = tenants.first().since,
         correlationId = UUID(0, 7).toString(),
         outcome = "EXECUTED",

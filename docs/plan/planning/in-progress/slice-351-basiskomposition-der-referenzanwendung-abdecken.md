@@ -279,10 +279,10 @@ auf dem vollständigen Nenner. Die daraus gemessene Sperrklinke ergibt 25 %. Die
 und keine Formbefunde. Architektur und Dokumentation sind grün.
 
 **Reihenfolge am Objektport.** `IdentityReadAuthorizationTest` führt einen gewöhnlichen `get` am wirklichen
-`ObjectComponent` mit aufzeichnender Policy aus. Das Orakel beobachtet den gebundenen Aufrufer, den
+`ObjectComponent` mit aufzeichnendem Berechtigungsschritt aus. Das Orakel beobachtet den gebundenen Aufrufer, den
 Identitätsauftrag vor der Policy und dieselbe Transaktion für Auflösung, Objektlesen und Entscheidung.
 Der bestehende `PrincipalIdentityDurchstichTest` trägt die Wirkung der wirklichen Policy und die
-Audit-Persistenz. Der Unit-Fall braucht weder eine neue Produktionsnaht noch eine Build-Kante.
+Audit-Persistenz. Der Unit-Fall verwendet den vorhandenen Konstruktor von `ObjectComponent`.
 
 ### Testnähte
 
@@ -341,10 +341,32 @@ jeweils beobachteten Teil. Die aus
 [slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) abgeleiteten vier
 offenen Träger stehen in §1. Jeder Tag bleibt am beobachteten Unit- oder Produkt-Orakel.
 
-**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
-regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
-zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
-Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
+### Gezielte Gegenproben
+
+Auf `ce87580f0` endeten Unit, Abdeckung, Matrix, Doku und Architektur am 2026-12-16 um 08:36:40 MEZ
+mit Exit 0. Die XML-Suiten beobachten je JDK 27 Basis-, sechs Identitäts-, fünf Archiv- und fünf Audit-Fälle
+ohne Fehler. Die Referenzanwendung erreicht 25,3 % (301/1186), 76 gedeckte Zeilen mehr als am Start bei
+20 zusätzlichen Zeilen im Nenner. Die unveränderte Zielregel von 80 % entspricht beim gemessenen Nenner 949
+gedeckten Zeilen, es fehlen 648. Die Untergrenze nach der Sperrklinke liegt bei 25 %. Die Abdeckungsmatrix
+meldet 2288 Fallkennungen, 507 Festlegungen ohne Nachweis und null Formbefunde sowie drei gültige
+Integrationseinheiten. Der Lieferlauf bindet die realen Durchstiche an den endgültigen Quellstand.
+
+| Zusage oder Fehlerklasse | Beobachteter Fall und Ausgang | Produktträger oder Grenze |
+|---|---|---|
+| Identity-Pflichtport und Priorität | `BasiskompositionTest`: „Nur fehlender Suchschlüssel hält das ansonsten vollständig gebundene Profil an“ ergibt `PORT_NOT_CONFIGURED/LookupKeyProvider` | `PrincipalIdentityDurchstichTest`: „registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage“ hält die Priorität bei mehrfach fehlender Bindung. |
+| Lösch- und Vermerkarchiv getrennt | `BasiskompositionTest`: „Mit gebundenem Suchschlüssel wird die fehlende Löschablage gemeldet“ hält `DeletionLogArchive` bei beiden fehlenden Archiven. | Derselbe `PrincipalIdentityDurchstichTest` isoliert beide fehlenden Archivrollen mit jeweils anderer gebundener Rolle. |
+| Pflichtbindung von Modellpolicy und Guard | `BasiskompositionTest`: „Modellpolicy in Bestandsprofil und Identity-Profil ohne Rolle meldet EffectiveRoleSource“, Guard-Fall meldet `DerivedEffectGuard`. | Die registrierte Rolle setzt den Zieltyp Identity voraus. „Registrierte Rollen und vollständige Identity-Bindungen passieren die Präsenzprüfung“ hält die positive Grenze. |
+| Bedingter Broker | `BasiskompositionTest`: „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ meldet `MessageIntakePort`. | `ProzessBrokerDurchstichTest` bindet den Broker mit PostgreSQL. Die Unit-Kontrolle im Aufbewahrungsfall erreicht den Lieferanten. |
+| Aufbewahrung, Intervall und Gruppe | `BasiskompositionTest`: bei 0 Tagen, 1 s minus 1 ns oder Gruppe 0 `EVENT_CONFIGURATION_INVALID`; 1 Tag, 1 s und Gruppe 1 erreichen den Lieferanten. | Strukturierter Parameter und Rückkehr nach `CREATED` für Intervall und Gruppe folgen der FrameworkLifecycle-Triggerstelle oben. |
+| Identität und Urheber | „Lesesicht übernimmt die Auflösung für jeden gebundenen Mandanten“, „Mutation bindet zuerst den Kontext und übernimmt danach Identität und Urheber“ halten die gebundenen Werte. | `PrincipalResolutionTest` prüft Auswahl, Priorität und Urheberstand mit dem echten Resolver. Der Durchstich trägt die gesicherten Werte. |
+| Objektport und leere Zuordnung | „Objektport entscheidet erst nach der Auflösung mit der zugeordneten Identität“ hält die Lesetransaktion; „Ohne Zuordnung und ohne Identitätsangabe bleibt die Lesesicht ohne Identität“. | `PrincipalIdentityDurchstichTest`: Objektlesepfad mit tatsächlicher Policy und mandantengebundenen Abweisungen. |
+| Abweisung der Identität | „Fachliche Abweisungen halten den Grund und übernehmen nur kanonische Kennungen in den Auditentwurf“ hält `IDENTITY_CONTEXT_MISMATCH`, `ACCESS_DENIED` und die Entwurfsfelder. | `PrincipalResolutionTest`: Vorrang bei abweichender Zuordnung. `PrincipalIdentityDurchstichTest`: gespeichertes Audit des betroffenen Mandanten. |
+| Suchschlüsselausfall | „Nicht verfügbarer Suchschlüssel erreicht den Aufrufer ohne Auditentwurf“ ergibt `PRINCIPAL_KEY_UNAVAILABLE` ohne fachlichen Entwurf. | `PrincipalIdentityDurchstichTest`: anonymisierte Zuordnung und unveränderter Audit-Zähler bei fehlendem Schlüssel. |
+| Archivkonfiguration und Verbindungsfehler | `IdentityArchiveStartupTest`: „Ungültige Archivkonfiguration behält beim Abbruch ihren Fehlercode“, „Getrennte Vermerkablage meldet ihren Ausfall vor jedem Lesen des Mandantenstands“. | `ARCHIVE_CONFIGURATION_INVALID` bzw. `ARCHIVE_UNAVAILABLE` vor der Registerabfrage; der Durchstich trägt den realen Verbindungsabbruch. |
+| Archivstand und Freigabegrenze | „Leerer Archivstand passiert die Prüfung für alle geführten Mandanten“, vorhandene Löschung und jede Vermerkkategorie ergeben `PORT_NOT_CONFIGURED/ArchiveRestore`. | Der Durchstich hält Löschung und Quellenvermerk; für die echte Anwendung vor `READY` ist Slice 315 der Träger. |
+| Register und Audit-Lesebild | „Betreiberliste reicht den vollständigen Registerstand aus der Installationssicht durch“, gemeinsamer Lesestand für Kopf, Prüfpunkte und Ereignisse je gegebener Kette. | `AuditPruefLesebildIntegrationTest` trägt die PostgreSQL-Wirkung. `AVR-SC-01` im `AuditVerifierDurchstichTest` trägt die Mandantenzustände. |
+| Unbekannter Mandant oder offener Start | „Unbekannter Mandant beendet den Versuch ohne Kettenzugriff“ ergibt `TENANT_UNKNOWN`; „Prüfung vor Initialisierung öffnet keinen Lesestand“ ergibt `NOT_INITIALIZED`. | `AuditVerifierDurchstichTest`, `AVR-SC-01`, hält die Abweisung des unbekannten Mandanten am wirklichen Port. |
+| Nicht erreichbare Prüfschlüssel | „Nicht verfügbare Prüfschlüssel ergeben keinen ausgeführten Kettenlauf“ hält `NOT_EXECUTED` und das Ausbleiben der Kettenleseaufträge. | `AuditVerifierDurchstichTest`, `AVR-SC-03`, belegt fehlenden und wieder geladenen Schlüsselbestand. |
 
 ## 4. Trigger
 
