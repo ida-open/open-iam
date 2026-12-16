@@ -171,7 +171,8 @@ class RegistryObjectPortIntegrationTest {
             unit.execute(scope) { tx ->
                 val owner = scope.tenantId
                 for (id in ids) {
-                    objects.insert(tx, owner, ObjectInstance(owner, id, OBJECT, "", 1, emptyMap()))
+                    val properties = mapOf("name" to TypedValue.Text("Gerät"))
+                    objects.insert(tx, owner, ObjectInstance(owner, id, OBJECT, "", 1, properties))
                     stands.recordCompletedSequence(tx, owner, id, packageId, markers.keys, markers.getValue("name"))
                     assertEquals(markers, stands.completedSequences(tx, owner, id, packageId))
                 }
