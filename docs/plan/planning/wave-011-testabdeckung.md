@@ -128,6 +128,30 @@ bindet die gepinnten Werkzeuge sowie die gültigen Fixture-Stempel. Die Doku-Pr�
 | `SPEC-544` | `make umzugsbilanz` und `make umzugsbilanz-fixtures` | Git-Basis, Wegfall oder Wechsel von Testfällen, Ziel- und Restzeile sowie Exit und Berichte. |
 | `SPEC-545` | `make spec-abdeckung` und `make spec-abdeckung-selbsttest` | Deterministische Fallliste und Matrix, Quellenbindung samt Integrationsstempeln und definierte Eingabe- und Abweisungsfälle. |
 
+### Offene Nachweise und Produktabhängigkeiten
+
+Welle 011 bleibt auf Test- und Nachweisarbeit nach [§6](#6-out-of-scope-für-diese-welle) begrenzt.
+Die folgenden Positionen bleiben
+in der [Matrix unter „Ohne Nachweis“](../../developer/spec-abdeckung.md#ohne-nachweis). Für den Wellenabschluss gilt
+der Closure-Trigger in §3. Teilbelege und offene Produktabhängigkeiten werden dort mit ihrem Prüfumfang bewertet.
+
+| Festlegung | Vorhandener Beleg | Offener Nachweis |
+|---|---|---|
+| [SPEC-010](../../../spec/specification.md#4-fehler-codes-und-logging-felder), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Negative | [`ObjectComponentTest`](../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponentTest.kt) prüft den Fehlercode für fehlende Pflichtfelder, Wertebereich und Listenlänge sowie den leeren Objektbestand. | Das vollständige Produktfehlerkriterium für Pflichtfeld, Wertebereich und Referenzkardinalität verlangt einen strukturierten Fehler mit Attributpfad ohne Feldwert und das Ausbleiben der Anlage. Der Referenzpfad führt [`RELATION_INVALID`](../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectRelationWriter.kt). |
+| [SPEC-214](../../../spec/specification.md#3-defaults-und-konstanten) | [`ProcessWorkTest`](../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProcessWorkTest.kt) prüft den Ablauf einer gesetzten Lease und das Scheitern nach dem letzten Versuch. [`ProcessKernelTest`](../../../blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt) prüft ausdrücklich definierte Wartefristen. | Der gemeinsame Nachweis für ausgelassene Schrittparameter mit acht Versuchen, 300 s und Backoff samt `FAILED`-Ausgang steht aus. [Slice 296](open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [Slice 297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) führen die offenen produktiven Schrittarten. |
+| [SPEC-245](../../../spec/specification.md#3-defaults-und-konstanten) | [`PseudonymEqualityFormsTest`](../../../blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/pseudonym/PseudonymEqualityFormsTest.kt) liest eine vorbereitete T1-Form. | Die produktive Erzeugung aus 256 Zufallsbits und die Ausgabe als 43 Base64url-Zeichen bleiben offen. [Slice 317](open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) führt den Produktpfad. |
+| [SPEC-394](../../../spec/specification.md#3-defaults-und-konstanten), [SPEC-395](../../../spec/specification.md#3-defaults-und-konstanten) | Die [Testkit-Vertragssuite](../../../blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyQueryScenarios.kt) prüft die Stapelgrenze und das Seitenbudget mit [`MemoryPolicyQuery`](../../../blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPolicyQuery.kt). | Ein Nachweis am produktiven [`PolicyQueryPort`](../../../spec/specification.md#spec-387--berechtigungsabfragen) steht aus. |
+| [SPEC-078](../../../spec/specification.md#spec-078--port-contract-fixture), [SPEC-500](../../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | [`IdentitySourceContract`](../../../iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/IdentitySourceContract.kt) führt `SRC-CT-01` bis `SRC-CT-05`. | Der Isolationsbeleg für `IdentitySource` auf Vertragsstufe steht nach [SPEC-304 Nr. 1](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) aus. |
+| [SPEC-326](../../../spec/specification.md#3-defaults-und-konstanten), [SPEC-374](../../../spec/specification.md#3-defaults-und-konstanten), [SPEC-376](../../../spec/specification.md#3-defaults-und-konstanten), [SPEC-377](../../../spec/specification.md#3-defaults-und-konstanten) | [`ASG-SC-08`](../../../iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/RoleAssignmentContract.kt), `GRT-SC-06`, `ROL-SC-15` und [`SRC-CT-03`](../../../iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/IdentitySourceContract.kt) tragen Teilbelege auf Vertragsstufe. [Governance](../../../iam/application/open-iam-governance/build.gradle.kts) und [CSV](../../../iam/adapters/driven/sources/open-iam-source-csv/build.gradle.kts) sind als Module konfiguriert. | Die produktiven Grenzen von Governance-Stapeln und CSV-Eingaben gehören zu den [Trägern der Wellen 005 und 006](in-progress/roadmap.md#nächste-wellen). |
+
+[SPEC-297 — zurückgezogen](../../../spec/specification.md#spec-297--zurückgezogen) ist der kanonische Status.
+Die [Matrix](../../developer/spec-abdeckung.md#ohne-nachweis) zählt dieselbe Zeile weiter als offen.
+
+[Slice 350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger) bleibt
+offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Im veröffentlichten Stand fehlen 418 gedeckte
+Zeilen. Der in §3 von Slice 350 belegte Audit-Kopf-Vorversuch weist separat 325 fehlende Zeilen aus.
+
+
 ## 4. Slices in dieser Welle
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
