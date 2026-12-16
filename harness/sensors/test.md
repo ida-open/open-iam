@@ -132,6 +132,8 @@ Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betrei
 das schreibfreie Lesebild.
 Die Zielbindung beobachtet Lese- und Apply-Aufträge am Connector, die Referenzen des wirksamen
 Betreiberstands und die getrennten Fehlerausgänge der Konfigurations- und Bindungsprüfung.
+Die Freigabefälle prüfen Paketdigest und Ed25519-Nachweis für Regel- und Modellpakete anhand unabhängig
+gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachweis ohne Freigabesignatur.
 
 ## Grenze
 
