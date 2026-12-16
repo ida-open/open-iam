@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -62,6 +63,14 @@ internal abstract class RecalculationFixture {
     ) = RecalculationRunner(
         unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, ruleStands, component, clock, counter, rights,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
+    )
+
+    protected fun runnerWithDefaults(
+        jobStore: RecalculationStore = jobs,
+        random: Random = Random(7),
+    ) = RecalculationRunner(
+        unitOfWork, InMemoryTenants(tenantStates), jobStore, objects, stands, component, clock, SharedCounter, noRights,
+        random = random,
     )
 
     protected val anzeige = """

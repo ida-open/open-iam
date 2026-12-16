@@ -14,6 +14,11 @@ Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die T
 Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
 die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
+## Testbindung der Eingabebytegrenze
+
+Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
+und den Fehler mit der benannten Bytegrenze unmittelbar darüber. Die Vorstufe liefert die Bytezahl des Pfadbilds.
+
 ## Testbindung der Neuberechnung
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
@@ -26,6 +31,10 @@ erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
 Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschriebenen Eingaben den Fehlercode
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
 neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
+
+Die regulären Runner-Fälle beobachten Standard-Lease, Wiederholungstermine, Backoff und das Ende nach
+acht Versuchen. Ein delegierender Testport meldet Lease-CAS bei Übernahme, Abschluss und Fehler als
+abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemerkter Objekt- und Outbox-Schritte.
 
 ## Testbindung der Katalognachweise
 

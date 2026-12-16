@@ -290,17 +290,29 @@ internal class RecalculationTest : RecalculationFixture() {
         assertEquals(1, writeBacks().size)
     }
 
+    /** @spec SPEC-213 · produktive Lease von 300 Sekunden, Übernahme am Termin und verworfenes altes Ergebnis */
     @Test
     fun `nach Ablauf der Lease verarbeitet ein zweiter Laeufer, der erste verwirft sein Ergebnis`() {
         catalog.activate(a, anzeige)
         val created = create()
-        val first = runner()
-        val second = runner()
+        val first = runnerWithDefaults()
+        val second = runnerWithDefaults()
+        val deadline = now.plusSeconds(300)
         val taken = first.claim(a)!!.single()
-        assertEquals(emptyList<Any>(), second.claim(a))
+        assertEquals(deadline, taken.leaseUntil)
+        assertEquals(taken, jobsOf(a).single())
+        assertEquals(emptyList<RecalculationJob>(), second.claim(a))
 
-        now = now.plusSeconds(31)
-        assertEquals(1, second.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)).processed)
+        now = deadline.minusNanos(1)
+        assertEquals(emptyList<RecalculationJob>(), second.claim(a))
+        assertEquals(taken, jobsOf(a).single())
+
+        now = deadline
+        val current = second.claim(a)!!.single()
+        assertEquals(taken.jobId, current.jobId)
+        assertEquals(taken.leaseVersion + 1, current.leaseVersion)
+        assertEquals(now.plusSeconds(300), current.leaseUntil)
+        assertEquals(JobOutcome.COMPLETED, second.process(current))
         assertEquals(JobOutcome.DISCARDED, first.process(taken))
 
         assertEquals(2L, stored(created).version)
@@ -346,6 +358,41 @@ internal class RecalculationTest : RecalculationFixture() {
         assertEquals(WorkResult(0, more = false), runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
     }
 
+    /** @spec SPEC-213 · sieben fällige Wiederholungen mit Backoff, achter Versuch in Quarantäne */
+    @Test
+    fun `der Standard stellt siebenmal zurück und beendet den achten Versuch in Quarantäne`() {
+        catalog.activate(a, anzeige)
+        create()
+        catalog.active.clear()
+        val worker = runnerWithDefaults(random = fixedJitter(0.75))
+        val scope = WorkScope.Tenant(a)
+        val waits = listOf(2_200L, 4_400L, 8_800L, 17_600L, 35_200L, 70_400L, 140_800L)
+
+        waits.forEachIndexed { index, waitMillis ->
+            assertEquals(WorkResult(1, more = false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+            val pending = jobsOf(a).single()
+            assertEquals(RecalculationStatus.PENDING, pending.status)
+            assertEquals(index + 1, pending.attempts)
+            assertNull(pending.leaseUntil)
+            assertEquals(now.plusMillis(waitMillis), pending.nextRunAt)
+
+            now = pending.nextRunAt.minusNanos(1)
+            assertEquals(WorkResult(0, more = false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+            assertEquals(pending, jobsOf(a).single())
+            now = pending.nextRunAt
+        }
+
+        assertEquals(WorkResult(1, more = false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        val exhausted = jobsOf(a).single()
+        assertEquals(RecalculationStatus.QUARANTINED, exhausted.status)
+        assertEquals(8, exhausted.attempts)
+        assertNull(exhausted.leaseUntil)
+        now = now.plusSeconds(301)
+        assertEquals(WorkResult(0, more = false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(exhausted, jobsOf(a).single())
+    }
+
+    /** @spec SPEC-213 · exponentieller Backoff, Jitter und Höchstwartezeit nach Jitter */
     @Test
     fun `Backoff nach PROVISIONING_BACKOFF mit Jitter und Hoechstwartezeit`() {
         val runner = runner()
@@ -354,6 +401,69 @@ internal class RecalculationTest : RecalculationFixture() {
             val millis = runner.backoff(attempt).toMillis()
             assertTrue(millis >= (base * 0.8).toLong() - 1 && millis <= minOf((base * 1.2).toLong(), 300_000), "$attempt: $millis")
         }
+        assertEquals(Duration.ofMillis(1_800), runnerWithDefaults(random = fixedJitter(0.25)).backoff(1))
+        assertEquals(Duration.ofSeconds(300), runnerWithDefaults(random = fixedJitter(0.75)).backoff(9))
+    }
+
+    private fun fixedJitter(fraction: Double): Random = object : Random() {
+        override fun nextBits(bitCount: Int): Int = 0
+
+        override fun nextDouble(): Double = fraction
+    }
+
+    /** @spec SPEC-213 · abgewiesener Lease-CAS bei Übernahme, Abschluss und Fehler verwirft die jeweilige Wirkung */
+    @Test
+    fun `abgewiesener Lease-CAS hinterlässt keine Teilwirkung`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val pending = jobsOf(a).single()
+        val before = state.snapshot()
+        val refusals = mutableListOf<Pair<RecalculationStatus, Long>>()
+        var refusedStatus = RecalculationStatus.IN_PROGRESS
+        val denyingStore = object : RecalculationStore by jobs {
+            override fun update(
+                tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long,
+            ): Boolean {
+                if (job.status != refusedStatus) return jobs.update(tx, tenantId, job, expectedLeaseVersion)
+                assertEquals(TransactionScope.Tenant(a), tx.scope)
+                assertEquals(a, tenantId)
+                assertEquals(pending.jobId, job.jobId)
+                refusals += job.status to expectedLeaseVersion
+                if (job.status == RecalculationStatus.COMPLETED) {
+                    assertEquals(2L, stored(created).version)
+                    assertEquals(before.outbox.size + 1, state.outbox.size)
+                }
+                return false
+            }
+        }
+        val worker = runnerWithDefaults(jobStore = denyingStore)
+
+        assertEquals(emptyList<RecalculationJob>(), worker.claim(a))
+        assertEquals(pending, jobsOf(a).single())
+
+        refusedStatus = RecalculationStatus.COMPLETED
+        val taken = worker.claim(a)!!.single()
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(taken, jobsOf(a).single())
+
+        refusedStatus = RecalculationStatus.PENDING
+        catalog.active.clear()
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(taken, jobsOf(a).single())
+
+        assertEquals(
+            listOf(
+                RecalculationStatus.IN_PROGRESS to pending.leaseVersion,
+                RecalculationStatus.COMPLETED to taken.leaseVersion,
+                RecalculationStatus.PENDING to taken.leaseVersion,
+            ),
+            refusals,
+        )
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.history, state.history)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.audit, state.audit)
+        assertEquals(before.sequences, state.sequences)
     }
 
     @Test
