@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 473fe18fc06a3d0753243f33a5b7eb692bf958eb0e80d327a27a6378902ad959
+hash 596638c32b8fc539b5c22e48c2d86fd8b336a5ccaed4f0ee92008ce280be732e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111111110000000101011010010101100000000001000000000
 klasse 4f444c00493da464 io/github/pt9912/openiam/blf/api/AllowlistEntry 110111111110000000000000000000000000000000000000000
@@ -273,7 +273,7 @@ klasse bccf6835ca984a29 io/github/pt9912/openiam/blf/persistence/postgresql/DdlF
 klasse 2ccbd82f91de082e io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen$ModulKopien 1111011000
 klasse f18ac847d9d4b579 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder 11001111011111011111100111111111111
 klasse 68acfcf027955613 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder$Companion 1111
-klasse 5784889f779d35c9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReader 110000000000000000000000000
+klasse 10c35ff035fbefd9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReader 11000000000000000000000000000000000
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 110000000111010111110000000000000000000000111
 klasse e870e4120437a27c io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings$Companion 1001
 klasse 96dfa72ebb8573d4 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainStore 111110000000000000000000000000000000000000000000000000000000000

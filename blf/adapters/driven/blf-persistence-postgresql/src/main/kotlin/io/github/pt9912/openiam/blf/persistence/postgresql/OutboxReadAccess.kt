@@ -6,13 +6,16 @@ import java.util.UUID
 
 /** Die Cursor liefern Rohwerte der aktuellen Zeile und gelten während des Callbacks. */
 internal interface OutboxReadAccess {
-    fun <T> pending(
+    fun <T> unsentFromStart(tenantId: TenantId, limit: Int, consume: (OutboxPendingCursor) -> T): T
+
+    fun <T> unsentAfter(
         tenantId: TenantId,
-        after: OutboxPosition?,
+        after: OutboxPosition,
         limit: Int,
-        onlyUnhandled: Boolean,
         consume: (OutboxPendingCursor) -> T,
     ): T
+
+    fun <T> unhandled(tenantId: TenantId, limit: Int, consume: (OutboxPendingCursor) -> T): T
 
     fun <T> trace(tenantId: TenantId, eventId: UUID, consume: (OutboxTraceCursor) -> T): T
 }

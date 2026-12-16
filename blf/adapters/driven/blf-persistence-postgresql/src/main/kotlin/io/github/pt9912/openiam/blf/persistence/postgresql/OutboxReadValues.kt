@@ -15,11 +15,18 @@ import java.util.Base64
 import java.util.UUID
 
 internal class OutboxReader(private val reader: (Transaction, TenantId) -> OutboxReadAccess) {
-    fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry> =
-        pending(reader(tx, tenantId), tenantId, after, limit, onlyUnhandled = false)
+    fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry> {
+        val access = reader(tx, tenantId)
+        return pending(limit) { consume ->
+            if (after == null) access.unsentFromStart(tenantId, limit, consume)
+            else access.unsentAfter(tenantId, after, limit, consume)
+        }
+    }
 
-    fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry> =
-        pending(reader(tx, tenantId), tenantId, null, limit, onlyUnhandled = true)
+    fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry> {
+        val access = reader(tx, tenantId)
+        return pending(limit) { consume -> access.unhandled(tenantId, limit, consume) }
+    }
 
     fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? =
         reader(tx, tenantId).trace(tenantId, eventId) { rows ->
@@ -27,15 +34,12 @@ internal class OutboxReader(private val reader: (Transaction, TenantId) -> Outbo
         }
 
     private fun pending(
-        access: OutboxReadAccess,
-        tenantId: TenantId,
-        after: OutboxPosition?,
         limit: Int,
-        onlyUnhandled: Boolean,
+        read: ((OutboxPendingCursor) -> List<OutboxEntry>) -> List<OutboxEntry>,
     ): List<OutboxEntry> {
         require(limit >= 0) { "limit darf nicht negativ sein" }
         if (limit == 0) return emptyList()
-        return access.pending(tenantId, after, limit, onlyUnhandled) { rows ->
+        return read { rows ->
             buildList {
                 while (size < limit && rows.next()) rows.causes.toCauseSet()?.let { add(rows.toEntry(it)) }
             }

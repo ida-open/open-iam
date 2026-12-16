@@ -45,7 +45,7 @@ internal class PostgresOutboxReadTest {
 
         val entries = reader.unsent(transaction, tenant, after, 2)
 
-        assertEquals(listOf(Page(tenant, after, 2, onlyUnhandled = false)), access.pages)
+        assertEquals(listOf(Page(PageKind.UNSENT_AFTER, tenant, after, 2)), access.pages)
         assertEquals(listOf(handled.eventId, open.eventId), entries.map { it.eventId })
         val first = entries.first()
         assertEquals(handled.aggregateId, first.aggregateId)
@@ -62,6 +62,20 @@ internal class PostgresOutboxReadTest {
         assertEquals(3, access.pendingCursor.nextCalls)
         assertEquals(listOf(skipped.eventId, handled.eventId, open.eventId), access.pendingCursor.causeReads)
         assertEquals(listOf(handled.eventId, open.eventId), access.pendingCursor.entryReads)
+    }
+
+    /** @spec SPEC-441 Nr. 5 · Die erste unversandte Seite nimmt auch bereits bearbeitete Zeilen auf. */
+    @Test
+    fun `Erste unversandte Seite verwendet den Zugriff ohne Fortsetzungsanker`() {
+        val handled = row(9).copy(handledAt = STORED_HANDLED)
+        access.pendingRows = listOf(handled, row(10))
+
+        val entry = reader.unsent(transaction, tenant, null, 1).single()
+
+        assertEquals(listOf(Page(PageKind.UNSENT_FROM_START, tenant, null, 1)), access.pages)
+        assertEquals(handled.eventId, entry.eventId)
+        assertEquals(Instant.parse("2030-01-02T03:04:06.123456001Z"), entry.handledAt)
+        assertEquals(1, access.pendingCursor.nextCalls)
     }
 
     /** @spec SPEC-441 Nr. 5 · Die Bearbeitungsseite behält die gespeicherten Werte aus Bestandsformen. */
@@ -82,7 +96,7 @@ internal class PostgresOutboxReadTest {
 
         val entries = reader.unhandled(transaction, tenant, 3)
 
-        assertEquals(listOf(Page(tenant, null, 3, onlyUnhandled = true)), access.pages)
+        assertEquals(listOf(Page(PageKind.UNHANDLED, tenant, null, 3)), access.pages)
         assertEquals(listOf(historical.eventId, migrated.eventId), entries.map { it.eventId })
         assertEquals(listOf(CAUSES, CAUSES), entries.map { it.causes })
         assertEquals(mapOf("content-type" to "application/json", "messageId" to "alte=Kennung"), entries[0].headers)
@@ -151,11 +165,13 @@ internal class PostgresOutboxReadTest {
         val payloadAvailable: Boolean = true,
     )
 
+    private enum class PageKind { UNSENT_FROM_START, UNSENT_AFTER, UNHANDLED }
+
     private data class Page(
+        val kind: PageKind,
         val tenant: TenantId,
         val after: OutboxPosition?,
         val limit: Int,
-        val onlyUnhandled: Boolean,
     )
 
     private class ReadProbe : OutboxReadAccess {
@@ -166,14 +182,21 @@ internal class PostgresOutboxReadTest {
         lateinit var pendingCursor: Cursor
         val traceCursors = mutableListOf<Cursor>()
 
-        override fun <T> pending(
+        override fun <T> unsentFromStart(tenantId: TenantId, limit: Int, consume: (OutboxPendingCursor) -> T): T =
+            pending(Page(PageKind.UNSENT_FROM_START, tenantId, null, limit), consume)
+
+        override fun <T> unsentAfter(
             tenantId: TenantId,
-            after: OutboxPosition?,
+            after: OutboxPosition,
             limit: Int,
-            onlyUnhandled: Boolean,
             consume: (OutboxPendingCursor) -> T,
-        ): T {
-            pages += Page(tenantId, after, limit, onlyUnhandled)
+        ): T = pending(Page(PageKind.UNSENT_AFTER, tenantId, after, limit), consume)
+
+        override fun <T> unhandled(tenantId: TenantId, limit: Int, consume: (OutboxPendingCursor) -> T): T =
+            pending(Page(PageKind.UNHANDLED, tenantId, null, limit), consume)
+
+        private fun <T> pending(page: Page, consume: (OutboxPendingCursor) -> T): T {
+            pages += page
             pendingCursor = Cursor(pendingRows)
             return consume(pendingCursor)
         }

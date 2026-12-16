@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash a23db8c1b7869d6e5c9a01ddca3370476993724d42b828643f4d097628caaa70
+hash 709a4943508deb8f7ac5d406bf3d5c3bc0c151d563a3c2148676ccddd6ee05b0
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -171,14 +171,16 @@ klasse 2662379c4dbcb724 io/github/pt9912/openiam/blf/persistence/postgresql/Cano
 klasse 8ae4e9b8710052fa io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$1 11111
 klasse 63633f53f779238f io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$2 11111
 klasse fbf5afd1550ae76a io/github/pt9912/openiam/blf/persistence/postgresql/CommandRecordJson 1111111111111111111111111111111111111100001111111111111111111111111111111111111111111111111111
+klasse 877c5732f4cf5b1a io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess 0000000000000000000000000000000000000001
+klasse a95b60ee9acb8e3c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess$Companion 11
 klasse 144047de715af930 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 1110000000100000000000000000000
 klasse 22b97c554205750f io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
-klasse 9c99e9eac5d44626 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Base64Url 111
-klasse 1fc844f2d5050a89 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Bytes 111
-klasse f26aaa18677d3b68 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxCauseValue 1111000000000000000
-klasse b19ab31987da5b3c io/github/pt9912/openiam/blf/persistence/postgresql/OutboxHeaderValue 1111000000000000000
-klasse 052b28df25f6a802 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReadValuesKt 11101111111111101111110111111111111111111011111111111111111111111011111111
-klasse 5784889f779d35c9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReader 111111111111111111111111111
+klasse e9bbeacee6a74476 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Base64Url 111
+klasse 3329ba11342bf4b9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Bytes 111
+klasse 4f8b642cf96697e1 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxCauseValue 1111000000000000000
+klasse 564b444e9c3b0c0d io/github/pt9912/openiam/blf/persistence/postgresql/OutboxHeaderValue 1111000000000000000
+klasse c6e1412d991ec8ec io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReadValuesKt 11101111111111101111110111111111111111111011111111111111111111111011111111
+klasse 10c35ff035fbefd9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReader 11111111111111111111111111111111111
 klasse 3f86ae84aa68aa94 io/github/pt9912/openiam/blf/persistence/postgresql/PendingDeletionRow 111100000000000000000
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 111111111111111111110000000000000000000000111
 klasse e870e4120437a27c io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings$Companion 1001

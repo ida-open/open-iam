@@ -128,7 +128,8 @@ die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 
 ## Testbindung der PostgreSQL-Outbox
 
-Die Unit-Fälle beobachten Mandant, Fortsetzungsposition, Bearbeitungsfilter und Seitenlimit an der internen
+Die Unit-Fälle beobachten die Wahl des Zugriffs für die erste unversandte Seite, ihre Fortsetzung, die
+unbehandelte Seite und die Einzelspur. Sie prüfen Mandant, Fortsetzungsposition und Seitenlimit an der
 Lesenaht. Fehlende Ursprünge lassen den Cursor weiterlaufen. Die Projektion übernimmt Text- und JSONB-Ursprünge,
 Zeilen- und JSON-Header, Base64URL und bytea sowie Restnanosekunden. Die Einzelspur liefert die erhaltenen Werte ohne
 Nutzinhalt oder `null`, wenn die Zeile fehlt. Die native PostgreSQL-Einheit trägt Keyset-Ordnung, Spaltenformen und

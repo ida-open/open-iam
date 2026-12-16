@@ -100,8 +100,8 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `src/main/…/PostgresOutboxStore.kt` | refactor | Parameterlosen Einstieg und bestehende JVM-Felder erhalten. `unsent`, `unhandled` und `trace` an den internen Reader delegieren. |
-| `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Internes Kotlin-Interface und separat übersetzte JDBC-Implementierung. Die vorhandenen Selects, Parameterbindung, JDBC-Cursorsteuerung sowie Spalten- und Metadatenbindung am Adapterrand halten. |
-| `src/main/…/OutboxReadValues.kt` | neu | `OutboxReader` führt Seitenauswahl und Einzelspur aus und wertet Rohwerte für Zeit, Ursprünge und Bestandsformate aus. |
+| `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Internes Kotlin-Interface mit festen Zugriffen für erste unversandte Seite, Fortsetzung, unbehandelte Seite und Einzelspur. Die JDBC-Klasse hält die gemeinsame Ausführung und bindet nur die Parameter des jeweiligen Selects. |
+| `src/main/…/OutboxReadValues.kt` | neu | `OutboxReader` wählt den Zugriff für die erste Seite oder Fortsetzung und wertet Rohwerte für Zeit, Ursprünge und Bestandsformate aus. |
 | `src/test/…/PostgresOutboxReadTest.kt` | neu | Reiner Fake der Lesenaht und eigenständige Orakel für die bestehende Auswahl und Abbildung nach SPEC-441 Nr. 5. |
 | `src/integration/…/PostgresOutboxStoreIntegrationTest.kt` und `PersistenzVertragsfaelleTest.kt` | bei Beleglücke ergänzen | Vorhandene native Keyset-, Altformat- und Versandfälle sowie den Vertragsfall zum Filter für unbehandelte Zeilen ausführen. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Neue Fallbindung dokumentieren. Wird ein nativer Fall ergänzt, zusätzlich den [Integrationssensor](../../../../harness/sensors/integration-test.md) nachziehen. |
@@ -113,7 +113,8 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | Einzelspur fehlt oder ist nach dem Versand noch vorhanden | Abwesendes Ergebnis, vorhandene fachliche Ursprünge, exakte Zeitwerte und persistierten Digest prüfen. | Der Versand-Bestandsfall beobachtet den vorhandenen Spurbestand mit entferntem Nutzinhalt. |
 | Gültiges Text-, JSONB- oder Bytea-Bestandsformat der jeweiligen Spalten | Gültige Nutzwerte und vorhandene Regeln für die Herkunftsabbildung aus Rohwerten prüfen. | Bestehende JSONB-/Bytea-Läufe lesen die tatsächlichen PostgreSQL-Spaltentypen einschließlich der bestehenden Konvertierung. |
 
-Das Interface bietet die bestehenden Leseoperationen mit typisierten Eingaben und Rohwerten an. Der parameterlose
+Das Interface bietet feste Leseoperationen mit typisierten Eingaben und Rohwerten an. Die Fortsetzung verlangt
+einen Anker, dessen Zeit und Kennung der JDBC-Zugriff zusätzlich zum Mandanten bindet. Der parameterlose
 `PostgresOutboxStore` bindet den internen `OutboxReader` an die JDBC-Implementierung und die Verbindung der
 laufenden Transaktion. Die Unit-Fälle für Auswahl und Abbildung binden denselben Reader an typisierte Rohwerte
 aus der Fixture. Der Fall zur Limitprüfung prüft auch den öffentlichen Store-Einstieg. `Connection`,
