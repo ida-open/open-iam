@@ -4,5 +4,5 @@
   danach den Ausgangszustand. Der Auditbestand bleibt gleich. Sein Schreibaufruf liegt erst hinter
   erfolgreichem Abschluss. Der veröffentlichte Anspruch führt diese Reichweite in §3.
 **Quelle:**
-[§3](../../../../in-progress/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md#3-plan-vor-code)
+[§3](../../../../done/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md#3-plan-vor-code)
 von Slice 472 auf `bb0563d7a`, dazu `RecalculationTest.kt` auf `6cdb95875`.
