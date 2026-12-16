@@ -130,6 +130,8 @@ und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt
 Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,
 Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betreiberbindung und PostgreSQL
 das schreibfreie Lesebild.
+Die Zielbindung beobachtet Lese- und Apply-Aufträge am Connector, die Referenzen des wirksamen
+Betreiberstands und die getrennten Fehlerausgänge der Konfigurations- und Bindungsprüfung.
 
 ## Grenze
 
