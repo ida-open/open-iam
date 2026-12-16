@@ -143,7 +143,9 @@ Die Wiederholungsmessung auf `9d56d077f` bestätigt das Ziel von 80 % für 19 de
 Hauptquellen außerhalb der Testkits. Alle konfigurierten Untergrenzen sind grün. Die einzige verbleibende
 Ziellücke liegt in der PostgreSQL-Persistenz.
 [Slice 476](done/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md#7-closure-notiz)
-belegt Happy und Negative zu LH-FA-03. Die Matrixzahl sinkt von 495 auf 493 Festlegungen ohne
+belegt Happy und Negative zu
+[LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
+Die Matrixzahl sinkt von 495 auf 493 Festlegungen ohne
 Nachweis. Die Befundliste ist leer.
 
 | Festlegung | Vorhandener Beleg | Offener Nachweis |

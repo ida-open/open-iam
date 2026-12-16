@@ -48,9 +48,9 @@ Die Klassifikation folgt `v7.0.0` · `regelwerk/modul-10-review-harness.md` §Zi
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Der erste Vorentwurf nannte den paketübergreifenden Zweierzyklus einen transitiven Zyklus. `E2E-018` unterscheidet den direkten Zweierzyklus von der transitiven Kette über drei Attribute. | `LH-FA-03` Negative · `SPEC-085` Fall `E2E-018` | Vorentwurf · „Negative, transitiver Zyklus“ | ja · Abgleich der Regelabhängigkeiten | Aussage über den Messumfang hinaus |
-| F-2 | MEDIUM | Der erste Vorentwurf verglich den über Paketkennung und Version geladenen Inhalt. Eine Abweichung von Digest oder Sequenz im aktiven Zeiger blieb durch diesen Vergleich unbeobachtet. | `LH-FA-03` Negative · `AGENTS.md` §3.7 | Vorentwurf · `activeContents()` | ja · Vergleich von `activeStands` und `standContent` | Orakel erfasst den zugesagten Zustand unvollständig |
-| F-3 | LOW | Der Plan nennt für einen hypothetischen E2E-Auslöser den Verifikationsstand. `SPEC-542` bindet diesen Lauf an den Stand, der nach dem letzten Main-Abgleich nach `main` geht. | `SPEC-542` Anm. 10 Nr. 6 b) · `ADR-0112` | Slice 476 §3 · „auf dem Verifikationsstand“ | ja · Abgleich des Wortlauts | Plan nennt abweichenden E2E-Prüfstand |
+| F-1 | MEDIUM | Der erste Vorentwurf nannte den paketübergreifenden Zweierzyklus einen transitiven Zyklus. `E2E-018` unterscheidet den direkten Zweierzyklus von der transitiven Kette über drei Attribute. | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative · `SPEC-085` Fall `E2E-018` | Vorentwurf · „Negative, transitiver Zyklus“ | ja · Abgleich der Regelabhängigkeiten | Aussage über den Messumfang hinaus |
+| F-2 | MEDIUM | Der erste Vorentwurf verglich den über Paketkennung und Version geladenen Inhalt. Eine Abweichung von Digest oder Sequenz im aktiven Zeiger blieb durch diesen Vergleich unbeobachtet. | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative · `AGENTS.md` §3.7 | Vorentwurf · `activeContents()` | ja · Vergleich von `activeStands` und `standContent` | Orakel erfasst den zugesagten Zustand unvollständig |
+| F-3 | LOW | Der Plan nennt für einen hypothetischen E2E-Auslöser den Verifikationsstand. `SPEC-542` bindet diesen Lauf an den Stand, der nach dem letzten Main-Abgleich nach `main` geht. | `SPEC-542` Anm. 10 Nr. 6 b) · [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | Slice 476 §3 · „auf dem Verifikationsstand“ | ja · Abgleich des Wortlauts | Plan nennt abweichenden E2E-Prüfstand |
 
 | Finding | Ausgang der Nachschau auf `e64c3e35d` |
 |---|---|
@@ -77,7 +77,9 @@ ohne Auslassungen und Fehler. Der archivierte Testquell-Diff ist bytegleich mit 
 `d12718ce8..e64c3e35d`.
 
 Die Archivmatrix ist bytegleich mit der Matrix auf `e64c3e35d`. Der Vergleich mit dem veröffentlichten Anspruch
-ergibt 495 → 493 offene Positionen, Happy und Negative zu `LH-FA-03` als einzige Abgänge sowie null Zugänge
+ergibt 495 → 493 offene Positionen, Happy und Negative zu
+[LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+als einzige Abgänge sowie null Zugänge
 und null Befunde. Die drei Integrationsstempel werden in der Matrix als `Einheit PASS` ausgewiesen.
 `make contract-test` im Vollgate meldet 558 bestandene Fälle. Das Vollgate auf `e64c3e35d` hat einen
 Startbeleg. Seine Abschlussquittung und die Gegenproben hält der Verifier fest.
@@ -91,7 +93,8 @@ Startbeleg. Seine Abschlussquittung und die Gegenproben hält der Verifier fest.
 | LOW | 1 | 1 |
 | INFO | 0 | 0 |
 
-**Finding-Klassen dieses Laufs:** Aussage über den Messumfang hinaus · Orakel erfasst den zugesagten Zustand unvollständig ·
+**Finding-Klassen dieses Laufs:** Aussage über den Messumfang hinaus ·
+Orakel erfasst den zugesagten Zustand unvollständig ·
 Plan nennt abweichenden E2E-Prüfstand.
 
 ## Verdikt

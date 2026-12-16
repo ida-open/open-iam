@@ -148,7 +148,8 @@ geplanten Unit-Dateien, die Sensorbeschreibungen, die erzeugte Matrix und die
 Unit-Prüfartefakte. Die Messung auf dem Technikvorgänger `40d96767e` endete um 17:35:41 MEZ.
 `RecalculationTest` und `RulePackageCycleTest` belegen je JDK 30 und zwei bestandene Fälle
 ohne Auslassung. `make spec-abdeckung` bindet genau einen Happy- und zwei Negative-Fälle an
-LH-FA-03. Nur diese beiden Schlüssel gehen ab. Der offene Block sinkt von 495 auf 493.
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
+Der offene Block sinkt von 495 auf 493.
 Zugangs- und Befundlisten sind leer.
 
 **Gegenproben.** Die separate Prüfkopie verwendet die regulären Testquellen des Lieferdiffs
