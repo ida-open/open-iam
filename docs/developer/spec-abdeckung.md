@@ -492,7 +492,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SOD-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [SPEC-001](../../spec/specification.md#spec-001--objektinstanz) | 3 | 0 | 0 | 0 |
 | [SPEC-002](../../spec/specification.md#spec-002--schema-snapshot) | 1 | 0 | 0 | 0 |
-| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 9 | 0 | 0 | 9 |
+| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 11 | 0 | 0 | 9 |
 | [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 1 | 0 | 0 | 1 |
 | [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
@@ -615,7 +615,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 11 | 0 | 0 | 7 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 18 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 62 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 150 | 0 | 83 | 15 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 157 | 0 | 83 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 9 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |

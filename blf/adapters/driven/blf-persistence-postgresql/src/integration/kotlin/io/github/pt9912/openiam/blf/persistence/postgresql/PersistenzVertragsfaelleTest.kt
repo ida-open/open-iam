@@ -328,6 +328,9 @@ class PersistenzVertragsfaelleTest {
                 causeId = id(152), status = RecalculationStatus.IN_PROGRESS, nextRunAt = now,
                 leaseUntil = now.plusNanos(2),
             )
+            val discarded = job(53).copy(
+                causeId = id(153), status = RecalculationStatus.DISCARDED, nextRunAt = now.minusNanos(1),
+            )
             val activation = ActivationJob(a, "p", 1, "person", escaped, id(6), false, 1)
             val input = OpenInputCause(a, id(3), id(4), null, "assignment", id(5), id(6), 7, null, escaped, null)
             val block = RecalculationBlock(
@@ -342,6 +345,7 @@ class PersistenzVertragsfaelleTest {
             inTenant { tx ->
                 store.insert(tx, a, pending)
                 store.insert(tx, a, leased)
+                store.insert(tx, a, discarded)
                 store.insertActivation(tx, a, activation)
                 store.addOpenCause(tx, a, input)
                 assertTrue(store.putBlock(tx, a, block, null))
@@ -349,6 +353,8 @@ class PersistenzVertragsfaelleTest {
             assertEquals(emptyList<RecalculationJob>(), inTenant { store.due(it, a, now, 10) })
             assertEquals(listOf(pending), inTenant { store.due(it, a, now.plusNanos(1), 10) })
             assertEquals(listOf(leased, pending), inTenant { store.due(it, a, now.plusNanos(2), 10) })
+            assertEquals(listOf(leased, pending), inTenant { store.due(it, a, now.plusNanos(3), 10) })
+            assertEquals(discarded, inTenant { store.find(it, a, discarded.jobId, false) })
             assertEquals(listOf(activation), inTenant { store.openActivations(it, a) })
             assertEquals(listOf(input), inTenant { store.unattachedCauses(it, a, null, 10) })
             assertEquals(listOf(block), inTenant { store.blocks(it, a, null, 10) })

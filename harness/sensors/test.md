@@ -78,6 +78,11 @@ Die Argumentfälle prüfen die Abweisung abweichender Mandantenzuordnung vor dem
 Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
 Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
 
+## Testbindung der Neuberechnungsaufträge in PostgreSQL
+
+Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
+Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der

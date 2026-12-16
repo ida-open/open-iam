@@ -188,6 +188,11 @@ bestehende PostgreSQL-Arraybindung. `NeuberechnungsWerte.pruefen` ergänzt den Z
 einen zur Abrufzeit passenden `DISCARDED`-Auftrag. Die übrigen PostgreSQL-Träger stehen in der Satztabelle.
 Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Ausnahmeauswertung trägt Slice 341.
 
+`PostgresRecalculationStoreTest` beobachtet die Auftrags- und Ursachensuche, Wiederholung, Konflikt bei belegter
+Auftragskennung, Mandantenargument, Lease-CAS, Fälligkeit, offene Zustände und Seitenfilter. Neun neue Fälle
+bestanden auf JDK 21 und 25. Die Matrix meldet keine Befunde, der Vertragsbericht 558 PASS. Die Modulzeilen liegen
+bei 54,7 % (1739/3177). Die native Lease-Probe liegt im Integrationsquellsatz.
+
 **Testnähte und Umfang.** Der Startabgleich zählt die ungedeckten Zeilen in
 `PostgresRecalculationStore`, `PostgresRecalculationInputs`, `PostgresRecalculationBlocks` und in der
 Datei-Fassade von `PostgresRecalculationData.kt`. Er hält den Umfang in §3 je Liefer-Punkt und die übersetzten
