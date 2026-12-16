@@ -212,6 +212,12 @@ beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen 
 `make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 51,7 % Zweige
 (1012/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
 
+**Nativer Beleg zu `395394017`.** `make integration-test-blf-persistence-postgresql` endete am 2026-12-16 um
+04:20 MEZ mit Exit 0. JDK 21 führte 139 Tests ohne Skip aus und schrieb den Integrationsstempel. Die DDL-Einheit
+übernahm den gültigen Stempel. Nacharbeit zum Argumentvergleich ergänzt vier Unit-Fälle mit synthetischen
+Mandanten. Sie prüfen `ScopeViolation` und das Ausbleiben des ersten SQL- oder Speicherauftrags. Die vorhandenen
+Vertragsfälle `PERS-CT-18` und `PERS-CT-19` prüfen den unveränderten Datenstand und die Meldung in PostgreSQL.
+
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
 Mandant, Typ, Ende, Cursor und erwarteter Version, Folgeschritte bei erfolgreicher Zeilenmutation, Fehlerzuordnung
