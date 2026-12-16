@@ -107,7 +107,7 @@ class PostgresPseudonymVaultTest {
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name, failure.message)
     }
 
-    /** @spec SPEC-236 Nr. 8 f) · neue Siegelung und Suchschlüssel sowie fehlender oder kollidierender Eintrag */
+    /** @spec SPEC-236 Nr. 8 d) und f) · neue Siegelung und Suchschlüssel sowie fehlender oder kollidierender Eintrag */
     @Test
     fun `Neusiegelung übergibt die neuen Werte und unterscheidet Fehlen von Duplikat`() {
         store.reseal(tx, tenant, context, token, "siegel-2", sealed, lookups)

@@ -102,16 +102,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
       Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
-      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
+- [ ] Erwartungen aus Spezifikation und Lastenheft: Jedes normative Orakel nennt im KDoc die
+      geprüfte `LH-*`- oder `SPEC-*`-Stelle. §3 begründet die technischen Proben für unlesbare Herkunft und
+      Byteform anhand der Fehlerzuordnung der Codecs.
 - [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] `git diff --stat` vom Start- bis zum Closure-Commit belegt den Schnitt in §7. Der Diff umfasst Plan und
       Review sowie den Testquellsatz des Moduls, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`. Hinzu kommen allein
-      die Testnähte und bei der ersten JDBC-Klassenausnahme die Gate-Bindung aus §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      die Testnähte und Sensorbindungen nach §3 sowie bei der ersten JDBC-Klassenausnahme deren Gate-Bindung.
+- [ ] Tags: Jeder neue oder geänderte normative Fall trägt seine Kennungen als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
@@ -150,6 +151,7 @@ Die Kotlin-Dateien liegen im Paket `io.github.pt9912.openiam.blf.persistence.pos
 | `PostgresPseudonymVault.kt` | update | Funktionszugriff und Ergebnisabbildung an der Tresornaht |
 | JDBC-Umsetzungen im selben `src/main/`-Paket | neu bei Bedarf | Rohwerte, Bindung und Ressourcen je Naht |
 | `PostgresAuditLogTest.kt` und neue Unit-Fälle im `src/test/`-Paket | update, neu | Unit-Orakel aus §2 |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md` | update | Unit-Fälle und bestehende native Träger in den Sensorbindungen |
 | `spec/specification.md`, `tools/repo/coverage/untergrenzen.txt` | update | Sperrklinke aus `make coverage-check` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge und Belege der Testläufe |
 | Abdeckungsgate mit Sensor, erste JDBC-Ausnahme | bedingt | Auswertung, Gegenproben und Bindung nach §3 |
