@@ -226,7 +226,7 @@ Die neun Audit-Schreibfälle bestanden auf beiden JDKs am 2026-12-16 um 07:12 ME
 Die Umzugsbilanz hält drei Fallwechsel ohne Befund. `make coverage-check` misst 60,3 % (1914/3170).
 Die beiden Quellfamilien gehen beim Wechsel vom JDBC-Proxy zur Unit-Naht von 41/61 auf 0/61
 (`PostgresAuditChain`) und von 64/84 auf 39/121 (`PostgresAuditLog`). Die SQL-Bindungen und Kopfsperren
-tragen die oben genannten PostgreSQL-Fälle. Für die Persistenz bleibt die Untergrenze bei 60 %.
+tragen die genannten PostgreSQL-Fälle. Der Zwischenstand prüft gegen die damals gültigen 60 %.
 
 
 ### Fall → Ziel
@@ -249,7 +249,7 @@ Die neun Lese- und neun Schreibfälle bestanden auf beiden JDKs am 2026-12-16 um
 `9b2324dfc`. Die Persistenz erreicht 63,0 % Zeilen (2015/3196) bei 60 % Untergrenze.
 Matrix (2251 Fallkennungen, 0 Formbefunde) und Umzugsbilanz waren grün. Die Dokumentationsprüfung
 meldete zuerst eine Sensorzelle über der Zeilengrenze. Sie endete auf `4bb599cb1` mit Exit 0;
-dieser Stand ergänzt nur die Sensorbeschreibungen. Der nächste Lauf prüft den gezielten Feldlesefehler
+dieser Stand ergänzt die Sensorbeschreibungen. Der Herkunftsschnitt ergänzt die Probe für den Feldlesefehler
 nach gelesener Ereigniskennung beziehungsweise Prüfpunktsequenz.
 
 **Herkunftsschnitt.** `PostgresObjectVersionProvenanceTest.kt` beobachtet Historienpfad, Schlüssel und
@@ -366,6 +366,14 @@ gehören zum Provider und zur Komposition. Die Isolation umfasst auch identische
 und 65,4 % Zweige (1302/1990) auf dem vollständigen Persistenznenner. Die Untergrenze folgt mit 65 %.
 `make contract-test` meldet 558 bestandene Vertragsfälle. Der Unit-Nachlauf auf `0414cef30` endete am
 2026-12-16 um 07:35:48 MEZ mit Exit 0. Die Matrix enthält 2264 Fallkennungen und 0 Formbefunde.
+
+**Nativer Prüfstand.** `make integration-test` fuhr die PostgreSQL-Stichprobe auf `9c9de8cfb` und endete
+am 2026-12-16 um 07:39:38 MEZ mit Exit 0. PostgreSQL meldet 143 von 143 Fällen in 30 Suiten, ohne
+Fehler, Fehlschläge oder übersprungene Fälle. Das Target meldet fünf gültige Einheiten. Die Unit-Korrekturen
+aus `0414cef30` zählen zum Eingang derselben nativen Einheit. Der erzeugte Stempel hält den neu beobachteten
+Eingang `d1f5fa388ba728a9dbfab9cd383df0b46fca7152e6b9e0e55dbd1ed8a2a26542`. Die PostgreSQL-Spalte bindet
+die nativen Fälle an diesen Prüfstand. Der Kompositionsfall in `ObjectVersionProvenancePostgresTest` bleibt
+ein vorhandener Beleg der Referenzanwendung. Der Slice-Diff berührt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 | Zusage oder Fehlerklasse | Gezielter Unit-Fall und beobachteter Ausgang | PostgreSQL-Träger und dessen Wirkung |
 |---|---|---|
