@@ -56,10 +56,11 @@ Beispielstruktur für Kundennutzen und Testbarkeit an zwei zusammengehörigen Le
 - Eine JDBC-Klassenausnahme richtet sich nach
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 sowie SPEC-537 Anm. 8 Nr. 5 a). Fachliche
   Logik zählt in der Unit-Messung, die Moduluntergrenze folgt dem Bestand. Das 80-%-Ziel und der Starttrigger von
-  [Slice 350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger) gelten.
+  [Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
+  gelten.
 - Die modulweite Umstellung ist ein separater Planungsgegenstand. Der Schnitt liefert ein überprüftes Muster.
   [Welle 011 §6](../wave-011-testabdeckung.md#6-out-of-scope-für-diese-welle) begrenzt die Welle auf ihre Testarbeit.
-  Die beschlossene Anlage erfolgt als eigener offener Slice außerhalb dieser Welle.
+  Die Freigabe umfasst den eigenständigen Pilot außerhalb dieser Welle.
 
 ## 2. Definition of Done
 
