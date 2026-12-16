@@ -314,6 +314,100 @@ Im veröffentlichten Stand fehlen 419 Zeilen. Der Versuch mit den 31 Klassenausn
 mindestens 2.560 gedeckte Zeilen und hat einen Rest von 395. Die Versuchskonfiguration bleibt in der Messkopie.
 Der Startabgleich nach §4 verlangt weiterhin eine belegbare Unit-Reichweite bis 80 %.
 
+### Fachliche Reichweite der offenen Quellpositionen
+
+Das Liefergate von [Slice 465](../done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md)
+misst auf `a364faa3a` 2.165 von 3.230 Zeilen. Bis zu den erforderlichen 2.584 Zeilen fehlen 419.
+Die drei Klassenausnahmen mit zusammen 31 Zeilen sind allein in der Messkopie nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 erprobt. Dort ergeben
+2.165 von 3.199 Zeilen bei einem Ziel von `ceil(0,8 × 3.199) = 2.560` einen gemessenen Rest von 395.
+
+Der Abgleich verwendet die ungedeckten JaCoCo-Quellpositionen des Messstands hinter Slice 465.
+Von den ursprünglich 128 offenen Outbox-Positionen sind noch 124 offen. Die fachliche Rechnung setzt davon
+höchstens 57 an. Der reguläre Unit-Schnitt beobachtet Aufrufbindung, Limits, Markierungsergebnis, Trace und
+Zeilenprojektion. SQL-Auswahl, CAS und die tatsächliche Löschung trägt der PostgreSQL-Adapterlauf.
+
+- `PostgresOutboxStore.kt`, Bindung und Ergebnis: 31, 62, 65, 68, 74, 82, 89–91, 97–98, 106, 115–116, 133–136,
+  145, 155. Hinzu kommen Projektion und Urheberabbildung auf 173, 176–181, 185, 187–188, 190–192, 197–206,
+  208–210, 213–216, 219–223 und 226–227.
+- Weitere 45 Positionen im bisherigen Modell betreffen native Mechanik. Im Mandantenregister sind das in
+  `PostgresStores.kt` 68–69, 77–80, 82, 89–90, 93, 95–96, 102–106, 108, 123–127, 129 und 136–138. Im
+  `PostgresPolicyBudget.kt` sind es 26–30, 32, 34–35, 38, 40–41, 45 und 48–52. In
+  `PostgresUnitOfWork.kt` bleibt der tatsächliche Isolationsaufruf auf Zeile 59 beim nativen Träger.
+- Weitere 16 fachliche Originalpositionen liegen außerhalb dieser und der früher angesetzten Gruppen.
+  `PostgresPseudonymVault.kt` 201–206 und 208–211 projiziert JDBC-Zeilen zu einem Eintrag mit seinen
+  Suchschlüsseln. `PostgresAuditChain.kt` 44–45, 49, 51 und 54–55 unterscheidet Kopf-Lesen, vorhandenen
+  Kopf sperren und Einrichtung mit anschließendem Sperrlesen. Die Tresorverträge und
+  `AuditPruefLesebildIntegrationTest` behalten die PostgreSQL-Wirkung.
+
+Die großzügige historische Rechnung nach dem Outbox-Abgleich ergibt 61–64 fehlende Zeilen. Nach Abzug
+der 45 nativen Positionen vom angesetzten Zuwachs und Hinzunahme aller 16 weiteren fachlichen Positionen
+ergibt das Modell 90–93 fehlende Zeilen. Der Wert beschreibt die Reichweite der Planung aus Originalpositionen.
+Den tatsächlich gedeckten Zuwachs und den Nenner nach einem Zuschnitt misst der reguläre Unit-Lauf.
+
+
+### Isolierter Outbox-Versuch
+
+Der getrennte Versuch auf `04d2601b4` ergänzt vier fachliche Unit-Fälle für beide Markierungen,
+Seitengrenzen und Trace. Die Fälle bestehen auf JDK 21 und 25. Die zwei Seitentests halten die
+Fachwerte der gelieferten Nachrichten einschließlich ihrer Body-Bytes fest. Die Probe reicht die
+fertige Seite an die Fassade. Auswahl, Keyset-Ordnung, Cursor, SQL-Dekodierung und tatsächliche
+Markierung bleiben beim nativen PostgreSQL-Träger.
+
+Die Unit-Messung am 16.12.2026 um 13:54:55 MEZ endet mit Exit 0. Die Messung ergibt 2.180 von 3.244
+Zeilen (67,2 %) bei 65 % Untergrenze und 1.316 von 1.994 Zweigen. Mit dem zusätzlichen Nenner liegt das
+80-%-Ziel bei 2.596 gedeckten Zeilen. Der Rest fällt in der Messkopie von 419 auf 416, ein Nettogewinn
+von drei Zeilen. Die drei möglichen JDBC-Klassenausnahmen gehören zu einem eigenen Versuch. Die
+gemeinsame Messung mit einem zusätzlichen Audit-Fall steht im folgenden Absatz.
+
+Der reguläre Vertragslauf endet mit Exit 0. Der PostgreSQL-Lauf auf derselben Versuchsfassung endet
+um 13:59:23 MEZ mit Exit 0. Sein JUnit-Satz enthält 143 Fälle, darunter sieben in
+`PostgresOutboxStoreIntegrationTest`. Der Patch und seine Messwerte liegen im lokalen Belegordner
+`slice-350-outbox-vorab517`. Der veröffentlichte Messstand und der Starttrigger in §4 gelten weiter.
+
+### Gemeinsame Unit-Messung mit den möglichen JDBC-Ausnahmen
+
+Ein gemeinsamer Versuch auf `04d2601b4` enthält den Outbox-Zugriff, das Unit-Orakel für die
+Audit-Gap-Schreibprojektion, die drei zuvor nachgewiesenen Dateischnitte und die Klassenausnahmen.
+Der Unit-Lauf vom 16.12.2026 um 14:07:28 MEZ endet mit Exit 0. Die drei Klassen behalten zusammen
+31 getrennt berichtete Zeilen und je null Zweige. Das Modul erreicht 2.184 von 3.213 Zeilen (67,9 %)
+bei 65 % Untergrenze und 1.316 von 1.994 Zweigen. Bis zu den erforderlichen 2.571 Zeilen fehlen 387.
+
+Der Audit-Gap-Fall liest die vorgegebenen Sequenz- und Zeitgrenzen als Werte aus der Speicherprojektion.
+Die vier zusätzlich gedeckten Originalzeilen ändern den Nenner gegenüber dem Outbox-Versuch abgesehen
+von den Klassenausnahmen nicht. Die signierte Projektion und der Schreibvorgang in PostgreSQL haben
+weiter ihre nativen Träger. Die Versuchskonfiguration, ihre Messung und der technische Startabgleich
+bleiben getrennt vom veröffentlichten Messstand. Die Abschlussbedingung von 80 % gilt weiter.
+
+### Gemessener Zusatz der Tresor-Rohzeilenprojektion
+
+Die Tresorprojektion baut aus null, einer oder mehreren vorgegebenen Zeilen einen Eintrag mit den
+zugehörigen Schlüsselpaaren. SQL-Auswahl sowie die Rohtextwerte und ihre Umwandlung am Port haben getrennte
+Träger. Die beiden neuen Unit-Fälle in `PostgresVaultRowsTest` prüfen die Rohzeilenprojektion auf beiden JDKs.
+Die bestehende PostgreSQL-Integration trägt Auswahl, Mandant und Datenbankzugriff.
+
+Die darauf erweiterte Unit-Messung am 16.12.2026 um 14:09:30 MEZ endet mit Exit 0. Sie misst 2.194 von
+3.214 Zeilen (68,2 %) bei 65 % Untergrenze und 1.322 von 1.994 Zweigen. Die drei möglichen JDBC-Klassen sind
+weiter separat erfasst. Der Zähler steigt um zehn und der Nenner um eine Zeile. Bis zu 80 % fehlen in
+dieser Messkopie 378 Zeilen. Auf dem veröffentlichten Hauptstand fehlen weiterhin 419 Zeilen.
+
+### Gemessener Zusatz zum Löschbudget deklarierter Tabellen
+
+Ein erster Fall hält die vom Fremdschlüssel geforderte Kind-Eltern-Reihenfolge, das jeweilige Restbudget
+und den Abbruch vor der nächsten Tabelle fest. Ein zweiter Fall beobachtet den gebundenen Mandanten und
+das Transaktionstoken am internen Aufruf sowie die zurückgegebene Summe. Die native SQL-Anweisung, ihre
+Wirkung und die tatsächliche Transaktionsbindung prüfen die vorhandenen PostgreSQL-Fälle.
+
+Die Unit-Messung mit den bisherigen Kandidaten und den drei separat erfassten möglichen JDBC-Klassen
+endet am 16.12.2026 um 14:13:21 MEZ mit Exit 0. Sie misst 2.204 von 3.218 Zeilen (68,4 %) bei 65 %
+Untergrenze und 1.329 von 1.994 Zweigen. Die Mindestzahl für 80 % beträgt 2.575 gedeckte Zeilen.
+Der Zielrest beträgt in dieser Messkopie 371 Zeilen und auf dem veröffentlichten Hauptstand 419 Zeilen.
+
+Auf demselben Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Integrationsfälle.
+`make integration-test-blf-persistence-postgresql` endete um 14:17:12 MEZ mit Exit 0.
+`make stempel-check` bestätigte um 14:17:46 MEZ die gültigen Stempel und Selbstprobe.
+Die Versuchsquellen, Messberichte und JUnit-Sätze sind in `slice-350-outbox-vorab517` gesichert.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
