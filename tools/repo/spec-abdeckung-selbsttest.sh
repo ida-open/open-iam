@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0111, ADR-0113).
+# spec-abdeckung-selbsttest.sh — das Gate `make spec-abdeckung-selbsttest` (SPEC-545 Anm. 12 Nr. 5; ADR-0114).
 # Aufruf: spec-abdeckung-selbsttest.sh
 # Aufbau: Je Beispiel aus tools/repo/spec-abdeckung/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git
 # ohne Commit, ohne Konfiguration des Rechners); tools/repo/spec-abdeckung.sh liest den Baum mit --wurzel.
@@ -8,6 +8,7 @@
 #   - jedes Beispiel mit seinem Exit endet, seine Fallliste ohne Kopf gleich seinem Soll ist (ohne Vertragsfaelle, wo
 #     das Beispiel sie nicht nennt), die Befundzeilen auf stdout genau die Menge seines Solls sind, jede genannte Zeile
 #     in Ausgabe bzw. Matrix steht und jede ausgeschlossene fehlt, bei Exit 2 weder Fallliste noch Matrix entsteht;
+#   - beim beanstandeten Linkziel bleibt der Soll-Stand der Matrix erhalten, auch wenn sie fehlt;
 #   - ein zweiter Lauf des Beispiels voll Fallliste und Matrix byte-gleich schreibt;
 #   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht.
 # Exit 1 sonst. Exit 2 bei einem Abbruch vor dem Ende des Laufs, etwa einem gescheiterten Aufbau oder einer Mutation,
@@ -41,7 +42,7 @@ anderer-quellsatz-als-unit|s/satz == "durchstich" ? "E2E" : ""/satz == "durchsti
 projekt-ohne-herkunft-zaehlt|s/if (!(projekt in einheit)) {/if (0) {/
 ergebnis-der-einheit-uebersehen|s/einheit\[n\] = \$3/einheit[n] = "PASS"/
 nicht-bestanden-zaehlt|s/if (\$9 == "PASS") n\[schl, \$5\]++/if (1) n[schl, $5]++/
-vertragsergebnis-uebersehen|s/(m == "" ? "-" : m), e$/(m == "" ? "-" : m), "PASS"/
+vertragsergebnis-uebersehen|s/(m == "" ? "-" : m), e, b, NR$/(m == "" ? "-" : m), "PASS", b, NR/
 befund-ohne-exit|s/\[ "\$befunde" -eq 0 \] || exit 1/true/
 herkunft-ungeprueft|s/^\[ -f "\$herkunft" \] \&\& \[ -s "\$herkunft" \] || die/true || die/
 bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$bericht fehlt/true || die "$bericht fehlt/
@@ -62,9 +63,9 @@ kuerzerer-zaun-schliesst|s/index(marke, zaun) == 1/substr(marke, 1, 1) == substr
 werkzeug-als-ohne-nachweis|/if (werkzeug == 2) printf "W/d
 lh-rb-als-festlegung|s/\$1 == "L" \&\& \$2 !~ \/^LH-RB-\//$1 == "L"/
 katalog-uebersehen|s/printf "K\\t%s\\n", id$/id = id/
-verfeinerung-uebersehen|s/printf "V\\t%s\\t%s\\n", id, anker(\$0)/id = id/
-umlaut-im-anker|/gsub(\/\\303\\226\/, "\\303\\266", s)/d
-lastenheft-link-fehlt|/if (k in lh) return/d
+verfeinerung-uebersehen|s/printf "V\\t%s\\n", id/id = id/
+umlaut-im-anker|s/s = tolower(s)/gsub(\/Ö\/, "O", s); &/
+lastenheft-link-fehlt|s/if (k in link) return/if (k in link \&\& k !~ \/^LH-\/) return/
 nicht-definiert-ohne-befund|s/if (!gueltig(\$6))/if (0)/
 ohne-kennung-ohne-befund|s/befund(z, "ohne-kennung", ""); return/return/
 leerzeile-vor-ziel|s/if (s == "") { if (offen) verwaist(); next }/if (s == "") next/
@@ -77,7 +78,7 @@ allein-aussen-fehlt|s/if (f\[9\] == 0) z\["A"/if (0) z["A"/
 ohne-nachweis-als-ganzes|s/if (f !~ \/^LH-FA-\/) {/if (1) {/
 ohne-nachweis-ohne-kriterium|s/kennung(f\[2\]) (f\[3\] == "-" ? "" : " " f\[3\])/kennung(f[2])/
 katalog-immer-gueltig|s/function gueltig(k) { return (k in def) }/function gueltig(k) { return 1 }/
-lastenheft-uebersehen|s/printf "L\\t%s\\t%s\\n", id, anker(\$0)/id = id/
+lastenheft-uebersehen|s/printf "L\\t%s\\n", id/id = id/
 lh-ueberschrift-der-spezifikation|s/^datei == "L" \&\& \/\^#+/\/^#+/
 tabelle-des-lastenhefts-als-katalog|/^datei != "S" { next }$/d
 spec-ueberschrift-uebersehen|/^\tprintf "S\\t%s\\n", id$/d
@@ -86,7 +87,7 @@ lh-in-tabelle-als-katalog|s/else if (id !~ \/^LH-\/ \&\& /else if (/
 fallname-als-klasse|/gsub(\/(^|\[^A-Za-z0-9_\])fun\[ \\t\]+`/d
 schlusszeile-verworfen|s/^\t\tif (klammer > 0) next$/\t\tnext/
 quellenliste-ohne-exit-2|s/>"\$arbeit\/quellen" ||$/>"$arbeit\/quellen" || true ||/
-bericht-ohne-eintrag|s/END { if (n == 0 \&\& NR > 0) exit 3 }/END { }/
+bericht-ohne-eintrag|s/END { if (n == 0 || !geschlossen) exit 3 }/END { if (!geschlossen) exit 3 }/
 stelle-ohne-nummernpruefung|/return nummertext(g\["nr"\])$/d
 stelle-ohne-buchstabenpruefung|/^\tif (g\["buchstabe"\] != ""/,+1d
 buchstabe-ohne-nummernkontext|s/glieder\[\$2, \$3, \$4, \$5\] = 1;/& buchstaben[$2, $3, $5] = 1;/;s/(k SUBSEP g\["nr"\] SUBSEP g\["buchstabe"\]) in glieder/(k SUBSEP g["buchstabe"]) in buchstaben/
@@ -112,6 +113,20 @@ anmerkung-ohne-komma|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^und +/, "", rest)@
 anmerkung-ohne-und|s@sub(/\^(, \*|und +)/, "", rest)@sub(/^(, *)/, "", rest)@
 anmerkungsbereich-als-freitext|/if (match(rest, \/^bis +\/) \&\& lies_stelle/,+1d
 unterpunkt-ohne-null|/sub(\/\^( \*\\(.*rest)$/s/\[0-9\]+/[1-9][0-9]*/
+vertragsbereich-ohne-breite|s/length(n) == breite\[k\] \&\& //
+vertragsbereich-offene-untergrenze|s/im_bereich(n, minimum\[k\], maximum\[k\])/im_bereich(n, minimum[k], maximum[k]) \&\& ("n" n) != ("n" minimum[k])/
+vertragsbereich-offene-obergrenze|s/im_bereich(n, minimum\[k\], maximum\[k\])/im_bereich(n, minimum[k], maximum[k]) \&\& ("n" n) != ("n" maximum[k])/
+vertragsbereich-ohne-obergrenze|s/im_bereich(n, minimum\[k\], maximum\[k\])/!kleiner(n, minimum[k])/
+teilnummer-ohne-menge|s/im_bereich(n, teilminimum\[k\], teilmaximum\[k\])/1/
+paar-ungeprueft|s/if (portkennung\[\$3, \$2\]++)/if (0)/
+paar-nur-kennung|s/portkennung\[\$3, \$2\]/portkennung[$2]/
+reine-tag-zeile-ohne-link|s/kennung(f\[3\]) (f\[4\]/f[3] (f[4]/g
+ohne-nachweis-ohne-link|s/kennung(f\[2\]) (f\[3\]/f[2] (f[3]/
+erste-definition-als-linkziel|s/if (n > 1 || (id in kanonisch))/if (0)/
+erste-zuordnung-als-linkziel|s/kanonisch\[id\] != 1/kanonisch[id] < 1/
+fachfremdes-linkziel|s/ || !((id, typ, ort) in zeile)//
+satzzeichen-im-anker|s/\[\^\[:alnum:\] \\t_-\]/[^[:alnum:] \\t_→-]/
+matrix-mit-linkbefund|s/if \[ -s "\$arbeit\/linkbefunde" \]; then/if false; then/
 zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
 # Helfer der Beispiele.
@@ -125,6 +140,11 @@ nicht_zeile() { printf '%s\n' "$1" >>"$SOLL/nicht_zeilen"; }
 matrix() { printf '%s\n' "$1" >>"$SOLL/matrix"; }
 nicht_matrix() { printf '%s\n' "$1" >>"$SOLL/nicht"; }
 voll() { cat >"$SOLL/voll"; }
+matrix_unveraendert() {
+	datei docs/developer/spec-abdeckung.md <"$1"
+	cp "$1" "$SOLL/matrix-alt"
+}
+ohne_matrix() { : >"$SOLL/ohne-matrix"; }
 
 # basis: der Basisbaum im aktuellen Verzeichnis.
 basis() {
@@ -161,6 +181,8 @@ basis() {
 		|---|---|
 		| `REG-E2E-016` | Szenario |
 		| SEC-01 | Prüffall |
+		| K-CT-01 | Vertragsfall eins |
+		| K-CT-02 | Vertragsfall zwei |
 		| LH-FA-77 | Anforderung in einer Tabelle |
 		| `SPEC-002` | Tabellenzeile |
 
@@ -224,7 +246,13 @@ pruefe() {
 		else
 			melde "keine Fallliste"
 		fi
-		[ -f "$md" ] || melde "keine Matrix"
+		if [ -f "$SOLL/ohne-matrix" ]; then
+			[ ! -e "$md" ] || melde "Matrix trotz Linkbefund"
+		elif [ -f "$SOLL/matrix-alt" ]; then
+			cmp -s "$SOLL/matrix-alt" "$md" || melde "vorhandene Matrix hat sich geändert"
+		else
+			[ -f "$md" ] || melde "keine Matrix"
+		fi
 	fi
 	ist="$(grep -E '^[^ ]+:[0-9]+: [a-z-]+: ' "$out" | sort || true)"
 	[ "$ist" = "$(sort "$SOLL/befunde")" ] || melde "Befunde weichen ab:$(printf '\n%s' "$ist")"
