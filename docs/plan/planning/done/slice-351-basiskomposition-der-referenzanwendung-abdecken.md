@@ -51,14 +51,14 @@ Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprü
 `make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
 Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
 Diese Etappe,
-[slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+[slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
 und [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 tragen den Weg zum 80-%-Ziel aus `SPEC-538`. Die Startmessung zeigt den noch erreichbaren Anteil im Schnitt.
 Messläufe mit Testumgebung dienen der Diagnose.
 
 **Abgrenzung**
 
-- [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt
+- [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt
   Zielkonfiguration, Betreiberbindung, Secret-Dateiformat, Freigabe und Modellkomposition einschließlich
   Policy-Fachdaten. Hier zählt die Vorprüfung der Basiswurzel für Identity- und Access-Bindungen und für die
   fehlende Guard-Bindung. Den Aufruf ohne Identitätsbestand nach `SPEC-346` Nr. 3 f) trägt die Modellkomposition
@@ -484,7 +484,7 @@ Rückkehr nach `CREATED`. Diese Produktpflicht hat ihren Trigger mit der Lifecyc
 
 - **Eingetreten.** Die noch erreichbare Zeilenzahl bis 80 % gehört in den Startabgleich der Folgeschnitte.
   Die dafür geplanten Klassenfamilien und ihre Grenzen stehen in §3. Die verbleibenden Träger sind
-  [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
+  [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
   [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - **Entfallen.** Die zulässigen Unit-Nähte halten die Vorprüfung und die gebundenen Aufrufe. Die beiden
   Produktläufe belegen die Komposition mit tatsächlichen PostgreSQL- und Keycloak-Verbindungen.
