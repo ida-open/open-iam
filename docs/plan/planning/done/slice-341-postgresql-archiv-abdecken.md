@@ -76,7 +76,7 @@ Der erwartete Modulwert mit diesem Eintrag ist 300 von 371 Zeilen. Das Ziel blei
   einer IAM-Identität mit Quellenverknüpfung und die Wiederanwendung ihrer Sperrvermerke an diesen Rahmen.
 - Aufbewahrung, Signatur und Prüfung der Audit-Kette folgen `SPEC-222` und `SPEC-482`. Den Adapteranteil an Audit-
   und Tresorpersistenz trägt
-  [slice-340](../in-progress/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
+  [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md).
 - Die Änderungen am Hauptcode beschränken sich auf die Testnähte aus §3. Änderungen öffentlicher Verträge und
   bestehende Abweichungen erhalten einen benannten Träger. Die Schemadatei und deren DDL hält der vorhandene
   Fixture- und Generatornachweis. Ein ausführbarer Fall braucht eine Zusage mit beobachtbarem Orakel.
