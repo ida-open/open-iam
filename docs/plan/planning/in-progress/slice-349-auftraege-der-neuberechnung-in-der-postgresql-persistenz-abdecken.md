@@ -18,11 +18,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
+[ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und Nr. 6 · `SPEC-004` b), i) und j) · `SPEC-300` Nr. 5 ·
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 c), d), g) und Nr. 6 · `SPEC-004` b), i), j) und l) · `SPEC-300` Nr. 5 ·
 `SPEC-386` Nr. 8 e) und Nr. 9 a) · `SPEC-402` · [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
-Nr. 4 und 5 · `SPEC-539` (Untergrenze) · `SPEC-537` (bedingt).
+Nr. 4 und 5 · `SPEC-539` (Untergrenze) · `SPEC-542` Anm. 10 Nr. 6 und 7 · `SPEC-545` Anm. 12 (Matrix).
 
 **Verantwortlich:** Codex · Zweig: `slice-349`.
 
@@ -191,8 +193,18 @@ Alle JDBC-Klassen der Persistenz zählen zur Modulabdeckung. Slice 341 trägt di
 **Nativer Vorabbeleg.** `make integration-test-blf-persistence-postgresql` endete auf `fbe6f0f7b` am
 2026-12-16 um 05:42 MEZ mit Exit 0. Die Vertragsmethode „RecalculationStore erfüllt den Persistenzvertrag
 und hält exakte Werte“ enthält die Fälligkeitsprobe an Lease-Ablauf +1 ns und den zeitlich passenden
-verworfenen Auftrag, der in der Auswahl fehlt. Der Lauf schrieb den Integrationsstempel. Die endgültige
-Nachprüfung folgt auf dem zusammengeführten Stand.
+verworfenen Auftrag, der in der Auswahl fehlt. Der Lauf schrieb den Integrationsstempel.
+
+**Prüfstand nach Zusammenführung.** `make -j3 spec-abdeckung coverage-check contract-test docs-check-host`
+endete auf `78e0cc7ed` am 2026-12-16 um 06:02 MEZ mit Exit 0. Alle 23 neuen Unit-Fälle liefen auf JDK 21
+und JDK 25; der Vertragsbericht enthält 558 PASS. Die Persistenz erreicht 61,9 % Zeilen (1925/3106)
+und 60,2 % Zweige (1189/1974). `SPEC-539` und das Gate führen deshalb 60 % als Untergrenze der Persistenz.
+
+**Frischer PostgreSQL-Nachweis.** `make integration-test` endete auf `694026180` am 2026-12-16
+um 06:04 MEZ mit Exit 0. Die Stichprobe `integration-blf-persistence-postgresql-jdk21` lief mit
+142 Fällen in 30 Suiten ohne Ausfälle oder übersprungene Fälle; alle vier übrigen Einheiten meldeten PASS
+aus ihren gültigen Stempeln. Der Lauf schrieb den Persistenzstempel mit dem Eingangs-Hash
+`74880629c62e9153251ba4511eedd40c2496cd20abf45e376075ba75d7d7e671`.
 
 **Review-Nacharbeit.** Die Ursachenzuordnung variiert zusätzlich die Paketkennung. Die Abschlussprobe
 beobachtet den SQL-Auftrag und seinen Schlüssel. Die Integrationsfälle tragen die atomare Wirkung.
@@ -289,10 +301,11 @@ beobachten Datenbankwirkung und Konkurrenz an der Adaptergrenze.
 | Fehlerklasse | Fall und beobachteter Ausgang | Prüfstand |
 |---|---|---|
 | Abweichender Mandant in einem Argument | Die Argumentfälle für Auftrag, Aktivierung, Urheber, Vermerk und Seitenanker erwarten `ScopeViolation` vor dem Speicherauftrag. | Unit JDK 21/25 PASS |
-| Fremder Transaktionsgeltungsraum | `PERS-CT-18`, `OutboxUndNeuberechnungsspeicherIntegrationTest` und `PostgresRecalculationIntegrationTest` prüfen die Wirkung im wirklichen Transaktionsraum. | PostgreSQL, Vertrags- und Integrationsfälle |
+| Fremder Transaktionsgeltungsraum | Der Fall „die Neuberechnungsoperationen weisen einen fremden Transaktionsbereich ab“ in `OutboxUndNeuberechnungsspeicherIntegrationTest` beobachtet `ScopeViolation` für jede dort aufgerufene Operation. | PostgreSQL PASS · `694026180` |
 | Unterschiedliche Ursachenzuordnung zur gleichen Auftragskennung | „Belegte Auftragskennung meldet Konflikt je abweichendem Teil der Ursachenzuordnung“ hält `CONFLICT` für Objekt, Regelpaket, Regelstand, Ursache und Ursachen-Version. | Unit JDK 21/25 PASS |
 | Unbekannte oder veraltete Lease-Version | „Lease-CAS übergibt die erwartete Version getrennt und meldet nur einen Treffer als Erfolg“ hält `false` bei fehlender Kennung und Versionskonflikt. | Unit JDK 21/25 PASS · `PERS-CT-06` |
-| Fälligkeits- und Reihenfolgegrenze | `PERS-CT-12` vergleicht fällige und spätere Termine, Gleichstand, Limit und gehaltene Zeilen. `NeuberechnungsWerte.pruefen` hält Nanosekunden und den verworfenen Zustand. | PostgreSQL, Vertrags- und Integrationsfälle |
+| Fälligkeits- und Reihenfolgegrenze | `PERS-CT-12` vergleicht fällige und spätere Termine, Gleichstand, Limit und gehaltene Zeilen. `NeuberechnungsWerte.pruefen` hält Nanosekunden und den verworfenen Zustand. | PostgreSQL PASS · `694026180` |
+| Versuchszähler außerhalb des JDBC-Int-Bereichs | Der Fall „RecalculationStore erfüllt den Persistenzvertrag und hält exakte Werte“ in `PersistenzVertragsfaelleTest` liest den synthetischen Zähler und beobachtet `TransactionFailed.Kind.UNAVAILABLE` mit SQLSTATE `22003`. | PostgreSQL PASS · `694026180` |
 | Unpassender Zustand oder Seitenanker | Die Listen- und Zählfälle beobachten getrennte Zustände, exklusive Anker und Objektmenge. `PERS-CT-24` belegt die Datenbankauswahl. | Unit JDK 21/25 PASS · `PERS-CT-24` |
 | Nicht passende Aktivierungsversion | „Aktivierungs-CAS meldet nur die passende Version als erfolgreich“ unterscheidet Treffer, veraltete Version und fehlenden Typ. | Unit JDK 21/25 PASS · `PERS-CT-12` |
 | Bereits vorhandener oder ungebundener Urheber | Die Eingangs-Unit-Fälle beobachten vollständigen Schlüssel, leere Anheftung und den einzelnen Abschlussauftrag. `PERS-CT-24` und `PERS-CT-25` beobachten Restliste und Cursor. | Unit JDK 21/25 PASS · PostgreSQL-Vertragsfälle |
