@@ -63,7 +63,7 @@ Verträge aus SPEC-457 sowie SPEC-463 folgen ihren bestehenden Trägern.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| [`RecalculationTest.kt`](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationTest.kt) | update | Produktiver Objektpfad und Typprüfung mit Fixture-Neustart, fachliche Bestände vor und nach Abweisung vergleichen. |
+| [`RecalculationRuleStandTest.kt`](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRuleStandTest.kt) | neu | Produktiver Objektpfad und Typprüfung mit Fixture-Neustart, fachliche Bestände vor und nach Abweisung vergleichen. |
 | [`ProcessStepEvaluationTest.kt`](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProcessStepEvaluationTest.kt) | update | Fest gebundene Version in der Fixture entfernen, neueren Stand behalten und den tatsächlichen Fehler prüfen. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Regelstand-Fallbindung für die beiden Unit-Module dokumentieren. |
 | [`docs/developer/spec-abdeckung.md`](../../../developer/spec-abdeckung.md) | erzeugt | Regulären Matrixlauf und Vergleich mit veröffentlichtem Ausgang festhalten. |
@@ -73,13 +73,13 @@ Ausgangsinventar auf `d85f4f8dd` nach Testdatei, `@Test`-Methoden und `@spec`-Ze
 
 | Datei | Fälle | Vorhandene Tag-Zeilen | Geplante Zuordnung |
 |---|---:|---:|---|
-| `RecalculationTest.kt` | 30 | 5 | SPEC-030 am neuen Typdriftfall. |
+| `RecalculationRuleStandTest.kt` | 0 | 0 | SPEC-030 am neuen Typdriftfall in eigener Klasse. |
 | `ProcessStepEvaluationTest.kt` | 5 | 5 | SPEC-030 am vorhandenen Fall mit nun lebensnaher Bindungs-Fixture. |
 
 | Satz aus SPEC-030 | Vollständiges Orakel im Schnitt |
 |---|---|
 | Gepinnter Stand fehlt. | `ProcessStepEvaluationTest`: „fehlende gebundene Version und abweichender Digest melden verschiedene Fehler“. Die zuvor verfügbare Version wird entfernt, während die neuere aktive bleibt. Der fehlende Stand meldet den eigenen Fehler. |
-| Der aktive Stand ist gegen die Typen nicht mehr prüfbar. | `RecalculationTest`: „Anlage nach Typwechsel lehnt den aktiven Regelstand ab“. Die gültige Voranlage und ihr Auftrag zeigen den zuvor benutzbaren Stand. Neue Komponente und Typprüfung treffen danach auf den unveränderten Regelstand und den geänderten Attributtyp. |
+| Der aktive Stand ist gegen die Typen nicht mehr prüfbar. | `RecalculationRuleStandTest`: „Anlage nach Typwechsel lehnt den aktiven Regelstand ab“. Die gültige Voranlage und ihr Auftrag zeigen den zuvor benutzbaren Stand. Neue Komponente und Typprüfung treffen danach auf den unveränderten Regelstand und den geänderten Attributtyp. |
 | Die Ablehnung liefert einen expliziten Fehler und keine Mutation. | Beide Wege prüfen den Fehlercode. Der Prozessfall benutzt die bestehende Schreiblistenprüfung. Der Objektfall prüft die fachlich sichtbaren Bestände nach der Transaktionsrücknahme. |
 
 Die Objektprüfung vergleicht den sichtbaren Zustand nach Abschluss der Transaktion. Der Entfernungsfall benutzt
@@ -91,10 +91,14 @@ Kompositionsdatei unter `referenzanwendung/`, kein E2E-Skript und keinen Rahmen 
 Daher löst dieser Schnitt keine E2E-Pflicht nach SPEC-542 Anm. 10 Nr. 7 aus. Der Abgleich erfolgt am
 tatsächlichen Lieferdiff. Der gültige Stand aller Integrations- und Generatorstempel bleibt eine Pflicht.
 
-**Vorablauf:** Auf `d85f4f8dd` endete `make coverage-check spec-abdeckung` um 16:32:30 MEZ mit Exit 0.
-Beide JDKs führen 31 Fälle in `RecalculationTest` und fünf in `ProcessStepEvaluationTest`, jeweils ohne Fehler
-und Auslassung. Die Fallliste weist beide Methoden mit `SPEC-030` und `PASS` aus. Die offene Matrix fällt von
-496 auf 495 Festlegungen. Der einzige Abgang ist `SPEC-030`; Zugänge und Befunde sind leer.
+**Erster Vorablauf:** Auf `d85f4f8dd` endete `make coverage-check spec-abdeckung` um 16:32:30 MEZ mit Exit 0.
+Zu diesem Messstand befand sich der neue Fall in `RecalculationTest`. Beide JDKs führten dort 31 Fälle und in
+`ProcessStepEvaluationTest` fünf Fälle aus, jeweils ohne Fehler und Auslassung. Die Fallliste wies beide Methoden
+mit `SPEC-030` und `PASS` aus. Die offene Matrix fiel von 496 auf 495 Festlegungen. Der einzige Abgang war
+`SPEC-030`. Zugänge und Befunde waren leer.
+
+Die eigene Klasse hält die vom Vollgate geprüfte Klassengröße ein. Die Fallbindung der aufgeteilten Suite wird
+im technischen Nachweislauf erneut gemessen.
 
 ## 4. Trigger
 
