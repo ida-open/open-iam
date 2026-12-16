@@ -48,24 +48,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die zwei in §3 beschriebenen fachlich gültigen Anlageanfragen laufen durch `ObjectComponent`
+- [x] Die zwei in §3 beschriebenen fachlich gültigen Anlageanfragen laufen durch `ObjectComponent`
       und die produktiv verketteten Schritte `IdentityReadAuthorization` und `DefaultAuthorizationStep`.
       Das Orakel erfasst die Zuordnung in derselben Mandantentransaktion. Die Policy-Verweigerung
       ergibt bei aktiver Identität genau eine Frage zu `object.create`. Bei inaktiver Identität
       bleibt die Zahl der Policy-Fragen null.
-- [ ] Beide Fälle belegen am Aufrufer `BlfException` mit Code und Nachricht exakt `ACCESS_DENIED`
+- [x] Beide Fälle belegen am Aufrufer `BlfException` mit Code und Nachricht exakt `ACCESS_DENIED`
       und ohne angehängte Ursache, unterdrückte Ausnahme oder fachliche Zusatzfelder. Die
-      Zähler für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append stehen jeweils auf null.
+      Wächter für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append bleiben unangetastet.
       Beide Aufrufe enden vor dem gemeinsamen Schreibpfad der regulären Anlage ohne Relation.
       Die Satztabelle bindet vorhandene Prüffälle für die ergänzenden Ausprägungen ein.
-- [ ] Die Berichte auf JDK 21 und JDK 25 bestätigen beide Fälle. Nach vollständiger fachlicher
+- [x] Die Berichte auf JDK 21 und JDK 25 bestätigen beide Fälle. Nach vollständiger fachlicher
       Deckung führen die Fall-Tags zu genau einem Matrixabgang, SPEC-012. Zugangs- und Befundlisten
       bleiben leer. Der Vergleich mit `main` und die JUnit-Berichte stehen in §7.
-- [ ] Die Sensoren weisen die neue Fallbindung aus. `make contract-test`, `make gates` und
+- [x] Die Sensoren weisen die neue Fallbindung aus. `make contract-test`, `make gates` und
       `make stempel-check` belegen den exakten Technikstand. Ungültige Integrations- und
       Generatorstempel werden nach der geltenden Stempelregel erneuert.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] §7 verankert die Closure-Notiz, den Steering-Loop-Lerneintrag, die Registersichtung und
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
+- [x] §7 verankert die Closure-Notiz, den Steering-Loop-Lerneintrag, die Registersichtung und
       zu jedem Risiko einen Ausgang.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -86,8 +86,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zulässige fachliche Eingabe | Zustand am Autorisierungsschritt | Erwarteter Ausgang |
 |---|---|---|
-| Anlage eines gültigen `item` ohne Relation mit frischer Befehlskennung in einem regulären Mandantenkontext | Aufgelöste aktive Person. Die Fixture-Policy beantwortet `object.create` mit `DENY`. | Genau eine aufgezeichnete Frage zum Antrag. Der Aufrufer erhält die neutrale Ausnahme. Alle vier Schreibzähler stehen auf null. |
-| Dieselbe gültige Anlage ohne Relation mit frischer Befehlskennung und regulär zugeordneter Person | Dieselbe Zuordnung liefert für diese Person `active = false`. Eine grundsätzlich erlaubende Fixture-Policy zeichnet ihre Anfragen auf. | Keine Policy-Frage. Der Aufrufer erhält die neutrale Ausnahme. Alle vier Schreibzähler stehen auf null. |
+| Anlage eines gültigen `item` ohne Relation mit frischer Befehlskennung in einem regulären Mandantenkontext | Aufgelöste aktive Person. Die Fixture-Policy beantwortet `object.create` mit `DENY`. | Genau eine aufgezeichnete Frage zum Antrag. Der Aufrufer erhält die neutrale Ausnahme. Ein Aufruf einer der vier Schreibgrenzen ließe den Test sofort fehlschlagen. |
+| Dieselbe gültige Anlage ohne Relation mit frischer Befehlskennung und regulär zugeordneter Person | Dieselbe Zuordnung liefert für diese Person `active = false`. Eine grundsätzlich erlaubende Fixture-Policy zeichnet ihre Anfragen auf. | Keine Policy-Frage. Der Aufrufer erhält die neutrale Ausnahme. Ein Aufruf einer der vier Schreibgrenzen ließe den Test sofort fehlschlagen. |
 
 | Satzteil und zugehörige Prüfbedingung | Träger oder begründete Prüfgrenze |
 |---|---|
@@ -108,7 +108,7 @@ Die Auflösung und die gegebenenfalls anschließende Policy-Frage gehören zur s
 Der Aufruf erfolgt über den regulären `ObjectCommandPort.create`.
 
 Das Unit-Orakel beobachtet Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append an den
-angebundenen Testports. Beide Fälle prüfen, dass alle vier Aufrufzähler null bleiben.
+angebundenen Testports. Jeder Aufruf an einer dieser Grenzen löst sofort einen Assertion-Fehler aus.
 Die gewöhnliche Anlage ohne Relation endet in beiden Fällen im produktiven Port vor dem
 gemeinsamen Schreibpfad. Der Beleg umfasst diese vier Portgrenzen der konkreten Anlage.
 Falls der Zuschnitt dafür eine neue Produktnaht oder Build-Abhängigkeit erfordert,
@@ -166,18 +166,67 @@ dasteht.
 
 - Eine vorgelagerte Abweisung kann denselben Fehlercode liefern. Das Policy-Frageorakel und die beobachtete
   Auflösung der zugeordneten Person halten die beiden fachlichen Pfade auseinander.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 - Eine Teildeckung der Fehlerzusage würde eine zu breite Matrixzuordnung geben. Die Satztabelle
   und beide Messungen sind Voraussetzung für den Tag.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** Bei Closure aus den Laufbelegen übernehmen.
-- **Was ging anders als geplant:** Bei Closure aus Review und Verifikation übernehmen.
-- **Prüfbelege und Matrixdifferenz:** Laufstand, JDK-Berichte, Gegenwerte, Stempel und Abgänge eintragen.
-- **Steering-Loop und Register:** Befund zum Satzbezug und tatsächlichen Folgepfad eintragen.
-- **Risiken aus §6:** Jeweils einen belegten Ausgang eintragen.
+**Lieferung.** Zwei reguläre Anlageanfragen ohne Relation laufen durch den öffentlichen
+`ObjectCommandPort` mit produktiver `IdentityReadAuthorization` und `DefaultAuthorizationStep`.
+Bei einer aktiven zugeordneten Identität stellt der Port in derselben Mandantentransaktion genau
+eine Frage zu `object.create` mit der vorgesehenen Ressource und den vorgeschlagenen Fachwerten.
+Die Policy verweigert die Anlage. Die Anfrage der regulär zugeordneten inaktiven Identität endet
+ohne Policy-Frage. Beide Aufrufe liefern `BlfException` mit Code und Nachricht `ACCESS_DENIED`
+und ohne Ursache oder unterdrückte Ausnahmen. Jeder Aufruf von Objekt-Insert, Ledger-Put,
+Event-Writer oder Audit-Append würde die jeweilige Unit-Probe unmittelbar fehlschlagen lassen.
+Beide Anfragen enden vor diesen vier Schreibgrenzen.
+
+**Unit und Matrix.** Auf dem veröffentlichten Umschnitt `a334715c2` endete die Unit-Messung
+mit dem vorab erfassten Referenz-Testdiff um 18:11:20 MEZ. Die Messung mit Fall-Tags
+und Sensoranpassungen endete auf derselben Basis um 18:15:02 MEZ. Auf JDK 21 und JDK 25
+bestanden jeweils beide Fälle der `ObjectPortAuthorizationTest` ohne Auslassungen.
+`make spec-abdeckung` bindet beide Fälle an SPEC-012. Allein diese Zeile geht im Vergleich mit
+der Basis ab. Der offene Block sinkt von 493 auf 492. Zugangs- und Befundlisten sind leer.
+
+**Gegenprobe.** Die separate Prüfkopie verwendet den Technikstand `78bdac9ba`. Sie setzt
+ausschließlich den erwarteten Fehlertext der beiden Fälle auf `POLICY_UNAVAILABLE`.
+Die Berichte belegen pro JDK zwei Assertion-Fehler, jeweils mit dem tatsächlichen
+`ACCESS_DENIED`. Der Lauf der Prüfkopie endete um 18:20:48 MEZ mit Exit 2.
+
+**Prüfbelege.** [Review](../../../reviews/2026-12-16-slice-477-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-477-abschluss-verifikation.md) belegen den
+Technikstand `78bdac9ba`. `make gates` einschließlich `make contract-test` und
+`make stempel-check` endete um 18:23:28 MEZ mit Exit 0. Die Matrix weist alle drei
+Integrationseinheiten als PASS aus. Der Technikcommit umfasst den Referenz-Unit-Quellsatz,
+Sensorbeschreibungen, Matrix und erzeugte Prüfnachweise. Sein Vorgänger `2072bcb56` bindet
+die beiden Coverage-Messdateien aus dem
+[Nachlauf zu Slice 474](../done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung).
+Die unabhängige PostgreSQL-Nachprüfung bestätigte um 18:20:12 MEZ die Klassenkennung
+des neu kompilierten `PostgresOutboxStore`.
+
+**E2E.** Der Lieferdiff unter `referenzanwendung/` löst die Pflichtläufe nach SPEC-542 Anm. 10
+Nr. 6 b) und Nr. 7 aus. Beide Targets liefen nacheinander auf dem sauberen Technikstand
+`78bdac9ba` nach dem letzten Abgleich mit `main`. Die Laufquittungen tragen denselben Inhalts-Hash
+wie der Gate-Marker.
+
+| Target | Ende (MEZ) | Exit | Bestandene Fälle |
+|---|---|---|---|
+| `make e2e-embedded` | 18:29:17 | 0 | 172 im Durchstich |
+| `make keycloak-e2e-embedded` | 18:32:20 | 0 | 12 Keycloak und 1 im ganzen Weg |
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit.
+
+**Risikoausgänge.** Die aufgezeichnete Identitätsauflösung und die Policy-Frage belegen die
+beiden Eingangsbedingungen. Die exakte Fehlerform und das Ausbleiben der vier Schreibaufrufe
+belegen in beiden Fällen die weiteren Satzteile. Die Matrixzuordnung umfasst SPEC-012.
+
+**Steering-Loop.** Die Satztabelle ordnet beide Ursachen der neutralen Fehlerform und den
+vier ausbleibenden Schreibaufrufen zu. Die Sichtung von
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+hält die Zuordnung auf die Tabellenzeile beschränkt. SPEC-046 bleibt deren Verweis.
+Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
