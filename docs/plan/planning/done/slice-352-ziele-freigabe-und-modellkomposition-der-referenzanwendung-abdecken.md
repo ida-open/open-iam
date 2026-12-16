@@ -51,7 +51,7 @@ Produktlauf aus §3.
 [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) misst der Lauf den
 Modulstand mit `make coverage-check`. §3 nennt Commit, Zeilen, Untergrenze und Rest je Klasse. Die Untergrenze folgt der
 Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
-Die Reihe bis [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+Die Reihe bis [slice-353](../done/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der gemessene Rest nach diesem Slice bestimmt, welche Fälle der
 nachfolgende Schnitt für dieses Ziel liefern kann.
 
@@ -60,7 +60,7 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
 - Vorprüfung der Basiswurzel, Identitätsauflösung mit eingebundenen IAM-Ports sowie Archiv- und Audit-Verdrahtung
   trägt [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md).
   Versionswechsel, Referenzschema und Auditprüfung trägt
-  [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  [slice-353](../done/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
   `BlfObjectPolicyData` gehört hier mit seinen Objektabfragen zum Nachweis. Der Produktfall bei Slice 353 prüft
   den historischen Versionsdatensatz und die Wirkung des folgenden Objektbefehls.
 - Annahme der Betreiberliste, Claims, Audit und Zielentfernung liegen in `blf-security` bzw. der Provisionierung.
@@ -423,7 +423,7 @@ reale Datenbank-, Broker- und Connector-Verdrahtung im jeweils angegebenen Aufba
   der tatsächlich angesprochenen Gegenstelle trägt der in §3 verlinkte Slice 250.
 - **Eingetreten.** Die verbleibende Reichweite der Modellwurzel und der Abstand zum Modulziel stehen in §3 und
   in der Abschlussmessung. Die tatsächliche Komposition zeigen die benannten Produktfälle. Der Startabgleich
-  für [slice-353](../in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+  für [slice-353](../done/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
   prüft den noch belegbaren Umfang.
 - **Entfallen.** Tags der Lesesicht nennen die tatsächlich beobachtete Übergabe. Die fachlich engeren
   Hilfsadapterproben halten ihren technischen Ausgang, die Produktträger der ganzen Lesesicht stehen in §3.
