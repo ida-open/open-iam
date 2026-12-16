@@ -690,7 +690,8 @@ von 75 %. Der separate Bericht zählt `JdbcArchiveWrites` mit 0 von 29 Unit-Zeil
 `make coverage-fixtures` belegt den zulässigen Eintrag bei gleichnamiger Klasse in einem anderen Paket und
 Exit 2 für die Übersetzung mit Zweig, eine fehlende Klasse und falsche oder unzulässige Modulzuordnung.
 
-**Lieferprüfung auf Basis von `c773308a7acb56e213d2b0afc1c778a3d6a9d8df`.** Der Merge `ee0450ffe118f87498a7916b6366c1f7f5c2f4a6`
+**Lieferprüfung auf Basis von `c773308a7acb56e213d2b0afc1c778a3d6a9d8df`.**
+Der Merge `ee0450ffe118f87498a7916b6366c1f7f5c2f4a6`
 übernimmt die veröffentlichten Persistenz-Integrationsfälle. `make coverage-check` hält 300 von 371 Archivzeilen
 (80,8 %) und 150 von 177 Zweigen bei einer Untergrenze von 80 %. Die getrennte JDBC-Berichtszeile nennt
 0 von 29 Unit-Zeilen und null Zweige. Die Persistenz hält 1618 von 3190 Zeilen (50,7 %) bei Grenze 50 %.
