@@ -378,9 +378,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Speicher, Tresor, Guard und Participant), nie aus den Fällen oder aus der Liste „Zeilen ohne Fall“: Eine Zeile, die
   läuft, steht dort nicht, ihr Ergebnis kann ungeprüft sein. (2) Eine Assertion auf Ordnung, Schrittfolge oder
   „nichts geschrieben“ nach einer Ausnahme steht nur dort, wo die Spezifikation sie nennt; sonst prüft der Fall die
-  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) `make spec-abdeckung` prüft die
-  Kennung und die Existenz der strukturierten Stelle. Das Review liest deren Wortlaut gegen das beobachtete
-  Testergebnis · seit slice-443. Ein Klassen-Tag steht nur, wenn jeder Fall der Klasse den Gegenstand prüft.
+  Menge oder das Ergebnis, oder die Stelle geht als Nummer an den Träger. (3) `make spec-abdeckung` prüft
+  Tag-Kennungen und strukturierte Stellen. Für beide Testkits prüft es die Regelkennungen und die Eindeutigkeit
+  der Port-Regel-Paare. Die Matrixlinks verweisen auf die definierenden Überschriften · seit slice-451. Das Review
+  liest den Wortlaut gegen das beobachtete Testergebnis. Ein Klassen-Tag gilt, wenn alle Fälle ihn tragen.
   (4) Ersetzt ein Lauf eine KDoc, liest er danach die ganze Datei auf die alte, die stehen blieb.
   Die Mutationsläufe des Verifiers stehen im Plan. Er nennt
   Stelle, Mutation und erwartete Farbe, und die ersten Mutationen laufen vor dem Review. · seit slice-334 —

@@ -94,40 +94,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Prüfung: Das Werkzeug meldet je Befund aus §3 (Zustandsraum) die Kennung mit `pfad:zeile` und Grund und endet mit
+- [x] Prüfung: Das Werkzeug meldet je Befund aus §3 (Zustandsraum) die Kennung mit `pfad:zeile` und Grund und endet mit
       dem Exit, den `SPEC-545` Anm. 12 Nr. 4 in der Fassung von slice-450 festlegt. Der Selbsttest
       (`make spec-abdeckung-selbsttest`) trägt je Zelle des Zustandsraums in §3 ein Beispiel mit gestelltem Baum und
       genauer Befundmenge, und jede Mutation der Prüfung aus §3 ist in `MUTATIONEN` und macht mindestens ein Beispiel
       rot. Bei einer Eingabe ohne Befund bleiben Fallliste, Matrix (bis auf die Links) und Exit byte-gleich zum Stand
       davor.
-- [ ] Matrix: Jede definierte Kennung verweist nach Frage 6 aus slice-450 auf ihre definierende Überschrift.
+- [x] Matrix: Jede definierte Kennung verweist nach Frage 6 aus slice-450 auf ihre definierende Überschrift.
       Der Selbsttest prüft die korrekte kanonische Zuordnung sowie fehlende, doppelte, unauflösbare und fachfremde
       Zuordnungen. Die Fehlerfälle ergeben je einen Formbefund und Exit 1. Eine bestehende Matrix bleibt bytegleich,
       ein Baum ohne Matrix bleibt ohne Ausgabedatei.
       `docs/developer/spec-abdeckung.md`
       steht auf dem Stand eines Laufs von `make spec-abdeckung` und `make docs-check-host` meldet 0 Befunde.
-- [ ] Beschreibung: `harness/sensors/spec-abdeckung.md` (Grenze, Ausgabe und Ausgänge, Beispiele), die Zeile des
+- [x] Beschreibung: `harness/sensors/spec-abdeckung.md` (Grenze, Ausgabe und Ausgänge, Beispiele), die Zeile des
       Targets in `harness/README.md` §Sensors tragen die neue Prüfung im selben Commit wie das Werkzeug.
       Eine Bestandszahl in der Beschreibung braucht einen Lauf, der sie gegen den Bestand hält.
-- [ ] Satztabelle (§7): Jeder Satz der zitierten Stellen — `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4,
+- [x] Satztabelle (§7): Jeder Satz der zitierten Stellen — `SPEC-545` Anm. 12 Nr. 1 a), Nr. 2 b), Nr. 3 b), Nr. 4,
       Nr. 5 und Nr. 6 in der Fassung von slice-450 und die Grenzen des Sensors — steht mit seinem Ausgang: Zelle mit
       Fall, Probe mit Träger oder Ausnahme mit Grund.
-- [ ] Zustandsraum: §3 nennt je Eingang seine Stände und, wo die Festlegung eine Rangfolge setzt, die Paare; die Fälle
+- [x] Zustandsraum: §3 nennt je Eingang seine Stände und, wo die Festlegung eine Rangfolge setzt, die Paare; die Fälle
       des Selbsttests folgen aus dieser Matrix, nicht aus Einzelbeispielen.
-- [ ] Bestand: Das Werkzeug meldet am Stand nach dem letzten Merge von `main` keinen Befund der neuen Prüfung
+- [x] Bestand: Das Werkzeug meldet am Stand nach dem letzten Merge von `main` keinen Befund der neuen Prüfung
       (§4, Rückführung, falls es einen meldet); §7 nennt die Messbefehle und die Zahlen.
-- [ ] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
+- [x] Kein Stempel entsteht neu: `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, belegt in §7 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff berührt
       keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (keine Datei unter `referenzanwendung/`, nicht der Rahmen nach
       `SPEC-513` Anm. 6 Satz 3, keines der Skripte der E2E-Targets), also fährt die Closure kein E2E-Target.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 Die Liefer-Punkte sind die ersten drei: Prüfung, Matrix, Beschreibung; Satztabelle, Zustandsraum, Bestand und die
@@ -252,7 +252,62 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und Laufbelege
+
+Der geprüfte Implementer-Stand ist `d69d6067a` mit Hauptzweigbasis `fd4f68976`. `make -j3 spec-abdeckung
+spec-abdeckung-selbsttest` meldete Exit 0, 2.165 Fälle mit Kennung, 508 Festlegungen ohne Nachweis und 0 Befunde.
+Die beiden Testkits lieferten 406 und 152 bestandene Vertragsfälle mit zusammen 489 verschiedenen Kennungen.
+Der Selbsttest beobachtete 49 Beispiele und 101 rote Gegenproben. Dazu gehört der regulär erzeugte Stempel
+`fixtures-spec-abdeckung-selbsttest` mit Eingang `ad610ccc…`.
+
+Die Fallliste blieb bei identischen Eingängen bytegleich zum veröffentlichten Werkzeugstand. Nach Rückführung der
+Kennungslinks auf die frühere Darstellung ist auch die Matrix bytegleich zu `fd4f68976`.
+`make -j3 --keep-going gates` endete auf `d69d6067a` mit Exit 0. Die Dokuprüfung meldete 2.722 Dateien und
+0 Befunde. Die Integrations- und Generator-Stempel passten zu ihren Eingängen. Der Diff hat nach `SPEC-542`
+Anm. 10 Nr. 7 keinen E2E-Auslöser. Die Übernahme prüft den vollständigen Lieferstand nach dem Doku-Nachzug.
+
+[Code-Review](../../../reviews/2026-12-16-slice-451-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-451-verifikation.md) bestätigen Code und DoD.
+Der Validator ist bei der internen Werkzeugänderung ohne Endnutzerwirkung nicht anwendbar.
+
+### Satztabelle zu SPEC-545 Anm. 12
+
+| Festlegung | Ausgang und Beleg |
+|---|---|
+| Nr. 1 a), Katalogdefinitionen | `katalogtabellen`, `katalog_im_beispiel`, `codezaun_am_listenmarker` |
+| Nr. 1 c), bestehende Stellenprüfung | `stellen_*` und Gegenproben der vorhandenen Stellenbindung |
+| Nr. 2 b), Herkunft aus beiden Testkits | `vertragskennungen`, wirklicher Vertragsbericht mit 406 und 152 Einträgen |
+| Nr. 2 b), Identität aus Port und Regel | `vertragspaare`, Familiengrenzen und Teilnummern in `vertragskennungen` |
+| Nr. 2 b), Eintrag und Zustand des Falls | `voll`, `bericht_error_lesbar` |
+| Nr. 3 b), Zählung bestandener Vertragsfälle | `voll`, `vertragspaare`, `bericht_error_lesbar` |
+| Nr. 3 b), fehlender Testbeleg | `kriterium_ohne_nachweis` |
+| Nr. 3 b), kanonische Matrixlinks | `matrixziele_kanonisch`, `anker_satzzeichen` |
+| Nr. 4, Formfehler und Vorrang | `matrixziel_*`, `bericht_exit_vorrang`, `bericht_falsches_fallfeld` |
+| Nr. 4, Zustand und Ablage | `bericht_ohne_*`, `bericht_offenes_katalogkomma`, `falllistenablage_verzeichnis` |
+| Nr. 5, Bindung des Selbsttests | Laufbeleg des Fixture-Satzes, 49 Beispiele, 101 Gegenproben, gültiger Stempel |
+| Nr. 6, Reichweite von Tag und Matrix | Sensorgrenzen 1–5. Das Review bestätigt die Beziehung von Zusage und Orakel. |
+
+### Risikoausgänge
+
+- **Ankerdarstellung — entfallen.** Die Beispiele prüfen Satzzeichen, Umlaute und Überschriftengrenzen. Der Doku-Lauf
+  löst die aus dem Bestand erzeugten Links auf.
+- **Parallele Werkzeugänderung — entfallen.** Der Basisabgleich übernimmt die Archiv-Teillieferung. Der Werkzeug-Diff
+  gegenüber `fd4f68976` stammt aus diesem Slice.
+- **Formbefund am Bestand — entfallen.** Der integrierte Lauf meldet 0 Befunde und liest beide realen Testkit-Berichte.
+- **Reichweite des Belegs — entfallen.** Nr. 6 und die Sensorgrenzen benennen die formale Prüfung. Das Review prüft die
+  Aussage des getaggten Falls.
+- **Zeilenlänge der Matrix — entfallen.** Die Kennung steht ohne Leerzeichen als Linktext. Das Doku-Gate akzeptiert
+  sämtliche Zeilen der erzeugten Matrix.
+
+### Steering-Loop und Beobachtungs-Register
+
+Beim nächsten Vertragsfall meldet `make spec-abdeckung` undefinierte Berichtskennungen, wiederholte Port-Regel-Paare und
+unzulässige Matrixziele vor dem Review. Der Satz zur Werkzeugprüfung in der Welle trägt diese Zusage.
+
+liegt in `docs/plan/planning/wave-011-testabdeckung.md §5 Abhängigkeiten, Regel 3`.
+
+- [Wächter am Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-451.md)
+- [Werkzeug-Inventar](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/evidence/slice-451.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
