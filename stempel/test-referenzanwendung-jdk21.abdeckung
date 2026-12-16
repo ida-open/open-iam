@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 598b32e09c360025ebcadc9c6cdbf2132a67be207f22d30d93e2e623af609431
+hash 476c8ec1282f7b21e9db14bc8035c99982dc503078a9cf7675c3adcf21305d9e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111111110000000101011010010101100000000001000000000
 klasse 4f444c00493da464 io/github/pt9912/openiam/blf/api/AllowlistEntry 110111111110000000000000000000000000000000000000000
@@ -304,9 +304,9 @@ klasse 038761e74266e607 io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse 32e82f70d8d87e73 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Companion 11
 klasse 6e9eefe9162dbbbf io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Held 111000
 klasse 028f213c797bf652 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Slot 111
-klasse 69bd1c7700066c43 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore 1110000000000000000000000000000000000000111
-klasse 197ac2e740372432 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$Companion 1000000000000000000000000000001
-klasse 59b6637e9e71f46c io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$CounterSql 1100000000000000000
+klasse fdf3d3811a96c19e io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore 1110000000000000000000000000000000000000111
+klasse b57adc7fe1958dc3 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$Companion 1001
+klasse fd6bf23bab9692f4 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$CounterSql 1100000000000000000
 klasse 87747518dee234bc io/github/pt9912/openiam/blf/persistence/postgresql/PostgresMarke 1000111
 klasse b571fde6c4636b4f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresMessmarkenKt 000000000000000000000000000011
 klasse 4e63083cb06145db io/github/pt9912/openiam/blf/persistence/postgresql/PostgresObjectDeletionLog 11011100000000000000000000000000000
