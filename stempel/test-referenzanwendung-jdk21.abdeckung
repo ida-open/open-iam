@@ -1,10 +1,11 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 254b5efa0bdb5511408a15d64c5e62d06e9cfbca606c76a69176b420647ee3f3
+hash 075eb2836b2fc8022b6704e9940bfd9ddc09f629d9a3ebd07a8671ec1e67672d
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111111110000000101011010010101100000000001000000000
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000101000000000000000000000000
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100111
+klasse 262d31173974f0d9 io/github/pt9912/openiam/blf/api/AuditChainStore 11110001111100010000
 klasse f4b2b88c9ca92acf io/github/pt9912/openiam/blf/api/AuditDecisionJustification 11001100000000000011
 klasse f6d27abd76626d17 io/github/pt9912/openiam/blf/api/AuditDecisionJustification$Companion 101
 klasse 9be83db26bf5a6f4 io/github/pt9912/openiam/blf/api/AuditEvent 111110000000000000000001
@@ -12,7 +13,7 @@ klasse fc15ac411283f4e2 io/github/pt9912/openiam/blf/api/AuditEventDraft 1111110
 klasse 23d16036b7d07470 io/github/pt9912/openiam/blf/api/AuditEventDraft$Companion 10001
 klasse 002497c9c44fa180 io/github/pt9912/openiam/blf/api/AuditEventDraft$Companion$EVALUATION_ORDER$1 101
 klasse 4e10c7b1e4ada682 io/github/pt9912/openiam/blf/api/AuditEventDraft$Companion$EVALUATION_ORDER$2 101
-klasse 14e9f3a806a43f3d io/github/pt9912/openiam/blf/api/AuditHead 1010000000010000000000
+klasse 14e9f3a806a43f3d io/github/pt9912/openiam/blf/api/AuditHead 1110000000010000000000
 klasse 354a4180525a6d53 io/github/pt9912/openiam/blf/api/AuditIdentityChangesKt 1111111101011010111000111100111010001011000100010100100010100000000000000000000001000000000000000000000000000000000000000000001100000000000000000000111000000000000000000000000011000000000000000000000000000000000101111111111111
 klasse 6ad27e500ec121c5 io/github/pt9912/openiam/blf/api/AuditPrincipalLink$ContextRejected 1000000000000000010
 klasse a269f88e13356ef0 io/github/pt9912/openiam/blf/api/AuditPrincipalLinkTransition 100011
@@ -31,6 +32,7 @@ klasse 27553bce6fa8c9f9 io/github/pt9912/openiam/blf/api/CauseSet$Companion 1101
 klasse 040167e4eb39c4ad io/github/pt9912/openiam/blf/api/CauseSetCodec 1111111111111111111111111110100000000000000000000000000000000000000000000000100100110001000000110000000000000000000000000000000000000000000000000011111111011111101110000111111
 klasse 3e62cb4cddfa702e io/github/pt9912/openiam/blf/api/CauseSetCodec$Raw 111
 klasse fb184a75434e0352 io/github/pt9912/openiam/blf/api/CauseSetCodec$json$$inlined$sortedBy$1 11111
+klasse 4e2912f90aac94a9 io/github/pt9912/openiam/blf/api/ChainVerification 11000101100010101010111110001000000000000000000000000000000000000000
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 110011
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000001
 klasse c50c7688ef8ce26c io/github/pt9912/openiam/blf/api/Drift 11101001100111111111000000000000000000000000000000000000000000000
@@ -67,15 +69,17 @@ klasse aea2d5d06aa0d17b io/github/pt9912/openiam/blf/api/SecretValue$KeyAndCerti
 klasse fe190e454e9a7c2b io/github/pt9912/openiam/blf/api/SecretValue$Password 1110
 klasse 3065b62ea33ce2e9 io/github/pt9912/openiam/blf/api/SecurityContext 11111111010000000000000000000000000000000000000000000
 klasse 033ae23467a56b91 io/github/pt9912/openiam/blf/api/SizeDefinition 1110000000000000000001
-klasse b3d2510793c96d04 io/github/pt9912/openiam/blf/api/Tenant 11011010101011110000000000000000000000000000000000000000000000000000000000
+klasse b3d2510793c96d04 io/github/pt9912/openiam/blf/api/Tenant 11111111101011110100000000000000000000000000000000000000000000000000000000
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001101111110011
 klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
+klasse c75c4a6dbfced26c io/github/pt9912/openiam/blf/api/TenantLock 110110000000000000000000
 klasse d99917a3376851f9 io/github/pt9912/openiam/blf/api/TenantState 100011
 klasse c0e4431913bdc85d io/github/pt9912/openiam/blf/api/TransactionScope$Installation 1101001
-klasse 76c4c031d3a83394 io/github/pt9912/openiam/blf/api/TransactionScope$Tenant 11100000101110
+klasse 76c4c031d3a83394 io/github/pt9912/openiam/blf/api/TransactionScope$Tenant 11100000101111
 klasse c5bcefbbbd6cda9c io/github/pt9912/openiam/blf/api/TypedValue$Bool 1000000000001
 klasse c2a0cf92782bf72b io/github/pt9912/openiam/blf/api/TypedValue$Integer 1000000000001
 klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11100000000001
+klasse 019ec008796d05f3 io/github/pt9912/openiam/blf/api/VerificationResult 100011
 klasse 08239c435dbdd1cb io/github/pt9912/openiam/blf/catalog/snapshot/SnapshotForm 11111111111111111111111111111111111111111111111111111001111111101111111111111111111111111
 klasse 33809853dad6b459 io/github/pt9912/openiam/blf/catalog/snapshot/SnapshotForm$canonical$$inlined$sortedBy$1 11111
 klasse 99eadc207e5ad987 io/github/pt9912/openiam/blf/catalog/snapshot/SnapshotForm$canonical$$inlined$sortedBy$2 11111
@@ -166,10 +170,14 @@ klasse e8291dbaa8a4d41b io/github/pt9912/openiam/blf/persistence/postgresql/Sche
 klasse 62df4888d70810f1 io/github/pt9912/openiam/blf/persistence/postgresql/SnapshotSchemaTables 111111111111111111111000011110111111111111110000111111011111111111111111011111111111111111110010101110100100001101111111011111110111111111111
 klasse c3e9b0c4f3c5919c io/github/pt9912/openiam/blf/persistence/postgresql/SnapshotSchemaTables$WhenMappings 11010101010101010101
 klasse 4b3a651f36c1a788 io/github/pt9912/openiam/blf/policy/Grant 11000000000000000000000000
+klasse 5d3a576f6514d6ad io/github/pt9912/openiam/blf/security/AuditCheckpointChecks 1111100001110000000011100000000000000000110000000000000000000000000000000000000000000000000000000000000000100011110000111000011100011100000000001000000000
+klasse d51db6f5d0749463 io/github/pt9912/openiam/blf/security/AuditRecordChecks 111100000000111100000000000000000000000000000000000000000000000000001000110000110000110001110001101111000000000000000001000000000
 klasse 73bb347fda8e3d5c io/github/pt9912/openiam/blf/security/ChainedAuditWriter 1100111101110111111111111110001111111111
 klasse 867c02cb10996b17 io/github/pt9912/openiam/blf/security/ChainedAuditWriter$Companion 111111
 klasse ae717ac4fc6bed35 io/github/pt9912/openiam/blf/security/DefaultCommandLedger 111110000000000000000000000000000000000001
 klasse 92df1a652170b294 io/github/pt9912/openiam/blf/security/DefaultCommandLedger$Companion 11
+klasse c818d03672025a4b io/github/pt9912/openiam/blf/security/StoredAuditVerifier 110001000111111111111001111111111111101111100101110111111111111111
+klasse 16299d54c602b1b4 io/github/pt9912/openiam/blf/security/StoredAuditVerifier$Companion 111
 klasse c12553ba0f913bd7 io/github/pt9912/openiam/iam/api/AccountRule 11000000000000
 klasse 6b2164157aaa86b2 io/github/pt9912/openiam/iam/api/AccountRule$Mode 100011
 klasse 5644a6b431cc498b io/github/pt9912/openiam/iam/api/Correlation 1101001011010000000
@@ -223,6 +231,7 @@ klasse 4bce4c0bd0c15bb8 io/github/pt9912/openiam/referenzanwendung/SecretFile 11
 klasse ad6faafb65a180ba io/github/pt9912/openiam/referenzanwendung/SecretKind 110011111
 klasse 926871d50f99c022 io/github/pt9912/openiam/referenzanwendung/SecretUnavailable 11
 klasse 533c71685697485c io/github/pt9912/openiam/referenzanwendung/ZielKonfiguration 111111111
+klasse 39aa8e163180c6ac io/github/pt9912/openiam/referenzanwendung/komposition/AuditVerificationComposition 1110111000000001111111111
 klasse 0eae527161c5b0fd io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup 1100000000111111111111111111010111111111111000011
 klasse b06525fc817e0b20 io/github/pt9912/openiam/referenzanwendung/komposition/IdentityReadAuthorization 111111111111111111111101111111010
 klasse 16d111c2a4b410bf io/github/pt9912/openiam/referenzanwendung/komposition/IdentityReadAuthorization$WhenMappings 110101

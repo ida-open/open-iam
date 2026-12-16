@@ -273,6 +273,17 @@ Kette und die passende Schlüsselabfrage. Gewöhnliche Gegenproben halten `TENAN
 trägt die drei `AVR-SC` und den echten Operator-Aufruf. Die PostgreSQL-Einheit trägt die schreibfreie Isolation.
 Die reine Ausgabe und das Lesen der Operator-Schlüsseldatei bleiben bei Slice 353.
 
+Die Audit-Gruppe auf `e3229986a` endete am 2026-12-16 um 08:30:15 MEZ mit Exit 0. Die XML-Suiten tragen je JDK
+27 Basis-, fünf Identitäts-, fünf Archiv- und fünf Audit-Fälle. Die Referenzanwendung erreicht 25,3 % (301/1186)
+auf dem vollständigen Nenner. Die daraus gemessene Sperrklinke ergibt 25 %. Die Matrix meldet 2287 Fallkennungen
+und keine Formbefunde. Architektur und Dokumentation sind grün.
+
+**Reihenfolge am Objektport.** `IdentityReadAuthorizationTest` führt einen gewöhnlichen `get` am wirklichen
+`ObjectComponent` mit aufzeichnender Policy aus. Das Orakel beobachtet den gebundenen Aufrufer, den
+Identitätsauftrag vor der Policy und dieselbe Transaktion für Auflösung, Objektlesen und Entscheidung.
+Der bestehende `PrincipalIdentityDurchstichTest` trägt die Wirkung der wirklichen Policy und die
+Audit-Persistenz. Der Unit-Fall braucht weder eine neue Produktionsnaht noch eine Build-Kante.
+
 ### Testnähte
 
 - Die Vorprüfung der Basiswurzel nutzt den vorhandenen Verbindungs-Supplier als aufzeichnende Grenze. Weil
