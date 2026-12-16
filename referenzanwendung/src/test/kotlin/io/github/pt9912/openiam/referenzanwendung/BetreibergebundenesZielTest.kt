@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
@@ -25,6 +26,7 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -64,7 +66,7 @@ class BetreibergebundenesZielTest {
         referenceSecretRefs = listOf(referenceSecret),
     )
     private var activeBinding: OperatorBinding? = adopted
-    private var lookupFailure: BlfException? = null
+    private var lookupFailure: RuntimeException? = null
     private val target = BetreibergebundenesZiel(connector, configured) { id, targetId, bindingId, adapter ->
         lookups += Lookup(id, targetId, bindingId, adapter)
         lookupFailure?.let { throw it }
@@ -87,7 +89,11 @@ class BetreibergebundenesZielTest {
         assertSame(QuietSession, connector.writes.single().second)
     }
 
-    /** @spec SPEC-139 Abweichender Mandant ergibt SCOPE_VIOLATION vor dem Zielaufruf. */
+    /**
+     * @spec SPEC-300 Nr. 9 b) Der Auftrag bleibt an den Mandanten des Ziels gebunden.
+     * @spec SPEC-137 Nr. 8 Abweisung eines unpassenden Geltungsraums.
+     * @spec SPEC-139 Der Zielport meldet SCOPE_VIOLATION vor dem Connector-Aufruf.
+     */
     @Test
     fun `Fremder Mandant wird auch bei abweichender Zielkennung vor dem Lookup abgewiesen`() {
         val other = request.copy(tenantId = TenantId("labor"))
@@ -103,7 +109,7 @@ class BetreibergebundenesZielTest {
         val differentConfigurations = listOf(
             request.copy(targetId = "another-directory"),
             request.copy(access = request.access.copy(bindingId = "another-binding")),
-            request.copy(access = request.access.copy(endpoints = listOf(endpoints.first()))),
+            request.copy(access = request.access.copy(endpoints = endpoints + Endpoint("https", "unbound.invalid", 443))),
             request.copy(access = request.access.copy(secretRefs = listOf(SecretRef("probe", "unbound")))),
         )
 
@@ -149,13 +155,13 @@ class BetreibergebundenesZielTest {
     /** Technische Probe für den Ausgang der Bindungsabfrage bei ausgefallener Datenhaltung. */
     @Test
     fun `Datenhaltungsfehler der Bindungsabfrage erreicht den Aufrufer vor jedem Connector-Auftrag`() {
-        lookupFailure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        lookupFailure = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
 
-        val read = assertThrows<BlfException> { target.readState(request, obj) }
-        val written = assertThrows<BlfException> { target.apply(command, QuietSession) }
+        val read = assertThrows<TransactionFailed> { target.readState(request, obj) }
+        val written = assertThrows<TransactionFailed> { target.apply(command, QuietSession) }
 
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, read.code)
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, written.code)
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, read.kind)
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, written.kind)
         assertEquals(listOf(lookup, lookup), lookups)
         assertTrue(connector.reads.isEmpty())
         assertTrue(connector.writes.isEmpty())
@@ -187,7 +193,7 @@ class BetreibergebundenesZielTest {
             "member-21", TypedValue.Text("person@example.invalid"), FoundBy.EXTERNAL_ID,
             TargetObjectState.ACTIVE, emptyList(), emptyList(),
         )))
-        val writeResult = ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT, externalId = "member-21")
+        val writeResult = ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, externalId = "member-21")
 
         override fun readState(target: TargetRef, obj: TargetObject): TargetState {
             reads += target to obj
