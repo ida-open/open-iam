@@ -112,7 +112,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
-      und bei einer ersten JDBC-Klassenausnahme die Gate- und Spezifikationsänderungen aus §3.
+      und die Testbindung in `harness/README.md` und `harness/sensors/test.md` nach AGENTS.md §4. Bei einer ersten
+      JDBC-Klassenausnahme kommen die Gate- und Spezifikationsänderungen aus §3 hinzu.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -147,6 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresStores.kt` und interne Nähte im selben Paket | update, neu | Objektzeile, Historie, Relation und Katalog an Modulnähte anbinden |
 | `PostgresCommandStore.kt` und interne Befehlsnaht | update, neu | Schlüssel, Sperr- und Speicheraufträge |
 | `PostgresObjectDeletionLog.kt` und interne Protokollnaht | update, neu | Speicher- und Bestätigungsaufträge |
+| `harness/README.md`, `harness/sensors/test.md` | update | Testbindung der neuen Fälle nach AGENTS.md §4 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -157,6 +159,25 @@ Fall Ausgangscommit, Berichtsstand, Modulwert mit Untergrenze und ungedeckte Zei
 `e0b00f807` gelesen. Die Integrationsfälle in §3 von
 [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
 sind nach ihren Assertions zugeordnet.
+
+**Messung am veröffentlichten Ausgangscommit `67be3d205`.** `make coverage-check` endete am 2026-12-16 um
+03:59 MEZ mit Exit 0. `coverage-check.json` unter `build/reports/coverage-check/` meldet für
+`blf-persistence-postgresql` 43,1 % Zeilen (1385/3208) und 47,7 % Zweige (924/1934), Untergrenze 40 %.
+Die Klassenauswertung nutzt dieselben PASS-Messdateien und zählt die Klassen einschließlich ihrer Binnenklassen.
+
+| Klasse | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresObjectStore` | 0 / 142 | 142 | 0 / 42 |
+| `PostgresRelationStore` | 0 / 105 | 105 | 0 / 60 |
+| `PostgresCommandStore` | 1 / 81 | 80 | 0 / 11 |
+| `PostgresObjectDeletionLog` | 1 / 35 | 34 | 0 / 14 |
+
+**Erster Schnitt.** `PostgresCommandStore` zerlegt die exakte Löschgrenze wie den gespeicherten Befehlszeitpunkt in
+UTC-Mikrosekunde und Nanosekundenrest. Eine schmale Naht erhält die typisierte Grenze und das positive Limit.
+`purge` und `eraseTenant` geben die erhaltene Anzahl zurück. Der jeweilige JDBC-Auftrag behält seine Auswahl und
+Reihenfolge. `PostgresCommandStoreIntegrationTest` „CommandStore löscht auch innerhalb einer Mikrosekunde strikt vor
+der Grenze und älteste zuerst“ belegt die Wirkung an der Grenze in PostgreSQL. Die folgende Matrix trägt die
+weiteren Fälle und ihre Integrationsträger.
 
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
