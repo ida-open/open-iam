@@ -273,6 +273,29 @@ regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine 
 zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
 Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
+### Gelaufene gezielte Gegenproben
+
+Alle angeführten neuen Unit-Fälle liefen auf JDK 21 und JDK 25 am Technikstand `310a4ced8`.
+Die regulären Gegenproben vergleichen gültige Kontrollen mit ihrem jeweils abweichenden Eingang.
+
+| Fehlerklasse | Fall und beobachteter Ausgang |
+|---|---|
+| Mandant des Zielauftrags | `BetreibergebundenesZielTest` · „Fremder Mandant wird auch bei abweichender Zielkennung vor dem Lookup abgewiesen“: `PERMANENT/SCOPE_VIOLATION`, leerer Lookup- und Connector-Mitschnitt. |
+| Konfiguration des Zielaufrufs | `Andere Zielkonfiguration im gleichen Mandanten` und `Eine passende Adresse genügt nicht`. `CONNECTOR_CONFIGURATION_INVALID` bei Abweichung von Kennung, Referenz, Schema, Host oder Port. |
+| Fehlender oder abgewiesener Betreiberstand | `Fehlender wirksamer Betreiberstand` ergibt `RETRYABLE`. `Konfigurationsfehler der Bindungsabfrage` ergibt `PERMANENT/CONNECTOR_CONFIGURATION_INVALID`. |
+| Ausfall der Bindungsabfrage | `Datenhaltungsfehler der Bindungsabfrage` liefert unverändert `TransactionFailed(UNAVAILABLE)` vor dem Connector-Aufruf. Technische Bestandsprobe. |
+| Signaturbindung und unvollständiger Nachweis | `FreigabeTest` · `Eine Unterschrift deckt nur ihre Rolle ihren Mandanten und ihre Installation` und `Erstellernachweise für beide Paketarten`. Fremde Tupel verifizieren falsch. Beim Erstellernachweis fehlt `approver`. |
+| Ungültige Korrelationskonfiguration und leere Aktivierungsgruppe | `BasiskompositionTest` · `beide Kompositionen weisen eine fehlerhafte Tokenhoechstlaenge vor der Datenhaltung ab` und `eine leere Aktivierungsgruppe`. `INSTALLATION_CONFIGURATION_INVALID` bzw. `EVENT_CONFIGURATION_INVALID` vor Verbindungsbezug. |
+| Identitätsangabe ohne Identitätsbestand | `BlfModelCompositionTest` · `Abgewiesene Identitätsangaben erzeugen einen Auditentwurf mit optionaler kanonischer UUID`. `IDENTITY_CONTEXT_MISMATCH` mit `REJECTED`. Bei ungültiger Form bleibt die Kennung leer. |
+| Abweichende Geltung | `PolicyLesesichtTest` · `Abweichender oder installationsweiter Geltungsraum endet vor Objektabfragen`. `ScopeViolation` vor Zugriff. Die Installationsabweisung gehört zum begrenzten Referenzadapter. |
+| Fehlender Relationsport | `Die begrenzte Objektsicht meldet den fehlenden Relationsport`. `PORT_NOT_CONFIGURED` an der Variantenquelle, an `count` und an `relations`. Technische Probe des Objektadapters. |
+| Broker vor Freigabe und nach Stopp | `ReferenceBrokerReceptionTest` · `Brokerfreigabe erlaubt reguläre Aufnahme und Stopp sperrt weitere Zustellung`. `RETRY`, kein Trace-Lesen und kein weiterer Aufruf der Rolle. Die reguläre Zwischenzustellung ergibt `ACKNOWLEDGE`. |
+
+**Prüfstand des Implementers.** Auf beiden JDKs bestanden sieben Zielbindungsfälle, vier Freigabefälle,
+vier Modellfälle, vier Lesesichtfälle und zwei Brokerfälle. `make spec-abdeckung` meldet 2306 Fälle mit Kennung,
+506 Festlegungen ohne Nachweis und null Formbefunde. `make coverage-check` misst 35,5 % (422/1187).
+Architektur- und Doku-Prüfung melden null Befunde.
+
 **Kataloggrenze.** [Slice 429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md)
 und [Slice 431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) tragen
 die dokumentierten Teilbelege. [Slice 455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
@@ -347,7 +370,20 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Implementer-Befund.** Auf `310a4ced8` steigt `referenzanwendung` von 25,3 % (301/1186) auf
+35,5 % (422/1187) und die Untergrenze nach `SPEC-539` von 25 % auf 35 %. Damit sind bei vollem Nenner
+121 weitere Zeilen gedeckt. Bis zum Modulziel fehlen beim gemessenen Nenner 528 Zeilen. Die nachfolgenden
+Startabgleiche halten die bereits belegbaren Pfade je Klasse fest.
+
+Die scheinbar gleiche Abweisung am Ziel-Wrapper und am Connector hat getrennte Ursachen. `BetreibergebundenesZielTest`
+belegt `CONNECTOR_CONFIGURATION_INVALID` aus der Konfiguration. Die tatsächlich abweichende Gegenstelle mit
+`BINDING_VIOLATION` trägt [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
+Erfolgreichen Verbindungsaufbau und Modelltransaktionen trägt `TenantModelPostgresTest`. Der native
+`ObjectVersionProvenancePostgresTest` bindet die feste Zuteilung. Die tatsächliche Objekt- und Relationssicht
+der ausgelieferten Modellpolicy liegt im PostgreSQL-Adapter. Die Policy-Tags des Slice bezeichnen nur das
+Objektlese-Orakel und die gebundene Mandantengeltung.
+
+Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese technischen Ergebnisse.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

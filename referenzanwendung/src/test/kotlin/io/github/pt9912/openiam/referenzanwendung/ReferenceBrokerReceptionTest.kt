@@ -73,13 +73,14 @@ class ReferenceBrokerReceptionTest {
         reception(combined, Durability.DEVIATION, roles).use { it.start() }
         val checked = combined.requests.single()
         assertEquals(Durability.DEVIATION, checked.durability)
+        assertEquals(2, checked.subscriptions.size)
         assertEquals(setOf(calculationRequest, processRequest), checked.subscriptions.toSet())
         assertTrue(deliveries.isEmpty())
         assertTrue(work.transactions.isEmpty())
     }
 
     /**
-     * @spec SPEC-428 Nr. 3 c) und 7 Die Bindung holt die Prüfung nach und stoppt die Aufnahme beim Herunterfahren.
+     * @spec SPEC-428 Nr. 3 c) und 7 Ein erneuter Prüfaufruf öffnet den Eingang. Beim Herunterfahren wird keine neue Arbeit aufgenommen.
      * @spec SPEC-429 Nr. 6 und 9 c) Die Aufnahme wartet auf VERIFIED. Eine regulär zugestellte Nachricht erreicht ihre Rolle.
      */
     @Test
