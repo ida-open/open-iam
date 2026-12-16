@@ -44,22 +44,22 @@ bleiben auf dem Bestand.
 
 ## 2. Definition of Done
 
-- [ ] Der bestehende Engine-Fall zeigt einen gültigen aktiven Stand und die Auswertung zweier Textfelder.
+- [x] Der bestehende Engine-Fall zeigt einen gültigen aktiven Stand und die Auswertung zweier Textfelder.
       Eine Änderung des ungelesenen E-Mail-Felds lässt die Auftragszahl gleich. Der geänderte Familienname
       erzeugt einen ausstehenden Auftrag mit `causeVersion = 4`. Der reguläre Worker speichert
       `Ada Byron` in Objektversion 5.
-- [ ] Der direkt zyklische Nachfolgeentwurf ergibt beim Einreichen `RULE_CYCLE_DETECTED`. Der für sich
+- [x] Der direkt zyklische Nachfolgeentwurf ergibt beim Einreichen `RULE_CYCLE_DETECTED`. Der für sich
       azyklische zweite Entwurf wird als Entwurf übernommen. Bei der Aktivierung ergibt der Zyklus über
       drei berechnete Textfelder `RULE_CYCLE_DETECTED`. Je Fall bleiben der Katalogbestand seit dem
       abgewiesenen Schritt sowie aktive Stände, Versionen, Digests, Sequenzen und kanonische Bytes gleich.
       Jeder ausgelesene Paketstand entspricht seinem aktiven Zeiger.
-- [ ] `make test` belegt die getaggten Unit-Fälle auf JDK 21 und JDK 25. `make spec-abdeckung` bindet exakt
+- [x] `make test` belegt die getaggten Unit-Fälle auf JDK 21 und JDK 25. `make spec-abdeckung` bindet exakt
       Happy und Negative an die bestandenen Unit-Fälle. Gegen die veröffentlichte Matrix gehen allein
       diese beiden Schlüssel ab. Zugangs- und Befundlisten bleiben leer.
-- [ ] `make contract-test`, `make gates` und der Stempelabgleich belegen den exakten Technikstand. Ungültige
+- [x] `make contract-test`, `make gates` und der Stempelabgleich belegen den exakten Technikstand. Ungültige
       Integrations- oder Generator-Einheiten werden nach der geltenden Stempelregel erneuert.
-- [ ] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält die Berichte,
+- [x] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält die Berichte,
       Risikoausgänge, die Registersichtung und den Steering-Loop-Lerneintrag.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -100,9 +100,9 @@ bindet die neu erzeugte Matrix und Stempel an genau diesen Stand durch das Vollg
 aus bestandenen Läufen der jeweiligen Einheiten.
 
 Der vorgesehene Diff betrifft Katalog- und Engine-Unit-Tests, Markdown und erzeugte Stempel.
-Der tatsächliche Lieferdiff entscheidet über E2E nach SPEC-542 Anm. 10 Nr. 7. Berührt er die Komposition,
-E2E-Skripte oder den dort benannten Rahmen, laufen alle bestehenden E2E-Targets auf dem Verifikationsstand
-nach der geltenden Reihenfolge. E2E-018 erhält aus diesen Unit-Orakeln keine Zuordnung.
+Der Lieferdiff nach dem letzten Abgleich mit `main` entscheidet über E2E nach SPEC-542 Anm. 10 Nr. 7.
+Liegt ein Auslöser vor, laufen nach Nr. 6 b) alle E2E-Targets nacheinander auf diesem Stand vor der
+Zusammenführung nach `main`. Für E2E-018 gilt die eigenständige Nachweispflicht aus §1.
 
 ## 4. Trigger
 
@@ -127,17 +127,57 @@ vor. §7 verankert die Laufbelege, Risikoausgänge, Registersichtung und den Ler
 
 - Ein bereits bei der Übergabe abgewiesener Entwurf würde den gemeinsamen Graphen bei der Aktivierung
   nicht erreichen. Der zweite Test übernimmt zuerst erfolgreich den für sich gültigen Entwurf.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 - Ein gleichzeitig publizierter Slice kann die gemeinsame Matrix oder Stempelbasis verändern.
   Die Lieferfolge bindet die erzeugten Dateien und das Vollgate an den zusammengeführten Stand.
-  **Ausgang** · bei Closure eintragen.
+  **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** Bei Closure aus den Laufbelegen übernehmen.
-- **Was ging anders als geplant:** Bei Closure aus Review und Verifikation übernehmen.
-- **Prüfbelege und Matrixdifferenz:** Laufstand, Exit, Uhrzeit, JDK-Berichte und tatsächliche Schlüssel ergänzen.
-- **Steering-Loop-Eintrag, Register und Risikoausgänge:** Bei Closure mit den auflösbaren Belegen ergänzen.
+**Lieferung.** Der reguläre Worker übernimmt den geänderten Familiennamen, speichert `Ada Byron`
+in Objektversion 5 und führt `causeVersion = 4` am Auftrag. Die Änderung der ungelesenen E-Mail-Adresse
+lässt die Auftragszahl gleich. Der Katalog weist den Selbstbezug beim Einreichen mit
+`RULE_CYCLE_DETECTED` ab. Beim paketübergreifenden Fall übernimmt er zunächst den für sich azyklischen
+Entwurf. Dessen Aktivierung schließt die Kette `sort_name → search_name → display_name → sort_name`.
+Die Abweisung erhält den jeweiligen Katalogbestand und die aktiven Stände einschließlich Version,
+Digest, Sequenz und kanonischer Bytes. Das Orakel vergleicht jeden gelesenen Paketstand
+mit seinem aktiven Zeiger.
+
+**Unit und Matrix.** Auf dem veröffentlichten Anspruch `d12718ce8` ändern sich die drei
+geplanten Unit-Dateien, die Sensorbeschreibungen, die erzeugte Matrix und die
+Unit-Prüfartefakte. Die Messung auf dem Technikvorgänger `40d96767e` endete um 17:35:41 MEZ.
+`RecalculationTest` und `RulePackageCycleTest` belegen je JDK 30 und zwei bestandene Fälle
+ohne Auslassung. `make spec-abdeckung` bindet genau einen Happy- und zwei Negative-Fälle an
+LH-FA-03. Nur diese beiden Schlüssel gehen ab. Der offene Block sinkt von 495 auf 493.
+Zugangs- und Befundlisten sind leer.
+
+**Gegenproben.** Die separate Prüfkopie verwendet die regulären Testquellen des Lieferdiffs
+auf dem veröffentlichten Anspruch `d12718ce8`. Je JDK melden beide Katalogfälle bei
+erwartetem `RULE_PACKAGE_REJECTED` den tatsächlichen Code `RULE_CYCLE_DETECTED`. Der Engine-Fall
+meldet bei erwartetem `Ada Lovelace` den gespeicherten Wert `Ada Byron`. Damit sind sechs
+gezielte Assertion-Fehler belegt. Die Gegenwerte betreffen allein die erwarteten Testergebnisse.
+
+**Prüfbelege.** [Review](../../../reviews/2026-12-16-slice-476-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-476-abschluss-verifikation.md) belegen den
+Technikstand `e64c3e35d`. `make gates` einschließlich `make contract-test` und
+`make stempel-check` endete um 17:42:24 MEZ mit Exit 0. Die Matrix weist alle drei
+Integrationseinheiten als PASS aus. Der technische Quelldiff berührt Unit-Tests, Markdown und
+Unit-Prüfartefakte. Am Lieferstand nach dem letzten Abgleich mit `main` greift der E2E-Auslöser
+nach SPEC-542 Anm. 10 Nr. 7 nicht.
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit.
+
+**Risikoausgänge.** Die erfolgreiche Entgegennahme vor dem Aktivierungsversuch stellt sicher, dass
+der paketübergreifende Entwurf den produktiven Aktivierungspfad erreicht. Die Liefermessung
+vergleicht ihre Matrix mit dem veröffentlichten Anspruch und das Vollgate bindet Stempel und
+Matrix an den exakten Technikstand.
+
+**Steering-Loop.** Für eine Abweisung nach erfolgreicher Entgegennahme erfasst das Orakel
+Katalogbestand und aktive Zeiger am Übergang zum abzuweisenden Schritt. Die
+Sichtung von
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+bindet Happy an die Neuberechnung und Negative an beide Zyklusfälle. Die Wellen-Closure
+prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
