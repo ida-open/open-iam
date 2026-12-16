@@ -212,11 +212,11 @@ beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen 
 `make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 52,0 % Zweige
 (1018/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
 
-**Nativer Beleg zu `395394017`.** `make integration-test-blf-persistence-postgresql` endete am 2026-12-16 um
-04:20 MEZ mit Exit 0. JDK 21 führte 139 Tests ohne Skip aus und schrieb den Integrationsstempel. Die DDL-Einheit
-übernahm den gültigen Stempel. Nacharbeit zum Argumentvergleich ergänzt vier Unit-Fälle mit synthetischen
-Mandanten. Sie prüfen `ScopeViolation` und das Ausbleiben des ersten SQL- oder Speicherauftrags. Die vorhandenen
-Vertragsfälle `PERS-CT-18` und `PERS-CT-19` prüfen den unveränderten Datenstand und die Meldung in PostgreSQL.
+**Nativer Beleg zu `a0292fbb4`.** `make integration-test-blf-persistence-postgresql` endete am 2026-12-16 um
+04:27 MEZ mit Exit 0. JDK 21 führte 139 Tests ohne Skip aus und schrieb den Integrationsstempel. Die DDL-Einheit
+übernahm den gültigen Stempel. Vier Unit-Fälle mit synthetischen Mandanten belegen `ScopeViolation` und das
+Ausbleiben des ersten SQL- oder Speicherauftrags. Die vorhandenen Vertragsfälle `PERS-CT-18` und `PERS-CT-19`
+prüfen den unveränderten Datenstand und die Meldung in PostgreSQL.
 
 | Argument | Unit-Methode | Wirkung in PostgreSQL |
 |---|---|---|
