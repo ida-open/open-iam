@@ -120,9 +120,9 @@ Archivlauf belegt beide Schreibformate und das vorhandene Löschverhalten. Die D
       Den vorhandenen Bestand haben
       [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und
       [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) abgeglichen.
-- [ ] Mutationsproben: §3 enthält für jedes tragende Glied einzeln die Stelle, die Änderung und den roten Fall,
-      in einem getrennten Arbeitsbaum des committeten Stands beobachtet (`AGENTS.md` §6). Ein grünes
-      Ergebnis bekommt einen Fall oder, bei fehlender Zusage, einen benannten Träger in §7.
+- [ ] Nachweis der Einzelvarianten gemäß Operatorfreigabe. §3 hält 67 tatsächlich rot beobachtete Unit-Proben
+      und ordnet die 27 weiteren Varianten je einem regulär geprüften Orakel zu. Drei Dubletten verweisen auf
+      den beobachteten Einzelbeleg derselben Vergleichsstelle. Die regulären Tests bestehen am Lieferstand.
 - [ ] Reiner Test-Slice: §7 belegt den Diff vom Start- zum Closure-Commit. Neben Testquellen, Matrix, Untergrenze,
       Stempeln und Plan- und Review-Dokumenten ändert der Slice nur die Testnähte, Sensorbindung und bedingten
       Dateien in §3.
@@ -477,6 +477,48 @@ Positivfälle prüfen weiterhin Werte genau auf und knapp unter der jeweiligen G
 Die Varianten 65, 74 und 76 entfallen als zweite Mutation derselben Vergleichsstelle.
 Die getrennten Vergleiche sowie die Abnahme für Verbindungs- und Anweisungsbudget bleiben Teil des Slice.
 
+### Nachweise nach der Operatorentscheidung
+
+Der Operator hat am 16.12.2026 für Slice 341 die vorhandenen Gegenproben und die passenden regulären Tests
+anerkannt. Die Tabelle „Beobachtete Unit-Gegenproben“ enthält 67 tatsächlich rot beobachtete Unit-Proben.
+Davon entsprechen 64 den Nummern 1–49, 55, 56, 58, 59, 66, 69, 70, 73, 75, 78, 79, 85, 86, 90 und 91
+in der Arbeitsliste. Variante 54 trägt der beobachtete Ersatzbeleg zu `3D000`. Zwei weitere beobachtete
+Einzelproben halten die Zeitbudget-Voreinstellungen. Die beobachtete native Bestandsprobe steht separat in §3.
+Die Dubletten der Arbeitsliste sind 65 → 66, 74 → 73 und 76 → 75, je an derselben Vergleichsstelle.
+
+Die folgenden 27 Varianten tragen reguläre Orakel. Der Nachweisstand hierfür ist der grüne reguläre Lauf
+in §7. Der Rotstatus der Einzelproben steht in der obigen Tabelle.
+
+| Nr. | Regulärer Fall | Orakel |
+|---|---|---|
+| 50 | `ArchiveConnectionTest.weistFehlendeUnpassendeUndLeereZugangsdatenAb` | Leerer Wert der Zugangsdaten führt bereits beim Start zum Konfigurationsfehler. |
+| 51 | `ArchiveConnectionTest.trenntTransportfehlerUnerreichbarkeitUndKonfiguration` | Der TLS-Abweisungszustand wird als `TRANSPORT_NOT_SECURED` gemeldet. |
+| 52 | `ArchiveConnectionTest.trenntTransportfehlerUnerreichbarkeitUndKonfiguration` | Eine TLS-Fehlerursache hält dieselbe Fehlerklasse. |
+| 53 | `ArchiveConnectionTest.trenntTransportfehlerUnerreichbarkeitUndKonfiguration` | Eine Zertifikatsfehlerursache hält dieselbe Fehlerklasse. |
+| 57 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Leere Serverangabe scheitert vor Secret-Auflösung und Sitzungsöffnung. |
+| 60 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Leerer Datenbankname scheitert vor der Verbindungsöffnung. |
+| 61 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Leerer Schemaname scheitert vor der Verbindungsöffnung. |
+| 62 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Gleiche Rollenreferenzen führen zum Konfigurationsfehler. |
+| 63 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Fehlender Scope in jeweils einer Rollenreferenz wird abgewiesen. |
+| 64 | `ArchiveConnectionTest.weistFehlendeKonfigurationUndGleicheRollenAb` | Fehlender Name in jeweils einer Rollenreferenz wird abgewiesen. |
+| 67 | `ArchiveSocketProfileTest.bindetNurVonDerPlattformAngeboteneProtokolle` | Der Socket erhält nur die Schnittmenge der erlaubten und angebotenen Protokolle. |
+| 68 | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil` | Standard-, angebotene und gesetzte Suites des Socket-Profils stimmen mit der erlaubten Auswahl überein. |
+| 71 | `ArchiveSocketProfileTest.bindetNurErlaubteProtokolleUndSuitesMitVollstaendigemProfil`, `ArchiveIntegrationTest` „TLS lehnt fremde Kette falschen Namen und Sperrstatus mit unveränderten Daten ab“ | Der Unit-Fall beobachtet die Servernamensprüfung am Socket. Die native Verbindung beobachtet die Namensabweisung. |
+| 72 | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` | Ein abgelaufenes Blatt erreicht den Plattformprüfer nicht. |
+| 77 | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` | Ein Blatt mit ungeeigneter Schlüsselart wird abgewiesen. |
+| 80 | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` | Fehlende oder ungeeignete erweiterte Zertifikatsnutzung wird abgewiesen. |
+| 81 | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` | Fehlende oder ungeeignete Schlüsselnutzung wird abgewiesen. |
+| 82 | `ArchiveTrustProfileTest.laesstNurGeeigneteEndzertifikateZurPlattformWeiter` | Die Blattprüfung weist ein Blatt mit CA-Kennzeichnung ab. |
+| 83 | `ArchiveTrustProfileTest.prueftDasEndzertifikatAuchAnSocketUndEngine` | Der Socket-Aufruf reicht ein geeignetes Blatt an die Plattform weiter und weist den ungeeigneten Eingang ab. |
+| 84 | `ArchiveTrustProfileTest.prueftDasEndzertifikatAuchAnSocketUndEngine` | Der Engine-Aufruf hält dieselbe Blattprüfung vor der Plattformdelegation. |
+| 87 | `ArchiveTrustProfileTest.trenntErlaubteZertifikatssignaturenVonAnderenVerfahren` | Die Signaturprüfung weist ein Verfahren außerhalb des Profils ab. |
+| 88 | `ArchiveTrustProfileTest.trenntErlaubteZertifikatssignaturenVonAnderenVerfahren` | Die Signaturprüfung weist einen ungeeigneten PSS-Digest ab. |
+| 89 | `ArchiveTrustProfileTest.trenntErlaubteZertifikatssignaturenVonAnderenVerfahren` | Ein zum PSS-Digest unpassender MGF-Digest wird abgewiesen. |
+| 92 | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber` | Der JDBC-Verbindungsauftrag trägt den Verifikationsmodus `verify-full`. |
+| 93 | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber`, `ArchiveSocketProfileTest.verwendetDieTLSFabrikNurInnerhalbIhrerTreiberbindung` | Der JDBC-Auftrag enthält Archiv-Socket-Fabrik und Bindungswert. Die Unit der Fabrik prüft ihre Bindung. |
+| 94 | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber`, `ArchiveIntegrationTest` „nur die gebundene Rolle wird aufgelöst und direkte PostgreSQL-Zugriffe halten ihre Rechte“ | Der Auftrag enthält die aufgelöste Clientkennung. Die native Verbindung hält die Wirkung der Rolle. |
+| 95 | `ArchiveConnectionTest.uebergibtZeitbudgetsUndTLSBindungAnDenTreiber`, `ArchiveIntegrationTest` „nur die gebundene Rolle wird aufgelöst und direkte PostgreSQL-Zugriffe halten ihre Rechte“ | Der Auftrag bindet den aufgelösten Zugangswert. Die native Verbindung beobachtet die Neuauflösung je Aufruf. |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -504,9 +546,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `blf-archive-postgresql`
-mindestens 80 % der Zeilen oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
-Verifikation.
+Die DoD ist erfüllt und `make gates` ist auf `main` grün. `make coverage-check` meldet nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) mindestens 80 % Archivzeilen mit der geprüften
+Klassenausnahme. §7 belegt Messwert, Klassenwerte, reguläre Integrationen, beide E2E-Läufe, Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
