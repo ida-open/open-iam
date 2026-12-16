@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
+import io.github.pt9912.openiam.blf.model.TextExpressions
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
@@ -356,12 +357,21 @@ internal class ModelPackageReader(
     ): ExpressionType? {
         if (expr.op in NumericExpressions.arithmetic) return arithmeticType(expr, args, path, violations)
         return violations.attempt {
-            if (expr.op == "coalesce") {
-                if (args.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
-                args.first()
-            } else {
-                if (!predicateArguments(expr, args)) malformed(path, "Argumenttyp passt nicht zur Funktion")
-                ExpressionType.BOOLEAN
+            when (expr.op) {
+                in TextExpressions.operations -> {
+                    val result = TextExpressions.resultType(expr.op, args.map { it.dataType }) { suffix, reason ->
+                        malformed(path + suffix, reason)
+                    }
+                    ExpressionType.valueOf(result.name)
+                }
+                "coalesce" -> {
+                    if (args.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
+                    args.first()
+                }
+                else -> {
+                    if (!predicateArguments(expr, args)) malformed(path, "Argumenttyp passt nicht zur Funktion")
+                    ExpressionType.BOOLEAN
+                }
             }
         }
     }

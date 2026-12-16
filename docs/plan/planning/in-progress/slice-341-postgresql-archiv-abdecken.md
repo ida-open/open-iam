@@ -146,6 +146,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
 
+**Teillieferung der Konfigurationsfälle.** `ArchiveDatabaseConfigurationTest.kt` prüft `SPEC-416` und `SPEC-417`
+mit der produktiven Konfigurationsklasse. Die Unit-Fälle belegen die Voreinstellungen 5 s und 30 s, je Zeitbudget
+die Annahme bei 1 s und den Fehler `ARCHIVE_CONFIGURATION_INVALID` bei 1 ns unterhalb dieser Grenze.
+Die Matrix zählt die Zuordnungen.
+
 **Startabgleich.** `make coverage-check` misst den Modulwert und den Abstand zum Ziel aus `make test` auf dem
 Startcommit mit allen Archivklassen im Nenner. Beide Adapter binden `blf-api`, `blf-model` und für die Integration
 `blf-testing` über eigene Build-Dateien ein. Die Archiveinheit bindet ihr eigenes `src/integration/compose.yaml`

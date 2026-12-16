@@ -165,7 +165,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Wertgrenzen des Objekt-Writers prüfen und den Fehler am regulären Einstieg beobachten.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-306.md).
-- **Folge-Slices:** [Slice 307](../open/slice-307-text-regelausdruecke-anbinden.md) trägt Textwerte
+- **Folge-Slices:** [Slice 307](../done/slice-307-text-regelausdruecke-anbinden.md) trägt Textwerte
   und ihre kanonische Darstellung.
 - **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 

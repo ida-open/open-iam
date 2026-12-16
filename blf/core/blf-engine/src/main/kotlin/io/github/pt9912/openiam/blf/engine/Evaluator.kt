@@ -12,8 +12,8 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.TextExpressions
 import java.util.Arrays
-import java.util.Locale
 
 /**
  * Auswertung eines typgeprüften Ausdrucks an einem Objekt (SPEC-460): `null` ist ein fehlender Wert (Nr. 10). Jedes
@@ -57,7 +57,7 @@ object Evaluator {
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
-                evaluatedCall(expr, args)
+                evaluatedCall(expr, args, input.budget)
             }
         }
         input.budget.value(result.value, result.uuid)
@@ -105,7 +105,7 @@ object Evaluator {
         }
     }
 
-    private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>): Evaluated {
+    private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, budget: ExpressionBudget): Evaluated {
         val values = args.map { it.value }
         if (UndeterminedValue in values) return Evaluated(UndeterminedValue)
         return when (expr.op) {
@@ -114,28 +114,29 @@ object Evaluator {
                 null -> Evaluated(null)
                 else -> if (values.any { it == null }) Evaluated(null) else args[if (bool(condition)) 1 else 2]
             }
-            else -> Evaluated(call(expr.op, values, expr.args))
+            else -> Evaluated(call(expr.op, values, expr.args, budget))
         }
     }
 
-    private fun call(op: String, args: List<ObjectValue?>, nodes: List<Expr>): ObjectValue? = when (op) {
+    private fun call(
+        op: String, args: List<ObjectValue?>, nodes: List<Expr>, budget: ExpressionBudget,
+    ): ObjectValue? = when (op) {
         "isNull" -> TypedValue.Bool(args.single() == null)
         "exists" -> TypedValue.Bool(hasValue(args.single())).also { check(nodes.single() is Expr.Attr) }
-        else -> if (args.any { it == null }) null else present(op, args.map { it!! })
+        else -> if (args.any { it == null }) null else present(op, args.filterNotNull(), budget)
     }
 
-    private fun present(op: String, args: List<ObjectValue>): ObjectValue? = when (op) {
-        "concat" -> TypedValue.Text(args.joinToString("") { text(it) })
-        "trim" -> TypedValue.Text(trim(text(args.single())))
-        "lower" -> TypedValue.Text(text(args.single()).lowercase(Locale.ROOT))
-        "upper" -> TypedValue.Text(text(args.single()).uppercase(Locale.ROOT))
+    private fun present(op: String, args: List<ObjectValue>, budget: ExpressionBudget): ObjectValue? = when (op) {
         "and" -> TypedValue.Bool(args.all { bool(it) })
         "or" -> TypedValue.Bool(args.any { bool(it) })
         "not" -> TypedValue.Bool(!bool(args.single()))
         "eq", "ne" -> TypedValue.Bool(NumericExpressions.equal(args[0], args[1]) == (op == "eq"))
         in NumericExpressions.ordering -> TypedValue.Bool(
-            NumericExpressions.ordered(op, checkNotNull(NumericExpressions.compare(args[0], args[1]))),
+            NumericExpressions.ordered(
+                op, NumericExpressions.compare(args[0], args[1]) ?: TextExpressions.compare(text(args[0]), text(args[1])),
+            ),
         )
+        in TextExpressions.operations -> TextExpressions.evaluate(op, args, budget::valueBytes)
         in NumericExpressions.arithmetic -> NumericExpressions.evaluate(op, args)
         else -> error("Operation ohne Typprüfung: $op")
     }
@@ -151,22 +152,6 @@ object Evaluator {
     private fun text(value: ObjectValue): String = (value as TypedValue.Text).value
 
     private fun bool(value: ObjectValue): Boolean = (value as TypedValue.Bool).value
-
-    private fun trim(value: String): String {
-        var start = 0
-        var end = value.length
-        while (start < end && isWhiteSpace(value.codePointAt(start)))
-            start += Character.charCount(value.codePointAt(start))
-        while (end > start && isWhiteSpace(value.codePointBefore(end)))
-            end -= Character.charCount(value.codePointBefore(end))
-        return value.substring(start, end)
-    }
-
-    /** Unicode-Eigenschaft `White_Space` (PropList.txt). */
-    private fun isWhiteSpace(codePoint: Int): Boolean =
-        codePoint in 0x09..0x0D || codePoint == 0x20 || codePoint == 0x85 || codePoint == 0xA0 || codePoint == 0x1680 ||
-            codePoint in 0x2000..0x200A || codePoint == 0x2028 || codePoint == 0x2029 || codePoint == 0x202F ||
-            codePoint == 0x205F || codePoint == 0x3000
 }
 
 /** Überschreitung mit dem Namen der ausgelösten Grenze nach SPEC-047. */
@@ -198,8 +183,12 @@ internal class ExpressionBudget(
     }
 
     fun value(value: ObjectValue?, uuid: Boolean = false) {
-        if (value != null && sizeOf(value, uuid) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
+        if (value != null) valueBytes(sizeOf(value, uuid))
         NumericExpressions.checkDigits(value)
+    }
+
+    fun valueBytes(bytes: Long) {
+        if (bytes > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
     }
 
     companion object {

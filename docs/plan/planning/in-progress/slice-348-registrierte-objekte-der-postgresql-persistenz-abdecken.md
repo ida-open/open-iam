@@ -101,11 +101,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Gegenproben und Fallnachweise: Die 46 in §3 und §7 belegten Gegenproben bilden die Abschlussauswahl.
+      Die Verifikation gleicht die weiteren Zusagen mit den zugeordneten Unit- und Integrationsfällen am
+      Lieferstand ab. Die bestätigte Reduktion vom 16. Dezember 2026 gilt für Slice 348.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
@@ -144,6 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `PostgresRegisteredObjectStore.kt` | update | Anfragen, Bindewerte und Schreibergebnisse an der JDBC-Naht |
 | `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt` | update bei Bedarf | Rohe Spalten und Metadaten von der Naht, Wertzuordnung aus dem Snapshot darüber |
+| `RegisteredObjectListValuesTest.kt` | neu | Unit-Fälle zur Wertform und Reihenfolge in Listen |
 | JDBC-Umsetzung der Modulnähte | neu bei Bedarf | Ressourcen, Bindung und rohe Spalten der registrierten Tabellen |
 | `PostgresRecordSql.kt`, `RecordSqlProbe.kt` | update | Benannte rohe Ergebnisspalten und wiederholte gebundene Befehle für die bestehende Naht |
 | `harness/README.md`, `harness/sensors/test.md` | update | Zielzeile und Beschreibung für die Fälle der registrierten Objekte |
@@ -313,7 +312,15 @@ lief mit der PostgreSQL-Umgebung und schrieb den Stempel des zuvor ermittelten E
 weisen 139 bestandene JUnit-Fälle in 30 Suiten und 109 bestandene Integrationsvertragseinträge aus. Die
 Laufprotokolle, XMLs und Prüfsummen liegen in der Arbeitsablage zu Slice 348 unter `vertrag-und-integration/`.
 
+**Teillieferung der Listenfälle.** `RegisteredObjectListValuesTest` führt die Zustände für die
+kanonische Schreibform von Dezimallisten und die Speicherung typisierter Text- und Ganzzahllisten aus.
+Die Teilnachweise gehören zu `SPEC-254` Nr. 6 und `SPEC-001`. Die DoD gilt für den gesamten Slice.
+
 ### Mutationsproben
+
+Am 16. Dezember 2026 hat der Operator die DoD von Slice 348 auf die 46 bereits belegten Gegenproben begrenzt.
+Die folgenden Varianten halten den ursprünglichen Prüfschnitt fest. Für die übrigen 44 Varianten prüft der
+Verifier die zugeordneten regulären Unit- und Integrationsnachweise.
 
 - Je Operation Mandantenprädikat und Mandantenbindung separat entfernen bzw. festsetzen. Bei `FORM_TABLE` das
   Zurückbinden von Objektkennung und Mandant je einzeln kappen. Der Gegenfall verwendet A und B und zwei Objekte,
@@ -640,8 +647,8 @@ Docker- und Make-Liste voraus und hielten bei der lokalen Registry beziehungswei
 341-Gate an. Der ignorierte Runner `hauptbasis-a6048071/native.sh` prüft die Registry, getrennte lokale
 Caches und die tatsächlich gekappten Scopes. Die Rechnung umfasst den Datenbankdeckel und 2 GiB Reserve.
 
-Die 46 beobachteten Einzelbelege stehen in §3. Offen sind die 44 Varianten 037–041, 044–055, 058–075,
-077–081, 083–084 und 087–088. Das unabhängige Review und die Verifikation stehen aus.
+Die 46 beobachteten Einzelbelege stehen in §3. Die übrigen 44 Varianten sind seit der DoD-Freigabe vom
+16. Dezember 2026 außerhalb der Abschlussauswahl. Review und Verifikation des Lieferstands stehen aus.
 
 `make -j4 gates` endete auf `f362f2764700b2f7877f57b3f6121e1d8bf9c2a6` mit Exit 0 in 266 s. Der Lauf
 bezieht sich auf den oben genannten Hauptzweigvorgänger `a6048071d`. Zwischen ihm und dem Laufstand liegen
