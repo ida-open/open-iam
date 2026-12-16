@@ -46,14 +46,15 @@ class AuditVerificationCompositionTest {
         outcome = "EXECUTED",
         tenantChange = TenantChange(TenantChangeTransition.CREATE, TenantState.ACTIVE),
     )
-    private val duplicate = created.copy(
+    private val unknownRequest = created.copy(
         tenantId = null, installationId = installationId, auditId = UUID(0, 2),
         occurredAt = created.occurredAt.plusSeconds(1), correlationId = UUID(0, 8).toString(),
-        outcome = "REJECTED", reasonCode = ErrorCode.TENANT_ALREADY_EXISTS.name, tenantChange = null,
+        outcome = "REJECTED", reasonCode = ErrorCode.TENANT_UNKNOWN.name, tenantChange = null,
+        objectRef = ObjectRef("TENANT", null, "unbekannt", null),
     )
     private val chain = ChainReadProbe(mapOf(
         TransactionScope.Tenant(active) to record(created, Sha256.hex(active.value)),
-        TransactionScope.Installation to record(duplicate, AuditJson.installationRoot(installationId)),
+        TransactionScope.Installation to record(unknownRequest, AuditJson.installationRoot(installationId)),
     ))
     private val keys = KeyReadProbe()
 
@@ -82,7 +83,7 @@ class AuditVerificationCompositionTest {
 
         assertEquals(active, result.tenantId)
         assertNull(installation.tenantId)
-        for ((verification, event) in listOf(result to created, installation to duplicate)) {
+        for ((verification, event) in listOf(result to created, installation to unknownRequest)) {
             assertEquals(VerificationResult.OK, verification.result)
             assertEquals(event.auditId, verification.checkedFromAuditId)
             assertEquals(event.auditId, verification.checkedToAuditId)
