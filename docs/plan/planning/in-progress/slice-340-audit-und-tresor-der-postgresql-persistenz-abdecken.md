@@ -83,54 +83,54 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Audit: Die Adapterfälle belegen den zum Geltungsraum gewählten Kopf, seinen Übergang beim Anhängen, die
+- [x] Audit: Die Adapterfälle belegen den zum Geltungsraum gewählten Kopf, seinen Übergang beim Anhängen, die
       Seiten- und Präfixausgänge sowie die Unterscheidung vollständiger und beschädigter Speicherzeilen.
-- [ ] Herkunft: Die Adapterfälle unterscheiden im Bereich fehlende Version, Version ohne Beleg und Version mit Beleg.
+- [x] Herkunft: Die Adapterfälle unterscheiden im Bereich fehlende Version, Version ohne Beleg und Version mit Beleg.
       Sie belegen die Bindung der einmaligen Ergänzung an die eigene Transaktion und die vollständige Feldzuordnung.
-- [ ] Tresor: Die Adapterfälle prüfen Bereich, Zahlengrenzen, Zuordnung unveränderter Werte und die getrennten
+- [x] Tresor: Die Adapterfälle prüfen Bereich, Zahlengrenzen, Zuordnung unveränderter Werte und die getrennten
       Ausgänge bei Fund, Fehlen, Eindeutigkeitsverletzung und begrenzter Löschung.
 
 ### Abnahme und Closure
 
-- [ ] Jede Zelle der Zustands- und Satztabelle in §3 hat einen konkreten Fall, einen beobachteten Integrationsträger
+- [x] Jede Zelle der Zustands- und Satztabelle in §3 hat einen konkreten Fall, einen beobachteten Integrationsträger
       oder eine begründete Grenze. Vorgängerzustände und beide Seiten einer zugesagten Grenze sind getrennt geprüft.
-- [ ] Eine JDBC-Klassenausnahme ist gemäß §3 mit JaCoCo und realem Integrationsträger belegt. Bei der ersten
+- [x] Eine JDBC-Klassenausnahme ist gemäß §3 mit JaCoCo und realem Integrationsträger belegt. Bei der ersten
       Ausnahme bringt der Lauf die Gate-Bindung und ihre Gegenproben mit. Ohne Ausschluss bleibt eine ausstehende
       Folgepflicht nach Welle §5 beim ersten tatsächlichen Ausschluss.
-- [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
+- [x] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
       Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jedes normative Orakel nennt im KDoc die
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jedes normative Orakel nennt im KDoc die
       geprüfte `LH-*`- oder `SPEC-*`-Stelle. §3 begründet die technischen Proben für unlesbare Herkunft und
       Byteform anhand der Fehlerzuordnung der Codecs und die bestehende technische Prüfung des Audit-Entwurfs.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] `git diff --stat` vom Start- bis zum Closure-Commit belegt den Schnitt in §7. Der Diff umfasst Plan und
+- [x] `git diff --stat` vom Start- bis zum Closure-Commit belegt den Schnitt in §7. Der Diff umfasst Plan und
       Review sowie den Testquellsatz des Moduls, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`. Hinzu kommen allein
       die Testnähte und Sensorbindungen nach §3 sowie bei der ersten JDBC-Klassenausnahme deren Gate-Bindung.
-- [ ] Tags: Jeder neue oder geänderte normative Fall trägt seine Kennungen als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte normative Fall trägt seine Kennungen als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Integrationsbestand tragen
       [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md) und
       [slice-427](../done/slice-427-integrationsfaelle-der-persistenz-zu-objekten-datensaetzen-und-sperren-taggen.md).
-- [ ] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
+- [x] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
       Generator-Stempel. Gibt es eine ungültige Einheit, fährt der Implementer `make contract-test` und
       `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand, der nach `main` geht. §7 verankert Exit und Commit je Target
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -391,7 +391,7 @@ berührt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 | Prüfpunkt nach Sequenz | „Prüfpunkte behalten Folge und Signaturdaten und unterscheiden beschädigte Struktur“: gelieferte Prüfpunktfolge und `Damaged(sequence)` im Prüfbild, `SQLException` im gewöhnlichen Lesen | `AuditPruefLesebildIntegrationTest` und `AuditCheckpointSignaturenIntegrationTest`: Zahlen, Signaturzeit, Gap und beschädigter Gap |
 | Feldlesefehler | „Fehler beim Datenzugriff liefert keinen beschädigten Eintrag“: dieselbe `SQLException` nach gelesener Ereigniskennung beziehungsweise Prüfpunktsequenz | `AuditPruefLesebildIntegrationTest`: nicht lesbare Kette ergibt `TransactionFailed` und Daten im gemeinsamen Lesebild |
 | Prüfpunktbindung | „Prüfpunktänderung fordert den passenden Kopf vor dem Schreibauftrag an“: fremder Fall `ScopeViolation`, gültiger Auftrag nach Kopfsperre | `AuditLesepfadIntegrationTest`: Lesesicht des Prüfpunktes an der Installationsbindung; `PERS-CT-16`: Kettenauswahl und Kopf |
-| Unpassendes Audit-Präfix | „Präfixauflösung lässt eine leere oder unbekannte Kette ohne Auftrag“: `IllegalArgumentException`, im gültigen Fall Archiv- und Löschauftrag zur aufgelösten Folge | `PERS-CT-16` und `AuditLesepfadIntegrationTest`: echtes Präfix, wiederholte Überführung, Kopf und Transaktion |
+| Unpassendes Audit-Präfix | „Präfixauflösung lässt eine leere oder unbekannte Kette ohne Auftrag“ beobachtet einen Aufruferfehler ohne Code und ohne Archiv- oder Löschauftrag. `IllegalArgumentException` hält zusätzlich die technische Adapterform. Der gültige Fall reicht die aufgelöste Folge weiter. | `PERS-CT-16` und `AuditLesepfadIntegrationTest`: echtes Präfix, wiederholte Überführung, Kopf und Transaktion |
 | Herkunft lesen | „Lesen reicht beide Grenzen und den Historienpfad durch und ordnet gelieferte Belege zu“: beide Grenzen, leere Rückgabe und Version mit beziehungsweise ohne Beleg | `ObjectVersionProvenanceIntegrationTest`: reale Grenzen, Lücke, Altversion, falscher Mandant und gleiche Kennung |
 | Herkunft schreiben | „Eine ergänzte Version verbraucht genau ihren Schreibnachweis“: ein Auftrag, Wiederholung ergibt eine Aufruferausnahme | `ObjectVersionProvenanceIntegrationTest`: eigenes Schreiben, unveränderte Altversion, Doppelbelegung und Rollback |
 | Fehlender Herkunftsschlüssel | „Ein ungebundener Versionsschlüssel lässt den Schreibauftrag aus“: Aufruferausnahme ohne Auftrag, Nachweis bleibt | `ObjectVersionProvenanceIntegrationTest`: fremde Transaktion und unveränderte fehlende beziehungsweise alte Version |
@@ -474,7 +474,67 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und Prüfbelege
+
+Der technische Lieferdiff `ce27940fc..a868fa845` umfasst laut `git diff --stat` 25 Dateien.
+Der Slice belegt Audit-Schreiben sowie Audit-Lesen mit Seiten, Prüfpunkten und Präfixen, die Historien- und
+Codec-Orakel der Versionsherkunft und die Zuordnung der Tresoroperationen. Die öffentliche Transaktionsbindung
+trägt die realen PostgreSQL-Fälle. Drei umbenannte Altfälle sind in §3 ihren Unit- und PostgreSQL-Trägern
+zugeordnet. Die Umzugsbilanz liefert dazu null Befunde.
+
+Bis zum Commit der Closure-Notiz umfasst der Diff 29 Dateien. Zwei Rollenberichte und zwei Registerbelege
+ergänzen den technischen Diff. Der Lifecycle-Move und seine Verweise folgen in eigenen Commits.
+
+Die abschließenden Prüfungen bestätigen je JDK 33 Fälle in fünf Suiten. Der Vertragsbericht umfasst
+558 bestandene Fälle. Die Persistenz erreicht 2.130 von 3.230 Zeilen (65,9 %) im vollständigen
+Klassennenner. Die Regel ergibt 65 % Untergrenze in Gate und Spezifikation. Die Archivabdeckung von
+80,8 % erfüllt ihre Untergrenze von 80 %. Das Persistenzziel trägt die weitere Folge.
+
+`make integration-test` endete auf `9fb4ed104` mit Exit 0. Die frische
+PostgreSQL-Stichprobe führte 143 Fälle in 30 Suiten aus. Alle fünf Integrations- und Generator-Einheiten
+meldeten PASS. Der erneute Lauf bindet den nativen Eingang nach der Korrektur des internen Audit-Typnamens.
+Der neue Persistenzeingang beginnt mit `10e270be27`. Audit, Versionsherkunft und Tresor haben ihre nativen
+Träger in §3. Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7 ergab null E2E-Auslöser.
+
+Die abschließend erzeugte Matrix enthält 2.264 Fälle mit Kennung, 508 Festlegungen ohne Nachweis und
+0 Formbefunde. Alle drei nativen Integrationseinheiten erscheinen als `Einheit PASS`.
+
+Der in §3 verlinkte Slice 448 trägt in §1 Nr. 1 den aus `seal` gelieferten Entwurf mit abweichendem Mandanten
+und den technischen Abbruch nach der Kopfoperation.
+`PERS-CT-18` trägt die zugesagte Transaktionsbindung. Die technische Probe in §3 hält den tatsächlichen Ausgang
+beim abweichenden Entwurf.
+
+Das Vollgate auf `a868fa845` endete nach 335 s mit Exit 0. Die Stempelprüfung und alle 22 Modulprüfungen
+waren grün. Der Doku-Lauf prüfte 2.751 Dateien ohne Befund. Der Gate-Inhaltshash
+`bc7bec7e279eb4573ca5aaac2c8ed13dd1c05e2a950e0b96840061594f2bfb1c` enthält eine von der Testkit-Stichprobe
+neu erzeugte Messdatei. Bei unverändertem Eingang und PASS-Stempel wurde dieser einzelne Messdatei-Diff
+gemäß Schritt 18 der Implementer-Anweisung zurückgenommen. Das Liefergate bindet den sauberen Closure-Commit.
+
+Das [Code-Review](../../../reviews/2026-12-16-slice-340-abschluss-review.md) und die unabhängige
+[Verifikation](../../../reviews/2026-12-16-slice-340-abschluss-verifikation.md) bestätigen die Fallzuordnungen.
+Der öffentliche Speichervertrag liegt im geprüften Bestand. Der separate Validator ist für den internen
+Testschnitt ohne neue Anwenderwirkung nicht anwendbar.
+
+### Risikoausgänge
+
+- **Entfallen.** Die Testnähte bleiben in den vorgesehenen Klassenfamilien. Die reale Verbindungs- und
+  Transaktionsbindung trägt den gleichen PostgreSQL-Vertrag.
+- **Entfallen.** Die Satztabellen benennen die real beobachteten PostgreSQL-Wirkungen für Audit, Herkunft
+  und Tresor. Alle Persistenzklassen bleiben im gemessenen Nenner. Die Form-orientierten Bestandsfälle
+  haben in §3 ihre konkrete Grenze und ihren benannten Träger.
+- **Entfallen.** Die geprüfte Unit-Beschreibung nennt den Kopf- oder Ereignisauftrag. Der Tagsatz für die
+  Tresor-Neusiegelung nennt die getrennten Zusagen für Fehlen, Austausch und
+  Eindeutigkeit. Technische Formproben haben ihre Grenze in §3.
+
+### Lerneintrag und Beobachtungs-Register
+
+Beim Prüflesen erreicht ein regulärer Test die gelesene Audit-Kennung oder Sequenz, bevor ein weiterer
+Feldzugriff den Speicherfehler liefert. Damit bleiben Speicherfehler und strukturell beschädigte Zeilen an
+verschiedenen Ausgängen beobachtbar. Bei einem Proxy-Ersatz hält die Umzugsbilanz den tatsächlichen Träger
+jedes früheren Orakels fest.
+
+- [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-340.md)
+- [Reichweite des Abdeckungstags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-340.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
