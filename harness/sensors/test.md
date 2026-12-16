@@ -93,6 +93,12 @@ Die Zählerfälle beobachten am gebundenen Zugriff Rechte- und Paketschlüssel, 
 Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restlimit und Anzahl;
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 
+## Testbindung des PostgreSQL-Audits
+
+Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
+die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Zeitwert liegen im typisierten
+Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
