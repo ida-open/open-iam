@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-archive-postgresql-jdk21
-hash dd4d11ca3a8b0e4e3a3928938b987ea4d43ecf4a029bacd59206dd6c6ea137bd
+hash 801f6b95ec7446e5ee145657cc25fd1e4a5c51d843c1c317f3280d1b6d3e71b0
 klasse 5eec0eb8b9d40aee io/github/pt9912/openiam/blf/api/ArchivePage 111100000000000000000
 klasse 5f4dc29d2419d737 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse a576fd4b78be4800 io/github/pt9912/openiam/blf/api/DeletionEntry 11111000000000000000100001
@@ -38,7 +38,8 @@ klasse 42e31c0c5afed2a7 io/github/pt9912/openiam/blf/archive/postgresql/ArchiveT
 klasse 013597e84e3fe347 io/github/pt9912/openiam/blf/archive/postgresql/ArchiveTlsProfile$caAnchors$certificates$1$1 1111
 klasse 9c17cfa83d08ef36 io/github/pt9912/openiam/blf/archive/postgresql/CertificateSignatures 11111111111111111110110101111110001111
 klasse e61e58ae9c35153e io/github/pt9912/openiam/blf/archive/postgresql/CertificateSignatures$Companion 10001
-klasse 5073c9f5b1509958 io/github/pt9912/openiam/blf/archive/postgresql/PostgresArchive 11110000000001111111111111111111111111111111111111111111111111011001111111111111111111111111101
+klasse 6d6ff3ff5789903b io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveSessions 110000
+klasse 5073c9f5b1509958 io/github/pt9912/openiam/blf/archive/postgresql/PostgresArchive 11111001110001111111111111111111111111111111111111111111111111011101111111111111111111111111101
 klasse b6b080d784fe9a7d io/github/pt9912/openiam/blf/archive/postgresql/PostgresArchive$Companion 1101110011
 klasse b9ba6fb74ea13cd9 io/github/pt9912/openiam/blf/model/CanonicalJson 111011101000000000000000000000000000000011101111110111100000000001111
 klasse 26941e88c5a227a0 io/github/pt9912/openiam/blf/model/JsonReader 1110011111

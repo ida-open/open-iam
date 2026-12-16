@@ -269,6 +269,24 @@ class ArchiveConnectionTest {
         }
     }
 
+    /** @spec SPEC-411 Nr. 7 Der öffentliche Archivstart meldet ein nicht auflösbares Schreibrollen-Secret wertfrei. */
+    @Test
+    fun meldetFehlendesSchreibrollenSecretAmOeffentlichenKonstruktor() {
+        val resolved = mutableListOf<SecretRef>()
+        val canary = "kuenstlicher-schreibrollenbeleg"
+        val secrets = SecretProvider { reference ->
+            resolved += reference
+            error(canary)
+        }
+
+        val failure = assertFailsWithCode(ErrorCode.ARCHIVE_CONFIGURATION_INVALID) {
+            PostgresArchive(archiveConfig, secrets, clock = archiveClock)
+        }
+        assertEquals(listOf(archiveWriter), resolved)
+        assertFalse(canary in failure.message.orEmpty())
+        assertNull(failure.cause)
+    }
+
     private fun assertRejectsConfiguration(configuration: ArchiveDatabaseConfiguration) {
         val probe = ArchiveProbe()
         val secrets = SecretProvider { throw AssertionError("Konfigurationsprüfung muss vor Secret-Auflösung liegen") }

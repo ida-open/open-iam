@@ -71,7 +71,9 @@ Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurat
 
 Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
 prüfen den Erfolg erst nach Commit und die getrennten Fehlerbilder. Konfiguration, Auflösung je Rolle und TLS-Parameter
-werden mit Fakes der Modulnähte geprüft. Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
+werden mit Fakes der Modulnähte geprüft. Der öffentliche Archivstart meldet ein nicht auflösbares Schreibrollen-Secret
+als `ARCHIVE_CONFIGURATION_INVALID`; der Fehler gibt keine Secret-Werte aus.
+Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
 
 ## Grenze
 

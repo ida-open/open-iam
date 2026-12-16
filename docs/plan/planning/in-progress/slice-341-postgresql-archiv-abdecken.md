@@ -590,6 +590,15 @@ Archiv-Integration einen ungültigen Stempel.
 lief nativ mit neuem Hash `3dd82931…`. Der DDL-Generator der Persistenz bestand die reguläre Stichprobe.
 Der Pfadvergleich gegen `a6048071d` enthält keinen E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
+**Öffentlicher Archivstart bei fehlendem Schreibrollen-Secret.** Der Unit-Fall beobachtet bei gültiger
+Konfiguration und Standard-TLS-Profil ausschließlich die Auflösung der Schreibrolle. Er hält nach `SPEC-411` Nr. 7
+`ARCHIVE_CONFIGURATION_INVALID` ohne Secret-Wert oder Fehlerursache. Die Prüfung endet vor dem JDBC-Aufruf.
+`make -j2 coverage-check spec-abdeckung` bestätigte den Fall auf JDK 21 und 25. Die Unit-Abdeckung stieg von
+291 auf 297 von 392 Zeilen (75,7 %); die 150 von 177 Zweigen entsprechen der vorigen Messung. Zum Ziel von
+80 % fehlen 17 Zeilen. Die übrigen PostgreSQL-Wirkungen belegt die native Archiveinheit. Der bestehende
+Unit-Zugang liegt oberhalb von SQL und Ergebnisnavigation. Die Matrix meldete 2.165 Fälle mit Kennung und
+0 Formbefunde.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
