@@ -125,7 +125,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, die Fälligkeitsprobe der Adapterintegration aus §3,
       `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
-      und im Fall des ersten JDBC-Klassenausschlusses die in §3 genannten Änderungen für die Ausnahme.
+      und die Testbindungen in `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md`.
+      Bei einem ersten JDBC-Klassenausschluss kommen die in §3 benannten Änderungen hinzu.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -162,9 +163,30 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecalculationInputs.kt` mit interner Eingangsnaht | update | Schlüssel und CAS der Aktivierung, Anheften und Entfernen, Eintragsanker und Löschbudget |
 | `PostgresRecalculationBlocks.kt` mit interner Vermerknaht | update | Schlüssel, Anker, CAS-Wahl, Abbildung zwischen skalarem und portablem Port |
 | `PostgresRecalculationData.kt` | update | reine Abbildung der Zeitwerte und Urheber aus gelesenen Spaltenwerten |
+| `PostgresRecalculationAccess.kt` | neu | Wiederverwendete SQL-Naht und die getypte UUID-Mengenbindung |
+| `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Testbindung der Unit-Fälle und der nativen Fälligkeitsprobe |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenze nach der Sperrklinke, gleiche Zeile in beiden Trägern |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach letztem Merge aus `make spec-abdeckung`, ausschließlich aus Läufen geschriebene Stempel |
 | `tools/repo/coverage/`, `harness/README.md`, `harness/sensors/coverage-check.md`, `spec/specification.md` (`SPEC-537`, `SPEC-539`) | bedingt | tatsächlicher erster Klassenausschluss nach §4 mit Gate-Bindung, Fall, Beschreibung und Festlegung |
+
+**Startmessung auf `c773308a7`.** `make -j3 coverage-check` endete am 2026-12-16 um 05:27 MEZ mit Exit 0.
+Der Bericht unter `build/reports/coverage-check/coverage-check.json` misst für `blf-persistence-postgresql`
+50,7 % Zeilen (1618/3190) und 52,0 % Zweige (1018/1954) bei 50 % Untergrenze. Die Klassenauswertung nutzt
+dieselben PASS-Messdateien und zählt einschließlich der Binnenklassen.
+
+| Klassenfamilie | Zeilen gedeckt / gesamt | Zeilen ungedeckt | Zweige gedeckt / gesamt |
+|---|---:|---:|---:|
+| `PostgresRecalculationStore` | 0 / 137 | 137 | 0 / 58 |
+| `PostgresRecalculationInputs` | 0 / 133 | 133 | 0 / 44 |
+| `PostgresRecalculationBlocks` | 0 / 93 | 93 | 0 / 40 |
+| `PostgresRecalculationDataKt` | 0 / 21 | 21 | 0 / 14 |
+
+**Reihenfolge.** Zuerst Auftragsidentität, Wiederholung, Lease-CAS, Zustände, Fälligkeit, Typ und Seitenparameter.
+Danach folgen Aktivierung, offene Urheber und das Löschbudget, dann skalare und portable Vermerke. Die vorhandene
+`RecordSql`-Naht trägt Zeilen und Schreibzahlen. UUID-Mengen verwenden dieselbe Transaktionsverbindung und die
+bestehende PostgreSQL-Arraybindung. `NeuberechnungsWerte.pruefen` ergänzt den Zeitpunkt nach Lease-Ablauf und
+einen zur Abrufzeit passenden `DISCARDED`-Auftrag. Die übrigen PostgreSQL-Träger stehen in der Satztabelle.
+Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung. Die erste gemeinsame Ausnahmeauswertung trägt Slice 341.
 
 **Testnähte und Umfang.** Der Startabgleich zählt die ungedeckten Zeilen in
 `PostgresRecalculationStore`, `PostgresRecalculationInputs`, `PostgresRecalculationBlocks` und in der
