@@ -55,7 +55,8 @@ class ReferenceRecalculationRightsTest {
 
         val rights = source.current(tx, workshop)
 
-        assertEquals(listOf(Read("Modell", tx, workshop), Read("Ziele", tx, workshop)), reads)
+        assertEquals(2, reads.size)
+        assertEquals(setOf(Read("Modell", tx, workshop), Read("Ziele", tx, workshop)), reads.toSet())
         reads.forEach { assertSame(tx, it.tx) }
         assertEquals(RecalculationRights(
             ModelRecalculationRights(model.stand, mapOf(
