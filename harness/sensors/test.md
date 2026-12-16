@@ -148,6 +148,10 @@ Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Ve
 Die Offline-Auditfälle beobachten Prüfport, JSON-Bericht und Status sowie den TSV-Schlüsselbestand.
 Die öffentliche Installationsprüfung beobachtet die Initialisierungsgrenze vor dem Verbindungsbezug.
 Der gelesene öffentliche P-256-Schlüssel verifiziert eine feste Prüfpunktsignatur. · seit slice-467
+Der Audit-CLI-Fall beobachtet Pflichtkonfiguration, Verbindungsausfall, Laufstatus und
+JSON-Bericht. Die Broker-Startfälle prüfen Rollen, Typenmengen und Dauerhaftigkeit
+bei der Erstprüfung sowie den gespeicherten Prüfzustand beim Wiederaufruf. Die Herkunftsprojektion
+prüft die Legacy-Ressource und eine explizite Modelldatei an ihren neutralen Ausgabedateien. · seit slice-468
 
 ## Grenze
 

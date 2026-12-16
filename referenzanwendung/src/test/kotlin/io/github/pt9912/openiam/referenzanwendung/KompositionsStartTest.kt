@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -89,6 +91,46 @@ class KompositionsStartTest {
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
+    }
+
+    /** @spec SPEC-429 Nr. 5 d) und e), Nr. 9 Die gebundene Brokerprüfung erhält Rollentypen und Dauerhaftigkeit. */
+    @Test
+    fun `Die Basiskomposition fordert die Abonnements ihrer gebundenen Brokerrollen an`() {
+        val coreTypes = setOf("ObjectChanged.v2", "RelationChanged.v2")
+        val calculation = mapOf("blf_broker-start_recalculation" to coreTypes)
+        val combined = calculation + ("blf_broker-start_process" to (coreTypes + "RoleAssignmentChanged.v1"))
+
+        for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) {
+            assertBrokerBinding(false, durability, calculation)
+            assertBrokerBinding(true, durability, combined)
+        }
+    }
+
+    private fun assertBrokerBinding(
+        processEventsFromBroker: Boolean,
+        durability: Durability,
+        expected: Map<String, Set<String>>,
+    ) {
+        val database = Verbindungsprobe()
+        val publisher = ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED)
+        Basiskomposition(
+            connections = database::open,
+            installationId = "broker-start",
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            processEventsFromBroker = processEventsFromBroker,
+            calculationMessaging = CalculationMessaging(
+                publisher, ReferenceBrokerReceptionTest.Observer, durability = durability,
+            ),
+        ).use { app ->
+            val request = publisher.requests.single()
+            assertEquals(durability, request.durability)
+            assertEquals(expected.size, request.subscriptions.size)
+            assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
+            assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
+            assertEquals(listOf(request), publisher.requests)
+            assertEquals(0, database.leases)
+        }
     }
 
     private class Verbindungsprobe {

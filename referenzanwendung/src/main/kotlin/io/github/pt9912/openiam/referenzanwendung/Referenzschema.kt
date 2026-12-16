@@ -36,6 +36,13 @@ object Referenzschema {
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
     }
 
+    internal fun projectProvenance(configuredSchema: String?, destination: () -> Path) {
+        val neutral = configuredSchema?.takeIf(String::isNotBlank)?.let {
+            Files.readString(Path.of(it))
+        } ?: checkNotNull(javaClass.getResource("/schema/legacy-history-provenance.yaml")).readText()
+        ObjectVersionProvenanceUpgrade.project(destination(), neutral)
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         val profile = args.getOrElse(1) { "legacy" }
@@ -52,10 +59,7 @@ object Referenzschema {
             return
         }
         if (profile == "provenance-upgrade-projection") {
-            val neutral = System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")?.takeIf(String::isNotBlank)?.let {
-                Files.readString(Path.of(it))
-            } ?: checkNotNull(javaClass.getResource("/schema/legacy-history-provenance.yaml")).readText()
-            ObjectVersionProvenanceUpgrade.project(Path.of(args.first()), neutral)
+            projectProvenance(System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")) { Path.of(args.first()) }
             return
         }
         if (profile == "provenance-upgrade-plan") {

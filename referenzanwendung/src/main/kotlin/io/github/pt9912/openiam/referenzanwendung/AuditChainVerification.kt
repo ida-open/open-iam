@@ -20,18 +20,24 @@ import kotlin.system.exitProcess
 object AuditChainVerification {
     @JvmStatic
     fun main(args: Array<String>) {
-        val status = try {
-            val jdbcUrl = required("OPENIAM_AUDIT_VERIFY_JDBC_URL")
-            val installationId = required("OPENIAM_AUDIT_VERIFY_INSTALLATION_ID")
-            val keys = Path.of(required("OPENIAM_AUDIT_VERIFY_KEYS"))
-            val interval = System.getenv("OPENIAM_AUDIT_VERIFY_SIGNING_INTERVAL")?.let(Duration::parse)
-                ?: StoredAuditVerifier.MAX_SIGNING_INTERVAL
-            run({ DriverManager.getConnection(jdbcUrl) }, installationId, keys, interval, ::println)
-        } catch (_: Exception) {
-            println("{\"result\":\"NOT_EXECUTED\",\"scope\":\"run\"}")
-            2
-        }
-        exitProcess(status)
+        exitProcess(runFromEnvironment(System::getenv, DriverManager::getConnection, ::println))
+    }
+
+    /** Bindet die Betreiberkonfiguration vor der Abfrage der Geltungsräume. */
+    internal fun runFromEnvironment(
+        readEnv: (String) -> String?,
+        connect: (String) -> Connection,
+        emit: (String) -> Unit,
+    ): Int = try {
+        val jdbcUrl = required(readEnv, "OPENIAM_AUDIT_VERIFY_JDBC_URL")
+        val installationId = required(readEnv, "OPENIAM_AUDIT_VERIFY_INSTALLATION_ID")
+        val keys = Path.of(required(readEnv, "OPENIAM_AUDIT_VERIFY_KEYS"))
+        val interval = readEnv("OPENIAM_AUDIT_VERIFY_SIGNING_INTERVAL")?.let(Duration::parse)
+            ?: StoredAuditVerifier.MAX_SIGNING_INTERVAL
+        run({ connect(jdbcUrl) }, installationId, keys, interval, emit)
+    } catch (_: Exception) {
+        emit("{\"result\":\"NOT_EXECUTED\",\"scope\":\"run\"}")
+        2
     }
 
     internal fun run(
@@ -96,5 +102,6 @@ object AuditChainVerification {
         })
     })
 
-    private fun required(name: String): String = checkNotNull(System.getenv(name)).also { require(it.isNotBlank()) }
+    private fun required(readEnv: (String) -> String?, name: String): String =
+        checkNotNull(readEnv(name)).also { require(it.isNotBlank()) }
 }

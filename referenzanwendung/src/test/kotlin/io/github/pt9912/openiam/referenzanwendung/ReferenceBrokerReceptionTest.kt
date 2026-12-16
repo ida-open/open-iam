@@ -185,7 +185,7 @@ class ReferenceBrokerReceptionTest {
         private fun wrongPort(): Nothing = throw AssertionError("Die Aufnahme liest nur den gespeicherten Nachweis")
     }
 
-    private class PublisherProbe(var verdict: BrokerVerdict) : MessagePublisher {
+    internal class PublisherProbe(var verdict: BrokerVerdict) : MessagePublisher {
         val requests = mutableListOf<BrokerVerification>()
 
         override fun verify(request: BrokerVerification): BrokerVerdict {
@@ -196,7 +196,7 @@ class ReferenceBrokerReceptionTest {
         override fun publish(message: OutboundMessage): Nothing = throw AssertionError("Der Eingang versendet nicht")
     }
 
-    private object Observer : ObservabilityPort {
+    internal object Observer : ObservabilityPort {
         override fun startSpan(span: SpanStart): Nothing = throw AssertionError("Die Aufnahme erzeugt keinen Span")
         override fun count(name: String, delta: Long, attributes: Map<String, String>) = Unit
         override fun record(name: String, value: Double, attributes: Map<String, String>) = Unit

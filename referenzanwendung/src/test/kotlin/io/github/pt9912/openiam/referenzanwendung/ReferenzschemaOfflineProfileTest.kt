@@ -72,6 +72,42 @@ class ReferenzschemaOfflineProfileTest {
         assertEquals(listOf("tenant_id", "object_id", "package_id", "attribute_id"), stand["primary_key"])
     }
 
+    @Test
+    fun `Die Herkunftsprojektion wählt die Legacy-Ressource oder die explizite Modelldatei`() {
+        val legacy = Files.createDirectory(directory.resolve("legacy-projektion"))
+        val blank = Files.createDirectory(directory.resolve("leere-angabe"))
+        val model = Files.createDirectory(directory.resolve("modell-projektion"))
+        val schema = Files.write(directory.resolve("modell.yaml"), BlfModelComposition.schema().toByteArray())
+
+        Referenzschema.projectProvenance(null) { legacy }
+        Referenzschema.projectProvenance(" ") { blank }
+        Referenzschema.projectProvenance(schema.toString()) { model }
+
+        assertProjection(legacy, setOf("obj_account_history", "obj_identity_history", "obj_role_history"))
+        assertProjection(model, setOf("obj_blf_messperson_history"))
+        for (file in listOf("source.yaml", "target.yaml")) {
+            assertArrayEquals(Files.readAllBytes(legacy.resolve(file)), Files.readAllBytes(blank.resolve(file)))
+        }
+    }
+
+    private fun assertProjection(path: Path, expectedTables: Set<String>) {
+        val source = schemaTables(Files.readAllBytes(path.resolve("source.yaml")))
+        val target = schemaTables(Files.readAllBytes(path.resolve("target.yaml")))
+        assertEquals(expectedTables, source.keys)
+        assertEquals(expectedTables, target.keys)
+        for (name in expectedTables) {
+            val old = source[name] as Map<*, *>
+            val next = target[name] as Map<*, *>
+            val sourceColumns = old["columns"] as Map<*, *>
+            val targetColumns = next["columns"] as Map<*, *>
+            assertEquals(listOf("tenant_id", "id", "version"), old["primary_key"])
+            assertEquals(old["primary_key"], next["primary_key"])
+            assertEquals(setOf("id", "tenant_id", "version"), sourceColumns.keys)
+            assertEquals(mapOf("type" to "json"), targetColumns["provenance"])
+            assertEquals(sourceColumns, targetColumns.filterKeys { it != "provenance" })
+        }
+    }
+
     private fun writeProfile(fileName: String, vararg profile: String): ByteArray {
         val path = directory.resolve(fileName)
         Referenzschema.main(arrayOf(path.toString(), *profile))
