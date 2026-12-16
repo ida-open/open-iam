@@ -502,6 +502,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
 | [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
 | [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
+| [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 53 | 0 | 0 | 12 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 3 | 0 | 0 | 0 |
@@ -915,7 +916,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-025](../../spec/specification.md#spec-025--framework-api-und-runtime) |
 | [SPEC-028](../../spec/specification.md#spec-028--konformitätsfixture) |
 | [SPEC-029](../../spec/specification.md#spec-029--decision-trace) |
-| [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-031](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-032](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-033](../../spec/specification.md#spec-033--lokaler-driving-port) |

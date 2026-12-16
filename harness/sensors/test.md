@@ -56,6 +56,14 @@ reguläre `D1`-Form am zulässigen Längenrand.
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
 bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
 
+## Testbindung fehlender und nicht typprüfbarer Regelstände
+
+`blf-engine` prüft die Objektanlage mit demselben aktiven Regelstand vor und nach einem Typwechsel.
+Der unverträgliche Typ ergibt `RULE_SNAPSHOT_UNAVAILABLE`. Objektbestand, Historie, Outbox, Befehlsbuch
+und Nachberechnungsaufträge sind nach dem Fehler unverändert.
+`blf-testing` prüft denselben Fehler bei fehlender gebundener Version und weiterhin aktivem Nachfolgestand.
+Die ausstehenden Schreiboperationen der Aufrufertransaktion bleiben unverändert (`SPEC-030`).
+
 ## Testbindung von Objektmutation und IAM-Zugriffssicht
 
 Der Objektport im Testquellsatz von `blf-testing` bindet die führende Wurzelanlage, die Relationsplanung und
