@@ -69,7 +69,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Jedes Modul aus §1 erreicht das Zeilenziel nach `SPEC-538` allein mit den Unit-Tests aus `make test`, ausgenommen
   Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
-  angehoben.
+  angehoben. Der gemessene Rest der Referenzanwendung nach Slice 353 bleibt unter diesem Kriterium offen.
+  §7 des Slice nennt die offenen Pfade und ihre jeweiligen Nachweis- oder Produktträger.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
 - `make gates` ist auf `main` grün; die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 laufen auf dem Stand grün,
@@ -154,7 +155,7 @@ vergessen wird.
 | [slice-341](done/slice-341-postgresql-archiv-abdecken.md) | PostgreSQL-Archiv abdecken | `blf-archive-postgresql` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0052](../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) |
 | [slice-351](done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) | Basiskomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) |
 | [slice-352](done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
-| [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel und Auditprüfung der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
+| [slice-353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel, Schemaeingänge und Offline-Audit der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -314,7 +315,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 21 | slice-351 | `referenzanwendung` 19,2 % nach Slice 340 | `referenzanwendung` Untergrenze anheben |
 | 22 | slice-350, Start gemäß seinem §4 | `blf-persistence-postgresql` beim Start neu messen | `blf-persistence-postgresql` ≥ 80 % Unit-Zeilenabdeckung |
 | 23 | slice-352 | `referenzanwendung` beim Start messen | `referenzanwendung` Untergrenze anheben |
-| 24 | slice-353 | `referenzanwendung` beim Start messen | `referenzanwendung` ≥ 80 % |
+| 24 | slice-353 | `referenzanwendung` 35,5 % (422/1.187) nach Slice 459 | Versionswechsel, Schemaeingänge und Offline-Audit belegen, Untergrenze nach Sperrklinke fortschreiben und Rest bis 80 % ausweisen |
 
 - Je Zeitpunkt hält höchstens ein Slice der Modulfolge `in-progress/`. Für die ausdrücklich parallel geführten
   Slices gelten die jeweiligen Startbedingungen. Abschließende Änderungen an
@@ -332,10 +333,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   aus slice-410 und den Closures von slice-418, slice-419 und slice-420) schreiben weder
   `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` und zählen außerhalb des WIP-Platzes der Modulfolge.
   Ihre Startbedingungen prüfen, ob ein Slice in `in-progress/` Testdateien desselben Moduls in großem Umfang ändert.
-  Der Operator hat am 2026-12-16 Slice 459 nach dem veröffentlichten Slice 352 vorgezogen. Slice 353 bleibt
-  währenddessen in Planung, bis der Abgleich der belegbaren Pfade den Zuschnitt bis 80 % trägt. Slice 459 hält
-  den publizierten Referenzwert von 35 % als Untergrenze. Neue oder geänderte Fälle in 353 erhalten ihre Tags
-  im Modul-Slice gemäß Nr. 5 der Abdeckungsentscheidung.
+  Der Operator hat am 2026-12-16 Slice 459 nach dem veröffentlichten Slice 352 vorgezogen.
+  [Slice 459](done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) belegt danach
+  für die Referenzanwendung 35,5 % (422/1.187) bei 35 % Untergrenze.
+- Der Operator hat am 2026-12-16
+  [Slice 353](open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) als fachlich begrenzte
+  Etappe freigegeben. Für den Anspruch gelten seine Startbedingungen einschließlich
+  Pfadabgleich und freiem Modulplatz. Neue oder geänderte Fälle erhalten ihre Tags im selben Slice. Der Schlusslauf
+  hält mindestens die veröffentlichte Untergrenze von 35 %. Die Sperrklinke bestimmt eine mögliche Anhebung. §7
+  hält den erreichten Stand und den Rest bis 80 % fest. Dieser Rest bleibt im Abschlusskriterium aus §3. Die
+  Produktpfade der Policy, des Archivs und der Prozess- und Broker-Nachweise tragen
+  [Slice 073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
+  [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md),
+  [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) und
+  [Slice 463](open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md). Der Folgeabgleich
+  ordnet noch belegbare Unit-Pfade anhand des Schlusslaufs zu.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)

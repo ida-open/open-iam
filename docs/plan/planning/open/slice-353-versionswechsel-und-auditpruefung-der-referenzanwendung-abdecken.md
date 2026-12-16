@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-441` Nr. 4 f) (1) · `SPEC-222` Nr. 4 und 6 · `SPEC-352` Nr. 3 und 4 · `SPEC-458` Nr. 1 und 3 ·
 `SPEC-482` Nr. 1 und 2 · `SPEC-539` · `SPEC-542` Anm. 10 Nr. 6 und 7.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-353`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -40,17 +40,15 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Unit-Fälle belegen die Bindung der Registry-Text- und Herkunftsupgrades an ihre Schemaartefakte
-und Kataloge, die Auswahl der Schemaeingaben in der Referenzanwendung sowie die Offline-Ausgabe der
-Auditprüfung und ihren öffentlichen Schlüsselbestand. §3 benennt, welche Datenbank- und Kompositionsbelege
-die bestehenden Läufe tragen.
+**Ziel:** Unit-Fälle belegen die Bindung der Upgrade-Pläne an ihre Schemaartefakte und die Projektion
+der Versionshistorien, die Schemaauswahl der Referenzanwendung sowie Ausgaben, Status und Schlüsselbestand
+der Offline-Auditprüfung. §3 ordnet die physische Wirkung den bestehenden PostgreSQL- und Kompositionsfällen zu.
 
-**Ist und Ziel:** Nach der Closure von
-[slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
-misst der Lauf den Modulwert und den Rest des Gegenstands mit `make coverage-check` auf dem Start-Commit.
-§3 hält Commit, Exit, gemessene Zeilen, Untergrenze und ungedeckte Zeilen der betroffenen Klassen fest.
-Ziel sind mindestens 80 % der Zeilen von `referenzanwendung` aus `make test`. §7 nennt einen vermessenen Rest
-mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze folgt der Sperrklinke.
+**Etappe und Modulziel:** Der Operator hat am 2026-12-16 die fachlich belegbaren Fälle als Etappe freigegeben.
+Der Abschluss belegt die drei Lieferpunkte. §7 hält den Modulwert, die Untergrenze und den gemessenen Rest bis
+80 % fest und ordnet offene Fallfamilien ihren vorhandenen Nachweisplänen oder der offenen Planung zu.
+Das Modulziel von 80 % Unit-Zeilenabdeckung gehört zur
+[Wellen-Closure](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 **Abgrenzung**
 
@@ -72,7 +70,7 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
 - Bestehende Unit-Kommentare trägt
   [slice-459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md).
   Die neuen Unit-Orakel liegen im Quellsatz `test`. Der bestehende PostgreSQL-Träger hält die physische Wirkung (§3).
-  Ein Durchstich kann eine JDBC-Ausnahme tragen. Die Zeilenmessung verwendet ausschließlich `make test`.
+  Die Etappe misst die bestehenden JDBC-Klassen weiter im Modul. Für die Zeilenmessung zählt `make test`.
 - Die Katalog-Orakel für konkurrierende Objektversionen und Löschung, Aktivierung und Rückschreibvorrang,
   Mandantenlöschlauf sowie Prozess, Broker, Tresor und Keycloak liegen in der geplanten Welle 007 bei
   [456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
@@ -94,14 +92,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Lieferpunkte
 
-- [ ] Versionswechsel. Die Fälle prüfen beide Schemaartefakte vor dem Öffnen der Installationsverbindung,
-      den Ausgangskatalog unter Sperre vor DDL und den Zielkatalog vor Commit. Sie beobachten die unveränderte
-      Generatorausgabe, die vollständige Historienmenge und den Rückweg bei Abweichung. Die Bestandsfälle
-      gegen PostgreSQL belegen Text- und Herkunftserhalt und tatsächliches Rollback. Die Sperrwirkung braucht die
-      in §3 benannte Beobachtung an der Datenbank.
+- [ ] Versionswechsel. Die Unit-Fälle prüfen die gebundenen, versionierten Eingaben des Registry-Text-Plans
+      und die vollständige Projektion der geeigneten Versionshistorien. §3 weist benachbarte physische
+      Übergänge, Katalogabweichung und Rücknahme ihren bestehenden PostgreSQL-Fällen zu.
 - [ ] Schemaeingänge. Die vorhandenen Fixture-Bytevergleiche für Registry und Berechnungsstand bleiben Belege.
-      Die Fälle halten die Auswahl der vorgesehenen Module und Tabellen je betroffenem Profil sowie die
-      Delegation des Berechnungsstand-Installers. §3 weist die Datenbank- und Generatorbelege aus.
+      Der Legacy-Fall hält die vorgesehenen Module und Tabellen. Der Berechnungsstand-Installer weist eine
+      fehlende DDL-Datei vor der Verbindung ab. §3 weist die Datenbank- und Generatorbelege aus.
 - [ ] Offline-Audit. Die Einsatzfälle unterscheiden Mandanten und Installation, fehlende und geladene leere
       Schlüsselbestände, die JSON-Ausgabe und die Rangfolge der fachlichen Status 0, 1 und 2. Die Prüfung
       erhält die bekannte Sequenz als Portargument. Die Datei liefert die öffentlichen Schlüssel des
@@ -110,16 +106,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Abnahme und Closure
 
 - [ ] Die Satz- und Zustandsmatrix in §3 benennt je betroffener Zusage Fall, bestehende Probe mit Träger oder
-      begründete Grenze. Eine JDBC-Ausnahme erfüllt bei tatsächlichem Eintrag §3 und §4.
+      begründete Grenze.
 - [ ] Untergrenze. Die Untergrenze des Moduls in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` folgt dem
       Schlusslauf nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
-      Nr. 7 und steht an beiden Stellen gleich. §7 belegt mindestens 80 % oder den konkret vermessenen Rest
-      mit einer Spec-Lücke und deren Träger.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
-      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
-      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Der Diff enthält Unit-Fälle, bei Bedarf den PostgreSQL-Fall und Testnähte aus §3, die generierte Matrix,
-      Untergrenzen und Laufstempel. Jeder betroffene Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
+      Nr. 7 und steht an beiden Stellen gleich. §7 nennt Ausgangs- und Schlussmessung mit Commit, gedeckten und
+      gesamten Zeilen, Untergrenze sowie `max(0, ceil(0,8 × gesamte Zeilen) − gedeckte Zeilen)` als Modulrest.
+      Der Schnitt hält die freigegebene Untergrenze von 35 % oder hebt sie nach der Sperrklinke an.
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage der Etappe
+      verweist in §3 auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. §7 verankert die verbleibenden Nachweisgrenzen.
+- [ ] Der Diff enthält Unit-Fälle, schmale Testnähte nach Bedarf, die generierte Matrix, Laufstempel und eine
+      nach der Sperrklinke fällige Anhebung. Jeder Fall trägt seine tatsächlich geprüften Stellen als `@spec`.
       `make spec-abdeckung` endet mit Exit 0 ohne Formbefund; die Matrix stammt aus dem letzten Merge-Stand.
 - [ ] `make gates` und `make stempel-check` sind grün. Eine fehlende gültige Integrations- oder Generator-Einheit
       wird nach `make contract-test` mit `make integration-test` erneuert und ihr Stempel committet
@@ -148,36 +145,28 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/` (Vorschläge `RegistryTextUpgradeTest.kt`, `ReferenzschemaTest.kt`, `AuditOfflinePruefungTest.kt`) | neu oder gezielt ergänzen | Unit-Orakel der drei Lieferpunkte; `DdlFixtureCoreTest` als bestehender Beleg |
-| `RegistryTextUpgrade.kt`, `RegistryTextUpgradePlan.kt`, `ObjectVersionProvenanceUpgrade.kt` unter `referenzanwendung/src/main/` | bedingt | Naht um physische Katalogoperationen; neutralen Plan bereits mit echten Dateien prüfen |
+| `RegistryTextUpgradePlan.kt`, `ObjectVersionProvenanceUpgrade.kt` unter `referenzanwendung/src/main/` | bedingt | Gebundene Dateien und reine Historienprojektion; die native Installation trägt ihr bestehender Datenbankpfad |
 | `Referenzschema.kt` unter `referenzanwendung/src/main/` | bedingt | Auswahl und Delegation am Testeingang prüfen; Ableitung und Dateiausgabe verwenden die vorhandenen Schnittstellen |
 | `AuditChainVerification.kt` unter `referenzanwendung/src/main/` | bedingt | Auswertung über vorhandenen `AuditVerifier` plus schmalen Mandantenleseeingang erreichbar machen; `AuditOperatorKeyFile` bereits über Datei testbar |
-| `RegistryTextUpgradeDurchstichTest.kt` im Quellsatz `durchstich` | bedingt | Sperrwirkung und nach erfolgreichem Upgrade erhaltenes SQL-NULL am PostgreSQL-Träger beobachten |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Neu erzeugte Matrix, Test- und Messstempel aus echten Läufen |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bei Anhebung | Sperrklinke, gleicher Wert in beiden Trägern |
-| `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und -Beschreibung | bedingt | Folgepflicht bei der ersten geeigneten JDBC-Klassenausnahme |
 
-**Startabgleich.** Der Bericht von `make coverage-check` nach Slice 352 zeigt die verbleibenden Zeilen von
-`RegistryTextUpgrade`, `RegistryTextUpgradePlan`, `ObjectVersionProvenanceUpgrade`, `Referenzschema`,
-`AuditChainVerification` und `AuditOperatorKeyFile`. Der Lauf ordnet die ungedeckten Entscheidungen zunächst
-den Unit-Orakeln, dann den realen Trägern in der Matrix zu. Bleibt die Summe erreichbarer Zeilen unter dem
-Abdeckungsziel oder passt der Rest nicht in eine Review-Sitzung, schneidet der Planner vorab nach Lieferwert.
-
-[Slice 352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
-belegt 422 von 1.187 Unit-gedeckten Zeilen (35,5 %). Für 80 % sind auf dieser Basis 950 gedeckte Zeilen nötig.
-Die sechs oben benannten Quellfamilien enthalten 342 offene Zeilen. Selbst bei vollständiger Deckung dieser
-Familien bleiben mindestens 186 zusätzliche Zeilen bis zum Ziel. Für einen erweiterten Zuschnitt sind die feste
-Projektion der Zielversionen, das Rollenmodell und die lokale Übergabe an den Anwendungsstart Kandidaten.
-Der Start bleibt an den Abgleich eines fachlich belegbaren Zuschnitts bis 80 % gebunden.
+**Startabgleich.** Das Liefergate von
+[Slice 459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) auf `38797ec6d`
+meldet Exit 0 und 422 von 1.187 Unit-gedeckte Zeilen (35,5 %) bei Untergrenze 35 %. Für 80 % sind bei diesem
+Nenner 950 gedeckte Zeilen nötig, der Rest vor der Etappe beträgt 528 Zeilen.
+Die untersuchten Dateien `RegistryTextUpgrade`, `RegistryTextUpgradePlan`, `ObjectVersionProvenanceUpgrade`,
+`Referenzschema`, `AuditChainVerification` und `AuditOperatorKeyFile` enthalten zusammen 342 offene Zeilen.
+Allein diese Familien lassen bei gleichem Nenner selbst bei vollständiger Deckung mindestens 186 Zeilen zum
+Modulziel offen. Zielversionsprojektion, Rollenmodell und lokale Übergabe an den Anwendungsstart sind
+Kandidaten für die weitere Modulplanung.
 
 ### Nähte für prüfbare Entscheidungen
 
-- `RegistryTextUpgradePlan`, die Manifestwerte sowie Projektion und Report-Abgleich der Herkunft verwenden
-  echte temporäre YAML-, JSON- und DDL-Dateien. Die reine Planvalidierung erhält keine JDBC-Abstraktion.
-  Für den Installationsablauf kommt bei Bedarf eine schmale transaktionale Katalogsicht hinzu: Tabellenmenge
-  und physische Merkmale lesen, exklusiven Zugang und unveränderte DDL anfordern, Abschluss beobachten. Der
-  Anwendungsablauf hält Vergleiche, Reihenfolge und die Entscheidung für Commit oder Rücknahme. Die produktive
-  Umsetzung verwendet je Ausführung dieselbe PostgreSQL-Verbindung. Für die Herkunftsprüfung reicht die
-  Sicht rohe Historienmerkmale; die Anwendung entscheidet über die erwartete volle Menge und Spaltenform.
+- `RegistryTextUpgradePlan` und die Herkunftsprojektion verwenden echte temporäre YAML-, JSON- und DDL-Dateien.
+  Der Unit-Fall liest die gebundenen Eingaben und prüft je eigener Fehlerklasse die Validierung. Die
+  Herkunftsprojektion entscheidet anhand neutraler Tabellen und Schlüssel. Katalogvergleich, DDL, Commit und
+  Rücknahme bleiben im bestehenden Installationsablauf mit derselben PostgreSQL-Verbindung.
 - Schemaableitung verwendet die reale `TypeRegistry` mit kleinen Typen und die vorhandenen neutralen
   Schemaressourcen. Falls die Profilwahl eine Naht braucht, erhält sie Dateiziel, Konfiguration und
   Aufrufe der vorhandenen Upgrade-Einstiege statt eines Doubles für JDBC oder für den Schemaadapter.
@@ -192,11 +181,11 @@ Der Start bleibt an den Abgleich eines fachlich belegbaren Zuschnitts bis 80 % g
 
 | Stelle und Eingänge | Beobachtbares Ergebnis in Unit | Produkt- oder Integrationsbeleg und Grenze |
 |---|---|---|
-| `SPEC-282` Einleitung und Nr. 1 a)–c), `SPEC-256` Nr. 1 und 6. Registry mit gleichen Typen und Modulen, mit abweichender Typbeschreibung, Legacy- und Berechnungsstand-Profil. | Gleiche Eingabe liefert zweimal bytegleiche Datei. Unterschiedliche Typbeschreibung zeigt sich in der Registry-Datei. Profil- und Delegationsfälle prüfen Modul-/Tabellenmenge und den unveränderten Inhalt bis zum vorgesehenen Installereingang. | `DdlFixtureCoreTest` vergleicht `Referenzschema.registry` und `recalculationStands` jeweils bytegleich mit ihrem Commit-Fixture. `PostgresSchemaDurchstichTest` beobachtet die IAM-Modultabellen, die Command-Tabelle und zwei benannte Indizes der vorbereiteten Datenbank. `RecalculationStandUpgradePostgresTest` liest den Altbestand nach dem Generatorübergang und beobachtet den Worker. Generator, Adapterableitung und weitere Kompositionen haben ihre eigenen Läufe. Das Ablageschema trägt 341; Pins und Herkunft nach `SPEC-282` Nr. 2/3 hält der Build. |
-| `SPEC-256` Nr. 2 a) und b), `SPEC-282` Nr. 1 c). Vollständiger gebundener Registry-Text-Plan; je abweichender Schemafingerabdruck, fehlender Konvertierungsbeleg, unzulässiger Planstatus oder abweichende DDL/Report-Fassung. Je passender und unpassender Ausgangs- und Zielkatalog. | Beide Dateifingerabdrücke und Katalogwerte separat gebunden. Artefaktabweichung stoppt vor Öffnen der Installationsverbindung. Ausgangsabweichung stoppt vor DDL; Zielabweichung endet mit Rücknahme. Der Erfolg verlangt die beobachtete Folge exklusiver Zugang, Prüfung des Ausgangs, DDL, Zielprüfung, Commit. | `RegistryTextUpgradeDurchstichTest` beobachtet Abweichungen beider Kataloge und den erhaltenen Ausgangsstand nach Zielabweichung. Der Rollback-Vergleich liest SQL-NULL direkt. Nach dem Erfolg liest der Fall Altwerte, fehlende optionale Werte und Historie am Objektport und prüft fachliche Gleichheit und Eindeutigkeit. Die Generatorausgabe trägt das SQL-Orakel. Erfolgreicher NULL-Erhalt und Sperrwirkung brauchen je eine direkte Datenbankbeobachtung. |
-| `SPEC-256` Nr. 2 c), `SPEC-441` Nr. 4 f) (1). Schema mit echter Historie, zusätzlicher ähnlich benannter Objekttabelle und falscher Schlüsselform; vollständiger bzw. unvollständiger Plan; Ursprung ohne Spalte und Ziel mit nullable Herkunft, abweichender Typ oder Form. | Die Projektion übernimmt allein Historien mit dem vorgesehenen Schlüssel, deterministisch und mit der vorgesehenen Herkunftsspalte allein im Ziel. Unvollständige Historienmenge und falsche Spaltenform stoppen im jeweils zuständigen Katalogvergleich. | `ProvenanceUpgradeCatalogTest` prüft die vollständige Menge und weist einen Teilplan in der Vorbereitung gegen beide Referenzkataloge sowie bei der Installation vor DDL ab. `ObjectVersionProvenancePostgresTest` prüft alte Registry- und Legacy-Versionen ohne Beleg, die Zielabweichung mit Rollback im Registry-Pfad sowie den Herkunftsbeleg der neuen Registry-Version am Objektport. Herkunft nach Outbox-Bereinigung ist sein eigener Fall. Adapterpersistenz trägt Slice 340. |
-| `SPEC-222` Nr. 4 a), e)–g), `SPEC-352` Nr. 4, `SPEC-482` Nr. 1 und 2. Ergebnis ohne Befund, nur `NOTICE`, `NOT_EXECUTED`, `MANIPULATION`, Mischung aus letzterem und nicht ausführbarer Prüfung. Mehrere Mandanten und Installation, bekannte und fehlende Sequenz je Geltungsraum. | Die Portaufrufe erhalten je Geltungsraum seine bekannte Sequenz. Die JSON-Zeilen nennen die geprüften Geltungsräume und vorhandenen Befundstellen, bei `NOT_EXECUTED` ohne Prüfgrenzen und mit leerer Befundliste. Die Ausgabe enthält keine Audit-Nutzinhalte oder Schlüssel. Status 1 hat Vorrang vor 2, sonst 0. | `AuditVerifierDurchstichTest` belegt AVR-SC-01 bis AVR-SC-03 mit dem PostgreSQL-Portaufbau der Vertragsfälle. Der Operator-JVM-Fall prüft die Status 0, 1 und 2 in getrennten Aufrufen und weist einen Befund bei erhöhter bekannter Sequenz aus. Ein weiterer JVM-Fall belegt `NOTICE` mit `FINDINGS`, Zeitfenster und Status 0. Die gemeinsame Rangfolge prüft der neue Unit-Fall. `StoredAuditVerifierTest` und die Adapterbelege tragen Kettenprüfung und Lesebild. Restore und Retention haben ihre eigenen Auslöser. |
-| `SPEC-222` Nr. 4 h) und Nr. 6, `SPEC-352` Nr. 3, `SPEC-458` Nr. 1 und 3. Geladener leerer Geltungsraum, fehlender Geltungsraum, unlesbare oder mehrdeutige Datei, verschiedenes Schlüsselmaterial mit gleicher Kennung in getrennten Beständen, dasselbe Schlüsselpaar in zwei Bereichen, `ED25519` oder `ECDSA_P256` mit Metadaten. | Geltungsraum mit Zeile und ohne Schlüssel liefert leer. Fehlender Bestand ist ungeladen; eine unlesbare bzw. mehrdeutige Datei liefert keinen Teilbestand. Schlüssel und bekannte Sequenz werden je Bereich gelesen, Installation ohne Mandant. Die Einheit kennt nur öffentliche Schlüssel und bietet keinen wirksamen Signaturweg. | [Betreiberanleitung](../../../../docs/referenzanwendung/audit-pruefung.md) trägt TSV und öffentlichen Schlüsselbestand. Der JVM-Fall beobachtet einen ungeladenen Bereich und die Abweisung desselben öffentlichen Schlüssels in zwei Bereichen bei abweichender Base64-Darstellung. Die Prüfung der P-256-Kurve und die Signaturwirkung trägt die Kettenprüfung. Dateirechte gehören zur Ausführungsumgebung. |
+| `SPEC-282` Nr. 1 a)–c), `SPEC-256` Nr. 1 und 6. Neutrale Registry-, Legacy- und Berechnungsstand-Artefakte, vorhandene bzw. fehlende DDL-Eingabedatei. | Registry- und Berechnungsstand-Bytes entsprechen dem eingecheckten Soll. `Referenzschema.legacy()` liefert die erwartete Modul- und Tabellenmenge. Eine fehlende DDL-Datei am Berechnungsstand-Installer endet vor Aufruf des Verbindungslieferanten. | `DdlFixtureCoreTest` trägt die bestehenden Bytevergleiche. `PostgresSchemaDurchstichTest` prüft die tatsächlichen Tabellen und Indizes. `RecalculationStandUpgradePostgresTest` liest den Altbestand nach dem Generatorübergang und prüft den Worker. Generator und Ablageschema haben ihre eigenen Läufe. |
+| `SPEC-256` Nr. 2 a) und b), `SPEC-282` Nr. 1 c). Gültiger Registry-Text-Plan und je abweichender einzelner Dateifingerabdruck oder fehlender Konvertierungsbeleg. | Die Planvalidierung bindet Quell- und Zielartefakt getrennt. Der Fall bestimmt die erwarteten Dateidigests unabhängig aus den neutralen Dateien. Abweichung bzw. fehlender Beleg stoppt vor Öffnen der Installationsverbindung. DDL- und Reportbindung folgen der [Upgrade-Anleitung](../../../../docs/referenzanwendung/registry-text-upgrade.md). | `RegistryTextUpgradeDurchstichTest` trägt Katalogabweichungen vor DDL bzw. Commit und den erhaltenen Ausgangsstand nach Rücknahme. Der Erfolg liest Altwerte und fehlende optionale Werte am Objektport. Die direkte Beobachtung exklusiver Sperre und erfolgreichen SQL-NULL-Erhalts gehört zur Produktseite und bleibt offen. |
+| `SPEC-256` Nr. 2 c), `SPEC-441` Nr. 4 f) (1). Neutrales Schema mit zwei geeigneten Versionshistorien in unsortierter Folge, ähnlich benannter Tabelle und abweichender Schlüsselform, Schema ohne geeignete Historie. | Die Projektion übernimmt die geeigneten Historientabellen anhand der Schlüssel, in der erwarteten Reihenfolge. Die Herkunftsspalte ist allein im Ziel vorhanden und lässt NULL zu. Ein Schema ohne geeignete Historie wird abgewiesen. | `ProvenanceUpgradeCatalogTest` weist einen Teilplan in Vorbereitung und Installation ab. `ObjectVersionProvenancePostgresTest` beobachtet Herkunft nach Erfolg und die erhaltenen Daten nach Zielabweichung. Den Persistenzport trägt Slice 340. |
+| `SPEC-222` Nr. 4 a), e)–g), `SPEC-352` Nr. 4, `SPEC-482` Nr. 1 und 2. Ergebnis ohne Befund oder nur `NOTICE`, `NOT_EXECUTED`, gespeicherte Befundklasse `MANIPULATION`, Kombination der letzten beiden. Mehrere Mandanten und Installation mit bekannter oder fehlender Sequenz. | Mandant und Installation erhalten ihre eigene bekannte Sequenz am vorhandenen Prüfport. Die JSON-Zeilen nennen Geltungsraum und vorhandene Befundstelle, bei `NOT_EXECUTED` ohne Prüfgrenzen und mit leerer Befundliste. Die Auswertung verwendet die vom Port gelieferten Status und die Rangfolge 1 vor 2 vor 0 aus der [Betreiberanleitung](../../../../docs/referenzanwendung/audit-pruefung.md). | `AuditVerifierDurchstichTest` belegt AVR-SC-01 bis AVR-SC-03 mit dem PostgreSQL-Port, die Status 0/1/2 in getrennten Operatoraufrufen und `NOTICE` mit `FINDINGS`. `AuditPruefLesebildIntegrationTest` trägt die Adapterwirkung. Die gemeinsamen Unit-Orakel prüfen Übergabe und Ausgabe. |
+| `SPEC-222` Nr. 4 h) und Nr. 6, `SPEC-352` Nr. 3, `SPEC-458` Nr. 1 und 3. Geladener leerer Geltungsraum, fehlender Geltungsraum, gültiger öffentlicher Schlüssel, ungültiges oder mehrdeutiges TSV. | Ein geladener leerer Bestand liefert die leere Menge, ein fehlender ist ungeladen. Ein gültiger Eintrag liefert den Schlüssel im richtigen Geltungsraum. Eine ungültige Zeile ergibt den dokumentierten Fehler für den gesamten Bestand. Die Unit-Probe arbeitet mit öffentlichen Testschlüsseln. | Die Betreiberanleitung trägt das TSV. Der vorhandene JVM-Fall beobachtet einen ungeladenen Bereich und die Abweisung desselben öffentlichen Schlüssels in zwei Bereichen. Signaturwirkung und Kurvenprüfung tragen eigene Produktfälle. |
 
 Der Nachweisstand steht in
 [429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#7-closure-notiz)
@@ -207,21 +196,13 @@ START-E2E-001 verlangt den Anwendungsstart. Die Upgrade-Gegenproben belegen die 
 Die fachlichen Statuscodes stammen aus der Operator-JVM. Der dokumentierte direkte Skriptaufruf reicht sie unverändert
 durch. `make audit-chain-verify` meldet ein fehlgeschlagenes Rezept mit seinem eigenen Exit-Code.
 
-**Exklusiver Zugang.** Der vorhandene Text-Upgrade-Durchstich prüft Erfolg und Rücknahme an PostgreSQL. Die
-Sperrzusage aus `SPEC-256` Nr. 2 b) braucht am bestehenden Träger zusätzlich die Beobachtung einer konkurrierenden
-Verbindung, etwa eines abgewiesenen Zugriffs mit `NOWAIT` nach dem beantragten exklusiven Zugang und vor dem
-ersten DDL. Der Unit-Fall beobachtet die Anforderung der Sperre und ihre Reihenfolge zum Katalogvergleich.
+**Physische Nachweisgrenze.** Der vorhandene Text-Upgrade-Durchstich prüft Erfolg und Rücknahme an PostgreSQL.
+Die Wirkung der exklusiven Sperre und unmittelbar nach dem erfolgreichen Upgrade erhaltenes SQL-NULL
+bleiben am PostgreSQL-Träger offen. §7 weist diesen Rest neben dem gemessenen Unit-Rest aus.
 
 **Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
-regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
-zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
-Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
-
-**JDBC-Ausnahme.** Eine Klasse ist erst mit JaCoCo-Zweigzahl 0 auf dem übersetzten Stand und mit einem
-realen Beleg sämtlicher ausgelagerter Operationen geeignet. Gibt es nach dem Startabgleich noch keinen
-Eintrag und trifft die Ausnahme tatsächlich zu, trägt dieser Slice die Auswertung, `make coverage-fixtures`,
-`SPEC-537` und `SPEC-539` nach
-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8. Sonst bleibt sie im Nenner.
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Probe mit dem
+vertraglichen Fehlerausgang am zuständigen Träger. Bereits beobachtete Gegenproben behalten ihren Prüfstand.
 
 ## 4. Trigger
 
@@ -232,13 +213,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`; seine [Folgeentscheidung](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
 liegt in `done/`.
+[slice-459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) liegt auf `main`
+in `done/`. Der fachliche Etappenzuschnitt und der gemessene Startstand stehen in §1 und §3.
 Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In Welle 004
 sind weder 315, 316 noch ein gleichzeitig an der Referenzkomposition schreibender Slice in `in-progress/`.
-§3 enthält die Startmessung und für eine geplante JDBC-Ausnahme den realen Integrations- oder Durchstichträger.
 
 **Rückführungen**
 
-- `in-progress` → `next`, wenn der gemessene Rest oder eine Testnaht den in §3 umrissenen Umfang sprengt.
+- `in-progress` → `next`, wenn eine zusätzliche Testnaht den in §3 umrissenen Umfang sprengt.
   Der Planner teilt nach Lieferpunkt; eine notwendige weitergehende Änderung erhält eine eigene Planung.
 - `in-progress` → `open`, wenn ein paralleler Kern-Slice die betroffene Komposition oder den genutzten
   Port ändert. Der Slice startet nach dessen Closure auf neu vermessenem Stand.
@@ -249,9 +231,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `referenzanwendung` mindestens
-80 % der Zeilen oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
-Verifikation.
+Die drei Lieferpunkte sind durch die beobachteten Fälle belegt. `make gates` und die Produktdurchstiche sind
+auf dem Lieferstand grün. `make coverage-check` bestätigt die nach Sperrklinke gültige Untergrenze. §7 verankert
+Review und Verifikation und weist den gemessenen Modulrest bis 80 % zusammen mit den verbleibenden Trägern aus.
 
 ## 6. Risiken und offene Punkte
 
@@ -260,13 +242,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Teil der Restzeilen kann eine andere Normschicht oder eine unbelegte CLI-Variante betreffen.
-  §3 misst den Abstand und §7 nennt den angemessenen Träger für eine konkrete Spec-Lücke.
+- Ein Teil der Restzeilen betrifft die Datenbankwirkung oder eine andere Normschicht.
+  §3 ordnet vorhandene Träger zu und §7 hält den offenen Rest für die Modulplanung fest.
 - Die Katalogprüfung und die Statusrangfolge der Auditprüfung können in Fixtures plausibel aussehen,
   während eine echte Komposition anders reagiert. §3 führt für physische und betriebliche Wirkung
   getrennte reale Träger; das dokumentierte TSV grenzt die eingelesenen Bestände ab.
-- Die Eignung einer JDBC-Klasse hängt von wirklich ausgeführten Operationen und der vom Compiler
-  erzeugten Zweigzahl ab. §4 entscheidet anhand der beiden Belege über einen Eintrag.
+- Der PostgreSQL-Nachweis für Sperrwirkung und erfolgreichen SQL-NULL-Erhalt braucht direkte
+  Beobachtungen am vorhandenen Produktträger. §7 weist die noch offenen Orakel aus.
 
 ## 7. Closure-Notiz
 
@@ -282,7 +264,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+Die Closure-Notiz nennt je Lieferpunkt den Prüfstand und die Fallbelege. Der Modulrest folgt der Rechnung in
+§2. Für den Rest weist die Notiz nachweisbare weitere Unit-Familien, physische Produktorakel und vorhandene
+Planungsträger aus. Die [Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) hält das Modulziel.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
