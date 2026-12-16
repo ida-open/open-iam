@@ -87,6 +87,7 @@ und Anzahl der Dezimalstellen müssen übereinstimmen, beide Bereichsgrenzen zä
 bestimmt die Szenariozeile der Elternkennung die erlaubten Teilnummern. Sie beginnen mit einer Ziffer von 1 bis 9.
 Der Berichtsleser erwartet die Fallliste im Feld `befunde` und akzeptiert den optionalen Kataloganhang. Beide Listen
 folgen der Zeilenform der Testkits mit Kommas zwischen den Einträgen.
+Der Berichtskopf kann `PASS`, `FAIL` oder `ERROR` tragen. Für die Zählung gilt das `ergebnis` der einzelnen Einträge.
 
 ## Die Matrix
 

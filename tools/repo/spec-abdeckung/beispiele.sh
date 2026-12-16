@@ -1480,6 +1480,19 @@ b_bericht_falsches_fallfeld() {
 	zeile 'contract-test.json ist unlesbar (kopf)'
 }
 
+b_bericht_error_lesbar() {
+	sed -i 's/"status":"FAIL"/"status":"ERROR"/;s/"art":"FAIL"/"art":"ERROR"/' \
+		build/reports/contract-test/k/contract-test.json
+	soll 0
+	mit_vertrag
+	faelle <<-'TSV'
+		-;-;-;-;Contract;K-CT-01;-;port-k memory;PASS
+		-;-;-;-;Contract;K-CT-02;-;port-k memory;FAIL
+	TSV
+	matrix '| [K-CT-02](../../spec/specification.md#spec-001--eins) | 0 | 0 | 0 | 0 |'
+	matrix '| Contract | - | - | - | [K-CT-02](../../spec/specification.md#spec-001--eins) | FAIL |'
+}
+
 b_bericht_offenes_katalogkomma() {
 	vertragsbericht k <<-'DATEN'
 		FREMD-01;port-z;memory;PASS

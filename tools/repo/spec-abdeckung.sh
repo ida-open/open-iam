@@ -80,7 +80,7 @@ while read -r modul _; do
 			return r
 		}
 		NR == 1 {
-			if ($0 !~ /^\{"gate":"contract-test","status":"(PASS|FAIL)","befunde":\[$/) {
+			if ($0 !~ /^\{"gate":"contract-test","status":"(PASS|FAIL|ERROR)","befunde":\[$/) {
 				print "kopf" > "/dev/stderr"; exit 3
 			}
 			next
@@ -760,9 +760,9 @@ else
 	[ ! -d "$matrix" ] || die "$matrix ist ein Verzeichnis"
 fi
 [ ! -d "$fallliste" ] || die "$fallliste ist ein Verzeichnis"
-mv -T "$arbeit/faelle.tsv" "$fallliste" || die "die Fallliste ist nicht ablegbar"
+mv "$arbeit/faelle.tsv" "$fallliste" || die "die Fallliste ist nicht ablegbar"
 if [ -f "$arbeit/matrix.md" ]; then
-	mv -T "$arbeit/matrix.md" "$matrix" || die "die Matrix ist nicht ablegbar"
+	mv "$arbeit/matrix.md" "$matrix" || die "die Matrix ist nicht ablegbar"
 fi
 
 awk -F '\t' '$1 == "I" { print "spec-abdeckung: Hinweis: " $2 }' "$arbeit/zusammen" | sort || die "die Ausgabe scheitert"

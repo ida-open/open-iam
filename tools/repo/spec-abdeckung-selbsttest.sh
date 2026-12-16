@@ -49,6 +49,7 @@ bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$be
 kopf-ungeprueft|s/if (\$0 !~ .*"gate":"contract-test".*) {/if (0) {/
 fremdes-fallfeld-akzeptiert|s/,"befunde":/,"[^"]+":/
 offenes-katalogkomma-akzeptiert|s/ \&\& !komma { geschlossen/ { geschlossen/
+bericht-error-als-unlesbar|s/(PASS|FAIL|ERROR)/(PASS|FAIL)/
 code-span-als-katalog-uebersehen|/if (s ~ \/^`\[^`\]\*`\$\/) s = substr(s, 2, length(s) - 2)/d
 tabelle-nur-am-zeilenanfang|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^/
 tabelle-ohne-tabulator|s/tabelle = match(\$0, \/\^\[ \\t\]\*/tabelle = match($0, \/^ */
