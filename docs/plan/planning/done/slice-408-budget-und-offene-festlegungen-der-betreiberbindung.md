@@ -60,7 +60,7 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 - `TargetRemovalParticipant` in `open-iam-provisioning` und seine Bindung in der Komposition (E7 a)) — eigener Bau
   eines anderen Moduls; Träger ist `wave-005-iam`.
 - Der Weg von „keine Bindung“ zum vorübergehenden Fehler des Auftrags in `BetreibergebundenesZiel` — ihn belegt
-  [slice-352](../next/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md); der Satz zu E5
+  [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md); der Satz zu E5
   sagt allein, was `blf-security` herausgibt.
 - Der Löschlauf eines Mandanten (`SPEC-301` Nr. 5 b)) — nicht gebaut; der Satz zu E8 gilt der Freigabe, die er ruft.
 
@@ -200,7 +200,7 @@ Closure nicht: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7
 - Eine Festlegung zu E5 berührt die Sperre des Mandanten für Zielaufrufe außerhalb der Bindung — **Ausgang:**
   entfallen. Der Satz in `SPEC-357` Nr. 5 sagt allein, was `blf-security` herausgibt; der Weg darüber hinaus steht
   unter „Ausdrücklich NICHT“ bei
-  [slice-352](../next/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) (Verifikation
+  [slice-352](../in-progress/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) (Verifikation
   V-4).
 - Ob die Rückkehr eines Mandanten zu `ACTIVE` eine Übergabe auslöst: Endete in der Sperre eine Übergabe mit `TENANT_*`
   oder `PERSISTENCE_UNAVAILABLE`, oder startete die Instanz neu, gibt `blf-security` bis zur nächsten gelungenen
