@@ -47,7 +47,7 @@ PostgreSQL-Fälle in §3 belegen Transaktionen, Datenbank-Prädikate, Sperren, C
 **Ist und Ziel:** Die Vorabmessung steht in §1 von
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
 Nach der Closure von slice-339 trägt §3 die neue Messung für Modul und Klassen mit Commit und Untergrenze.
-Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+Die Reihe bis [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchstich-abdeckung` zählt nicht zum Ziel.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -64,12 +64,12 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
   Herkunftsspeicher und sein Codec tragen hier Lesen und Ergänzen des fertigen Belegs. Schema-Upgrades für die
   Versionsherkunft gehören zur Referenzanwendung in
-  [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
+  [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
 - Verfahren, Schlüsselbestand und Rückführung gehören zum Fachvertrag der Pseudonymisierung
   ([ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md)). Den Tresor erreicht nur das fertige Artefakt aus
   Token, Suchschlüsseln und gesiegelten Bytes. Einrichtung der Rolle und DDL bleiben bei den vorhandenen
   Integrationsträgern. Ausgang, Policy-Daten und Mandanten trägt
-  [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+  [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 - Der Hauptcode dieses Slice trägt die Testnähte aus §3. Fälle gegen Fakes belegen die Entscheidungen oberhalb des
   JDBC-Zugriffs ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7). Eine Vertragsabweichung
   erhält einen Träger. Die konkrete SQL-Form und das bloße Ausführen von Zeilen sind kein Orakel.
@@ -272,7 +272,7 @@ gehören zum Provider und zur Komposition. Die Isolation umfasst auch identische
   `AuditLesepfadIntegrationTest` und `AuditSupplementIntegrationTest` belegen vollständige Felder und die
   gespeicherte Altform. `AuditCheckpointSignaturenIntegrationTest` trägt Datenerhalt mit externer Prüfinstanz.
   Abweichende Form-orientierte Orakel bleiben bei
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 9 und 10. Das bereits ungetaggte Übergangsdetail des ersten Installationsprüfpunkts aus 426 begründet
   keinen neuen Fachvertrag.
 - `ObjectVersionProvenanceIntegrationTest` nutzt das Referenzschema und prüft Bereich, Altversion, Doppelbelegung,

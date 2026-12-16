@@ -68,7 +68,7 @@ Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Fol
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
   [slice-349](../done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
   [slice-339](../done/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
-  [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
+  [slice-340](../next/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
   [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 - PostgreSQL-Sperrverhalten, Isolation, tatsächliche SQL-Wirkung und Constraints belegt die Integrationseinheit
   der Persistenz. Unit-Fälle belegen die Auswahl und Reihenfolge der Adapteroperationen sowie die Abbildung ihrer
