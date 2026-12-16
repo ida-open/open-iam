@@ -265,7 +265,7 @@ vergessen wird.
   `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
   `FrameworkLifecycle` in `blf-engine` baut.
 - Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
-  [slice-351](in-progress/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der Aufruf
+  [slice-351](done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der Aufruf
   `FrameworkLifecycle.initialize` prüft das Bereinigungsintervall und die Gruppengröße nach `SPEC-428` Nr. 3 a)
   und Nr. 4. Bei einer Abweisung nennt `InitializationFailed.parameter` `EVENT_CAUSES_CLEANUP_INTERVAL` oder
   `EVENT_CAUSES_CLEANUP_BATCH_SIZE`, der Lebenszyklus kehrt nach `CREATED` zurück. Der Trigger ist der Start des
