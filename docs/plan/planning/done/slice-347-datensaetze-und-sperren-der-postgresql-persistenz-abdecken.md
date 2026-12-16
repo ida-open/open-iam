@@ -66,7 +66,7 @@ Gemessen wird allein `make test`; die Läufe mit Testumgebung zählen nicht (Fol
 - Kein Fall zu registrierten Objekten, Objekten, Relationen, Befehlen, Neuberechnung, Zählern, Audit, Tresor und Ausgang
   — die tragen [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md),
-  [slice-349](../open/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
+  [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md),
   [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md),
   [slice-340](../open/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) und
   [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).

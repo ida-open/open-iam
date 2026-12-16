@@ -46,7 +46,8 @@ Untergrenze allein auf `make test`.
 
 **Ist und Ziel der Messung.** Die Vorabmessung der Persistenz steht in
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
-Nach der Closure von [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
+Nach der Closure von
+[slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 steht in §3 die neue Startmessung mit Commit, Modulstand, Untergrenze und ungedeckten Zeilen je Klasse. Dieser Slice
 hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
 [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) trägt das Ziel von 80 %.
@@ -54,7 +55,8 @@ hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Auswahl, Lease-CAS und fachliche Zustände der Aufträge sowie Persistenz von Aktivierung, offenen Urhebern und
-  Vermerkzeilen liegen in [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md).
+  Vermerkzeilen liegen in
+  [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md).
   Dort liegen auch CAS, Seiten und die Wahl des skalaren oder portablen Vermerkports. Hier liegen die direkte
   Abbildung des Ausgangswerts in `RecalculationBaselineJson` und der Markerspeicher.
 - Gepinnter Paketstand, Vorrang bei der Auswertung, Wirksamkeit des Rückschreibens, Lease-Abschluss und Policy
@@ -179,7 +181,7 @@ bleibt ein Integrationsorakel.
 | `SPEC-441` Nr. 6 h), Löschsatz, und Nr. 4 d) | Objektlöschung mit passender bzw. abweichender Version und registrierte Mandantentilgung mit begrenzter Batch-Größe sind getrennte Fälle. Der Marker gehört zum Objekt und bleibt außerhalb der Zählung der Auftragszeilen nach Nr. 6 f). | `RecalculationPriorityPostgresTest` liest den Marker nach erfolgloser und erfolgreicher regulärer Löschung im registrierten Speicher. `PERS-CT-22` prüft die Objektanzahl bei der registrierten Tilgung. Die offene Adapterprobe liest nach Tilgung die Marker des entfernten Objekts leer, die des übrigen Bestands und des anderen Mandanten unverändert. |
 | `SPEC-441` Nr. 6 i), bestimmter bzw. abwesender Ausgangswert, `SPEC-001` | Abwesend, Text, Bool, Integer, Pseudonymform, Dezimal, Datum, Zeitpunkt und jede der drei Listen. Leere Listen haben weiterhin Wert und Typ. Bool, Integer, Text und Pseudonymform mit trennscharfen Daten; leere und mehrgliedrige Listen mit Wiederholung und Reihenfolge. Eine gespeicherte Pseudonymform bleibt von gleichlautendem Text unterschieden. | `PERS-CT-25` und `PortableRecalculationBlocksIntegrationTest` prüfen portablen Rundlauf im Speicher; `PostgresRecalculationIntegrationTest` trennt Form und Klartext. |
 | `SPEC-001`, `SPEC-441` Nr. 6 i), Wertsemantik; `SPEC-254` Nr. 5 (Unicode-Gültigkeit) | Zwei zulässige Skalierungen desselben Dezimalwerts und derselben Dezimalliste liefern fachlich gleiche Werte. Reihenfolge und Länge der Liste bleiben beobachtbar. Gültiger Unicode mit Zusatzebenen und U+0000 bleibt erhalten. Unbestimmt beim Schreiben und ungültiger gespeicherter Wert beim Lesen bleiben Fehler. Gegenfälle variieren Formatkennung, fehlenden bzw. zusätzlichen Schlüssel, Werttyp und jedes Listen-Elementformat einzeln. Der genaue Fehlertext und die interne Tag-Schreibweise sind keine Zusagen. | Die vorhandenen Tests `zwei Dezimaldarstellungen gelten gleich und ungültige Form bleibt ein Fehler` und `skalarer Objekttext erfordert gültige Unicode-Codepunkte` halten konkrete Zeilen und Ablehnungen. Die kanonische Text- und Dezimallistenform der Objektspalte und Objekt-Historie nach `SPEC-254` Nr. 5 und 6 liegt bei den Objektspeichern. |
-| `SPEC-441` Nr. 6 i), übrige Sätze, und Nr. 6 d) bis f) | Gemeinsame Vermerkidentität, Geltungsbereich der Schlüssel, CAS, Seitengrenze, Löschung und Ablehnung durch skalare Leser liegen bei [slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md). Die jeweiligen Engine-Aufrufer und `POLICY_UNAVAILABLE` gehören dem Kern. | `PERS-CT-25`, `PERS-CT-26` und `PortableRecalculationBlocksIntegrationTest` halten den angegebenen Speicher-Teil. |
+| `SPEC-441` Nr. 6 i), übrige Sätze, und Nr. 6 d) bis f) | Gemeinsame Vermerkidentität, Geltungsbereich der Schlüssel, CAS, Seitengrenze, Löschung und Ablehnung durch skalare Leser liegen bei [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md). Die jeweiligen Engine-Aufrufer und `POLICY_UNAVAILABLE` gehören dem Kern. | `PERS-CT-25`, `PERS-CT-26` und `PortableRecalculationBlocksIntegrationTest` halten den angegebenen Speicher-Teil. |
 | `SPEC-441` Nr. 3 a) und (1), Nr. 2 c) und d) | Je `RIGHTS` und `PACKAGE`: fehlender/vorhandener Stand, je `READ`, `SHARED`, `EXCLUSIVE`, `ADVANCE`; `expected` fehlt, ist passend, kleiner oder größer. `READ` liest ohne Sperrauftrag, die beiden Sperrmodi sperren vor dem Lesen, `ADVANCE` sperrt exklusiv und schreibt genau einmal `Stand + 1`. Ein Konflikt schreibt nichts. Der Fehler bei `Long.MAX_VALUE` hat keine eigene öffentliche Form; der Stand darf durch den Überlauf nicht durch einen kleineren Wert ersetzt werden. | `PERS-CT-01`, `PERS-CT-02`, `PERS-CT-15` setzen beide Zählerschlüssel bzw. beide Transaktionen auf PostgreSQL ein. `PostgresCounterStoreIntegrationTest` prüft Vorrang, Wiedereintritt, Unabhängigkeit und Rollback. Die Fälle tragen kein Überlauf-Orakel im Datenbanksatz. |
 | `SPEC-441` Nr. 3 b) und c), Nr. 4 d) | Schlüssel variieren in Zählerart, Mandant und Paket. Die Auswahl der Sperren für fachliche Vorgänge liegt beim Aufrufer. Bereinigung mit positivem Limit trifft null oder eine Rechtezeile und Paketzeilen unterhalb, am oder oberhalb des Restlimits. Geprüft werden Restlimit, Gesamtsumme und die unveränderten Zeilen des anderen Mandanten. Die Reihenfolge zwischen Paketzeilen ist kein Port-Orakel. | `ISO-01`, `ISO-03` sowie `Zählerschlüssel bleiben mandantengebunden und Löschen hält die Batch-Grenze` halten Lesen, Änderungsgrenzen und Mandantenisolation. `TenantRegistry` nach Nr. 3 d) bis f) gehört [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). |
 
@@ -213,7 +215,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-349](slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md) liegt in `done/`, der
+[slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
+liegt in `done/`, der
 Modul-WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner der
 Kern-Slices mit diesem Persistenzgegenstand (slice-289, slice-290, slice-304) liegt in `in-progress/`.
 §3 enthält die Startmessung und nennt den tatsächlichen Träger der Integration. Für eine geplante JDBC-Ausnahme
