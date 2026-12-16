@@ -1219,6 +1219,16 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 6 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 1 |
 
+## Integrationsnachweis je Einheit
+
+Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von `make e2e-report`.
+
+| Integrationseinheit | Status | Beleg oder Hinweis |
+|---|---|---|
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+
 ## Festlegungen eines Werkzeugs
 
 | Festlegung |
