@@ -7,7 +7,8 @@
 # abschluss), Konfiguration tools/repo/coverage/untergrenzen.txt, Einheiten des letzten make test
 # build/stempel/einheiten, Uebersetzungsziele gradle/jvm-targets.properties, Bericht build/reports/coverage-check/.
 # Herkunft: je gemessener Einheit `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`; ein
-# relativer Pfad gilt ab der Wurzel. Module: je Zeile Name und Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
+# relativer Pfad gilt ab der Wurzel. Module: je Zeile Name, repo-relatives Projektverzeichnis und
+# Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
 # Zeilen `java TAB <JDK>` und `klassenpfad TAB <Pfade>` der Auswertung openiam.abdeckung.Abdeckung. Ein relativer Pfad
 # einer Option gilt ab dem Arbeitsverzeichnis des Aufrufs.
 # Konfiguration: Zeilen mit # und Leerzeilen zaehlen nicht; genau eine Zeile `untergrenzen: <eintrag>, <eintrag>, ...`,

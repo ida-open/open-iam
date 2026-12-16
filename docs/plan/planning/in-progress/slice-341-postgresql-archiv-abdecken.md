@@ -164,6 +164,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/coverage/jdbc-ausnahmen.tsv` | neu | Genau ein Eintrag mit Modul, Quelldatei und dem Grund „trägt der Durchstich“. | <!-- d-check:ignore (geplanter Konfigurationspfad) -->
 | `blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt` | Träger | 29 Zeilen, null JaCoCo-Zweige. Der PostgreSQL-Lauf hält das Anhängen beider Eintragstypen, Purge sowie Spalten- und Zeitbindung. |
 | `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh` | update | Gemeinsame Zählung und separate Berichtswerte je ausgenommener Klasse. Die Auswertung löst Pfad und Modul anhand der kompilierten Klasse auf. |
+| `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Die Gradle-Hülle liefert je Modul das Projektverzeichnis neben den Klassenverzeichnissen für den genauen Quellpfadabgleich. |
 | `tools/repo/coverage-fixtures.sh`, `tools/repo/coverage/fixtures/`, `tools/repo/stempel.sh` | update | Gestellte Klassen und Fixture-Eingänge für gültigen Eintrag, Zweig, fehlende Klasse und unzulässige Zuordnung. |
 | `spec/specification.md` (`SPEC-513`, `SPEC-537`, `SPEC-539`, `SPEC-540`), Sensorbeschreibungen und Sensor-Zeilen | update | Form, Zählung, Bericht, Fehlerfälle und Stempelbindung der ersten Klassenausnahme. |
 
