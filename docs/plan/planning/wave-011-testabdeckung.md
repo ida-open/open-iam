@@ -162,7 +162,7 @@ Die [Matrix](../../developer/spec-abdeckung.md#ohne-nachweis) zählt dieselbe Ze
 
 [Slice 350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger) bleibt
 offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Der eigenständige
-[Outbox-Pilot](in-progress/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz) misst
+[Outbox-Pilot](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz) misst
 2.227 von 3.247 Zeilen und 371 fehlende Zeilen bis 80 %.
 Der kumulierte Vorversuch zu Slice 350 ergab 283 fehlende Zeilen auf seiner eigenen Basis.
 Die Kombination verlangt eine neue Messung.
