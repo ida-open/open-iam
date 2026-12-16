@@ -100,11 +100,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice. §7 belegt den Diff zum Ausgangscommit. Der Umfang folgt der Datei-Tabelle in §3.
       Dort steht auch die bedingte Folgepflicht bei der ersten tatsächlich ausgenommenen JDBC-Klasse.
 - [ ] Jeder neue oder geänderte Fall führt die tatsächlich belegte Stelle als `@spec` am Fall oder an seiner Klasse
@@ -195,20 +193,10 @@ installiert das abgeleitete DDL nach dem Cursor-Fortschritt und liest die Auftr�
 die Upgrade-Wächter als technische Bestandsfälle ohne eigene Stelle. Die fachliche Klausel `SPEC-004` j) trägt den
 Worker-Vorrang; sie gibt dem Einstieg keine eigene Prüfung für Quittung, Zielname oder Cursoranzeige vor.
 
-**Gezielte Gegenproben.** Der Lauf hält pro tragender Bedingung Stelle, einzelne Änderung und beobachteten roten
-Fall im separaten Arbeitsbaum fest. Für echte Datenbankwirkung bleibt der benannte Integrationsträger zuständig.
-
-- Markerschlüssel. Mandant, Objekt und Paket je einzeln im übergebenen Schlüssel vertauschen; Attribut oder Folge
-  in der Ergebniszuordnung vertauschen. Leere Menge zur Schreiboperation durchlassen und bei einem kleineren
-  Zeilenergebnis den Konflikt auslassen. Den Vergleich der höheren Folge bzw. die Gleichheitsgrenze in der realen
-  Bedingung einzeln verändern, soweit der benannte PostgreSQL-Vertragsfall sie prüft.
-- Codec. Fehlender Wert als leere Liste behandeln, Text und Pseudonymform zusammenfallen lassen oder einen zulässigen
-  Listentyp bzw. eine Listenposition verlieren. Feldanzahl, Pflichtschlüssel, Formatkennung und je einen fehlerhaften
-  Elementtyp einzeln akzeptieren; ungültigen Text bzw. den unbestimmten Wert durchlassen.
-- Zähler. Für jeden tragenden Teil der Vorab-Sperrbedingung den Einzelvergleich ändern, die Sperre nach das Lesen
-  verlegen, beim Standvergleich je eine Richtung zulassen, trotz Konflikt schreiben, den alten Stand zurückgeben,
-  die Erhöhung ändern oder das Restlimit ohne Abzug weiterreichen. Die reale Warte- und Freigabewirkung bleibt im
-  Integrationsfall. Überlauf und Vorab-Sitzungssperre haben nur die in §1 und in der Tabelle belegte Reichweite.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **Bedingte JDBC-Ausnahme.** [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 setzt eine
 konkret übersetzte JDBC-Klasse ohne JaCoCo-Zweig und einen vollständigen realen Integrationsträger ihrer Operationen

@@ -104,11 +104,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] `git diff --stat` vom Start- bis zum Closure-Commit belegt den Schnitt in §7. Der Diff umfasst Plan und
       Review sowie den Testquellsatz des Moduls, `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`. Hinzu kommen allein
@@ -268,15 +266,10 @@ gehören zum Provider und zur Komposition. Die Isolation umfasst auch identische
   unveränderten Bestand nach Kollision. Funktionssemantik, Endpunkt des Zählers, Datenbank-Constraints und Rollenrechte
   werden dort beobachtet. Ein Fake dieser Funktion weist keine dieser Datenbankgarantien nach.
 
-**Gegenproben vor dem Review.** Die Tabelle in §3 nennt je tragender Entscheidung Stelle, einzelne Veränderung,
-erwarteten roten Fall, beobachteten Ausgang und Commit. Für Audit werden Kopfweitergabe, Unterscheidung beschädigter
-Zeilen vom Datenzugriffsfehler, Seitengrenze und unveränderte Rückgabe des vollständigen Prüfpunkts einzeln geprüft.
-Für Herkunft sind beide Bereichsgrenzen, die vier Teile des Schreibnachweises, die einmalige Ergänzung und jedes
-optionale Codec-Feld getrennt. Für Tresor belegen je eigene Fälle die Grenzen bei 0 und 1, die Zuweisung der
-Ergebnisformen zu Fund, Fehlen und Duplikat und die unveränderte Übergabe des vorhandenen Kontexts. Wo die
-Entscheidung im Datenbankzugriff liegt, ist die tatsächlich ausführende Integrationseinheit der Träger. Keine
-Prüfung verlangt eine unvereinbarte Reihenfolge oder exakte Meldung. Die Gegenproben laufen in einer Wegwerfkopie
-des committeten Stands mit synthetischen Testdaten.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **Bedingte JDBC-Ausnahme.** Nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 gilt für jede konkret auszulagernde Klasse:
@@ -366,9 +359,10 @@ Untergrenzen in Spezifikation und Gate-Konfiguration.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
 `BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
-rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
-Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
-Folge-ADR aus slice-328 vor den Fällen; `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) — den eigenen Nachweis der
+den ausgewählten Befund beobachtbar machen. `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×)
+begrenzt den Slice auf drei Liefer-Punkte. Zu `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×)
+legt die Folge-ADR aus slice-328 die Bezugsgröße vor den Fällen fest.
+`BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) — den eigenen Nachweis der
 Datenbankwirkung führen die Integrationsträger in §3; verkörpert und weiter zu beachten:
 `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
 `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.

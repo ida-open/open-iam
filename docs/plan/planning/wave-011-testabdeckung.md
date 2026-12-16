@@ -358,15 +358,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Untergrenzen jeden späteren Slice aus `wave-004-kern` und `wave-005-iam`: Wer Code eines Moduls ändert, bringt die
   Fälle mit, die die Untergrenze halten.
 - Blockiert: keine Welle. Wird blockiert von: keiner Welle; der Trigger in §2 ist ein Slice.
-- Mutationsproben der Modul-Slices: Zu den Teilen einer tragenden Bedingung, die die DoD-Zeile „Mutationsproben“ nennt,
-  gehört auch der Schlüssel, unter dem ein Zustand gilt (Mandant, Geltungsraum): Fest auf einen Wert gesetzt, macht er
-  einen Fall rot, sonst bekommt er einen Fall mit zwei Mandanten. Sagt die Spezifikation die Form einer Antwort nicht
-  zu (`null` oder Wurf), lässt der Fall beide zu, statt die Form des Ist festzuschreiben (Verifikation von
-  [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md), V-1 und V-3).
-- Sagt ein Plan eine Aufzählung der Spezifikation zu („jede genannte Abweisung“, „ein Pflichtfeld als optional
-  gelesen“), läuft die Mutationstabelle je Glied der Aufzählung an der Stelle der Spezifikation. Ein Punkt heißt in §6
-  erst „Lücke“, wenn der Wortlaut ihn nicht trägt; steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine
-  Abweichung, und ihr Träger gleicht den Code an (Reviews und Verifikation von
+- Nachweisregel für die offenen Modul-Slices 338, 349, 339, 340, 350, 351, 352 und 353, vom Operator am
+  2026-12-16 bestätigt. Jede testbare Zusage erhält einen bestandenen Unit- oder Integrationsfall. Für jede
+  Fehlerklasse hält die Tabelle vor dem Review eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand fest.
+  Die relevanten regulären Eingabestände bleiben in der Satztabelle. Der Lauf nutzt beobachtete Gegenproben
+  weiter als Belege und bindet eine ausgewählte Code-Mutation an den getrennten Prüfstand nach `AGENTS.md` §6.
+  Die Zuordnung für Slice 341 hält dessen eigener Plan nach gesonderter Betreiberentscheidung fest.
+- Die Satztabelle erfasst jedes zugesagte Glied einer Aufzählung, jeweils mit passendem regulärem Test oder
+  benanntem Träger. Für die genannten Modul-Slices folgt die Auswahl der Gegenproben den Fehlerklassen.
+  Eine Spec-Lücke braucht einen fehlenden Spezifikationssatz. Eine Abweichung vom geltenden Wortlaut bekommt
+  den zuständigen Träger für den Code-Abgleich (Verifikation von
   [slice-343](done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md), F-1, F-4, V-1, H-3).
 - Führt ein Plan eine Übergabeliste „Benannt statt gebaut“, ist sie abschließend: Sie entsteht aus jeder Meldestelle
   des Codes im Gegenstand, gehalten gegen die Spezifikation, nicht aus den Fällen, die dem Lauf begegnen (Review und
@@ -383,8 +384,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   der Port-Regel-Paare. Die Matrixlinks verweisen auf die definierenden Überschriften · seit slice-451. Das Review
   liest den Wortlaut gegen das beobachtete Testergebnis. Ein Klassen-Tag gilt, wenn alle Fälle ihn tragen.
   (4) Ersetzt ein Lauf eine KDoc, liest er danach die ganze Datei auf die alte, die stehen blieb.
-  Die Mutationsläufe des Verifiers stehen im Plan. Er nennt
-  Stelle, Mutation und erwartete Farbe, und die ersten Mutationen laufen vor dem Review. · seit slice-334 —
+  Die Gegenproben des Verifiers stehen mit Fall, Erwartung und beobachtetem Ausgang im Plan. Geplante
+  Mutationsläufe benennen Stelle und erwartete Farbe und beginnen vor dem Review. · seit slice-334 —
   Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Closure dieser Welle.
 - Ein Nachtag-Slice, der Kommentare in Tag-Form bringt, trägt drei weitere Regeln (Lerneintrag von
   [slice-424](done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md):

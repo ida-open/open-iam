@@ -102,9 +102,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
       §7 nennt den gemessenen Ausgangswert und den neuen Stand, einschließlich des Restes bis zum Modulziel.
       Eine Anhebung steht in beiden Einträgen und in der Historie der Spezifikation.
-- [ ] Für jede tragende Bedingung hält die Tabelle in §3 einzelne Gegenproben mit Stelle, Mutation und rotem Fall aus
-      einer Wegwerfkopie des committeten Stands. Bei einem Vertragsbefund benennt §7 die konkrete Stelle und ihren
-      Träger. Bei offenen Orakeln bleibt der Abdeckungsstand sichtbar.
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Der Diff in §7 bleibt auf die Datei-Tabelle in §3 begrenzt. Jeder neue oder geänderte Fall hat seine tatsächlich
       geprüften Festlegungen als `@spec` im KDoc
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1, 5 und 6).
@@ -173,13 +173,10 @@ Verdrahtung umfasst keine JDBC-Klassenausnahme nach
 | `SPEC-300` Nr. 5, `SPEC-385` Nr. 10, `SPEC-388` Nr. 1 und 7: gleiche oder widersprechende Scope-Angabe, Installation oder Mandant, Suchtreffer bzw. fehlendes Objekt, Cursor und Limit. | `BlfObjectPolicyData` bindet Objektabfragen an dieselbe Tenant-Transaktion. Find und Page übergeben Typ, ID, Anker und Limit. Ein abweichender oder ein installationsweiter Scope stoppt vor Portzugriff. Die eingeschränkte Relationsquelle und beide Relationsmethoden enden im Hilfsadapter mit `PORT_NOT_CONFIGURED`. `NoPolicyData` stellt `GrantPolicy` die leere Sicht mit gleicher Transaktion und gleichem Scope bereit. | Die Modellwurzel bindet `PostgresPolicyDataSource`. `TenantModelPostgresTest` prüft den echten Objektwert und den stabilen Lesestand dieser Modellpolicy. `ObjectVersionProvenancePostgresTest` bindet `BlfObjectPolicyData` mit `GrantPolicy`, die die Sichtinhalte nicht liest. Die direkten Unit-Abfragen sind der Beleg für die Objektlesesicht des Hilfsadapters. |
 | `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 1, 5 d) und 9: Calculation allein oder mit Prozess, gewählte Dauerhaftigkeit, `UNREACHABLE` vor `VERIFIED`, anschließend Stopp. | Der Test-Publisher sieht die Abonnements, Typmengen und Dauerhaftigkeit der gebundenen Rollen. Der Port liefert vor `VERIFIED` und nach Stopp `RETRY` ohne Arbeitsaufnahme. Die positive Kontrolle beobachtet nach Freigabe den Aufruf des gebundenen Handlers. | `BrokerMessageIntakeTest` trägt Wiederprüfung und Annahmegrenzen des Kerns. `ProzessBrokerDurchstichTest` belegt die Abonnements und je eine Prozess- und Calculation-Wirkung mit Probe-Publisher, kontrollierter Zustellung und PostgreSQL. Die Prüfung am realen Broker und die offenen Katalogorakel liegen bei Slice 463. |
 
-**Gegenproben.** Je Fehlerklasse steht vor dem Review eine beobachtete Einzelprobe im isolierten Arbeitsbaum.
-Für den Ziel-Wrapper kippt jede Scope- und Zielgrenze einzeln. Von zwei Endpunkten weicht einer isoliert in Schema,
-Host oder Port ab. Ein unverändert vom Aufrufer übernommener statt wirksamer SecretRef lässt den passenden Test rot
-werden. Digest- und Tupelprüfung unterscheiden Änderung je Feld, vertauschte Rollen und fehlende Freigabe.
-Die übrigen Proben setzen den Verbindungszugriff vor die Vorprüfung, übernehmen eine ungültige Identitätskennung
-in den Entwurf, ändern Anker oder Mandant der Lesesicht, lassen eine gebundene Rolle aus oder starten den Intake
-vor der Freigabe. Schutzwirkungen am realen Produkt werden am vorhandenen Produktträger beurteilt.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **Kataloggrenze.** [Slice 429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md)
 und [Slice 431](../done/slice-431-e2e-faelle-zu-prozessen-broker-pseudonymen-und-keycloak-taggen.md) tragen
@@ -276,9 +273,10 @@ Untergrenzen in Spezifikation und Gate-Konfiguration.
 **Vorgelagert — offene Beobachtungen sichten:** Register am Planstand `57d3db093` gesichtet.
 `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (offen) trägt das Risiko der überzähligen Portzuordnung. Weitere Treffer:
 `BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
-rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
-Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
-Folge-ADR aus slice-328 vor den Fällen; verkörpert und weiter zu beachten: `BEO-ALL/tragende-stelle-ohne-fall`,
+den ausgewählten Befund beobachtbar machen. `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×)
+begrenzt den Slice auf drei Liefer-Punkte. Zu `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×)
+legt die Folge-ADR aus slice-328 die Bezugsgröße vor den Fällen fest. Verkörpert und weiter zu beachten sind
+`BEO-ALL/tragende-stelle-ohne-fall`,
 `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`, `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
 
 Alle berührten Sub-Areas GF.

@@ -103,11 +103,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
-      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
-      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
-      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
-      slice-300).
+- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+      verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
+      eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
@@ -308,14 +306,10 @@ ersetzt weder JDBC noch den Driven Port. Die physische Abfrage und Spaltenzuordn
   Zeitpunkt, Reihenfolge, Wiederholung, Bestätigung und Fortbestand nach Mandantentilgung. `ISO-06` dort trägt
   den Protokollteil. Auslösen, externe Ablage und Restore liegen außerhalb von 338.
 
-**Einzelproben.** Vor dem Review wird jede tragende Bedingung aus der Matrix separat im committeten Wegwerfstand
-geprüft. Kandidaten sind ein abweichender Mandant in je einem Eingangsargument, Vertauschung von Quell- und Zielwahl,
-ein ignorierter Cursor oder eine ignorierte Version, ein Historienauftrag nach einem fehlgeschlagenen Update,
-Weglassen eines der beiden Fremdschlüsselzustände, falsch eingeordnete andere Eindeutigkeit, Überschreiten des
-Restlimits und falscher Schlüsselbestandteil an der Befehlssperre. Für Bereinigung und Löschprotokoll sind die
-falsche Zeitgrenze, ein ausgelassener Filter oder ein Bestätigungsauftrag mit verändertem Schlüssel jeweils eine
-eigene Probe. Der Unit-Fall beobachtet die Adapterentscheidung. Für eine ausschließlich in SQL ausgedrückte
-Bedingung nennt die Mutationstabelle den vorhandenen PostgreSQL-Fall.
+**Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
+regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
+zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
+Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
 **JDBC-Ausnahme.** Eine Ausnahme setzt eine nach JaCoCo tatsächlich verzweigungsfreie Klasse und einen
 Integrationsträger für ihre gesamte Wirkung voraus
