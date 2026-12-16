@@ -46,33 +46,34 @@ Prüf- und Messnachweise.
 
 ## 2. Definition of Done
 
-- [ ] Die reguläre Profilwahl erzeugt die drei neutralen Artefakte. Ohne Profil und mit explizitem `legacy`
-      entstehen gleiche Bytes an unterschiedlichen Ausgabepfaden. `modell` ergibt bytegleich wiederholbare
-      Objekt- und Historientabellen mit den erwarteten Messpersonenattributen und Primärschlüsseln.
+- [x] Die reguläre Profilwahl erzeugt die drei neutralen Artefakte. Ohne Profil und mit explizitem `legacy`
+      entstehen gleiche Bytes an unterschiedlichen Ausgabepfaden. `modell` schreibt bei wiederholtem Aufruf
+      bytegleiche Dateien. Die Objekttabelle führt die vier erwarteten Messpersonenattributspalten.
+      Beide Tabellen führen die erwarteten Primärschlüssel.
       `recalculation-stand` schreibt bytegleich die eingecheckte Ein-Tabellen-Datei mit ihrem erwarteten
       Schlüssel. Die Fälle berechnen den SHA-256-Digest jeweils unabhängig aus den geschriebenen Bytes.
-- [ ] Die Projektion einer Messpersonenhistorie unterscheidet Quelle und Ziel genau um die nullbare
+- [x] Die Projektion einer Messpersonenhistorie unterscheidet Quelle und Ziel genau um die nullbare
       JSON-Herkunftsspalte in `obj_blf_messperson_history.columns`. Ein Bericht mit genau einer Hinzufügung und das
       DDL-Artefakt lassen `prepare` den Quellverbindungslieferanten einmal aufrufen. Der Fall beobachtet
       dessen identische Ausnahme, den ausbleibenden Zielaufruf und die noch fehlende `upgrade.properties`.
-- [ ] `make test` belegt die vier regulären Fälle auf JDK 21 und 25. Die Satz- und Zustandsmatrix
+- [x] `make test` belegt die vier regulären Fälle auf JDK 21 und 25. Die Satz- und Zustandsmatrix
       ordnet die Tags den wirklich beobachteten Zusagen zu. Matrix und erneuerte Stempel stammen
       aus bestandenen Läufen. Sensorindex und Beschreibung nennen die neue Bindung.
-- [ ] Der Lieferstand belegt per `make coverage-check` die gedeckten und gesamten Modulzeilen, den Gewinn
+- [x] Der Lieferstand belegt per `make coverage-check` die gedeckten und gesamten Modulzeilen, den Gewinn
       und den Rest bis 80 %. Die Untergrenze nach `SPEC-539` stimmt in Spezifikation, Historie und
       Gate-Konfiguration überein. Die Vorabmessung belegt 70 % als erwarteten Wert am Messstand.
-- [ ] `make gates` und `make stempel-check` sind für den Lieferstand belegt. Fehlende oder ungültige
+- [x] `make gates` und `make stempel-check` sind für den Lieferstand belegt. Fehlende oder ungültige
       Integrations- beziehungsweise Generatorstempel werden nach der geltenden Regel über
       `make integration-test` erzeugt und eingecheckt.
-- [ ] Der neue Pfad unter `referenzanwendung/` löst Slice-E2E aus. Die derzeitigen Targets
+- [x] Der neue Pfad unter `referenzanwendung/` löst Slice-E2E aus. Die derzeitigen Targets
       `make e2e-embedded` und `make keycloak-e2e-embedded` laufen je einmal und nacheinander nach
       dem letzten Merge von `main` in den Zweig und vor dem Merge nach `main`. §7 nennt je Target
       Exit 0 und Commit. Weitere Eingangsänderungen lösen die Wiederholung nach `SPEC-542` aus.
-- [ ] Reviewer und Verifier prüfen den Slice aus getrennten Kontexten. Beide Berichte unter
+- [x] Reviewer und Verifier prüfen den Slice aus getrennten Kontexten. Beide Berichte unter
       `docs/reviews/` nennen den geprüften Stand. Die Verifikation belegt Fallgrenzen, Gegenproben,
       Matrix, Stempel und Vollgate. Die Closure trägt die E2E-Belege nach der benannten ADR.
-- [ ] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
-      Die Wellen-Closure prüft Anker, Folge-Slice und Register.
+- [x] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -169,11 +170,79 @@ Verifikation sind verankert. §7 trägt den Lerneintrag und die Ausgänge.
 
 ## 7. Closure-Notiz
 
-- **Lieferung, was funktionierte und was anders lief** — bei Closure eintragen.
-- **Messstände, Untergrenze und Rest bis 80 %** — bei Closure mit Commit und Nenner eintragen.
-- **Review, Verifikation, Gegenproben, Gate- und E2E-Belege** — bei Closure mit Stand und Exit eintragen.
-- **Steering-Loop-Eintrag, Registersichtung und Risikoausgänge** — bei Closure eintragen.
-- **Drei Paarungen** — Prüfung durch die Wellen-Closure.
+**Lieferung.** Drei Unit-Fälle beobachten die geschriebenen neutralen Dateien für `legacy`,
+`modell` und `recalculation-stand`. Standardaufruf und explizites Legacy-Profil ergeben gleiche
+Bytes. Das Modellprofil hält die vier Messpersonenattributspalten in der Objekttabelle und beide
+Primärschlüssel. Das Berechnungsstandprofil entspricht bytegleich der Ein-Tabellen-Fixture.
+Den Digest vergleichen die Fälle mit dem unabhängig über die geschriebenen Bytes berechneten SHA-256.
+
+Im vierten Fall unterscheidet der Vergleich der geparsten Historien-Spalten die Zielprojektion von
+der Quelle um `provenance` mit `type: json`. Der passende Bericht und die DDL-Datei führen bis zum
+einmaligen Quellbezug. Der Fall beobachtet die vom Quelllieferanten geworfene Ausnahme als dieselbe
+Instanz, den ausbleibenden Zielaufruf und das ausbleibende Manifest. Die Unit-Probe endet vor dem
+physischen Katalogzugriff. Installation, Datenbankwirkung und integrierte Kataloge tragen weiter
+`ObjectVersionProvenancePostgresTest` und `RecalculationStandUpgradePostgresTest`.
+
+**Messung.** Die veröffentlichte Anspruchsbasis ist `d0cda469b`. Gegen den Ausgang `a364faa3a`
+mit 814/1.187 gedeckten Unit-Zeilen erreichte der reguläre Lauf auf `12e4b1284` 857/1.187 Zeilen
+(72,1 %) und 410/749 Zweige. Er endete am 2026-12-16 um 12:38:01 MEZ mit Exit 0. Beide JDKs
+belegen die vier regulären Fälle. Der Gewinn beträgt 43 Zeilen. Untergrenze und Spec-Historie
+führen 70 %. Die Matrix zählt 2.344 Fälle mit Kennung, 504 Festlegungen ohne Nachweis und 0 Befunde.
+`a8f98681b` übernimmt Matrix und Unit-Stempel bei gleichen Testquellen. 93 Zeilen fehlen bis zum
+[80-%-Ziel der Welle 011](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-466-abschluss-review.md) · F-1 auf `a8f98681b` geschlossen.
+- [Unabhängige Verifikation](../../../reviews/2026-12-16-slice-466-abschluss-verifikation.md)
+  · technische DoD auf `a8f98681b` bestätigt.
+- Technisches Vollgate `make gates` und Stempelabgleich · Exit 0 auf `a8f98681b` um 12:42:52 MEZ,
+  gültige Integrations- und Generatorstempel.
+- Lieferstand und Gate-Prüfmarker · der Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+- `make e2e-embedded` · Exit 0 auf `a8f98681b` um 12:48:25 MEZ, 172 bestandene Fälle.
+- `make keycloak-e2e-embedded` · Exit 0 auf `a8f98681b` um 12:51:13 MEZ,
+  12 Keycloak-Fälle und 1 Fälle des ganzen Wegs.
+- Validator n/a. Die Lieferung ergänzt Unit-Fälle und Messnachweise zu bestehendem Verhalten.
+
+### Gegenproben
+
+In einer separaten Kopie von `a8f98681b` endete `make test` mit Exit 2. Die drei Varianten
+schlagen je JDK an ihren Assertions fehl. Die vier regulären Fälle bleiben je JDK grün.
+
+| Orakel | Abweichung im Unit-Test | Beleg |
+|---|---|---|
+| Standard und explizites Legacy-Profil | Expliziter Aufruf erzeugt ein anderes gültiges Profil. | Der Bytevergleich meldet verschiedene Dateien. |
+| Herkunftsspalte | Die gelesene Spaltenabbildung enthält die Herkunftsspalte nicht. | Die Spaltenprüfung erhält null. |
+| Quelllieferant vor Ziellieferant | Quell- und Ziellieferant sind in der Testprobe vertauscht. | Der Test meldet den aufgerufenen Ziel- statt des Quelllieferanten. |
+
+### Risikoausgänge zu §6
+
+- **Gleichlautende Implementierungsausgaben · entfallen.** Tabellen- und Schlüsselwerte, die
+  Stand-Fixture und der aus den Dateibytes separat berechnete Digest liefern eigene Orakel.
+- **Überdehnte Aussage zur Vorbereitung · entfallen.** Die Nachschau bindet den Tag durch den
+  strukturellen Vergleich an die neutrale Herkunftsspalte. Der Quellaufruf, die unveränderte Ausnahme
+  und das fehlende Manifest beschreiben den beobachteten Vorbereitungszustand.
+- **Abweichung zwischen Schätzung und Messung · entfallen am regulären Messstand.** Die
+  geschärfte Unit-Messung ergibt weiterhin 857/1.187 Zeilen.
+  Das Vollgate auf `a8f98681b` bestätigt 857/1.187 Zeilen mit 70 % Untergrenze.
+
+### Steering-Loop und Beobachtungs-Register
+
+Ein Tag zur neutralen Spaltendeklaration braucht ein Orakel an der benannten Tabelle und ihrem
+Spaltenfeld. Der Bytevergleich beschreibt die erhaltene übrige Datei. Die geparste Spaltenkarte
+belegt zusätzlich Ort, Name und Typ der Herkunftsspalte. Die Vorbereitung erhält ihren
+eigenen Nachweis am kontrollierten Quellbezug.
+
+- [F-1 · Reichweite des Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-466.md)
+
+**Weitere Arbeit.** Den gemessenen Rest von 93 Zeilen trägt die Closure von Welle 011 §3. Der weitere
+Unit-Abgleich prüft die Reihenfolge der gebundenen Migration, den Audit-Einstieg sowie die Übergabe von
+Abonnements, Rollen und Zielversionen. `RegistryTextUpgradeDurchstichTest` und
+`ObjectVersionProvenancePostgresTest` tragen Katalogänderung und Datenbankwirkung. Die produktive Policy
+und die tatsächliche Nachrichtenzustellung haben ihre Träger in
+[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
+[Slice 463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
