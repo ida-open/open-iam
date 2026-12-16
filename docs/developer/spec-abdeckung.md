@@ -9,155 +9,155 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 
 | Festlegung | Unit | Contract | Integration | E2E |
 |---|---|---|---|---|
-| `ADP-SC-01` | 0 | 1 | 0 | 0 |
-| `ADP-SC-02` | 0 | 1 | 0 | 0 |
-| `ADP-SC-03` | 0 | 1 | 0 | 0 |
-| `ADP-SC-04` | 0 | 1 | 0 | 0 |
-| `ADP-SC-05` | 0 | 1 | 0 | 0 |
-| `ADP-SC-06` | 0 | 1 | 0 | 0 |
-| `ADP-SC-07` | 0 | 1 | 0 | 0 |
-| `ADP-SC-08` | 0 | 1 | 0 | 0 |
-| `ADP-SC-09` | 0 | 1 | 0 | 0 |
-| `ADP-SC-10` | 0 | 1 | 0 | 0 |
-| `ADP-SC-11` | 0 | 1 | 0 | 0 |
-| `AKP-CT-01` | 0 | 1 | 0 | 0 |
-| `AKP-CT-02` | 0 | 1 | 0 | 0 |
-| `AKP-CT-03` | 0 | 1 | 0 | 0 |
-| `AKP-CT-04` | 0 | 1 | 0 | 0 |
-| `ALW-SC-01` | 0 | 1 | 0 | 0 |
-| `ALW-SC-02` | 0 | 1 | 0 | 0 |
-| `ALW-SC-03` | 0 | 1 | 0 | 0 |
-| `ALW-SC-04` | 0 | 1 | 0 | 0 |
-| `ALW-SC-05` | 0 | 1 | 0 | 0 |
-| `ALW-SC-06` | 0 | 1 | 0 | 0 |
-| `ALW-SC-07` | 0 | 1 | 0 | 0 |
-| `ALW-SC-08` | 0 | 1 | 0 | 0 |
-| `ALW-SC-09` | 0 | 1 | 0 | 0 |
-| `ALW-SC-10` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-01` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-02` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-03` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-04` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-05` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-06` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-07` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-08` | 0 | 1 | 0 | 0 |
-| `ARQ-SC-09` | 0 | 1 | 0 | 0 |
-| `ART-SC-01` | 0 | 1 | 0 | 0 |
-| `ART-SC-02` | 0 | 1 | 0 | 0 |
-| `ART-SC-03` | 0 | 1 | 0 | 0 |
-| `ASG-SC-01` | 0 | 1 | 0 | 0 |
-| `ASG-SC-02` | 0 | 1 | 0 | 0 |
-| `ASG-SC-03` | 0 | 1 | 0 | 0 |
-| `ASG-SC-04` | 0 | 1 | 0 | 0 |
-| `ASG-SC-05` | 0 | 1 | 0 | 0 |
-| `ASG-SC-06` | 0 | 1 | 0 | 0 |
-| `ASG-SC-07` | 0 | 1 | 0 | 0 |
-| `ASG-SC-08` | 0 | 1 | 0 | 0 |
-| `AUQ-SC-01` | 0 | 1 | 0 | 0 |
-| `AUQ-SC-02` | 0 | 1 | 0 | 0 |
-| `AUQ-SC-03` | 0 | 1 | 0 | 0 |
-| `AVR-SC-01` | 0 | 1 | 0 | 0 |
-| `AVR-SC-02` | 0 | 1 | 0 | 0 |
-| `AVR-SC-03` | 0 | 1 | 0 | 0 |
-| `BGW-SC-01` | 0 | 1 | 0 | 0 |
-| `BGW-SC-02` | 0 | 1 | 0 | 0 |
-| `BGW-SC-03` | 0 | 1 | 0 | 0 |
-| `BGW-SC-04` | 0 | 1 | 0 | 0 |
-| `BGW-SC-05` | 0 | 1 | 0 | 0 |
-| `BGW-SC-06` | 0 | 1 | 0 | 0 |
-| `BGW-SC-07` | 0 | 1 | 0 | 0 |
-| `BGW-SC-08` | 0 | 1 | 0 | 0 |
-| `BGW-SC-09` | 0 | 1 | 0 | 0 |
-| `BLR-SC-01` | 0 | 1 | 0 | 0 |
-| `BLR-SC-02` | 0 | 1 | 0 | 0 |
-| `BLR-SC-03` | 0 | 1 | 0 | 0 |
-| `BLR-SC-04` | 0 | 1 | 0 | 0 |
-| `BLR-SC-05` | 0 | 1 | 0 | 0 |
-| `BLR-SC-06` | 0 | 1 | 0 | 0 |
-| `BLR-SC-07` | 0 | 1 | 0 | 0 |
-| `BLR-SC-08` | 0 | 1 | 0 | 0 |
-| `BLR-SC-09` | 0 | 1 | 0 | 0 |
-| `BLR-SC-10` | 0 | 1 | 0 | 0 |
-| `BLR-SC-11` | 0 | 1 | 0 | 0 |
-| `BLR-SC-12` | 0 | 1 | 0 | 0 |
-| `CKP-CT-01` | 0 | 1 | 0 | 0 |
-| `CKP-CT-02` | 0 | 1 | 0 | 0 |
-| `CKP-CT-03` | 0 | 1 | 0 | 0 |
-| `CLK-CT-01` | 0 | 1 | 0 | 0 |
-| `CVP-CT-01` | 0 | 1 | 0 | 0 |
-| `DEP-SC-01` | 0 | 1 | 0 | 0 |
-| `DEP-SC-02` | 0 | 1 | 0 | 0 |
-| `DEP-SC-03` | 0 | 1 | 0 | 0 |
-| `DEP-SC-04` | 0 | 1 | 0 | 0 |
-| `DEP-SC-05` | 0 | 1 | 0 | 0 |
-| `DEP-SC-06` | 0 | 1 | 0 | 0 |
-| `DEP-SC-07` | 0 | 1 | 0 | 0 |
-| `DEP-SC-08` | 0 | 1 | 0 | 0 |
-| `DEP-SC-09` | 0 | 1 | 0 | 0 |
-| `DEP-SC-10` | 0 | 1 | 0 | 0 |
-| `DEP-SC-11` | 0 | 1 | 0 | 0 |
-| `DEP-SC-12` | 0 | 1 | 0 | 0 |
-| `DEP-SC-13` | 0 | 1 | 0 | 0 |
-| `DLA-CT-01` | 0 | 1 | 0 | 0 |
-| `DLA-CT-02` | 0 | 1 | 0 | 0 |
-| `DMA-CT-01` | 0 | 1 | 0 | 0 |
-| `DMA-CT-02` | 0 | 1 | 0 | 0 |
-| `DMA-CT-03` | 0 | 1 | 0 | 0 |
-| `E2E-002` | 0 | 0 | 0 | 1 |
-| `ERS-CT-01` | 0 | 1 | 0 | 0 |
-| `FLC-SC-01` | 0 | 1 | 0 | 0 |
-| `FLC-SC-02` | 0 | 1 | 0 | 0 |
-| `FLC-SC-03` | 0 | 1 | 0 | 0 |
-| `FLC-SC-04` | 0 | 1 | 0 | 0 |
-| `FLC-SC-05` | 0 | 1 | 0 | 0 |
-| `FLC-SC-06` | 0 | 1 | 0 | 0 |
-| `FLC-SC-07` | 0 | 1 | 0 | 0 |
-| `FLC-SC-08` | 0 | 1 | 0 | 0 |
-| `FLC-SC-09` | 0 | 1 | 0 | 0 |
-| `FLC-SC-10` | 0 | 1 | 0 | 0 |
-| `FLC-SC-11` | 0 | 1 | 0 | 0 |
-| `FLC-SC-12` | 0 | 1 | 0 | 0 |
-| `FLC-SC-13` | 0 | 1 | 0 | 0 |
-| `FLC-SC-14` | 0 | 1 | 0 | 0 |
-| `FLC-SC-15` | 0 | 1 | 0 | 0 |
-| `FLC-SC-16` | 0 | 1 | 0 | 0 |
-| `FLC-SC-17` | 0 | 1 | 0 | 0 |
-| `FLC-SC-18` | 0 | 1 | 0 | 0 |
-| `FLC-SC-19` | 0 | 1 | 0 | 0 |
-| `FLC-SC-20` | 0 | 1 | 0 | 0 |
-| `FLC-SC-21` | 0 | 1 | 0 | 0 |
-| `FLC-SC-22` | 0 | 1 | 0 | 0 |
-| `FLC-SC-23` | 0 | 1 | 0 | 0 |
-| `GRT-SC-01` | 0 | 1 | 0 | 0 |
-| `GRT-SC-02` | 0 | 1 | 0 | 0 |
-| `GRT-SC-03` | 0 | 1 | 0 | 0 |
-| `GRT-SC-04` | 0 | 1 | 0 | 0 |
-| `GRT-SC-05` | 0 | 1 | 0 | 0 |
-| `GRT-SC-06` | 0 | 1 | 0 | 0 |
-| `IKR-SC-01` | 0 | 1 | 0 | 0 |
-| `IKR-SC-02` | 0 | 1 | 0 | 0 |
-| `INV-SC-01` | 0 | 1 | 0 | 0 |
-| `INV-SC-02` | 0 | 1 | 0 | 0 |
-| `INV-SC-03` | 0 | 1 | 0 | 0 |
-| `INV-SC-04` | 0 | 1 | 0 | 0 |
-| `INV-SC-05` | 0 | 1 | 0 | 0 |
-| `INV-SC-06` | 0 | 1 | 0 | 0 |
-| `INV-SC-07` | 0 | 1 | 0 | 0 |
-| `IRP-SC-01` | 0 | 1 | 0 | 0 |
-| `IRP-SC-02` | 0 | 1 | 0 | 0 |
-| `IRP-SC-03` | 0 | 1 | 0 | 0 |
-| `ISO-01` | 0 | 24 | 0 | 0 |
-| `ISO-02` | 0 | 4 | 0 | 0 |
-| `ISO-03` | 0 | 13 | 0 | 0 |
-| `ISO-04` | 0 | 5 | 0 | 0 |
-| `ISO-05` | 0 | 1 | 0 | 0 |
-| `ISO-06` | 0 | 7 | 0 | 0 |
-| `ISO-07` | 0 | 2 | 0 | 0 |
-| `ISO-08` | 0 | 1 | 0 | 0 |
-| `ISO-09` | 0 | 1 | 0 | 0 |
-| `ISO-10` | 0 | 1 | 0 | 0 |
-| `JAV-01` | 22 | 0 | 0 | 0 |
+| [ADP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ADP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AKP-CT-01](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 0 | 1 | 0 | 0 |
+| [AKP-CT-02](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 0 | 1 | 0 | 0 |
+| [AKP-CT-03](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 0 | 1 | 0 | 0 |
+| [AKP-CT-04](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 0 | 1 | 0 | 0 |
+| [ALW-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ALW-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ARQ-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ART-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ART-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ART-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ASG-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AUQ-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AUQ-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AUQ-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AVR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AVR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [AVR-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BGW-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [BLR-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [CKP-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [CKP-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [CKP-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [CLK-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [CVP-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DEP-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [DLA-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [DLA-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [DMA-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [DMA-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [DMA-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [E2E-002](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
+| [ERS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-15](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-16](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-17](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-18](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-19](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-20](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-21](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-22](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [FLC-SC-23](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [GRT-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [IKR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [IKR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [INV-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [IRP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [IRP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [IRP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ISO-01](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 24 | 0 | 0 |
+| [ISO-02](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 4 | 0 | 0 |
+| [ISO-03](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 13 | 0 | 0 |
+| [ISO-04](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 5 | 0 | 0 |
+| [ISO-05](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
+| [ISO-06](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 7 | 0 | 0 |
+| [ISO-07](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 2 | 0 | 0 |
+| [ISO-08](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
+| [ISO-09](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
+| [ISO-10](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
+| [JAV-01](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 22 | 0 | 0 | 0 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
@@ -176,521 +176,521 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | 1 | 0 | 0 | 0 |
 | [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 4 | 0 | 0 | 0 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 0 | 0 | 1 | 0 |
-| `LKP-CT-01` | 0 | 1 | 0 | 0 |
-| `LKP-CT-02` | 0 | 1 | 0 | 0 |
-| `LKP-CT-03` | 0 | 1 | 0 | 0 |
-| `MAP-SC-01` | 0 | 1 | 0 | 0 |
-| `MAP-SC-02` | 0 | 1 | 0 | 0 |
-| `MAP-SC-03` | 0 | 1 | 0 | 0 |
-| `MAP-SC-04` | 0 | 1 | 0 | 0 |
-| `MAP-SC-05` | 0 | 1 | 0 | 0 |
-| `MAP-SC-06` | 0 | 1 | 0 | 0 |
-| `MAP-SC-07` | 0 | 1 | 0 | 0 |
-| `MAP-SC-08` | 0 | 1 | 0 | 0 |
-| `MAP-SC-09` | 0 | 1 | 0 | 0 |
-| `MSG-CT-01` | 0 | 1 | 0 | 0 |
-| `MSG-CT-02` | 0 | 1 | 0 | 0 |
-| `MSG-CT-03` | 0 | 1 | 0 | 0 |
-| `MSG-CT-04` | 0 | 1 | 0 | 0 |
-| `MSG-CT-05` | 0 | 1 | 0 | 0 |
-| `MSG-CT-06` | 0 | 1 | 0 | 0 |
-| `MSG-CT-07` | 0 | 1 | 0 | 0 |
-| `MSG-CT-08` | 0 | 1 | 0 | 0 |
-| `MSG-CT-09` | 0 | 1 | 0 | 0 |
-| `MSG-CT-10` | 0 | 1 | 0 | 0 |
-| `MSG-CT-11` | 0 | 1 | 0 | 0 |
-| `MSG-CT-12` | 0 | 1 | 0 | 0 |
-| `MSG-CT-13` | 0 | 1 | 0 | 0 |
-| `MSG-CT-14` | 0 | 1 | 0 | 0 |
-| `OBP-SC-01` | 0 | 1 | 0 | 0 |
-| `OBP-SC-02` | 0 | 1 | 0 | 0 |
-| `OBP-SC-03` | 0 | 1 | 0 | 0 |
-| `OBP-SC-04` | 0 | 1 | 0 | 0 |
-| `OBP-SC-05` | 0 | 1 | 0 | 0 |
-| `OBP-SC-06` | 0 | 1 | 0 | 0 |
-| `OBP-SC-07` | 0 | 1 | 0 | 0 |
-| `OBP-SC-08` | 0 | 1 | 0 | 0 |
-| `OBP-SC-09` | 0 | 1 | 0 | 0 |
-| `OBP-SC-10` | 0 | 1 | 0 | 0 |
-| `OBP-SC-11` | 0 | 1 | 0 | 0 |
-| `OBS-CT-01` | 0 | 1 | 0 | 0 |
-| `OBS-CT-02` | 0 | 1 | 0 | 0 |
-| `OBS-CT-03` | 0 | 1 | 0 | 0 |
-| `OBS-CT-04` | 0 | 1 | 0 | 0 |
-| `OCP-SC-01` | 0 | 1 | 0 | 0 |
-| `OCP-SC-02` | 0 | 1 | 0 | 0 |
-| `OCP-SC-03` | 0 | 1 | 0 | 0 |
-| `OCP-SC-04` | 0 | 1 | 0 | 0 |
-| `OCP-SC-05` | 0 | 1 | 0 | 0 |
-| `OCP-SC-06` | 0 | 1 | 0 | 0 |
-| `OCP-SC-07` | 0 | 1 | 0 | 0 |
-| `OCP-SC-08` | 0 | 1 | 0 | 0 |
-| `OCP-SC-09` | 0 | 1 | 0 | 0 |
-| `OCP-SC-10` | 0 | 1 | 0 | 0 |
-| `OCP-SC-11` | 0 | 1 | 0 | 0 |
-| `OCP-SC-12` | 0 | 1 | 0 | 0 |
-| `OCP-SC-13` | 0 | 1 | 0 | 0 |
-| `OCP-SC-14` | 0 | 1 | 0 | 0 |
-| `OCP-SC-15` | 0 | 1 | 0 | 0 |
-| `OCP-SC-16` | 0 | 1 | 0 | 0 |
-| `OCP-SC-17` | 0 | 1 | 0 | 0 |
-| `OCP-SC-18` | 0 | 1 | 0 | 0 |
-| `OCP-SC-19` | 0 | 1 | 0 | 0 |
-| `OCP-SC-20` | 0 | 1 | 0 | 0 |
-| `OCP-SC-21` | 0 | 1 | 0 | 0 |
-| `OCP-SC-22` | 0 | 1 | 0 | 0 |
-| `OCP-SC-23` | 0 | 1 | 0 | 0 |
-| `OCP-SC-24` | 0 | 1 | 0 | 0 |
-| `OCP-SC-25` | 0 | 1 | 0 | 0 |
-| `OCP-SC-26` | 0 | 1 | 0 | 0 |
-| `OFR-SC-01` | 0 | 1 | 0 | 0 |
-| `OFR-SC-02` | 0 | 1 | 0 | 0 |
-| `OFR-SC-03` | 0 | 1 | 0 | 0 |
-| `OFR-SC-04` | 0 | 1 | 0 | 0 |
-| `OFR-SC-05` | 0 | 1 | 0 | 0 |
-| `OFR-SC-06` | 0 | 1 | 0 | 0 |
-| `OFR-SC-07` | 0 | 1 | 0 | 0 |
-| `OFR-SC-08` | 0 | 1 | 0 | 0 |
-| `OFR-SC-09` | 0 | 1 | 0 | 0 |
-| `OFR-SC-10` | 0 | 1 | 0 | 0 |
-| `OFR-SC-11` | 0 | 1 | 0 | 0 |
-| `OFR-SC-12` | 0 | 1 | 0 | 0 |
-| `OFR-SC-13` | 0 | 1 | 0 | 0 |
-| `OQP-SC-01` | 0 | 1 | 0 | 0 |
-| `OQP-SC-02` | 0 | 1 | 0 | 0 |
-| `OQP-SC-03` | 0 | 1 | 0 | 0 |
-| `OQP-SC-04` | 0 | 1 | 0 | 0 |
-| `OQP-SC-05` | 0 | 1 | 0 | 0 |
-| `OQP-SC-06` | 0 | 1 | 0 | 0 |
-| `OQP-SC-07` | 0 | 1 | 0 | 0 |
-| `OWN-ADAPTER-06` | 1 | 0 | 0 | 0 |
-| `PDS-CT-01` | 0 | 1 | 0 | 0 |
-| `PDS-CT-02` | 0 | 1 | 0 | 0 |
-| `PDS-CT-03` | 0 | 1 | 0 | 0 |
-| `PDS-CT-04` | 0 | 1 | 0 | 0 |
-| `PDS-CT-05` | 0 | 1 | 0 | 0 |
-| `PERS-CT-01` | 0 | 11 | 0 | 0 |
-| `PERS-CT-02` | 0 | 1 | 0 | 0 |
-| `PERS-CT-03` | 0 | 1 | 0 | 0 |
-| `PERS-CT-04` | 0 | 2 | 0 | 0 |
-| `PERS-CT-05` | 0 | 1 | 0 | 0 |
-| `PERS-CT-06` | 0 | 1 | 0 | 0 |
-| `PERS-CT-07` | 0 | 2 | 0 | 0 |
-| `PERS-CT-08` | 0 | 1 | 0 | 0 |
-| `PERS-CT-09` | 0 | 1 | 0 | 0 |
-| `PERS-CT-10` | 0 | 1 | 0 | 0 |
-| `PERS-CT-11` | 0 | 1 | 0 | 0 |
-| `PERS-CT-12` | 0 | 1 | 0 | 0 |
-| `PERS-CT-13` | 0 | 1 | 0 | 0 |
-| `PERS-CT-14` | 0 | 1 | 1 | 0 |
-| `PERS-CT-15` | 0 | 1 | 0 | 0 |
-| `PERS-CT-16` | 0 | 1 | 0 | 0 |
-| `PERS-CT-17` | 0 | 1 | 0 | 0 |
-| `PERS-CT-18` | 0 | 9 | 0 | 0 |
-| `PERS-CT-19` | 0 | 1 | 0 | 0 |
-| `PERS-CT-20` | 0 | 1 | 0 | 0 |
-| `PERS-CT-21` | 0 | 1 | 0 | 0 |
-| `PERS-CT-22` | 0 | 1 | 0 | 0 |
-| `PERS-CT-23` | 0 | 1 | 0 | 0 |
-| `PERS-CT-24` | 0 | 1 | 0 | 0 |
-| `PERS-CT-25` | 0 | 1 | 0 | 0 |
-| `PERS-CT-26` | 0 | 1 | 0 | 0 |
-| `PKP-CT-01` | 0 | 1 | 0 | 0 |
-| `PKP-CT-02` | 0 | 1 | 0 | 0 |
-| `PKP-CT-03` | 0 | 1 | 0 | 0 |
-| `PKP-CT-04` | 0 | 1 | 0 | 0 |
-| `PKP-CT-05` | 0 | 1 | 0 | 0 |
-| `POL-CT-01` | 0 | 1 | 0 | 0 |
-| `POL-CT-02` | 0 | 1 | 0 | 0 |
-| `POL-CT-03` | 0 | 1 | 0 | 0 |
-| `POL-CT-04` | 0 | 1 | 0 | 0 |
-| `POL-CT-05` | 0 | 1 | 0 | 0 |
-| `POL-CT-07` | 0 | 1 | 0 | 0 |
-| `POL-CT-08` | 0 | 1 | 0 | 0 |
-| `POL-CT-09` | 0 | 1 | 0 | 0 |
-| `POL-CT-10` | 0 | 1 | 0 | 0 |
-| `POL-CT-11` | 0 | 1 | 0 | 0 |
-| `POL-CT-12` | 0 | 1 | 0 | 0 |
-| `POL-CT-13` | 0 | 1 | 0 | 0 |
-| `POL-CT-14` | 0 | 1 | 0 | 0 |
-| `POL-CT-15` | 0 | 1 | 0 | 0 |
-| `POL-CT-16` | 0 | 1 | 0 | 0 |
-| `POL-CT-17` | 0 | 1 | 0 | 0 |
-| `POL-CT-18` | 0 | 1 | 0 | 0 |
-| `POL-CT-19` | 0 | 1 | 0 | 0 |
-| `POL-E2E-019` | 1 | 0 | 0 | 0 |
-| `POR-SC-01` | 0 | 1 | 0 | 0 |
-| `POR-SC-02` | 0 | 1 | 0 | 0 |
-| `POR-SC-03` | 0 | 1 | 0 | 0 |
-| `POR-SC-04` | 0 | 1 | 0 | 0 |
-| `POR-SC-05` | 0 | 1 | 0 | 0 |
-| `POR-SC-06` | 0 | 1 | 0 | 0 |
-| `POR-SC-07` | 0 | 1 | 0 | 0 |
-| `POR-SC-08` | 0 | 1 | 0 | 0 |
-| `POR-SC-09` | 0 | 1 | 0 | 0 |
-| `POR-SC-10` | 0 | 1 | 0 | 0 |
-| `POR-SC-11` | 0 | 1 | 0 | 0 |
-| `POR-SC-12` | 0 | 1 | 0 | 0 |
-| `POR-SC-13` | 0 | 1 | 0 | 0 |
-| `POR-SC-14` | 0 | 1 | 0 | 0 |
-| `POR-SC-15` | 0 | 1 | 0 | 0 |
-| `POR-SC-16` | 0 | 1 | 0 | 0 |
-| `PQP-SC-01` | 0 | 1 | 0 | 0 |
-| `PQP-SC-02` | 0 | 1 | 0 | 0 |
-| `PQP-SC-03` | 0 | 1 | 0 | 0 |
-| `PQP-SC-04` | 0 | 1 | 0 | 0 |
-| `PQP-SC-05` | 0 | 1 | 0 | 0 |
-| `PQP-SC-06` | 0 | 1 | 0 | 0 |
-| `PQP-SC-07` | 0 | 1 | 0 | 0 |
-| `PQP-SC-08` | 0 | 1 | 0 | 0 |
-| `PQP-SC-09` | 0 | 1 | 0 | 0 |
-| `PQP-SC-10` | 0 | 1 | 0 | 0 |
-| `PQP-SC-11` | 0 | 1 | 0 | 0 |
-| `PQP-SC-12` | 0 | 1 | 0 | 0 |
-| `PQP-SC-13` | 0 | 1 | 0 | 0 |
-| `PQP-SC-14` | 0 | 1 | 0 | 0 |
-| `PQP-SC-15` | 0 | 1 | 0 | 0 |
-| `PQP-SC-16` | 0 | 1 | 0 | 0 |
-| `PQP-SC-17` | 0 | 1 | 0 | 0 |
-| `PQP-SC-18` | 0 | 1 | 0 | 0 |
-| `PQP-SC-19` | 0 | 1 | 0 | 0 |
-| `PQP-SC-20` | 0 | 1 | 0 | 0 |
-| `PQP-SC-21` | 0 | 1 | 0 | 0 |
-| `PQP-SC-22` | 0 | 1 | 0 | 0 |
-| `PQP-SC-23` | 0 | 1 | 0 | 0 |
-| `PQP-SC-24` | 0 | 1 | 0 | 0 |
-| `PQP-SC-25` | 0 | 1 | 0 | 0 |
-| `PQP-SC-26` | 0 | 1 | 0 | 0 |
-| `PQP-SC-27` | 0 | 1 | 0 | 0 |
-| `PQP-SC-28` | 0 | 1 | 0 | 0 |
-| `PQP-SC-29` | 0 | 1 | 0 | 0 |
-| `PQP-SC-30` | 0 | 1 | 0 | 0 |
-| `PQP-SC-31` | 0 | 1 | 0 | 0 |
-| `PQP-SC-32` | 0 | 1 | 0 | 0 |
-| `PQP-SC-33` | 0 | 1 | 0 | 0 |
-| `PQP-SC-34` | 0 | 1 | 0 | 0 |
-| `PQP-SC-35` | 0 | 1 | 0 | 0 |
-| `PQP-SC-36` | 0 | 1 | 0 | 0 |
-| `PQP-SC-37` | 0 | 1 | 0 | 0 |
-| `PQP-SC-38` | 0 | 1 | 0 | 0 |
-| `PQP-SC-39` | 0 | 1 | 0 | 0 |
-| `PQP-SC-40` | 0 | 1 | 0 | 0 |
-| `PQP-SC-41` | 0 | 1 | 0 | 0 |
-| `PQP-SC-42` | 0 | 1 | 0 | 0 |
-| `PQP-SC-43` | 0 | 1 | 0 | 0 |
-| `PQP-SC-44` | 0 | 1 | 0 | 0 |
-| `PQP-SC-45` | 0 | 1 | 0 | 0 |
-| `PQP-SC-46` | 0 | 1 | 0 | 0 |
-| `PQP-SC-47` | 0 | 1 | 0 | 0 |
-| `PQP-SC-48` | 0 | 1 | 0 | 0 |
-| `PQP-SC-49` | 0 | 1 | 0 | 0 |
-| `PQP-SC-50` | 0 | 1 | 0 | 0 |
-| `PQP-SC-51` | 0 | 1 | 0 | 0 |
-| `PRC-CT-01` | 0 | 1 | 0 | 0 |
-| `PRC-CT-02` | 0 | 1 | 0 | 0 |
-| `PRC-CT-03` | 0 | 1 | 0 | 0 |
-| `PRC-CT-04` | 0 | 1 | 0 | 0 |
-| `PRC-CT-05` | 0 | 1 | 0 | 0 |
-| `PRC-CT-06` | 0 | 1 | 0 | 0 |
-| `PROV-E2E-019` | 8 | 0 | 0 | 0 |
-| `PROV-E2E-022` | 17 | 0 | 0 | 0 |
-| `PRS-CT-01` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.1` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.10` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.11` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.12` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.13` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.14` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.15` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.16` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.17` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.18` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.19` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.2` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.20` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.21` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.22` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.23` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.24` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.3` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.4` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.5` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.6` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.7` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.8` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-006.9` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.1` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.10` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.11` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.2` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.3` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.4` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.5` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.6` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.7` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.8` | 0 | 1 | 0 | 0 |
-| `PSEUDO-E2E-009.9` | 0 | 1 | 0 | 0 |
-| `REC-SC-01` | 0 | 1 | 0 | 0 |
-| `REC-SC-02` | 0 | 1 | 0 | 0 |
-| `REC-SC-03` | 0 | 1 | 0 | 0 |
-| `REC-SC-04` | 0 | 1 | 0 | 0 |
-| `REC-SC-05` | 0 | 1 | 0 | 0 |
-| `REC-SC-06` | 0 | 1 | 0 | 0 |
-| `REC-SC-07` | 0 | 1 | 0 | 0 |
-| `REF-CT-01` | 0 | 1 | 0 | 0 |
-| `REF-CT-02` | 0 | 1 | 0 | 0 |
-| `REF-CT-03` | 0 | 1 | 0 | 0 |
-| `REG-E2E-016` | 0 | 0 | 0 | 1 |
-| `RJP-SC-01` | 0 | 1 | 0 | 0 |
-| `RJP-SC-02` | 0 | 1 | 0 | 0 |
-| `RJP-SC-03` | 0 | 1 | 0 | 0 |
-| `RJP-SC-04` | 0 | 1 | 0 | 0 |
-| `RJP-SC-05` | 0 | 1 | 0 | 0 |
-| `RJP-SC-06` | 0 | 1 | 0 | 0 |
-| `RJP-SC-07` | 0 | 1 | 0 | 0 |
-| `RJP-SC-08` | 0 | 1 | 0 | 0 |
-| `RJP-SC-09` | 0 | 1 | 0 | 0 |
-| `RJP-SC-10` | 0 | 1 | 0 | 0 |
-| `RJP-SC-11` | 0 | 1 | 0 | 0 |
-| `ROL-SC-01` | 0 | 1 | 0 | 0 |
-| `ROL-SC-02` | 0 | 1 | 0 | 0 |
-| `ROL-SC-03` | 0 | 1 | 0 | 0 |
-| `ROL-SC-04` | 0 | 1 | 0 | 0 |
-| `ROL-SC-05` | 0 | 1 | 0 | 0 |
-| `ROL-SC-06` | 0 | 1 | 0 | 0 |
-| `ROL-SC-07` | 0 | 1 | 0 | 0 |
-| `ROL-SC-08` | 0 | 1 | 0 | 0 |
-| `ROL-SC-09` | 0 | 1 | 0 | 0 |
-| `ROL-SC-10` | 0 | 1 | 0 | 0 |
-| `ROL-SC-11` | 0 | 1 | 0 | 0 |
-| `ROL-SC-12` | 0 | 1 | 0 | 0 |
-| `ROL-SC-13` | 0 | 1 | 0 | 0 |
-| `ROL-SC-14` | 0 | 1 | 0 | 0 |
-| `ROL-SC-15` | 0 | 1 | 0 | 0 |
-| `RPT-SC-01` | 0 | 1 | 0 | 0 |
-| `RPT-SC-02` | 0 | 1 | 0 | 0 |
-| `RPT-SC-03` | 0 | 1 | 0 | 0 |
-| `RPT-SC-04` | 0 | 1 | 0 | 0 |
-| `RPT-SC-05` | 0 | 1 | 0 | 0 |
-| `RPT-SC-06` | 0 | 1 | 0 | 0 |
-| `RPT-SC-07` | 0 | 1 | 0 | 0 |
-| `RPT-SC-08` | 0 | 1 | 0 | 0 |
-| `RPT-SC-09` | 0 | 1 | 0 | 0 |
-| `RPT-SC-10` | 0 | 1 | 0 | 0 |
-| `SEC-06` | 1 | 0 | 0 | 0 |
-| `SEC-103` | 9 | 0 | 0 | 0 |
-| `SEC-41` | 4 | 0 | 0 | 0 |
-| `SEC-52` | 1 | 0 | 0 | 0 |
-| `SOD-SC-01` | 0 | 1 | 0 | 0 |
-| `SOD-SC-02` | 0 | 1 | 0 | 0 |
-| `SOD-SC-03` | 0 | 1 | 0 | 0 |
-| `SOD-SC-04` | 0 | 1 | 0 | 0 |
-| `SOD-SC-05` | 0 | 1 | 0 | 0 |
-| `SOD-SC-06` | 0 | 1 | 0 | 0 |
-| `SOD-SC-07` | 0 | 1 | 0 | 0 |
-| `SOD-SC-08` | 0 | 1 | 0 | 0 |
-| `SOD-SC-09` | 0 | 1 | 0 | 0 |
-| `SPEC-001` | 3 | 0 | 0 | 0 |
-| `SPEC-002` | 1 | 0 | 0 | 0 |
-| `SPEC-004` | 9 | 0 | 0 | 9 |
-| `SPEC-005` | 1 | 0 | 0 | 1 |
-| `SPEC-006` | 1 | 0 | 0 | 0 |
-| `SPEC-011` | 4 | 0 | 0 | 0 |
-| `SPEC-026` | 4 | 0 | 0 | 0 |
-| `SPEC-027` | 4 | 0 | 0 | 0 |
-| `SPEC-041` | 50 | 0 | 0 | 12 |
-| `SPEC-042` | 7 | 0 | 0 | 6 |
-| `SPEC-043` | 3 | 0 | 0 | 0 |
-| `SPEC-081` | 11 | 0 | 0 | 0 |
-| `SPEC-087` | 7 | 0 | 0 | 0 |
-| `SPEC-094` | 3 | 0 | 0 | 2 |
-| `SPEC-095` | 8 | 0 | 0 | 0 |
-| `SPEC-104` | 5 | 0 | 0 | 0 |
-| `SPEC-119` | 11 | 0 | 0 | 5 |
-| `SPEC-120` | 2 | 0 | 0 | 0 |
-| `SPEC-123` | 26 | 0 | 2 | 1 |
-| `SPEC-124` | 6 | 0 | 0 | 6 |
-| `SPEC-125` | 5 | 0 | 0 | 1 |
-| `SPEC-126` | 1 | 0 | 0 | 0 |
-| `SPEC-128` | 2 | 0 | 0 | 0 |
-| `SPEC-135` | 11 | 0 | 3 | 0 |
-| `SPEC-137` | 59 | 0 | 0 | 0 |
-| `SPEC-138` | 23 | 0 | 0 | 0 |
-| `SPEC-139` | 19 | 0 | 0 | 0 |
-| `SPEC-141` | 13 | 0 | 0 | 0 |
-| `SPEC-162` | 1 | 0 | 0 | 0 |
-| `SPEC-163` | 2 | 0 | 0 | 0 |
-| `SPEC-164` | 1 | 0 | 0 | 0 |
-| `SPEC-165` | 5 | 0 | 0 | 0 |
-| `SPEC-166` | 23 | 0 | 0 | 0 |
-| `SPEC-172` | 3 | 0 | 0 | 0 |
-| `SPEC-181` | 1 | 0 | 0 | 0 |
-| `SPEC-185` | 2 | 0 | 0 | 2 |
-| `SPEC-186` | 7 | 0 | 0 | 0 |
-| `SPEC-187` | 0 | 0 | 0 | 1 |
-| `SPEC-193` | 2 | 0 | 0 | 0 |
-| `SPEC-199` | 2 | 0 | 0 | 0 |
-| `SPEC-207` | 1 | 0 | 0 | 0 |
-| `SPEC-208` | 1 | 0 | 0 | 0 |
-| `SPEC-210` | 15 | 0 | 0 | 0 |
-| `SPEC-212` | 0 | 0 | 2 | 0 |
-| `SPEC-220` | 27 | 0 | 1 | 3 |
-| `SPEC-222` | 35 | 0 | 1 | 2 |
-| `SPEC-224` | 4 | 0 | 0 | 0 |
-| `SPEC-225` | 13 | 0 | 0 | 0 |
-| `SPEC-227` | 2 | 0 | 0 | 0 |
-| `SPEC-235` | 7 | 0 | 0 | 0 |
-| `SPEC-236` | 35 | 0 | 3 | 3 |
-| `SPEC-237` | 3 | 0 | 0 | 0 |
-| `SPEC-238` | 1 | 0 | 0 | 0 |
-| `SPEC-239` | 1 | 0 | 0 | 0 |
-| `SPEC-240` | 4 | 0 | 0 | 0 |
-| `SPEC-241` | 1 | 0 | 0 | 0 |
-| `SPEC-244` | 1 | 0 | 0 | 0 |
-| `SPEC-249` | 0 | 0 | 0 | 6 |
-| `SPEC-253` | 71 | 0 | 0 | 0 |
-| `SPEC-254` | 13 | 0 | 2 | 0 |
-| `SPEC-255` | 41 | 0 | 0 | 0 |
-| `SPEC-256` | 12 | 0 | 6 | 1 |
-| `SPEC-262` | 2 | 0 | 0 | 0 |
-| `SPEC-267` | 26 | 0 | 2 | 0 |
-| `SPEC-268` | 3 | 0 | 0 | 0 |
-| `SPEC-288` | 1 | 0 | 0 | 0 |
-| `SPEC-291` | 1 | 0 | 0 | 0 |
-| `SPEC-292` | 1 | 0 | 0 | 0 |
-| `SPEC-293` | 5 | 0 | 0 | 0 |
-| `SPEC-299` | 44 | 0 | 0 | 0 |
-| `SPEC-300` | 35 | 0 | 6 | 3 |
-| `SPEC-301` | 9 | 0 | 0 | 1 |
-| `SPEC-302` | 3 | 0 | 0 | 1 |
-| `SPEC-304` | 6 | 0 | 0 | 0 |
-| `SPEC-308` | 9 | 0 | 0 | 0 |
-| `SPEC-309` | 13 | 0 | 0 | 2 |
-| `SPEC-314` | 10 | 0 | 1 | 0 |
-| `SPEC-315` | 0 | 0 | 0 | 1 |
-| `SPEC-336` | 45 | 0 | 0 | 4 |
-| `SPEC-337` | 5 | 0 | 0 | 0 |
-| `SPEC-338` | 4 | 0 | 0 | 0 |
-| `SPEC-339` | 2 | 0 | 0 | 0 |
-| `SPEC-340` | 30 | 0 | 0 | 1 |
-| `SPEC-341` | 31 | 0 | 0 | 0 |
-| `SPEC-345` | 1 | 0 | 0 | 0 |
-| `SPEC-346` | 24 | 0 | 0 | 2 |
-| `SPEC-348` | 18 | 0 | 0 | 1 |
-| `SPEC-349` | 3 | 0 | 1 | 0 |
-| `SPEC-350` | 2 | 0 | 0 | 0 |
-| `SPEC-352` | 7 | 0 | 1 | 0 |
-| `SPEC-354` | 3 | 0 | 0 | 0 |
-| `SPEC-356` | 10 | 0 | 0 | 1 |
-| `SPEC-357` | 40 | 0 | 0 | 8 |
-| `SPEC-358` | 1 | 0 | 0 | 0 |
-| `SPEC-359` | 6 | 0 | 0 | 0 |
-| `SPEC-360` | 2 | 0 | 0 | 0 |
-| `SPEC-362` | 4 | 0 | 0 | 0 |
-| `SPEC-365` | 28 | 0 | 0 | 4 |
-| `SPEC-366` | 17 | 0 | 0 | 0 |
-| `SPEC-368` | 1 | 0 | 0 | 0 |
-| `SPEC-382` | 32 | 0 | 0 | 1 |
-| `SPEC-383` | 6 | 0 | 0 | 0 |
-| `SPEC-384` | 68 | 0 | 0 | 4 |
-| `SPEC-385` | 77 | 0 | 0 | 5 |
-| `SPEC-386` | 182 | 0 | 0 | 17 |
-| `SPEC-387` | 101 | 0 | 0 | 0 |
-| `SPEC-388` | 141 | 0 | 0 | 1 |
-| `SPEC-389` | 4 | 0 | 0 | 0 |
-| `SPEC-390` | 3 | 0 | 0 | 0 |
-| `SPEC-391` | 1 | 0 | 0 | 0 |
-| `SPEC-392` | 1 | 0 | 0 | 0 |
-| `SPEC-393` | 3 | 0 | 0 | 0 |
-| `SPEC-401` | 9 | 0 | 0 | 9 |
-| `SPEC-402` | 18 | 0 | 0 | 3 |
-| `SPEC-403` | 2 | 0 | 0 | 0 |
-| `SPEC-408` | 4 | 0 | 0 | 0 |
-| `SPEC-411` | 20 | 0 | 7 | 0 |
-| `SPEC-416` | 4 | 0 | 0 | 0 |
-| `SPEC-417` | 4 | 0 | 0 | 0 |
-| `SPEC-418` | 1 | 0 | 0 | 0 |
-| `SPEC-420` | 1 | 0 | 0 | 0 |
-| `SPEC-421` | 1 | 0 | 0 | 0 |
-| `SPEC-428` | 11 | 0 | 0 | 7 |
-| `SPEC-429` | 18 | 0 | 0 | 4 |
-| `SPEC-440` | 62 | 0 | 0 | 3 |
-| `SPEC-441` | 150 | 0 | 80 | 15 |
-| `SPEC-442` | 9 | 0 | 0 | 3 |
-| `SPEC-443` | 16 | 0 | 1 | 8 |
-| `SPEC-444` | 1 | 0 | 0 | 0 |
-| `SPEC-445` | 7 | 0 | 0 | 0 |
-| `SPEC-446` | 38 | 0 | 22 | 1 |
-| `SPEC-450` | 31 | 0 | 0 | 0 |
-| `SPEC-451` | 12 | 0 | 2 | 0 |
-| `SPEC-452` | 8 | 0 | 0 | 0 |
-| `SPEC-454` | 21 | 0 | 0 | 9 |
-| `SPEC-455` | 2 | 0 | 0 | 0 |
-| `SPEC-457` | 11 | 0 | 0 | 0 |
-| `SPEC-460` | 101 | 0 | 0 | 3 |
-| `SPEC-461` | 14 | 0 | 0 | 2 |
-| `SPEC-462` | 13 | 0 | 0 | 6 |
-| `SPEC-463` | 23 | 0 | 0 | 0 |
-| `SPEC-464` | 2 | 0 | 0 | 0 |
-| `SPEC-465` | 18 | 0 | 0 | 2 |
-| `SPEC-470` | 5 | 0 | 0 | 0 |
-| `SPEC-480` | 4 | 0 | 0 | 0 |
-| `SPEC-482` | 3 | 0 | 0 | 2 |
-| `SPEC-483` | 1 | 0 | 0 | 0 |
-| `SPEC-484` | 4 | 0 | 0 | 0 |
-| `SPEC-486` | 38 | 0 | 0 | 1 |
-| `SPEC-491` | 6 | 0 | 0 | 1 |
-| `SPEC-492` | 7 | 0 | 0 | 1 |
-| `SPEC-493` | 1 | 0 | 0 | 0 |
-| `SPEC-497` | 1 | 0 | 0 | 0 |
-| `SPEC-501` | 2 | 0 | 0 | 0 |
-| `SPEC-506` | 1 | 0 | 0 | 0 |
-| `SPEC-509` | 15 | 0 | 0 | 0 |
-| `SPEC-510` | 1 | 0 | 0 | 0 |
-| `SPEC-511` | 1 | 0 | 0 | 0 |
-| `SPEC-512` | 2 | 0 | 0 | 0 |
-| `SPEC-514` | 2 | 0 | 0 | 0 |
-| `SPEC-515` | 2 | 0 | 0 | 0 |
-| `SPEC-530` | 2 | 0 | 0 | 0 |
-| `SPEC-531` | 10 | 0 | 0 | 0 |
-| `SPEC-542` | 9 | 0 | 0 | 0 |
-| `SPV-CT-01` | 0 | 1 | 0 | 0 |
-| `SPV-CT-02` | 0 | 1 | 0 | 0 |
-| `SPV-CT-03` | 0 | 1 | 0 | 0 |
-| `SRC-CT-01` | 0 | 1 | 0 | 0 |
-| `SRC-CT-02` | 0 | 1 | 0 | 0 |
-| `SRC-CT-03` | 0 | 1 | 0 | 0 |
-| `SRC-CT-04` | 0 | 1 | 0 | 0 |
-| `SRC-CT-05` | 0 | 1 | 0 | 0 |
-| `SRP-CT-01` | 0 | 1 | 0 | 0 |
-| `SRP-CT-02` | 0 | 1 | 0 | 0 |
-| `SRP-CT-03` | 0 | 1 | 0 | 0 |
-| `TGT-CT-01` | 3 | 1 | 0 | 0 |
-| `TGT-CT-02` | 0 | 1 | 0 | 0 |
-| `TGT-CT-03` | 0 | 1 | 0 | 0 |
-| `TGT-CT-04` | 0 | 1 | 0 | 0 |
-| `TGT-CT-05` | 0 | 1 | 0 | 0 |
-| `TGT-CT-06` | 0 | 1 | 0 | 0 |
-| `TGT-CT-11` | 0 | 1 | 0 | 0 |
-| `TGT-CT-12` | 4 | 1 | 0 | 0 |
-| `TGT-CT-14` | 15 | 1 | 0 | 0 |
-| `UVP-SC-01` | 0 | 1 | 0 | 0 |
-| `UVP-SC-02` | 0 | 1 | 0 | 0 |
-| `UVP-SC-03` | 0 | 1 | 0 | 0 |
-| `UVP-SC-04` | 0 | 1 | 0 | 0 |
-| `UVP-SC-05` | 0 | 1 | 0 | 0 |
-| `UVP-SC-06` | 0 | 1 | 0 | 0 |
-| `UVP-SC-07` | 0 | 1 | 0 | 0 |
-| `UVP-SC-08` | 0 | 1 | 0 | 0 |
-| `UVP-SC-09` | 0 | 1 | 0 | 0 |
-| `UVP-SC-10` | 0 | 1 | 0 | 0 |
-| `UVP-SC-11` | 0 | 1 | 0 | 0 |
-| `VLT-CT-01` | 0 | 1 | 0 | 0 |
-| `VLT-CT-02` | 0 | 1 | 0 | 0 |
-| `VLT-CT-03` | 0 | 1 | 0 | 0 |
-| `VLT-CT-04` | 0 | 1 | 0 | 0 |
-| `VLT-CT-05` | 0 | 1 | 0 | 0 |
-| `VLT-CT-06` | 0 | 1 | 0 | 0 |
+| [LKP-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [LKP-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [LKP-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [MAP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MAP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [MSG-CT-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OBS-CT-01](../../spec/specification.md#spec-455--observability-port) | 0 | 1 | 0 | 0 |
+| [OBS-CT-02](../../spec/specification.md#spec-455--observability-port) | 0 | 1 | 0 | 0 |
+| [OBS-CT-03](../../spec/specification.md#spec-455--observability-port) | 0 | 1 | 0 | 0 |
+| [OBS-CT-04](../../spec/specification.md#spec-455--observability-port) | 0 | 1 | 0 | 0 |
+| [OCP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-15](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-16](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-17](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-18](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-19](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-20](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-21](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-22](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-23](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-24](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-25](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OCP-SC-26](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OFR-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OQP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [OWN-ADAPTER-06](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 1 | 0 | 0 | 0 |
+| [PDS-CT-01](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 0 | 1 | 0 | 0 |
+| [PDS-CT-02](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 0 | 1 | 0 | 0 |
+| [PDS-CT-03](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 0 | 1 | 0 | 0 |
+| [PDS-CT-04](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 0 | 1 | 0 | 0 |
+| [PDS-CT-05](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 0 | 1 | 0 | 0 |
+| [PERS-CT-01](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 11 | 0 | 0 |
+| [PERS-CT-02](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-03](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-04](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 2 | 0 | 0 |
+| [PERS-CT-05](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-06](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-07](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 2 | 0 | 0 |
+| [PERS-CT-08](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-09](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-10](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-11](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-12](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-13](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-14](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
+| [PERS-CT-15](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-16](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-17](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-18](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 9 | 0 | 0 |
+| [PERS-CT-19](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-20](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-21](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-22](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-23](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-24](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-25](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PERS-CT-26](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
+| [PKP-CT-01](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
+| [PKP-CT-02](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
+| [PKP-CT-03](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
+| [PKP-CT-04](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
+| [PKP-CT-05](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
+| [POL-CT-01](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-02](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-03](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-04](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-05](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-07](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-08](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-09](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-10](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-11](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-12](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-13](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-14](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-15](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-16](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-17](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-18](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-CT-19](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-E2E-019](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 1 | 0 | 0 | 0 |
+| [POR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-15](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [POR-SC-16](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-15](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-16](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-17](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-18](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-19](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-20](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-21](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-22](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-23](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-24](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-25](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-26](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-27](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-28](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-29](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-30](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-31](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-32](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-33](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-34](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-35](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-36](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-37](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-38](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-39](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-40](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-41](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-42](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-43](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-44](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-45](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-46](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-47](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-48](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-49](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-50](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PQP-SC-51](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PRC-CT-01](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PRC-CT-02](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PRC-CT-03](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PRC-CT-04](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PRC-CT-05](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PRC-CT-06](../../spec/specification.md#spec-454--prozess-port) | 0 | 1 | 0 | 0 |
+| [PROV-E2E-019](../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) | 8 | 0 | 0 | 0 |
+| [PROV-E2E-022](../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) | 17 | 0 | 0 | 0 |
+| [PRS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.1](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.10](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.11](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.12](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.13](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.14](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.15](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.16](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.17](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.18](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.19](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.2](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.20](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.21](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.22](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.23](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.24](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.3](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.4](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.5](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.6](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.7](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.8](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-006.9](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.1](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.10](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.11](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.2](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.3](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.4](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.5](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.6](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.7](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.8](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [PSEUDO-E2E-009.9](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
+| [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REC-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [REF-CT-01](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
+| [REF-CT-02](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
+| [REF-CT-03](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
+| [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
+| [RJP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RJP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-12](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-13](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-14](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [ROL-SC-15](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [RPT-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SEC-06](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
+| [SEC-103](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 9 | 0 | 0 | 0 |
+| [SEC-41](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 0 |
+| [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
+| [SOD-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SOD-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [SPEC-001](../../spec/specification.md#spec-001--objektinstanz) | 3 | 0 | 0 | 0 |
+| [SPEC-002](../../spec/specification.md#spec-002--schema-snapshot) | 1 | 0 | 0 | 0 |
+| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 9 | 0 | 0 | 9 |
+| [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 1 | 0 | 0 | 1 |
+| [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
+| [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
+| [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
+| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 50 | 0 | 0 | 12 |
+| [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
+| [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 3 | 0 | 0 | 0 |
+| [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 11 | 0 | 0 | 0 |
+| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 7 | 0 | 0 | 0 |
+| [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
+| [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 8 | 0 | 0 | 0 |
+| [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 5 | 0 | 0 | 0 |
+| [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 11 | 0 | 0 | 5 |
+| [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
+| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 26 | 0 | 2 | 1 |
+| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 6 | 0 | 0 | 6 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
+| [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 1 | 0 | 0 | 0 |
+| [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
+| [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 11 | 0 | 3 | 0 |
+| [SPEC-137](../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) | 59 | 0 | 0 | 0 |
+| [SPEC-138](../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) | 23 | 0 | 0 | 0 |
+| [SPEC-139](../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) | 19 | 0 | 0 | 0 |
+| [SPEC-141](../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) | 13 | 0 | 0 | 0 |
+| [SPEC-162](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-163](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-164](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-165](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
+| [SPEC-166](../../spec/specification.md#3-defaults-und-konstanten) | 23 | 0 | 0 | 0 |
+| [SPEC-172](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-181](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-185](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 2 |
+| [SPEC-186](../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) | 7 | 0 | 0 | 0 |
+| [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 0 | 0 | 0 | 1 |
+| [SPEC-193](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-199](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-207](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-208](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 15 | 0 | 0 | 0 |
+| [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
+| [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 27 | 0 | 1 | 3 |
+| [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 35 | 0 | 1 | 2 |
+| [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
+| [SPEC-225](../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | 13 | 0 | 0 | 0 |
+| [SPEC-227](../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus) | 2 | 0 | 0 | 0 |
+| [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 7 | 0 | 0 | 0 |
+| [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 35 | 0 | 3 | 3 |
+| [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 3 | 0 | 0 | 0 |
+| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 1 | 0 | 0 | 0 |
+| [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 1 | 0 | 0 | 0 |
+| [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 4 | 0 | 0 | 0 |
+| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
+| [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 71 | 0 | 0 | 0 |
+| [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
+| [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 12 | 0 | 6 | 1 |
+| [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-267](../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) | 26 | 0 | 2 | 0 |
+| [SPEC-268](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-288](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-291](../../spec/specification.md#6-externe-verträge) | 1 | 0 | 0 | 0 |
+| [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
+| [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
+| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 44 | 0 | 0 | 0 |
+| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 35 | 0 | 6 | 3 |
+| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 9 | 0 | 0 | 1 |
+| [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
+| [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 6 | 0 | 0 | 0 |
+| [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 9 | 0 | 0 | 0 |
+| [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 13 | 0 | 0 | 2 |
+| [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
+| [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 0 | 0 | 1 |
+| [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 45 | 0 | 0 | 4 |
+| [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) | 5 | 0 | 0 | 0 |
+| [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 4 | 0 | 0 | 0 |
+| [SPEC-339](../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | 2 | 0 | 0 | 0 |
+| [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 30 | 0 | 0 | 1 |
+| [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 31 | 0 | 0 | 0 |
+| [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
+| [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 24 | 0 | 0 | 2 |
+| [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 18 | 0 | 0 | 1 |
+| [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 3 | 0 | 1 | 0 |
+| [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
+| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 7 | 0 | 1 | 0 |
+| [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-356](../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) | 10 | 0 | 0 | 1 |
+| [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) | 40 | 0 | 0 | 8 |
+| [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
+| [SPEC-359](../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) | 6 | 0 | 0 | 0 |
+| [SPEC-360](../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) | 2 | 0 | 0 | 0 |
+| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 4 | 0 | 0 | 0 |
+| [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 28 | 0 | 0 | 4 |
+| [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 17 | 0 | 0 | 0 |
+| [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 1 | 0 | 0 | 0 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 32 | 0 | 0 | 1 |
+| [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 6 | 0 | 0 | 0 |
+| [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 68 | 0 | 0 | 4 |
+| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 77 | 0 | 0 | 5 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 182 | 0 | 0 | 17 |
+| [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 101 | 0 | 0 | 0 |
+| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 141 | 0 | 0 | 1 |
+| [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
+| [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 9 | 0 | 0 | 9 |
+| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 18 | 0 | 0 | 3 |
+| [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
+| [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
+| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 20 | 0 | 7 | 0 |
+| [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
+| [SPEC-417](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
+| [SPEC-418](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 11 | 0 | 0 | 7 |
+| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 18 | 0 | 0 | 4 |
+| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 62 | 0 | 0 | 3 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 150 | 0 | 80 | 15 |
+| [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 9 | 0 | 0 | 3 |
+| [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
+| [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 7 | 0 | 0 | 0 |
+| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 38 | 0 | 22 | 1 |
+| [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 31 | 0 | 0 | 0 |
+| [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
+| [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
+| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 21 | 0 | 0 | 9 |
+| [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
+| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 11 | 0 | 0 | 0 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 101 | 0 | 0 | 3 |
+| [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 14 | 0 | 0 | 2 |
+| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 13 | 0 | 0 | 6 |
+| [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 23 | 0 | 0 | 0 |
+| [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
+| [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 18 | 0 | 0 | 2 |
+| [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 5 | 0 | 0 | 0 |
+| [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
+| [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 3 | 0 | 0 | 2 |
+| [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
+| [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 4 | 0 | 0 | 0 |
+| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 38 | 0 | 0 | 1 |
+| [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 6 | 0 | 0 | 1 |
+| [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 7 | 0 | 0 | 1 |
+| [SPEC-493](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
+| [SPEC-497](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-501](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 2 | 0 | 0 | 0 |
+| [SPEC-506](../../spec/specification.md#spec-506--quell-adapter-für-sap-successfactors) | 1 | 0 | 0 | 0 |
+| [SPEC-509](../../spec/specification.md#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel) | 15 | 0 | 0 | 0 |
+| [SPEC-510](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-511](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-512](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-514](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-515](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-530](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-531](../../spec/specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) | 10 | 0 | 0 | 0 |
+| [SPEC-542](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 9 | 0 | 0 | 0 |
+| [SPV-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SPV-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SPV-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRC-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRC-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRC-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRC-CT-04](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRC-CT-05](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRP-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRP-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [SRP-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [TGT-CT-01](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 3 | 1 | 0 | 0 |
+| [TGT-CT-02](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-03](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-04](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-05](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-06](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-11](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-12](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 4 | 1 | 0 | 0 |
+| [TGT-CT-14](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 15 | 1 | 0 | 0 |
+| [UVP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-04](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-05](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-06](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-07](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-08](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-10](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [UVP-SC-11](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
+| [VLT-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [VLT-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [VLT-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [VLT-CT-04](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [VLT-CT-05](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
+| [VLT-CT-06](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 
 ## Ohne Nachweis
 
@@ -889,356 +889,356 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-39](../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) |
 | [LH-QA-40](../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) |
 | [LH-QA-41](../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) |
-| `SPEC-003` |
-| `SPEC-007` |
-| `SPEC-008` |
-| `SPEC-009` |
-| `SPEC-010` |
-| `SPEC-012` |
-| `SPEC-013` |
-| `SPEC-014` |
-| `SPEC-015` |
-| `SPEC-016` |
-| `SPEC-017` |
-| `SPEC-018` |
-| `SPEC-019` |
-| `SPEC-020` |
-| `SPEC-021` |
-| `SPEC-025` |
-| `SPEC-028` |
-| `SPEC-029` |
-| `SPEC-030` |
-| `SPEC-031` |
-| `SPEC-032` |
-| `SPEC-033` |
-| `SPEC-034` |
-| `SPEC-035` |
-| `SPEC-039` |
-| `SPEC-040` |
-| `SPEC-044` |
-| `SPEC-045` |
-| `SPEC-046` |
-| `SPEC-047` |
-| `SPEC-048` |
-| `SPEC-049` |
-| `SPEC-050` |
-| `SPEC-051` |
-| `SPEC-052` |
-| `SPEC-053` |
-| `SPEC-054` |
-| `SPEC-055` |
-| `SPEC-056` |
-| `SPEC-057` |
-| `SPEC-058` |
-| `SPEC-059` |
-| `SPEC-060` |
-| `SPEC-061` |
-| `SPEC-062` |
-| `SPEC-063` |
-| `SPEC-064` |
-| `SPEC-065` |
-| `SPEC-066` |
-| `SPEC-067` |
-| `SPEC-068` |
-| `SPEC-069` |
-| `SPEC-070` |
-| `SPEC-071` |
-| `SPEC-072` |
-| `SPEC-073` |
-| `SPEC-074` |
-| `SPEC-075` |
-| `SPEC-076` |
-| `SPEC-077` |
-| `SPEC-078` |
-| `SPEC-079` |
-| `SPEC-080` |
-| `SPEC-082` |
-| `SPEC-083` |
-| `SPEC-084` |
-| `SPEC-085` |
-| `SPEC-086` |
-| `SPEC-088` |
-| `SPEC-089` |
-| `SPEC-090` |
-| `SPEC-091` |
-| `SPEC-092` |
-| `SPEC-093` |
-| `SPEC-096` |
-| `SPEC-097` |
-| `SPEC-098` |
-| `SPEC-099` |
-| `SPEC-100` |
-| `SPEC-101` |
-| `SPEC-102` |
-| `SPEC-103` |
-| `SPEC-105` |
-| `SPEC-106` |
-| `SPEC-107` |
-| `SPEC-108` |
-| `SPEC-109` |
-| `SPEC-110` |
-| `SPEC-111` |
-| `SPEC-112` |
-| `SPEC-113` |
-| `SPEC-114` |
-| `SPEC-115` |
-| `SPEC-116` |
-| `SPEC-117` |
-| `SPEC-118` |
-| `SPEC-121` |
-| `SPEC-122` |
-| `SPEC-127` |
-| `SPEC-129` |
-| `SPEC-130` |
-| `SPEC-131` |
-| `SPEC-132` |
-| `SPEC-133` |
-| `SPEC-134` |
-| `SPEC-136` |
-| `SPEC-140` |
-| `SPEC-142` |
-| `SPEC-143` |
-| `SPEC-144` |
-| `SPEC-145` |
-| `SPEC-146` |
-| `SPEC-147` |
-| `SPEC-148` |
-| `SPEC-149` |
-| `SPEC-150` |
-| `SPEC-151` |
-| `SPEC-152` |
-| `SPEC-153` |
-| `SPEC-154` |
-| `SPEC-155` |
-| `SPEC-156` |
-| `SPEC-157` |
-| `SPEC-158` |
-| `SPEC-159` |
-| `SPEC-160` |
-| `SPEC-161` |
-| `SPEC-167` |
-| `SPEC-168` |
-| `SPEC-169` |
-| `SPEC-170` |
-| `SPEC-171` |
-| `SPEC-173` |
-| `SPEC-174` |
-| `SPEC-175` |
-| `SPEC-176` |
-| `SPEC-177` |
-| `SPEC-178` |
-| `SPEC-179` |
-| `SPEC-180` |
-| `SPEC-182` |
-| `SPEC-183` |
-| `SPEC-184` |
-| `SPEC-188` |
-| `SPEC-189` |
-| `SPEC-190` |
-| `SPEC-191` |
-| `SPEC-192` |
-| `SPEC-194` |
-| `SPEC-195` |
-| `SPEC-196` |
-| `SPEC-197` |
-| `SPEC-198` |
-| `SPEC-200` |
-| `SPEC-201` |
-| `SPEC-202` |
-| `SPEC-203` |
-| `SPEC-204` |
-| `SPEC-205` |
-| `SPEC-206` |
-| `SPEC-209` |
-| `SPEC-211` |
-| `SPEC-213` |
-| `SPEC-214` |
-| `SPEC-215` |
-| `SPEC-216` |
-| `SPEC-217` |
-| `SPEC-218` |
-| `SPEC-219` |
-| `SPEC-221` |
-| `SPEC-223` |
-| `SPEC-226` |
-| `SPEC-228` |
-| `SPEC-229` |
-| `SPEC-230` |
-| `SPEC-231` |
-| `SPEC-232` |
-| `SPEC-233` |
-| `SPEC-234` |
-| `SPEC-242` |
-| `SPEC-243` |
-| `SPEC-245` |
-| `SPEC-246` |
-| `SPEC-247` |
-| `SPEC-248` |
-| `SPEC-250` |
-| `SPEC-251` |
-| `SPEC-252` |
-| `SPEC-259` |
-| `SPEC-261` |
-| `SPEC-263` |
-| `SPEC-274` |
-| `SPEC-275` |
-| `SPEC-276` |
-| `SPEC-277` |
-| `SPEC-279` |
-| `SPEC-280` |
-| `SPEC-282` |
-| `SPEC-283` |
-| `SPEC-284` |
-| `SPEC-285` |
-| `SPEC-287` |
-| `SPEC-297` |
-| `SPEC-298` |
-| `SPEC-303` |
-| `SPEC-305` |
-| `SPEC-306` |
-| `SPEC-307` |
-| `SPEC-310` |
-| `SPEC-311` |
-| `SPEC-312` |
-| `SPEC-313` |
-| `SPEC-316` |
-| `SPEC-317` |
-| `SPEC-318` |
-| `SPEC-319` |
-| `SPEC-320` |
-| `SPEC-321` |
-| `SPEC-322` |
-| `SPEC-323` |
-| `SPEC-324` |
-| `SPEC-325` |
-| `SPEC-326` |
-| `SPEC-327` |
-| `SPEC-328` |
-| `SPEC-329` |
-| `SPEC-330` |
-| `SPEC-331` |
-| `SPEC-332` |
-| `SPEC-333` |
-| `SPEC-334` |
-| `SPEC-335` |
-| `SPEC-342` |
-| `SPEC-343` |
-| `SPEC-344` |
-| `SPEC-347` |
-| `SPEC-351` |
-| `SPEC-353` |
-| `SPEC-355` |
-| `SPEC-361` |
-| `SPEC-363` |
-| `SPEC-364` |
-| `SPEC-367` |
-| `SPEC-369` |
-| `SPEC-370` |
-| `SPEC-371` |
-| `SPEC-372` |
-| `SPEC-373` |
-| `SPEC-374` |
-| `SPEC-375` |
-| `SPEC-376` |
-| `SPEC-377` |
-| `SPEC-378` |
-| `SPEC-379` |
-| `SPEC-380` |
-| `SPEC-381` |
-| `SPEC-394` |
-| `SPEC-395` |
-| `SPEC-396` |
-| `SPEC-397` |
-| `SPEC-398` |
-| `SPEC-399` |
-| `SPEC-400` |
-| `SPEC-404` |
-| `SPEC-405` |
-| `SPEC-406` |
-| `SPEC-407` |
-| `SPEC-409` |
-| `SPEC-410` |
-| `SPEC-412` |
-| `SPEC-413` |
-| `SPEC-414` |
-| `SPEC-415` |
-| `SPEC-419` |
-| `SPEC-422` |
-| `SPEC-423` |
-| `SPEC-424` |
-| `SPEC-425` |
-| `SPEC-426` |
-| `SPEC-427` |
-| `SPEC-430` |
-| `SPEC-431` |
-| `SPEC-432` |
-| `SPEC-433` |
-| `SPEC-434` |
-| `SPEC-435` |
-| `SPEC-436` |
-| `SPEC-437` |
-| `SPEC-453` |
-| `SPEC-456` |
-| `SPEC-458` |
-| `SPEC-466` |
-| `SPEC-467` |
-| `SPEC-481` |
-| `SPEC-485` |
-| `SPEC-488` |
-| `SPEC-489` |
-| `SPEC-490` |
-| `SPEC-494` |
-| `SPEC-495` |
-| `SPEC-496` |
-| `SPEC-498` |
-| `SPEC-499` |
-| `SPEC-500` |
-| `SPEC-502` |
-| `SPEC-503` |
-| `SPEC-505` |
-| `SPEC-507` |
-| `SPEC-508` |
-| `SPEC-533` |
-| `SPEC-534` |
-| `SPEC-535` |
-| `SPEC-536` |
-| `SPEC-538` |
-| `SPEC-539` |
+| [SPEC-003](../../spec/specification.md#spec-003--domain-event) |
+| [SPEC-007](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-009](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-010](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-012](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-013](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-014](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-015](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-016](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-017](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-018](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-019](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-020](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-021](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-025](../../spec/specification.md#spec-025--framework-api-und-runtime) |
+| [SPEC-028](../../spec/specification.md#spec-028--konformitätsfixture) |
+| [SPEC-029](../../spec/specification.md#spec-029--decision-trace) |
+| [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-031](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-032](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-033](../../spec/specification.md#spec-033--lokaler-driving-port) |
+| [SPEC-034](../../spec/specification.md#spec-034--externe-commands-über-driving-adapter) |
+| [SPEC-035](../../spec/specification.md#spec-035--geschäftslogik-verbot-in-adaptern) |
+| [SPEC-039](../../spec/specification.md#spec-039--threat-record) |
+| [SPEC-040](../../spec/specification.md#spec-040--security-impact-record) |
+| [SPEC-044](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-045](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-046](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-048](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
+| [SPEC-049](../../spec/specification.md#spec-049--security-review-gate) |
+| [SPEC-050](../../spec/specification.md#spec-050--security-negativtests) |
+| [SPEC-051](../../spec/specification.md#spec-051--gemeinsamer-security-fixture-vertrag) |
+| [SPEC-052](../../spec/specification.md#spec-052--security-test-harness-und-orakel) |
+| [SPEC-053](../../spec/specification.md#spec-053--abdeckungsmatrix-der-kompositionen) |
+| [SPEC-054](../../spec/specification.md#spec-054--gate-stufen-und-exit-codes) |
+| [SPEC-055](../../spec/specification.md#spec-055--security-report-und-provenienz) |
+| [SPEC-056](../../spec/specification.md#spec-056--risikoakzeptanz-und-ausnahmeregel) |
+| [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) |
+| [SPEC-058](../../spec/specification.md#spec-058--abnahmekriterien-und-review-grenzen) |
+| [SPEC-059](../../spec/specification.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) |
+| [SPEC-060](../../spec/specification.md#spec-060--bom-inhalt-und-auflösungsregeln) |
+| [SPEC-061](../../spec/specification.md#spec-061--modul-abhängigkeitsregeln) |
+| [SPEC-062](../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain) |
+| [SPEC-063](../../spec/specification.md#spec-063--abi--und-versionierungsvertrag) |
+| [SPEC-064](../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests) |
+| [SPEC-065](../../spec/specification.md#spec-065--publikations--und-bom-gates) |
+| [SPEC-066](../../spec/specification.md#spec-066--negative-publikationsfixtures) |
+| [SPEC-067](../../spec/specification.md#spec-067--sbom-manifest-und-artefaktzuordnung) |
+| [SPEC-068](../../spec/specification.md#spec-068--cyclonedx-sbom-vertrag) |
+| [SPEC-069](../../spec/specification.md#spec-069--aggregierte-release-sbom) |
+| [SPEC-070](../../spec/specification.md#spec-070--vulnerability-license-policy) |
+| [SPEC-071](../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) |
+| [SPEC-072](../../spec/specification.md#spec-072--provenance-und-signatur) |
+| [SPEC-073](../../spec/specification.md#spec-073--sbom-supply-chain-gates) |
+| [SPEC-074](../../spec/specification.md#spec-074--testorakel-und-maschinenlesbarer-bericht) |
+| [SPEC-075](../../spec/specification.md#spec-075--architecture-rule-record) |
+| [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) |
+| [SPEC-077](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) |
+| [SPEC-078](../../spec/specification.md#spec-078--port-contract-fixture) |
+| [SPEC-079](../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag) |
+| [SPEC-080](../../spec/specification.md#spec-080--architektur-ausnahmevertrag) |
+| [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) |
+| [SPEC-083](../../spec/specification.md#spec-083--e2e-szenarioformat) |
+| [SPEC-084](../../spec/specification.md#spec-084--e2e-runner-und-orakel) |
+| [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) |
+| [SPEC-086](../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix) |
+| [SPEC-088](../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) |
+| [SPEC-089](../../spec/specification.md#spec-089--e2e-reportvertrag) |
+| [SPEC-090](../../spec/specification.md#spec-090--abgrenzung-und-abnahme) |
+| [SPEC-091](../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze) |
+| [SPEC-092](../../spec/specification.md#spec-092--providerneutraler-securitycontext) |
+| [SPEC-093](../../spec/specification.md#spec-093--provisioning-port-und-mapping) |
+| [SPEC-096](../../spec/specification.md#spec-096--authentisierungs--und-connector-negativtests) |
+| [SPEC-097](../../spec/specification.md#spec-097--keycloak-integrations-e2e) |
+| [SPEC-098](../../spec/specification.md#spec-098--veröffentlichung-und-nachweise) |
+| [SPEC-099](../../spec/specification.md#spec-099--primärer-consumer-vertrag) |
+| [SPEC-100](../../spec/specification.md#spec-100--iam-modulgrenzen) |
+| [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) |
+| [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
+| [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
+| [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
+| [SPEC-106](../../spec/specification.md#spec-106--dependency--sbom--und-security-gates) |
+| [SPEC-107](../../spec/specification.md#spec-107--blf-modulmatrix) |
+| [SPEC-108](../../spec/specification.md#spec-108--publikationsinvarianten) |
+| [SPEC-109](../../spec/specification.md#spec-109--oidc--und-keycloak-artefakte) |
+| [SPEC-110](../../spec/specification.md#spec-110--iam-artefaktmatrix) |
+| [SPEC-111](../../spec/specification.md#spec-111--solid-regelmatrix) |
+| [SPEC-112](../../spec/specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries) |
+| [SPEC-113](../../spec/specification.md#spec-113--stride-risikoregister) |
+| [SPEC-114](../../spec/specification.md#spec-114--security-review-prozess) |
+| [SPEC-115](../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister) |
+| [SPEC-116](../../spec/specification.md#spec-116--supply-chain-negativtestorakel) |
+| [SPEC-117](../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness) |
+| [SPEC-118](../../spec/specification.md#spec-118--library-first-verifikation-und-iam-consumer-e2e) |
+| [SPEC-121](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) |
+| [SPEC-122](../../spec/specification.md#spec-122--logische-komponenten) |
+| [SPEC-127](../../spec/specification.md#spec-127--bestätigung-der-defaults) |
+| [SPEC-129](../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes) |
+| [SPEC-130](../../spec/specification.md#spec-130--metrik-namensräume) |
+| [SPEC-131](../../spec/specification.md#spec-131--trace--und-span-felder) |
+| [SPEC-132](../../spec/specification.md#spec-132--telemetrie-export) |
+| [SPEC-133](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-134](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-136](../../spec/specification.md#spec-136--zielbild-der-gates) |
+| [SPEC-140](../../spec/specification.md#spec-140--paginierung-des-zielbestands) |
+| [SPEC-142](../../spec/specification.md#spec-142--scim-operationen-abgleich-und-paginierung) |
+| [SPEC-143](../../spec/specification.md#spec-143--scim-fehlerklassen) |
+| [SPEC-144](../../spec/specification.md#spec-144--ldap-operationen-abgleich-paginierung-und-verweise) |
+| [SPEC-145](../../spec/specification.md#spec-145--ldap-fehlerklassen) |
+| [SPEC-146](../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich) |
+| [SPEC-147](../../spec/specification.md#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen) |
+| [SPEC-148](../../spec/specification.md#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung) |
+| [SPEC-149](../../spec/specification.md#spec-149--jdbc-fehlerklassen) |
+| [SPEC-150](../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) |
+| [SPEC-151](../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) |
+| [SPEC-152](../../spec/specification.md#spec-152--ldap-integrations-e2e-szenarien) |
+| [SPEC-153](../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien) |
+| [SPEC-154](../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien) |
+| [SPEC-155](../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) |
+| [SPEC-156](../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele) |
+| [SPEC-157](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-158](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-159](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-160](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-161](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-167](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-168](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-169](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-170](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-171](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-173](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-174](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-175](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-176](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-177](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-178](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-179](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-180](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-182](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-183](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-184](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-188](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-189](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-190](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-191](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-192](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-194](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-195](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-196](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-197](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-198](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-200](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-201](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-202](../../spec/specification.md#spec-202--rollen-und-freigaben) |
+| [SPEC-203](../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) |
+| [SPEC-204](../../spec/specification.md#spec-204--usability-prüfung) |
+| [SPEC-205](../../spec/specification.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) |
+| [SPEC-206](../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) |
+| [SPEC-209](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-211](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-214](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-215](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-216](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-217](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-218](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-219](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-221](../../spec/specification.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) |
+| [SPEC-223](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-226](../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist) |
+| [SPEC-228](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-229](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-230](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-231](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-232](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-233](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-234](../../spec/specification.md#spec-234--lebenszyklus-e2e-szenarien-und-gates) |
+| [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) |
+| [SPEC-243](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-245](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-246](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-247](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-248](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-250](../../spec/specification.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen) |
+| [SPEC-251](../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1) |
+| [SPEC-252](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-261](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
+| [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-274](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
+| [SPEC-275](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
+| [SPEC-276](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-277](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-279](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) |
+| [SPEC-280](../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) |
+| [SPEC-282](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
+| [SPEC-283](../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) |
+| [SPEC-284](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-285](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-287](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-297](../../spec/specification.md#spec-297--zurückgezogen) |
+| [SPEC-298](../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen) |
+| [SPEC-303](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-305](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-306](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-307](../../spec/specification.md#spec-307--nachweis-je-baustein) |
+| [SPEC-310](../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) |
+| [SPEC-311](../../spec/specification.md#spec-311--funktionstrennung-und-ausnahmen) |
+| [SPEC-312](../../spec/specification.md#spec-312--rezertifizierung) |
+| [SPEC-313](../../spec/specification.md#spec-313--berechtigungsberichte) |
+| [SPEC-316](../../spec/specification.md#spec-316--persistenzschema-der-governance) |
+| [SPEC-317](../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates) |
+| [SPEC-318](../../spec/specification.md#spec-318--fehlercodes-der-governance) |
+| [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) |
+| [SPEC-320](../../spec/specification.md#spec-320--active-directory-fehlerklassen) |
+| [SPEC-321](../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e) |
+| [SPEC-322](../../spec/specification.md#spec-322--active-directory-integrations-e2e-szenarien) |
+| [SPEC-323](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-324](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-325](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-326](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-327](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-328](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-329](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-330](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-331](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-332](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-333](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-334](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-335](../../spec/specification.md#spec-335--identity-provider-der-referenzanwendung) |
+| [SPEC-342](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-343](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-344](../../spec/specification.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates) |
+| [SPEC-347](../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) |
+| [SPEC-351](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-353](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-355](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-361](../../spec/specification.md#spec-361--beteiligte-und-zurückgehaltene-werte) |
+| [SPEC-363](../../spec/specification.md#spec-363--bestandsaufnahme-der-zielsysteme) |
+| [SPEC-364](../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) |
+| [SPEC-367](../../spec/specification.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates) |
+| [SPEC-369](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-370](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-371](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-372](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-373](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-374](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-375](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-376](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-377](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-378](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-379](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-380](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-381](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-394](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-395](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-396](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-397](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-398](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-399](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) |
+| [SPEC-400](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-404](../../spec/specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) |
+| [SPEC-405](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-407](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-409](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-410](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-412](../../spec/specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) |
+| [SPEC-413](../../spec/specification.md#spec-413--auswahl-der-beantragbaren-rollen) |
+| [SPEC-414](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-415](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-419](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) |
+| [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) |
+| [SPEC-425](../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) |
+| [SPEC-426](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-427](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-430](../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka) |
+| [SPEC-431](../../spec/specification.md#spec-431--messaging-adapter-für-nats) |
+| [SPEC-432](../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut) |
+| [SPEC-433](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-435](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-436](../../spec/specification.md#spec-436--sammelanfrage) |
+| [SPEC-437](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) |
+| [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) |
+| [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) |
+| [SPEC-466](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) |
+| [SPEC-467](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-481](../../spec/specification.md#spec-481--port-zum-lesen-der-audit-ereignisse) |
+| [SPEC-485](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-488](../../spec/specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) |
+| [SPEC-489](../../spec/specification.md#spec-489--port-der-neuberechnungsaufträge) |
+| [SPEC-490](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-494](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-495](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-496](../../spec/specification.md#6-externe-verträge) |
+| [SPEC-498](../../spec/specification.md#spec-498--nachweis-von-genehmigungen) |
+| [SPEC-499](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| [SPEC-502](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-503](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-505](../../spec/specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen) |
+| [SPEC-507](../../spec/specification.md#spec-507--connector-für-sap-successfactors) |
+| [SPEC-508](../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) |
+| [SPEC-533](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-534](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-535](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-538](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-539](../../spec/specification.md#3-defaults-und-konstanten) |
 
 ## Allein außerhalb von `make test`
 
 | Festlegung | Integration | E2E |
 |---|---|---|
-| `E2E-002` | 0 | 1 |
+| [E2E-002](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 1 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 1 | 0 |
-| `REG-E2E-016` | 0 | 1 |
-| `SPEC-187` | 0 | 1 |
-| `SPEC-212` | 2 | 0 |
-| `SPEC-249` | 0 | 6 |
-| `SPEC-315` | 0 | 1 |
+| [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
+| [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 0 | 1 |
+| [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
+| [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 6 |
+| [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 1 |
 
 ## Festlegungen eines Werkzeugs
 
 | Festlegung |
 |---|
-| `SPEC-022` |
-| `SPEC-023` |
-| `SPEC-024` |
-| `SPEC-036` |
-| `SPEC-037` |
-| `SPEC-038` |
-| `SPEC-286` |
-| `SPEC-294` |
-| `SPEC-487` |
-| `SPEC-504` |
-| `SPEC-513` |
-| `SPEC-532` |
-| `SPEC-537` |
-| `SPEC-540` |
-| `SPEC-544` |
-| `SPEC-545` |
+| [SPEC-022](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-023](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-024](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-036](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-037](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-038](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-286](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-294](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-487](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-504](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-513](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-532](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-537](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-540](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-544](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
+| [SPEC-545](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) |
 
 ## Getaggt, nicht bestanden
 
