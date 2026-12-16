@@ -275,6 +275,19 @@ Deskriptoren und die vorhandenen Konstanten gegen die Ausgangsklasse. Die Laufbe
 Compiler-Zugriffe separat.
 [Beobachtung zum Messbeleg](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-474.md)
 
+### Nachlauf der Klassenmessung
+
+Am 2026-12-16 um 18:16:38 MEZ bindet `2072bcb56` zwei Coverage-Messdateien an ihre Testeingänge.
+Bei `test-blf-testing-jdk21` stammt der Beleg bei gleichem Eingang aus `223f855ee`.
+Bei `test-blf-persistence-postgresql-jdk21` bestätigt der erneuerte JaCoCo-Beleg die Kennung
+`3461421ea43db672` des kompilierten `PostgresOutboxStore`. Der vorige Beleg enthielt für diese
+Klasse die Kennung `55dcb418543acc8e`. Die unabhängige Nachprüfung auf `a334715c2` bestätigt
+die Klassenkennung um 18:20:12 MEZ und misst 2.227 von 3.247 gedeckten Zeilen sowie 1.339
+von 1.990 gedeckten Zweigen. Bis 80 % fehlen auf dieser Basis 371 Zeilen.
+
+Mit den zusätzlichen Referenz-Unit-Fällen von Slice 477 misst der kombinierte Technikstand
+`78bdac9ba` 2.234 von 3.247 gedeckten Unit-Zeilen und 1.342 von 1.990 Zweigen. Bis 80 % fehlen 364 Zeilen.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

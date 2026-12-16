@@ -145,7 +145,8 @@ Ziellücke liegt in der PostgreSQL-Persistenz.
 [Slice 476](done/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md#7-closure-notiz)
 belegt Happy und Negative zu
 [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
-Die Matrixzahl sinkt von 495 auf 493 Festlegungen ohne
+[Slice 477](done/slice-477-ablehnungen-am-objektport-belegen.md#7-closure-notiz) belegt die neutralen
+Ablehnungen am Objektport nach SPEC-012. Die Matrixzahl sinkt von 493 auf 492 Festlegungen ohne
 Nachweis. Die Befundliste ist leer.
 
 | Festlegung | Vorhandener Beleg | Offener Nachweis |
@@ -161,9 +162,14 @@ Nachweis. Die Befundliste ist leer.
 Die [Matrix](../../developer/spec-abdeckung.md#ohne-nachweis) zählt dieselbe Zeile weiter als offen.
 
 [Slice 350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger) bleibt
-offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Der eigenständige
-[Outbox-Pilot](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz) misst
-2.227 von 3.247 Zeilen und 371 fehlende Zeilen bis 80 %.
+offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Die historische Messung
+des [Outbox-Piloten von Slice 474](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz)
+ergab 2.227 von 3.247 gedeckten Unit-Zeilen und 371 fehlende Zeilen bis 80 %.
+Die unabhängige [Nachprüfung der Klassenmessung](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung)
+bestätigt diese Werte auf `a334715c2` mit der korrigierten Klassenkennung.
+Mit den zusätzlichen Referenz-Unit-Fällen von Slice 477 misst die vollständige Liefermessung
+auf `78bdac9ba` 2.234 von 3.247 gedeckten Unit-Zeilen und 1.342 von 1.990 gedeckten Zweigen.
+Bis 80 % fehlen 364 Zeilen.
 Der kumulierte Vorversuch zu Slice 350 ergab 283 fehlende Zeilen auf seiner eigenen Basis.
 Die Kombination verlangt eine neue Messung.
 
