@@ -119,8 +119,10 @@ Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
 ## Testbindung der Referenzkomposition
 
 Die Unit-Fälle beobachten die gebundenen Pflichtports und Grenzwerte der Ereignisbereinigung an der Basiswurzel.
-Ein aufzeichnender Lieferant beendet die positive Kontrolle beim ersten Verbindungsaufruf. Den vollständigen
-Start mit PostgreSQL und Broker tragen die Durchstiche.
+Eine Vorprüfung beobachtet den ersten Verbindungsbezug. Die regulären lokalen Starts von Basis- und
+Modellkomposition prüfen den Bezug und das Schließen des konfigurierten Verbindungsvorrats sowie die
+Katalogübergabe beim Aufbau. Der Basisfall prüft die statische Zielkonfiguration einschließlich Mandant,
+Zielkennung, Bindungskennung und Adresse. Die Durchstiche tragen Start und Wirkung mit Testumgebung.
 Die Unit-Fälle der Identitätssicht beobachten die Übergabe der gebundenen Transaktion, den Aufrufer und
 seinen Urheber sowie den Audit-Entwurf bei einer fachlichen Abweisung. Der Durchstich der Principal-Zuordnung
 hält die tatsächliche Policy-Lesesicht und das nach dem Rollback gespeicherte Audit.
