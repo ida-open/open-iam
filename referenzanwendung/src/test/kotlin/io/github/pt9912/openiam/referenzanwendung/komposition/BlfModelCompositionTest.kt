@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
+import io.github.pt9912.openiam.referenzanwendung.IdentityFreeAuthorization
 import java.sql.SQLException
 import java.time.Instant
 import java.util.UUID
@@ -68,7 +69,7 @@ class BlfModelCompositionTest {
     @Test
     fun `Das neutrale Profil registriert nur den Messpersonentyp`() {
         val fields = setOf("x_given_name", "x_family_name", "x_email", "x_display_name")
-        val schema = BlfModelComposition.schema()
+        val schema = BlfModelComposition.schema().toByteArray().decodeToString()
 
         assertEquals("blf_messperson", BlfModelComposition.snapshot.typeId)
         assertEquals(fields, BlfModelComposition.snapshot.attributes.keys)
