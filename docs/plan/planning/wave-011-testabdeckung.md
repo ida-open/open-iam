@@ -308,7 +308,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | 15 | slice-348 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 16 | slice-338 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 17 | slice-349 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
-| 18 | slice-339 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
+| 18 | slice-339 | `blf-persistence-postgresql` beim Start messen | Untergrenze 60 % bei gemessenen 63,3 %. Nächste Anhebung in der Persistenzfolge prüfen. |
 | 19 | slice-340 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` Untergrenze anheben |
 | 20 | slice-350 | `blf-persistence-postgresql` beim Start messen | `blf-persistence-postgresql` ≥ 80 % |
 | 21 | slice-341, parallel zur Persistenzfolge | `blf-archive-postgresql` beim Start messen, historisch 0,0 % | `blf-archive-postgresql` ≥ 80 % |

@@ -49,7 +49,7 @@ Untergrenze allein auf `make test`.
 Nach der Closure von
 [slice-349](../done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 steht in §3 die neue Startmessung mit Commit, Modulstand, Untergrenze und ungedeckten Zeilen je Klasse. Dieser Slice
-hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
+hält den aus der Sperrklinke folgenden Wert von 60 %. Die Reihe bis
 [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 %.
 
@@ -85,48 +85,48 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Berechnungsstände. Unit-Fälle belegen den vollständigen Schlüssel, leere und belegte Ergebnisse,
+- [x] Berechnungsstände. Unit-Fälle belegen den vollständigen Schlüssel, leere und belegte Ergebnisse,
       die Fortschreibung einer Attributmenge und den Abbruch bei unvollständigem Schreibergebnis. PostgreSQL belegt
       Wiederholung gleicher Folgen, Ablehnung älterer Folgen ohne Teilcommit und den Löschbezug zum Objekt. §3
       benennt die vorhandenen Träger und die Grenze des Schemaübergangs.
-- [ ] Ausgangswerte. Unit-Fälle belegen die Abbildung abwesender, skalarer und portabler Formen am Codec, die
+- [x] Ausgangswerte. Unit-Fälle belegen die Abbildung abwesender, skalarer und portabler Formen am Codec, die
       fachliche Gleichheit zulässiger Dezimalformen und die Abweisung ungültiger bzw. unbestimmter Werte.
       Die Satztabelle trennt gespeicherte Form, fachlichen Wert und die Ausgänge der Vermerkports.
-- [ ] Zähler. Unit-Fälle belegen je Schlüsselart die Sperranforderung und ihre Reihenfolge, Anfangsstand,
+- [x] Zähler. Unit-Fälle belegen je Schlüsselart die Sperranforderung und ihre Reihenfolge, Anfangsstand,
       Vergleich von `expected` vor dem Schreiben, Erhöhung mit Rückgabe des neuen Stands sowie die begrenzte
       Mandantenbereinigung. Die Zustands- und Satztabellen in §3 ordnen jeder Zusage einen Fall, einen vorhandenen
       Integrationsträger oder eine begründete Grenze zu.
-- [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
-      sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
-      Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
-      Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
-      Untergrenze.
-- [ ] Normative Erwartungen folgen dem Lastenheft oder der Spezifikation. Der Fall nennt die belegte
+- [x] Untergrenze. `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` führen denselben Regelwert der
+      Sperrklinke für `blf-persistence-postgresql` nach
+      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+      Der Operator hat den Abschluss mit 60 % bei gemessenen 63,3 % genehmigt. `make coverage-check` bestätigt
+      den Wert. Eine Änderung der Untergrenze schreibt auch die Spezifikationshistorie fort.
+- [x] Normative Erwartungen folgen dem Lastenheft oder der Spezifikation. Der Fall nennt die belegte
       `LH-*`- oder `SPEC-*`-Stelle im KDoc. Die technischen Bestandsproben zur ungültigen Codec-Form und zum
       Löschlimit null haben ihre Prüfgrenze in §3.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Reiner Test-Slice. §7 belegt den Diff zum Ausgangscommit. Der Umfang folgt der Datei-Tabelle in §3.
+- [x] Reiner Test-Slice. §7 belegt den Diff zum Ausgangscommit. Der Umfang folgt der Datei-Tabelle in §3.
       Dort steht auch die bedingte Folgepflicht bei der ersten tatsächlich ausgenommenen JDBC-Klasse.
-- [ ] Jeder neue oder geänderte Fall mit normativem Orakel führt die tatsächlich belegte Stelle als `@spec`
+- [x] Jeder neue oder geänderte Fall mit normativem Orakel führt die tatsächlich belegte Stelle als `@spec`
       am Fall oder an seiner Klasse ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
       Nr. 1 und 5; [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Die technischen Proben
       in §3 führen ihre Grenze. `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten
       Merge von `main` erzeugte Matrix ist committet.
-- [ ] `make gates` und `make stempel-check` sind auf dem Prüfstand grün, alle Integrations- und Generatorstempel
+- [x] `make gates` und `make stempel-check` sind auf dem Prüfstand grün, alle Integrations- und Generatorstempel
       gültig. Nennt die Stempelprüfung eine Einheit ohne gültigen Stempel, fährt der Implementer `make contract-test`
       und `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -144,7 +144,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecalculationStands.kt` im Hauptquellsatz des Persistenzadapters | update | Testnaht zwischen Schlüssel- und Ergebnisauswertung und physischem Lesen bzw. Fortschreiben |
 | `PostgresCounterStore.kt` im Hauptquellsatz des Persistenzadapters | update | Testnaht zwischen Zähleroperation und physischer Sperre, Lese-, Schreib- und Löschoperation |
 | `RecalculationBaselineJson.kt` und `PostgresRecalculationStandUpgrade.kt` | Bestand | Den Codec prüfen direkte Fälle. Den Upgrade-Einstieg hält `BerechnungsstandUpgradeIntegrationTest`. |
-| `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gleiche Untergrenzen aus der Messung auf dem Closure-Stand |
+| `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`) | prüfen | Die Sperrklinke ergibt auf dem Abschlussstand in beiden Trägern 60 %. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Nur der erste tatsächliche JDBC-Klassenausschluss löst die Folgepflicht nach Nr. 8 aus. |
 
@@ -208,7 +208,8 @@ Zeitwert auf Mikrosekunden und führt interne JSON-Fehlerformen als technische B
 Die acht Zählerfälle und die nachgezogenen Codec-Fälle bestanden auf beiden JDKs am 2026-12-16 um 06:40 MEZ
 auf `5aab782c3`. Der Vertragsbericht nennt 558 PASS. Die Persistenz erreicht 63,3 % Zeilen (1985/3133) und
 63,6 % Zweige (1258/1976). Die Sperrklinke ergibt 60 %. Bei diesem Nenner fehlen 52 gedeckte Zeilen
-für einen Istwert oberhalb von 65 %. Der DoD-Punkt zur Anhebung bleibt offen.
+für einen Istwert oberhalb von 65 %. Der Operator hat die Untergrenze von 60 % für den Abschluss am 2026-12-16
+bestätigt. Die folgende Persistenzreihe prüft die nächste Anhebung.
 
 ### Zustandsraum und Satztabelle
 
@@ -317,7 +318,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, die Untergrenze ist nach der Sperrklinke angehoben, und die
+Die DoD ist erfüllt, `make gates` ist auf `main` grün und die Untergrenze entspricht dem gemessenen Regelwert. Die
 Closure-Notiz verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
@@ -353,7 +354,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und Prüfbelege
+
+Der technische Lieferdiff `aa37f7574..fd15ee96b` umfasst nach `git diff --stat` 18 Dateien. Die Unit-Fälle
+belegen Berechnungsstände, Ausgangswerte und Zähleroperationen mit den geprüften Ergebnissen an den Modulnähten.
+Die bestehende PostgreSQL-Einheit trägt die SQL-Wirkung und den technischen Schemaübergang. Ihre Ergänzung
+beobachtet die begrenzte registrierte Mandantentilgung für entferntes Objekt, übrigen Bestand und zweiten Mandanten.
+
+Die abschließenden Unit-Fälle liefen auf `5aab782c3` mit 19 bestandenen Fällen je JDK und 558
+bestandenen Verträgen. `make integration-test` endete auf `d56dd991b` nach 144 s mit Exit 0. Die
+PostgreSQL-Stichprobe führte 143 Fälle in 30 Suiten ohne Fehler oder Auslassung aus. Der neue Fall in
+`RegistryObjectPortIntegrationTest` meldete PASS. Der Persistenzeingang beginnt mit `66d91648e1`. Alle
+fünf Integrations- und Generator-Einheiten waren gültig. Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7
+ergab null E2E-Auslöser.
+
+Die neue Matrix meldet auf `fd15ee96b` 2.240 Fälle mit Kennung, 508 Festlegungen ohne Nachweis und 0
+Formbefunde. Alle drei nativen Integrationseinheiten erscheinen mit `Einheit PASS`.
+
+Die abschließende Unit-Messung umfasst 1.985 von 3.133 Zeilen (63,3 %). Das Modul gewann in diesem Slice
+60 gedeckte Zeilen bei 27 zusätzlichen Zeilen im Nenner. Die Messung umfasst alle Klassen der Persistenz.
+Die Sperrklinke ergibt 60 %. Der Operator hat den Abschluss mit diesem Wert genehmigt. Die nächste Prüfung der
+Anhebung liegt bei der weiteren Persistenzfolge. Das Modulziel bleibt 80 %.
+
+Das Vollgate auf `fd15ee96b` endete nach 350 s mit Exit 0. Die Stempelprüfung und alle 22 Modulprüfungen
+waren grün. Der Doku-Lauf prüfte 2.747 Dateien ohne Befund. Der Gate-Inhaltshash ist
+`393d438fb40ece5a952618945d9a0e3325a86471047a7275b5ab09d98169cdc0`.
+
+Das [Code-Review](../../../reviews/2026-12-16-slice-339-abschluss-review.md) und die unabhängige
+[Verifikation](../../../reviews/2026-12-16-slice-339-abschluss-verifikation.md) bestätigen die Fallzuordnungen.
+Die Closure setzt die Operatorentscheidung zur Zwischenuntergrenze in Plan und Welle um. Die beiden Berichte
+und Registerbelege ergänzen den technischen Lieferdiff. Der öffentliche Speichervertrag liegt im geprüften
+Bestand. Ein separater Validator war für den internen Testschnitt ohne neue Anwenderwirkung nicht anwendbar.
+
+### Risikoausgänge
+
+- **Eingetreten und abgegrenzt.** Der technische Schemaübergang hat sein reales Orakel in
+  `BerechnungsstandUpgradeIntegrationTest`. Der Überlauf-Fall beobachtet den Abbruch vor dem Schreibauftrag
+  an der Modulnaht. Der fachliche Vertrag legt für diesen Rand keinen eigenen Fehlertyp fest.
+- **Entfallen.** Die Unit-Fälle lesen aufgezeichnete Schlüssel, Ausgänge und Reihenfolgen der Moduloperationen.
+  Die Satztabelle ordnet echte SQL-Wirkungen den ausgewiesenen PostgreSQL-Fällen zu.
+- **Entfallen.** Die Marker- und Zähler-JDBC-Klassen haben kompilierte Zweige. Die Persistenzklassen bleiben in
+  der Messung. Die Archivabdeckung erfüllt ihre Untergrenze von 80 %.
+- **Entfallen.** Der registrierte Tilgungsfall beobachtet nach Limit 1 den fehlenden Marker am gelöschten Objekt
+  und unveränderte Marker im übrigen und mandantenfremden Bestand. Der Fall ermittelt die gelöschte ID aus
+  den gelesenen Objekten und braucht dafür keine vorgegebene Auswahlreihenfolge.
+
+### Lerneintrag und Beobachtungs-Register
+
+Beim Test eines begrenzten Löschauftrags liest das PostgreSQL-Orakel den Bestand nach dem Lauf. Es beobachtet
+sowohl am gelöschten als auch am verbliebenen Objekt die Wirkung. Am Codec beschreibt `@spec` die portable
+Wertform und Präzision des Vertrags. Interne Fehlformen stehen mit ihrer Prüfgrenze im Plan.
+
+- [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-339.md)
+- [Reichweite des Abdeckungstags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-339.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
