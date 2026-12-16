@@ -50,7 +50,7 @@ und in §7 von
 - Wiederanwendung nach einem Restore und offene Provisionierungsaufträge bleiben die in `E2E-011` gelisteten
   eigenen Nachweise (Restore-Test nach `SPEC-203` Nr. 4 (c) und `PROV-E2E-011`).
 - Löschung eines ganzen Mandanten trägt [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md).
-- [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) prüft Speicherlogik als
+- [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) prüft Speicherlogik als
   Unit. Hier ist der beobachtete Weg der Objektport über die Referenzkomposition.
 
 Kompositionen nutzen die gemeinsamen Fixtures der freigegebenen Referenzanwendung. Die bereits beobachteten

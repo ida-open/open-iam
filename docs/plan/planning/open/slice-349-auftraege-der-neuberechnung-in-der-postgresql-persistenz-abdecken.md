@@ -45,7 +45,7 @@ Neuberechnung in `blf-persistence-postgresql`. Fälligkeit, Lease-CAS und Reihen
 
 **Ist und Ziel:** Die Vorabmessung des Moduls liegt im
 [Plan zu 347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung).
-Nach der Closure von [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+Nach der Closure von [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
 misst der Lauf mit `make coverage-check` Modulwert, Untergrenze und ungedeckte Zeilen der Klassen aus §3 auf dem
 dann gültigen `main` und trägt sie mit Commit in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
 Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
@@ -227,7 +227,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) liegt in `done/` auf `main`,
+[slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) liegt in `done/` auf `main`,
 der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus
 `wave-004-kern`, der dieselbe Komponente ändert (slice-289, slice-290, slice-304), liegt in `in-progress/`.
 Der Lauf trägt den gültigen Hauptzweigstand und die Startmessung in §3 ein und hält dort vor dem Code fest,

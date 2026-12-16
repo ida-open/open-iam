@@ -61,7 +61,7 @@ Die Eignung hängt von der konkreten übersetzten Klasse und einem Integrationst
   oberhalb von JDBC. Speicherport, Transaktionsklammer und Treiberbindung behalten ihren Vertrag.
 - [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) trägt
   `RecordStore` und seine Schlüsselsperren.
-  [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
+  [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) trägt
   `PostgresObjectStore`, `PostgresRelationStore`, `PostgresCommandStore` und `PostgresObjectDeletionLog`. Hier zählt
   beim Löschprotokoll allein die sichtbare Grenze der registrierten Mandantenbereinigung nach `SPEC-441` Nr. 4 d).
 - `SPEC-440` Nr. 5 legt Berechtigung, Versionsermittlung, Schemaprüfung und Regeln beim Anwendungsfall fest.
@@ -683,7 +683,7 @@ der eine JDBC-Klasse tatsächlich vom Nenner ausnimmt.
 **Risiko-Ausgänge**
 
 - Eingetreten. Die registrierten Objektpfade erreichen allein noch keine 80 % Modulabdeckung. Die
-  Persistenzfolge ab [slice-338](../open/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+  Persistenzfolge ab [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
   übernimmt den restlichen Modulgegenstand.
 - Entfallen. Review und Verifikation fanden in der internen Testnaht keinen abweichenden Port-,
   Transaktions- oder Treibervertrag. Die native Integration bestätigt die fachliche Wirkung.

@@ -61,7 +61,7 @@ trägt das Ziel von 80 % aus `make test`. Der Diagnosebericht aus `make durchsti
 - Den Inhalt der Versionsherkunft bestimmt der Kern nach `SPEC-441` Nr. 4 f) (3). Objektmutation und ihre
   Registrierungswege tragen
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
+  [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md). Der gemeinsame
   Herkunftsspeicher und sein Codec tragen hier Lesen und Ergänzen des fertigen Belegs. Schema-Upgrades für die
   Versionsherkunft gehören zur Referenzanwendung in
   [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).

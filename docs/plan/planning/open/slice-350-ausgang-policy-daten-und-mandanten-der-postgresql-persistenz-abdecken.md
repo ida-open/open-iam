@@ -61,7 +61,7 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
   Mandantensatz.
 - Registrierte Objekte und Relationen bleiben bei
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
-  [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
+  [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
   Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor bleiben in ihren Modul-Slices der Reihe.
   Hier gelten diese Speicher als Bindungen der Lesesicht oder Transaktionsbelege. Die Policy wertet Regeln, Pfade,
   Modell und deterministischen Aufwand in `blf-policy` aus. Der PostgreSQL-Adapter begrenzt die blockierende
