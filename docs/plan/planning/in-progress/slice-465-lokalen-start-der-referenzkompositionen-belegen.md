@@ -48,30 +48,30 @@ belegt Versionswechsel, neutrale Schemaeingänge und Offline-Audit. Aus dessen v
 
 ## 2. Definition of Done
 
-- [ ] Die lokale Basiswurzel öffnet mit Vorratgröße eins genau eine physische Verbindung. Der echte
+- [x] Die lokale Basiswurzel öffnet mit Vorratgröße eins genau eine physische Verbindung. Der echte
       `PostgresConnectionPool` erreicht den Lease-Decorator einmal. Beim Aufbau bleibt der Vorrat unverliehen.
       `workerCatalog` erhält den über `rules` veröffentlichten Katalog. Eine konfigurierte Keycloak-Bindung
       trägt ihre Kennungen, Adresse und ihren eigenen Mandanten. Beim Schließen wird die gehaltene Verbindung
       genau einmal geschlossen.
-- [ ] Die neutrale Modellkomposition öffnet denselben Vorrat über ihre eigene Verbindungsquelle und bindet
+- [x] Die neutrale Modellkomposition öffnet denselben Vorrat über ihre eigene Verbindungsquelle und bindet
       ihren tatsächlichen Katalog einmal an `workerCatalog`. Der reguläre Katalog liefert den Snapshot von
       `blf_messperson`. Lease-Zähler und Schließprobe beobachten dieselben Bedingungen wie beim Basisfall.
-- [ ] Der Vergleich aus regulären Unit-Läufen hält je Lauf Commit, gedeckte und gesamte Modulzeilen, Nettozuwachs,
+- [x] Der Vergleich aus regulären Unit-Läufen hält je Lauf Commit, gedeckte und gesamte Modulzeilen, Nettozuwachs,
       den verbleibenden Abstand zu 80 % und den nach `SPEC-539` berechneten Wert fest. Eine fällige Anhebung erscheint
       mit identischem Wert in Spec, Historie und Gate-Konfiguration. Der veröffentlichte Ausgang wertet die
       Messung aus und erhält das Wellenziel.
-- [ ] Die neuen Fälle tragen nur Tags für tatsächlich beobachtete Zusagen. Die Matrix aus `make spec-abdeckung`
+- [x] Die neuen Fälle tragen nur Tags für tatsächlich beobachtete Zusagen. Die Matrix aus `make spec-abdeckung`
       wird aus den bestandenen Läufen erzeugt. Sensorindex und Beschreibung nennen die neue Bindung.
-- [ ] `make gates` und `make stempel-check` sind auf dem Lieferstand belegt. Bei fehlendem oder ungültigem
+- [x] `make gates` und `make stempel-check` sind auf dem Lieferstand belegt. Bei fehlendem oder ungültigem
       Integrations- oder Generatorstempel stellt `make integration-test` den belegten Stand her.
-- [ ] Die Änderung unter `referenzanwendung/` löst die Slice-E2E aus. Die derzeitigen Targets
+- [x] Die Änderung unter `referenzanwendung/` löst die Slice-E2E aus. Die derzeitigen Targets
       `make e2e-embedded` und `make keycloak-e2e-embedded` laufen nacheinander nach dem letzten Merge von
       `main` in den Zweig und vor dem Merge nach `main`. §7 nennt je Target Exit 0 und Commit. Jeder weitere
       bestehende Auslöser wird nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 behandelt.
-- [ ] Separat beauftragter Review und unabhängige Verifikation prüfen die beobachteten Zusagen,
+- [x] Separat beauftragter Review und unabhängige Verifikation prüfen die beobachteten Zusagen,
       die Satz- und Zustandsmatrix sowie den Lauf- und Hauptstand. Beide Berichte liegen unter `docs/reviews/`.
-- [ ] §7 hält Lerneintrag, Registersichtung und belegte Risikoausgänge fest. Die Wellen-Closure prüft
-      die drei Paarungen Anker, Folge-Slice und Register.
+- [x] §7 hält Lerneintrag, Registersichtung und belegte Risikoausgänge fest.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -115,7 +115,7 @@ Werte und beobachtet die Konfiguration vor dem ersten Netzwerk- und Provider-Auf
 Die Verbindungsprobe benutzt die produktive Pool-Verdrahtung und einen beobachtenden JDBC-Ersatz.
 Das Orakel liest Katalogidentität, registrierte Typen und die gebundenen Werte. Gezielte Gegenproben
 in einer separaten Kopie prüfen die Orakel am geänderten Katalogwert, an der Anzahl der geöffneten
-Verbindungen, an einer synthetisch geänderten Zielkennung und am Schließzähler.
+Verbindungen, an einer synthetisch geänderten Bindungskennung und am Schließzähler.
 
 ### Isolierte Vorabmessung
 
@@ -164,11 +164,72 @@ und der Lerneintrag sind verankert. §7 nennt die weitere Arbeit bis zum Wellenz
 
 ## 7. Closure-Notiz
 
-- **Start-, Mess- und Lieferstände** — bei Closure mit Unit-Zeilen, Untergrenze, Nettozuwachs und Rest eintragen.
-- **Was hat funktioniert und was lief anders** — bei Closure eintragen.
-- **Review, Verifikation, Gate- und E2E-Belege** — bei Closure mit Commit und Exit eintragen.
-- **Steering-Loop-Eintrag, Registersichtung und Risikoausgänge** — bei Closure eintragen.
-- **Drei Paarungen** — Prüfung durch die Wellen-Closure.
+**Lieferung.** Zwei reguläre Unit-Fälle beobachten an der lokalen Basiswurzel und der neutralen
+Modellkomposition den Verbindungsbezug, die Übergabe des echten Pools an den Lease-Decorator und das
+physische Schließen. Der Konfigurations-Callback erhält je Wurzel den veröffentlichten Katalog. Die
+Snapshots werden nach Wert verglichen. Der neutrale Katalog führt den Typ `blf_messperson`. Die
+statische Keycloak-Bindung hält Mandant, Ziel- und Bindungskennung, Adresse und Zieltyp. Die Liefergrenze
+liegt beim Konstruktor und der statischen Zuordnung.
+
+**Messung.** Ausgang `113504fae` 597/1.187 gedeckte Zeilen (50,2 %) bei 50 % Untergrenze.
+Der reguläre Lauf auf `e99d8c710` endete mit Exit 0 und ergibt 814/1.187 gedeckte Zeilen (68,5 %)
+sowie 375/749 Zweige (50,0 %). Beide Fälle bestanden auf JDK 21 und 25. Der Gewinn beträgt 217 Zeilen
+bei gleichem Nenner. `SPEC-539` und die Gate-Konfiguration führen 65 %. Die Matrix zählt 2.340 Fälle
+mit Kennung, 504 Festlegungen ohne Nachweis und 0 Formbefunde. `3b5ccd238` übernimmt Matrix und
+Unit-Stempel zu unveränderten Testquellen. 136 Zeilen fehlen bis zum
+[80-%-Ziel der Welle 011](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-465-abschluss-review.md), Nachschau auf `3b5ccd238` mit
+  geschlossenen Findings F-1 bis F-3.
+- Die [unabhängige Verifikation](../../../reviews/2026-12-16-slice-465-abschluss-verifikation.md)
+  bestätigt technische DoD, Plan-vs-Code-Abgleich und Unit-Prüfungen auf `3b5ccd238`.
+- Vollgate `make gates` auf `3b5ccd238`, Exit 0 am 2026-12-16 um 12:11:17 MEZ.
+- `make stempel-check` meldete im Vollgate gültige Integrations- und Generatorstempel.
+- Lieferstand und Gate-Prüfmarker · der Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+- `make e2e-embedded` · Exit 0 auf `3b5ccd238` um 12:17:53 MEZ, 172 bestandene Fälle.
+- `make keycloak-e2e-embedded` · Exit 0 auf `3b5ccd238` um 12:20:41 MEZ,
+  12 Keycloak-Fälle und 1 Fälle des ganzen Wegs.
+- Validator n/a. Die Lieferung ergänzt Unit-Fälle und Messnachweise für bestehendes Produktverhalten.
+
+### Gegenproben
+
+In einer separaten Kopie von `3b5ccd238` lief `make test` mit vier Varianten des Basisfalls
+und Produktquelltext aus dem Prüfstand. Der Lauf endete mit dem erwarteten Exit 2. Die XML-Suiten
+auf JDK 21 und 25 belegen je vier fehlgeschlagene Assertions und zwei bestandene reguläre Fälle.
+
+| Orakel | Geänderter Eingang oder beobachteter Zustand | Ausgang in beiden JVM-Läufen |
+|---|---|---|
+| Katalogwert | Abfrage eines unregistrierten Typs | Der Vergleich mit `IDENTITY` erhält null. |
+| Vorratgröße | Zwei physische Bezüge | Der Bezugszähler meldet zwei statt eins. |
+| Zielbindung | Synthetisch geänderte Bindungskennung | Die Assertion weist die geänderte Kennung ab. |
+| Schließung | Zweiter beobachteter physischer Schließaufruf | Der Schließzähler meldet zwei statt eins. |
+
+### Risikoausgänge zu §6
+
+- **Katalogübergabe · entfallen.** Der Callback erhält einmal den jeweils veröffentlichten Katalog.
+  Die Snapshot-Orakel prüfen dessen beobachtete Werte unabhängig von der Referenzgleichheit des Snapshots.
+- **Messabweichung · entfallen am regulären Messstand.** 814/1.187 Zeilen stimmen mit der Messkopie
+  überein. Abgleich mit dem Lieferstand · Das Vollgate auf `3b5ccd238` bestätigt diesen Wert..
+- **Zu breite Tags · entfallen am geprüften Stand.** Die Tags nennen den initialen Verbindungsbezug
+  und die statische Zielkonfiguration. Produktiver Zielzugriff und Modell-Lifecycle behalten ihre
+  vorhandenen Träger.
+
+### Steering-Loop und Beobachtungs-Register
+
+Die Katalogprobe ordnet am Callback die Identität des veröffentlichten Katalogs zu. Für die fachliche
+Aussage vergleicht sie die gelesenen Snapshots nach Wert. Der Tag endet an der beobachteten Übergabe
+oder Konfiguration. Nachgelagerte Nutzung bekommt ihren eigenen Nachweis.
+
+- [F-1 · Reichweite des Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-465.md)
+- [F-2 · Snapshot](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-465.md)
+- F-3 folgt der bereits in [AGENTS.md §6](../../../../AGENTS.md#6-minimal-agent-workflow) verkörperten
+  Belegregel. Die Roadmap verweist auf §3, der den veröffentlichten Ausgangsstand `113504fae` und die
+  abweichende Testquelle der Messkopie nennt.
+
+**Weitere Arbeit.** Den gemessenen Rest von 136 Zeilen trägt die Closure von Welle 011 §3. Die Wellen-Closure
+prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
