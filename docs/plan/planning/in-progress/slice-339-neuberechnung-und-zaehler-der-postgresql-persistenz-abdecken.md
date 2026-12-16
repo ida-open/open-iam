@@ -228,6 +228,11 @@ installiert das abgeleitete DDL nach dem Cursor-Fortschritt und liest die Auftr�
 die Upgrade-Wächter als technische Bestandsfälle ohne eigene Stelle. Die fachliche Klausel `SPEC-004` j) trägt den
 Worker-Vorrang; sie gibt dem Einstieg keine eigene Prüfung für Quittung, Zielname oder Cursoranzeige vor.
 
+**Technische Bestandsproben.** Der direkte Codec-Fall zu ungültiger JSON-Kennung, Feldform und
+Listenelementen hält die Abweisung des gespeicherten Werts. `SPEC-441` Nr. 6 i) trägt die Abweisung eines
+gültigen portablen Werts am skalaren Port. Der Zählerfall mit Löschlimit null prüft die Adaptergrenze vor
+dem ersten Löschauftrag; Nr. 4 d) begrenzt die zulässige Löschmenge.
+
 **Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
 regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
 zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren

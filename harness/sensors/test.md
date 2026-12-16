@@ -89,6 +89,9 @@ Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Le
 die Attributfolgen und den Konflikt bei unvollständiger Fortschreibung. Die Bindungsabweisung lässt den Mitschnitt leer.
 Die direkten Codec-Fälle lesen skalare Altformen und prüfen portable Typen, Dezimalgleichheit, Unicode und
 die Abweisung ungültiger oder unbestimmter Ausgangswerte.
+Die Zählerfälle beobachten am gebundenen Zugriff Rechte- und Paketschlüssel, Sperrmodus,
+Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restlimit und Anzahl;
+die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 
 ## Testbindung des PostgreSQL-Archivs
 

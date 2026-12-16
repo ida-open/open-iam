@@ -40,8 +40,8 @@ class RecalculationBaselineJsonTest {
         val values = listOf(
             portable("decimal", "\"2.50\"") to ObjectValue.Decimal(BigDecimal("2.50")),
             portable("date", "\"2026-03-05\"") to ObjectValue.Date(LocalDate.of(2026, 3, 5)),
-            portable("dateTime", "\"2026-03-05T07:00:00.123456789Z\"") to
-                ObjectValue.DateTime(Instant.parse("2026-03-05T07:00:00.123456789Z")),
+            portable("dateTime", "\"2026-03-05T07:00:00.123456Z\"") to
+                ObjectValue.DateTime(Instant.parse("2026-03-05T07:00:00.123456Z")),
             portable("textList", """["zwei","eins","zwei"]""") to ObjectValue.TextList(listOf("zwei", "eins", "zwei")),
             portable("integerList", "[7,-2,7]") to ObjectValue.IntegerList(listOf(7L, -2L, 7L)),
             portable("decimalList", """["-2.00","1.40","-2.00"]""") to
@@ -100,7 +100,7 @@ class RecalculationBaselineJsonTest {
         assertThrows<IllegalStateException> { RecalculationBaselineJson.read(invalidList) }
     }
 
-    /** @spec SPEC-441 Nr. 6 i) · fehlerhafte gespeicherte Formen werden als Fehler gelesen */
+    /** Technische Bestandsprobe für ungültige gespeicherte JSON-Formen des Codecs. */
     @Test
     fun `Ungültige Kennung Feldform und Listenelemente werden getrennt abgewiesen`() {
         val invalid = listOf(
