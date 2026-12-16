@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -591,13 +592,64 @@ class ObjectComponentTest {
         assertEquals(identifiers, state.audit.map { it.correlationId })
     }
 
+    private fun outboxMessages() = state.outbox.map { (tenantId, entry) ->
+        mapOf<String, Any?>(
+            "tenantId" to tenantId,
+            "eventId" to entry.eventId,
+            "aggregateId" to entry.aggregateId,
+            "occurredAt" to entry.occurredAt,
+            "type" to entry.type,
+            "key" to entry.key,
+            "headers" to entry.headers.toMap(),
+            "traceContext" to entry.traceContext,
+            "body" to entry.body.toList(),
+            "messageDigest" to entry.messageDigest,
+            "origins" to entry.causes.origins.toSet(),
+            "actors" to entry.causes.actors.toSet(),
+            "unknownCauses" to entry.causes.unknown,
+            "handledAt" to entry.handledAt,
+        )
+    }
+
+    /** @spec SPEC-009 Die erlaubte Objektfrage geht dem Versionskonflikt voraus. Der Geschäftsstand bleibt erhalten. */
     @Test
     fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
         val created = create()
+        assertEquals(1L, created.version)
+        val savedEmail = TypedValue.Text("ada@example.org")
+        val saved = component.update(
+            writer, ObjectUpdate("c-2", "identity", created.objectId, 1, mapOf("email" to savedEmail)),
+        )
+        assertEquals(created.copy(version = 2L), saved)
+
+        val before = state.snapshot()
+        val expected = ObjectInstance(
+            TenantId("a"), created.objectId, "identity", saved.schemaVersion, 2,
+            mapOf("given_name" to TypedValue.Text("Ada"), "email" to savedEmail),
+        )
+        assertEquals(expected, before.objects.values.single())
+        val published = outboxMessages()
+        val previousQuestions = authorization.questions.size
+
         val error = assertThrows<BlfException> {
-            component.update(writer, ObjectUpdate("c-2", "identity", created.objectId, 7, mapOf("email" to TypedValue.Text("x"))))
+            component.update(
+                writer,
+                ObjectUpdate(
+                    "c-3", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada-neu@example.org")),
+                ),
+            )
         }
+
         assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, error.code)
+        assertEquals(
+            listOf(Question("object.update", Resource(ResourceKind.OBJECT, "identity", created.objectId))),
+            authorization.questions.drop(previousQuestions),
+        )
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.history, state.history)
+        assertEquals(before.commands, state.commands)
+        assertEquals(before.participated, state.participated)
+        assertEquals(published, outboxMessages())
     }
 
     @Test

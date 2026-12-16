@@ -53,6 +53,9 @@ erfolgreicher Löschwirkungen in Audit und Outbox. Nach Entfernen der letzten Re
 Löschfall das fehlende Ziel und die erhaltenen Referenzierer sowie das ausgeführte Audit `OBJECT_DELETE`
 und das löschende `ObjectChanged.v2`.
 
+Ein Objektversionsfall beobachtet die Berechtigungsfrage vor dem Konflikt einer veralteten Version.
+Er vergleicht Objektbestand, Historie, Befehle, Beteiligungen und die Fachwerte der Outbox. · seit slice-471
+
 ## Testbindung des PostgreSQL-RecordStore
 
 Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen SQL-Naht die Mandantenbindung,
