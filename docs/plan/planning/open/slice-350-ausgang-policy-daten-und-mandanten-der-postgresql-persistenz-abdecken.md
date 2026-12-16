@@ -541,7 +541,7 @@ Der Startabgleich zählt ihre gemessenen Zeilen zum Lieferbestand. Bis zum Ziel 
 319 weitere Unit-Zeilen bei 3.233 Zeilen im Modulnenner.
 
 
-[Slice 482](../in-progress/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#3-plan-vor-code)
+[Slice 482](../done/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#3-plan-vor-code)
 führt den separaten JDBC-Umbau der Zählersitzung, Zählertilgung und Audit-Kopfprojektion. Seine Liefermessung
 fließt in den Startabgleich ein. Auf `d119cf5b1` sind 2.313 von 3.240 Unit-Zeilen
 abgedeckt (71,3 %). Bis 80 % fehlen 279 gedeckte Zeilen.

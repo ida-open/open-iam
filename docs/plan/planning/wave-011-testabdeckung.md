@@ -193,7 +193,7 @@ Für die Kombination ist eine gemeinsame Messung erforderlich.
 
 
 Der separate
-[Slice 482](in-progress/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#7-closure-notiz)
+[Slice 482](done/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#7-closure-notiz)
 misst 2.313 von 3.240 gedeckten Unit-Zeilen (71,3 %) und
 1.403 von 1.988 gedeckten Zweigen. Bis 80 % fehlen 279 Unit-Zeilen.
 
