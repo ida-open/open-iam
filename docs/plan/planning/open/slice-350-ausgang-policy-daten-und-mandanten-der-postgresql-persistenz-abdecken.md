@@ -430,6 +430,39 @@ Auf diesem kombinierten Versuchsstand bestanden 558 Vertragsfälle und 143 Postg
 Lauf endete um 14:39:59 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:40:28 MEZ die gültigen
 Stempel und Selbstprobe. Die Belege liegen unter `slice-350-outbox-vorab517/weitere-jdbc-entwuerfe`.
 
+### Gemessener Zusatz zum Löschprotokoll
+
+Zwei native Schreiboperationen führen Aufzeichnung und Archivbestätigung auf derselben gebundenen
+Verbindung aus. Die Cursorlesung bleibt im ursprünglichen Adapter. Der PostgreSQL-Vertragsfall
+`PERS-CT-22` beobachtet Ersteinschreibung, Wiederholung, Bestätigung und das Ausbleiben bereits bestätigter
+Einträge. Der kombinierte Versuch auf `04d2601b4` misst für `JdbcObjectDeletionLogWrites.kt` 0/17 Unit-Zeilen
+und 0/0 JaCoCo-Zweige. Die Klasse wurde um 14:46:12 MEZ im getrennten JDBC-Zähler gemessen.
+
+Die optionale Unit-Messung mit diesem Eintrag ergibt 2.204 von 3.171 Zeilen (69,5 %) bei 65 % Untergrenze.
+Bis zu den für 80 % benötigten 2.537 Zeilen fehlen im Versuch 333 Zeilen. Der veröffentlichte Hauptstand
+liegt weiterhin bei 2.165 von 3.230 Zeilen und 419 Zeilen Rest.
+
+Auf diesem Stand bestanden 558 Vertrags- und 143 PostgreSQL-Fälle. Der native Lauf endete um
+14:50:09 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:50:48 MEZ gültige Stempel und Selbstprobe.
+Der Starttrigger in §4 und das Abschlussziel von 80 % bleiben verbindlich.
+
+### Gemessener Zusatz zur Objekthistorie
+
+Zwei vorhandene Unit-Fälle in `PostgresRegisteredObjectStoreTest` prüfen beim Lesen beide Bereichsgrenzen,
+ursprüngliche und neue Attributwerte sowie eine Objektversion mit und eine ohne Herkunft. Beim Schreiben
+prüft der Fall denselben Transaktionstoken und Mandanten, das registrierte Layout, den zuvor gemeldeten
+Versionsschlüssel und den vollständigen Herkunftswert. Der native `ObjectVersionProvenanceIntegrationTest`
+prüft die PostgreSQL-Wirkung und die einmalige Ergänzung des Herkunftsbelegs.
+
+Die Unit-Messung mit diesem Zusatz und den sechs separat erfassten JDBC-Klassen endete um 15:05:25 MEZ mit
+Exit 0. Sie ergibt 2.211 von 3.175 Zeilen (69,6 %) und 1.330 von 1.990 Zweigen. Bis zu den für 80 %
+benötigten 2.540 Zeilen fehlen im Versuch 329 Zeilen. Beide JDKs führen je 17 Fälle der Unit-Suite ohne
+Fehler. Im veröffentlichten Hauptstand fehlen weiterhin 419 Zeilen.
+
+Der kombinierte Versuchsstand trägt 558 Vertrags- und 143 native PostgreSQL-Fälle. Der native
+Lauf endete um 15:10:53 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:11:34 MEZ die gültigen
+Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
