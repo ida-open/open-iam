@@ -541,6 +541,10 @@ Der Startabgleich zählt ihre gemessenen Zeilen zum Lieferbestand. Bis zum Ziel 
 319 weitere Unit-Zeilen bei 3.233 Zeilen im Modulnenner.
 
 
+[Slice 482](slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#3-plan-vor-code)
+führt den separaten JDBC-Umbau der Zählersitzung, Zählertilgung und Audit-Kopfprojektion. Seine Liefermessung
+fließt in den Startabgleich ein.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
