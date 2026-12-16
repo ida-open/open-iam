@@ -99,13 +99,12 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `src/main/…/PostgresOutboxStore.kt` | refactor | Bestandsaufrufe von `unsent`, `unhandled` und `trace` an die interne Lesenaht anschließen. |
+| `src/main/…/PostgresOutboxStore.kt` | refactor | Parameterlosen Einstieg und bestehende JVM-Felder erhalten. `unsent`, `unhandled` und `trace` an den internen Reader delegieren. |
 | `src/main/…/OutboxReadAccess.kt` und `src/main/…/JdbcOutboxReadAccess.kt` | neu | Internes Kotlin-Interface und separat übersetzte JDBC-Implementierung. Die vorhandenen Selects, Parameterbindung, JDBC-Cursorsteuerung sowie Spalten- und Metadatenbindung am Adapterrand halten. |
-| `src/main/…/OutboxReadValues.kt` | neu | Rohwerte für Zeit, Ursprünge und Bestandsformate fachlich auswerten. Nur die zwei gewählten Zugriffe verwenden die tatsächlich gemeinsamen Projektionsschritte. |
+| `src/main/…/OutboxReadValues.kt` | neu | `OutboxReader` führt Seitenauswahl und Einzelspur aus und wertet Rohwerte für Zeit, Ursprünge und Bestandsformate aus. |
 | `src/test/…/PostgresOutboxReadTest.kt` | neu | Reiner Fake der Lesenaht und eigenständige Orakel für die bestehende Auswahl und Abbildung nach SPEC-441 Nr. 5. |
 | `src/integration/…/PostgresOutboxStoreIntegrationTest.kt` und `PersistenzVertragsfaelleTest.kt` | bei Beleglücke ergänzen | Vorhandene native Keyset-, Altformat- und Versandfälle sowie den Vertragsfall zum Filter für unbehandelte Zeilen ausführen. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Neue Fallbindung dokumentieren. Wird ein nativer Fall ergänzt, zusätzlich den [Integrationssensor](../../../../harness/sensors/integration-test.md) nachziehen. |
-| [`tools/repo/coverage/jdbc-ausnahmen.tsv`](../../../../tools/repo/coverage/jdbc-ausnahmen.tsv) | bedingt | Ausschließlich eine tatsächlich qualifizierte und nativ belegte Klasse nach SPEC-537 mit Quellenpfad und Grund eintragen. |
 | `stempel/` | Läufe schreiben | Aktuelle, ausschließlich vom bestandenen Target erzeugte Einheiten liefern. |
 
 | Bestehender Eingang | Unit-Orakel | PostgreSQL-Orakel |
@@ -114,9 +113,11 @@ Paket `io.github.pt9912.openiam.blf.persistence.postgresql`. Neue Dateinamen sin
 | Einzelspur fehlt oder ist nach dem Versand noch vorhanden | Abwesendes Ergebnis, vorhandene fachliche Ursprünge, exakte Zeitwerte und persistierten Digest prüfen. | Der Versand-Bestandsfall beobachtet den vorhandenen Spurbestand mit entferntem Nutzinhalt. |
 | Gültiges Text-, JSONB- oder Bytea-Bestandsformat der jeweiligen Spalten | Gültige Nutzwerte und vorhandene Regeln für die Herkunftsabbildung aus Rohwerten prüfen. | Bestehende JSONB-/Bytea-Läufe lesen die tatsächlichen PostgreSQL-Spaltentypen einschließlich der bestehenden Konvertierung. |
 
-Das Interface bietet die bestehenden Leseoperationen mit typisierten Eingaben und Rohwerten an. `PostgresOutboxStore`
-nutzt produktiv die JDBC-Implementierung an der Verbindung der laufenden Transaktion. Unit-Tests setzen einen Fake
-ein, der dieselben Rohwerte liefert. `Connection`, `PreparedStatement` und `ResultSet` bleiben auf JDBC-Seite.
+Das Interface bietet die bestehenden Leseoperationen mit typisierten Eingaben und Rohwerten an. Der parameterlose
+`PostgresOutboxStore` bindet den internen `OutboxReader` an die JDBC-Implementierung und die Verbindung der
+laufenden Transaktion. Die Unit-Fälle für Auswahl und Abbildung binden denselben Reader an typisierte Rohwerte
+aus der Fixture. Der Fall zur Limitprüfung prüft auch den öffentlichen Store-Einstieg. `Connection`,
+`PreparedStatement` und `ResultSet` bleiben auf JDBC-Seite.
 Der Architect bestätigt den Zuschnitt auf `6c55333b8`. Ein Callback hält den typisierten Cursor an den
 Ressourcenbereich von Statement und Resultset gebunden. Nach Erreichen des Limits wird kein weiterer
 Cursorschritt angefordert. Die Schleife liest zuerst den Ursprungsrohwert und bildet die übrigen Spalten
@@ -168,6 +169,11 @@ Der bisherige Integrationsbeleg steht in
 Die erneute PostgreSQL-Stichprobe auf `6c55333b8` endete um 17:06:08 MEZ mit Exit 0. Die Integration lieferte
 143 bestandene Fälle, darunter alle sieben Fälle von `PostgresOutboxStoreIntegrationTest`.
 
+**Pilotmessung.** Beide JDKs führen die vier Unit-Fälle in `PostgresOutboxReadTest`. Die Messung ergibt
+2.223 von 3.264 gedeckten Unit-Zeilen (68,1 %) und 1.337 von 1.994 Zweigen. Bis 80 % fehlen 389 Zeilen.
+JaCoCo zählt sechs Zweige für `JdbcOutboxReadAccess` und neun für `JdbcOutboxCursor`. Beide bleiben
+im Modulzähler. Der Pilot verwendet die bestehende JDBC-Ausnahmeliste.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -193,7 +199,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Alle drei Lieferpunkte sind belegt. `make test` und `make coverage-check` liefern die Unit- und Modulmessung.
-Der technisch gebundene Lauf `make integration-test-blf-persistence-postgresql` prüft die echten Zugriffe.
+Die PostgreSQL-Persistenzeinheit in `make integration-test` prüft die echten Zugriffe.
 Vorher und nachher stehen Zähler, Nenner, Untergrenze, beobachtete Testmethoden, Exit und Commits in §7.
 Für jede eingetragene Klassenausnahme nennt §7 zusätzlich den Klassenpfad, die übersetzten JaCoCo-Werte und
 den nativen Träger.

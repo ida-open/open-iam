@@ -126,6 +126,14 @@ Die Zählerfälle beobachten am gebundenen Zugriff Rechte- und Paketschlüssel, 
 Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restlimit und Anzahl;
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 
+## Testbindung der PostgreSQL-Outbox
+
+Die Unit-Fälle beobachten Mandant, Fortsetzungsposition, Bearbeitungsfilter und Seitenlimit an der internen
+Lesenaht. Fehlende Ursprünge lassen den Cursor weiterlaufen. Die Projektion übernimmt Text- und JSONB-Ursprünge,
+Zeilen- und JSON-Header, Base64URL und bytea sowie Restnanosekunden. Die Einzelspur liefert die erhaltenen Werte ohne
+Nutzinhalt oder `null`, wenn die Zeile fehlt. Die native PostgreSQL-Einheit trägt Keyset-Ordnung, Spaltenformen und
+Aufbewahrung nach dem Versand.
+
 ## Testbindung des PostgreSQL-Audits
 
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
