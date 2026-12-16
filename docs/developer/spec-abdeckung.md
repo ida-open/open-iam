@@ -165,6 +165,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 15 | 0 | 0 | 7 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | 1 | 0 | 0 | 0 |
+| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
@@ -495,6 +496,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 11 | 0 | 0 | 9 |
 | [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 1 | 0 | 0 | 1 |
 | [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
 | [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
 | [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
@@ -715,7 +717,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Happy |
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Negative |
-| [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Boundary |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative |
 | [LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) Boundary |
@@ -895,7 +896,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-41](../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) |
 | [SPEC-003](../../spec/specification.md#spec-003--domain-event) |
 | [SPEC-007](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-009](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-010](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-012](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
