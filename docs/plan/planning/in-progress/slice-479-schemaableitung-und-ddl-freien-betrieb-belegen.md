@@ -17,8 +17,9 @@ und Negative · [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierb
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
 [ADR-0115](../../adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
-**Berührte Spec-Stellen:** [SPEC-256](../../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)
-Nr. 2, 4, 6 und 11 · SPEC-542 Anm. 10.
+**Berührte Spec-Stellen:**
+[SPEC-256](../../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 2, 4, 6 und 11 ·
+SPEC-542 Anm. 10.
 
 **Verantwortlich:** Codex (Zweig `slice-479`).
 
@@ -30,7 +31,8 @@ Nr. 2, 4, 6 und 11 · SPEC-542 Anm. 10.
 
 Zwei reguläre PostgreSQL-Fälle belegen, dass die abgeleitete Schema-Fixture den Objektadapter trägt und
 dass derselbe Adapter im Betrieb mit DML-Rechten auskommt. Der Slice liefert Integrationsnachweise für
-LH-FA-34 Happy und Negative. Die drei Boundary-Kriterien (Mandanten, Pseudonymindex und eigene Persistenz)
+[LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy und Negative.
+Die drei Boundary-Kriterien (Mandanten, Pseudonymindex und eigene Persistenz)
 haben eigene Prüfumfänge. Änderungen an Produktcode, Coverage und Fixture-DDL sind außerhalb des Schnitts.
 
 ## 2. Definition of Done
@@ -42,7 +44,8 @@ haben eigene Prüfumfänge. Änderungen an Produktcode, Coverage und Fixture-DDL
       erfasst fehlende Schemaänderungsrechte, den gleichbleibenden Katalog, die JDBC-Grenze der Initialisierung
       und die Abwesenheit DDL- oder Versionsabfragen am geprüften Adapterpfad.
 - [ ] JUnit-Bericht und aus dem bestandenen PostgreSQL-Lauf geschriebener Stempel tragen genau zwei neue
-      Matrixzuordnungen zu LH-FA-34. Die Matrixdifferenz und die fachlichen Gegenproben stehen in §7.
+      Matrixzuordnungen zu [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen).
+      Die Matrixdifferenz und die fachlichen Gegenproben stehen in §7.
 - [ ] `make contract-test`, `make gates` und `make stempel-check` bestätigen den Lieferstand.
 - [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
 - [ ] §7 enthält die Closure, die Registersichtung, den Steering-Loop-Eintrag und den Ausgang aller Risiken.
@@ -52,8 +55,8 @@ haben eigene Prüfumfänge. Änderungen an Produktcode, Coverage und Fixture-DDL
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PostgresSchemaIntegrationTest.kt` | ergänzen | LH-FA-34 Happy; Speicher-/Leserundreise auf der vorhandenen Schema-Fixture. Die Digest-, Index- und Constraint-Prüfungen laufen im selben Fall. |
-| Integrationstests im Modul `blf-persistence-postgresql` | ergänzen | LH-FA-34 Negative; getrennte Fixture-DB und Testrollen, Zugriffsspur vom Aufbau bis zum zweiten Transaktionsabschluss. |
+| `PostgresSchemaIntegrationTest.kt` | ergänzen | [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy. Speicher-/Leserundreise auf der vorhandenen Schema-Fixture. Die Digest-, Index- und Constraint-Prüfungen laufen im selben Fall. |
+| Integrationstests im Modul `blf-persistence-postgresql` | ergänzen | [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative. Getrennte Fixture-DB und Testrollen, Zugriffsspur vom Aufbau bis zum zweiten Transaktionsabschluss. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Integrationssensor](../../../../harness/sensors/integration-test.md) | ergänzen | Die fachliche Prüfbindung des vorhandenen Targets nennen. |
 | [Abdeckungsmatrix](../../../developer/spec-abdeckung.md) und `stempel/` | erzeugt | Nur Ergebnisse regulär bestandener Prüfungen übernehmen. |
 

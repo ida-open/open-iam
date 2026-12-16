@@ -168,8 +168,10 @@ ergab 2.227 von 3.247 gedeckten Unit-Zeilen und 371 fehlende Zeilen bis 80 %.
 Die unabhängige
 [Nachprüfung](done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#nachlauf-der-klassenmessung)
 bestätigt diese Werte auf `a334715c2` mit der korrigierten Klassenkennung.
-Der zuletzt veröffentlichte [Outbox-Schreibschnitt in Slice 478](done/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
-misst auf `17cf49d33` 2.242 von 3.233 gedeckten Unit-Zeilen (69,3 %) und 1.346 von 1.988 gedeckten Zweigen.
+Die jüngste Liefermessung auf `17cf49d33` ergibt 2.242 von 3.233 gedeckten Unit-Zeilen (69,3 %)
+und 1.346 von 1.988 gedeckten Zweigen.
+Der Laufbeleg steht in
+[Slice 478](done/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz).
 Bis 80 % fehlen 345 gedeckte Zeilen. Der kumulierte Vorversuch zu Slice 350 mit 283 fehlenden Zeilen
 beruht auf einer eigenen Messbasis. Für die Kombination ist eine gemeinsame Messung erforderlich.
 
