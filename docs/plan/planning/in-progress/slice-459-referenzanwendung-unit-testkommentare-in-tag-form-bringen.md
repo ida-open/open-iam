@@ -216,7 +216,36 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Implementer-Befund.** In `DateiSecretProviderTest` und `TypartefakteTest` sind 23 vorhandene Fälle
+mit ihrer tragenden Spec-Kennung versehen. Nur KDoc änderte sich. Die Bestandsmessung hielt 109
+Fallannotationen in 23 Dateien. Nach der Umformung tragen 65 Fälle einen oder mehrere Tags. Die
+55 bereits vorhandenen Tagzeilen und die Fallkörper bleiben erhalten.
+
+Die Tests des Dateiproviders belegen das beobachtete Dateiformat, Abweisungen, Meldungen, die
+referenzbezogene Pfadwahl und das erneute Lesen nach Dateitausch. Die konkrete Byteobergrenze
+bleibt eine technische Probe. Der direkte Portaufruf ohne Pfad belegt den Fehler beim Auflösen.
+Die Vorprüfung der Basiskomposition hat ihren eigenen Fall `eine Referenz ohne angebundenen Provider
+endet den Bau mit PORT_NOT_CONFIGURED vor der Datenhaltung`. Der Gerätedateifall ordnet allein
+die beobachtete Diagnose der Spec zu. Der Typfall prüft Deklarationsmarkierungen in der Registratur.
+Die Abhängigkeitsbeziehung in `SPEC-076` d) begründet den Testort und wird durch `make architecture-check`
+geprüft.
+
+| Datei | Fälle ohne Tag auf eine Festlegung |
+|---|---|
+| `AuditKopplungCoreTest.kt` | Alle drei Kopplungsfälle zu Audit-Entwürfen und Signaturvektoren |
+| `BasiskompositionTest.kt` | Die ersten 19 Fälle bis einschließlich „Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung“ |
+| `BetreibergebundenesZielTest.kt` | „Datenhaltungsfehler der Bindungsabfrage erreicht den Aufrufer vor jedem Connector-Auftrag“ |
+| `DateiSecretProviderTest.kt` | „eine Datei mit genau MAX_BYTES wird gelesen, eine mit einem Byte mehr nicht“ |
+| `DdlFixtureCoreTest.kt` | Alle zehn Snapshot-, Schema- und Kopplungsfälle. Der Spec-Bezug benennt den Pflichtvergleich im Adapterprojekt. |
+| `DurchstichAltformTest.kt` | Alle vier Fälle zu Altformabschnitten und Ressourcenkopien |
+| `PolicyLesesichtTest.kt` | „Die begrenzte Objektsicht meldet den fehlenden Relationsport“ und „Die feste Zuteilung erhält eine leere Aufrufsicht im Mandanten“ |
+| `PrincipalpaarKopplungTest.kt` | „die Felder des Testtyps gleichen denen des Moduls“ |
+| `ProvisionierungsauftragKopplungTest.kt` | Beide Kopplungsfälle zum offenen und zum geprüften Auftrag |
+| `RealmRechteKopplungTest.kt` | „der Service-Account traegt in beiden Realm-Dateien dieselben Rollen und Gruppen“. Der Spec-Bezug benennt die Pflichteinrichtung am laufenden Connector. |
+
+Die übrigen fallführenden Dateien aus §3 haben Tags für jeden vorhandenen Fall. Die sechs Hilfsdateien
+haben keine Fallannotation. Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese
+Zuordnung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

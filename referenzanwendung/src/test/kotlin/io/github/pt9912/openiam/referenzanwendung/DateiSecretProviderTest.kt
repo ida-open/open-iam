@@ -140,7 +140,7 @@ class DateiSecretProviderTest {
     }
 
     /**
-     * @spec SPEC-187 Nr. 13 b) und c) Fehlende, nicht lesbare oder ungültig kodierte Dateien liefern keinen Wert.
+     * @spec SPEC-187 Nr. 13 b) und c) Ein Pfad ohne Datei, ein Verzeichnis und ungültiges UTF-8 liefern keinen Wert.
      */
     @Test
     fun `eine fehlende, eine nicht lesbare und eine nicht UTF-8 Datei lassen resolve ohne Wert scheitern`() {
@@ -268,7 +268,7 @@ class DateiSecretProviderTest {
     }
 
     /**
-     * @spec SPEC-187 Nr. 13 c) Die Meldung zur abgewiesenen Gerätedatei nennt Referenz und Pfad.
+     * @spec SPEC-187 Nr. 13 c) Ist die Gerätedatei vorhanden, nennt die Abweisung Referenz und Pfad.
      */
     @Test
     fun `ein Pfad auf ein Geraet ohne Ende laesst resolve ohne Wert scheitern`() {
@@ -279,7 +279,7 @@ class DateiSecretProviderTest {
     }
 
     /**
-     * @spec SPEC-187 Nr. 13 c) Die Warnung nennt Referenz und Pfad und lässt den Dateiinhalt aus.
+     * @spec SPEC-187 Nr. 13 c) Die Warnung nennt Referenz und Pfad. Der gesetzte Testwert fehlt.
      */
     @Test
     fun `scheitert resolve, nennt das Log Referenz und Pfad und keinen Inhalt`() {
