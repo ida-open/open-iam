@@ -144,7 +144,8 @@ offenen Block von 496 auf 495. Die Fallliste führt beide Unit-Orakel mit `PASS`
 **Verträge und Integration.** `make contract-test` bestätigte um 16:35:38 MEZ 558 Vertragsfälle.
 Der Integrationslauf endete um 16:40:19 MEZ mit Exit 0. Die drei erneuerten Einheiten liefern 157 Fälle
 ohne Fehler oder Auslassung. Davon entfallen 8 auf das Archiv, 143 auf die Persistenz und 6 auf Keycloak.
-Beide Generatorstempel wurden übernommen. `make stempel-check` meldete um 16:41:24 MEZ gültige Selbstprobe und Stempel.
+Der Archivgenerator lief als Stichprobe. Der Persistenzgenerator wurde übernommen.
+`make stempel-check` meldete um 16:41:24 MEZ gültige Selbstprobe und Stempel.
 Die Matrix des korrigierten Stands bestätigt die weiterhin gültigen Integrationsstempel.
 
 **Gegenproben.** Die separate Prüfkopie verwendet die Testquellen des korrigierten Technikstands auf Basis
