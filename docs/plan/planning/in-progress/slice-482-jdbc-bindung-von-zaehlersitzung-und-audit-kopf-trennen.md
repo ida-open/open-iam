@@ -49,19 +49,19 @@ bleiben verbindlich.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte. Gate-Läufe und Closure-Pflichten zählen getrennt.
 
-- [ ] Die Zählersitzung bindet dieselbe Verbindung und denselben Rechtesschlüssel. Unit-Fälle belegen Erwerb,
+- [x] Die Zählersitzung bindet dieselbe Verbindung und denselben Rechtesschlüssel. Unit-Fälle belegen Erwerb,
       Fortsetzung, Rücknahme, Freigabe und Fehleridentität samt unterdrückten Folgefehlern. Die Zählertilgung
       behält Prüfzeitpunkt, Reihenfolge, Mandant, Restlimit und Zeilensumme. Native Fälle belegen die beiden Pfade.
-- [ ] Der Audit-Kopf behält die Auswahl zwischen Mandanten- und Installationskette, das leere Ergebnis,
+- [x] Der Audit-Kopf behält die Auswahl zwischen Mandanten- und Installationskette, das leere Ergebnis,
       Sperrmodus und Bindungsprüfung. Ein interner Lesezugriff liefert Rohwerte. Unit-Fälle prüfen Projektion
       und Bindungsabweichung. Native Fälle belegen Zeilenabbildung und Lesebild. Die öffentliche JVM-Sicht ist geprüft.
-- [ ] Die Messung nennt den veröffentlichten Ausgang, den Umbau im Modulnenner und, falls qualifiziert,
+- [x] Die Messung nennt den veröffentlichten Ausgang, den Umbau im Modulnenner und, falls qualifiziert,
       den Stand mit separater JDBC-Zählung. Jede Ausnahme nennt den vollständigen Klassennamen, null gemessene
       JaCoCo-Zweige und JUnit-Belege zur Wirkung jeder zugeordneten Operation. Der Zielrest für Slice 350 ist beziffert.
-- [ ] `make gates` und die erforderlichen Stempelprüfungen sind auf dem exakten Lieferstand grün.
+- [x] `make gates` und die erforderlichen Stempelprüfungen sind auf dem exakten Lieferstand grün.
       Der Sensorindex und die Sensorbeschreibung bilden jede neue Fallbindung ab.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] §7 verankert Laufbelege, Risikoausgänge, Registersichtung und Steering-Loop-Lerneintrag.
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
+- [x] §7 verankert Laufbelege, Risikoausgänge, Registersichtung und Steering-Loop-Lerneintrag.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -144,7 +144,49 @@ belegt. Die aktualisierte Zielrechnung ist von Slice 350 aus auffindbar.
 
 ## 7. Closure-Notiz
 
-Der Lieferlauf trägt hier Messstände, Prüfausgänge, Risikoausgänge, Registersichtung und Steering-Loop ein.
+**Lieferung.** Die Zählersitzung und der Audit-Kopf verwenden interne Schnittstellen zur Datenbank.
+Die Zählertilgung hält Mandant, Prüfzeitpunkt und Restbudget außerhalb der beiden SQL-Anweisungen.
+Der Audit-Kopf hält Bindungsprüfung und Projektion außerhalb der Rohzugriffe. Der Verifikationsbericht erfasst
+den Vergleich der öffentlichen JVM-Deskriptoren und die internen Helfer.
+
+**Messung.**
+
+| Stand | Gedeckte Zeilen | Zeilen gesamt | Gedeckte Zweige | Zweige gesamt | Rest bis 80 % |
+|---|---:|---:|---:|---:|---:|
+| Ausgang `6fc5b4e31` | 2.268 | 3.233 | 1.385 | 1.988 | 319 |
+| Umbau `feeef211b` im Modulnenner | 2.313 | 3.261 | 1.403 | 1.988 | 296 |
+| Lieferstand `d119cf5b1` | 2.313 | 3.240 | 1.403 | 1.988 | 279 |
+
+Die Untergrenze beträgt 70 %. Slice 350 übernimmt den gemessenen Rest von 279 Unit-Zeilen.
+
+| Separat gezählte JVM-Klasse | Unit-Zeilen gedeckt/gesamt | JaCoCo-Zweige | Nativer Zugriff |
+|---|---:|---:|---|
+| `io.github.pt9912.openiam.blf.persistence.postgresql.JdbcAuditRow` | 0/6 | 0 | Audit-Lesen und Prüflesebild. Alle fünf Rohzugriffe und der Konstruktor sind beobachtet. |
+| `io.github.pt9912.openiam.blf.persistence.postgresql.JdbcCounterErasure` | 0/15 | 0 | Zähler-Integration. Die beiden Löschoperationen und der Konstruktor sind beobachtet. |
+
+**Laufbelege.** Die beiden neuen Unit-Suiten liefen auf JDK 21 und JDK 25. Die native Integration weist
+145 bestandene Fälle aus. Der erste Lauf zeigte einen Sichtbarkeitsfehler im separat kompilierten Integrationsquellsatz.
+Der korrigierte Fall nutzt den öffentlichen Lesestand. Die Zählersitzung wird in PostgreSQL beim Erwerb,
+über einen Rollback
+und nach der Freigabe auf derselben Verbindung beobachtet. `make stempel-check` bestätigt die gültigen
+Integrations- und Generatorstempel. `make gates` endete auf `d119cf5b1` um 21:01:28 MEZ
+mit Exit 0. Die getrennte Fixture-Gegenprobe auf `feeef211b` endete um 20:52:31 MEZ mit Exit 2.
+Je JDK erkennt das Sitzungsorakel die fehlende Rücknahme und das Audit-Orakel den abweichenden Kopfwert.
+Der Lieferdiff enthält keinen Auslöser nach SPEC-542 Anm. 10 Nr. 7.
+
+[Review](../../../reviews/2026-12-16-slice-482-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-482-abschluss-verifikation.md) tragen die getrennten Befunde.
+
+**Validierung.** n/a · technischer Umbau bestehender Persistenzoperationen.
+
+**Risikoausgänge.** Aufräumreihenfolge und Fehleridentität sind durch Unit-Orakel belegt. Audit-Bindung und
+Löschbudget sind an Unit- und PostgreSQL-Fälle gebunden. Die Klassenentscheidung stützt sich auf die
+übersetzten Klassen und deren tatsächliche Ausführung im nativen Lauf.
+
+**Steering-Loop.**
+[Aussage über den Messumfang hinaus](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/state.md)
+ist gesichtet. Die Zuordnung von Unit-Zusagen und Datenbankwirkung folgt den gemessenen Klassen und Operationen.
+Keine neue Beobachtung. Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
