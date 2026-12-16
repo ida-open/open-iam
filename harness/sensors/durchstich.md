@@ -15,8 +15,9 @@ Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
 Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
-Die Objektänderung liest Version 5 am Port, schreibt mit erwarteter Version 5 und prüft Version 6 anhand
-der Rückgabe, des gespeicherten Werts, der Historie und der ausgeführten Audit- und Outbox-Folgen. · seit slice-471
+Die Objektänderung liest Version 5, schreibt mit erwarteter Version 5 und prüft Version 6 per Rückgabe,
+Rücklesen und Historie. Weitere Orakel prüfen Auditfolge und Kette sowie die Digests der gespeicherten
+Outbox-Ereignisse. · seit slice-471
 Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
 Neuberechnung, Rollback mit Outbox, Lesefehler und den getrennten Altbestand; Transaktionsbindung, Schutz und Löschung
 des Belegs prüft die Integrationseinheit der Persistenz. Die
