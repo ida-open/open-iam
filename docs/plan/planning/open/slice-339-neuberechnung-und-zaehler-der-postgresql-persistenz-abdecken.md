@@ -63,7 +63,7 @@ hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
 - Datensatzsperren und die Zähler von IAM-Fachmodulen im `RecordStore` folgen `SPEC-441` Nr. 3 b) und
   [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md).
   Der `CounterStore` trägt `RIGHTS` und `PACKAGE(packageId)`. Objektspeicher und ihre Löschpfade liegen in
-  [slice-338](../next/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) und
+  [slice-338](../in-progress/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) und
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
   Hier liegt der Markernachweis zur gemeinsamen Entfernung mit dem Objekt. Die Mandantentilgung läuft über den
   registrierten Objektspeicher. Der Legacy-Speicher bindet die Markerentfernung an seine reguläre Objektlöschung.
