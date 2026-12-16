@@ -70,7 +70,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
   angehoben. Der gemessene Rest der Referenzanwendung steht in
-  [Slice 465 §7](in-progress/slice-465-lokalen-start-der-referenzkompositionen-belegen.md#7-closure-notiz).
+  [Slice 465 §7](done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md#7-closure-notiz).
   §7 des Slice nennt die offenen Pfade und ihre jeweiligen Nachweis- oder Produktträger.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
@@ -176,7 +176,7 @@ vergessen wird.
 | [slice-351](done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) | Basiskomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) |
 | [slice-352](done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
 | [slice-353](done/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) | Versionswechsel, Schemaeingänge und Offline-Audit der Referenzanwendung abdecken | `referenzanwendung` | [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) |
-| [slice-465](in-progress/slice-465-lokalen-start-der-referenzkompositionen-belegen.md) | Lokalen Start der Referenzkompositionen belegen | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
+| [slice-465](done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md) | Lokalen Start der Referenzkompositionen belegen | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -372,7 +372,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [Slice 463](open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md). Der Folgeabgleich
   ordnet noch belegbare Unit-Pfade anhand des Schlusslaufs zu.
 - Auf die veröffentlichte Etappe 353 folgt
-  [Slice 465](in-progress/slice-465-lokalen-start-der-referenzkompositionen-belegen.md).
+  [Slice 465](done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md).
   §7 belegt 814 von 1.187 gedeckten Unit-Zeilen (68,5 %) nach 597. Die Untergrenze beträgt 65 %.
   Der Abstand zum Wellenziel nach §3 beträgt 136 Zeilen.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
