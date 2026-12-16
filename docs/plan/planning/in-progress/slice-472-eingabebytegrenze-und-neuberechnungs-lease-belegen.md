@@ -73,7 +73,7 @@ Die Kotlin-Pfade sind relativ zu `blf/core/blf-engine/src/test/kotlin/io/github/
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RelationEvaluationBudgetTest.kt` | update | Bestehende Methode „das vorbereitete Pfadbild trägt Ergebnis und Eingabebytes“ um Erfolg auf der Standardgrenze ergänzen. Tag `SPEC-174`. |
-| `RecalculationFixture.kt` | update | Regulären Runner mit vorhandenen Ports, kontrollierter Uhr und ausgelassenen Produktionsparametern binden. Testport für gezielt abgewiesenen Lease-CAS. |
+| `RecalculationFixture.kt` | update | Regulären Runner mit vorhandenen Ports, kontrollierter Uhr und ausgelassenen Produktionsparametern binden. |
 | `RecalculationTest.kt` | update | Default-Lease, echte Acht-Versuche-Folge, Backoff und verworfene Lease-Ergebnisse beobachten. Tag `SPEC-213` an den tragenden Fällen. |
 | `harness/README.md` §Sensors und `harness/sensors/test.md` | update | Die Bindung von `make test` nennt die Eingabegrenze und den beobachteten Neuberechnungsablauf dort, wo die Testausführung geändert wird. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugt | Aus gültigen Läufen erzeugte Fall- und Stempelbelege am abgeglichenen Stand. |
