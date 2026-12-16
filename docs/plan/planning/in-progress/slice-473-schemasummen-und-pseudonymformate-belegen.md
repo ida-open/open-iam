@@ -184,7 +184,7 @@ stehen je Modul in `make test`.
 [Tag nennt mehr als der Fall prüft](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
 ist offen (33 Evidence-Dateien bei Sichtung). Die Satzmatrix bindet jede Fallzuordnung an ihren Teilbeleg.
 [Messaussage und Messumfang](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/state.md)
-ist verkörpert (13 Evidence-Dateien bei Sichtung). Die Grenzen zu nativer Installation und `T1` sind benannt.
+ist verkörpert (14 Evidence-Dateien auf dem Anspruchsstand). Die Grenzen zu nativer Installation und `T1` sind benannt.
 Etwaige Evidence steht in §7.
 
 **Modus Greenfield.** Für alle berührten Pfade gilt der deklarierte Default-Modus.

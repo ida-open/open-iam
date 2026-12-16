@@ -45,8 +45,9 @@ und erhaltene Versionen und kanonische Bytes beider Eingaben. · seit slice-470
 ## Testbindung der Schema- und Pseudonymformate
 
 Die Unit-Tests für Snapshot und Schema vergleichen beide SHA-256-Werte mit separat gebildeten Sollwerten
-über ihre jeweiligen kanonischen Bytes. Die Schemaableitung prüft beide Pseudonymisierungsmodi und die
-begrenzte Formspalte. Der Pseudonymtest vergleicht die vollständige reguläre `D1`-Form am zulässigen Längenrand.
+über ihre jeweiligen kanonischen Bytes. Der Schema-Unit-Test prüft beide Pseudonymisierungsmodi und
+die begrenzte Formspalte in der ausgegebenen Schemadatei. Der Pseudonymtest vergleicht die vollständige
+reguläre `D1`-Form am zulässigen Längenrand.
 
 ## Testbindung der Prozessausführung
 
