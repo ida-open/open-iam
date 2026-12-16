@@ -126,6 +126,9 @@ seinen Urheber sowie den Audit-Entwurf bei einer fachlichen Abweisung. Der Durch
 hält die tatsächliche Policy-Lesesicht und das nach dem Rollback gespeicherte Audit.
 Die Archivvorprüfung beobachtet die getrennten Archivrollen, den Installationsaufruf für das Mandantenregister
 und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt Verbindungs- und Lesewirkung.
+Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,
+Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betreiberbindung und PostgreSQL
+das schreibfreie Lesebild.
 
 ## Grenze
 

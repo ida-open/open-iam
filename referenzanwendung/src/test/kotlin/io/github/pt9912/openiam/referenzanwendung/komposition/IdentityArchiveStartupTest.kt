@@ -6,21 +6,17 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class IdentityArchiveStartupTest {
-    private val active = tenant("a-werkstatt", TenantState.ACTIVE)
-    private val suspended = tenant("b-labor", TenantState.SUSPENDED)
-    private val pending = tenant("c-archiv", TenantState.DELETION_PENDING)
-    private val deleted = tenant("d-ehemalig", TenantState.DELETED)
-    private val listed = listOf(active, suspended, pending, deleted)
-    private val checkedTenants = listOf(active.tenantId, suspended.tenantId, pending.tenantId)
+    private val listed = compositionTenants()
+    private val active = listed[0]
+    private val suspended = listed[1]
+    private val checkedTenants = listed.take(3).map { it.tenantId }
 
     /**
      * @spec SPEC-428 Nr. 3 c) Erreichbarkeit der gebundenen Archivrollen
@@ -60,7 +56,10 @@ class IdentityArchiveStartupTest {
         assertTrue(probe.marks.isEmpty())
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Archivprüfung liegt vor der Freigabe des registrierten Profils. */
+    /**
+     * @spec SPEC-428 Nr. 3 f) Die Archivprüfung liegt vor der Freigabe des registrierten Profils.
+     * Die Vorprüfung der Referenzwurzel meldet einen vorhandenen Löschauftrag mit ArchiveRestore.
+     */
     @Test
     fun `Vorhandene Löschung hält den Start bis zur Wiederanwendung geschlossen`() {
         val probe = ArchiveProbe(listed)
@@ -77,6 +76,7 @@ class IdentityArchiveStartupTest {
     /**
      * @spec SPEC-428 Nr. 3 f) Ein gelesener Vermerk bleibt vor der Freigabe anzuwenden.
      * @spec SPEC-411 Nr. 8 Die Vorprüfung betrachtet die vorhandenen Vermerkkategorien.
+     * Die Referenzwurzel meldet den Fund mit ArchiveRestore.
      */
     @Test
     fun `Jede Vermerkkategorie eines gesperrten Mandanten hält die Freigabe geschlossen`() {
@@ -108,9 +108,6 @@ class IdentityArchiveStartupTest {
         assertEquals(listOf("Löschprotokoll"), probe.connections)
         assertTrue(probe.registry.transactions.isEmpty())
     }
-
-    private fun tenant(id: String, state: TenantState) =
-        Tenant(TenantId(id), state, 1, Instant.parse("2026-03-05T07:00:00Z"))
 
     private class ArchiveProbe(tenants: List<Tenant>) {
         val registry = CompositionReadProbe(tenants)
