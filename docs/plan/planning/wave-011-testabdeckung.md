@@ -435,7 +435,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Auf den veröffentlichten Versionsnachweis folgt
   [Slice 472](in-progress/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md).
   Die Engine-Etappe belegt die Standard-Eingabebytegrenze und die Wiederholungs- und Lease-Regeln
-  der Neuberechnung. Der reguläre Lieferlauf bestätigt die Matrixzuordnungen.
+  der Neuberechnung. §7 belegt beide Unit-Zuordnungen. Die Matrix führt danach 498 offene Positionen.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
