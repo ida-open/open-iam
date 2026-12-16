@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash f4f59bebdb6bc5c8afae44e8d6286b89e8d76aa5863a99d2c80e0f40ef3fbe03
+hash 8dcce1fdaff9aebbd951dafa9223d0c0d9a6b330b22d9f22400acc455527c4d7
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -32,6 +32,9 @@ klasse 1bfefe1304559bba io/github/pt9912/openiam/blf/api/CommandCaller$Process 1
 klasse 16c42b1ee3ef2aa6 io/github/pt9912/openiam/blf/api/CommandCaller$SourceRun 11100000000000
 klasse b860f3e878d50b48 io/github/pt9912/openiam/blf/api/CommandKey 11111100001111111111001000000
 klasse 17e376d4d5e248b3 io/github/pt9912/openiam/blf/api/CommandRecord 111111111000000000000000000000000000000000000001
+klasse d494846d68e04bee io/github/pt9912/openiam/blf/api/CounterKey$Package 11000000001100
+klasse e0e9983ee1796d07 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1001001
+klasse fee830cc3df4f32a io/github/pt9912/openiam/blf/api/CounterMode 100011
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 110011
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000000
 klasse a576fd4b78be4800 io/github/pt9912/openiam/blf/api/DeletionEntry 11111000000000000000000001
@@ -129,6 +132,9 @@ klasse 32e82f70d8d87e73 io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse 6e9eefe9162dbbbf io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Held 111111
 klasse acbfab81c4c152e7 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Lease 111111111111111111111111111110111111111
 klasse 028f213c797bf652 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Slot 111
+klasse 69bd1c7700066c43 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore 1101111111111111111111111111111000000000111
+klasse 197ac2e740372432 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$Companion 1000000000000000000000000000001
+klasse 59b6637e9e71f46c io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCounterStore$CounterSql 1100000000000000000
 klasse 87747518dee234bc io/github/pt9912/openiam/blf/persistence/postgresql/PostgresMarke 1000111
 klasse b571fde6c4636b4f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresMessmarkenKt 000000000000000000000000000011
 klasse 4e63083cb06145db io/github/pt9912/openiam/blf/persistence/postgresql/PostgresObjectDeletionLog 11011111111111111111111111111111000

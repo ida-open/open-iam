@@ -204,6 +204,11 @@ Die sechs Codec-Fälle bestanden auf JDK 21 und JDK 25 am 2026-12-16 um 06:37 ME
 Matrix und Dokumentationsprüfung endeten mit Exit 0. Die anschließende Nachschau begrenzt den positiven
 Zeitwert auf Mikrosekunden und führt interne JSON-Fehlerformen als technische Bestandsprobe.
 
+Die acht Zählerfälle und die nachgezogenen Codec-Fälle bestanden auf beiden JDKs am 2026-12-16 um 06:40 MEZ
+auf `5aab782c3`. Der Vertragsbericht nennt 558 PASS. Die Persistenz erreicht 63,3 % Zeilen (1985/3133) und
+63,6 % Zweige (1258/1976). Die Sperrklinke ergibt 60 %. Bei diesem Nenner fehlen 52 gedeckte Zeilen
+für einen Istwert oberhalb von 65 %. Der DoD-Punkt zur Anhebung bleibt offen.
+
 ### Zustandsraum und Satztabelle
 
 | Stelle | Eingänge und getrenntes Orakel der Adapterlogik | Integration und Grenze |
