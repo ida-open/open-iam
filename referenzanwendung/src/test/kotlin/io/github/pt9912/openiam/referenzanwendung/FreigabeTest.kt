@@ -127,7 +127,7 @@ class FreigabeTest {
 
     private class PackageFixture(val packageId: String, fields: List<String>) {
         private val canonicalFields =
-            listOf("\"formatVersion\":\"1\"", "\"packageId\":\"$packageId\"") + fields + "\"version\":\"1\""
+            (listOf("\"formatVersion\":\"1\"", "\"packageId\":\"$packageId\"") + fields + "\"version\":\"1\"").sorted()
         val canonical = canonicalFields.joinToString(",", "{", "}").encodeToByteArray()
         val formatted = canonicalFields.asReversed().joinToString(",\n  ", "{\n  ", "\n}").encodeToByteArray()
         val digest = "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical))
