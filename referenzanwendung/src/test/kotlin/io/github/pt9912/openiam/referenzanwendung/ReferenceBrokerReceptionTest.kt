@@ -199,7 +199,8 @@ class ReferenceBrokerReceptionTest {
         override fun startSpan(span: SpanStart): Nothing = throw AssertionError("Die Aufnahme erzeugt keinen Span")
         override fun count(name: String, delta: Long, attributes: Map<String, String>) = Unit
         override fun record(name: String, value: Double, attributes: Map<String, String>) = Unit
-        override fun gauge(name: String, read: () -> List<Sample>) = Unit
+        override fun gauge(name: String, read: () -> List<Sample>): Nothing =
+            throw AssertionError("Die Aufnahme legt keine Momentmetrik an")
         override fun log(entry: LogEntry) = Unit
         override fun currentTraceContext() = null
     }
