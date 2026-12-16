@@ -30,8 +30,9 @@ beschreiben die benachbarten Voraussetzungen und Prüfschritte.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der lokale `ObjectCommandPort` belegt bei verweigernder Policy und bei einer inaktiven zugeordneten
-Identität den neutralen Fehler `ACCESS_DENIED` und einen unveränderten festgeschriebenen Fachzustand.
+**Ziel:** Der lokale `ObjectCommandPort` belegt bei verweigernder Policy und bei inaktiver zugeordneter
+Identität den neutralen Fehler `ACCESS_DENIED`. Bei der gewöhnlichen Anlage ohne Relation bleiben
+Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append jeweils ohne Aufruf.
 
 Der Slice verwendet gewöhnliche Objektanfragen mit synthetischen Testwerten am bereits implementierten
 Anlagepfad. Er liefert Unit-Tests, Fallbindung und Prüfdokumentation.
@@ -48,13 +49,15 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die zwei in §3 beschriebenen fachlich gültigen Anlageanfragen laufen durch `ObjectComponent`
-      und den produktiven `DefaultAuthorizationStep`. Die Policy-Verweigerung wird bei einer aktiven
-      Identität als genau eine Frage zu `object.create` beobachtet. Bei der aufgelösten inaktiven
-      Identität bleibt die Zahl der Policy-Fragen null.
+      und die produktiv verketteten Schritte `IdentityReadAuthorization` und `DefaultAuthorizationStep`.
+      Das Orakel erfasst die Zuordnung in derselben Mandantentransaktion. Die Policy-Verweigerung
+      ergibt bei aktiver Identität genau eine Frage zu `object.create`. Bei inaktiver Identität
+      bleibt die Zahl der Policy-Fragen null.
 - [ ] Beide Fälle belegen am Aufrufer `BlfException` mit Code und Nachricht exakt `ACCESS_DENIED`
       und ohne angehängte Ursache, unterdrückte Ausnahme oder fachliche Zusatzfelder. Die
-      gespeicherten Werte, ihre Historie und die festgeschriebenen Folgeeffekte entsprechen
-      dem Vorzustand. Die Satztabelle bindet vorhandene Prüffälle für die ergänzenden Ausprägungen ein.
+      Zähler für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append stehen jeweils auf null.
+      Beide Aufrufe enden vor dem gemeinsamen Schreibpfad der regulären Anlage ohne Relation.
+      Die Satztabelle bindet vorhandene Prüffälle für die ergänzenden Ausprägungen ein.
 - [ ] Die Berichte auf JDK 21 und JDK 25 bestätigen beide Fälle. Nach vollständiger fachlicher
       Deckung führen die Fall-Tags zu genau einem Matrixabgang, SPEC-012. Zugangs- und Befundlisten
       bleiben leer. Der Vergleich mit `main` und die JUnit-Berichte stehen in §7.
@@ -75,74 +78,84 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` · Unit-Test `ObjectPortAuthorizationTest.kt` im Paket `io.github.pt9912.openiam.blf.testing` | neu | Zwei reguläre Abweisungen am Anlageport und Vorher-/Nachher-Orakel nach SPEC-012. |
-| [`ObjectPortKernelFixture.kt`](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ObjectPortKernelFixture.kt) | update | `bindComponent` nimmt optional den produktiven Autorisierungsschritt für diese Tests an. |
-| [`SecurityTest.kt`](../../../../blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt) | bedingt | Falls der vorhandene normale Rollenfall den Fehlertext offen lässt, dort gezielt die neutrale Nachricht ergänzen. |
+| `referenzanwendung/src/test/kotlin/…/komposition/ObjectPortAuthorizationTest.kt` | neu | Zwei reguläre Abweisungen am Anlageport mit echter Identitäts- und Policy-Bindung, neutralem Fehler und vier beobachteten Schreibgrenzen. |
+| [`CompositionReadProbe.kt`](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/CompositionReadProbe.kt) | wiederverwenden | Mandantenbestand und Transaktion in derselben Unit-Komposition beobachten. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Die Bindung des Objektport-Nachweises an die Unit-Prüfung ausweisen. |
 | [Abdeckungsmatrix](../../../developer/spec-abdeckung.md) | erzeugt | Regulären Lauf und Vergleich mit veröffentlichtem Ausgang festhalten. |
 | `stempel/` | Läufe schreiben | Aktuelle, ausschließlich vom bestandenen Target erzeugte Einheiten liefern. |
 
 | Zulässige fachliche Eingabe | Zustand am Autorisierungsschritt | Erwarteter Ausgang |
 |---|---|---|
-| Anlage eines gültigen `item` mit frischer Befehlskennung in einem regulären Mandantenkontext | Aufgelöste aktive Person. Die Fixture-Policy beantwortet `object.create` mit `DENY`. | Genau eine aufgezeichnete Frage zum Antrag. Der Aufrufer erhält das gemeinsame Fehlerorakel. Der festgeschriebene Zustand entspricht dem Vorzustand. |
-| Dieselbe gültige Anlage mit frischer Befehlskennung und regulär zugeordneter Person | Dieselbe Zuordnung liefert für diese Person `active = false`. Eine grundsätzlich erlaubende Fixture-Policy zeichnet ihre Anfragen auf. | Keine Policy-Frage. Der Aufrufer erhält das gemeinsame Fehlerorakel. Der festgeschriebene Zustand entspricht dem Vorzustand. |
+| Anlage eines gültigen `item` ohne Relation mit frischer Befehlskennung in einem regulären Mandantenkontext | Aufgelöste aktive Person. Die Fixture-Policy beantwortet `object.create` mit `DENY`. | Genau eine aufgezeichnete Frage zum Antrag. Der Aufrufer erhält die neutrale Ausnahme. Alle vier Schreibzähler stehen auf null. |
+| Dieselbe gültige Anlage ohne Relation mit frischer Befehlskennung und regulär zugeordneter Person | Dieselbe Zuordnung liefert für diese Person `active = false`. Eine grundsätzlich erlaubende Fixture-Policy zeichnet ihre Anfragen auf. | Keine Policy-Frage. Der Aufrufer erhält die neutrale Ausnahme. Alle vier Schreibzähler stehen auf null. |
 
 | Satzteil und zugehörige Prüfbedingung | Träger oder begründete Prüfgrenze |
 |---|---|
 | SPEC-012 · „Policy verweigert“ | Neuer Anlagefall mit aktivem Principal. Das Orakel sieht die fachlich zugehörige `object.create`-Frage und die Verweigerung nach SPEC-382 Nr. 2 f). |
 | SPEC-012 · „Principal nicht berechtigt“ | Neuer Anlagefall mit aufgelöster inaktiver Identität und null Policy-Fragen nach SPEC-382 Nr. 2 c). Die veröffentlichten Kontext- und Rollenfälle in `SecurityTest` tragen Ergänzungen nach SPEC-042 a) und SPEC-382 Nr. 2 d). |
-| SPEC-012 · `ACCESS_DENIED`, keine Mutation, keine sensiblen Details | Beide neuen Fälle vergleichen den festgeschriebenen Zustand und die neutrale Ausnahme am Port. Der normale Rollenfall erhält bei Bedarf zusätzlich das Nachrichtenorakel. |
+| SPEC-012 · `ACCESS_DENIED`, keine Mutation, keine sensiblen Details | Beide Fälle belegen die neutrale Ausnahme am Port und null Aufrufe von Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append. Die Ablehnung liegt im produktiven Anlagepfad jeweils vor der gemeinsamen Schreibverarbeitung. Der Rollenfall bleibt ergänzender Bestandsbeleg. |
 | §4 · Die Codes sind transportfrei | Der Aufrufer beobachtet den Bibliotheksfehler. HTTP-Status und Fehlerabbildung trägt SPEC-129. |
 | SPEC-042 und SPEC-382 · Einzelregeln der Querverträge | Neue Orakel tragen die beiden Ursachengruppen von SPEC-012. Die übrigen Regeln haben getrennte Nachweispflichten. |
 | SPEC-046 · Verweis | SPEC-012 ist die maßgebliche eigene Festlegung. |
 
-Die Testbindung nutzt bestehende Registry, Policy-Lesesicht und Identitätszuordnung. Der Parameter
-behält den bisherigen Test-Default. Der Test liest den festgeschriebenen Zustand über
-[`ObjectPortKernelState`](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ObjectPortKernelState.kt).
-`snapshot()` umfasst Objekte, Relationen, Befehlsbuch, Jobs, offene Ursachen, Neuberechnungsblockaden, Outbox,
-Löschprotokoll und Audit. Die separat lesbare Objekthistorie geht zusätzlich in den Vergleich ein.
-Für die gewöhnliche Objektanlage umfasst der Vergleich auch das unveränderte Audit der Fixture.
+Die Komposition bindet die echte `IdentityReadAuthorization` um den echten `DefaultAuthorizationStep`
+wie in
+[`Basiskomposition`](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt).
+Der [bestehende Objektportfall](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityReadAuthorizationTest.kt)
+zeigt die lokale Komposition mit `ObjectComponent`. Für die neuen Fälle liefern Testports einen per
+Mandant und Principal zugeordneten Identitätszustand sowie gewöhnliche Policy-Entscheidungen.
+Die Auflösung und die gegebenenfalls anschließende Policy-Frage gehören zur selben Transaktion.
+Der Aufruf erfolgt über den regulären `ObjectCommandPort.create`.
 
-**Ausgang und Messung.** Auf `223f855ee` steht SPEC-012 in der
-[Matrix unter „Ohne Nachweis“](../../../developer/spec-abdeckung.md#ohne-nachweis).
-`git diff --name-status d12718ce8..223f855ee -- blf/testing/blf-testing/src/test/ blf/core/blf-security/src/test/`
-findet keine Abweichung vom Architektur-Sichtstand. Der veröffentlichte Fallbericht zu `9d56d077f`
-belegt die vorhandenen Fälle zu inaktivem Principal, Kontext, Systemrolle und Policy-Entscheidung.
-Der erste reguläre Lauf misst die zwei neuen Fälle auf beiden JDKs vor der Matrixzuordnung.
-Bei fachlich vollständigen und bestandenen Orakeln bindet `make spec-abdeckung` die Fall-Tags an
-die Messergebnisse. §7 nennt den Vergleich der beiden Blöcke „Ohne Nachweis“ auf veröffentlichter Basis
-und Technikstand und verankert die Fallliste. Eine getrennte Gegenwertprobe mit abweichender
-Fehlererwartung belegt je Fall die Wirksamkeit des Fehlerorakels.
+Das Unit-Orakel beobachtet Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append an den
+angebundenen Testports. Beide Fälle prüfen, dass alle vier Aufrufzähler null bleiben.
+Die gewöhnliche Anlage ohne Relation endet in beiden Fällen im produktiven Port vor dem
+gemeinsamen Schreibpfad. Der Beleg umfasst diese vier Portgrenzen der konkreten Anlage.
+Falls der Zuschnitt dafür eine neue Produktnaht oder Build-Abhängigkeit erfordert,
+greift die Rückführung in §4.
 
-Der Zuschnitt erfasst zwei neue Fälle in einer Klasse und eine bestehende Fixture-Datei.
-Die bestehende Datei des Rollenfalls kommt bei der beschriebenen Beleglücke hinzu.
-Die Testdateien liegen außerhalb der Pfade der PostgreSQL-Slices 474 und 350. Die Lieferfolge koordiniert
-Sensorindex, erzeugte Matrix und Stempel auf dem aktuellen `main`. Der Lieferdiff nach dem letzten
-Abgleich mit `main` entscheidet über die E2E-Pflicht. Bei einem Auslöser nach SPEC-542 Anm. 10 Nr. 7
-laufen alle E2E-Targets nach Nr. 6 b) auf diesem Stand vor der Zusammenführung nach `main`.
+**Ausgang und Messung.** Auf dem veröffentlichten `9884d18ec` führt die
+[Matrix unter „Ohne Nachweis“](../../../developer/spec-abdeckung.md#ohne-nachweis) weiterhin SPEC-012.
+Die ungetaggte Vorprobe auf diesem Anspruch mit zusätzlichem Unit-Diff in `blf-testing` und
+`blf-security` endete um 18:03:53 MEZ mit Exit 0. Die JUnit-Berichte zeigen je zwei bestandene
+Fälle auf JDK 21 und JDK 25. Diese Belege dienen als Vorprobe außerhalb der Lieferung.
+Die neue Referenzbindung wird auf beiden JDKs vor der Matrixzuordnung regulär gemessen.
+Bei vollständigen und bestandenen Orakeln bindet `make spec-abdeckung` die beiden Fälle
+an SPEC-012. Die Liefermessung vergleicht den offenen Matrixblock, und eine getrennte
+Gegenwertprobe prüft die Wirksamkeit des Fehlerorakels.
+
+Die Teständerungen liegen allein im Unit-Paket `komposition` der Referenzanwendung.
+Die Lieferfolge koordiniert Sensorindex, erzeugte Matrix und Stempel auf dem aktuellen `main`.
+Der Pfad unter `referenzanwendung/` löst nach SPEC-542 Anm. 10 Nr. 7 die E2E-Pflicht aus.
+Nach Nr. 6 b) laufen alle E2E-Targets nacheinander auf dem Lieferstand nach dem letzten Abgleich
+mit `main` und vor der Zusammenführung. §7 nennt je Target Exit 0 und Commit.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die veröffentlichte Matrix führt SPEC-012 unter „Ohne Nachweis“.
-Der Pfadabgleich zu den laufenden Slices ergibt freie Unit-Dateien für den Objektport. Die
+**Start** (`next` → `in-progress`): SPEC-012 steht in der veröffentlichten Matrix unter „Ohne Nachweis“.
+Der Komponentenabgleich nach Welle §5 weist freie Unit-Dateien der Referenzanwendung aus. Die
 Schreibreihenfolge für Sensorindex, Matrix und Stempel ist mit dem aktuellen Lieferlauf abgestimmt.
+
 [Slice 454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) aus Welle 004
-schreibt den Produktionspfad in `blf-engine`. Dieser Slice schreibt Unit-Quellen in `blf-testing`
-und bedingt in `blf-security`. Der Pfadabgleich ergibt getrennte Quellsätze.
+bearbeitet `blf-engine` und den `RecalculationRunnerClaimTest` in `blf-testing`. Damit ist auch
+`blf-testing` als Komponente belegt. Slice 477 verwendet den freien Unit-Quellsatz der Referenzanwendung.
+Der Rollenfall in `blf-security` dient als vorhandener Beleg.
 
 **Rückführungen**
 
-- `in-progress` → `next`: Ein reguläres Orakel benötigt eine zusätzliche fachliche Fallgruppe außerhalb von §3.
-- `in-progress` → `open`: Eine Zusage von SPEC-012 fehlt im vorhandenen Portverhalten oder ein Unit-Pfad ist belegt.
+- `in-progress` → `next`: Ein vollständiges Orakel benötigt eine zusätzliche fachliche Fallgruppe außerhalb von §3.
+- `in-progress` → `open`: Der Referenzschnitt trägt die vollständige Schreibgrenze mit bestehenden
+  Ports und der aktuellen Testkonfiguration nicht, ein fachlicher Vertrag fehlt im vorhandenen Port
+  oder der Referenz-Unit-Pfad wird durch einen anderen Lauf belegt.
 
 ## 5. Closure-Trigger
 
 Die JUnit-Berichte beider JDKs bestätigen beide fachlichen Abweisungen. Die Matrixdifferenz
-führt genau SPEC-012. Vollgate, echte Stempel, getrennte Rollenberichte und E2E-Auslöserprüfung
-liegen auf dem Lieferstand vor. §7 verankert die Belege und den Steering-Loop-Lerneintrag.
+führt genau SPEC-012. Vollgate, echte Stempel, getrennte Rollenberichte und die bestandenen
+E2E-Pflichtläufe liegen auf dem Lieferstand vor. §7 verankert die Belege und den Steering-Loop-Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
