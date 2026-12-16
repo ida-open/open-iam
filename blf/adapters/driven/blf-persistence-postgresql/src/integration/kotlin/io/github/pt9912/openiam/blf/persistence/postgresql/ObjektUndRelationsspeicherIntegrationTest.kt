@@ -363,8 +363,8 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val scope = TransactionScope.Tenant(tenant)
         val holderName = "object-holder-$id"
         val writerName = "object-writer-$id"
-        val holderUnit = objectLockUnit(holderName)
-        val writerUnit = objectLockUnit(writerName)
+        val holderUnit = boundedObjectUnit(holderName)
+        val writerUnit = boundedObjectUnit(writerName)
 
         Executors.newVirtualThreadPerTaskExecutor().use { threads ->
             val update = holderUnit.execute(scope) { holder ->
@@ -410,10 +410,20 @@ class ObjektUndRelationsspeicherIntegrationTest {
             assertEquals(current, objects.find(it, tenant, "identity", id, forUpdate = false))
             assertEquals(mark, stands.completedSequences(it, tenant, id, packageId))
         }
-        tx(tenant) {
-            assertTrue(objects.delete(it, tenant, "identity", id, current.version))
-            assertNull(objects.find(it, tenant, "identity", id, forUpdate = false))
-            assertTrue(stands.completedSequences(it, tenant, id, packageId).isEmpty())
+        val observer = boundedObjectUnit("object-observer-$id")
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            tx(tenant) { deleting ->
+                assertTrue(objects.delete(deleting, tenant, "identity", id, current.version))
+                assertNull(objects.find(deleting, tenant, "identity", id, forUpdate = false))
+                assertTrue(stands.completedSequences(deleting, tenant, id, packageId).isEmpty())
+                val beforeCommit = threads.submit {
+                    observer.execute(TransactionScope.Tenant(tenant)) { reading ->
+                        assertEquals(current, objects.find(reading, tenant, "identity", id, forUpdate = false))
+                        assertEquals(mark, stands.completedSequences(reading, tenant, id, packageId))
+                    }
+                }
+                beforeCommit.get(5, TimeUnit.SECONDS)
+            }
         }
         tx(tenant) {
             assertNull(objects.find(it, tenant, "identity", id, forUpdate = false))
@@ -421,7 +431,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         }
     }
 
-    private fun objectLockUnit(applicationName: String) = PostgresUnitOfWork {
+    private fun boundedObjectUnit(applicationName: String) = PostgresUnitOfWork {
         DriverManager.getConnection("$jdbcUrl&ApplicationName=$applicationName&options=-c%20statement_timeout%3D8000")
     }
 
