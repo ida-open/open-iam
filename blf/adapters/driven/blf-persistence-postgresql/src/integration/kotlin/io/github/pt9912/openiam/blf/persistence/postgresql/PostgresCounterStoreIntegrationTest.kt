@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
+import java.sql.Connection
 import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -16,6 +17,7 @@ import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -98,6 +100,28 @@ class PostgresCounterStoreIntegrationTest {
     }
 
     @Test
+    fun `Geteilte Sitzungssperre hält den Rechtesschlüssel über ein Transaktionsende auf derselben Verbindung`() {
+        val tenant = tenant()
+        val key = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            store.lock(tx, tenant, rights, CounterMode.SHARED)
+            checkNotNull(sharedAdvisoryKey(tx.jdbc(tenant)))
+        }
+
+        DriverManager.getConnection(jdbcUrl).use { connection ->
+            connection.createStatement().use { it.execute("SET statement_timeout = '${TIMEOUT_SECONDS}s'") }
+            assertNull(sharedAdvisoryKey(connection))
+            PostgresCounterStore.withSharedRights(connection, tenant) {
+                assertEquals(key, sharedAdvisoryKey(connection))
+                connection.autoCommit = false
+                connection.rollback()
+                assertEquals(key, sharedAdvisoryKey(connection))
+            }
+            assertTrue(connection.autoCommit)
+            assertNull(sharedAdvisoryKey(connection))
+        }
+    }
+
+    @Test
     fun `wartender Exklusivzugriff hat Vorrang und der Halter kann erneut eintreten`() {
         for (counter in listOf(rights, catalog)) {
             checkPriority(tenant(), counter, CounterMode.EXCLUSIVE, expected = 0)
@@ -176,6 +200,14 @@ class PostgresCounterStoreIntegrationTest {
                 releaseExclusive.countDown()
             }
         }
+    }
+
+    private fun sharedAdvisoryKey(connection: Connection): Pair<Long, Long>? = connection.prepareStatement(
+        "SELECT classid, objid FROM pg_locks WHERE pid = pg_backend_pid() " +
+            "AND locktype = 'advisory' AND mode = 'ShareLock' AND granted AND objsubid = 1",
+    ).use { query ->
+        query.queryTimeout = TIMEOUT_SECONDS.toInt()
+        query.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) to rows.getLong(2) else null }
     }
 
     private fun awaitAdvisoryWait(backend: Future<Int>) {

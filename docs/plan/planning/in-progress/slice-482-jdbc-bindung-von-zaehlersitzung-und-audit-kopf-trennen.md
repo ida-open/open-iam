@@ -79,17 +79,20 @@ Die Kotlin-Pfade liegen im Modul `blf-persistence-postgresql` unter
 | `PostgresAuditChain.kt`, Kopfzugriff und `PostgresAuditRows.kt` | Refactor | SPEC-441 Nr. 7. Kopfprojektion und Kettenbindung separat vom physischen Zugriff messen. |
 | `JdbcAuditRow.kt` | Bedingt neu | Den physischen Rohzugriff in einer eindeutig aufgelösten Datei führen. |
 | `PostgresCounterSessionTest.kt` und `PostgresAuditHeadTest.kt` | Neu | SPEC-441 Nr. 2, 3 a) und 7 mit Fakes der schmalen Zugriffe belegen. |
-| Bestehende native Zähler-, Policy-Lesestand- und Audit-Fälle | Vorhandene Träger, Ergänzung bei Beleglücke | Reale Sperre, Löschwirkung, Audit-Spalten, Bindung und schreibfreies Lesebild belegen. |
+| `PostgresCounterStoreIntegrationTest.kt` | Änderung | Die geteilte Sitzungssperre mit PostgreSQL am regulären Rechtesschlüssel prüfen. |
+| Bestehende native Policy-Lesestand- und Audit-Fälle | Vorhandene Träger | Audit-Spalten, Bindung und schreibfreies Lesebild belegen. |
 | [JDBC-Ausnahmeliste](../../../../tools/repo/coverage/jdbc-ausnahmen.tsv) | Bedingt | Ausschließlich jeweils tatsächlich qualifizierte physische Klassen mit genauer Quelladresse. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | Änderung | Die neue Unit-Fallbindung beschreiben. |
-| [Integrationssensor](../../../../harness/sensors/integration-test.md) | Bedingt | Ergänzte native Fälle im Sensorindex und in der Sensorbeschreibung nachziehen. |
+| [Integrationssensor](../../../../harness/sensors/integration-test.md) | Änderung | Die Zählersitzung im Sensorindex und in der Sensorbeschreibung ergänzen. |
 | [Abdeckungsmatrix](../../../developer/spec-abdeckung.md) und `stempel/` | Erzeugt | Reale Ergebnisse und bei Zuordnungsänderung die erzeugte Matrix übernehmen. |
 
 Die Zählersitzung erwirbt die geteilte Sperre vor dem Lesen auf derselben Verbindung. Ihr äußeres Orakel hält
 Rücknahme vor `autoCommit = true` und Freigabe fest. Ein Abbruch der Verbindung und unterdrückte Folgefehler werden
 mit den bestehenden Vorrangregeln geprüft. Die Zählertilgung bindet vor der Limitprüfung. Sie löscht Rechte vor
 Paketen und gibt die tatsächliche Summe zurück. `PostgresCounterStoreIntegrationTest` beobachtet die
-Mandantentrennung und das Batchbudget. `TenantModelPostgresTest` beobachtet das Warten auf die reale geteilte
+Mandantentrennung und das Batchbudget. Die Sitzungsprobe vergleicht den realen Rechtesschlüssel beider Sperrwege
+und beobachtet den Bestand über ein Transaktionsende und die Freigabe auf derselben Verbindung.
+`TenantModelPostgresTest` beobachtet das Warten auf die reale geteilte
 Sperre und den nach Freigabe wirksamen Rechtsstand mit vorhandener und neu angelegter Zählerzeile.
 `TenantPolicyGraphDurchstichTest` trägt den zusammenhängenden Lesestand. Für die E2E-Pflichtläufe gilt Nr. 7.
 

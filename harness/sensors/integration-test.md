@@ -140,6 +140,10 @@ hält ihn in `make test` gegen `ProvisioningRecords` des Moduls `open-iam-provis
 schreibt der Testtyp `Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls
 `open-iam-identity` hält.
 
+Auf `grundschema` prüft der Zählerfall am laufenden PostgreSQL den regulären Rechtesschlüssel der geteilten
+Sitzungssperre. Sie hält über das Ende der Lesetransaktion und ist nach der Rückkehr auf derselben Verbindung
+freigegeben.
+
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,
 Drift- und Governance-Spalten im Hash, tief verschachtelte Governance, die Bindung des ersten Installationsprüfpunkts

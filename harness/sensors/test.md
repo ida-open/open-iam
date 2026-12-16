@@ -134,6 +134,8 @@ die Abweisung ungültiger oder unbestimmter Ausgangswerte.
 Die Zählerfälle beobachten am gebundenen Zugriff Rechte- und Paketschlüssel, Sperrmodus,
 Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restlimit und Anzahl;
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
+Die Sitzungsfälle beobachten Sperrerwerb, Rücknahme, Autocommit und Freigabe am gebundenen Zugriff.
+Sie prüfen die Identität des Primärfehlers und die Zuordnung unterdrückter Folgefehler.
 
 ## Testbindung der PostgreSQL-Outbox
 
@@ -156,6 +158,8 @@ die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Z
 Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
 Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und Präfixaufträge. Sie unterscheiden
 vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
+Die Kopffälle prüfen Anlage, Lesen mit und ohne Sperre, den fehlenden Kopf und die Projektion von Sequenz,
+Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindung vor der Projektion.
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
 Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge

@@ -12,7 +12,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import java.sql.ResultSet
 import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
@@ -25,14 +24,6 @@ internal interface AuditRow {
     fun integer(column: String): Long
     fun flag(column: String): Boolean
     fun <T : Any> value(column: String, type: Class<T>): T?
-}
-
-internal class JdbcAuditRow(private val rows: ResultSet) : AuditRow {
-    override fun raw(column: String): Any? = rows.getObject(column)
-    override fun text(column: String): String? = rows.getString(column)
-    override fun integer(column: String): Long = rows.getLong(column)
-    override fun flag(column: String): Boolean = rows.getBoolean(column)
-    override fun <T : Any> value(column: String, type: Class<T>): T? = rows.getObject(column, type)
 }
 
 internal fun AuditRow.readAuditRecord(tenantId: TenantId?): AuditRecord = decodeAuditRow {
