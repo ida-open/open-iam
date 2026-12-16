@@ -179,7 +179,7 @@ vergessen wird.
 | [slice-465](done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md) | Lokalen Start der Referenzkompositionen belegen | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-466](done/slice-466-offline-schemaprofile-und-herkunftsplan-vorbereitung-belegen.md) | Offline-Schemaprofile und Herkunftsplan-Vorbereitung belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-467](done/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md) | Audit-Aufbau und gebundenen Migrationsablauf belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
-| [slice-468](open/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md) | Audit-CLI, Brokerbindung und Schemaprojektion belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
+| [slice-468](next/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md) | Audit-CLI, Brokerbindung und Schemaprojektion belegen | `referenzanwendung` | [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
@@ -390,7 +390,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   §7 belegt 899 von 1.209 gedeckten Unit-Zeilen (74,3 %) bei 70 % Untergrenze.
   Der Abstand zum Wellenziel nach §3 ist um 24 auf 69 Zeilen gesunken.
 - Am freien Modulplatz folgt auf die veröffentlichte Etappe 467
-  [Slice 468](open/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md).
+  [Slice 468](next/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md).
   Die Vorabmessung belegt die Referenzeinstiege und einen um 23 Zeilen geringeren Zielrest.
   Untergrenze und Rest bestätigt der anschließende Lieferlauf.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
