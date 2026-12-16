@@ -507,6 +507,20 @@ Die Vertragsberichte liefern 558 PASS. Der neue PostgreSQL-Lauf belegt 143 Fäll
 oder Fehler und endete um 16:11:22 MEZ mit Exit 0. `make stempel-check` bestätigte um 16:11:48 MEZ die
 gültigen Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
 
+### Gemessener Zusatz zum Relationsfund und zu Datensatzsperren
+
+Der kumulative Versuch auf `bb5eb8433` ergänzt zwei Unit-Fälle über die bestehende `RecordSql`-Naht.
+Der Relationsabruf prüft Quelle, Ziel und gespeicherte Version sowie den fehlenden Treffer. Der Sperrtest
+vergleicht gleiche und verschiedene Boolean- und DATE-Schlüssel anhand der gebundenen Advisory-Parameter.
+Beide Suiten liefern zusammen 17 bestandene Fälle je JDK. `make coverage-check spec-abdeckung` endete um
+16:26:08 MEZ mit Exit 0. Die Messung ergibt 2.282 von 3.206 Zeilen (71,1 %) und 1.403 von 1.992 Zweigen.
+Bis zu 2.565 gedeckten Unit-Zeilen fehlen 283. Die sechs separat erfassten JDBC-Klassen und der Nenner
+entsprechen dem vorherigen Versuch.
+
+`make contract-test` bestätigt 558 Vertragsfälle. Die erneut gelaufene PostgreSQL-Integration bestätigt
+143 Fälle in 152 Sekunden und endete um 16:29:49 MEZ mit Exit 0. `make stempel-check` endete um 16:31:16 MEZ
+mit Exit 0.
+
 Der eigenständige vorbereitende Outbox-Zuschnitt steht in
 [Slice 474](slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md).
 
