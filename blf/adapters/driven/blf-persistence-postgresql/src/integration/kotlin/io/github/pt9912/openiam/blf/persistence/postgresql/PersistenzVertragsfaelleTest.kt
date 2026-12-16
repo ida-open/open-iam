@@ -5,12 +5,16 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
@@ -264,6 +268,37 @@ class PersistenzVertragsfaelleTest {
         bericht(PolicyDataSourceContract.run("postgresql") {
             PolicyDatenSicht.subjekt(unit(umgebung.datenbank(POLICYDATEN)))
         }).assertPassed()
+    }
+
+    /** @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad */
+    @Test
+    fun `Doppelter Schlüssel einer registrierten Relation meldet UNIQUENESS_VIOLATED`() {
+        val snapshots = DdlFixtureQuellen.registryStoreTypes
+        val unit = unit(umgebung.datenbank(REFERENZSCHEMA))
+        val objects = PostgresRegisteredObjectStore(snapshots)
+        val relations = PostgresRelationStore(snapshots)
+        val tenant = ContractTenants.A
+        val source = UUID.randomUUID()
+        val target = UUID.randomUUID()
+        val relation = RelationInstance(tenant, UUID.randomUUID(), "contract_relation", source, target, 1)
+        val scope = TransactionScope.Tenant(tenant)
+        unit.execute(scope) { tx ->
+            objects.insert(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Quelle"))))
+            objects.insert(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Ziel"))))
+            relations.insert(tx, tenant, relation)
+        }
+
+        val failure = assertThrows(StoreViolation::class.java) {
+            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2)) }
+        }
+
+        assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, failure.code)
+        assertEquals("contract_relation", failure.relationTypeId)
+        assertEquals(relation, unit.execute(scope) { tx ->
+            relations.find(tx, tenant, relation.relationTypeId, relation.relationId)
+        })
     }
 
     private fun objektUndRelation(vorlage: String) {
