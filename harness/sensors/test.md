@@ -84,6 +84,7 @@ Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung,
 Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
 Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss.
 Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
+Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 
 ## Testbindung des PostgreSQL-Archivs
 

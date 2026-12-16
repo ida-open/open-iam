@@ -20,7 +20,7 @@ import java.util.UUID
 /** Aufträge, offene Urheber und Vermerke nach SPEC-441 Nr. 6 mit Mandantengrenze (SPEC-300 Nr. 5). */
 class PostgresRecalculationStore internal constructor(
     private val openAccess: (Transaction, TenantId) -> RecalculationAccess,
-    blocks: PostgresRecalculationBlocks = PostgresRecalculationBlocks(),
+    blocks: PostgresRecalculationBlocks = PostgresRecalculationBlocks(openAccess),
 ) : RecalculationStore,
     RecalculationStoreInputs by PostgresRecalculationInputs(openAccess),
     RecalculationStoreBlocks by blocks,
