@@ -179,6 +179,17 @@ Reihenfolge. `PostgresCommandStoreIntegrationTest` „CommandStore löscht auch 
 der Grenze und älteste zuerst“ belegt die Wirkung an der Grenze in PostgreSQL. Die folgende Matrix trägt die
 weiteren Fälle und ihre Integrationsträger.
 
+`PostgresCommandStoreTest` prüft die Übergabe der Löschgrenze mit und ohne Nanosekundenrest und die bestätigte
+Anzahl bei Bereinigung und Tilgung. Alle drei Fälle bestanden auf JDK 21 und 25. `make spec-abdeckung` meldet
+0 Befunde. `make coverage-check` meldet nach diesem Schnitt 43,3 % Modulabdeckung (1397/3222), Untergrenze 40 %.
+
+**Weitere Schnitte.** `PostgresObjectDeletionLogTest` prüft die Übereinstimmung des fachlichen Schlüssels bei
+Aufzeichnung und Bestätigung für die beiden regulären Eintragsformen sowie Seitengröße und Zeitabbildung der
+ausstehenden Einträge. Die Wirkung von Wiederholung, Reihenfolge und Bestätigung in PostgreSQL hält `PERS-CT-22`.
+Die Seitenfälle von `PostgresObjectStore` und `PostgresRelationStore` beobachten gewählte Seite und Rückgabeform an
+der bestehenden SQL-Naht. Sie prüfen den ersten Seitenaufruf sowie Folgeaufrufe mit exklusivem Cursor und Limit.
+`PERS-CT-20` und `PERS-CT-04` tragen die Datenbankwirkung.
+
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von
 Mandant, Typ, Ende, Cursor und erwarteter Version, Folgeschritte bei erfolgreicher Zeilenmutation, Fehlerzuordnung

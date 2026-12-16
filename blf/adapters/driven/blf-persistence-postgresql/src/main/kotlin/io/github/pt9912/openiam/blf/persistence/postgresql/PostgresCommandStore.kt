@@ -14,8 +14,6 @@ import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
@@ -24,14 +22,18 @@ import java.util.UUID
  * Transaktion die Aufzeichnung im Stand nach dem vorigen Commit. Die Zeile selbst wird erst beim Schreiben gesperrt,
  * damit der Digest-Entzug unter der Objektzeilensperre mit einem wartenden Wertbefehl vereinbar ist (SPEC-386 Nr. 6).
  */
-class PostgresCommandStore : CommandStore {
+class PostgresCommandStore internal constructor(
+    private val openBatch: (Transaction, TenantId) -> CommandBatch,
+) : CommandStore {
+    constructor() : this({ tx, tenantId -> JdbcCommandBatch(tx.jdbc(tenantId)) })
+
     override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord? {
         checkTenant(tenantId, key)
         val connection = tx.jdbc(tenantId)
         val caller = encodeCaller(key.caller)
         acquire(connection, key, caller)
         return connection.prepareStatement(
-            "SELECT created_at, $SUBMICRO_OR_ZERO AS created_at_submicro, " +
+            "SELECT created_at, $COMMAND_SUBMICRO_OR_ZERO AS created_at_submicro, " +
                 "digest, mac_key_id, questions, result, subjects FROM blf_command " +
                 "WHERE tenant_id = ? AND caller = ? AND operation = ? AND command_id = ?",
         ).use { statement ->
@@ -85,33 +87,15 @@ class PostgresCommandStore : CommandStore {
     }
 
     override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int =
-        deleteBatch(
-            tx.jdbc(tenantId), tenantId, limit, "AND caller LIKE 'P%' AND (created_at, $SUBMICRO_OR_ZERO) < (?, ?)",
-        ) {
-            it.bindInstant(2, createdUntil)
-            it.setInt(4, limit)
-        }
+        deletionBatch(tx, tenantId, limit).purge(tenantId, createdUntil.commandTimestamp(), limit)
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
-        deleteBatch(tx.jdbc(tenantId), tenantId, limit, "") { it.setInt(2, limit) }
+        deletionBatch(tx, tenantId, limit).eraseTenant(tenantId, limit)
 
-    private fun deleteBatch(
-        connection: Connection,
-        tenantId: TenantId,
-        limit: Int,
-        filter: String,
-        bind: (PreparedStatement) -> Unit,
-    ): Int {
+    private fun deletionBatch(tx: Transaction, tenantId: TenantId, limit: Int): CommandBatch {
+        val batch = openBatch(tx, tenantId)
         require(limit > 0) { "limit muss positiv sein" }
-        return connection.prepareStatement(
-            "DELETE FROM blf_command WHERE (tenant_id, caller, operation, command_id) IN (" +
-                "SELECT tenant_id, caller, operation, command_id FROM blf_command WHERE tenant_id = ? $filter " +
-                "ORDER BY created_at, $SUBMICRO_OR_ZERO, caller, operation, command_id LIMIT ? FOR UPDATE)",
-        ).use { statement ->
-            statement.setString(1, tenantId.value)
-            bind(statement)
-            statement.executeUpdate()
-        }
+        return batch
     }
 
     private fun acquire(connection: Connection, key: CommandKey, caller: String) {
@@ -136,8 +120,9 @@ class PostgresCommandStore : CommandStore {
     }
 
     private fun PreparedStatement.bindInstant(start: Int, instant: Instant) {
-        setObject(start, instant.truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC))
-        setLong(start + 1, (instant.nano % NANOS_PER_MICROSECOND).toLong())
+        val timestamp = instant.commandTimestamp()
+        setObject(start, timestamp.utcMicros)
+        setLong(start + 1, timestamp.submicroNanos)
     }
 
     private fun ResultSet.record(key: CommandKey) = CommandRecord(
@@ -154,11 +139,5 @@ class PostgresCommandStore : CommandStore {
         is CommandCaller.Principal -> "P" + CanonicalJson.write(listOf(caller.issuer, caller.principalId))
         is CommandCaller.Process -> "I${caller.instanceId}"
         is CommandCaller.SourceRun -> "S${caller.runId}"
-    }
-
-    private companion object {
-        const val NANOS_PER_MICROSECOND = 1_000
-        // Bereits gespeicherte Mikrosekundenwerte haben den Nanosekundenrest 0.
-        const val SUBMICRO_OR_ZERO = "COALESCE(created_at_submicro, 0)"
     }
 }

@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash a9b7bdccb864d4c9230f8fc7425cb0a4db4b778c1e645c951b82160770f4e7e9
+hash 349b8f23d2b654468c270639ca02046ebd4058b2206feb7c9735ae7ccc34009d
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000000
 klasse b3f3c85ad48361ec io/github/pt9912/openiam/blf/api/Approver 111110000000000000000001
 klasse 2c589536b644b632 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000100000000000000000000000000
@@ -87,6 +87,7 @@ klasse 2662379c4dbcb724 io/github/pt9912/openiam/blf/persistence/postgresql/Cano
 klasse 8ae4e9b8710052fa io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$1 11111
 klasse 63633f53f779238f io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml$write$lambda$0$$inlined$sortedBy$2 11111
 klasse fbf5afd1550ae76a io/github/pt9912/openiam/blf/persistence/postgresql/CommandRecordJson 1111111111111111111100000000000000001100001111111111111111111111111111111111111111111111111111
+klasse 2d00110c0e0103a0 io/github/pt9912/openiam/blf/persistence/postgresql/CommandTimestamp 1100000000000000001
 klasse 144047de715af930 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 1110111000100000000001000110011
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 111111111111111111110000000000000000000000111
 klasse e870e4120437a27c io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings$Companion 1001
@@ -94,6 +95,8 @@ klasse 4fef09b042ff08cf io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse a9f3d9cb7858bdad io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditChainKt 101011000001
 klasse c98d0139c36a9c0f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditLog 101111111101111111100111111011100000000001001111111111111000111111111101111111111111101111000000000010010000000000000000000000000000000000111110
 klasse 744030394bd7642a io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAuditLogKt 11111
+klasse e204a190043aae87 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCommandBatchKt 1111
+klasse 1532f69e293a6749 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresCommandStore 110000000000000000000000000000000000000000000000000000000011111000100000000000000000000000000000000000
 klasse fcfb4693d1941543 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool 11111111111111111110001111111111100000000111111111111111011111111100000011101111100000000111111110111011111111
 klasse 038761e74266e607 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$1 1111
 klasse 32e82f70d8d87e73 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresConnectionPool$Companion 11
