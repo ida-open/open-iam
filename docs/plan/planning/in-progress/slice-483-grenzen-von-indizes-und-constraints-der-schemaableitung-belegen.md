@@ -34,7 +34,7 @@ Nr. 11 · [SPEC-470](../../../../spec/specification.md#spec-470--schemaformat-de
 an den bestehenden Eingängen. Die Unit-Fälle belegen die Form zulässiger Indizes und die gezielte Ablehnung
 abweichender Deklarationen. Der Schnitt betrifft Schemaformen und ist auf den vorhandenen Validator begrenzt.
 Der
-[Startabgleich von Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
+[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
 übernimmt die gemessene Zahl der neu gedeckten Unit-Zeilen. Die vollständige Produktabnahme von
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)
 folgt den dort beschriebenen Kriterien.
