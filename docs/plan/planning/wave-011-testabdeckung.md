@@ -129,7 +129,7 @@ bindet die gepinnten Werkzeuge sowie die gültigen Fixture-Stempel. Die Doku-Pr�
 | `SPEC-513` | `make test`, `make stempel-probe`, `make stempel-check` und Fixture-Sätze auf `c525ccee2`, Liefergate von [Slice 475](done/slice-475-abweisung-fehlender-und-nicht-typpruefbarer-regelstaende-belegen.md#7-closure-notiz) | Passende Stempel tragen übernommene Unit- und Fixture-Ergebnisse. Die Stichprobe fährt erneut. Gestellte Läufe prüfen Eingangshash, Berichtsbindung und Belegentzug. Der Integrationslauf erneuerte drei Adapterstempel, fuhr den Archivgenerator als Stichprobe und übernahm den Persistenzgenerator. |
 | `SPEC-532` | `make port-signaturen-check` mit der eingebauten Probe `SIG-01` bis `SIG-08` | Der Signaturstand beider Portmodule wird aus dem Kotlin-Text abgeleitet und byteweise verglichen. Die Probe belegt reproduzierbares Schreiben, den Signaturdiff, die definierten Exit-Codes und den unveränderten Stand bei abgebrochener Ableitung. |
 | `SPEC-537` | [`make coverage-check` und `make coverage-fixtures`](../../../harness/sensors/coverage-check.md) | Die gebundenen Unit-Messdateien tragen Modulzählung, Untergrenze und Zielabstand. Die Fälle beobachten getrennte JDBC-Zähler, Berichtsform und die Ausgänge für gültige, unterschwellige und ungültige Prüfstände. |
-| `SPEC-540` | [Rohberichte auf `0999b2e7d`](../adr/belege/0099/durchstiche/bericht.tsv), [Wiederholungsmessung in Slice 346](done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md#beobachtete-läufe) | Historische Teilbelege für die getrennte Zählung mit Testumgebung und mit `make test` sowie die Vereinigung. Der Stand mit separatem JDBC-Ausweis und die vollständige aktuelle Exit-Tabelle brauchen eigene Belege. |
+| `SPEC-540` | [Rohberichte auf `0999b2e7d`](../adr/belege/0099/durchstiche/bericht.tsv), [Wiederholungsmessung in Slice 346](done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md#beobachtete-läufe), [Lauf mit JDBC-Ausweis](#durchstich-abdeckungsmessung-nach-slice-480) | Die Läufe belegen getrennte Zählung, Vereinigung und JDBC-Ausweis. Die vollständige aktuelle Exit-Tabelle braucht eigene Belege. |
 | `SPEC-544` | `make umzugsbilanz` und `make umzugsbilanz-fixtures` | Git-Basis, Wegfall oder Wechsel von Testfällen, Ziel- und Restzeile sowie Exit und Berichte. |
 | `SPEC-545` | `make spec-abdeckung` und `make spec-abdeckung-selbsttest` | Deterministische Fallliste und Matrix, Quellenbindung samt Integrationsstempeln und definierte Eingabe- und Abweisungsfälle. |
 
@@ -153,6 +153,11 @@ Nachweis. Die Befundliste ist leer.
 belegt Happy und Negative zu [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen).
 Die Matrix weist für beide Kriterien einen bestandenen PostgreSQL-Integrationsfall aus. Sie enthält
 490 Positionen ohne direkt zugeordneten Nachweis. Das Boundary-Kriterium bleibt dort offen.
+
+[Slice 481](in-progress/slice-481-schema-snapshots-beim-neustart-belegen.md#7-closure-notiz)
+belegt Happy und Negative zu [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich)
+mit zwei bestandenen Fällen am eingebetteten Schemaport und am vorhandenen PostgreSQL-Schema.
+Die Matrix führt 488 Positionen ohne direkt zugeordneten Nachweis und meldet keine Befunde.
 
 | Festlegung | Vorhandener Beleg | Offener Nachweis |
 |---|---|---|
@@ -185,6 +190,15 @@ Die Untergrenze beträgt nach der Sperrklinke 70 %. Bis 80 % fehlen 319 gedeckte
 Der kumulierte Vorversuch zu Slice 350 mit 283 fehlenden Zeilen beruht auf einer eigenen Messbasis.
 Für die Kombination ist eine gemeinsame Messung erforderlich.
 
+
+### Durchstich-Abdeckungsmessung nach Slice 480
+
+`make durchstich-abdeckung` endete auf `6fc5b4e31` am 16. Dezember 2026 um 20:15:41 MEZ mit Exit 0.
+Der Bericht führt sechs Einheiten mit Umgebung und 22 Einheiten aus `make test`.
+Für die PostgreSQL-Persistenz weist er 3.057 von 3.233 Zeilen mit Umgebung und 2.268 von 3.233
+Unit-Zeilen aus. Die Vereinigung umfasst 3.117 Zeilen. Die Umgebung erreicht 849 Zeilen zusätzlich.
+Der separate JDBC-Ausweis enthält die Outbox-Lese- und Schreibklasse und die Audit-Archivklasse.
+Die Umgebung erreicht darin 22, 21 und 29 von jeweils 22, 21 und 29 Zeilen.
 
 ## 4. Slices in dieser Welle
 

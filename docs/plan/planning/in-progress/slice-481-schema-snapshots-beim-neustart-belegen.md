@@ -38,15 +38,15 @@ Schema-Migration und Produktänderungen liegen außerhalb des Prüfumfangs.
 
 ## 2. Definition of Done
 
-- [ ] Zwei Release-Stände mit optionalem Feldzusatz liefern verschiedene Snapshot-Versionen, den vollständigen
+- [x] Zwei Release-Stände mit optionalem Feldzusatz liefern verschiedene Snapshot-Versionen, den vollständigen
       kompatiblen Felddiff und unveränderte kanonische Bytes. Der reguläre Neustart des alten Stands auf derselben
       Datenbank liefert dieselbe Version und einen leeren Vergleich.
-- [ ] Der dritte, inkompatible Stand initialisiert regulär auf demselben installierten Altschema und liefert über den
+- [x] Der dritte, inkompatible Stand initialisiert regulär auf demselben installierten Altschema und liefert über den
       öffentlichen Schemaport seinen neuen Snapshot. Katalog, gespeichertes Objekt und Historie halten ihre Altwerte.
-- [ ] Die echte eingebettete JUnit-Ablage verknüpft beide bestandenen Fälle mit genau zwei Matrixabgängen.
+- [x] Die echte eingebettete JUnit-Ablage verknüpft beide bestandenen Fälle mit genau zwei Matrixabgängen.
       Getrennte funktionale Gegenproben und die Reports aus Review und Verifikation sind in §7 verankert.
-- [ ] `make gates`, `make stempel-check` und die bestehenden E2E-Targets auf dem Lieferstand sind grün.
-- [ ] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
+- [x] `make gates`, `make stempel-check` und die bestehenden E2E-Targets auf dem Lieferstand sind grün.
+- [x] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
 - [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
@@ -83,7 +83,56 @@ E2E-Pflichtläufe aus. Review, Verifikation und die in §7 verankerten Belege li
 
 ## 7. Closure-Notiz
 
-Die Lieferbelege, Rollenberichte, Registersichtung und Risikoausgänge werden vor dem Lifecycle-Move eingetragen.
+Der kompatible Stand erweitert die Typdeklaration um ein nullbares Feld. Am öffentlichen Schemaport
+gelesene Snapshots liefern verschiedene Versionen. Der vollständige Vergleich nennt genau diesen
+Feldzusatz als kompatibel und erhält beide kanonischen Bytefolgen. Der erneute Start mit neu aus
+denselben Typen gebildeter Registrierung liefert die alte Version und einen leeren Vergleich.
+
+Der inkompatible Stand mit einem neuen Pflichtfeld startet regulär auf der einmal installierten
+Altdatenbank. Der Schemaport liefert den neuen Snapshot. Katalog, gespeichertes Objekt und beide
+Historienzeilen behalten ihre alten Werte. Ein separater V1-Store liest Objekt und Historie nach
+dem Start. Die physische Abfrage vergleicht außerdem Spalten, Constraints und Indizes.
+
+`make spec-abdeckung` ordnet ausschließlich Happy und Negative zu
+[LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich)
+neu zu. Unter „Ohne Nachweis“ stehen 488 Positionen, die Befundliste ist leer.
+Die fünf Integration- und Generatoreinheiten sowie 558 Vertragsfälle sind bestätigt.
+
+| Fall ohne Szenariokatalog-Kennung | JUnit-Träger |
+|---|---|
+| „Neustart hält die Version und ein nullbares Feld ist kompatibel“ | `SchemaRestartDurchstichTest.kt`, eingebetteter Durchstich |
+| „Ein inkompatibler Typstand startet und lässt Katalog und Historie unverändert“ | `SchemaRestartDurchstichTest.kt`, eingebetteter Durchstich |
+
+**E2E-Läufe.** Beide Pflicht-Targets endeten auf `dadc3b1b0` mit Exit 0.
+`make e2e-embedded` endete um 20:30:56 MEZ mit 174 bestandenen Fällen.
+`make keycloak-e2e-embedded` endete um 20:33:32 MEZ mit
+12 bestandenen Keycloak- und 1 bestandenen Ganzer-Weg-Fällen.
+Im ersten Lauf hatte die gemeinsame Fixture am Schemaport eine Kennung außerhalb der UUID-Standardform übergeben.
+`58daaa899` korrigiert die Kennung. Beide benannten Fälle erreichten ihre fachlichen Orakel und bestanden.
+
+**Liefergate.** Seit dem E2E-Commit änderte sich vor dem Gate allein die Markdown-Sensorbeschreibung.
+`make gates` endete auf `b439b059a` um 20:37:52 MEZ mit Exit 0 und gültigen Stempeln.
+
+Die getrennte Gegenprobe auf dem Quellcommit `58daaa899` nutzt den regulären eingebetteten Durchstich.
+Der Neustart erhält absichtlich den anderen gültigen Typstand. Der tatsächliche Snapshot hat eine
+abweichende Versionskennung. Im zweiten Fall schreibt die Probe ausschließlich ihr synthetisches
+Altobjekt weiter. Der physische Vorher-/Nachher-Vergleich erkennt die Änderung. Beide zugeordneten
+Assertion-Fehler sind im Lauf bis 20:39:21 MEZ beobachtet (Exit 2).
+
+[Review](../../../reviews/2026-12-16-slice-481-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-481-abschluss-verifikation.md)
+halten die getrennten Befunde fest. Die Sensorbeschreibung benennt Schemaport und Vergleichsfunktion
+mit ihren jeweiligen Prüfaussagen.
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit.
+
+**Risikoausgänge.** Beide Risiken entfallen. Der Schemaport wird am jeweils gestarteten Aufbau gelesen.
+Das Datenorakel vergleicht physische und fachliche Altwerte sowie den Katalog.
+
+**Steering-Loop.** Die Sichtung des
+[Beobachtungs-Registers](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+bindet die Kriterien an die beiden Fälle und an die JUnit-Ergebnisse ihres Laufes. Keine neue Beobachtung.
+Die Paarungen (Anker · Folge-Slice · Register) werden zur Wellen-Closure geprüft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
