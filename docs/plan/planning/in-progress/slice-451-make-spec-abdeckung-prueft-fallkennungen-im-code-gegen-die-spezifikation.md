@@ -25,7 +25,7 @@ slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle,
 (hier nur gelesen, nicht geändert) · `SPEC-121` Nr. 4 (Exit, unverändert gelesen)
 · `SPEC-286` (Zeilenlänge der Matrix, gelesen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-451`
 
 **Autor:** Claude (Planner, aus der Frage des Nutzers vom 2026-12-14, ob falsche Kennungen im Testcode vergeben
 werden können). **Datum:** 2026-12-14.
@@ -82,7 +82,8 @@ aus §7 von slice-450 trägt.
 - Die Doku-Konfiguration bleibt durch Frage 7 A von slice-450 außerhalb des Scopes. `make spec-abdeckung` ist
   ein Diagnosewerkzeug. Sein Selbsttest prüft die Formfehler in `make gates`.
 - Keine Änderung der Untergrenzen und kein Ergebnis für Integration und E2E — das trägt
-  [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
+  beide Slices ändern
   dasselbe
   Werkzeug, die Reihenfolge regelt §4.
 
@@ -183,7 +184,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
 ist in `done/` und seine Entscheidung steht in dessen §7 — ohne sie wäre jede Lesart des Zustandsraums geraten; und kein
 Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh`, `tools/repo/spec-abdeckung/` oder `SPEC-545` Anm. 12; das
-tun auch [slice-432](slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
+tun auch [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md),
 [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md) und
 [slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md).
 Geprüft wird am Start mit `git grep -l 'spec-abdeckung' -- docs/plan/planning/in-progress/`.

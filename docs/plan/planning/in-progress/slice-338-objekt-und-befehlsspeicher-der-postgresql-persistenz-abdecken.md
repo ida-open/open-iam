@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-443` Nr. 2, 5 bis 9 · `SPEC-125` f) · `SPEC-411` Nr. 2 · `SPEC-539` (Untergrenzen).
 `SPEC-440` und `SPEC-401` grenzen die Driving Ports und die Prozessausführung ab.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-338`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -45,7 +45,8 @@ benennt die Zusagen und den PostgreSQL-Beleg für die Wirkung in der Datenbank.
 
 **Ist und Ziel:** Der Implementer trägt Startmessung für das Modul und die vier Klassen mit Commit und Untergrenze
 in §3 ein, sobald Slice 348 geschlossen ist. `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke.
-80 % erreicht es mit [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+80 % erreicht es mit
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 Die Bezugsgröße ist allein `make test`
 ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 1 bis 3).
 
@@ -67,7 +68,7 @@ Die Bezugsgröße ist allein `make test`
   `removeForms`, mandantenweise Tilgung, Löschprotokoll und nicht leere Gleichheitsformen gehören zum registrierten
   Pfad. Das Altobjektschema im bestehenden Test enthält keinen eindeutigen Attributindex. Das `@Unique`-Orakel
   stammt aus dem registrierten Pfad. Der Fehlervertrag des doppelten Relationsschlüssels auf der Altform liegt bei
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 19. Der Slice baut keinen neuen Vertrag des Altschemas.
 - Fachliche Prüfreihenfolge, Versionsbildung, Berechtigung und Audit liegen beim Anwendungsfall (`SPEC-440`
   Nr. 2 bis 6). Befehlsausführung, Herkunft und Wahl der Kennung eines Prozessschritts liegen bei `SPEC-401` und
