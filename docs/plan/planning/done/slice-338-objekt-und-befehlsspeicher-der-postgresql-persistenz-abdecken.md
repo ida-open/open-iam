@@ -539,7 +539,7 @@ Untergrenze auf 50 % an. Das Modulziel bleibt bei der nachfolgenden Persistenzre
 ### Risikoausgänge
 
 - **Eingetreten.** Der Lieferstand liegt unter 80 % Modulabdeckung. Die Folge beginnt beim
-  [Auftragsspeicher](../next/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
+  [Auftragsspeicher](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
   und trägt das Gesamtziel bis Slice 350.
 - **Entfallen.** Das Review der Testnähte fand im Lieferdiff keinen abweichenden Speichervertrag. Die Grenze der
   Altform des doppelten Relationsschlüssels hat ihren in §3 und §7 benannten Träger.
