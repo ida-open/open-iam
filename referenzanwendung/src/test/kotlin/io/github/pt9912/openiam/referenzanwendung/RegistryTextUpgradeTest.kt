@@ -20,7 +20,7 @@ class RegistryTextUpgradeTest {
     @TempDir
     lateinit var directory: Path
 
-    /** @spec SPEC-256 Nr. 2 b) Der Plan bindet die Ausgangs- und Zielschemadatei über ihre getrennten Digests. */
+    /** Der Plan berechnet getrennte Digests der neutralen Dateien, der DDL und des Generatorberichts. */
     @Test
     fun `Der Plan übernimmt die gebundenen Dateien und die gemeinsame Tabelle`() {
         val artifacts = writeUpgrade()
@@ -106,8 +106,8 @@ class RegistryTextUpgradeTest {
             "version" to mapOf("type" to "biginteger", "required" to true),
         )
         for (name in expected) {
-            assertEquals(mapOf("primary_key" to key, "columns" to columns), source.getValue(name))
-            val historical = target.getValue(name) as Map<*, *>
+            assertEquals(mapOf("primary_key" to key, "columns" to columns), source[name])
+            val historical = target[name] as Map<*, *>
             assertEquals(key, historical["primary_key"])
             assertEquals(columns + ("provenance" to mapOf("type" to "json")), historical["columns"])
         }
@@ -125,7 +125,7 @@ class RegistryTextUpgradeTest {
         assertNoProjection()
     }
 
-    /** @spec SPEC-256 Nr. 2 c) Eine Pflichtspalte eignet sich nicht für die nullable Zielprojektion. */
+    /** Der Projektionseingang weist eine verpflichtende Herkunftsspalte vor dem Schreiben zurück. */
     @Test
     fun `Eine Historie mit verpflichtender Herkunft wird vor dem Schreiben abgewiesen`() {
         assertThrows<IllegalArgumentException> {
