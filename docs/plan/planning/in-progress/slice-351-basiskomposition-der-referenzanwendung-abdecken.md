@@ -159,6 +159,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | ergänzen | Vorprüfung anhand fehlender Bindungen, vorhandene Konfigurationsfälle als Ausgang |
 | `IdentityReadAuthorizationTest.kt` unter `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Kontext, Auflösung, Urheber und Audit-Entwurf an der gebundenen Identitätsmethode |
 | `IdentityArchiveStartupTest.kt` und `CompositionReadProbe.kt` im Unit-Paket `komposition` | neu | Archivprüfung mit gestellter Mandantenliste, getrennten Archivrollen und aufgezeichnetem Lesestand |
+| `AuditVerificationCompositionTest.kt` im Unit-Paket `komposition` | neu | Betreiberliste, Lesetransaktion je Kette, Schlüsselsicht und Fehlerausgänge |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Unit-Fälle zu Principal-Auflösung, Archivvorprüfung und Audit-Lesekomposition |
 | `Basiskomposition.kt`, `ReferenceIdentityReads.kt`, `IdentityArchiveStartup.kt`, `AuditVerificationComposition.kt` unter `referenzanwendung/src/main/` | interne Naht bei Bedarf | dieselbe geprüfte Vorprüfung und dieselben gebundenen Verträge am Produktpfad |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung desselben Commits |
@@ -254,7 +255,23 @@ beobachtet die Bindungsprüfung. Die Fälle isolierter Archive bleiben am native
 `IdentityArchiveStartupTest` beobachtet gemeinsame und getrennte Verbindungsprüfungen, die native
 Fehlerkategorie bei einer abgewiesenen Archivrolle, die Auswahl aus der Installationsliste und die
 Freigabegrenze sowohl für einen leeren Archivstand als auch für eine Löschung oder einen Vermerk. Verbindungsversuche
-und echte Lesefolgen trägt der vorhandene Durchstich. Der Unit-Fake modelliert keinen PostgreSQL-Zustand.
+und echte Lesefolgen trägt der vorhandene Durchstich. Die Mandantenliste enthält gültige Übergangsstände nach
+`SPEC-301` Nr. 1 und 2. Den heutigen Abbruch bei gefundenem Eintrag beobachtet die Unit-Probe mit
+`PORT_NOT_CONFIGURED` und `port = ArchiveRestore` als technische Grenze der Referenzwurzel. Die zugesagte
+Wiederanwendung nach `SPEC-411` Nr. 8 trägt der in §1 benannte offene Slice 315.
+
+Die Archivgruppe auf `ac45895ce` endete am 2026-12-16 um 08:27:14 MEZ mit Exit 0. Die XML-Suiten tragen je JDK
+27 Basis-, fünf Identitäts- und fünf Archivfälle ohne Fehler. Die Referenzanwendung erreicht 24,8 % (293/1180).
+Die Matrix meldet 2282 Fallkennungen und null Formbefunde. Architektur und Dokumentation sind grün.
+
+**Audit-Lesekomposition.** Ein interner Konstruktor nimmt die vorhandenen Verträge des Registrier- und
+Kettenlesens an. Der öffentliche Konstruktor bindet weiter `PostgresUnitOfWork.readOnlySnapshot`,
+`PostgresTenantRegistry` und den bisherigen Kettenleser. `AuditVerificationCompositionTest` beobachtet den
+Installationsaufruf für die Mandantenliste, dasselbe Transaktionsobjekt für Kopf, Prüfpunkte und Ereignisse je
+Kette und die passende Schlüsselabfrage. Gewöhnliche Gegenproben halten `TENANT_UNKNOWN`,
+`NOT_INITIALIZED` und `NOT_EXECUTED` bei nicht erreichbarem Schlüsselbestand. `AuditVerifierDurchstichTest`
+trägt die drei `AVR-SC` und den echten Operator-Aufruf. Die PostgreSQL-Einheit trägt die schreibfreie Isolation.
+Die reine Ausgabe und das Lesen der Operator-Schlüsseldatei bleiben bei Slice 353.
 
 ### Testnähte
 
