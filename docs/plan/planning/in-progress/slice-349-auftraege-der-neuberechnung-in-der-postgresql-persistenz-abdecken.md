@@ -94,60 +94,60 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Aufträge: Die Fallmatrix in §3 belegt im Adapter Lesen, Einfügen und Wiederholung, die Rückgabe des
+- [x] Aufträge: Die Fallmatrix in §3 belegt im Adapter Lesen, Einfügen und Wiederholung, die Rückgabe des
       Lease-CAS sowie getrennte Zustände, Fälligkeitsgrenzen und Sortierkriterien. Die PostgreSQL-Träger belegen
       tatsächliche Sperrwirkung, konkurrierende Einfügung und atomare Aktualisierung.
-- [ ] Aktivierungen und offene Urheber: Die Fallmatrix in §3 belegt die Schlüssel und Werte, den Aktivierungs-CAS
+- [x] Aktivierungen und offene Urheber: Die Fallmatrix in §3 belegt die Schlüssel und Werte, den Aktivierungs-CAS
       sowie die Auswahl ungebundener Einträge. `attachJobs` und `completeJob` erhalten verbleibende Einträge,
       `eraseTenant` hält Mengenlimit und Anzahl vollständiger Datensätze.
-- [ ] Vermerke: Die Fallmatrix in §3 belegt Schlüssel, Portformen, unveränderte Felder, exklusiven Seitenanker und
+- [x] Vermerke: Die Fallmatrix in §3 belegt Schlüssel, Portformen, unveränderte Felder, exklusiven Seitenanker und
       Compare-and-Set. Der skalare Leser unterscheidet einen fehlenden Ausgangswert vom vorhandenen portablen Wert,
       den er nach `SPEC-441` Nr. 6 i) als Fehler behandeln muss.
 
 ### Abnahme und Closure
 
-- [ ] Zustands- und Satztabelle: Jede Zusage in §3 hat den erwarteten Ausgang pro Eingangsstand, bei zugesagter
+- [x] Zustands- und Satztabelle: Jede Zusage in §3 hat den erwarteten Ausgang pro Eingangsstand, bei zugesagter
       Rangfolge auch pro Paar. Der Stand nennt je Zelle den Unit-Fall, einen vorhandenen Integrationsträger oder
       die begründete Grenze.
-- [ ] Eine JDBC-Klassenausnahme erfüllt §3 und §4. Nutzt der Slice sie erstmals, liegen Gate-Bindung, beide
+- [x] Eine JDBC-Klassenausnahme erfüllt §3 und §4. Nutzt der Slice sie erstmals, liegen Gate-Bindung, beide
       Festlegungsstellen und Gegenproben vor. Führt er die Klasse im Nenner, wandert eine ausstehende Folgepflicht
       nach §5 der Welle an den ersten tatsächlichen Ausschluss.
-- [ ] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
+- [x] Untergrenze: Die Zeilen von `blf-persistence-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
       Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+- [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+- [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
       Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur
       `blf/adapters/driven/blf-persistence-postgresql/src/test/`, die Fälligkeits- und Bereichsproben aus §3,
       `spec/specification.md` (`SPEC-539`, Historie),
       `tools/repo/coverage/untergrenzen.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`, dazu die Testnähte
       und die Testbindungen in `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md`.
       Bei einem ersten JDBC-Klassenausschluss kommen die in §3 benannten Änderungen hinzu.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Der Unit-Bestand steht in
       [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
       §3. Neue Kennungen reichen jeweils bis zum beobachteten Orakel.
-- [ ] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
+- [x] `make gates` ist grün. `make stempel-check` meldet auf dem Verifikationsstand gültige Integrations- und
       Generator-Stempel. Gibt es eine ungültige Einheit, fährt der Implementer `make contract-test` und
       `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Enthält der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand, der nach `main` geht. §7 verankert Exit und Commit je Target
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -246,7 +246,7 @@ Zeilenzahlen. Vorhandene Port-Signaturen, öffentliche Konstruktion und Delegati
 
 | Stelle und Eingangszustände | Unit-Orakel an Naht und Port | PostgreSQL-Orakel und Grenze |
 |---|---|---|
-| `SPEC-441` Nr. 2 g) (1) bis (3), `SPEC-300` Nr. 5: `TENANT(A)` mit Aufruf A oder B. `INSTALLATION` mit Aufruf A oder B. Mandant in Auftrag, Aktivierung, Eingabe, Vermerk und Seitenanker gleich dem Aufrufmandanten oder davon abweichend. | `TENANT(A)` reicht für Aufruf A den Mandanten A an die Naht. `INSTALLATION` reicht je Aufruf A bzw. B an die Naht. Ein Widerspruch zwischen Geltungsraum und Aufruf oder zwischen Aufruf und Argument ergibt `ScopeViolation` ohne Kennung und ohne Datenzugriff, auch bei einer sonst wirkungslosen Eingabe. | `PERS-CT-18` und die Isolationsfälle halten die Mandantentrennung. `OutboxUndNeuberechnungsspeicherIntegrationTest` hält den fremden Geltungsraum und abweichenden Mandanten im Auftrag getrennt. `PostgresRecalculationIntegrationTest` prüft Seitenanker in beiden Geltungsräumen. |
+| `SPEC-441` Nr. 2 g) (1) bis (3), `SPEC-300` Nr. 5. Geltungsräume `TENANT(A)` und `INSTALLATION`, Aufruf A oder B und passender oder abweichender Argumentmandant. | Der Unit-Fall beobachtet bei `TENANT(A)` die Weitergabe von A an die Naht. Abweichende Mandanten in Auftrag, Aktivierung, Eingabe, Vermerk und Seitenanker ergeben `ScopeViolation` vor dem Speicherauftrag. | `PERS-CT-18` belegt A in `TENANT(A)`, B in `INSTALLATION`, die Abweisung des abweichenden Geltungsraums und fremder Datensätze, unveränderte Bestände und die Meldung ohne Mandantenkennung. `OutboxUndNeuberechnungsspeicherIntegrationTest` hält den Fehlertyp pro Operation. `PostgresRecalculationIntegrationTest` prüft gültige und fremde Seitenanker für A in beiden Geltungsräumen. |
 | `SPEC-441` Nr. 6, `SPEC-441` Nr. 2 c/d) und `SPEC-004` i): Fund oder Fehlen, lesend oder sperrend. Neue Einfügung, Wiederholung und je ein abweichender Schlüsselteil. Gleicher Text von Änderungs-UUID und Paketkennung. | Kennung oder Objekt, Paket, Stand, typisierte Ursache und Ursachen-Version korrekt weitergeben. Die wiederholte Einfügung mit gleichem Ursachenschlüssel erhält die vorhandene Zuordnung. Eine bereits belegte `jobId` mit anderem Ursachenschlüssel ergibt `CONFLICT`. | `PERS-CT-12` (`jobIdentity`) und `PostgresRecalculationIntegrationTest` (parallele Einfügung, unzulässige gespeicherte Ursachentypen). Das Port-`findByCause` nimmt eine Änderungs-UUID. Ein zusätzlicher Suchport für Paketursachen gehört nicht zum Schnitt. |
 | `SPEC-441` Nr. 6, `SPEC-004` b), j) und l): `PENDING` vor, bei und nach `now`. `IN_PROGRESS` mit Lease vor, bei und nach `now`. Übrige Zustände. Gleiche Zeit mit gegensätzlicher Kennungsordnung. Unter, auf und über `limit`. Passende und alte Lease-Version sowie unbekannte Jobkennung. | `due` reicht Zeitpunkt samt Präzision und Limit durch und verändert keinen Auftrag. `update` reicht die erwartete Lease-Version getrennt von den zu schreibenden Feldern durch und gibt Erfolg allein bei einem Treffer zurück. Zeitabbildung erhält NULL und Nanosekunden. | `PERS-CT-12` (`dueSelectsTheDueJobs`, `dueOrdersTiesByJobId`, `heldJobsAreMissing`) belegt Fälligkeit, Gleichstand, Limit und Überspringen gehaltener Zeilen. `PERS-CT-06` belegt passende und veraltete Lease-Version. `NeuberechnungsWerte.pruefen` deckt die Nanosekundenkante von `nextRunAt` beidseitig und `leaseUntil` bis zum Gleichstand ab. Die Probe erhält zusätzlich den Zeitpunkt 1 ns nach Lease-Ablauf und einen zeitlich passenden `DISCARDED`-Auftrag, den `due` auslässt. |
 | `SPEC-441` Nr. 6 b/c), Nr. 4 e): Alle fünf Zustände je zwei Regelständen und Mandanten. Filter einzeln und kombiniert, Anker und Limit. | `countPending` und `countQuarantined` geben ihren eigenen Zustand weiter und bilden die vollständige Regelkennung ab. `unfinished` hält die Objektmenge. `list` reicht beide Filter, Anker und Limit unabhängig weiter. | `PERS-CT-24` und `OutboxUndNeuberechnungsspeicherIntegrationTest` prüfen echte Filter, Zählungen und Seiten. Verdichtung zu Metriken und lesbaren Driving-Port-Seiten liegt oberhalb des Speichers. |
@@ -388,7 +388,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+### Lieferung und Prüfbelege
+
+Der technische Lieferdiff `3e48d79a5..68b81c25c` umfasst nach `git diff --stat` 25 Dateien. Die Unit-Fälle
+belegen Aufträge und Lease-CAS, Aktivierungen und offene Urheber sowie Neuberechnungsvermerke an den
+modulinternen Nähten. Die native Ergänzung hält die Fälligkeit im Nanosekundenbereich, den Ausschluss
+verworfener Aufträge und die Bereichsabweisung des Versuchszählers mit PostgreSQL.
+
+Die Unit- und Vertragsmessung auf `78e0cc7ed` bestand mit 23 neuen Unit-Fällen je JDK und 558
+Vertragsfällen. Die Persistenz erreichte 1.925 von 3.106 Zeilen (61,9 %) im vollständigen Klassennenner.
+Die Untergrenze steht in `SPEC-539` und in `tools/repo/coverage/untergrenzen.txt` auf 60 %. Der Archivwert
+beträgt 80,8 % bei einer Untergrenze von 80 %. Die Abdeckungstabellen in §3 ordnen jeder testbaren Zusage
+den bestandenen Fall zu und nennen je Fehlerklasse die gezielte Gegenprobe.
+
+`make integration-test` endete auf `694026180` nach 113 s mit Exit 0. Das Aggregat bestätigte fünf
+Einheiten. PostgreSQL führte die gezielte Persistenzstichprobe frisch aus. Sie meldete 142 Fälle in 30
+Suiten, ohne Fehler oder Auslassung. Ihr Eingangshash beginnt mit `74880629c6`. Die Matrix auf `68b81c25c`
+meldet 2.222 Fälle mit Kennung, 508 Festlegungen ohne Nachweis und 0 Formbefunde. Alle drei nativen
+Integrationseinheiten erscheinen mit `Einheit PASS`. Der Pfadabgleich nach `SPEC-542` Anm. 10 Nr. 7 ergab
+null E2E-Auslöser.
+
+Das Vollgate auf `68b81c25c` endete nach 428 s mit Exit 0. Die Stempelprüfung war grün.
+Alle 22 Modulprüfungen waren grün. Der Doku-Lauf prüfte 2.742 Dateien ohne Befund. Der Gate-Inhaltshash ist
+`187a68928a2249cea521248c5941be863186abbe6ae951363618dc4e27f2ce49`.
+
+Das [Code-Review](../../../reviews/2026-12-16-slice-349-abschluss-review.md) und die unabhängige
+[Verifikation](../../../reviews/2026-12-16-slice-349-abschluss-verifikation.md) bestätigen die Fallzuordnungen.
+Die Closure setzt die Auflage zur Reichweite von `PERS-CT-18` in der Satztabelle um und ergänzt zwei Berichte und
+drei Registerbelege. Der Validator ist für den intern getesteten Speichervertrag ohne neue Anwenderwirkung
+nicht anwendbar. Die benannten Folge-Slices tragen die Adapter- und Kompositionsgrenzen aus §1.
+
+### Risikoausgänge
+
+- **Entfallen.** Die Abschlussmessung bestätigt die geplante Untergrenze. Das Modulziel trägt die
+  weitere Persistenzfolge ab
+  [Slice 339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md).
+- **Entfallen.** Das Review bestätigte die fachlichen Orakel und den erhaltenen Speichervertrag. Die
+  Range-Probe verankert die bestehende Fehlerklassifikation für Daten außerhalb des JDBC-Int-Bereichs.
+- **Entfallen.** Die regulären PostgreSQL-Fälle belegen die zugesagte Sperr-, Speicher- und
+  Konkurrenzwirkung. Unit-Fälle belegen einzelne Adapterentscheidungen und die erteilten Aufträge.
+- **Entfallen.** Jede Persistenzklasse bleibt im gemessenen Nenner. Die gültige Archiv-Ausnahme ist Bestandteil
+  des veröffentlichten Ausgangsstands.
+
+### Lerneintrag und Beobachtungs-Register
+
+Bei einer geteilten JDBC-Lesenaht gehört die Spaltenbreite zum fachlichen Ergebnis. Die Zeilenleseprobe beobachtet
+den Auftrag am Fake. Der native Fall hält den tatsächlichen Bereichsfehler am JDBC-Reader und dessen Übersetzung
+in den öffentlichen Transaktionsausgang. Der Kommentar eines Unit-Falls nennt die beobachtete Operation.
+
+- [Kommentar und Fallkörper](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-349.md)
+- [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-349.md)
+- [Wächterzusage am Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-349.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
