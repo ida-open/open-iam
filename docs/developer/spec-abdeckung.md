@@ -606,9 +606,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | `SPEC-402` | 18 | 0 | 0 | 3 |
 | `SPEC-403` | 2 | 0 | 0 | 0 |
 | `SPEC-408` | 4 | 0 | 0 | 0 |
-| `SPEC-411` | 2 | 0 | 6 | 0 |
-| `SPEC-416` | 2 | 0 | 0 | 0 |
-| `SPEC-417` | 2 | 0 | 0 | 0 |
+| `SPEC-411` | 19 | 0 | 7 | 0 |
+| `SPEC-416` | 4 | 0 | 0 | 0 |
+| `SPEC-417` | 4 | 0 | 0 | 0 |
 | `SPEC-418` | 1 | 0 | 0 | 0 |
 | `SPEC-420` | 1 | 0 | 0 | 0 |
 | `SPEC-421` | 1 | 0 | 0 | 0 |
