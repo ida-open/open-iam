@@ -311,6 +311,100 @@ regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine 
 zugesagten Fehlerausgang am richtigen Träger beobachtet. Bereits beobachtete Gegenproben behalten ihren
 Prüfstand als Beleg. Für eine ausgewählte Code-Mutation gilt der getrennte Prüfstand nach `AGENTS.md` §6.
 
+### Fallgenaue Nachweise
+
+Die Unit-Methoden bestanden auf JDK 21 und 25. Der Lauf zum Argumentvergleich bei `eb8e1ea95` und der
+native Prüfstand `a0292fbb4` haben dieselben Testquellen. `make spec-abdeckung` führt die Methoden
+des veröffentlichten Stands mit ihren Festlegungen.
+
+| Unit-Klasse | Methode | Festlegung |
+|---|---|---|
+| `PostgresObjectStoreTest` | „Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresObjectStoreTest` | „Einfügen schreibt denselben Zustand in Objektzeile und Historie“ | `SPEC-441` Nr. 4 a) |
+| `PostgresObjectStoreTest` | „Historie liefert gespeicherte Versionen und die aktuelle Version“ | `SPEC-441` Nr. 4 e) (2) |
+| `PostgresObjectStoreTest` | „Lesen gibt vorhandenes oder fehlendes Objekt für den gewählten Sperrmodus zurück“ | `SPEC-441` Nr. 4 b) |
+| `PostgresObjectStoreTest` | „Löschen meldet beide Referenzformen als OBJECT_REFERENCED“ | `SPEC-441` Nr. 4 c) |
+| `PostgresObjectStoreTest` | „Löschen räumt den Berechnungsstand und die Historie nur nach dem Treffer auf“ | `SPEC-441` Nr. 4 a), b) |
+| `PostgresObjectStoreTest` | „Änderung schreibt nur bei passender Version in die Historie“ | `SPEC-441` Nr. 4 a), b) |
+| `PostgresObjectAndRelationPagesTest` | „Between liefert die Relation zwischen beiden Enden oder null“ | `SPEC-441` Nr. 4 |
+| `PostgresObjectAndRelationPagesTest` | „Objektseite gibt Kennung und Version nach dem gewählten Cursor zurück“ | `SPEC-441` Nr. 4 a) (2) |
+| `PostgresObjectAndRelationPagesTest` | „Relationsseiten verwenden das gewählte Ende und geben vollständige Relationen zurück“ | `SPEC-441` Nr. 4 e) |
+| `PostgresRelationStoreTest` | „Abweichender Relationsmandant wird vor einem SQL Auftrag abgewiesen“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresRelationStoreTest` | „Einfügen erhält einen anderen Datenbankfehler“ | `SPEC-441` Nr. 4 c) |
+| `PostgresRelationStoreTest` | „Einfügen meldet einen anderen eindeutigen Index als UNIQUENESS_VIOLATED“ | `SPEC-441` Nr. 4 c) |
+| `PostgresRelationStoreTest` | „Einfügen ordnet Referenzfehler und den Quellenindex für max eins zu“ | `SPEC-441` Nr. 4 c) |
+| `PostgresRelationStoreTest` | „Einfügen schreibt beide Enden und die Versionsnummer“ | `SPEC-441` Nr. 4 |
+| `PostgresRelationStoreTest` | „Löschen liefert den Treffer zum Versionsvergleich“ | `SPEC-441` Nr. 4 b) |
+| `PostgresRelationStoreTest` | „Tilgung gibt jeder Tabelle das verbleibende Limit weiter“ | `SPEC-441` Nr. 4 d) |
+| `PostgresCommandRecordTest` | „Abweichender Befehlsmandant wird vor dem Datenbankzugang abgewiesen“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresCommandRecordTest` | „Aufruferbereinigung adressiert die Aufzeichnungen des Aufrufers“ | `SPEC-441` Nr. 8 |
+| `PostgresCommandRecordTest` | „Aufzeichnung ohne Digest behält fehlende Felder beim Rundweg“ | `SPEC-443` Nr. 8 |
+| `PostgresCommandRecordTest` | „Digestentzug betrifft die beiden Digestfelder zum Objektbezug“ | `SPEC-441` Nr. 8 b) |
+| `PostgresCommandRecordTest` | „Schlüssel unterscheidet Mandant, Aufrufer, Operation und Kennung auch bei unbelegter Zeile“ | `SPEC-443` Nr. 2 und Nr. 8 |
+| `PostgresCommandRecordTest` | „Speichern und Lesen behalten die vollständige Aufzeichnung“ | `SPEC-441` Nr. 8 · `SPEC-443` Nr. 8 |
+| `PostgresCommandStoreTest` | „Bereinigung auf einer vollen Mikrosekunde liefert null gelöschte Aufzeichnungen“ | `SPEC-441` Nr. 8 a) |
+| `PostgresCommandStoreTest` | „Bereinigung übergibt die Löschgrenze innerhalb einer Mikrosekunde und liefert die Anzahl“ | `SPEC-441` Nr. 8 a) |
+| `PostgresCommandStoreTest` | „Tilgung übergibt das Limit und liefert die Anzahl ohne Zeitgrenze“ | `SPEC-441` Nr. 8 |
+| `PostgresObjectDeletionLogTest` | „Abweichender Protokollmandant wird vor einem Speicherauftrag abgewiesen“ | `SPEC-441` Nr. 2 g) (3) |
+| `PostgresObjectDeletionLogTest` | „Löschprotokoll gibt die angeforderte Seite mit genauen Zeitpunkten zurück“ | `SPEC-441` Nr. 4 e) (3) |
+| `PostgresObjectDeletionLogTest` | „Mandanteneintrag verwendet bei Aufzeichnung und Bestätigung keine Objektkennung“ | `SPEC-441` Nr. 4 a) (4) |
+| `PostgresObjectDeletionLogTest` | „Objektaufzeichnung und Bestätigung verwenden denselben Schlüssel“ | `SPEC-441` Nr. 4 a) (4) |
+
+Die folgenden PostgreSQL-Methoden trugen die Zusagen am Stand `a0292fbb4`, jeweils mit `PASS`. Die Vertragsmethode
+für Objekte und Relationen führt `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` bis `PERS-CT-22` und `ISO-06` aus.
+Die Befehlsvertragsmethode führt `PERS-CT-01`, `PERS-CT-08`, `PERS-CT-17` bis `PERS-CT-19` sowie
+`ISO-01` und `ISO-03` aus.
+
+| PostgreSQL-Klasse | Methode | Orakel |
+|---|---|---|
+| `ObjektUndRelationsspeicherIntegrationTest` | „bySource und byTarget blättern mit after nach der vorzeichenlosen Kennung“ | Relation · Seiten, Quell- und Zielwahl, Byteordnung |
+| `ObjektUndRelationsspeicherIntegrationTest` | „fehlendes Ziel, Ziel nur im anderen Mandanten und zweite Relation bei max 1 sind RELATION_INVALID“ | Relation · Referenz/Kardinalität |
+| `ObjektUndRelationsspeicherIntegrationTest` | „ein Datensatz mit dem Mandanten B ist im Mandanten A eine ScopeViolation, ohne etwas zu schreiben“ | Geltungsraum · Objektargument ohne Speicherwirkung |
+| `ObjektUndRelationsspeicherIntegrationTest` | „der Persistenzadapter aendert die Zeile eines anderen Mandanten nicht, auch ohne vorheriges Lesen“ | Geltungsraum · Objektzustand/Update |
+| `ObjektUndRelationsspeicherIntegrationTest` | „delete prüft die Version, meldet ein referenziertes Objekt und entfernt Objekt und Historie“ | Objektlöschung · Version, Referenz, Live und Historie |
+| `ObjektUndRelationsspeicherIntegrationTest` | „find und between nennen allein die Relation des eigenen Mandanten“ | Relation · Schlüssel, beide Enden, vorhandener/fehlender Treffer |
+| `ObjektUndRelationsspeicherIntegrationTest` | „eine Operation mit dem Mandanten B in TENANT von A ist eine ScopeViolation ohne Kennung“ | Geltungsraum · Transaktionsbereich |
+| `ObjektUndRelationsspeicherIntegrationTest` | „page nennt die Objekte des Typs im Mandanten aufsteigend nach der vorzeichenlosen Kennung“ | Objektseite · Cursor, Seitenform, Byteordnung |
+| `ObjektUndRelationsspeicherIntegrationTest` | „die Zeile eines Objekts trägt Mandant und schemaVersion, auch in der Historie“ | Objekt und Historie · Zustandsrundweg |
+| `ObjektUndRelationsspeicherIntegrationTest` | „ein doppelter Schluessel der Relation ist keine RELATION_INVALID“ | Relation · Altform der Eindeutigkeit · Slice 448 |
+| `ObjektUndRelationsspeicherIntegrationTest` | „eraseTenant entfernt höchstens limit Relationen des Mandanten aus allen Tabellen und lässt B“ | Relation · Tilgungsmenge und Restlimit |
+| `PersistenzVertragsfaelleTest` | „CommandStore erfüllt den Persistenzvertrag und weist eine Grenze von null ab“ | Befehlsaufzeichnung und -bereinigung · PERS-CT-01/08/17/18/19, ISO-01/03 |
+| `PersistenzVertragsfaelleTest` | „Objekt- und Relationsverträge gelten mit RESTRICT und ohne ausdrückliche Löschaktion“ | Relation/Objekt/Löschprotokoll · PERS-CT-04/18/20/21/22, ISO-06 |
+| `PostgresCommandLockIntegrationTest` | „direktes put wartet auf die Sperre des noch unbelegten Schlüssels“ | Befehlsaufzeichnung · Warten am unbelegten Schlüssel |
+| `PostgresCommandLockIntegrationTest` | „Mandant Aufrufer Operation und Kennung bilden unabhängige Sperren“ | Befehlsaufzeichnung · unabhängige Schlüssel |
+| `PostgresCommandStoreIntegrationTest` | „CommandStore löscht auch innerhalb einer Mikrosekunde strikt vor der Grenze und älteste zuerst“ | Befehlsbereinigung · exakte Zeitgrenze, älteste zuerst und Limit |
+| `PostgresCommandStoreIntegrationTest` | „CommandStore bewahrt Nanosekunden beim Schreiben und Ersetzen“ | Befehlsaufzeichnung · Zeit-Rundweg und Ersetzung |
+| `ProvisionierungsspeicherIntegrationTest` | „bySource ordnet die Kennung als vorzeichenlose Bytefolge, auch mit gesetztem höchsten Bit“ | Relation · Byteordnung |
+| `ProvisionierungsspeicherIntegrationTest` | „byTarget liefert allein die Relationen des eigenen Mandanten“ | Relation · Ziel und Mandant |
+| `ProvisionierungsspeicherIntegrationTest` | „delete entfernt allein bei passender Version“ | Relation · passendes/abweichendes expectedVersion |
+| `ProvisionierungsspeicherIntegrationTest` | „bySource blättert mit after aufsteigend nach relationId, ohne den Cursor und ohne Wiederholung“ | Relation · Seitenfolge |
+| `ProvisionierungsspeicherIntegrationTest` | „bySource liefert allein die Relationen der Quelle im eigenen Mandanten“ | Relation · Quelle und Mandant |
+
+Der PostgreSQL-Bericht erfasst 139 Methoden in 30 Suiten. Die weiteren Methoden belegen die Grenzen des Slice
+und die Regression der übrigen Adapterpfade. Versionsherkunft gehört zum eigenen Port. Die physische
+Bereinigung des Berechnungsstands im Altpfad und die gewöhnliche Eindeutigkeit registrierter Relationen tragen
+hier die Unit-Orakel der Auftragswahl und der Fehlerabbildung. Bei der Objektzeilensperre
+beobachtet der Unit-Fall die Wahl des `FOR UPDATE`-Auftrags. Für die tatsächliche Sperrwirkung im Altpfad steht
+kein eigenständiger nativer Fall im Bericht.
+
+### Gezielte Gegenproben
+
+| Fehlerklasse | Fall und beobachteter Ausgang | Prüfstand |
+|---|---|---|
+| Unpassender Transaktionsbereich | `ObjektUndRelationsspeicherIntegrationTest` „eine Operation mit dem Mandanten B in TENANT von A ist eine ScopeViolation ohne Kennung“. | `a0292fbb4`, PostgreSQL PASS |
+| Abweichender Mandant im Argument | Die vier oben benannten Argumentmethoden erwarten `ScopeViolation` und ein leeres Auftragsprotokoll. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Veraltete Objektversion | `PostgresObjectStoreTest` „Änderung schreibt nur bei passender Version in die Historie“ beobachtet `false` ohne Historienauftrag. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Veraltete Relationsversion | `PostgresRelationStoreTest` „Löschen liefert den Treffer zum Versionsvergleich“ beobachtet `false` beim veralteten Stand. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Referenzfehler beim Löschen | `PostgresObjectStoreTest` „Löschen meldet beide Referenzformen als OBJECT_REFERENCED“ prüft den fachlichen Fehler für beide Serverzustände. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Fehlendes Relationsende oder Kardinalität | `PERS-CT-04` prüft fehlende Quelle und fehlendes Ziel je einzeln sowie die zweite Relation bei `max` 1. Der Ausgang ist `RELATION_INVALID`. | `a0292fbb4`, PostgreSQL PASS |
+| Andere Eindeutigkeit und sonstiger Serverfehler | `PostgresRelationStoreTest` hält `UNIQUENESS_VIOLATED` für den anderen eindeutigen Index und die identische Ausnahme für den übrigen Serverfehler. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Fehlender Treffer und exklusive Seitengrenze | Die native `find`-/`between`-Methode beobachtet `null`. Die nativen Objekt- und Relationsseiten lassen die Cursorzeile aus und liefern am Ende eine leere Seite. | `a0292fbb4`, PostgreSQL PASS |
+| Tabellengrenze und Restlimit | `PostgresRelationStoreTest` „Tilgung gibt jeder Tabelle das verbleibende Limit weiter“ beobachtet das Ende der Aufträge bei verbrauchtem Limit. | `eb8e1ea95`, Unit JDK 21 und 25, PASS |
+| Unbelegter Befehlsschlüssel | `PostgresCommandLockIntegrationTest` „direktes put wartet auf die Sperre des noch unbelegten Schlüssels“ beobachtet das Warten bis zur Freigabe. | `a0292fbb4`, PostgreSQL PASS |
+| Zeitgrenze der Befehlsbereinigung | `PostgresCommandStoreIntegrationTest` hält eine Aufzeichnung exakt an der Grenze und löscht nur ältere. | `a0292fbb4`, PostgreSQL PASS |
+| Digest ohne passenden Objektbezug und Wiederholung | `PERS-CT-17` hält die übrigen Felder und die Zeilen ohne den Objektbezug. Wiederholter Entzug wirkt idempotent. | `a0292fbb4`, PostgreSQL PASS |
+| Wiederholter oder unbekannter Löschprotokollschlüssel | `PERS-CT-22` hält ersten Zeitpunkt, Reihenfolge und Fortbestand des Protokolls. Wiederholte oder unbekannte Bestätigung bleibt wirkungslos. | `a0292fbb4`, PostgreSQL PASS |
+
 **JDBC-Ausnahme.** Eine Ausnahme setzt eine nach JaCoCo tatsächlich verzweigungsfreie Klasse und einen
 Integrationsträger für ihre gesamte Wirkung voraus
 ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8,
@@ -395,7 +489,17 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Veröffentlichter technischer Stand.** `c1f57fcaf` enthält die Testnähte, 30 neue Unit-Fälle in sechs
+Kotlin-Dateien, die gültigen Stempel und die Untergrenze von 50 %. `make gates` endete für diesen Commit mit Exit 0.
+Der Nachweisabgleich folgt der auf `main` veröffentlichten Regel in `5e1bb0858` und ergänzt Markdown. `git diff`
+zu `c1f57fcaf` weist dieselben technischen Eingänge aus.
+
+**Geltungsgrenzen.** Die Altform des doppelten Relationsschlüssels hat ihren Träger in
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+Nr. 19. §3 benennt die Grenzen des nativen Orakels und die Unit-Fälle für die zugehörigen Adapterentscheidungen.
+Alle JDBC-Klassen zählen zur Abdeckung. Die Folgepflicht zum ersten JDBC-Ausschluss bleibt in Welle §5.
+
+Review, unabhängige Verifikation und die Abschlussbelege werden an diesem Abschnitt verankert.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -415,7 +519,7 @@ Hälften.
 Untergrenzen in Spezifikation und Gate-Konfiguration.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am Hauptstand `e0b00f807` abgeglichen.
-`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) bindet die Einzelproben an den Wegwerfstand.
+`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) bindet ausgewählte Code-Mutationen an den Wegwerfstand.
 `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) hält die Grenze der Liefer-Punkte.
 `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) bindet die Bezugsgröße an die Folge-ADR von Slice 328.
 `BEO-ALL/verhalten-erst-im-ganzen-weg` (offen, 1×) trennt die Nachweise. §3 benennt die Integrationseinheit für
