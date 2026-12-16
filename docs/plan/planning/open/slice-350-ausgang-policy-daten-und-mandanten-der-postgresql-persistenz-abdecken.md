@@ -529,7 +529,7 @@ trägt die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der Messlauf gl
 archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
 ihrer jeweiligen belegten Messbasis.
 
-[Slice 478](../in-progress/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
+[Slice 478](../done/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
 trägt `markHandled`, `markSent`, `purgeSent` und `eraseTenant` separat. Die Ereignisanlage
 bleibt bei Slice 350. Der neue Basisabgleich erfasst die vier Wege samt Orakeln als Lieferbestand und
 lässt sie beim Übernehmen archivierter 350-Diffs aus.
