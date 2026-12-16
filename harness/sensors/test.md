@@ -139,6 +139,7 @@ Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Poli
 Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
 Upgradefälle prüfen die Dateibindung, den Verbindungsbezug und neutrale Historienprojektionen.
 Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Verbindungsbezug fest.
+Die Offline-Auditfälle beobachten Prüfport, JSON-Bericht und Status sowie den TSV-Schlüsselbestand.
 
 ## Grenze
 

@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuditVerifier
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.FindingSeverity
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -41,15 +43,24 @@ object AuditChainVerification {
     ): Int {
         val keys = AuditOperatorKeyFile.load(publicKeys)
         val composition = AuditVerificationComposition(connections, installationId, keys, signingInterval) { true }
-        val tenants = composition.tenantIds()
+        return evaluate(composition.tenantIds(), composition.verifier, keys, print)
+    }
+
+    /** Prüft die gelesenen Geltungsräume und bildet den fachlichen Status aus den Portberichten. */
+    internal fun evaluate(
+        tenants: List<TenantId>,
+        verifier: AuditVerifier,
+        keys: AuditOperatorKeyFile,
+        print: (String) -> Unit,
+    ): Int {
         val reports = tenants.map { tenantId ->
             val known = keys.lastKnownSequence(TransactionScope.Tenant(tenantId))
             try {
-                composition.verifier.verifyChain(tenantId, known)
+                verifier.verifyChain(tenantId, known)
             } catch (_: BlfException) {
                 ChainVerification(tenantId, VerificationResult.NOT_EXECUTED)
             }
-        } + verifyInstallation(composition, keys)
+        } + verifyInstallation(verifier, keys)
         reports.forEach { print(reportLine(it)) }
         return when {
             reports.any { report -> report.findings.any { it.severity == FindingSeverity.MANIPULATION } } -> 1
@@ -59,9 +70,9 @@ object AuditChainVerification {
     }
 
     private fun verifyInstallation(
-        composition: AuditVerificationComposition, keys: AuditOperatorKeyFile,
+        verifier: AuditVerifier, keys: AuditOperatorKeyFile,
     ): ChainVerification = try {
-        composition.verifier.verifyInstallationChain(keys.lastKnownSequence(TransactionScope.Installation))
+        verifier.verifyInstallationChain(keys.lastKnownSequence(TransactionScope.Installation))
     } catch (_: BlfException) {
         ChainVerification(null, VerificationResult.NOT_EXECUTED)
     }
