@@ -213,6 +213,23 @@ Die Startmessung enthält diese Zeilen. Selbst mit deren Ausschluss und 331 zus�
 ergäben sich 2.468 von 3.174 Zeilen (77,8 %), 72 gedeckte Zeilen unter dem Ziel. Der Start bleibt an einen
 belastbaren fachlichen Zuschnitt für 80 % gebunden.
 
+**Abgleich möglicher weiterer Portorakel.** Die archivierten JaCoCo-Daten aus dem Liefergate von Slice 353 weisen
+in den vier Bereichen unten je eine offene Quellzeile aus. Ihre Klassen und Funktionen liegen außerhalb der für
+die 287 Zeilen und die Obergrenze von 44 weiteren Zeilen betrachteten Gruppen. Die vorhandenen Testnähte tragen die
+geplanten Abfragen und Eingaben.
+
+| Quellbereich | Fachliches Orakel für einen weiteren Unit-Fall | Bestehender nativer Träger |
+|---|---|---|
+| `PostgresStores.kt` · Relationsfund per Kennung | `SPEC-441` Nr. 4: Mandant, Relationstyp und Kennung binden den Zugriff. Ein Treffer liefert die Relation, ein fehlender Treffer bleibt leer. | `ObjektUndRelationsspeicherIntegrationTest` |
+| `RegisteredObjectValues.kt` · Historienwert | `SPEC-256` Nr. 2 und `SPEC-340` Nr. 7: Der Historienwert trägt für das unbestimmte berechnete Attribut die Kennzeichnung. Bei einem fehlenden optionalen Attribut fehlt der Schlüssel. | `RegistryObjectPortIntegrationTest` |
+| `RegisteredObjectValues.kt` · Spaltenwert | `SPEC-256` Nr. 2 und `SPEC-340` Nr. 7 ordnen die Kennzeichnung berechneten Attributen zu. Der Layoutfall beobachtet die Abweisung am gewöhnlichen Attribut vor dem Schreiben und den zulässigen Weg bei einem fehlenden optionalen Attribut. | `RegistryObjectPortIntegrationTest`; vorhandene Layoutprüfung |
+| `PostgresRecalculationData.kt` · Urhebersatz | `SPEC-441` Nr. 6 und `SPEC-402` Nr. 1 tragen den Urhebersatz. Der Bestandsfall liest denselben fachlichen Wert aus der Textdarstellung eines älteren JSONB-Werts. | `PostgresRecalculationIntegrationTest` für beide Spaltentypen |
+
+Die vier Zeilen sind Kandidaten aus den bereits von Slices 338, 348 und 349 getragenen Speicherfamilien.
+Mit allen vier und den übrigen Annahmen ergäben sich 2.472 von 3.230 Zeilen; bis zum Ziel fehlten 112.
+Mit den hypothetischen 56 JDBC-Ausnahmezeilen ergäben sich 2.472 von 3.174 Zeilen (77,9 %); bis zum Ziel
+fehlten mindestens 68. Die Portorakel und die 80-%-Startbedingung bleiben für den fachlichen Neuschnitt maßgeblich.
+
 Die geplanten Nähte bieten auch Kandidaten für JDBC-Klassen. `PostgresOutboxStoreIntegrationTest` und
 `OutboxUndNeuberechnungsspeicherIntegrationTest` beobachten beide Markierungen, die exakte Löschgrenze und
 die gebundene Teillöschung. `PostgresTenantLockIntegrationTest` beobachtet die Wartewirkung beider Sperrmodi.
