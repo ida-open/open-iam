@@ -136,6 +136,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/test/`, dort `BasiskompositionTest.kt`, `DateiSecretProviderTest.kt` als vorhandene Belege, dazu Fälle im Paket der Referenzanwendung | bei Bedarf update, neu | Die vorhandenen Fälle zu Provider-Wahl, Dateiform und Konfigurationsprüfung bleiben die Ausgangsbelege. Der Slice ergänzt die beobachtbaren Ziel-, Freigabe- und Kompositionsgrenzen. |
 | `BetreibergebundenesZielTest.kt` im Unit-Paket der Referenzanwendung | neu | Lese- und Apply-Aufträge, Bindungsreferenzen und getrennte Fehlerausgänge |
 | `FreigabeTest.kt` im Unit-Paket der Referenzanwendung | neu | Paketdigest, kanonische Signaturbytes und Rollen der Nachweise |
+| `komposition/BlfModelCompositionTest.kt` im Unit-Paket | neu | Bauvorprüfung, Schemaableitung und Auditentwurf ohne Identitätsbestand |
+| `PolicyLesesichtTest.kt` im Unit-Paket | neu | Objektabfragen am Lesestand und begrenzte feste Policy-Sichten |
 | `referenzanwendung/src/main/`, darin `BetreibergebundenesZiel.kt` und `komposition/BlfModelComposition.kt` | bedingt | Ausschließlich die Zugriffs- und Sichtbarkeitsnähte aus dem folgenden Absatz. |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bedingt | Anhebung nach beobachtetem Sensorhinweis. |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bedingt | Dieselbe Änderung wie die Bindung eines Sensors, falls ein Lauf andere Eingänge erhält. |
@@ -222,6 +224,22 @@ Er beobachtet verschiedene Schlüssel und Principals, UTC-Zeitform, gleichwertig
 und separate Rollen-, Mandanten- und Installationswerte in den zur Prüfung verwendeten Bytes. Die vierte
 Probe hält den Erstellernachweis ohne Approver bei beiden Paketarten. `TenantModelPostgresTest` trägt die
 Katalogannahme und Aktivierung. Diese Funktionen gehören zur Reichweite des Produktträgers.
+
+**Modell- und Policy-Schnitt.** `BlfModelCompositionTest` beobachtet bei fehlender Längenangabe und den
+zulässigen Grenzen 36 und 128 den ersten Aufruf des Verbindungs-Suppliers. Der Supplier beendet die Probe mit
+seinem eigenen Fehler. Die Bestandsprobe `BasiskompositionTest` trägt die Konfigurationsabweisung, der
+`TenantModelPostgresTest` die tatsächliche Kennungsform am Port und den erfolgreichen Aufbau. Snapshot und
+Schemaableitung des neutralen Profils bleiben netzlos prüfbar.
+
+Der vorhandene `IdentityFreeAuthorization`-Wrapper erhält Modulsichtbarkeit für die Unit-Naht. Mit einem
+aufzeichnenden Berechtigungsschritt beobachtet der Test Mandant, Originalkontext und Sperrmodus beim Auflösen
+sowie den Caller ohne Identität. Bei genannter Kennung beobachtet er den Auditentwurf mit Fehlercode, Korrelation,
+gebundener Uhr und kanonischer UUID oder fehlender Kennung. Der gespeicherte Entwurf bleibt am Produktträger.
+
+`PolicyLesesichtTest` hält Objektabfragen mit derselben Transaktion sowie Anker und Limit am Objektport fest.
+Abweichender oder installationsweiter Geltungsraum endet vor Portzugriff. Die fehlende Relationsbindung und
+`NoPolicyData` sind technische Proben der begrenzten Referenzadapter. Die echte Modellpolicy mit Relationen
+hat ihren PostgreSQL-Träger in der Satztabelle.
 
 ### Satz- und Zustandsmatrix
 
