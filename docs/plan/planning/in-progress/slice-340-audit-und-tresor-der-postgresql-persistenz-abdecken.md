@@ -258,6 +258,19 @@ Wegbezüge sowie abwesende optionale Werte. Die unlesbare Speicherform bleibt ei
 `ObjectVersionProvenanceIntegrationTest` trägt die tatsächliche Historienauswahl und Transaktionsbindung.
 Die Unit- und Integrationsbindungen werden mit den Fällen fortgeschrieben.
 
+Die sieben Herkunfts- und Codec-Fälle sowie die Audit-Nachprüfung bestanden auf JDK 21 und JDK 25 am
+2026-12-16 um 07:21 MEZ auf `6b39e7355`. Der Audit-Fall beobachtet den Zugriff auf ein Feld nach der
+gelesenen Ereigniskennung beziehungsweise Prüfpunktsequenz und erhält den Speicherfehler. Die Persistenz
+misst 64,8 % Zeilen (2082/3212) und 1280/1986 Zweige. Die Matrix meldet keine Formbefunde, die
+Umzugsbilanz hält drei Fallwechsel ohne Befund.
+
+**Tresorschnitt.** `PostgresPseudonymVaultTest.kt` beobachtet am gebundenen Zugriff die Kontext- und
+Schlüsselweitergabe, unveränderte Bytewerte als Speicherform und die getrennten Ausgänge bei Fund, Fehlen,
+Duplikat und zulässiger Freigabe. Die Proben halten positive Eingangsgrenzen und beschränkte Rückgaben bei
+der Tilgung. Die Unit-Probe zur gewöhnlichen Zugriffsunterbrechung hält den wertfreien Fehlerausgang.
+`PostgresPseudonymVaultIntegrationTest` und `VLT-CT-01` bis `VLT-CT-06` belegen Funktionswirkung,
+referenzielle Grenzen, Transaktion und Rollenrechte. Der Unit-Fake modelliert keinen Datenbankzustand.
+
 ### Zustands- und Satztabelle
 
 A und B sind unterschiedliche Testmandanten. Der Plan reicht ausschließlich synthetische Kennungen und Bytewerte an
