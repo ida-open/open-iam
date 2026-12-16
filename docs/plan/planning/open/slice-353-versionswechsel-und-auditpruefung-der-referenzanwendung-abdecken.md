@@ -55,8 +55,8 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
 **Abgrenzung**
 
 - Basiskomposition und schreibfreie Audit-Verdrahtung gehören zu
-  [slice-351](../in-progress/slice-351-basiskomposition-der-referenzanwendung-abdecken.md), Ziele, Freigabe und das fachliche
-  Modell zu [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
+  [slice-351](../in-progress/slice-351-basiskomposition-der-referenzanwendung-abdecken.md), Ziele, Freigabe und das
+  fachliche Modell zu [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
   Hier zählen deren Schema- und Audit-Eingänge als vorgegebene Eingaben der Referenzwerkzeuge.
 - Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
   [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
