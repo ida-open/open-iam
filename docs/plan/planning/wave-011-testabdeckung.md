@@ -441,6 +441,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Auf den veröffentlichten Engine-Nachweis folgt am freien Schema-Testpfad
   [Slice 473](in-progress/slice-473-schemasummen-und-pseudonymformate-belegen.md).
   Die Unit-Fälle verbinden die vorhandenen Schemasummen direkt mit der Matrix und belegen Formspalten sowie `D1`.
+  §7 belegt beide Unit-Zuordnungen und den erneuerten Integrationsstempel. Die Matrix führt 496 offene Positionen.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
