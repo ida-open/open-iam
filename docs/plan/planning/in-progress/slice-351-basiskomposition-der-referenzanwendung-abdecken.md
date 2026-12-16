@@ -344,8 +344,9 @@ offenen Träger stehen in §1. Jeder Tag bleibt am beobachteten Unit- oder Produ
 ### Gezielte Gegenproben
 
 Auf `2cd13617a` endeten Unit, Abdeckung, Matrix und Doku am 2026-12-16 um 08:38:11 MEZ mit Exit 0. Die
-Architekturprüfung auf `ce87580f0` meldete null Befunde. Die XML-Suiten beobachten je JDK 27 Basis-, sechs Identitäts-, fünf Archiv- und fünf Audit-Fälle
-ohne Fehler. Die Referenzanwendung erreicht 25,3 % (301/1186), 76 gedeckte Zeilen mehr als am Start bei
+Architekturprüfung auf `ce87580f0` meldete null Befunde. Die XML-Suiten beobachten je JDK 27 Basis-,
+sechs Identitäts-, fünf Archiv- und fünf Audit-Fälle ohne Fehler.
+Die Referenzanwendung erreicht 25,3 % (301/1186), 76 gedeckte Zeilen mehr als am Start bei
 20 zusätzlichen Zeilen im Nenner. Die unveränderte Zielregel von 80 % entspricht beim gemessenen Nenner 949
 gedeckten Zeilen, es fehlen 648. Die Untergrenze nach der Sperrklinke liegt bei 25 %. Die Abdeckungsmatrix
 meldet 2288 Fallkennungen, 507 Festlegungen ohne Nachweis und null Formbefunde sowie drei gültige
