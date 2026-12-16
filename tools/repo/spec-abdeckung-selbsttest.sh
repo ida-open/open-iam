@@ -131,6 +131,15 @@ fachfremdes-linkziel|s/ || !((id, typ, ort) in zeile)//
 satzzeichen-im-anker|s/\[\^\[:alnum:\] \\t_-\]/[^[:alnum:] \\t_→-]/
 zu-viele-hashes-als-ueberschrift|s/\^#{1,6}/^#+/g
 matrix-mit-linkbefund|s/if \[ -s "\$arbeit\/linkbefunde" \]; then/if false; then/
+integrationsregister-ohne-formpruefung|s/\$0 !~ \/\^integration-.*\$\/ || gesehen\[\$0\]++/gesehen[$0]++/
+integrationsregister-ohne-doppelpruefung|s/ || gesehen\[\$0\]++//
+integrationsstempel-als-symlink|s/\[ -L "\$stempel" \] || //
+integrationsstempel-ohne-kennung|s/NR == 2 \&\& \$0 == "einheit " kennung/NR == 2/
+integrationsstempel-ohne-ergebnis|s/NR == 4 \&\& \$0 == "ergebnis PASS"/NR == 4/
+integrationsstempel-ohne-format|s/NR == 1 \&\& \$0 == "format 1"/NR == 1/
+integrationshash-als-stempel-uebernommen|s/elif \[ "\$stempelhash" != "\$eingangshash" \]; then/elif false; then/
+integrationshash-mit-zusatzzeile|s/NR != 1 || !(/!(/
+integrationsfall-als-pass|s/} else erg = "nicht bewertet"/} else erg = "PASS"/
 zelle-ohne-maskierung|s/function zelle(s) { gsub(\/\\|\/, "\\\\|", s); return s }/function zelle(s) { return s }/'
 
 # Helfer der Beispiele.
@@ -144,6 +153,7 @@ nicht_zeile() { printf '%s\n' "$1" >>"$SOLL/nicht_zeilen"; }
 matrix() { printf '%s\n' "$1" >>"$SOLL/matrix"; }
 nicht_matrix() { printf '%s\n' "$1" >>"$SOLL/nicht"; }
 voll() { cat >"$SOLL/voll"; }
+integrationszeilen() { cat >"$SOLL/integrationszeilen"; }
 matrix_unveraendert() {
 	datei docs/developer/spec-abdeckung.md <"$1"
 	cp "$1" "$SOLL/matrix-alt"
@@ -207,6 +217,7 @@ basis() {
 		| `SPEC-006` | nach der ersten Tabelle |
 	MD
 	mkdir -p build/stempel/abdeckung build/reports/contract-test/k
+	: >build/stempel/einheiten
 	printf 'test-a-jdk21\tuebernommen\th1\tPASS\tstempel/test-a-jdk21.abdeckung\n' >build/stempel/abdeckung/herkunft
 	printf 'test-f-jdk21\tgelaufen\th2\tFAIL\tstempel/test-f-jdk21.abdeckung\n' >>build/stempel/abdeckung/herkunft
 	printf 'test-g-jdk25\tgelaufen\th3\tPASS\tstempel/test-g-jdk25.abdeckung\n' >>build/stempel/abdeckung/herkunft
@@ -244,6 +255,9 @@ pruefe() {
 	if [ "$SOLL_EXIT" = 2 ]; then
 		if [ -f "$SOLL/falllistenverzeichnis" ]; then
 			[ -d "$tsv" ] && [ ! -e "$tsv/faelle.tsv" ] || melde "Falllisten-Verzeichnis hat sich geändert"
+			cmp -s "$SOLL/matrix-alt" "$md" || melde "vorhandene Matrix hat sich geändert"
+		elif [ -f "$SOLL/fallliste-alt" ]; then
+			cmp -s "$SOLL/fallliste-alt" "$tsv" || melde "vorhandene Fallliste hat sich geändert"
 			cmp -s "$SOLL/matrix-alt" "$md" || melde "vorhandene Matrix hat sich geändert"
 		else
 			[ ! -e "$tsv" ] && [ ! -e "$md" ] || melde "Fallliste oder Matrix trotz Exit 2"
@@ -286,6 +300,10 @@ pruefe() {
 		cp "$tsv" "$dir/tsv1" 2>/dev/null && cp "$md" "$dir/md1" 2>/dev/null || true
 		(cd "$dir/baum" && bash "$werkzeug" --wurzel .) >/dev/null 2>&1 || true
 		cmp -s "$tsv" "$dir/tsv1" && cmp -s "$md" "$dir/md1" || melde "zweiter Lauf nicht byte-gleich"
+	fi
+	if [ -f "$SOLL/integrationszeilen" ] && [ -f "$md" ]; then
+		ist="$(awk '/^## Integrationsnachweis je Einheit$/ { p = 1; next } p && /^## / { exit } p && /^\| `/ { print }' "$md")"
+		[ "$ist" = "$(cat "$SOLL/integrationszeilen")" ] || melde "Integrationszeilen weichen ab: $ist"
 	fi
 	[ "$still" = 1 ] || [ "$fehl" -eq 1 ] || echo "spec-abdeckung-selbsttest: $name ok"
 	return "$fehl"

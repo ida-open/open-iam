@@ -105,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/spec-abdeckung.sh` | update | Einheitenbestand, Form- und Hashprüfung sowie Integrationstabelle |
 | `tools/repo/spec-abdeckung/` und `tools/repo/spec-abdeckung-selbsttest.sh` | update | Fixtures für die Status- und Fehlerfälle |
 | `harness/sensors/spec-abdeckung.md`, `harness/README.md` §Sensors | update | Ausgang und Grenze des Matrixsensors |
+| `docs/developer/bauen-und-testen.md` | update | Integrationsnachweis und gemeinsamer Stand von Stempel und Matrix beim E2E-Bericht |
 | `docs/developer/spec-abdeckung.md` | update | Regeneration auf dem letzten zusammengeführten Stand |
 
 **Weg.** Nach unabhängiger Prüfung und Annahme der ADR zieht die Umsetzung Anm. 12 Nr. 2 c), 3 b) und 4 bis 6 nach.

@@ -13,6 +13,7 @@
 #   voll                     die Matrix ist genau stdin
 #   matrix_unveraendert      Byte-Vergleich mit der vor dem Lauf abgelegten Matrix
 #   ohne_matrix              bei einem Linkbefund entsteht keine Matrix
+#   integrationszeilen      die Integrationszeilen in ihrer erwarteten Reihenfolge, aus stdin
 #   $SOLL/bin                Verzeichnis, das vorn im PATH des Laufs steht
 # Bei Exit 2 entsteht weder Fallliste noch Matrix.
 # Basisbaum: Lastenheft LH-FA-01 (Anker mit Ö und Satzzeichen), LH-FA-02, LH-QA-01, LH-RB-01, Tabellenzeile LAS-01;
@@ -130,6 +131,13 @@ b_voll() {
 		| [LH-FA-01.a](../../spec/specification.md#lh-fa-01a--verfeinerung-eins) | 0 | 1 |
 		| [REG-E2E-016](../../spec/specification.md#spec-001--eins) | 0 | 1 |
 		| [SPEC-003](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | 1 | 0 |
+
+		## Integrationsnachweis je Einheit
+
+		Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von \`make e2e-report\`.
+
+		| Integrationseinheit | Status | Beleg oder Hinweis |
+		|---|---|---|
 
 		## Festlegungen eines Werkzeugs
 
@@ -1652,4 +1660,153 @@ b_anker_satzzeichen() {
 	matrix '| [SPEC-203](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
 	matrix '| [KAT-11](../../spec/specification.md#spec-203--text--überschrift) | 1 | 0 | 0 | 0 |'
 	nicht_matrix '| [SPEC-204](../../spec/specification.md#spec-204--sieben-rauten) |'
+}
+
+INTEGRATIONS_HASH=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+FREMDER_HASH=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+# Die gestellten Stempel und der gestellte Hashleser bilden die Schnittstelle des echten Lesers ab.
+integrationsstempel() {
+	local kennung="$1"
+	mkdir -p stempel
+	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$kennung" "$INTEGRATIONS_HASH" >"stempel/$kennung"
+}
+
+b_integrationsstatus() {
+	datei build/stempel/einheiten <<-'TXT'
+		ddl-a
+		integration-z.jdk-jdk25
+		integration-b-jdk21
+		integration-c-jdk21
+		integration-d_jdk-jdk21
+		integration-a-jdk21
+		integration-f-jdk21
+		integration-g-jdk21
+		integration-h-jdk21
+		integration-i-jdk21
+		test-f-jdk21
+	TXT
+	local teil
+	for teil in a b c d_jdk f g h i u; do integrationsstempel "integration-$teil-jdk21"; done
+	sed -i 's/^format 1$/format 2/' stempel/integration-b-jdk21
+	sed -i 's/^einheit integration-f-jdk21$/einheit integration-a-jdk21/' stempel/integration-f-jdk21
+	sed -i 's/^ergebnis PASS$/ergebnis FAIL/' stempel/integration-g-jdk21
+	printf '\n' >>stempel/integration-h-jdk21
+	rm stempel/integration-i-jdk21
+	ln -s integration-a-jdk21 stempel/integration-i-jdk21
+	datei tools/repo/stempel.sh <<-SH
+		[ "\$1" = integration-hash ] || exit 3
+		case "\$2" in
+		integration-a-jdk21|integration-i-jdk21) printf '%s\n' '$INTEGRATIONS_HASH' ;;
+		integration-c-jdk21) printf '%s\n' '$FREMDER_HASH' ;;
+		integration-d_jdk-jdk21) printf '%s\n' 'nicht-stempelbar (gestellter Eingang)' ;;
+		*) exit 3 ;;
+		esac
+	SH
+	datei a/src/integration/kotlin/p/AlphaIntegrationTest.kt <<-'KT'
+		class AlphaIntegrationTest {
+		    /** @spec SPEC-001 */
+		    @Test
+		    fun beispiel() {}
+		}
+	KT
+	datei a/src/durchstich/kotlin/p/AlphaE2ETest.kt <<-'KT'
+		class AlphaE2ETest {
+		    /** @spec SPEC-001 */
+		    @Test
+		    fun beispiel() {}
+		}
+	KT
+	soll 0
+	faelle <<-'TSV'
+		a/src/durchstich/kotlin/p/AlphaE2ETest.kt;AlphaE2ETest;beispiel;durchstich;E2E;SPEC-001;-;-;nicht bewertet
+		a/src/integration/kotlin/p/AlphaIntegrationTest.kt;AlphaIntegrationTest;beispiel;integration;Integration;SPEC-001;-;-;nicht bewertet
+	TSV
+	integrationszeilen <<-'MD'
+		| `integration-a-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-a-jdk21) |
+		| `integration-b-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-c-jdk21` | nicht bewertet | Eingangshash weicht ab |
+		| `integration-d_jdk-jdk21` | nicht bewertet | Einheit nicht stempelbar |
+		| `integration-f-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-g-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-h-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-i-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-z.jdk-jdk25` | nicht bewertet | Stempel fehlt |
+	MD
+	matrix '| [SPEC-001](../../spec/specification.md#spec-001--eins) | 0 | 0 | 1 | 1 |'
+}
+
+b_integrationsregister_fehlt() {
+	rm build/stempel/einheiten
+	soll 2
+	zeile 'build/stempel/einheiten fehlt oder ist unlesbar'
+}
+
+b_integrationsregister_unlesbar() {
+	rm build/stempel/einheiten
+	mkdir build/stempel/einheiten
+	soll 2
+	zeile 'build/stempel/einheiten fehlt oder ist unlesbar'
+}
+
+b_integrationsregister_doppelt() {
+	printf '%s\n' integration-a-jdk21 integration-a-jdk21 >build/stempel/einheiten
+	soll 2
+	zeile 'build/stempel/einheiten Zeile 2: formwidrige oder doppelte Integrationskennung'
+}
+
+b_integrationsregister_form() {
+	printf '%s\n' 'integration-a-jdkX' >build/stempel/einheiten
+	soll 2
+	zeile 'build/stempel/einheiten Zeile 1: formwidrige oder doppelte Integrationskennung'
+}
+
+integrationshash_eingang() {
+	printf '%s\n' integration-a-jdk21 >build/stempel/einheiten
+	integrationsstempel integration-a-jdk21
+	soll 2
+}
+
+b_integrationshash_scheitert() {
+	integrationshash_eingang
+	datei tools/repo/stempel.sh <<-'SH'
+		exit 3
+	SH
+	stellen_tags <<-'TAGS'
+		SPEC-999
+	TAGS
+	printf 'Vorhandene Matrix\n' >"$SOLL/vorlage"
+	matrix_unveraendert "$SOLL/vorlage"
+	printf 'Vorhandene Fallliste\n' >"$SOLL/fallliste-alt"
+	datei build/spec-abdeckung/faelle.tsv <"$SOLL/fallliste-alt"
+	zeile 'Hashaufruf fuer integration-a-jdk21 gescheitert'
+}
+
+b_integrationshash_mehrzeilig() {
+	integrationshash_eingang
+	datei tools/repo/stempel.sh <<-SH
+		printf '%s\n' 'weitere Zeile' '$INTEGRATIONS_HASH'
+	SH
+	zeile 'Ausgabe des Hashaufrufs fuer integration-a-jdk21 ist ungueltig'
+}
+
+b_integrationshash_falsche_ausgabe() {
+	integrationshash_eingang
+	datei tools/repo/stempel.sh <<-'SH'
+		printf '%s\n' 'nicht-stempelbar ()'
+	SH
+	zeile 'Ausgabe des Hashaufrufs fuer integration-a-jdk21 ist ungueltig'
+}
+
+b_integrationsstempel_lesefehler() {
+	integrationshash_eingang
+	local awk_pfad
+	awk_pfad="$(command -v awk)"
+	datei "$SOLL/bin/awk" <<-SH
+		#!/usr/bin/env bash
+		if [ "\${!#}" = stempel/integration-a-jdk21 ]; then exit 2; fi
+		exec "$awk_pfad" "\$@"
+	SH
+	chmod +x "$SOLL/bin/awk"
+	zeile 'stempel/integration-a-jdk21 ist unlesbar'
 }

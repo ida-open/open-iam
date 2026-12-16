@@ -8920,7 +8920,17 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Elternkennung genau diese Teilnummer zulässt. Die Teilnummer ist eine positive Dezimalzahl ohne
      führende Null. Eine geführte Kennung braucht im aktuellen Bericht keinen Eintrag.
    - c) **Integration** (`src/integration`) und **E2E** (`src/durchstich` und der E2E-Quellsatz der
-     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet`, nie als bestanden.
+     Referenzanwendung): Der getaggte Fall zählt mit dem Ergebnis `nicht bewertet` in der Fallliste.
+     Den Integrationsnachweis bildet der Stempel je Einheit. Die Einheitenliste `build/stempel/einheiten` aus
+     `make test` bestimmt die registrierten Integrationskennungen der Form `integration-<Projekt>-jdk<z>`.
+     `<Projekt>` besteht aus Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich, `<z>` aus Ziffern. Jede
+     Integrationskennung ist eindeutig. Der Lauf prüft je Kennung `stempel/<Einheitenkennung>` als reguläre Datei
+     ohne Symlink mit genau vier Zeilen in dieser Reihenfolge: `format 1`, `einheit <Einheitenkennung>`,
+     `hash <64 kleingeschriebene Hexzeichen>` und `ergebnis PASS`.
+     Für einen formgültigen Stempel liest `bash tools/repo/stempel.sh integration-hash <Einheitenkennung>` im
+     ausgewerteten Baum den neu berechneten Eingangshash. Die Operation liefert bei Exit 0 genau eine Zeile
+     mit 64 kleingeschriebenen Hexzeichen oder `nicht-stempelbar (<Grund>)`. Die Berechnung verwendet die
+     tatsächlichen Plattformwerte von `uname -s` und `uname -m`. Die veröffentlichte Matrix entsteht auf Linux x86_64.
    - d) Ein Tag in einem anderen Quellsatz zählt nicht und steht als Hinweis.
 3. **Ausgaben:** Bei gleichem Eingang byte-gleich, ohne Datum, Rechner und Commit.
    - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
@@ -8934,7 +8944,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      als Eintrag in diesem Block und ergibt in der Contract-Spalte `0`.
      Danach die Blöcke *Ohne Nachweis* (jede Festlegung, also `SPEC-<NNN>`, `LH-FA-<NN>` je Kriterium und
      `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
-     `make test`* (allein Integration oder E2E), *Festlegungen eines Werkzeugs* (Kennungen der Tabelle dieses
+     `make test`* (allein Integration oder E2E), *Integrationsnachweis je Einheit*, *Festlegungen eines Werkzeugs*
+     (Kennungen der Tabelle dieses
      Abschnitts, die kein Fall nennt; sie stehen nicht unter *Ohne Nachweis*), *Getaggt, nicht bestanden* und
      *Befunde*. Jede Festlegung steht damit genau einmal in der Tabelle, unter *Ohne Nachweis* oder unter
      *Festlegungen eines Werkzeugs*; der Block *Allein außerhalb von `make test`* wiederholt Zeilen der Tabelle.
@@ -8948,6 +8959,12 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Bei mehreren verschiedenen Zielüberschriften gibt allein die
      [Tabelle der kanonischen Matrixziele](#kanonische-matrixziele) die Zuordnung vor. Genau eine Zuordnung ist
      Pflicht und ihr Ziel muss eine Überschrift sein, unter der die Kennung definiert ist.
+     *Integrationsnachweis je Einheit* führt die registrierten Integrationskennungen nach Nr. 2 c) in
+     aufsteigender Reihenfolge, die Liste ohne Integrationskennung ergibt eine leere Tabelle. Bei passendem
+     Eingangshash steht `Einheit PASS` mit relativem Link auf den geprüften Stempel. Sonst steht `nicht bewertet`
+     mit einem dieser Gründe: `Stempel fehlt` bei fehlender Datei, `Stempelform ungültig` bei falschem Dateityp,
+     Format, Einheit oder Ergebnis, `Eingangshash weicht ab` bei abweichendem Hash und `Einheit nicht stempelbar`
+     bei der entsprechenden Ausgabe des Hashaufrufs.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
    gibt es nicht. Exit 1 sind Befunde der Tag-Form, der Kennungen in Vertragsberichten und der Matrixziele.
    Je Tag-Zeile gilt allein der erste zutreffende Grund:
@@ -8968,8 +8985,11 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Bei diesem Befund belässt der Lauf eine bestehende Matrix bytegleich und erzeugt auf einem Baum ohne
    Matrix keine Ausgabedatei. Exit 2 sind eine fehlende Herkunft, auch
    nach einem `make test`, der nicht mit `PASS` endete, ein fehlender oder unlesbarer Bericht nach Nr. 2 b) und eine
-   fehlende Spec-Datei. Exit 2 geht vor Exit 1. Das Skript liest mit Werkzeugen der Inventare (Anm. 4: bash, git,
-   awk, sed), ohne Gradle und ohne Parser.
+   fehlende Spec-Datei. `nicht bewertet` im Integrationsnachweis ist ein Hinweis. Exit 2 sind eine fehlende oder
+   unlesbare Einheitenliste, formwidrige oder doppelte Integrationskennungen, ein Lesefehler an einer regulären
+   Stempeldatei, ein fehlgeschlagener Hashaufruf oder dessen formwidrige Ausgabe. Exit 2 geht vor Exit 1.
+   Auswertungsfehler vor der Ablage lassen vorhandene Ausgaben unverändert. Das Skript liest mit Werkzeugen der
+   Inventare (Anm. 4: bash, git, awk, sed), ohne Gradle und ohne Parser.
 5. **Selbsttest:** `make spec-abdeckung-selbsttest` fährt das Werkzeug über gestellte Bäume aus Quelltexten,
    Ausschnitten von Lastenheft und Spezifikation, Herkunft und Bericht und vergleicht Fallliste, Matrix und Exit mit
    ihrem Soll; je Form aus Nr. 1, je Art aus Nr. 2 und je Befund aus Nr. 4 gibt es ein Beispiel. Die Beispiele der
@@ -8978,6 +8998,9 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Zählung und Link der Kennung gleich. Die Beispiele der Berichtsprüfung halten Bereichsgrenzen, dezimale Breite,
    Teilmengen, Paare und die Contract-Zählung bei `FAIL`. Die Linkbeispiele halten reine Tag-Zeilen, Festlegungen
    ohne Nachweis sowie gültige, fehlende, mehrfache, unauflösbare und fachfremde kanonische Zuordnungen.
+   Die Integrationsbeispiele halten den sortierten Block, den passenden, fehlenden, formwidrigen, hashfremden
+   und nicht stempelbaren Einheitenbeleg und den Vorrang technischer Eingangsfehler. Sie halten die unveränderte
+   Falllistenform einschließlich des Felds `nicht bewertet` für Integration und E2E.
    Danach fährt er eine feste Liste von Mutationen des Werkzeugs. Eine Mutation, die kein Beispiel rot macht,
    ist Exit 1. Er arbeitet
    mit gestellten Bäumen ohne Docker, Netz und Gradle. Als Prüfeinheit `fixtures-spec-abdeckung-selbsttest` schreibt
@@ -8989,8 +9012,10 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    innerhalb desselben Kontexts mehrfach vorkommt. Die Prüfung nach Nr. 1 c) ermittelt die Existenz der Stelle auf
    den beschriebenen Gliederungsebenen. Das Ergebnis der Stufe Unit gilt je Einheit: Ein Fall, den eine Annahme im
    Rumpf abbricht, zählt als bestanden. Ein Tag an der Klasse gilt auch für ihre Fälle ohne Nachweis der Festlegung.
-   Integration und E2E haben kein Ergebnis in der Matrix. Die Matrix im Repository zeigt den Stand ihres Commits;
-   kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8
+   `Einheit PASS` ist der geprüfte Integrationsstatus je Einheit. Der getaggte Integrationstestfall führt
+   `nicht bewertet`, sein fallgenaues Ergebnis folgt aus dem Einheitsstatus nicht. Das fallgenaue E2E-Ergebnis
+   liefert `make e2e-report` aus den Laufberichten des zugeordneten sauberen Commits. Die Matrix im Repository zeigt
+   den Stand ihres Commits; kein Gate hält sie gleich mit dem Quelltext. Matrix und Tags berühren die Abdeckung der Hauptquellen nach Anm. 8
    nicht. Klasse, Fall und Annotation
    erkennt das Werkzeug zeilenweise am Text; Klammern in Zeichenketten einer Annotation zählt es mit. Die
    Tabellenzeilen für die Kennungen, Vertragsbereiche, kanonischen Zuordnungen und die Gliederung der
@@ -23953,3 +23978,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-15 | Vertragskennungen der Abdeckungsmatrix: exakte Familienbereiche, Teilmengen, eindeutige Port-Kennungspaare und definierende Linkziele (SPEC-545 Anm. 12, SPEC-242) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 50 (SPEC-539) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-archive-postgresql` 75 (SPEC-539) |
+| 2026-12-16 | Integrationsnachweis je registrierter Einheit mit Form- und Eingangshashprüfung sowie unveränderter Fallliste für den E2E-Bericht (SPEC-545 Anm. 12) |
