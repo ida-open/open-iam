@@ -51,7 +51,7 @@ aus [slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identit
   Teilbeleg begründet für sich keine weitere Pflichtzeile des Katalogs.
 - Form und Verlinkung von Vertragsfall-Kennungen führen
   [slice-450](../done/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
-  und [slice-451](../next/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
+  und [slice-451](../in-progress/slice-451-make-spec-abdeckung-prueft-fallkennungen-im-code-gegen-die-spezifikation.md).
 
 ## 2. Definition of Done
 
