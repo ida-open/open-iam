@@ -101,18 +101,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 7: größtes Vielfaches von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit
       Zeile in der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere
       Untergrenze.
-- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
-      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
+- [ ] Normative Erwartungen folgen dem Lastenheft oder der Spezifikation. Der Fall nennt die belegte
+      `LH-*`- oder `SPEC-*`-Stelle im KDoc. Die technischen Bestandsproben zur ungültigen Codec-Form und zum
+      Löschlimit null haben ihre Prüfgrenze in §3.
 - [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Reiner Test-Slice. §7 belegt den Diff zum Ausgangscommit. Der Umfang folgt der Datei-Tabelle in §3.
       Dort steht auch die bedingte Folgepflicht bei der ersten tatsächlich ausgenommenen JDBC-Klasse.
-- [ ] Jeder neue oder geänderte Fall führt die tatsächlich belegte Stelle als `@spec` am Fall oder an seiner Klasse
-      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5;
-      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Der Bestand ohne normative Stelle hat in §3
-      seine Grenze. `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten Merge von `main`
-      erzeugte Matrix ist committet.
+- [ ] Jeder neue oder geänderte Fall mit normativem Orakel führt die tatsächlich belegte Stelle als `@spec`
+      am Fall oder an seiner Klasse ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+      Nr. 1 und 5; [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)). Die technischen Proben
+      in §3 führen ihre Grenze. `make spec-abdeckung` endet mit Exit 0 ohne Formbefund. Die nach dem letzten
+      Merge von `main` erzeugte Matrix ist committet.
 - [ ] `make gates` und `make stempel-check` sind auf dem Prüfstand grün, alle Integrations- und Generatorstempel
       gültig. Nennt die Stempelprüfung eine Einheit ohne gültigen Stempel, fährt der Implementer `make contract-test`
       und `make integration-test` und committet die erzeugten Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
