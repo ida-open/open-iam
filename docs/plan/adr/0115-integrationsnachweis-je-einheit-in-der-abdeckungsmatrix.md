@@ -129,7 +129,7 @@ Beleg ist der aus diesem Checkout gelesene Bericht mit Fallkennung, Status und g
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-16 | Proposed | [Slice 432](../planning/in-progress/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) |
+| 2026-12-16 | Proposed | [Slice 432](../planning/done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md) |
 | 2026-12-16 | Accepted | Operator-Freigabe im Slice-Lauf. |
 
 Nach `Accepted` erhält eine spätere Schärfung eine Folge-ADR mit `Supersedes`.
