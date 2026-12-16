@@ -32,7 +32,8 @@ Die daraus gemessene Untergrenze der Unit-Zeilenabdeckung steigt nach der Sperrk
 Die Vorabmessung auf dem veröffentlichten Ausgang `fdc29f89d` ergibt 2.242 von 3.233 Unit-Zeilen.
 Mit den neuen Fällen sind 2.268 Zeilen (70,1 %) und 1.385 von 1.988 Zweigen gedeckt.
 Bis 80 % fehlen in der Probe 319 gedeckte Zeilen.
-[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) trägt das Restziel.
+Das Restziel trägt
+[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 Produktumbau, JDBC-Ausnahmen und zusätzliche Matrix-Tags liegen außerhalb des Prüfumfangs.
 
 ## 2. Definition of Done
@@ -53,7 +54,7 @@ Produktumbau, JDBC-Ausnahmen und zusätzliche Matrix-Tags liegen außerhalb des 
 | Prüffallgruppe | Träger | Eingang und fachliches Orakel |
 |---|---|---|
 | Relationsfund und Altform | `PostgresRelationStoreTest.kt` | Mandantenbindung und vollständig projizierter Einzelfund, leere Auswahl ohne Fund, Altform des eindeutigen Indexes, tabellenübergreifende Tilgung mit demselben Budget und beobachteter Summe. |
-| Satzschlüssel und Schemadatei | `PostgresRecordLocksTest.kt`, `PostgresSchemaTest.kt` | BOOLEAN-Wahrheitswert und Kalendertag in gebundenem Sperrschlüssel. Fehlender Primärschlüssel, ungültige Spaltenfolge und Verweis außerhalb der deklarierten Schlüsselform werden an der Schemaableitung abgewiesen. |
+| Satzschlüssel und Schemadatei | `PostgresRecordLocksTest.kt`, `PostgresSchemaTest.kt` | BOOLEAN-Wahrheitswert und Kalendertag in gebundenem Sperrschlüssel. Eine optionale Primärschlüsselspalte, eine ungültige Spaltenfolge und ein Verweis außerhalb der deklarierten Schlüsselform werden an der Schemaableitung abgewiesen. |
 | Fachprojektionen und Policy-Sicht | `PostgresRegisteredObjectStoreTest.kt`, `PostgresAuditChainStoreTest.kt`, `PostgresRecalculationBlocksTest.kt`, `PostgresPolicyDataSourceTest.kt` | Unbestimmter Objektwert aus der Historie, Audit-Gap mit Long-Grenzen und Subsekunden, migrierter JSONB-Text und leere Sicht bei Installationskontext oder unregistriertem Typ. |
 | Messung und Prüfbinding | `stempel/`, `tools/repo/coverage/untergrenzen.txt`, SPEC-539, Sensorindex und Unit-Sensor | Unit-Ergebnis auf beiden JDKs, Untergrenze nach Sperrklinke, Checks und bei geändertem Eingang regulär erneuerte Integrations- und Generatorstempel. |
 | Gegenproben | Separater Worktree auf dem committeten Prüfcodestand | Pro Fallgruppe eine kontrollierte Abweichung vom zugesagten Ergebnis mit JUnit-Beleg der erwarteten roten Assertion. |
