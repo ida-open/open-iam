@@ -52,6 +52,11 @@ mindestens 80 % Modulzeilen. §3 hält den erreichbaren Anteil an Zeilen mit bel
 verbleibenden Abstand eine Zusage, nennt §7 die Stelle und ihren Träger.
 Eine JDBC-Ausnahme und die Folgepflicht bei der ersten ausgenommenen Klasse sind an §3 und §4 gebunden.
 
+**Pilot für den JDBC-Schreibträger.** Die drei vorhandenen SQL-Schreiboperationen erhalten einen eigenen Träger
+hinter `ArchiveWrites`. Die Sitzung behält Verbindung, berechtigende Rolle und Transaktion. Der Pilot misst das
+kompilierte Modul mit vollem Nenner. Eine Aufnahme in die Ausnahmeliste braucht den Klassenbefund und die
+zugehörige Gate-Bindung nach §4.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - SQL-Wirkung, Rechtevergabe, Treiberbindung, tatsächliche Zertifikatsprüfung und Neustartfestigkeit halten die
@@ -89,6 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       spezifizierten Timeout-Grenzen vor dem ersten Verbindungsversuch gemäß §3.
 
 ### Abnahme und Closure
+
+Der Pilot belegt die Zeilen- und Zweigzahl des neuen Trägers mit der gepinnten JaCoCo-Auswertung. Der native
+Archivlauf belegt beide Schreibformate und das vorhandene Löschverhalten. Die DoD gilt für den Slice-Abschluss.
 
 - [ ] §3 hält Zustands- und Satztabelle mit Unit- oder Integrationsträger beziehungsweise begründeter Grenze.
       §7 enthält die Start- und Closure-Messung, das Ziel von 80 % oder den konkret vermessenen Abstand mit Träger.
@@ -140,12 +148,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-archive-postgresql/src/test/` | neu | Unit-Fälle zu Ports, Cursor, Verbindungsoptionen, Profil und Konfiguration. `ArchiveSchemaFixtureTest` belegt schon die Schemadatei. |
 | `PostgresArchive.kt`, `ArchiveConnection.kt` in `blf/adapters/driven/blf-archive-postgresql/src/main/` | update | Schmale interne Archivoperationen und Verbindung zum Treiber. Der öffentliche Konstruktor bindet die JDBC-Umsetzung. |
 | Interne JDBC-Umsetzung am selben Ort | neu | Rohwerte für Zeilen und Startproben, Ausführung parametrisierter SQL-Anweisungen und Verbindungsaufruf. |
-| `ArchiveIntegrationTest.kt` im Archivmodul | update | Ein realer Fall hält die Mandantentrennung der Bestandsabfrage beider Ausgänge. Die Integration verwendet die bestehende Einheit. |
+| `JdbcArchiveWrites.kt` im Archivmodul | neu | Implementiert `ArchiveWrites` mit bestehendem Append für Löschprotokoll und Vermerk sowie Purge. Führt den ausschließlich von diesen Operationen genutzten Update-Pfad aus. |
+| `JdbcArchiveSessions.kt` und `ArchiveSession.kt` im Archivmodul | update | Die Sitzung verwendet für ihre Schreibaufträge denselben JDBC-Anschluss und behält Startprüfungen, Leseoperationen und Transaktionsrahmen. Der Zeitbinder bleibt gemeinsam und zählt im Nenner. |
+| `ArchiveIntegrationTest.kt` im Archivmodul | update | Reale Bestandsabfrage je Mandant und getrennte Zeitreste für Löschung, Aufnahme und Vermerk. Die Integration verwendet die bestehende Einheit. |
 | `ArchiveCursors.kt`, `ArchiveDatabaseConfiguration.kt`, `ArchiveJdbcSocketFactory.kt`, `ArchiveTlsProfile.kt` | bei Bedarf | Bestehende reine Entscheidungen direkt prüfen. Für Socket-Parameter oder Zertifikatsprofil höchstens eine interne Testnaht zu Plattformwerten oder -delegaten. |
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gemessene Untergrenze an gleicher Stelle in Gate und Spezifikation. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Erzeugte Matrix und Laufbelege. |
 | `harness/README.md`, `harness/sensors/test.md` und `harness/sensors/integration-test.md` | update | Sensor-Zeile und Beschreibung zur veränderten Fallbindung gemäß `AGENTS.md` §4. |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensorbeschreibung und Sensor-Zeile | bedingt | Erster tatsächlicher JDBC-Klassenausschluss nach §4. |
+
+**Orakel des Schreibträgers.** Eine feste Uhr liefert die Aufnahmezeit des Löschprotokolls. Das Orakel liest
+nach den Portaufrufen Mikrosekundenwert und getrennten Nanosekundenrest für Löschzeit, Aufnahmezeit und
+Aufnahmezeit des Vermerks aus den PostgreSQL-Zeilen. Die drei Restwerte sind verschieden und ungleich null.
+Die vorhandenen Port-, Rollen- und Seitenfälle tragen Idempotenz, Purge, Mandantentrennung und Rücklesen.
 
 **Teillieferung der Konfigurationsfälle.** `ArchiveDatabaseConfigurationTest.kt` prüft `SPEC-416` und `SPEC-417`
 mit der produktiven Konfigurationsklasse. Die Unit-Fälle belegen die Voreinstellungen 5 s und 30 s, je Zeitbudget
