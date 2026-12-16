@@ -502,6 +502,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-009](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
+| [SPEC-012](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
 | [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
@@ -903,7 +904,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-003](../../spec/specification.md#spec-003--domain-event) |
 | [SPEC-007](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-010](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
-| [SPEC-012](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-013](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 | [SPEC-014](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-015](../../spec/specification.md#5-metriken-und-tracing-felder) |
