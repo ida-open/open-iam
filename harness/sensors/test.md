@@ -87,6 +87,8 @@ Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teiler
 Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,
 die Attributfolgen und den Konflikt bei unvollständiger Fortschreibung. Die Bindungsabweisung lässt den Mitschnitt leer.
+Die direkten Codec-Fälle lesen skalare Altformen und prüfen portable Typen, Dezimalgleichheit, Unicode und
+die Abweisung ungültiger oder unbestimmter Ausgangswerte.
 
 ## Testbindung des PostgreSQL-Archivs
 
