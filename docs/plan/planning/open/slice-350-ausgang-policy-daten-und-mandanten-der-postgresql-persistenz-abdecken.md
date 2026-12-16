@@ -534,6 +534,13 @@ trägt `markHandled`, `markSent`, `purgeSent` und `eraseTenant` separat. Die Ere
 bleibt bei Slice 350. Der neue Basisabgleich erfasst die vier Wege samt Orakeln als Lieferbestand und
 lässt sie beim Übernehmen archivierter 350-Diffs aus.
 
+[Slice 480](../in-progress/slice-480-bestehende-persistenzpfade-mit-unit-faellen-absichern.md#7-closure-notiz)
+trägt die Unit-Fälle für Relationsfund und Altform-Tilgung, typisierte Sperrschlüssel, Schema-Schlüsselformen,
+unbestimmte Historienwerte, Audit-Gap-Präzision, migrierte Urhebertexte und leere Policy-Sichten.
+Der Startabgleich zählt ihre gemessenen Zeilen zum Lieferbestand. Bis zum Ziel von 80 % fehlen
+319 weitere Unit-Zeilen bei 3.233 Zeilen im Modulnenner.
+
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf

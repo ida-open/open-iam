@@ -38,15 +38,15 @@ Produktumbau, JDBC-Ausnahmen und zusätzliche Matrix-Tags liegen außerhalb des 
 
 ## 2. Definition of Done
 
-- [ ] Die neuen Unit-Fälle beobachten Auswahl, Bindung und Restlimit der Relationen und Satzschlüssel,
+- [x] Die neuen Unit-Fälle beobachten Auswahl, Bindung und Restlimit der Relationen und Satzschlüssel,
       Schema-Schlüsselgrenzen, fachliche Projektionen und die leere Sicht der Voraussetzungen aus §3.
       Alle betroffenen Fälle bestehen auf JDK 21 und JDK 25.
-- [ ] `make coverage-check` misst die Unit-Zeilen der unveränderten Hauptquellen. Die Untergrenze 70 %
+- [x] `make coverage-check` misst die Unit-Zeilen der unveränderten Hauptquellen. Die Untergrenze 70 %
       stimmt zwischen SPEC-539 und der Gate-Konfiguration überein. Der gemessene Rest bis 80 % steht in §7.
-- [ ] Die Integrations- und Generatorstempel sind gültig. `make spec-abdeckung` bestätigt den Matrixstand.
+- [x] Die Integrations- und Generatorstempel sind gültig. `make spec-abdeckung` bestätigt den Matrixstand.
       Der Vorgängerstand und die getrennten, rot beobachteten fachlichen Gegenproben sind in §7 verankert.
-- [ ] `make gates` und unabhängige Reviewer- und Verifier-Berichte bestätigen den Lieferstand.
-- [ ] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
+- [x] `make gates` und unabhängige Reviewer- und Verifier-Berichte bestätigen den Lieferstand.
+- [x] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
 - [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
@@ -55,7 +55,7 @@ Produktumbau, JDBC-Ausnahmen und zusätzliche Matrix-Tags liegen außerhalb des 
 |---|---|---|
 | Relationsfund und Altform | `PostgresRelationStoreTest.kt` | Mandantenbindung und vollständig projizierter Einzelfund, leere Auswahl ohne Fund, Altform des eindeutigen Indexes, tabellenübergreifende Tilgung mit demselben Budget und beobachteter Summe. |
 | Satzschlüssel und Schemadatei | `PostgresRecordLocksTest.kt`, `PostgresSchemaTest.kt` | BOOLEAN-Wahrheitswert und Kalendertag in gebundenem Sperrschlüssel. Eine optionale Primärschlüsselspalte, eine ungültige Spaltenfolge und ein Verweis außerhalb der deklarierten Schlüsselform werden an der Schemaableitung abgewiesen. |
-| Fachprojektionen und Policy-Sicht | `PostgresRegisteredObjectStoreTest.kt`, `PostgresAuditChainStoreTest.kt`, `PostgresRecalculationBlocksTest.kt`, `PostgresPolicyDataSourceTest.kt` | Unbestimmter Objektwert aus der Historie, Audit-Gap mit Long-Grenzen und Subsekunden, migrierter JSONB-Text und leere Sicht bei Installationskontext oder unregistriertem Typ. |
+| Fachprojektionen und Policy-Sicht | `PostgresRegisteredObjectStoreTest.kt`, `PostgresAuditChainStoreTest.kt`, `PostgresRecalculationBlocksTest.kt`, `PostgresPolicyDataSourceTest.kt` | Unbestimmter Objektwert aus der Historie, Audit-Gap mit Sequenzwerten um 2^53 und Nanosekunden, migrierter JSONB-Text und leere Sicht bei Installationskontext oder unregistriertem Typ. |
 | Messung und Prüfbinding | `stempel/`, `tools/repo/coverage/untergrenzen.txt`, SPEC-539, Sensorindex und Unit-Sensor | Unit-Ergebnis auf beiden JDKs, Untergrenze nach Sperrklinke, Checks und bei geändertem Eingang regulär erneuerte Integrations- und Generatorstempel. |
 | Gegenproben | Separater Worktree auf dem committeten Prüfcodestand | Pro Fallgruppe eine kontrollierte Abweichung vom zugesagten Ergebnis mit JUnit-Beleg der erwarteten roten Assertion. |
 
@@ -81,7 +81,46 @@ Review und Verifikation bestätigen die fachlichen Orakel, die Stempel und den L
 
 ## 7. Closure-Notiz
 
-Die Lieferbelege, Rollenberichte, Registersichtung und Risikoausgänge werden vor dem Lifecycle-Move eingetragen.
+Der Ausgangslauf auf `fdc29f89d` misst 2.242 von 3.233 Unit-Zeilen und 1.346 von 1.988 Zweigen.
+Die sieben Testdateien des Vorversuchs `2ea4bc5d` sind bytegleich mit den gelieferten Testquellen.
+Auf dem Lieferquellstand `58e138e9b` misst `make coverage-check` 2.268 von 3.233 Unit-Zeilen (70,1 %)
+und 1.385 von 1.988 Zweigen. Die Untergrenze von 70 % in SPEC-539 und Gate-Konfiguration folgt der
+Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+Zum Wellenziel fehlen 319 gedeckte Zeilen.
+[Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+trägt die verbleibende Zielbedingung.
+
+JDK 21 und JDK 25 bestätigen die neuen und erweiterten Unit-Fälle. Das Audit-Gap-Orakel vergleicht
+Sequenzwerte um 2^53 und Nanosekunden. Die getrennte Gegenprobe auf `2ea4bc5d` zeigt je JDK genau zehn
+erwartete Assertion-Fehler, unter anderem zu Relationsprojektion, Altform-Löschlimit, Schema,
+Sperrschlüssel, Historie, Audit-Gap, Urhebertext und leeren Policy-Sichten.
+
+Die PostgreSQL-Integration endete um 19:47:19 MEZ mit Exit 0 und weist 144 bestandene Fälle aus.
+Die fünf ausgeführten oder gültig übernommenen Integration- und Generator-Einheiten sind grün.
+`make contract-test` meldet 558 bestandene Fälle.
+
+Auf `58e138e9b` prüft eine zweite getrennte Kopie drei fachliche Projektionsänderungen. Die falsche
+Relationsversion, der geänderte Name des serialisierten Fremdschlüssels und das gerundete Audit-Gap-Ende
+führen in den zugeordneten Fällen auf beiden JDKs zu den erwarteten Assertion-Fehlern. Der abweichende Name
+lässt zusätzlich die Bytevergleiche der betroffenen Schema-Fixtures fehlschlagen.
+
+`make spec-abdeckung` bestätigt 490 Festlegungen ohne direkten Nachweis und eine leere Befundliste.
+`make stempel-check` bestätigt die Integrations- und Generatorstempel. `make gates` endete auf
+`c14bd81ec` um 19:56:27 MEZ mit Exit 0.
+[Review](../../../reviews/2026-12-16-slice-480-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-480-abschluss-verifikation.md)
+halten die getrennten Befunde fest. Die Lieferpfade liegen außerhalb der E2E-Auslöser nach SPEC-542
+Anm. 10 Nr. 7.
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit mit Fortschreibung des Messwerts.
+
+**Risikoausgänge.** Beide Risiken entfallen. Gegenproben beobachten die Wertprojektion, und der
+Lieferlauf erreicht die angehobene Sperrklinke.
+
+**Steering-Loop.** Die Sichtung des
+[Beobachtungs-Registers](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/state.md)
+bindet die Untergrenze an den Unit-Lieferlauf und weist den verbleibenden Abstand separat aus.
+Keine neue Beobachtung. Die Paarungen (Anker · Folge-Slice · Register) werden zur Wellen-Closure geprüft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
