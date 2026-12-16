@@ -108,7 +108,7 @@ Abgrenzung je Modul — neue Fälle trägt der Test-Slice, den Bestand dieser Sl
 
 | Modul | Neue Fälle: Test-Slice (Tag-Pflicht in seinem Plan) | Bestand: dieser Slice | Start dieses Moduls |
 |---|---|---|---|
-| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), [slice-349](../in-progress/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt; drei Integrationseinheiten, ein Lauf `make integration-test` |
+| Persistenz, Archiv, Connector: Quellsatz `integration` | [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), [slice-349](../done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md), [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) ändern `src/test` | alle Fälle der elf Dateien | jetzt; drei Integrationseinheiten, ein Lauf `make integration-test` |
 
 **Dateien des Gegenstands** — gemessen am Stand von `main` (`3715130c8`, 2026-12-13) mit `git ls-files` über die in §1
 genannten Dateien und die Hilfsdateien daneben in `src/integration` von `blf-persistence-postgresql`,
