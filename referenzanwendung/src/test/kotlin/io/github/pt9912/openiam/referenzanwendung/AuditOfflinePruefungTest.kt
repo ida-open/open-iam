@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.AuditVerifier
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -11,15 +12,18 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.security.AuditCheckpointSignatures
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyPairGenerator
+import java.security.Signature
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -181,6 +185,44 @@ class AuditOfflinePruefungTest {
         assertEquals("installation-1", separate.keyId)
         assertArrayEquals(installationKey.encoded, separate.publicKey.encoded)
         assertEquals(emptyList<Any>(), keys.keys(laborScope))
+    }
+
+    /** @spec SPEC-458 Nr. 1 Der Bestand liefert den öffentlichen P-256-Schlüssel mit seiner Geltung im Mandanten. */
+    @Test
+    fun `Ein öffentlicher P-256-Schlüssel aus dem Betreiberbestand verifiziert den Prüfpunkt seines Mandanten`() {
+        val vectors = checkNotNull(javaClass.getResource("/kern/audit-checkpoint-signatures.tsv")).readText()
+        val vector = vectors.lineSequence().map { it.split('\t') }
+            .single { it.take(3) == listOf("ECDSA_P256", "true", "false") }
+        val encoded = vector[3]
+        val tenant = TenantId("audit-a")
+        val keyId = "Schlüssel-😀"
+        val validFrom = Instant.parse("2026-12-10T00:00:00Z")
+        val validUntil = Instant.parse("2026-12-11T00:00:00Z")
+        val keys = loadKeys(listOf(
+            "scope\tTENANT\t${tenant.value}\t-",
+            "scope\tINSTALLATION\t-\t-",
+            "key\tTENANT\t${tenant.value}\t$keyId\tECDSA_P256\t$encoded\t$validFrom\t$validUntil\t-\t-",
+        ).joinToString("\n"))
+        val checkpoint = AuditCheckpoint(
+            tenantId = tenant, sequence = 9_007_199_254_740_993L, headAuditId = UUID(0, 8),
+            headHash = "1".repeat(64), anchorHash = "2".repeat(64),
+            signedAt = Instant.parse("2026-12-10T00:00:02.123456789Z"), keyId = keyId,
+            gap = null, signature = vector[4],
+        )
+
+        val key = keys.keys(TransactionScope.Tenant(tenant)).single()
+        val verification = Signature.getInstance("SHA256withECDSA")
+        verification.initVerify(key.publicKey)
+        verification.update(AuditCheckpointSignatures.bytes(checkpoint))
+
+        assertEquals(tenant, key.tenantId)
+        assertEquals(keyId, key.keyId)
+        assertEquals(AuditKeyAlgorithm.ECDSA_P256, key.algorithm)
+        assertEquals(validFrom, key.validFrom)
+        assertEquals(validUntil, key.validUntil)
+        assertArrayEquals(Base64.getDecoder().decode(encoded), key.publicKey.encoded)
+        assertTrue(keys.keys(TransactionScope.Installation).isEmpty())
+        assertTrue(verification.verify(Base64.getUrlDecoder().decode(checkpoint.signature)))
     }
 
     /** Der TSV-Dateivertrag behandelt einen Eintrag ohne gültige Sequenz als ungeladenen Gesamtbestand. */

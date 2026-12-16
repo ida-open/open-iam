@@ -6,6 +6,26 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.util.Properties
 
+/** Kataloglesungen auf der Verbindung, die ein konkreter Upgrade-Plan verwendet. */
+internal interface UpgradeCatalog : AutoCloseable {
+    fun checkCatalog(target: Boolean)
+    fun digest(): String
+}
+
+/** Verbindung und Schreibzugang der Upgrade-Transaktion. */
+internal interface UpgradeInstallSession : UpgradeCatalog {
+    var autoCommit: Boolean
+    fun catalogTables(): Set<String>
+    fun withExclusiveAccess(tables: List<String>, install: (UpgradeDdl) -> Unit)
+    fun commit()
+    fun rollback()
+}
+
+/** Führt die DDL auf dem Statement aus, das den exklusiven Zugang anfordert. */
+internal fun interface UpgradeDdl {
+    fun execute(ddl: String)
+}
+
 /** Der vor der Initialisierung installierte und an den Registry-Katalog gebundene DDL-Übergang. */
 object RegistryTextUpgrade {
     fun prepare(
@@ -21,15 +41,27 @@ object RegistryTextUpgrade {
         plan: CatalogBoundUpgradePlan,
         sourceConnections: () -> Connection,
         targetConnections: () -> Connection,
+    ) = prepareWithCatalogs(
+        directory, revision, plan,
+        sourceCatalog = { JdbcUpgradeSession(sourceConnections(), plan) },
+        targetCatalog = { JdbcUpgradeSession(targetConnections(), plan) },
+    )
+
+    internal fun prepareWithCatalogs(
+        directory: Path,
+        revision: String,
+        plan: CatalogBoundUpgradePlan,
+        sourceCatalog: () -> UpgradeCatalog,
+        targetCatalog: () -> UpgradeCatalog,
     ) {
         require(revision.matches(Regex("[A-Za-z0-9._-]{1,128}"))) { "Ungültige Migrationsrevision" }
-        val source = sourceConnections().use {
-            plan.checkCatalog(it, target = false)
-            catalogDigest(it, plan.tables)
+        val source = sourceCatalog().use {
+            it.checkCatalog(target = false)
+            it.digest()
         }
-        val target = targetConnections().use {
-            plan.checkCatalog(it, target = true)
-            catalogDigest(it, plan.tables)
+        val target = targetCatalog().use {
+            it.checkCatalog(target = true)
+            it.digest()
         }
         Files.writeString(directory.resolve("upgrade.properties"), listOf(
             "revision=$revision",
@@ -45,7 +77,14 @@ object RegistryTextUpgrade {
     fun install(directory: Path, connections: () -> Connection) =
         installBound(directory, RegistryTextUpgradePlan(directory), connections)
 
-    internal fun installBound(directory: Path, plan: CatalogBoundUpgradePlan, connections: () -> Connection) {
+    internal fun installBound(directory: Path, plan: CatalogBoundUpgradePlan, connections: () -> Connection) =
+        installWithSession(directory, plan) { JdbcUpgradeSession(connections(), plan) }
+
+    internal fun installWithSession(
+        directory: Path,
+        plan: CatalogBoundUpgradePlan,
+        openSession: () -> UpgradeInstallSession,
+    ) {
         val manifest = Properties()
         Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
         fun required(key: String) = requireNotNull(manifest.getProperty(key)?.takeIf(String::isNotBlank)) { key }
@@ -57,26 +96,54 @@ object RegistryTextUpgrade {
         }
         val source = required("source.catalog")
         val target = required("target.catalog")
-        connections().use { connection ->
-            require(connection.autoCommit)
-            connection.autoCommit = false
+        openSession().use { session ->
+            require(session.autoCommit)
+            session.autoCommit = false
             try {
-                val lockedTables = (plan.catalogTables(connection) + plan.tables).sorted().joinToString { "public.$it" }
-                connection.createStatement().use { statement ->
-                    statement.execute("SET LOCAL search_path TO public")
-                    statement.execute("LOCK TABLE $lockedTables IN ACCESS EXCLUSIVE MODE")
-                    plan.checkCatalog(connection, target = false)
-                    check(source == catalogDigest(connection, plan.tables)) { "Abweichender Ausgangskatalog: $revision" }
+                val lockedTables = (session.catalogTables() + plan.tables).sorted()
+                session.withExclusiveAccess(lockedTables) { statement ->
+                    session.checkCatalog(target = false)
+                    check(source == session.digest()) { "Abweichender Ausgangskatalog: $revision" }
                     statement.execute(plan.ddl)
-                    plan.checkCatalog(connection, target = true)
-                    check(target == catalogDigest(connection, plan.tables)) { "Abweichender Zielkatalog: $revision" }
+                    session.checkCatalog(target = true)
+                    check(target == session.digest()) { "Abweichender Zielkatalog: $revision" }
                 }
-                connection.commit()
+                session.commit()
             } catch (failure: Exception) {
-                runCatching { connection.rollback() }.exceptionOrNull()?.let(failure::addSuppressed)
+                runCatching { session.rollback() }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }
+    }
+
+    private class JdbcUpgradeSession(
+        private val connection: Connection,
+        private val plan: CatalogBoundUpgradePlan,
+    ) : UpgradeInstallSession {
+        override var autoCommit: Boolean
+            get() = connection.autoCommit
+            set(value) { connection.autoCommit = value }
+
+        override fun catalogTables(): Set<String> = plan.catalogTables(connection)
+
+        override fun checkCatalog(target: Boolean) = plan.checkCatalog(connection, target)
+
+        override fun digest(): String = RegistryTextUpgrade.catalogDigest(connection, plan.tables)
+
+        override fun withExclusiveAccess(tables: List<String>, install: (UpgradeDdl) -> Unit) {
+            val qualified = tables.joinToString { "public.$it" }
+            connection.createStatement().use { statement ->
+                statement.execute("SET LOCAL search_path TO public")
+                statement.execute("LOCK TABLE $qualified IN ACCESS EXCLUSIVE MODE")
+                install(UpgradeDdl { ddl -> statement.execute(ddl) })
+            }
+        }
+
+        override fun commit() = connection.commit()
+
+        override fun rollback() = connection.rollback()
+
+        override fun close() = connection.close()
     }
 
     fun catalogDigest(connection: Connection, directory: Path): String =

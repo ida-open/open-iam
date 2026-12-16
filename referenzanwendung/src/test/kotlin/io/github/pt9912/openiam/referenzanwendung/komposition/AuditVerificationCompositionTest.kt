@@ -145,6 +145,22 @@ class AuditVerificationCompositionTest {
         assertTrue(chain.reads.isEmpty())
     }
 
+    /** @spec SPEC-482 Nr. 7 Die öffentliche Installationsprüfung meldet NOT_INITIALIZED vor der Verbindung. */
+    @Test
+    fun `Die öffentlich aufgebaute Installationsprüfung wartet auf die Initialisierung`() {
+        val app = AuditVerificationComposition(
+            connections = { throw AssertionError("Die Vorprüfung fordert keine Verbindung an") },
+            installationId = installationId,
+            keys = keys,
+            initialized = { false },
+        )
+
+        val failure = assertThrows<BlfException> { app.verifier.verifyInstallationChain(lastKnownSequence = null) }
+
+        assertEquals(ErrorCode.NOT_INITIALIZED, failure.code)
+        assertTrue(keys.scopes.isEmpty())
+    }
+
     private fun composition(ready: Boolean = true) =
         AuditVerificationComposition(snapshot, snapshot, chain, installationId, keys, initialized = { ready })
 

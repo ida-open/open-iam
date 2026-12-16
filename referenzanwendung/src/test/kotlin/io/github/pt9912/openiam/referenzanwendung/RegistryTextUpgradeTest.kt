@@ -5,6 +5,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.sql.SQLException
 import java.util.HexFormat
+import java.util.Properties
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -33,6 +34,71 @@ class RegistryTextUpgradeTest {
         assertEquals(digest(artifacts.getValue("target.yaml")), plan.targetDigest)
         assertEquals(digest(artifacts.getValue("up.sql")), plan.ddlDigest)
         assertEquals(digest(artifacts.getValue("report.json")), plan.reportDigest)
+    }
+
+    /** @spec SPEC-256 Nr. 2 b) Der gebundene Auftrag enthält Revision, Schema- und Katalogdigests beider Stände. */
+    @Test
+    fun `Die Vorbereitung bindet den gelesenen Ausgangs- und Zielkatalog an den echten Dateiplan`() {
+        val artifacts = writeUpgrade()
+        val plan = RegistryTextUpgradePlan(directory)
+        val sourceDigest = digest("Ausgangskatalog")
+        val targetDigest = digest("Zielkatalog")
+        val events = mutableListOf<String>()
+
+        RegistryTextUpgrade.prepareWithCatalogs(
+            directory, "note-text-1", plan,
+            sourceCatalog = {
+                events += "Quelle geöffnet"
+                UpgradeSessionProbe("Quelle", events, listOf(sourceDigest))
+            },
+            targetCatalog = {
+                events += "Ziel geöffnet"
+                UpgradeSessionProbe("Ziel", events, listOf(targetDigest))
+            },
+        )
+
+        assertEquals(listOf(
+            "Quelle geöffnet", "Quelle prüft Ausgang", "Quelle liest Digest", "Quelle geschlossen",
+            "Ziel geöffnet", "Ziel prüft Ziel", "Ziel liest Digest", "Ziel geschlossen",
+        ), events)
+        val expected = mapOf(
+            "revision" to "note-text-1",
+            "source.schema" to digest(artifacts.getValue("source.yaml")),
+            "source.catalog" to sourceDigest,
+            "target.schema" to digest(artifacts.getValue("target.yaml")),
+            "target.catalog" to targetDigest,
+            "ddl" to digest(artifacts.getValue("up.sql")),
+            "report" to digest(artifacts.getValue("report.json")),
+        )
+        val manifest = Properties()
+        Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
+        assertEquals(expected, manifest.stringPropertyNames().associateWith(manifest::getProperty))
+    }
+
+    /** Die Installationssitzung liest die Katalogstände vor und nach der gebundenen DDL. */
+    @Test
+    fun `Die Installation liest beide Kataloge in derselben Sitzung vor und nach der gebundenen DDL`() {
+        val artifacts = writeUpgrade()
+        writeManifest(artifacts)
+        val plan = RegistryTextUpgradePlan(directory)
+        val events = mutableListOf<String>()
+        val session = UpgradeSessionProbe(
+            "Installation", events, listOf(digest("Ausgangskatalog"), digest("Zielkatalog")),
+        )
+
+        RegistryTextUpgrade.installWithSession(directory, plan) {
+            events += "Installation geöffnet"
+            session
+        }
+
+        assertEquals(listOf(
+            "Installation geöffnet", "Installation liest autoCommit", "Installation setzt autoCommit=false",
+            "Installation liest Tabellen", "Installation fordert exklusiv obj_note an",
+            "Installation prüft Ausgang", "Installation liest Digest", "Installation führt DDL aus",
+            "Installation prüft Ziel", "Installation liest Digest", "Installation beendet exklusiven Arbeitsblock",
+            "Installation bestätigt", "Installation geschlossen",
+        ), events)
+        assertEquals(listOf(artifacts.getValue("up.sql")), session.statements)
     }
 
     /** @spec SPEC-256 Nr. 2 b) Mit gebundenem Ausgang und Ziel erreicht der Installer den Verbindungseingang. */
@@ -135,6 +201,61 @@ class RegistryTextUpgradeTest {
         }
 
         assertNoProjection()
+    }
+
+    private class UpgradeSessionProbe(
+        private val name: String,
+        private val events: MutableList<String>,
+        digests: List<String>,
+    ) : UpgradeInstallSession {
+        private val catalogDigests = digests.iterator()
+        val statements = mutableListOf<String>()
+
+        override var autoCommit = true
+            get() {
+                events += "$name liest autoCommit"
+                return field
+            }
+            set(value) {
+                events += "$name setzt autoCommit=$value"
+                field = value
+            }
+
+        override fun catalogTables(): Set<String> {
+            events += "$name liest Tabellen"
+            return setOf("obj_note")
+        }
+
+        override fun checkCatalog(target: Boolean) {
+            val state = if (target) "Ziel" else "Ausgang"
+            events += "$name prüft $state"
+        }
+
+        override fun digest(): String {
+            events += "$name liest Digest"
+            return catalogDigests.next()
+        }
+
+        override fun withExclusiveAccess(tables: List<String>, install: (UpgradeDdl) -> Unit) {
+            events += "$name fordert exklusiv ${tables.joinToString()} an"
+            install(UpgradeDdl { ddl ->
+                events += "$name führt DDL aus"
+                statements += ddl
+            })
+            events += "$name beendet exklusiven Arbeitsblock"
+        }
+
+        override fun commit() {
+            events += "$name bestätigt"
+        }
+
+        override fun rollback() {
+            events += "$name rollt zurück"
+        }
+
+        override fun close() {
+            events += "$name geschlossen"
+        }
     }
 
     private fun assertNoProjection() {
