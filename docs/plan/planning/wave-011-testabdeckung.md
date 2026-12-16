@@ -149,7 +149,8 @@ Die [Matrix](../../developer/spec-abdeckung.md#ohne-nachweis) zählt dieselbe Ze
 
 [Slice 350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger) bleibt
 offen, bis die 80 % Unit-Zeilenabdeckung rechnerisch erreichbar sind. Im veröffentlichten Stand fehlen 418 gedeckte
-Zeilen. Der in §3 von Slice 350 belegte Audit-Kopf-Vorversuch weist separat 325 fehlende Zeilen aus.
+Zeilen. Der kumulierte Vorversuch in §3 von Slice 350 ergibt separat 2.279 von 3.206 Zeilen (71,0 %).
+Dort fehlen 286 gedeckte Unit-Zeilen. Die PostgreSQL-Integration bestätigt 143 bestandene Fälle.
 
 
 ## 4. Slices in dieser Welle
