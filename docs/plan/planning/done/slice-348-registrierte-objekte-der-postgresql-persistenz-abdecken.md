@@ -688,7 +688,8 @@ der eine JDBC-Klasse tatsächlich vom Nenner ausnimmt.
 - Entfallen. Review und Verifikation fanden in der internen Testnaht keinen abweichenden Port-,
   Transaktions- oder Treibervertrag. Die native Integration bestätigt die fachliche Wirkung.
 - Weiter offen. Die Unit-Orakel sind teilweise an den genauen SQL-Text gebunden. Die native Integration
-  belegt die Wirkung der Anfrage. Der [Registerbeleg](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-348.md)
+  belegt die Wirkung der Anfrage. Der
+  [Beleg](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-348.md)
   hält die verbleibende Formkopplung fest.
 
 **Lerneintrag**
