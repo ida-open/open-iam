@@ -16,7 +16,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.ResourceBundle
 
-/** `DateiSecretProvider` nach SPEC-187 Nr. 13 a) bis d): ein Fall je Art, je Abweichung, Meldung und Rotation. */
+/** `DateiSecretProvider` liest je Referenz eine Datei der konfigurierten Art. */
 class DateiSecretProviderTest {
     @TempDir
     lateinit var directory: Path
@@ -35,6 +35,9 @@ class DateiSecretProviderTest {
     private fun json(vararg fields: Pair<String, String>) =
         fields.joinToString(",", "{", "}") { (key, value) -> "\"$key\":${text(value)}" }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Das PASSWORD-Objekt liefert seinen Passwortwert.
+     */
     @Test
     fun `die Art PASSWORD liefert das Passwort`() {
         val value = provider(SecretKind.PASSWORD, file(json("password" to "test-passwort-4711"))).resolve(ref)
@@ -42,6 +45,9 @@ class DateiSecretProviderTest {
         assertEquals("test-passwort-4711", (value as SecretValue.Password).password)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Das BEARER_TOKEN-Objekt liefert seinen Tokenwert.
+     */
     @Test
     fun `die Art BEARER_TOKEN liefert das Token`() {
         val value = provider(SecretKind.BEARER_TOKEN, file(json("token" to "test-token-4711"))).resolve(ref)
@@ -49,6 +55,9 @@ class DateiSecretProviderTest {
         assertEquals("test-token-4711", (value as SecretValue.BearerToken).token)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Das CLIENT_CREDENTIALS-Objekt liefert Clientkennung und zugehörigen Wert.
+     */
     @Test
     fun `die Art CLIENT_CREDENTIALS liefert clientId und clientSecret`() {
         val content = json("clientId" to "test-client", "clientSecret" to "test-geheimnis-4711")
@@ -59,6 +68,9 @@ class DateiSecretProviderTest {
         assertEquals("test-geheimnis-4711", value.clientSecret)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Schlüssel und Zertifikatskette werden mit dem eigenen Zertifikat zuerst gelesen.
+     */
     @Test
     fun `die Art KEY_AND_CERTIFICATE_CHAIN liefert Schluessel und Kette mit dem eigenen Zertifikat zuerst`() {
         val own = TestZertifikate.erzeugen("eigenes", directory)
@@ -73,6 +85,9 @@ class DateiSecretProviderTest {
         assertFalse(value.toString().contains(own.certificate.subjectX500Principal.name))
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Äußerer Leerraum bleibt beim Lesen des Passwortwerts unberücksichtigt.
+     */
     @Test
     fun `Leerraum um das Objekt gehoert nicht zum Wert`() {
         val content = "\r\n  " + json("password" to "test-passwort-4711") + "\r\n"
@@ -82,6 +97,9 @@ class DateiSecretProviderTest {
         assertEquals("test-passwort-4711", (value as SecretValue.Password).password)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 b) und c) Abweichende Dateiformen liefern keinen Wert und keinen Dateiinhalt im Fehler.
+     */
     @Test
     fun `jede Abweichung der Datei einer Art laesst resolve ohne Wert scheitern und nennt keinen Inhalt`() {
         val passwords = mapOf(
@@ -121,6 +139,9 @@ class DateiSecretProviderTest {
         for ((name, content) in clients) assertUnavailable(name, SecretKind.CLIENT_CREDENTIALS, file(content))
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 b) und c) Fehlende, nicht lesbare oder ungültig kodierte Dateien liefern keinen Wert.
+     */
     @Test
     fun `eine fehlende, eine nicht lesbare und eine nicht UTF-8 Datei lassen resolve ohne Wert scheitern`() {
         val bytes = "{\"password\":\"".toByteArray() + byteArrayOf(-1, -2) + "\"}".toByteArray()
@@ -131,6 +152,9 @@ class DateiSecretProviderTest {
         assertUnavailable("kein UTF-8", SecretKind.PASSWORD, invalid)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 b) und c) Fehlerhafte Schlüssel- oder Zertifikatsdaten liefern keinen Wert.
+     */
     @Test
     fun `eine Datei der Art KEY_AND_CERTIFICATE_CHAIN mit Mangel laesst resolve ohne Wert scheitern`() {
         val own = TestZertifikate.erzeugen("eigenes", directory)
@@ -155,6 +179,9 @@ class DateiSecretProviderTest {
         }
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 Die direkte Auflösung einer Referenz ohne Pfad liefert keinen Wert.
+     */
     @Test
     fun `eine Referenz ohne Pfad laesst resolve ohne Wert scheitern`() {
         val provider = DateiSecretProvider(emptyMap())
@@ -165,6 +192,9 @@ class DateiSecretProviderTest {
         assertFalse(provider.knows(ref))
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 d) Nach dem Dateitausch liest der nächste Aufruf den neuen Wert.
+     */
     @Test
     fun `ein getauschter Wert wirkt ab dem naechsten resolve`() {
         val path = file(json("password" to "test-alt-4711"))
@@ -177,6 +207,9 @@ class DateiSecretProviderTest {
         assertEquals("test-neu-4711", (provider.resolve(ref) as SecretValue.Password).password)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 b) und c) Eine leere oder abgeschnittene Schlüsseldatei liefert keinen Wert.
+     */
     @Test
     fun `eine leere oder abgeschnittene Datei der Art KEY_AND_CERTIFICATE_CHAIN laesst resolve ohne Wert scheitern`() {
         val own = TestZertifikate.erzeugen("eigenes", directory)
@@ -186,6 +219,9 @@ class DateiSecretProviderTest {
         assertUnavailable("abgeschnitten", SecretKind.KEY_AND_CERTIFICATE_CHAIN, file(complete.dropLast(40)))
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 a) Der gelesene Schlüssel der RSA-Datei entspricht dem hinterlegten Schlüssel.
+     */
     @Test
     fun `ein RSA-Schluessel mit Kette wird angenommen`() {
         val own = TestZertifikate.erzeugen("rsa-eigenes", directory, rsa = true)
@@ -196,6 +232,9 @@ class DateiSecretProviderTest {
         assertEquals(own.key, (value as SecretValue.KeyAndCertificateChain).privateKey)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 Jede Referenz bleibt auf ihren konfigurierten Pfad begrenzt.
+     */
     @Test
     fun `jede Referenz liefert allein die Datei ihres Pfads, auch ohne Pfad nie die einer anderen`() {
         val other = SecretRef("test", "anderes")
@@ -214,6 +253,9 @@ class DateiSecretProviderTest {
         assertTrue(provider.knows(ref) && provider.knows(other) && !provider.knows(unknown))
     }
 
+    /**
+     * Die Probe hält die technische Byteobergrenze dieses Dateiproviders.
+     */
     @Test
     fun `eine Datei mit genau MAX_BYTES wird gelesen, eine mit einem Byte mehr nicht`() {
         val padding = " ".repeat(DateiSecretProvider.MAX_BYTES.toInt() - json("password" to "test-4711").length)
@@ -225,6 +267,9 @@ class DateiSecretProviderTest {
         assertUnavailable("ein Byte zu gross", SecretKind.PASSWORD, over)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 c) Die Meldung zur abgewiesenen Gerätedatei nennt Referenz und Pfad.
+     */
     @Test
     fun `ein Pfad auf ein Geraet ohne Ende laesst resolve ohne Wert scheitern`() {
         val device = Path.of("/dev/zero")
@@ -233,6 +278,9 @@ class DateiSecretProviderTest {
         assertUnavailable("Geraet", SecretKind.PASSWORD, device)
     }
 
+    /**
+     * @spec SPEC-187 Nr. 13 c) Die Warnung nennt Referenz und Pfad und lässt den Dateiinhalt aus.
+     */
     @Test
     fun `scheitert resolve, nennt das Log Referenz und Pfad und keinen Inhalt`() {
         val entries = mutableListOf<String>()

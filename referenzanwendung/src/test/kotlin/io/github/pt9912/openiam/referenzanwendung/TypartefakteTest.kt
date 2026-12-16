@@ -36,9 +36,8 @@ data class AccountExtension(val x_note: String?)
 data class OrgUnitExtension(val x_note: String?)
 
 /**
- * Die drei Typartefakte der IAM-Module gegen die Typregistratur (SPEC-253 Nr. 7 und Nr. 10, Nr. 12 d)): Der Test
- * liegt hier, weil die Build-Datei eines Typartefakts allein `blf-api` kennt (SPEC-076 d)) und die Registratur zum
- * Kern gehört. Die Typregistratur prüft nicht, dass ein Typ seine Kennzeichnung trägt; das hält dieser Test.
+ * Der Test liest die drei IAM-Typartefakte über die Typregistratur des Kerns. Die Build-Datei eines
+ * Typartefakts kennt allein `blf-api` (SPEC-076 d)).
  */
 class TypartefakteTest {
     private val registry = TypeRegistry.load(javaClass.classLoader)
@@ -53,6 +52,9 @@ class TypartefakteTest {
 
     private fun relations(typeId: String) = registry.snapshot(typeId)!!.relationDefinitions
 
+    /**
+     * @spec SPEC-253 Nr. 7 Die geladenen IAM-Typartefakte ergeben genau die fünf vorgesehenen Typkennungen.
+     */
     @Test
     fun `die Typartefakte nennen genau die Typen identity, org_unit, role, access_offer und account`() {
         assertEquals(
@@ -61,6 +63,9 @@ class TypartefakteTest {
         )
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 e) Die Typen führen die deklarierten Attribute und Relationen der Organisationseinheit.
+     */
     @Test
     fun `identity hat keine Attribute und die drei Relationen, org_unit den Namen und die übergeordnete Einheit`() {
         assertEquals(emptyList<PropertyDefinition>(), properties("identity"))
@@ -76,6 +81,9 @@ class TypartefakteTest {
         assertEquals(listOf(RelationDefinition("org_unit_parent", "org_unit", 0, 1)), relations("org_unit"))
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 a) Der Rollensnapshot enthält die Katalogattribute und die Zuweisungsrelation.
+     */
     @Test
     fun `role trägt die Attribute des Rollenkatalogs und die Zuweisung`() {
         assertEquals(
@@ -94,6 +102,9 @@ class TypartefakteTest {
         assertEquals(listOf(RelationDefinition("role_assignment", "identity", 0, null)), relations("role"))
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 f) Der Angebotssnapshot enthält die Angebotsattribute und keine Relationen.
+     */
     @Test
     fun `access_offer trägt die Attribute des Angebots und keine Relation`() {
         assertEquals(
@@ -113,6 +124,9 @@ class TypartefakteTest {
         assertEquals(emptyList<RelationDefinition>(), relations("access_offer"))
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 b) Der Kontosnapshot enthält die Kontoattribute und die Relation zur Identität.
+     */
     @Test
     fun `account trägt die Attribute des Kontos und die Relation zur Identität`() {
         assertEquals(
@@ -129,6 +143,9 @@ class TypartefakteTest {
         assertEquals(listOf(RelationDefinition("account_of", "identity", 1, 1)), relations("account"))
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 d) und Nr. 12 d) Die Registratur hält die Deklarationsmarkierungen an Typen und Relationen.
+     */
     @Test
     fun `die Kennzeichnungen stehen an genau den Typen und Relationen von SPEC-253 Nr 12 d`() {
         val markings = registry.markings
@@ -148,6 +165,9 @@ class TypartefakteTest {
         assertEquals(expected, declared.associateWith { (typeId, relationId) -> markings.relation(typeId, relationId) })
     }
 
+    /**
+     * @spec SPEC-253 Nr. 8 und 8 c) (c) Vier Typen nehmen ihre Erweiterung an, bei org_unit scheitert die Registrierung.
+     */
     @Test
     fun `erweiterbar sind genau identity, role, access_offer und account, nicht org_unit`() {
         val providers = java.util.ServiceLoader.load(TypeModuleProvider::class.java, javaClass.classLoader).toList()
@@ -176,6 +196,9 @@ class TypartefakteTest {
     private fun names(registry: TypeRegistry, typeId: String) =
         registry.snapshot(typeId)!!.propertyDefinitions.map { it.attributeId }
 
+    /**
+     * @spec SPEC-253 Nr. 8 b) und 9 Die Erweiterung ergänzt den Identitätssnapshot. Der Rollensnapshot bleibt gleich.
+     */
     @Test
     fun `eine Erweiterung der Anwendung ergibt mit identity einen Snapshot`() {
         val providers = java.util.ServiceLoader.load(TypeModuleProvider::class.java, javaClass.classLoader).toList()
