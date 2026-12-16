@@ -690,6 +690,39 @@ von 75 %. Der separate Bericht zählt `JdbcArchiveWrites` mit 0 von 29 Unit-Zeil
 `make coverage-fixtures` belegt den zulässigen Eintrag bei gleichnamiger Klasse in einem anderen Paket und
 Exit 2 für die Übersetzung mit Zweig, eine fehlende Klasse und falsche oder unzulässige Modulzuordnung.
 
+**Lieferprüfung auf Basis von `c773308a7acb56e213d2b0afc1c778a3d6a9d8df`.** Der Merge `ee0450ffe118f87498a7916b6366c1f7f5c2f4a6`
+übernimmt die veröffentlichten Persistenz-Integrationsfälle. `make coverage-check` hält 300 von 371 Archivzeilen
+(80,8 %) und 150 von 177 Zweigen bei einer Untergrenze von 80 %. Die getrennte JDBC-Berichtszeile nennt
+0 von 29 Unit-Zeilen und null Zweige. Die Persistenz hält 1618 von 3190 Zeilen (50,7 %) bei Grenze 50 %.
+Alle 22 Modulprüfungen, die Coverage-Fixtures und die 558 Vertragstests bestanden.
+Die neue Matrix zählt 2199 Fälle mit Kennung und meldet 0 Befunde.
+
+**Native Prüfungen.** Die geprüften Eingänge aller fünf Einheiten passen am E2E-Stand. Die unveränderten
+Integrations-Eingänge tragen den bereits beobachteten Lauf auf `a20c5587f`. Zeiten in MEZ am 16.12.2026.
+Die XML-Berichte enthalten 8 Archivfälle, 142 Persistenzfälle und 6 Keycloak-Fälle, jeweils ohne Auslassung oder Fehler.
+
+| Make-Target | Commit des Laufs | Beginn bis Ende (MEZ) | Exit | Eingang der Integration |
+|---|---|---|---:|---|
+| `make integration-test-blf-archive-postgresql` | `a20c5587f2dcb19cd65cc2b8f12906b6c7fc1201` | 05:05:21–05:06:07 | 0 | `7a921f3153e19671b404ec572ddd70a16e912b340729673dd12f99c380cff454` |
+| `make integration-test-blf-persistence-postgresql` | `ee0450ffe118f87498a7916b6366c1f7f5c2f4a6` | 05:24:18–05:26:18 | 0 | `b7dccbb99fff4e22248ece6092861d8ce9271d8cedbac605452f8231d7b1c3fa` |
+| `make integration-test-open-iam-connector-keycloak` | `a20c5587f2dcb19cd65cc2b8f12906b6c7fc1201` | 05:08:02–05:08:54 | 0 | `51571d0cf4d7ff36deae655d9df6f20aa880008bd842c61e5b738b07e338bb54` |
+
+Die Generatorstempel für das Archiv und die Persistenz wurden übernommen. Ihre Eingänge sind
+`e6e0634a9f6fdb9366dc5839443e1b1d136e5d900d8ccc9649dd2dc9cf0cb66e` und
+`0cfcdcf11c8f5d23d170f553057650fddf1f0cc09f2f14b3758ba18dee58fd87`.
+
+**E2E-Läufe.** Beide ausgelösten Targets liefen nacheinander auf `16b6bf246819b4c57bc6280ed24c8bf8c8200a2d`.
+Die Laufnachweise nennen denselben Commit und einen sauberen Arbeitsbaum.
+
+| Make-Target | Beginn bis Ende (MEZ) | Exit | Laufkennung |
+|---|---|---:|---|
+| `make e2e-embedded` | 05:26:34–05:30:55 | 0 | `openiam-durchstich-622973-13846` |
+| `make keycloak-e2e-embedded` | 05:31:07–05:33:29 | 0 | `openiam-keycloak-688108-5680`, `openiam-keycloak-702450-12858` |
+
+Der aufgezeichnete Digest des Arbeitsbaums ist
+`sha256:52a2512f16383250655fdd7f7c4c933d427ea6e61b54c1be5c288f0612bf2d49`.
+
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
