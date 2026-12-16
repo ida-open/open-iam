@@ -242,7 +242,7 @@ ist `Accepted`, `make spec-abdeckung` und `make e2e-report` stehen in `make help
 Nachtag-Slices gilt nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Maßstab sind die §3-Dateitabellen
 der Pläne in `in-progress/` auf `main`. Umfangreiche Änderungen an Testdateien der Referenzanwendung oder jede Änderung
 an einer der Testdateien aus diesem §3 blockieren den Start. Die §3-Dateitabellen von
-[slice-351](../open/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
+[slice-351](../next/slice-351-basiskomposition-der-referenzanwendung-abdecken.md),
 [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) und
 [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 führen Unit-Quellen und Testnähte.

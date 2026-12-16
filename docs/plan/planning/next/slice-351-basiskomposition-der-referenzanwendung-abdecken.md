@@ -50,37 +50,37 @@ Mandantenkontexts an die Identitätsauflösung und die Grenzen der Archivvorprü
 [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) misst der Lauf mit
 `make coverage-check` den Stand von `referenzanwendung` aus `make test`. §3 hält den Commit, die Zeilen je
 Gegenstand und die Untergrenze am Start fest. Die Untergrenze folgt der Sperrklinke auf dem Closure-Stand.
-Diese Etappe, [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
-und [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) tragen den Weg zum
+Diese Etappe, [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md)
+und [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) tragen den Weg zum
 80-%-Ziel aus `SPEC-538`. Die Startmessung zeigt den noch erreichbaren Anteil im Schnitt. Messläufe mit Testumgebung
 dienen der Diagnose.
 
 **Abgrenzung**
 
-- [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt Zielkonfiguration,
+- [slice-352](../open/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) trägt Zielkonfiguration,
   Betreiberbindung, Secret-Dateiformat, Freigabe und Modellkomposition einschließlich Policy-Fachdaten. Hier zählt
   die Vorprüfung der Basiswurzel für Identity- und Access-Bindungen und für die fehlende Guard-Bindung. Den
   Aufruf ohne Identitätsbestand nach `SPEC-346` Nr. 3 f) trägt die Modellkomposition in Slice 352.
-- [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt Versionswechsel,
+- [slice-353](../open/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) trägt Versionswechsel,
   Schema, den Audit-Betreiberaufruf in `AuditChainVerification` und die Ausgabe. Hier zählt die Übergabe von
   schreibfreiem Lesestand, Mandantenregister, Kettenleser und Schlüsseln in `AuditVerificationComposition`.
 - Die Archivvorprüfung beobachtet Erreichbarkeit und die Konstruktorfreigabe des registrierten Identity-Profils.
   Die Löschablage ist im Vertrag für jede Installation mit aktiver Ablage Pflicht (`SPEC-411` Nr. 1).
   Die Referenzwurzel prüft ihre Bindung derzeit am registrierten Identity-Profil. Die vollständige Bindung und
   Wiederanwendung von Löschungen und Vermerken vor `READY`
-  trägt [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), die Abschaltung
-  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und die IAM-Quellenvermerke beim Restore
-  [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Die PostgreSQL-Rollen, Tabellen und
+  trägt [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), die Abschaltung
+  [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) und die IAM-Quellenvermerke beim Restore
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Die PostgreSQL-Rollen, Tabellen und
   die Datenbankwirkung trägt [slice-341](../done/slice-341-postgresql-archiv-abdecken.md).
 - `SPEC-335` bindet den Keycloak-Anmelde-Realm über OIDC. Der hier gelesene E2E-Bestand belegt die
   Provisionierung in einen Ziel-Realm. Die produktneutralen Principal-Entscheidungen folgen `SPEC-346` und
   `SPEC-349`. Anmeldekomposition und die Einbindung ihres Issuers gehören zu den Aufbauten nach `SPEC-335`.
 - Die E2E-Orakel zu Versionskonflikt und Objektlöschung, Aktivierungsfolge und Rückschreibvorrang, Mandantenlöschlauf
   sowie weiteren Prozess-, Broker-, Tresor- und Keycloak-Fällen tragen
-  [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
-  [slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
-  [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
-  [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+  [slice-456](../open/slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md),
+  [slice-457](../open/slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
+  [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md) und
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - Unit-Fälle prüfen Zusagen der Komposition an ihren vorhandenen Grenzen. `BlfModelMeasurement` und der
   Quellsatz `messung` tragen die Leistungsdiagnose. `durchstich` trägt die realen Produktläufe in §3.
   Ein gegenüber der Spezifikation abweichender Bestand bekommt für die Closure seinen Träger in §7.
@@ -128,7 +128,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der Unit-Dateien trägt
-      [slice-459](slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) nach den drei Modul-Slices.
+      [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) nach den drei Modul-Slices.
 - [ ] `make gates` und `make stempel-check` sind grün. Falls ein Integrations- oder Generator-Stempel ungültig ist,
       fährt der Implementer `make contract-test` und `make integration-test` und committet die erzeugten Stempel
       (`SPEC-542` Anm. 10 Nr. 6 a)).
@@ -304,7 +304,7 @@ dasteht.
   Schnitt enthaltene fachliche Entscheidung ein größerer Umbau nötig, greift die Rückführung in §4.
 - Das Archiv enthält Löschungen oder Vermerke, die im Bestand nur die Freigabe verhindern. §7 unterscheidet dieses
   Orakel von deren vollständiger Wiederanwendung bei
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+  [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
 - Die gefundenen E2E- und Restore-Teilbelege bleiben in der Satztabelle am tatsächlichen Orakel. Liegt eine
   Festlegung zwischen Testfixture und produktiver Wurzel, benennt §7 den zuständigen Träger aus §1.
 

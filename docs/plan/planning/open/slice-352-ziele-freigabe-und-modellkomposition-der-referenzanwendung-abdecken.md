@@ -48,7 +48,7 @@ Policy der Basis und ihrer optionalen Broker-Bindung. Eine Zusage zur ganzen Ver
 Produktlauf aus §3.
 
 **Ist und Ziel:** Nach der Closure von
-[slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md) misst der Lauf den Modulstand mit
+[slice-351](../next/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) misst der Lauf den Modulstand mit
 `make coverage-check`. §3 nennt Commit, Zeilen, Untergrenze und Rest je Klasse. Die Untergrenze folgt der
 Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 Die Reihe bis [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
@@ -58,7 +58,7 @@ nachfolgende Schnitt für dieses Ziel liefern kann.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Vorprüfung der Basiswurzel, Identitätsauflösung mit eingebundenen IAM-Ports sowie Archiv- und Audit-Verdrahtung
-  trägt [slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md). Versionswechsel, Referenzschema
+  trägt [slice-351](../next/slice-351-basiskomposition-der-referenzanwendung-abdecken.md). Versionswechsel, Referenzschema
   und Auditprüfung trägt [slice-353](slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md).
   `BlfObjectPolicyData` gehört hier mit seinen Objektabfragen zum Nachweis. Der Produktfall bei Slice 353 prüft
   den historischen Versionsdatensatz und die Wirkung des folgenden Objektbefehls.
@@ -197,7 +197,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) liegt in `done/` und
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-351](slice-351-basiskomposition-der-referenzanwendung-abdecken.md) liegt in `done/` und der Modul-WIP-Platz
+[slice-351](../next/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) liegt in `done/` und der Modul-WIP-Platz
 nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. §3 hält den Startabgleich und die konkret
 benötigten Nähte. Der Lauf prüft die aktiven Slices von Welle 004 auf gemeinsame Dateien der Referenzanwendung.
 Ein laufender Slice derselben Komponente sperrt den Start.
