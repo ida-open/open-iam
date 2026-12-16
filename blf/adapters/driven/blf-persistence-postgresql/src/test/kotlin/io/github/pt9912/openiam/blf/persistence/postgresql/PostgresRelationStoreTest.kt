@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -104,6 +105,14 @@ class PostgresRelationStoreTest {
         sql.expectUpdate(batch("rel_zubehoer"), listOf(tenant.value, 1), 1)
 
         assertEquals(3, store.eraseTenant(tx, tenant, 3))
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Relationsmandanten vor dem ersten SQL-Auftrag */
+    @Test
+    fun `Abweichender Relationsmandant wird vor einem SQL Auftrag abgewiesen`() {
+        val differentlyAssigned = relation.copy(tenantId = TenantId("labor"))
+
+        assertThrows<ScopeViolation> { store.insert(tx, tenant, differentlyAssigned) }
     }
 
     private fun batch(table: String): String = """

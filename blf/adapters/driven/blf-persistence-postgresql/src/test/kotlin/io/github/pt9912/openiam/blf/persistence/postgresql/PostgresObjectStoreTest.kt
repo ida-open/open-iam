@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -122,6 +123,16 @@ class PostgresObjectStoreTest {
         probe.sql.expectWriteError(DELETE, listOf(tenant.value, id, 4L), unexpected)
         assertSame(unexpected, assertThrows<SQLException> { store.delete(tx, tenant, "werkzeug", id, 4L) })
         assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removed)
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Objektmandanten vor dem ersten SQL-Auftrag */
+    @Test
+    fun `Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen`() {
+        val differentlyAssigned = instance.copy(tenantId = TenantId("labor"))
+
+        assertThrows<ScopeViolation> { store.insert(tx, tenant, differentlyAssigned, emptyMap()) }
+        assertThrows<ScopeViolation> { store.update(tx, tenant, differentlyAssigned, 3L, emptyMap()) }
+        assertTrue(probe.tracked.isEmpty())
     }
 
     private fun expectColumns() {

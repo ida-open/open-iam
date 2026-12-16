@@ -208,15 +208,22 @@ beobachten den korrespondierenden Lese-, Sperr- und Schreibauftrag sowie dessen 
 | Vollständige Befehlsaufzeichnung, Schlüssel und Digest-Entzug | `PostgresCommandRecordTest` prüft Rundweg, unbelegten Schlüssel, Aufruferformen, Digest-Entzug und Aufruferbereinigung. | `PostgresCommandStoreIntegrationTest` hält die genaue Zeit und `PERS-CT-17` die Wirkung des Digest-Entzugs. |
 | Befehlslimit, tatsächliche Löschzahl und Löschprotokoll | `PostgresCommandStoreTest` und `PostgresObjectDeletionLogTest` prüfen die gebundenen Aufträge und zurückgegebenen Ergebnisse. | `PostgresCommandStoreIntegrationTest` hält die genaue Löschgrenze und `PERS-CT-22` die Wirkung des Protokolls. |
 
-**Stand der regulären Fälle.** 26 neue Fälle bestanden auf JDK 21 und 25. `make contract-test` meldet 558 PASS,
-`make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 51,7 % Zweige
-(1012/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
+**Stand der regulären Fälle.** 30 neue Fälle bestanden auf JDK 21 und 25. `make contract-test` meldet 558 PASS,
+`make spec-abdeckung` meldet 0 Befunde. `make coverage-check` misst 50,7 % Zeilen (1618/3190) und 52,0 % Zweige
+(1018/1954). Die Sperrklinke ergibt 50 %. Alle JDBC-Klassen zählen weiterhin zur Modulabdeckung.
 
 **Nativer Beleg zu `395394017`.** `make integration-test-blf-persistence-postgresql` endete am 2026-12-16 um
 04:20 MEZ mit Exit 0. JDK 21 führte 139 Tests ohne Skip aus und schrieb den Integrationsstempel. Die DDL-Einheit
 übernahm den gültigen Stempel. Nacharbeit zum Argumentvergleich ergänzt vier Unit-Fälle mit synthetischen
 Mandanten. Sie prüfen `ScopeViolation` und das Ausbleiben des ersten SQL- oder Speicherauftrags. Die vorhandenen
 Vertragsfälle `PERS-CT-18` und `PERS-CT-19` prüfen den unveränderten Datenstand und die Meldung in PostgreSQL.
+
+| Argument | Unit-Methode | Wirkung in PostgreSQL |
+|---|---|---|
+| Objektzustand | `PostgresObjectStoreTest` „Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen“ | `ObjektUndRelationsspeicherIntegrationTest` · Schreiben ohne Wirkung |
+| Relation | `PostgresRelationStoreTest` „Abweichender Relationsmandant wird vor einem SQL Auftrag abgewiesen“ | `RelationStoreContract.scopeIsChecked` · `PERS-CT-18` |
+| Befehlsschlüssel und Aufzeichnung | `PostgresCommandRecordTest` „Abweichender Befehlsmandant wird vor dem Datenbankzugang abgewiesen“ | `CommandStoreContract.tenantInTheArgumentMatches` · `PERS-CT-19` |
+| Eintrag des Löschprotokolls | `PostgresObjectDeletionLogTest` „Abweichender Protokollmandant wird vor einem Speicherauftrag abgewiesen“ | `ObjectStoreContract.scopeIsChecked` · `PERS-CT-18` |
 
 **Nähte.** Fakes implementieren das schmale Modulinterface mit typisierten Eingaben, Zeilen, Anzahl und Fehlerdaten.
 `Transaction.jdbc` bleibt der Zugang der JDBC-Umsetzung zur vom Aufrufer gehaltenen Transaktion. Auswahl von

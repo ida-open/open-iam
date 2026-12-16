@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -52,6 +54,17 @@ class PostgresObjectDeletionLogTest {
             log.pendingDeletions(tx, tenant, 2),
         )
         assertEquals(listOf(tenant to 2), probe.limits)
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Mandanten vor Aufzeichnung und Bestätigung im Löschprotokoll */
+    @Test
+    fun `Abweichender Protokollmandant wird vor einem Speicherauftrag abgewiesen`() {
+        val differentlyAssigned = DeletionEntry(TenantId("labor"), objectId, deletedAt)
+
+        assertThrows<ScopeViolation> { log.recordDeletion(tx, tenant, differentlyAssigned) }
+        assertThrows<ScopeViolation> { log.confirmArchived(tx, tenant, differentlyAssigned) }
+        assertEquals(emptyList<RecordOrder>(), probe.records)
+        assertEquals(emptyList<Pair<TenantId, String>>(), probe.confirmOrders)
     }
 
     private data class RecordOrder(val tenantId: TenantId, val key: String, val objectId: UUID?, val deletedAt: PostgresTimestamp)

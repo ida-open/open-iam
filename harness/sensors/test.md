@@ -74,6 +74,7 @@ Die Adapter-Integration prüft die tatsächliche Auswahl und Reihenfolge der gel
 
 Die Unit-Fälle für Objekt- und Relationsseiten prüfen Cursor, Limit und Rückgabeform an der SQL-Naht.
 Die Schreibfälle prüfen Versionsvergleich, Historienaufträge, Constraint-Zuordnung und verbleibendes Löschlimit.
+Die Argumentfälle prüfen die Abweisung abweichender Mandantenzuordnung vor dem ersten Speicherauftrag.
 Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
 Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
 

@@ -6,12 +6,14 @@ import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -119,6 +121,20 @@ class PostgresCommandRecordTest {
         )
 
         store.removeByCaller(tx, tenant, CommandCaller.SourceRun(run))
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) (3) · Prüfung des Mandanten von Befehlsschlüssel und Aufzeichnung */
+    @Test
+    fun `Abweichender Befehlsmandant wird vor dem Datenbankzugang abgewiesen`() {
+        val guardedStore = PostgresCommandStore(
+            openSql = { _, _ -> error("Datenbankzugang") },
+            openBatch = { _, _ -> error("Löschauftrag") },
+        )
+        val differentlyAssigned = key.copy(tenantId = TenantId("labor"))
+        val record = CommandRecord(differentlyAssigned, time, null, null, emptyList(), "{}", emptyList())
+
+        assertThrows<ScopeViolation> { guardedStore.lock(tx, tenant, differentlyAssigned) }
+        assertThrows<ScopeViolation> { guardedStore.put(tx, tenant, record) }
     }
 
     private fun expectLock(parameters: List<String>) =
