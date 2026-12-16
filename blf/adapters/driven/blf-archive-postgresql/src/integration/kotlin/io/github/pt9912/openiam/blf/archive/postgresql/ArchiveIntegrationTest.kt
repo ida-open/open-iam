@@ -245,7 +245,7 @@ class ArchiveIntegrationTest {
 
     /**
      * @spec SPEC-411 Nr. 7 · TLS der Ablage
-     * @spec SPEC-267 Nr. 6, 7 und 11 c) · Schlüsselprofil und Zertifikatspfad
+     * @spec SPEC-267 Nr. 6 und 7 · Schlüsselprofil und Zertifikatspfad
      */
     @Test
     @Order(5)
@@ -271,7 +271,7 @@ class ArchiveIntegrationTest {
 
     /**
      * @spec SPEC-411 Nr. 7 · TLS der Ablage
-     * @spec SPEC-267 Nr. 7 und 11 c) · Zertifikatskette, Servername und Sperrstatus
+     * @spec SPEC-267 Nr. 7 · Zertifikatskette, Servername und Sperrstatus
      */
     @Test
     @Order(6)

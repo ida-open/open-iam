@@ -83,7 +83,9 @@ class ArchiveTrustProfileTest {
         }
     }
 
-    /** @spec SPEC-267 Nr. 7 Der Archivkontext verwendet Plattformanker oder ausdrücklich gebundene CA-Anker. */
+    /**
+     * @spec SPEC-267 Nr. 7 Für Standardkonfiguration und übergebenen CA-Speicher entsteht je ein Kontext für TLS.
+     */
     @Test
     fun erzeugtArchivkontextMitPlattformUndEigenemVertrauensanker() {
         val defaults = ArchiveTlsProfile().context()
