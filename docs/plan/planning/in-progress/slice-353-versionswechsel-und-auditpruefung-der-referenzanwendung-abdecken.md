@@ -191,6 +191,24 @@ Jedes Ziel ergänzt die Spalte `provenance` als einfaches nullable JSON; die Que
 Schlüssel ohne diese Spalte. Eine fehlende geeignete Historie und eine Historie mit verpflichtender
 Herkunft lassen beide Projektionsdateien aus.
 
+**Schemaeingang.** `ReferenzschemaTest` vergleicht das neutrale Legacy-Artefakt mit einer fest benannten
+Modul- und Tabellenmenge. Die Module liefern ihre realen Ressourcen, die vier Adaptertabellen sind Teil der
+Legacy-Ergänzung. Die vorhandenen `DdlFixtureCoreTest`-Fälle halten die Bytegleichheit des Registry-Artefakts
+und der Berechnungsstand-Ergänzung. Die Probe auf fehlende DDL verwendet das reale temporäre Dateiziel und
+einen Verbindungslieferanten, dessen Aufruf den Test fehlschlagen lässt.
+
+**Offline-Auswertung.** `AuditChainVerification` erhält für die Auswertung die gelesene Mandantenliste, den
+bestehenden `AuditVerifier` und den geladenen Schlüsselbestand. Der Produktionseinstieg baut weiterhin
+`AuditVerificationComposition` und verwendet deren Mandantenliste und Prüfport. Die Unit-Probe zeichnet
+die bekannten Sequenzen und die getrennten Geltungsräume auf. Sie hält die JSON-Ausgabe, Status 0/1/2
+und den Vorrang eines gemeldeten Befunds der Schwere `MANIPULATION` vor `NOT_EXECUTED` fest. Ein regulärer
+Portfehler bleibt als `NOT_EXECUTED` im betroffenen Geltungsraum sichtbar. Die tatsächliche Auditverifikation
+trägt der bestehende Produktlauf.
+
+Für geladene, fehlende und abgewiesene Bestände nutzt `AuditOfflinePruefungTest` eine temporäre TSV.
+Die positive Probe liest getrennt einen öffentlichen Testschlüssel des Mandanten und der Installation.
+Eine ungültige Sequenz macht nach dem TSV-Dateivertrag den gesamten Bestand ungeladen.
+
 ### Satz- und Zustandsmatrix
 
 | Stelle und Eingänge | Beobachtbares Ergebnis in Unit | Produkt- oder Integrationsbeleg und Grenze |
