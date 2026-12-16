@@ -50,7 +50,8 @@ Nach der Closure von
 [slice-349](../done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 steht in §3 die neue Startmessung mit Commit, Modulstand, Untergrenze und ungedeckten Zeilen je Klasse. Dieser Slice
 hebt die Untergrenze nach der Sperrklinke an. Die Reihe bis
-[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) trägt das Ziel von 80 %.
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+trägt das Ziel von 80 %.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
