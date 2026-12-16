@@ -558,7 +558,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 22 | 0 | 6 | 1 |
+| [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
+| [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-267](../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) | 26 | 0 | 2 | 0 |
 | [SPEC-268](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-288](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -1081,9 +1083,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-250](../../spec/specification.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen) |
 | [SPEC-251](../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1) |
 | [SPEC-252](../../spec/specification.md#6-externe-verträge) |
-| [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-261](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
-| [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-274](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
 | [SPEC-275](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) |
 | [SPEC-276](../../spec/specification.md#3-defaults-und-konstanten) |
