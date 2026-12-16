@@ -2,7 +2,8 @@
 
 **Review-Art:** Code und Sensorbeschreibungen gegen Slice-Plan, Entscheidungen und Konventionen.
 
-**Gegenstand:** `slice-482`, Quell-Diff `9091f549de671718da62dab48f2214c47db2f086..291336841e6d053f43ac57df7055fc27ccb93eb1`.
+**Gegenstand:** `slice-482`, Quell-Diff
+`9091f549de671718da62dab48f2214c47db2f086..291336841e6d053f43ac57df7055fc27ccb93eb1`.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 12 · <!-- d-check:ignore (Repo-spezifischer Skill-Pfad) -->
 **Modell:** Codex (GPT-6) · **Datum:** 2026-12-16
