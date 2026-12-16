@@ -15,13 +15,18 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.sql.DriverManager
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -345,6 +350,110 @@ class ObjektUndRelationsspeicherIntegrationTest {
         assertFalse(tx(other) { objects.update(it, other, foreign, expectedVersion = 1) })
         assertEquals(listOf("Ada" to 1L), identityRows(id))
         assertEquals(0, historyRows(other))
+    }
+
+    /** @spec SPEC-441 Nr. 4 b) · Objektzeilensperre bis zum Transaktionsende */
+    @Test
+    fun `forUpdate hält die Objektzeile bis zum Commit der lesenden Transaktion`() {
+        val tenant = newTenant()
+        val id = UUID.randomUUID()
+        val before = obj(tenant, "identity", id)
+        val after = before.copy(version = 2L)
+        tx(tenant) { objects.insert(it, tenant, before) }
+        val scope = TransactionScope.Tenant(tenant)
+        val holderName = "object-holder-$id"
+        val writerName = "object-writer-$id"
+        val holderUnit = boundedObjectUnit(holderName)
+        val writerUnit = boundedObjectUnit(writerName)
+
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val update = holderUnit.execute(scope) { holder ->
+                assertEquals(before, objects.find(holder, tenant, "identity", id, forUpdate = true))
+                val plainRead = CompletableFuture<ObjectInstance?>()
+                val writing = threads.submit<Boolean> {
+                    writerUnit.execute(scope) { writer ->
+                        plainRead.complete(objects.find(writer, tenant, "identity", id, forUpdate = false))
+                        objects.update(writer, tenant, after, before.version)
+                    }
+                }
+                assertEquals(before, plainRead.get(5, TimeUnit.SECONDS))
+                awaitBlockedObjectWriter(writerName, holderName)
+                writing
+            }
+            assertTrue(update.get(10, TimeUnit.SECONDS))
+        }
+        assertEquals(after, tx(tenant) { objects.find(it, tenant, "identity", id, forUpdate = false) })
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 4 b) · veraltete Objektversion lässt den gespeicherten Zustand stehen
+     * @spec SPEC-441 Nr. 6 h) · die Objektlöschung entfernt den Berechnungsstand im gleichen Commit
+     */
+    @Test
+    fun `Objektlöschung entfernt den Berechnungsstand erst bei passender Version`() {
+        val tenant = newTenant()
+        val id = UUID.randomUUID()
+        val initial = obj(tenant, "identity", id)
+        val current = initial.copy(version = 2L)
+        val stands = PostgresRecalculationStore()
+        val packageId = "profile"
+        val mark = mapOf("name" to 3L)
+        tx(tenant) {
+            objects.insert(it, tenant, initial)
+            assertTrue(objects.update(it, tenant, current, initial.version))
+            assertEquals(current, objects.find(it, tenant, "identity", id, forUpdate = true))
+            stands.recordCompletedSequence(it, tenant, id, packageId, mark.keys, 3L)
+        }
+
+        assertFalse(tx(tenant) { objects.delete(it, tenant, "identity", id, initial.version) })
+        tx(tenant) {
+            assertEquals(current, objects.find(it, tenant, "identity", id, forUpdate = false))
+            assertEquals(mark, stands.completedSequences(it, tenant, id, packageId))
+        }
+        val observer = boundedObjectUnit("object-observer-$id")
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            tx(tenant) { deleting ->
+                assertTrue(objects.delete(deleting, tenant, "identity", id, current.version))
+                assertNull(objects.find(deleting, tenant, "identity", id, forUpdate = false))
+                assertTrue(stands.completedSequences(deleting, tenant, id, packageId).isEmpty())
+                val beforeCommit = threads.submit {
+                    observer.execute(TransactionScope.Tenant(tenant)) { reading ->
+                        assertEquals(current, objects.find(reading, tenant, "identity", id, forUpdate = false))
+                        assertEquals(mark, stands.completedSequences(reading, tenant, id, packageId))
+                    }
+                }
+                beforeCommit.get(5, TimeUnit.SECONDS)
+            }
+        }
+        tx(tenant) {
+            assertNull(objects.find(it, tenant, "identity", id, forUpdate = false))
+            assertTrue(stands.completedSequences(it, tenant, id, packageId).isEmpty())
+        }
+    }
+
+    private fun boundedObjectUnit(applicationName: String) = PostgresUnitOfWork {
+        DriverManager.getConnection("$jdbcUrl&ApplicationName=$applicationName&options=-c%20statement_timeout%3D8000")
+    }
+
+    private fun awaitBlockedObjectWriter(writerName: String, holderName: String) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        connections().use { connection ->
+            connection.prepareStatement(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity AS writer " +
+                    "JOIN pg_stat_activity AS holder ON holder.pid = ANY(pg_blocking_pids(writer.pid)) " +
+                    "WHERE writer.application_name = ? AND holder.application_name = ?)",
+            ).use { statement ->
+                statement.queryTimeout = 1
+                statement.setString(1, writerName)
+                statement.setString(2, holderName)
+                while (System.nanoTime() < deadline) {
+                    val waiting = statement.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
+                    if (waiting) return
+                    Thread.sleep(10)
+                }
+            }
+        }
+        fail<Unit>("PostgreSQL meldet keinen durch die Objektzeile blockierten Schreibzugriff")
     }
 
     private fun names(given: String, family: String) =
