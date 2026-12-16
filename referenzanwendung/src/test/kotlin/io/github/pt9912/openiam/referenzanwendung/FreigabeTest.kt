@@ -104,7 +104,7 @@ class FreigabeTest {
     ): ByteArray = listOf(
         "rule-package", role, instance, "TENANT", scope.value, fixture.packageId, "1",
         fixture.digest, "referenzanwendung-1", signature.signedAt,
-    ).joinToString(separator = ",", prefix = "[", postfix = "]") { ""$it"" }.encodeToByteArray()
+    ).joinToString(separator = ",", prefix = "[", postfix = "]") { "\"$it\"" }.encodeToByteArray()
 
     private fun verifies(entry: AllowlistEntry, signature: PackageSignature, bytes: ByteArray): Boolean {
         assertEquals(KeyAlgorithm.ED25519, entry.algorithm)
@@ -127,12 +127,9 @@ class FreigabeTest {
 
     private class PackageFixture(val packageId: String, fields: List<String>) {
         private val canonicalFields =
-            listOf(""formatVersion":"1"", ""packageId":"$packageId"") + fields + ""version":"1""
+            listOf("\"formatVersion\":\"1\"", "\"packageId\":\"$packageId\"") + fields + "\"version\":\"1\""
         val canonical = canonicalFields.joinToString(",", "{", "}").encodeToByteArray()
-        val formatted = canonicalFields.asReversed().joinToString(",
-  ", "{
-  ", "
-}").encodeToByteArray()
+        val formatted = canonicalFields.asReversed().joinToString(",\n  ", "{\n  ", "\n}").encodeToByteArray()
         val digest = "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical))
     }
 
