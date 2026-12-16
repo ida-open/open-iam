@@ -89,13 +89,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Ablage: Die Unit-Fälle zu `PostgresArchive` und `ArchiveCursors` belegen beide Ports mit getrennten
+- [x] Ablage: Die Unit-Fälle zu `PostgresArchive` und `ArchiveCursors` belegen beide Ports mit getrennten
       Mandanten, Cursor-Geltungsraum, Seitenende, Schlüsseln, Nutzlast-Digest und Löschgrenze gemäß §3. Die
       Bestandsabfrage für die Initialisierung bleibt auf den angegebenen Mandanten begrenzt.
-- [ ] Verbindung und TLS: Die Unit-Fälle belegen Rollenauflösung, Transaktionsausgänge und wertfreie
+- [x] Verbindung und TLS: Die Unit-Fälle belegen Rollenauflösung, Transaktionsausgänge und wertfreie
       Fehlerabbildung an der Naht. Fälle zur Socket-Fabrik und zum Vertrauensprofil beweisen die Auswahl
       zulässiger Parameter und die Ablehnung außerhalb der jeweiligen Prüfgrenze gemäß §3.
-- [ ] Konfiguration: Die Unit-Fälle belegen gültige und fehlende Eingänge, getrennte Rollenreferenzen und die
+- [x] Konfiguration: Die Unit-Fälle belegen gültige und fehlende Eingänge, getrennte Rollenreferenzen und die
       spezifizierten Timeout-Grenzen vor dem ersten Verbindungsversuch gemäß §3.
 
 ### Abnahme und Closure
@@ -103,43 +103,43 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 Der Pilot belegt die Zeilen- und Zweigzahl des neuen Trägers mit der gepinnten JaCoCo-Auswertung. Der native
 Archivlauf belegt beide Schreibformate und das vorhandene Löschverhalten. Die DoD gilt für den Slice-Abschluss.
 
-- [ ] §3 hält Zustands- und Satztabelle mit Unit- oder Integrationsträger beziehungsweise begründeter Grenze.
+- [x] §3 hält Zustands- und Satztabelle mit Unit- oder Integrationsträger beziehungsweise begründeter Grenze.
       §7 enthält die Start- und Closure-Messung, das Ziel von 80 % oder den konkret vermessenen Abstand mit Träger.
-- [ ] Untergrenze: Die Zeilen für `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
+- [x] Untergrenze: Die Zeilen für `blf-archive-postgresql` in `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`
       sind nach der Sperrklinke aus der Messung nach dem letzten Merge von `main` angehoben
       ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7).
       Beide Archivwerte sind gleich. Beide Dateien halten die veröffentlichten Werte der anderen Module.
       Die Historie der Spezifikation trägt die Änderung.
-- [ ] Die Ausnahme für `JdbcArchiveWrites.kt` erfüllt §3 und §4. §7 belegt 29 Klassenzeilen, null JaCoCo-Zweige
+- [x] Die Ausnahme für `JdbcArchiveWrites.kt` erfüllt §3 und §4. §7 belegt 29 Klassenzeilen, null JaCoCo-Zweige
       und den vollständigen PostgreSQL-Träger. Gate und Diagnose verwenden dieselbe Auswertung und berichten den
       Träger separat. Die Festlegungsstellen und Fixture-Fälle belegen die gültige Auflösung sowie Ablehnung einer
       Klasse mit Zweig, einer fehlenden übersetzten Klasse und eines falschen oder unzulässigen Moduls.
-- [ ] Erwartungen und Tags: Jeder neue oder geänderte Fall prüft die in seinem `@spec`-Tag genannte Zusage.
+- [x] Erwartungen und Tags: Jeder neue oder geänderte Fall prüft die in seinem `@spec`-Tag genannte Zusage.
       `make spec-abdeckung` meldet Exit 0 ohne Formbefund. Die Matrix liegt nach dem letzten Merge von `main`
       committet vor ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5).
       Den vorhandenen Bestand haben
       [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und
       [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) abgeglichen.
-- [ ] Nachweis der Einzelvarianten gemäß Operatorfreigabe. §3 hält 67 tatsächlich rot beobachtete Unit-Proben
+- [x] Nachweis der Einzelvarianten gemäß Operatorfreigabe. §3 hält 67 tatsächlich rot beobachtete Unit-Proben
       und ordnet die 27 weiteren Varianten je einem regulär geprüften Orakel zu. Drei Dubletten verweisen auf
       den beobachteten Einzelbeleg derselben Vergleichsstelle. Die regulären Tests bestehen am Lieferstand.
-- [ ] Reiner Test-Slice: §7 belegt den Diff vom Start- zum Closure-Commit. Neben Testquellen, Matrix, Untergrenze,
+- [x] Reiner Test-Slice: §7 belegt den Diff vom Start- zum Closure-Commit. Neben Testquellen, Matrix, Untergrenze,
       Stempeln und Plan- und Review-Dokumenten ändert der Slice nur die Testnähte, Sensorbindung und bedingten
       Dateien in §3.
-- [ ] `make gates` und `make stempel-check` sind grün. Bei ungültiger Integrations- oder Generator-Einheit laufen
+- [x] `make gates` und `make stempel-check` sind grün. Bei ungültiger Integrations- oder Generator-Einheit laufen
       `make contract-test` und `make integration-test`; die dabei geschriebenen Stempel liegen committet vor
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] §7 hält den E2E-Pfadabgleich gegen `SPEC-542` Anm. 10 Nr. 7 fest. Der Diff in `build-logic/` löst
+- [x] §7 hält den E2E-Pfadabgleich gegen `SPEC-542` Anm. 10 Nr. 7 fest. Der Diff in `build-logic/` löst
       `make e2e-embedded` und `make keycloak-e2e-embedded` aus. Die Closure fährt sie nacheinander auf dem
       Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -723,6 +723,51 @@ Die Laufnachweise nennen denselben Commit und einen sauberen Arbeitsbaum.
 Der aufgezeichnete Digest des Arbeitsbaums ist
 `sha256:52a2512f16383250655fdd7f7c4c933d427ea6e61b54c1be5c288f0612bf2d49`.
 
+### Abschlussnachweise auf der veröffentlichten Persistenzbasis
+
+Die auf `fd4f68976` veröffentlichte Teillieferung und der Abschlussstand sind getrennt belegt. Der neue Lieferdiff
+führt den verzweigungsfreien PostgreSQL-Schreibträger, seine konkreten Integrationsorakel, die gemeinsame
+Coverage-Auswertung nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) und die zugehörigen
+Sensorbindungen. Der Auswerter prüft die tatsächliche Quelldatei im Gradle-Projekt und führt diese Klasse im Bericht
+mit 29 Zeilen und null JaCoCo-Zweigen separat. Die übrigen Klassen ergeben 300 von 371 Unit-Zeilen (80,8 %).
+Die Sperrklinke erhöht die Untergrenze des Archivs auf 80 %. Die Persistenz behält 50 %.
+
+Die Operatorentscheidung ist in §3 fallgenau verkörpert. Der Verifier ordnet 67 beobachtete rote Archivproben,
+27 Varianten mit regulären Nachweisen und drei Dubletten ohne Überschneidung zu. Beide JDKs führen die jeweils
+zugeordneten Unit-Orakel mit PASS. Der veröffentlichte 338-Abschluss ging über `c773308a7` in den Lieferstand ein.
+Die aktualisierte Matrix zählt 2.199 getaggte Fälle und meldet 0 Befunde. Der Vertragslauf meldet 558 PASS.
+
+Der letzte Eingang für die seriellen E2E ist `16b6bf246`. Die zugeordneten regulären Integrationsläufe meldeten
+8 Archiv-, 142 Persistenz- und 6 Keycloak-Fälle mit PASS. Für beide DDL-Einheiten waren die Stempel gültig.
+
+Der vorstehende E2E-Laufbeleg hält beide Ergebnisse und Receipts fest.
+
+[Code-Review](../../../reviews/2026-12-16-slice-341-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-341-abschluss-verifikation.md) tragen den Abschluss.
+Der Validator ist beim internen Test- und Werkzeugzuschnitt ohne Änderung des öffentlichen Nutzungspfads nicht
+anwendbar.
+
+### Risikoausgänge
+
+- **Entfallen.** Die registrierte JDBC-Klassenausnahme und die regulären Archiv-Orakel belegen den messbaren
+  Unit-Anteil. Mit dem in §3 geprüften Nenner erreicht das Modul sein Zeilenziel.
+- **Weiter offen.** Die Betriebsbindung des konfigurierbaren Profils `archive` nach `SPEC-267` Nr. 11 c) gehört
+  in den Kompositionsstart von Welle 007. Die Roadmap und der verknüpfte Beobachtungsbeleg halten den Träger fest.
+- **Entfallen.** Die übersetzte Klasse ist frei von JaCoCo-Zweigen. Das echte PostgreSQL-Orakel belegt die
+  ausgenommene Wirkung, die Gate-Fixtures halten die abgewiesenen Einträge.
+- **Entfallen.** Die nativen Eingänge sind nach dem Build-Rahmen und dem Persistenzabgleich geprüft. Die
+  Sensorbeschreibungen halten die Laufbindung und die getrennte Angabe des ausgenommenen Klassenzählers fest.
+
+### Lerneintrag und Beobachtungs-Register
+
+Eine JDBC-Klassenausnahme identifiziert ihre konkrete Quelldatei im ausgewerteten Projekt. Der Bericht weist deren
+Werte separat aus. Ein regulärer PostgreSQL-Fall trägt den Datenbankteil. Das Coverage-Gate beobachtet die
+zulässige Klasse und weist ungültige Zuordnungen oder eine Verzweigung bei der Auswertung ab.
+
+liegt in `harness/sensors/coverage-check.md §JDBC-Klassen`.
+
+- [Wächter am Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-341.md)
+- [Kompositionsnachweis](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-341.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
