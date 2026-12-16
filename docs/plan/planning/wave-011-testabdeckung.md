@@ -69,9 +69,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Jedes Modul aus §1 erreicht das Zeilenziel nach `SPEC-538` allein mit den Unit-Tests aus `make test`, ausgenommen
   Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
-  angehoben. Der gemessene Rest der Referenzanwendung steht in
-  [Slice 468 §7](done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md#7-closure-notiz).
-  §7 des Slice nennt die offenen Pfade und ihre jeweiligen Nachweis- oder Produktträger.
+  angehoben. Die Referenzanwendung erreicht 982 von 1.218 Unit-Zeilen (80,6 %) bei 80 % Untergrenze.
+  [Slice 469 §7](in-progress/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md#7-closure-notiz)
+  hält den Laufbeleg fest.
 - Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
   bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
 - `make gates` ist auf `main` grün; die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 laufen auf dem Stand grün,
@@ -397,8 +397,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Der Abstand zum Wellenziel nach §3 ist um 23 auf 46 Zeilen gesunken.
 - Nach der veröffentlichten Etappe 468 folgt
   [Slice 469](in-progress/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md).
-  Der isolierte Unit-Lauf erreicht 982 von 1.218 Zeilen (80,6 %).
-  Die Referenzuntergrenze von 80 % und den Modulnachweis bestätigt der Lieferlauf.
+  §7 belegt 982 von 1.218 gedeckten Unit-Zeilen (80,6 %) bei 80 % Untergrenze.
+  Die Referenzanwendung erreicht damit ihr Modulziel nach §3.
 - Nach der Closure von Slice 337 können die Engine-Fallslices
   [437](done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
   und [slice-439](done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)

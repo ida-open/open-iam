@@ -42,25 +42,25 @@ prüft die übrigen Module und die Matrix separat.
 
 ## 2. Definition of Done
 
-- [ ] Die Rollenquelle erhält dieselbe Lesetransaktion, Mandantenkennung, Identität und entweder die Aufrufzeit
+- [x] Die Rollenquelle erhält dieselbe Lesetransaktion, Mandantenkennung, Identität und entweder die Aufrufzeit
       oder die Uhrzeit bei fehlendem Aufruf. Der defensive interne Fall ohne Identität leert auch vorbefüllte Rollen
       ohne Beobachtung von Quelle oder Uhr. Das übrige Anfrageobjekt bleibt gleich. Die Rechteprojektion erhält
       Modellstand, Attribute je Typ und Zielversion je Mandant, auch Ziele ohne aktives Modell.
-- [ ] Die lokale Worker-Factory akzeptiert die Vorgaben und die kleinste geprüfte gültige Konfiguration. Fadenzahl
+- [x] Die lokale Worker-Factory akzeptiert die Vorgaben und die kleinste geprüfte gültige Konfiguration. Fadenzahl
       0 und Nullwartezeit werden einzeln abgewiesen. Der gültige Worker wird vor dem Start geschlossen. Im normalen
       Profil ohne registrierten Zugriff meldet `accessReads()` `PORT_NOT_CONFIGURED` vor einer Verbindungsleihe.
-- [ ] Die unveränderten Kontroll- und Folgemodellbytes enthalten die fest erwarteten Eingaben ihrer Prüffälle.
+- [x] Die unveränderten Kontroll- und Folgemodellbytes enthalten die fest erwarteten Eingaben ihrer Prüffälle.
       Der produktive Kandidatenprüfer liefert mit registriertem Snapshot die vollständigen erwarteten Fallberichte
       ohne Inhaltsfehler. Kennung, Version und der unabhängig berechnete SHA-256 stimmen mit dem Paketkopf überein.
-- [ ] `make test` belegt die zehn Fälle auf JDK 21 und 25. `make coverage-check` belegt mindestens 80 % Zeilen
+- [x] `make test` belegt die zehn Fälle auf JDK 21 und 25. `make coverage-check` belegt mindestens 80 % Zeilen
       aus Unit-Tests, und die fällige Untergrenze steht in Konfiguration und Spezifikation. `make spec-abdeckung`
       erzeugt die Matrix ohne Befund. Änderungen der Testbindung stehen im Sensorindex und der Sensorbeschreibung.
-- [ ] `make gates` und der Stempelabgleich sind für den Lieferstand belegt. Bei fehlenden oder ungültigen
+- [x] `make gates` und der Stempelabgleich sind für den Lieferstand belegt. Bei fehlenden oder ungültigen
       Integrations- oder Generatorstempeln fährt `make integration-test` nach bestehender Bindung.
-- [ ] `make e2e-embedded` und `make keycloak-e2e-embedded` laufen je einmal und nacheinander nach dem letzten
+- [x] `make e2e-embedded` und `make keycloak-e2e-embedded` laufen je einmal und nacheinander nach dem letzten
       Abgleich mit `main` und vor dem Merge nach `main`. §7 nennt den Laufstand, Exit 0 und die Berichte aus §5.
       Weitere Eingangsänderungen lösen die Wiederholung nach `SPEC-542` aus.
-- [ ] Reviewer und Verifier prüfen in getrennten Kontexten und verankern ihre Berichte in `docs/reviews/`.
+- [x] Reviewer und Verifier prüfen in getrennten Kontexten und verankern ihre Berichte in `docs/reviews/`.
       §7 enthält den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -150,10 +150,85 @@ Registersichtung und Risikoausgänge liegen vor.
 
 ## 7. Closure-Notiz
 
-- **Liefermessung und Berichte** · Stand, Zähler, Nenner, Zweige, Untergrenze, Matrix, Unit- und E2E-Quittungen.
-- **Review und Verifikation** · Berichte, Gegenproben und Stempel mit Stand und Exit.
-- **Steering-Loop-Eintrag, Registersichtung und Risikoausgänge** · bei Closure belegen.
-- **Drei Paarungen** · Prüfung durch die Wellen-Closure.
+**Lieferung.** Drei Rollenfälle prüfen je Anfrage den gebundenen Mandanten, die Transaktion und Identität,
+den Vorrang der Aufrufzeit sowie die Uhr bei einer Frage über eine vertretene Person. Ohne aufgelöste Identität
+leert die interne Projektion die vorbefüllte Rollenliste ohne Zugriff auf Quelle oder Uhr. Das Orakel beobachtet
+allein diese Projektion. Die drei Neuberechnungsfälle prüfen Modellstand, Attribute je Typ und Zielversion je
+Mandant. Ein konfiguriertes Ziel bleibt ohne aktives Modell erhalten. Die Standprobe zählt je einen Modell- und
+Zielzugriff im selben Lesestand. Worker-Aufbau und Zugriffslesesicht belegen Grenzwerte und den Ausgang vor
+Verbindungsleihe. Die geparsten Eingaben der beiden Messmodelle tragen feste Sollwerte, und der produktive
+Kandidatenprüfer meldet die drei erwarteten Fallwirkungen ohne Inhaltsfehler.
+
+**Messung.** Anspruch auf veröffentlichtem `484e042c2`. Der reguläre Nachlauf auf
+`34590bd1ce3fb5880eaa9830643e57316ef08d03` endete am 16.12.2026 um 13:58:31 MEZ mit Exit 0
+(`technik-unit-ende.tsv`). Je JDK 21 und 25 bestanden die zehn neuen Unit-Fälle. `technik-unit.log` belegt
+982/1.218 Zeilen (80,6 %), 470/749 Zweige, 80 % Untergrenze und 2.353 Fälle mit Kennung, 504 Festlegungen
+ohne Nachweis und 0 Befunde. Gegenüber dem Technikstand von Slice 468 `7a94687d6` steigen Zähler und Nenner
+um 58 und sechs. Für das [80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind
+975 Zeilen nötig. Die Referenzanwendung liegt sieben gedeckte Zeilen über der Zielmarke. `SPEC-539`,
+Spezifikationshistorie und Gate-Konfiguration führen 80 % für das Modul. Der technische Kandidat
+`ae435def0` übernimmt Matrix und echte Stempel des Nachlaufs bei unveränderten Quell- und Testdateien.
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-469-abschluss-review.md) · F-1 bis F-3 auf `ae435def0` geschlossen.
+- [Unabhängige Verifikation](../../../reviews/2026-12-16-slice-469-abschluss-verifikation.md)
+  · technische DoD auf `ae435def0` bestätigt.
+- `make gates` · `ae435def0`, 14:03:38 MEZ, Exit 0 (`technik-gates-ende.tsv`). `technik-gates.log` belegt
+  gültige Selbstprobe und Stempel.
+- Lieferstand und Gate-Prüfmarker · Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+
+| E2E-Target | Commit, Ende und Exit | Native Prüfberichte |
+|---|---|---|
+| `make e2e-embedded` | Exit 0 auf `ae435def0` um 14:10:03 MEZ | 172 bestandene Fälle |
+| `make keycloak-e2e-embedded` | Exit 0 auf `ae435def0` um 14:12:48 MEZ | 12 Keycloak-Fälle und 1 ganzer Weg bestanden |
+
+Die Laufbelege stehen in `e2e-exits.tsv`, den drei `*-lauf.tsv`, `e2e-junit.tsv` und `e2e-referenz-junit.tsv`.
+Im jeweiligen Satz tragen die Originaldateien den Präfix `TEST-io.github.pt9912.openiam.referenzanwendung.`
+vor dem Klassennamen und die Endung `.xml`. Das Archiv hält fünf Prüfberichte mit `e2e-`-Präfix fest.
+
+- `e2e-TenantPolicyGraphDurchstichTest.xml` · `ae435def0`, 5 bestanden. Produktive Rollenentscheidung und PostgreSQL.
+- `e2e-ModelRecalculationPostgresTest.xml` · `ae435def0`, 8 bestanden. Aktivierung und Neuberechnungswirkung.
+- `e2e-AccessReadDurchstichTest.xml` · `ae435def0`, 3 bestanden. Registrierter Zugriffslesepfad.
+- `e2e-BetreibergebundenesKeycloakZielTest.xml` · `ae435def0`, 2 bestanden. Tatsächlicher gebundener Betreiberstand.
+- `e2e-KeycloakDurchstichTest.xml` · `ae435def0`, 12 bestanden. Zielwirkung mit laufendem Connector.
+
+### Gegenproben
+
+Die isolierte Prüfkopie verwendet `ae435def0`. Die vier Varianten betreffen allein Testwerte und die
+Assertions im Testquellsatz. `make test` endete um 14:05:11 MEZ mit dem erwarteten Exit 2 (`orakel-ende.tsv`).
+Auf beiden JDKs blieben die zehn regulären Fälle grün und die vier Proben wurden rot.
+Belege sind `orakel-test.log` und die JUnit-Sätze für `test` und `testJdk25`.
+
+| JUnit-Suite | Gezielte Abweichung im Unit-Test | Beobachtung auf JDK 21 und 25 |
+|---|---|---|
+| `ReferencePolicyRolesTest` | Die erwartete Ersatzzeit ist 09:31 UTC statt 09:30 UTC. | Die Assertion meldet die tatsächlich gelesene Ersatzzeit 09:30 UTC. |
+| `ReferenceRecalculationRightsTest` | Die erwartete Version von `archiv-portal` ist 8 statt 7. | Die Assertion meldet die tatsächlich projizierte Version 7. |
+| `KompositionsStartTest` | Das Abweisungsorakel erhält den gültigen Worker mit einem Faden und 1 ms. | Die erwartete Ausnahme bleibt aus. |
+| `BlfModelMeasurementTest` | Der erwartete Anlagefall nennt `DENY/passed=false`. | Der tatsächliche Bericht für `anlage` lautet `ALLOW/passed=true`. |
+
+### Risikoausgänge zu §6
+
+- **Quellbindung und Auswertungsreihenfolge · entfallen.** F-2 hält die Bindung an je einen
+  Zugriff im identischen Lesestand fest. Review und native Läufe tragen die tatsächliche Produktbindung.
+- **Überdehnte Prüfaussage · entfallen.** F-1 prüft feste Eingabewerte und Ergebnissätze unabhängig.
+  F-3 grenzt das defensiv geleerte Rollenfeld auf die interne Projektion ein.
+  Die getrennten Gegenproben trafen je JDK die erwarteten Assertions.
+- **Abweichender Zähler oder Nenner · entfallen.**
+  Vollgate auf `ae435def0` bestätigt 982/1.218 und 80 % Untergrenze.
+
+### Steering-Loop und Beobachtungs-Register
+
+Ein eingebetteter Prüffall braucht feste Eingangswerte und eine eigene Ergebniserwartung. Der Bericht aus dem
+Kandidatenprüfer und die geparsten Paketbytes sind zwei getrennte Orakel. Bei unabhängigen Quellen prüft die
+Standprojektion Aufrufanzahl, Transaktion und Mandant. Die Absicherung einer internen Projektion bei fehlender
+Identität belegt ihr lokales Ergebnis. Der Durchstich trägt die Aussage zur tatsächlichen Rollenentscheidung.
+
+- [F-1 · Messmodelleingaben](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-469.md)
+- F-2 · [Zugriffe](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-469.md)
+- F-3 · [Defensive Rollenprojektion](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-469.md)
+
+**Drei Paarungen.** Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
