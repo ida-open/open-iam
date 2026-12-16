@@ -22,7 +22,7 @@ class PostgresRecalculationStore internal constructor(
     private val openAccess: (Transaction, TenantId) -> RecalculationAccess,
     blocks: PostgresRecalculationBlocks = PostgresRecalculationBlocks(),
 ) : RecalculationStore,
-    RecalculationStoreInputs by PostgresRecalculationInputs(),
+    RecalculationStoreInputs by PostgresRecalculationInputs(openAccess),
     RecalculationStoreBlocks by blocks,
     PortableRecalculationBlocks by blocks,
     RecalculationStoreStands by PostgresRecalculationStands() {

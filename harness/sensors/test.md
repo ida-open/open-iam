@@ -82,6 +82,8 @@ Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächli
 
 Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
 Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
+Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss.
+Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
 
 ## Testbindung des PostgreSQL-Archivs
 

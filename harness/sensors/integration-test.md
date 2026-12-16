@@ -68,7 +68,7 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
 - `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz (`SPEC-542` Anm. 10 Nr. 9).
   Die Objektfälle prüfen die Zeilensperre bis zum Transaktionsende und den Berechnungsstand bei veralteter Version und
   erfolgreicher Löschung. Die registrierte Relation prüft die Fehlerzuordnung bei einem doppelten Schlüssel.
-  Die Fälligkeitsprobe prüft die Nanosekunden rund um den Lease-Ablauf und schließt verworfene Aufträge von der Auswahl aus.
+  Die Fälligkeitsprobe prüft die Lease-Grenze auf Nanosekunden und lässt verworfene Aufträge aus.
 
 ## Grenze
 
