@@ -60,7 +60,7 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
   Hier zählen deren Schema- und Audit-Eingänge als vorgegebene Eingaben der Referenzwerkzeuge.
 - Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
   [slice-340](slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
-  [slice-341](../in-progress/slice-341-postgresql-archiv-abdecken.md), Wiederanwendung und explizite Abschaltung die
+  [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), Wiederanwendung und explizite Abschaltung die
   [Slices 315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
   [316](slice-316-explizite-archivabschaltung-anbinden.md). Der Betreiberlauf verwendet den prüfenden Port.
   Aufbewahrung, Restore, Prüfpunktbildung, Signaturprüfung und Regelaktivierung haben dort bzw. im Kern ihre Träger.
