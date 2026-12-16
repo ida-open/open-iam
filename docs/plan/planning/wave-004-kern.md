@@ -162,9 +162,8 @@ vergessen wird.
   Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
-  von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
-  [Textoperationen](done/slice-307-text-regelausdruecke-anbinden.md),
-  [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  von der Typprüfung bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen.
+  Weiter offen sind [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](done/slice-062-pruefungen-von-kern-und-regelpaket.md).
@@ -215,17 +214,19 @@ vergessen wird.
   `ISSUER_REJECTION_LIMIT` und `ISSUER_REJECTION_WINDOW` samt Umsetzung von `IssuerRejectionPort` (die Art in
   `BackgroundWork` trägt `slice-179` ); liest vor dem Bauen `SEC-112` bis `SEC-114` und `E2E-056`; Trigger: Start
   des Slice, der `blf-security` an den Zähler bindet.
-- liest vor dem Bauen: `slice-017` M-13, soweit er den Prüfwert der Urheber (`SPEC-402`) betrifft ; aus `slice-135`
-  weiter offen: die Folge je Wirkung („zu Gunsten“ bzw. Versuch) beim Abweisen eines Befehls (`SPEC-401` Nr. 3 e)
-  (3)), die `CommandRejected` nicht trägt, Trigger Start des Slice, der `CommandRejected` im Prozesskern erzeugt;
-  aus `slice-052` weiter offen, je mit Trigger: `CauseSet` mit `onlyBy`, `checked`, `exemptAt`, Vereinigung,
-  `unknown` mit `CAUSES_UNKNOWN` und `PrincipalIdentity` (`SPEC-348` Nr. 7), Trigger Start des Slice, der einen
-  Erzeuger außer `COMMAND` baut; der erste Erzeuger von `unknown` landet nicht vor
-  [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md); `StepInputs.trace`
-  statt `decisionId`, `eventTypes` und `activities` von
-  `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1), Trigger
-  Start des Slice, der sie liest. Speichert dieser Weg erstmalig das Gültigkeitsende, belegt derselbe Slice atomar
-  `RoleAssignmentChanged.v1.validTo?` (CO-008 R-44).
+- Liest vor dem Bauen: `slice-017` M-13 zum Prüfwert der Urheber (`SPEC-402`).
+  [Slice 300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) belegt die getrennten Folgen
+  der Abweisung für direkte Prozessbefehle (`SPEC-401` Nr. 3 e) (3), CO-008 R-12).
+  Für `CauseSet` trägt die Aktivierung einen geprüften Urheber außerhalb `COMMAND` (CO-008 R-3).
+  Die weiterführenden fachlichen Erzeugungs-, Vereinigungs- und Personenpfade aus Slice 052
+  (`SPEC-348` Nr. 7) bleiben offen. Der erste Erzeuger von `unknown` setzt
+  [Slice 354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) voraus.
+  [Slice 278](done/slice-278-produktive-prozessports-anbinden.md) liest `eventTypes` für `WAIT_FOR_EVENT`.
+  Offen bleiben `StepInputs.trace` statt `decisionId`, die übrigen noch ungebundenen Teile von
+  `ProcessDeclarations`, darunter `activities`, sowie `validFrom?` und `validTo?` von
+  `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1). Der jeweilige Auslöser ist der Start des Slice, der das
+  Feld liest. Der erste Schreiber des Gültigkeitsendes belegt atomar `RoleAssignmentChanged.v1.validTo?`
+  (CO-008 R-44).
 - aus `slice-055` weiter offen: die Prüfoperation des Audits bildet den kanonischen Inhalt mit der Lesart, dass
   leere Objekte und Listen in `before` und `after` auf jeder Tiefe samt Schlüssel entfallen (`SPEC-123` a) (2) und
   (4); `SPEC-314` Nr. 4 c) nennt sie nicht als optional), Trigger: Start des Slice, der `AuditVerifier` umsetzt;
