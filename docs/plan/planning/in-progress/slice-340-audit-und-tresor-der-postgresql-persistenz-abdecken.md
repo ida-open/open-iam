@@ -243,6 +243,21 @@ unlesbaren Struktur; ein Datenzugriffsfehler bleibt ein Speicherfehler. `AuditPr
 Die bestehende Abfrage liefert weiterhin Cursor und Seite gemeinsam sowie Installationsbindung und Prüfpunkt
 im selben Lesebild. Die Sensorbindung folgt im selben Commit mit den neuen Fällen.
 
+Die neun Lese- und neun Schreibfälle bestanden auf beiden JDKs am 2026-12-16 um 07:16 MEZ auf
+`9b2324dfc`. Die Persistenz erreicht 63,0 % Zeilen (2015/3196) bei 60 % Untergrenze.
+Matrix (2251 Fallkennungen, 0 Formbefunde) und Umzugsbilanz waren grün. Die Dokumentationsprüfung
+meldete zuerst eine Sensorzelle über der Zeilengrenze. Sie endete auf `4bb599cb1` mit Exit 0;
+dieser Stand ergänzt nur die Sensorbeschreibungen. Der nächste Lauf prüft den gezielten Feldlesefehler
+nach gelesener Ereigniskennung beziehungsweise Prüfpunktsequenz.
+
+**Herkunftsschnitt.** `PostgresObjectVersionProvenanceTest.kt` beobachtet Historienpfad, Schlüssel und
+beide Bereichsgrenzen, die gelesene Version ohne bzw. mit Beleg und die Schreibwirkung genau einer Zeile.
+Eine fehlende Schreibbindung liefert keinen Auftrag; der Nachweis bleibt erhalten, wenn der Schreibauftrag
+null Zeilen meldet. `ObjectVersionProvenanceJsonTest.kt` hält Urheber, Ereigniszeit, Entscheidungs- und
+Wegbezüge sowie abwesende optionale Werte. Die unlesbare Speicherform bleibt eine technische Bestandsprobe.
+`ObjectVersionProvenanceIntegrationTest` trägt die tatsächliche Historienauswahl und Transaktionsbindung.
+Die Unit- und Integrationsbindungen werden mit den Fällen fortgeschrieben.
+
 ### Zustands- und Satztabelle
 
 A und B sind unterschiedliche Testmandanten. Der Plan reicht ausschließlich synthetische Kennungen und Bytewerte an
