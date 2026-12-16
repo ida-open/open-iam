@@ -9,16 +9,31 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,11 +59,15 @@ class IdentityReadAuthorizationTest {
     private val requests = mutableListOf<Resolution>()
     private val resolutions = mutableMapOf<TenantId, Pair<CallerIdentity?, ActorRecord>>()
     private var resolutionFailure: BlfException? = null
-    private val authorization = IdentityReadAuthorization(delegate) { transaction, id, actualActor, claimed, at ->
+    private val authorization = IdentityReadAuthorization(delegate, ::resolveActor)
+
+    private fun resolveActor(
+        transaction: Transaction, id: TenantId, actualActor: Actor, claimed: String?, at: Instant,
+    ): Pair<CallerIdentity?, ActorRecord> {
         order += "Identität"
         requests += Resolution(transaction, id, actualActor, claimed, at)
         resolutionFailure?.let { throw it }
-        resolutions.getValue(id)
+        return resolutions.getValue(id)
     }
 
     /** @spec SPEC-346 Nr. 3 d) Der Aufrufer übernimmt die Identität der gebundenen Auflösung. */
@@ -157,6 +176,62 @@ class IdentityReadAuthorizationTest {
         assertEquals(listOf(Resolution(tx, tenant, actor, null, time)), requests)
     }
 
+    /** @spec SPEC-346 Nr. 3 d) Der Objektport legt der Policy die aufgelöste Identität in derselben Transaktion vor. */
+    @Test
+    fun `Objektport entscheidet erst nach der Auflösung mit der zugeordneten Identität`() {
+        val unitOfWork = CompositionReadProbe(emptyList())
+        val clock = Clock { time }
+        val model = Basiskomposition.IDENTITY
+        val stored = ObjectInstance(
+            tenant, identityId, model.typeId, model.version, 1, mapOf("x_given_name" to TypedValue.Text("Ada")),
+        )
+        val storedReads = mutableListOf<Transaction>()
+        val store = object : ObjectStore by PostgresObjectStore() {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ): ObjectInstance? {
+                order += "Objekt"
+                storedReads += tx
+                return stored.takeIf { it.tenantId == tenantId && it.typeId == typeId && it.id == objectId }
+            }
+        }
+        val decisions = mutableListOf<PolicyCall>()
+        val policy = object : AuthorizationStep by delegate {
+            override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
+                order += "Policy"
+                decisions += PolicyCall(tx, caller, questions.single())
+                return listOf(PolicyDecision(PolicyDecision.Outcome.ALLOW))
+            }
+        }
+        val objects = ObjectComponent(
+            unitOfWork,
+            store,
+            EventWriter { _, _, _ -> throw AssertionError("Objektlesen schreibt kein Ereignis") },
+            IdentityReadAuthorization(policy, ::resolveActor),
+            ChainedAuditWriter(PostgresAuditLog(), clock),
+            CatalogView { id -> model.takeIf { id == it.typeId } },
+            emptyList(),
+            clock,
+            ledger = DefaultCommandLedger(PostgresCommandStore(), clock),
+            counters = PostgresCounterStore(),
+        )
+        resolutions[tenant] = identity to actorRecord
+
+        val observed = objects.get(context(claimed = identity.identityId), stored.typeId, stored.id)
+
+        val readTx = unitOfWork.transactions.single()
+        assertEquals(stored, observed)
+        assertEquals(listOf("Kontext", "Identität", "Objekt", "Policy"), order)
+        assertEquals(listOf(Resolution(readTx, tenant, actor, identity.identityId, time)), requests)
+        assertEquals(listOf(readTx), storedReads)
+        val policyCall = decisions.single()
+        assertEquals(readTx, policyCall.transaction)
+        assertEquals(Caller(tenant, principal, Call(time, setOf("object.read"), correlationId), identity), policyCall.caller)
+        assertEquals("object.read", policyCall.question.action)
+        assertEquals(stored.typeId, policyCall.question.resource.typeId)
+        assertEquals(stored.id, policyCall.question.resource.objectId)
+    }
+
     private fun context(id: TenantId = tenant, claimed: String? = null): SecurityContext =
         SecurityContext(
             principal.principalId, "person", principal.issuer, id.value, claimed, setOf("object.read"),
@@ -188,6 +263,8 @@ class IdentityReadAuthorizationTest {
         val claimed: String?,
         val at: Instant,
     )
+
+    private data class PolicyCall(val transaction: Transaction, val caller: Caller, val question: Question)
 
     private data class Rejection(val code: ErrorCode, val claimed: String, val expected: UUID?)
 }

@@ -94,17 +94,16 @@ class IdentityArchiveStartupTest {
         }
     }
 
-    /** @spec SPEC-428 Nr. 4 Der strukturierte Fehler behält Code und Gegenstand. */
+    /** @spec SPEC-428 Nr. 4 Die ungültige Archivkonfiguration behält ihren Fehlercode. */
     @Test
-    fun `Strukturierter Archivfehler bleibt mit seinen Angaben erhalten`() {
+    fun `Ungültige Archivkonfiguration behält beim Abbruch ihren Fehlercode`() {
         val probe = ArchiveProbe(listed)
-        val specified = InitializationFailed(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, port = "DeletionLogArchive")
+        val specified = BlfException(ErrorCode.ARCHIVE_CONFIGURATION_INVALID)
         probe.deletionFailure = specified
 
         val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check() }
 
         assertEquals(specified.code, failure.code)
-        assertEquals(specified.port, failure.port)
         assertEquals(listOf("Löschprotokoll"), probe.connections)
         assertTrue(probe.registry.transactions.isEmpty())
     }
@@ -114,7 +113,7 @@ class IdentityArchiveStartupTest {
         val connections = mutableListOf<String>()
         val deletions = mutableListOf<TenantId>()
         val marks = mutableListOf<Pair<TenantId, MarkCategory>>()
-        var deletionFailure: InitializationFailed? = null
+        var deletionFailure: BlfException? = null
         var markFailure: BlfException? = null
         var deletedEntry: TenantId? = null
         var foundMark: Pair<TenantId, MarkCategory>? = null

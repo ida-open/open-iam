@@ -124,6 +124,7 @@ Start mit PostgreSQL und Broker tragen die Durchstiche.
 Die Unit-Fälle der Identitätssicht beobachten die Übergabe der gebundenen Transaktion, den Aufrufer und
 seinen Urheber sowie den Audit-Entwurf bei einer fachlichen Abweisung. Der Durchstich der Principal-Zuordnung
 hält die tatsächliche Policy-Lesesicht und das nach dem Rollback gespeicherte Audit.
+Ein Unit-Fall am Objektport beobachtet den Auflösungs- und Policy-Aufruf in derselben Lesetransaktion.
 Die Archivvorprüfung beobachtet die getrennten Archivrollen, den Installationsaufruf für das Mandantenregister
 und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt Verbindungs- und Lesewirkung.
 Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,

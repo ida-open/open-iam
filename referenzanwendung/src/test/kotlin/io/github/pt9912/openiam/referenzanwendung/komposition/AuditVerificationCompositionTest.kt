@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditEvent
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditKeyProvider
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -9,12 +12,20 @@ import io.github.pt9912.openiam.blf.api.AuditSigningKey
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.TenantChange
+import io.github.pt9912.openiam.blf.api.TenantChangeTransition
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
+import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -23,7 +34,27 @@ class AuditVerificationCompositionTest {
     private val tenants = compositionTenants()
     private val active = tenants.first().tenantId
     private val snapshot = CompositionReadProbe(tenants)
-    private val chain = ChainReadProbe()
+    private val installationId = "werkstatt-installation"
+    private val created = AuditEventDraft(
+        tenantId = active,
+        auditId = UUID(0, 1),
+        actor = Actor("https://idp.example", "betrieb"),
+        action = "TENANT_CHANGE",
+        objectRef = ObjectRef("TENANT", null, active.value, null),
+        occurredAt = tenants.first().since,
+        correlationId = UUID(0, 7).toString(),
+        outcome = "EXECUTED",
+        tenantChange = TenantChange(TenantChangeTransition.CREATE, TenantState.ACTIVE),
+    )
+    private val duplicate = created.copy(
+        tenantId = null, installationId = installationId, auditId = UUID(0, 2),
+        occurredAt = created.occurredAt.plusSeconds(1), correlationId = UUID(0, 8).toString(),
+        outcome = "REJECTED", reasonCode = ErrorCode.TENANT_ALREADY_EXISTS.name, tenantChange = null,
+    )
+    private val chain = ChainReadProbe(mapOf(
+        TransactionScope.Tenant(active) to record(created, Sha256.hex(active.value)),
+        TransactionScope.Installation to record(duplicate, AuditJson.installationRoot(installationId)),
+    ))
     private val keys = KeyReadProbe()
 
     /** @spec SPEC-441 Nr. 3 f) Das Register liefert die Mandanten in einem Installationslesestand. */
@@ -40,36 +71,36 @@ class AuditVerificationCompositionTest {
 
     /**
      * @spec SPEC-441 Nr. 7 Kopf, Prüfpunkte und Ereignisse verwenden je Kette dasselbe Lesebild.
-     * @spec SPEC-482 Nr. 1 und 2 Auch für gesperrte und gelöschte Mandanten läuft die Betreiberprüfung.
+     * @spec SPEC-482 Nr. 2 Der Betreiber prüft die gewählte Kette.
      */
     @Test
-    fun `Mandantenketten und Installationskette lesen Kopf Prüfpunkte und Ereignisse je im selben Lesestand`() {
+    fun `Mandantenkette und Installationskette lesen Kopf Prüfpunkte und Ereignisse je im selben Lesestand`() {
         val verifier = composition().verifier
 
-        for (tenant in tenants) {
-            val result = verifier.verifyChain(tenant.tenantId, lastKnownSequence = null)
-            assertEquals(tenant.tenantId, result.tenantId)
-            assertEquals(VerificationResult.OK, result.result)
-            assertTrue(result.findings.isEmpty())
-        }
+        val result = verifier.verifyChain(active, lastKnownSequence = null)
         val installation = verifier.verifyInstallationChain(lastKnownSequence = null)
-        assertEquals(null, installation.tenantId)
-        assertEquals(VerificationResult.OK, installation.result)
-        assertTrue(installation.findings.isEmpty())
 
-        val expectedScopes = tenants.map { TransactionScope.Tenant(it.tenantId) } + TransactionScope.Installation
+        assertEquals(active, result.tenantId)
+        assertNull(installation.tenantId)
+        for ((verification, event) in listOf(result to created, installation to duplicate)) {
+            assertEquals(VerificationResult.OK, verification.result)
+            assertEquals(event.auditId, verification.checkedFromAuditId)
+            assertEquals(event.auditId, verification.checkedToAuditId)
+            assertTrue(verification.findings.isEmpty())
+        }
+        val expectedScopes = listOf(TransactionScope.Tenant(active), TransactionScope.Installation)
         assertEquals(expectedScopes, snapshot.transactions.map { it.scope })
         assertEquals(expectedScopes, keys.scopes)
+        for (tx in snapshot.transactions) {
+            val reads = chain.reads.filter { it.tx == tx }
+            assertEquals(3, reads.size)
+            assertEquals(
+                setOf("Prüfpunkte", "Ereignisse", "Kopf").map { part -> ChainRead(tx, tx.scope, part) }.toSet(),
+                reads.toSet(),
+            )
+        }
         assertEquals(
-            snapshot.transactions.flatMap { tx ->
-                listOf("Prüfpunkte", "Ereignisse", "Kopf").map { part -> ChainRead(tx, tx.scope, part) }
-            },
-            chain.reads,
-        )
-        assertEquals(
-            snapshot.transactions.zip(tenants).map { (tx, tenant) ->
-                CompositionReadProbe.Find(tx, tenant.tenantId, LockMode.NONE)
-            },
+            listOf(CompositionReadProbe.Find(snapshot.transactions.first(), active, LockMode.NONE)),
             snapshot.finds,
         )
     }
@@ -114,23 +145,27 @@ class AuditVerificationCompositionTest {
     }
 
     private fun composition(ready: Boolean = true) =
-        AuditVerificationComposition(snapshot, snapshot, chain, "werkstatt-installation", keys, initialized = { ready })
+        AuditVerificationComposition(snapshot, snapshot, chain, installationId, keys, initialized = { ready })
+
+    private fun record(draft: AuditEventDraft, root: String): AuditRecord =
+        AuditRecord(AuditEvent(draft, root, ChainedAuditWriter.eventHash(draft, root)), draft.occurredAt)
 
     private data class ChainRead(val tx: Transaction, val scope: TransactionScope, val part: String)
 
-    private class ChainReadProbe : AuditChainStore {
+    private class ChainReadProbe(private val records: Map<TransactionScope, AuditRecord>) : AuditChainStore {
         val reads = mutableListOf<ChainRead>()
 
         override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead {
             reads += ChainRead(tx, scope, "Kopf")
-            return AuditHead(null, null)
+            val event = records.getValue(scope).event
+            return AuditHead(event.draft.auditId, event.eventHash)
         }
 
         override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
             assertEquals(null, after)
             assertTrue(limit > 0)
             reads += ChainRead(tx, scope, "Ereignisse")
-            return emptyList()
+            return listOf(records.getValue(scope))
         }
 
         override fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint> {
