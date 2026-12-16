@@ -230,6 +230,23 @@ Mit allen vier und den übrigen Annahmen ergäben sich 2.472 von 3.230 Zeilen; b
 Mit den hypothetischen 56 JDBC-Ausnahmezeilen ergäben sich 2.472 von 3.174 Zeilen (77,9 %); bis zum Ziel
 fehlten mindestens 68. Die Portorakel und die 80-%-Startbedingung bleiben für den fachlichen Neuschnitt maßgeblich.
 
+**Methodenabgleich der nativen Zugriffe.** Für denselben veröffentlichten Modulwert und dieselben
+PASS-Messdateien wurden weitere Zugriffsgruppen anhand ihrer JaCoCo-Methoden und PostgreSQL-Fälle geprüft.
+Die Tabelle nennt verschiedene ungedeckte Quellzeilen von Methoden ohne lokale JaCoCo-Zweige. Die
+56 hypothetischen Zeilen aus der vorstehenden Rechnung zählen in diesen Gruppen kein zweites Mal.
+
+| Zugriffsgruppe | Ungedeckte Zeilen der betrachteten Methoden | Produktbeleg und Grenze |
+|---|---:|---|
+| Audit der Installation schreiben und Kopf fortschreiben | 29 | `AuditSchreibpfadIntegrationTest` prüft gespeicherte Werte, Kopf und Rücknahme; Bereichsauswahl und Zeitabbildung liegen in der bestehenden JDBC-Klasse. |
+| Auditpräfix und zugehörige Checkpoints entfernen (`AuditStoreAccess`) | 11 | `AuditLesepfadIntegrationTest` und Audit-Kettenvertrag auf PostgreSQL tragen die Löschwirkung; Archivierung und Cursorauswahl enthalten Zweige. |
+| Löschprotokoll schreiben und Archivierung bestätigen | 17 | `PERS-CT-22` prüft beide Wirkungen mit dem registrierten PostgreSQL-Objektspeicher. In derselben Klasse liegt das Lesen ausstehender Einträge mit Zeilenschleife. |
+| Berechnungsstand fortschreiben | 14 | `PERS-CT-25` am PostgreSQL-Adapter belegt Fortschreibung und die atomare Abweisung einer älteren Folge. Die bestehende Klasse liest über einen Cursor; die Konfliktentscheidung liegt im aufrufenden Adapter. |
+
+Der Vergleich ergibt 71 Methoden-Quellzeilen. Würden sie zusätzlich zu den bisherigen hypothetischen
+Annahmen vollständig ausgenommen, ergäben sich 2.472 von 3.103 Zeilen. Zum Ziel von 2.483 gedeckten Zeilen
+fehlten elf. Eine Klassenausnahme setzt eine fachlich schmale Schnittstelle, Null Zweige auf Klassenebene
+und native Belege für deren Operationen voraus. Der aktuelle Modulnenner bleibt 3.230.
+
 Die geplanten Nähte bieten auch Kandidaten für JDBC-Klassen. `PostgresOutboxStoreIntegrationTest` und
 `OutboxUndNeuberechnungsspeicherIntegrationTest` beobachten beide Markierungen, die exakte Löschgrenze und
 die gebundene Teillöschung. `PostgresTenantLockIntegrationTest` beobachtet die Wartewirkung beider Sperrmodi.
