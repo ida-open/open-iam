@@ -138,6 +138,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `FreigabeTest.kt` im Unit-Paket der Referenzanwendung | neu | Paketdigest, kanonische Signaturbytes und Rollen der Nachweise |
 | `komposition/BlfModelCompositionTest.kt` im Unit-Paket | neu | Bauvorprüfung, Schemaableitung und Auditentwurf ohne Identitätsbestand |
 | `PolicyLesesichtTest.kt` im Unit-Paket | neu | Objektabfragen am Lesestand und begrenzte feste Policy-Sichten |
+| `ReferenceBrokerReceptionTest.kt` im Unit-Paket | neu | Brokerprüfung und reguläre Aufnahme am bestehenden Empfangsport |
 | `referenzanwendung/src/main/`, darin `BetreibergebundenesZiel.kt` und `komposition/BlfModelComposition.kt` | bedingt | Ausschließlich die Zugriffs- und Sichtbarkeitsnähte aus dem folgenden Absatz. |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | bedingt | Anhebung nach beobachtetem Sensorhinweis. |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | bedingt | Dieselbe Änderung wie die Bindung eines Sensors, falls ein Lauf andere Eingänge erhält. |
@@ -240,6 +241,20 @@ gebundener Uhr und kanonischer UUID oder fehlender Kennung. Der gespeicherte Ent
 Abweichender oder installationsweiter Geltungsraum endet vor Portzugriff. Die fehlende Relationsbindung und
 `NoPolicyData` sind technische Proben der begrenzten Referenzadapter. Die echte Modellpolicy mit Relationen
 hat ihren PostgreSQL-Träger in der Satztabelle.
+
+**Brokerschnitt.** `ReferenceBrokerReceptionTest` nutzt die bestehende Kompositionsnaht für Publisher,
+Arbeitsaufnahme und Rollenanschluss. Die Probe vergleicht die Abonnements bei nur einer und bei beiden
+Rollen und beobachtet die gewählte Dauerhaftigkeit. Ein `RelationChanged.v2` aus dem regulären
+`OutboxEventWriter` mit aufgezeichnetem Versandstand liefert die Nachricht für den Aufnahmefall.
+`UNREACHABLE` und Stopp führen zu `RETRY` mit leerem Eingangsmitschnitt. Dazwischen erreicht der Aufruf
+nach `VERIFIED` die gebundene Rolle mit Transaktion, Ereignisbytes und Ursachen. Der Wiederholungsaufruf
+nach erfolgreicher Prüfung verwendet denselben Befund. PostgreSQL-Wirkung und echter Broker bleiben bei den
+Trägern der Satztabelle.
+
+Auf `47417fe2c` bestanden vier Freigabe- und vier Lesesichtfälle auf beiden JDKs. Die Modellfälle zur
+Bauvorprüfung und zum Auditentwurf bestanden, das DDL-Orakel hatte die Attributnamen ohne Präfix erwartet.
+Die unabhängige Spaltenerwartung folgt `SPEC-256` Nr. 2 mit `a_<attributeId>`. Der nächste Lauf hält alle
+Gruppen zusammen fest.
 
 ### Satz- und Zustandsmatrix
 
