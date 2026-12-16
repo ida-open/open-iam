@@ -94,7 +94,7 @@ class PostgresAuditLogTest {
 
     /** @spec SPEC-441 Nr. 7 · Kopfauftrag, Seal und Schreibreihenfolge */
     @Test
-    fun `Anhängen sperrt den Kopf vor seal und schreibt Ereignis vor Kopf`() {
+    fun `Anhängen fordert den Kopf vor seal und das Ereignis vor der Kopffortschreibung an`() {
         val expected = record(draft())
 
         val actual = probe.log().append(tx, scope) {
@@ -108,7 +108,10 @@ class PostgresAuditLogTest {
         assertEquals(listOf("lockHead", "seal", "insert", "advanceHead"), probe.operations)
     }
 
-    /** @spec SPEC-441 Nr. 7 · seal empfängt den gespeicherten Kopf; beide Aufträge erhalten dieselbe Folge */
+    /**
+     * @spec SPEC-441 Nr. 7 · seal empfängt den vom Zugriff gelieferten Kopf
+     * Die technische Folgenummer steigt in beiden Aufträgen um eins.
+     */
     @Test
     fun `die Folgenummer des Eintrags und des Kopfs ist die des Kopfs plus eins, seal sieht den Kopf`() {
         probe.sequence = 41L

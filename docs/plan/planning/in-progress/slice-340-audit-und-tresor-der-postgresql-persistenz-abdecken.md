@@ -208,8 +208,24 @@ trägt die wirkliche Scope-Abweisung. `PERS-CT-01/07` sowie `AuditSchreibpfadInt
 Kopfanlage, echte Kopfsperre, SQL-Bindung und Rückrollen. Die betroffenen Unit-Fälle und Bindungen stehen in
 `harness/README.md` und `harness/sensors/test.md`; den nativen Träger nennt `harness/sensors/integration-test.md`.
 
-Die Fälle zu Governance-Rundlauf, Folge und `seal`, Kopfübernahme von Audit-Kennung und Hash sowie fachlich
-abweichendem Entwurf behalten ihre Methode in `PostgresAuditLogTest.kt`.
+Die erhaltenen vier Methoden in `PostgresAuditLogTest.kt` heißen:
+
+- „der gebundene Wert fuer governance liest sich unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheit“
+- „die Folgenummer des Eintrags und des Kopfs ist die des Kopfs plus eins, seal sieht den Kopf“
+- „der Kopf nimmt Audit-Id und Hash des Eintrags auf“
+- „ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert“
+
+`KetteMitDriftIntegrationTest` prüft die tatsächlichen optionalen Spaltenwerte einschließlich SQL-NULL.
+`AuditSchreibpfadIntegrationTest` prüft Inhalt, Zeit und Rollback an PostgreSQL. Die Unit-Probe
+zur Folge beobachtet den vom Zugriff gelieferten Kopf für `seal` und zusätzlich die technische Folgenummer
+der beiden Aufträge. Der Spec-Tag bezieht sich auf den an `seal` übergebenen Kopf.
+
+Die neun Audit-Schreibfälle bestanden auf beiden JDKs am 2026-12-16 um 07:12 MEZ auf `11e268df9`.
+Die Umzugsbilanz hält drei Fallwechsel ohne Befund. `make coverage-check` misst 60,3 % (1914/3170).
+Die beiden Quellfamilien gehen beim Wechsel vom JDBC-Proxy zur Unit-Naht von 41/61 auf 0/61
+(`PostgresAuditChain`) und von 64/84 auf 39/121 (`PostgresAuditLog`). Die SQL-Bindungen und Kopfsperren
+tragen die oben genannten PostgreSQL-Fälle. Für die Persistenz bleibt die Untergrenze bei 60 %.
+
 
 ### Fall → Ziel
 
@@ -217,7 +233,15 @@ abweichendem Entwurf behalten ihre Methode in `PostgresAuditLogTest.kt`.
 |---|---|---|
 | `PostgresAuditLogTest` „drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert“ | `PostgresAuditLogTest` „Drift und Governance gehen als kanonische Werte an den Ereignisauftrag“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ |
 | `PostgresAuditLogTest` „occurred_at traegt den Zeitpunkt in der Form des Hashes, auf Millisekunden abgeschnitten“ | `PostgresAuditLogTest` „Ereignisauftrag hält den kanonischen Millisekundenanteil“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ |
-| `PostgresAuditLogTest` „die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben“ | `PostgresAuditLogTest` „Anhängen sperrt den Kopf vor seal und schreibt Ereignis vor Kopf“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ · `AuditSchreibpfadIntegrationTest` „der konkurrierende Installationsappend wartet am SELECT des vorhandenen Kopfs“ |
+| `PostgresAuditLogTest` „die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben“ | `PostgresAuditLogTest` „Anhängen fordert den Kopf vor seal und das Ereignis vor der Kopffortschreibung an“ | `AuditSchreibpfadIntegrationTest` „beide Audit-Ketten binden ihre Wurzel, schreiben Rohwerte und rollen Ereignis samt Kopf zurück“ · `AuditSchreibpfadIntegrationTest` „der konkurrierende Installationsappend wartet am SELECT des vorhandenen Kopfs“ |
+
+**Leseschnitt.** Die Fallgruppe in `PostgresAuditChainStoreTest.kt` beobachtet einen schreibfreien Kopfauftrag,
+Cursor, Seitengröße und Präfixauflösung sowie die Schlüssel der Prüfpunktaufträge. `PostgresAuditRows.kt`
+liest typisierte Rohspalten aus der gebundenen Zeile. Die Prüfsicht behält Kennung oder Sequenz bei einer
+unlesbaren Struktur; ein Datenzugriffsfehler bleibt ein Speicherfehler. `AuditPruefLesebildIntegrationTest`,
+`AuditLesepfadIntegrationTest`, `AuditSupplementIntegrationTest` und `PERS-CT-16` tragen die Datenbankwirkung.
+Die bestehende Abfrage liefert weiterhin Cursor und Seite gemeinsam sowie Installationsbindung und Prüfpunkt
+im selben Lesebild. Die Sensorbindung folgt im selben Commit mit den neuen Fällen.
 
 ### Zustands- und Satztabelle
 
