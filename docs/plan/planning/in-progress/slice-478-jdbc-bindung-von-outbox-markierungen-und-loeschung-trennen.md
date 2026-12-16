@@ -34,7 +34,8 @@ Anm. 8 Nr. 5 a) regelt die Klassenausnahme.
 `eraseTenant` trennen ihre fachlichen Rückgabe- und Begrenzungsregeln von der physischen JDBC-Ausführung.
 
 Der öffentliche `PostgresOutboxStore` bleibt der parameterlose Einstieg mit den bestehenden JVM-Deskriptoren
-und Konstanten. Schreibartefakte entstehen auf der bereits mandantengebundenen Aufrufertransaktion.
+und Konstanten. `tx.jdbc(tenantId)` bindet den Mandanten auf der Aufrufertransaktion in den zulässigen
+Geltungsräumen `TENANT` und `INSTALLATION`.
 Ereignisanlage und Lesen bleiben am veröffentlichten Stand von
 [Slice 474](../done/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#7-closure-notiz).
 Dieser eigenständige Umbau hält die Moduluntergrenze bei 65 %.
@@ -79,7 +80,7 @@ im Modul `blf-persistence-postgresql`.
 |---|---|---|
 | `src/main/…/PostgresOutboxStore.kt` | refactor | Die vier API-Wege an den internen Schreibzugriff binden und bestehende JVM-Deskriptoren und Konstanten erhalten. |
 | `src/main/…/OutboxWrites.kt` | neu | Interner typisierter Schreibzugriff mit Testschnitt. Bindung, positive Löschgrenze und Abbildung der Markierungszahl liegen auf dem fachlichen Pfad. |
-| `src/main/…/JdbcOutboxWrites.kt` | neu | Physische feste Statements, Parameterbindung und Antwortzahl unverändert über dieselbe Connection führen. |
+| `src/main/…/JdbcOutboxWriteAccess.kt` | neu | Physische feste Statements, Parameterbindung und Antwortzahl unverändert über dieselbe Connection führen. |
 | `src/test/…/PostgresOutboxWriteTest.kt` | neu | Unit-Fälle mit typisierten Ports nach SPEC-441 Nr. 2 g), Nr. 4 d) und Nr. 5. |
 | `src/integration/…/PostgresOutboxStoreIntegrationTest.kt`, `OutboxUndNeuberechnungsspeicherIntegrationTest.kt` und `PersistenzVertragsfaelleTest.kt` | vorhandene Träger, Ergänzung bei Beleglücke | Native SQL-Wirkung, Nanosekunden und Keyset, Purge, Mandanten-Löschgrenze und Rollback. |
 | [Sensorindex](../../../../harness/README.md#sensors-feedback-gates) und [Unit-Sensor](../../../../harness/sensors/test.md) | update | Neue Unit-Fallbindung ausweisen. Ein ergänzter nativer Fall zieht den [Integrationssensor](../../../../harness/sensors/integration-test.md) nach. |

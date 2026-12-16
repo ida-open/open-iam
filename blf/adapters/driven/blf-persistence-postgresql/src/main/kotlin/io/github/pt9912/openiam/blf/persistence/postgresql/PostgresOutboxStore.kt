@@ -8,7 +8,6 @@ import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.CanonicalJson
-import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.Types
 import java.time.Instant
@@ -27,6 +26,7 @@ internal fun PreparedStatement.bindInstant(start: Int, instant: Instant) {
 /** Outbox nach SPEC-441 Nr. 5. Der erste bestätigte Versand löscht den Nutzinhalt in derselben Zeile. */
 class PostgresOutboxStore : OutboxStore {
     private val reader = OutboxReader { tx, tenantId -> JdbcOutboxReadAccess(tx.jdbc(tenantId), MAX_FETCH_SIZE) }
+    private val writer = OutboxWriter { tx, tenantId -> JdbcOutboxWriteAccess(tx.jdbc(tenantId), tenantId) }
 
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
         tx.jdbc(tenantId).prepareStatement(
@@ -66,64 +66,24 @@ class PostgresOutboxStore : OutboxStore {
         reader.unhandled(tx, tenantId, limit)
 
     override fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean =
-        mark(tx.jdbc(tenantId), tenantId, eventId, handledAt,
-            "UPDATE blf_outbox SET handled_at = ?, handled_at_submicro = ? " +
-                "WHERE tenant_id = ? AND event_id = ? AND handled_at IS NULL AND sent_at IS NULL",
-        )
+        writer.markHandled(tx, tenantId, eventId, handledAt)
 
     override fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean =
-        mark(tx.jdbc(tenantId), tenantId, eventId, sentAt,
-            "UPDATE blf_outbox SET sent_at = ?, sent_at_submicro = ?, " +
-                "handled_at = NULL, handled_at_submicro = NULL, aggregate_id = NULL, " +
-                "type = NULL, message_key = NULL, headers = NULL, trace_context = NULL, body = NULL " +
-                "WHERE tenant_id = ? AND event_id = ? AND sent_at IS NULL",
-        )
+        writer.markSent(tx, tenantId, eventId, sentAt)
 
     override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? =
         reader.trace(tx, tenantId, eventId)
 
     override fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int =
-        deleteBatch(
-            tx.jdbc(tenantId), tenantId, limit,
-            "AND sent_at IS NOT NULL AND ($SENT_ORDER) <= (?, ?) ORDER BY $SENT_ORDER, event_id",
-        ) {
-            it.bindInstant(2, sentUntil)
-            it.setInt(4, limit)
-        }
+        writer.purgeSent(tx, tenantId, sentUntil, limit)
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
-        deleteBatch(tx.jdbc(tenantId), tenantId, limit, "ORDER BY $EVENT_ORDER") { it.setInt(2, limit) }
-
-    private fun mark(connection: Connection, tenantId: TenantId, eventId: UUID, at: Instant, sql: String): Boolean =
-        connection.prepareStatement(sql).use { statement ->
-            statement.bindInstant(1, at)
-            statement.setString(3, tenantId.value)
-            statement.setObject(4, eventId)
-            statement.executeUpdate() == 1
-        }
-
-    private fun deleteBatch(
-        connection: Connection,
-        tenantId: TenantId,
-        limit: Int,
-        selection: String,
-        bind: (PreparedStatement) -> Unit,
-    ): Int {
-        require(limit > 0) { "limit muss positiv sein" }
-        return connection.prepareStatement(
-            "WITH batch AS MATERIALIZED (" +
-                "SELECT tenant_id, event_id FROM blf_outbox WHERE tenant_id = ? $selection LIMIT ? FOR UPDATE" +
-                ") DELETE FROM blf_outbox WHERE (tenant_id, event_id) IN (SELECT tenant_id, event_id FROM batch)",
-        ).use { statement ->
-            statement.setString(1, tenantId.value)
-            bind(statement)
-            statement.executeUpdate()
-        }
-    }
+        writer.eraseTenant(tx, tenantId, limit)
 
     private companion object {
         const val MAX_FETCH_SIZE = 128
+        // Die JVM-Felder der beiden Sortierkonstanten gehören zur Abgleichsbasis des Stores.
         const val EVENT_ORDER = OUTBOX_EVENT_ORDER
-        const val SENT_ORDER = "sent_at, COALESCE(sent_at_submicro, 0)"
+        const val SENT_ORDER = OUTBOX_SENT_ORDER
     }
 }

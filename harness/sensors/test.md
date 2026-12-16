@@ -139,6 +139,11 @@ Zeilen- und JSON-Header, Base64URL und bytea sowie Restnanosekunden. Die Einzels
 Nutzinhalt oder `null`, wenn die Zeile fehlt. Die native PostgreSQL-Einheit trägt Keyset-Ordnung, Spaltenformen und
 Aufbewahrung nach dem Versand.
 
+Für Markierungen prüfen die Unit-Fälle Transaktion, Mandant, Kennung, volle Zeit und den Rückgabewert bei
+null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Grenzen und die tatsächliche Anzahl.
+Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
+PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
+
 ## Testbindung des PostgreSQL-Audits
 
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
