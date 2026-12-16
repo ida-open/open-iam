@@ -37,6 +37,8 @@ class AuditOfflinePruefungTest {
     private val toAudit = UUID.fromString("a1000000-1b01-4199-8c11-000000000002")
     private val unprotected = UUID.fromString("a1000000-1b01-4199-8c11-000000000003")
     private val labEvent = UUID.fromString("a1000000-1b01-4199-8c11-000000000004")
+    private val installationFrom = UUID.fromString("a1000000-1b01-4199-8c11-000000000005")
+    private val installationTo = UUID.fromString("a1000000-1b01-4199-8c11-000000000006")
     private val windowFrom = Instant.parse("2026-03-05T07:00:00Z")
     private val windowTo = Instant.parse("2026-03-06T19:00:00Z")
 
@@ -54,12 +56,14 @@ class AuditOfflinePruefungTest {
         val run = evaluate(workshop = { workshop })
 
         assertEquals(0, run.code)
-        assertEquals(
-            listOf(VerificationCall(laborScope, null), VerificationCall(workshopScope, 9), VerificationCall(installation, 4)),
-            run.calls,
+        val expected = setOf(
+            VerificationCall(laborScope, null), VerificationCall(workshopScope, 9), VerificationCall(installation, 4),
         )
+        assertEquals(expected.size, run.calls.size)
+        assertEquals(expected, run.calls.toSet())
+        assertEquals(3, run.output.size)
         assertEquals(
-            listOf(
+            setOf(
                 mapOf(
                     "scope" to "tenant", "tenantId" to "labor", "result" to "OK",
                     "checkedFromAuditId" to labEvent.toString(), "checkedToAuditId" to labEvent.toString(),
@@ -74,9 +78,13 @@ class AuditOfflinePruefungTest {
                         "windowFrom" to windowFrom.toString(), "windowTo" to windowTo.toString(),
                     )),
                 ),
-                mapOf("scope" to "installation", "result" to "OK", "findings" to emptyList<Any>()),
+                mapOf(
+                    "scope" to "installation", "result" to "OK",
+                    "checkedFromAuditId" to installationFrom.toString(), "checkedToAuditId" to installationTo.toString(),
+                    "findings" to emptyList<Any>(),
+                ),
             ),
-            run.output,
+            run.output.toSet(),
         )
     }
 
@@ -86,7 +94,7 @@ class AuditOfflinePruefungTest {
         val run = evaluate(lab = { ChainVerification(laborId, VerificationResult.NOT_EXECUTED) })
 
         assertEquals(2, run.code)
-        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.output.first())
+        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.report(laborId))
         assertEquals(3, run.output.size)
     }
 
@@ -102,10 +110,10 @@ class AuditOfflinePruefungTest {
         )
 
         assertEquals(1, run.code)
-        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.output.first())
+        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.report(laborId))
         assertEquals(
             listOf(mapOf("code" to "HASH_MISMATCH", "severity" to "MANIPULATION", "auditId" to toAudit.toString())),
-            run.output[1]["findings"],
+            run.report(workshopId)["findings"],
         )
     }
 
@@ -121,12 +129,12 @@ class AuditOfflinePruefungTest {
         )
 
         assertEquals(2, run.code)
-        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.output.first())
-        assertEquals(notExecuted("installation"), run.output.last())
-        assertEquals("OK", run.output[1]["result"])
+        assertEquals(notExecuted("tenant") + ("tenantId" to "labor"), run.report(laborId))
+        assertEquals(notExecuted("installation"), run.report(null))
+        assertEquals("OK", run.report(workshopId)["result"])
     }
 
-    /** @spec SPEC-222 Nr. 4 g) und Nr. 6 Der Port unterscheidet leere geladene und ungeladene Schlüsselbestände. */
+    /** Der TSV-Dateivertrag unterscheidet leere geladene und ungeladene Schlüsselbestände. */
     @Test
     fun `Eine geladene leere Sicht ist von einer fehlenden Sicht unterscheidbar`() {
         val keys = loadKeys("scope\tTENANT\tlabor\t-\n")
@@ -196,9 +204,22 @@ class AuditOfflinePruefungTest {
         workshop: () -> ChainVerification = {
             ChainVerification(workshopId, VerificationResult.OK, fromAudit, toAudit, unprotected)
         },
-        verifyInstallation: () -> ChainVerification = { ChainVerification(null, VerificationResult.OK) },
+        verifyInstallation: () -> ChainVerification = {
+            ChainVerification(null, VerificationResult.OK, installationFrom, installationTo)
+        },
     ): OperatorRun {
-        val keys = loadKeys("scope\tTENANT\tlabor\t-\nscope\tTENANT\twerkstatt\t9\nscope\tINSTALLATION\t-\t4\n")
+        val generator = KeyPairGenerator.getInstance("Ed25519")
+        val encoder = Base64.getEncoder()
+        val workshopPublic = encoder.encodeToString(generator.generateKeyPair().public.encoded)
+        val installationPublic = encoder.encodeToString(generator.generateKeyPair().public.encoded)
+        val rows = listOf(
+            "scope\tTENANT\tlabor\t-",
+            "scope\tTENANT\twerkstatt\t9",
+            "scope\tINSTALLATION\t-\t4",
+            "key\tTENANT\twerkstatt\twerkstatt-1\tED25519\t$workshopPublic\t$windowFrom\t-\t-\t-",
+            "key\tINSTALLATION\t-\tinstallation-1\tED25519\t$installationPublic\t$windowFrom\t-\t-\t-",
+        )
+        val keys = loadKeys(rows.joinToString("\n"))
         val output = mutableListOf<Map<*, *>>()
         val port = RecordingVerifier(
             mapOf(laborScope to lab, workshopScope to workshop, installation to verifyInstallation),
@@ -213,7 +234,11 @@ class AuditOfflinePruefungTest {
         mapOf("scope" to scope, "result" to "NOT_EXECUTED", "findings" to emptyList<Any>())
 
     private data class VerificationCall(val scope: TransactionScope, val lastKnownSequence: Long?)
-    private data class OperatorRun(val code: Int, val output: List<Map<*, *>>, val calls: List<VerificationCall>)
+    private data class OperatorRun(val code: Int, val output: List<Map<*, *>>, val calls: List<VerificationCall>) {
+        fun report(tenant: TenantId?) = output.single { line ->
+            line["tenantId"] == tenant?.value && line["scope"] == if (tenant == null) "installation" else "tenant"
+        }
+    }
 
     private class RecordingVerifier(
         private val reports: Map<TransactionScope, () -> ChainVerification>,

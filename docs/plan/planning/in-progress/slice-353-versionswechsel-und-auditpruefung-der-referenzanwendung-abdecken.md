@@ -236,6 +236,26 @@ bleiben am PostgreSQL-Träger offen. §7 weist diesen Rest neben dem gemessenen 
 regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Probe mit dem
 vertraglichen Fehlerausgang am zuständigen Träger. Bereits beobachtete Gegenproben behalten ihren Prüfstand.
 
+### Gelaufene Gegenproben und Ausgänge
+
+`126a600e3` lief auf JDK 21 und JDK 25. Die Unit-Orakel beobachten die Grenzen vor Datenbankzugriff oder
+am bestehenden Port. Zur physischen Wirkung gelten die in der Satztabelle benannten Prüfstände.
+
+| Fehlerklasse | Fall und beobachteter Ausgang |
+|---|---|
+| Bindung der Upgrade-Eingänge | `RegistryTextUpgradeTest` · „Jede einzeln abweichende Dateibindung endet vor dem Verbindungsbezug“. Abweichender Quell-, Ziel-, DDL- oder Reportdigest führt jeweils zur Abweisung ohne Verbindungsbezug. |
+| Konvertierungsbeleg | `RegistryTextUpgradeTest` · „Der Installer weist einen Plan ohne Konvertierungsbeleg vor der Verbindung ab“. Die sonst gebundene Typänderung endet vor dem Verbindungslieferanten. |
+| Herkunftsprojektion | Abweichender Historienprimärschlüssel lässt keine geeignete Tabelle übrig. Verpflichtende Herkunft lässt sich nicht projizieren. In beiden Fällen entsteht keine Quell- oder Zielprojektion. |
+| DDL-Eingang | `ReferenzschemaTest` · „Fehlende DDL für den Berechnungsstand lässt den Verbindungslieferanten unberührt“. Der fehlende Dateipfad ist die beobachtete Fehlerstelle. |
+| Audit ohne ausführbare Prüfung | `AuditOfflinePruefungTest` · „Ein ungelaufener Geltungsraum ergibt Status zwei mit leerer Befundliste“ und „Ausfälle der Mandantenprüfung und der Installationsprüfung behalten ihre Geltungsräume“. Beide liefern `NOT_EXECUTED` ohne Prüfgrenzen. |
+| Vorrang eines Befunds | `AuditOfflinePruefungTest` · „Ein gemeldeter Prüfungsbefund mit Fehlerstatus hat Vorrang vor Nichtausführung“. Vorliegender Bericht mit `MANIPULATION` liefert Status 1 und seine Auditkennung. |
+| Ungeladener Schlüsselbestand | `AuditOfflinePruefungTest` · Ohne Scope-Zeile bleibt der Bestand ungeladen. Ein ungültiger Sequenzwert verhindert auch die Übernahme des ansonsten gültigen Teils. |
+
+Die positiven Gegenstücke beobachten erste Verbindungsanfrage, geordnete neutrale Historien, die
+unabhängige Legacy-Tabellenmenge, Status 0 bei Hinweisbefund und einen öffentlichen Schlüssel je
+gebundenem Bereich. Der native Adapter hält weiterhin die tatsächliche Prüfkette, den Katalog und
+die Datenbankwirkung.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -296,9 +316,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz nennt je Lieferpunkt den Prüfstand und die Fallbelege. Der Modulrest folgt der Rechnung in
-§2. Für den Rest weist die Notiz nachweisbare weitere Unit-Familien, physische Produktorakel und vorhandene
-Planungsträger aus. Die [Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) hält das Modulziel.
+**Implementer-Befund.** Auf `126a600e3` meldet der Unit-Sensor 16 neue und zehn vorhandene DDL-Fälle
+je JDK erfolgreich. `make coverage-check` misst 597 von 1187 Zeilen (50,2 %). Der Ausgangsstand
+`38797ec6d` liegt bei 422 von 1187 (35,5 %) und Untergrenze 35 %. Der Zuwachs beträgt 175 Zeilen bei
+unverändertem Nenner. Die Sperrklinke erhöht die Untergrenze in Gate und `SPEC-539` auf 50 %.
+Für 80 % sind 950 abgedeckte Zeilen nötig, der Rest beträgt `950 − 597 = 353` Zeilen. Die
+[Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) hält das Modulziel.
+
+Weitere belegbare Unit-Familien betreffen Zielversionsprojektion, Modellwahl und die lokale Übergabe
+an den Anwendungsstart. Diesen Modulrest trägt die weitere Planung. Der tatsächliche Katalogvergleich,
+Rollback und der übernommene Altbestand bleiben am `RegistryTextUpgradeDurchstichTest` und
+`ObjectVersionProvenancePostgresTest`. Eine direkte Beobachtung der exklusiven Sperre und des unmittelbar
+erhaltenen SQL-NULL liegt beim PostgreSQL-Produktträger. Für die Offline-Prüfung trägt
+`AuditVerifierDurchstichTest` die echten Auditdaten; die Auswertung hat Reihungsfreiheit je Geltungsraum.
+
+Die abschließenden Lauf-, Review- und Verifikationsbelege ergänzen diese technischen Ergebnisse.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

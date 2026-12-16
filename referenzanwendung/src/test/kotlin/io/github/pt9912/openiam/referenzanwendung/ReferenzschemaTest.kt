@@ -17,7 +17,7 @@ class ReferenzschemaTest {
     /** @spec SPEC-256 Nr. 1 Die Legacy-Ableitung bindet die vorgesehenen Modulressourcen im neutralen Schema. */
     @Test
     fun `Die Legacy-Ergänzung enthält genau die vorgesehenen Module und Tabellen`() {
-        val modules = listOf("blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
+        val modules = setOf("blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
             "open-iam-provisioning")
         val adapterTables = setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand")
         val catalog = setOf("blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
@@ -34,7 +34,8 @@ class ReferenzschemaTest {
 
         val schema = parser.loadFromString(Referenzschema.legacy().toByteArray().decodeToString()) as Map<*, *>
 
-        assertEquals(modules, Referenzschema.module)
+        assertEquals(modules.size, Referenzschema.module.size)
+        assertEquals(modules, Referenzschema.module.toSet())
         assertEquals("open-iam", schema["name"])
         assertEquals("1.1", schema["schema_format"])
         assertEquals(adapterTables + catalog + process + security + access + identity + provisioning,
