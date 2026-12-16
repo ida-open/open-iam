@@ -256,6 +256,7 @@ internal class RecalculationTest : RecalculationFixture() {
         assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
     }
 
+    /** @spec LH-FA-03 Happy */
     @Test
     fun `allein die Aenderung eines gelesenen Attributs rechnet neu`() {
         catalog.activate(a, anzeige)

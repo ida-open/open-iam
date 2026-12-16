@@ -141,7 +141,12 @@ der Closure-Trigger in §3. Teilbelege und offene Produktabhängigkeiten werden 
 
 Die Wiederholungsmessung auf `9d56d077f` bestätigt das Ziel von 80 % für 19 der 20 Module mit gemessenen
 Hauptquellen außerhalb der Testkits. Alle konfigurierten Untergrenzen sind grün. Die einzige verbleibende
-Ziellücke liegt in der PostgreSQL-Persistenz. Die Matrix enthält 495 Festlegungen ohne Nachweis und 0 Befunde.
+Ziellücke liegt in der PostgreSQL-Persistenz.
+[Slice 476](done/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md#7-closure-notiz)
+belegt Happy und Negative zu
+[LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
+Die Matrixzahl sinkt von 495 auf 493 Festlegungen ohne
+Nachweis. Die Befundliste ist leer.
 
 | Festlegung | Vorhandener Beleg | Offener Nachweis |
 |---|---|---|
@@ -239,7 +244,7 @@ vergessen wird.
 | [slice-472](done/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md) | Eingabebytegrenze und Neuberechnungs-Lease belegen | `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-473](done/slice-473-schemasummen-und-pseudonymformate-belegen.md) | Schemasummen und Pseudonymformate belegen | `blf-catalog`, `blf-persistence-postgresql`, `blf-security` | [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-475](done/slice-475-abweisung-fehlender-und-nicht-typpruefbarer-regelstaende-belegen.md) | Abweisung fehlender und nicht typprüfbarer Regelstände belegen | `blf-engine`, `blf-testing` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
-| [slice-476](in-progress/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md) | Anzeigenamen-Neuberechnung und Zyklusabweisung belegen | `blf-catalog`, `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
+| [slice-476](done/slice-476-anzeigenamen-neuberechnung-und-zyklusabweisung-belegen.md) | Anzeigenamen-Neuberechnung und Zyklusabweisung belegen | `blf-catalog`, `blf-engine` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-371](done/slice-371-solid-check-unabhaengig-von-pfadlaenge-und-dateizahl.md) | `make solid-check` unabhängig von Pfadlänge und Dateizahl | Prüfer von `make solid-check` (`tools/repo/solid/`) | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) |
 | [slice-407](done/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md) | Zustandsfälle der Rollen- und Vormerkungsquelle im Katalog | Katalog von `blf-testing`, `open-iam-access` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-443](done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) | `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert | Werkzeug `tools/repo/spec-abdeckung.sh` (Implementer) | [ADR-0113](../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |

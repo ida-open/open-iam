@@ -36,6 +36,10 @@ Die regulären Runner-Fälle beobachten Standard-Lease, Wiederholungstermine, Ba
 acht Versuchen. Ein delegierender Testport meldet Lease-CAS bei Übernahme, Abschluss und Fehler als
 abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemerkter Objekt- und Outbox-Schritte.
 
+`blf-catalog` prüft die Abweisung direkter und transitiver Regelzyklen und den Erhalt der aktiven Stände.
+`blf-engine` prüft die Neuberechnung allein bei Änderung eines gelesenen Attributs.
+[LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+
 ## Testbindung der Katalognachweise
 
 Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
