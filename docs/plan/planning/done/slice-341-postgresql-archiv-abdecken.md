@@ -625,7 +625,7 @@ Der Zielabstand beträgt bei diesem Nenner 23 zusätzlich zu deckende Zeilen.
 
 **Archiv-TLS in der Komposition.** Der gesonderte Vertragsrest ist die Produktbindung der Einstellungen
 für den Verbindungsnamen `archive` nach `SPEC-267` Nr. 11 b)–d), f). Vorgesehener Träger ist
-`wave-007-kompositionen` in der [Roadmap](roadmap.md#nächste-wellen). Der Trigger ist ihre Eröffnung,
+`wave-007-kompositionen` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen). Der Trigger ist ihre Eröffnung,
 sobald Welle 005, 006 und 012 in `done/` liegen. Die beiden nativen Fälle belegen die Festlegungen
 zum Standardprofil nach `SPEC-267` Nr. 6 und 7. Die Welle bindet und belegt die aufgelöste
 Betreiberkonfiguration am Kompositionspfad für `archive` nach Nr. 11.
