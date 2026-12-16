@@ -337,7 +337,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [Slice 459](done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) belegt danach
   für die Referenzanwendung 35,5 % (422/1.187) bei 35 % Untergrenze.
 - Der Operator hat am 2026-12-16
-  [Slice 353](in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md) als fachlich begrenzte
+  [Slice 353](in-progress/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+  als fachlich begrenzte
   Etappe freigegeben. Für den Anspruch gelten seine Startbedingungen einschließlich
   Pfadabgleich und freiem Modulplatz. Neue oder geänderte Fälle erhalten ihre Tags im selben Slice. Der Schlusslauf
   hält mindestens die veröffentlichte Untergrenze von 35 %. Die Sperrklinke bestimmt eine mögliche Anhebung. §7
