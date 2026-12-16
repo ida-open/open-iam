@@ -49,7 +49,7 @@ Nach der Closure von
 [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
 misst der Lauf mit `make coverage-check` Modulwert, Untergrenze und ungedeckte Zeilen der Klassen aus §3 auf dem
 dann gültigen `main` und trägt sie mit Commit in §3 ein. Das Modul hebt seine Untergrenze nach der Sperrklinke an.
-Die Reihe bis [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+Die Reihe bis [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
 trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der Diagnose.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -69,7 +69,7 @@ trägt das Ziel von 80 % aus `make test`. `make durchstich-abdeckung` dient der 
   Wert samt Eingaben und Urhebern. Die Entscheidung, wann ein Vermerk entsteht, endet oder `rewritten` wechselt,
   bleibt in der Engine (`SPEC-386` Nr. 9 a)).
 - Berechnungsstände, ihre Migration und Zählersperren sowie das Kodekformat von `RecalculationBaselineJson` trägt
-  [slice-339](slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md). Hier bleibt die Bindung des
+  [slice-339](../open/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md). Hier bleibt die Bindung des
   vorhandenen Kodeks am Vermerk. Satzspeicher und Schlüsselsperren liegen bei slice-347, registrierte Objekte und
   deren Wertzuordnung bei
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md),
