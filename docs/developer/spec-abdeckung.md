@@ -606,7 +606,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 18 | 0 | 0 | 3 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
-| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 20 | 0 | 7 | 0 |
+| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 20 | 0 | 8 | 0 |
 | [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-417](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-418](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |

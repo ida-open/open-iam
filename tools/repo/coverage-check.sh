@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # coverage-check.sh — das Gate `make coverage-check` (SPEC-537, SPEC-538, SPEC-539, SPEC-081; ADR-0099).
 # Aufruf: coverage-check.sh [--herkunft <datei>] [--module <datei>] [--werkzeug <datei>] [--konfiguration <datei>]
+#                           [--jdbc-ausnahmen <datei>] [--quellwurzel <verzeichnis>]
 #                           [--einheiten <datei>] [--jvm-ziele <datei>] [--bericht <verz>]
 # Vorgaben: herkunft, module und werkzeug unter build/stempel/abdeckung/ (make test schreibt sie, tools/repo/stempel.sh
 # abschluss), Konfiguration tools/repo/coverage/untergrenzen.txt, Einheiten des letzten make test
 # build/stempel/einheiten, Uebersetzungsziele gradle/jvm-targets.properties, Bericht build/reports/coverage-check/.
 # Herkunft: je gemessener Einheit `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`; ein
-# relativer Pfad gilt ab der Wurzel. Module: je Zeile Name und Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
+# relativer Pfad gilt ab der Wurzel. Module: je Zeile Name, repo-relatives Projektverzeichnis und
+# Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
 # Zeilen `java TAB <JDK>` und `klassenpfad TAB <Pfade>` der Auswertung openiam.abdeckung.Abdeckung. Ein relativer Pfad
 # einer Option gilt ab dem Arbeitsverzeichnis des Aufrufs.
 # Konfiguration: Zeilen mit # und Leerzeilen zaehlen nicht; genau eine Zeile `untergrenzen: <eintrag>, <eintrag>, ...`,
@@ -37,6 +39,8 @@ herkunft="$root/build/stempel/abdeckung/herkunft"
 module="$root/build/stempel/abdeckung/module"
 werkzeug="$root/build/stempel/abdeckung/werkzeug"
 konfiguration="$root/tools/repo/coverage/untergrenzen.txt"
+jdbc_ausnahmen="$root/tools/repo/coverage/jdbc-ausnahmen.tsv"
+quellwurzel="$root"
 jvm_ziele="$root/gradle/jvm-targets.properties"
 einheiten="$root/build/stempel/einheiten"
 bericht="$root/build/reports/coverage-check"
@@ -47,7 +51,7 @@ regel=COVERAGE_LINE_FLOOR
 die() {
 	echo "coverage-check: $*" >&2
 	if [ -d "$bericht" ]; then
-		printf '{"gate":"coverage-check","status":"ERROR","ziel":%s,"befunde":[],"einheiten":[]}\n' "$ziel" \
+		printf '{"gate":"coverage-check","status":"ERROR","ziel":%s,"befunde":[],"klassenausnahmen":[],"einheiten":[]}\n' "$ziel" \
 			>"$bericht/coverage-check.json"
 	fi
 	exit 2
@@ -60,6 +64,8 @@ while [ $# -gt 0 ]; do
 	--module) module="$2" ;;
 	--werkzeug) werkzeug="$2" ;;
 	--konfiguration) konfiguration="$2" ;;
+	--jdbc-ausnahmen) jdbc_ausnahmen="$2" ;;
+	--quellwurzel) quellwurzel="$2" ;;
 	--einheiten) einheiten="$2" ;;
 	--jvm-ziele) jvm_ziele="$2" ;;
 	--bericht) bericht="$2" ;;
@@ -67,7 +73,7 @@ while [ $# -gt 0 ]; do
 	esac
 	shift 2
 done
-for name in herkunft module werkzeug konfiguration einheiten jvm_ziele bericht; do
+for name in herkunft module werkzeug konfiguration jdbc_ausnahmen quellwurzel einheiten jvm_ziele bericht; do
 	[[ "${!name}" == /* ]] || printf -v "$name" '%s/%s' "$PWD" "${!name}"
 done
 rm -rf "$bericht" || die "rm $bericht scheitert"
@@ -143,7 +149,7 @@ done <"$arbeit/herkunft"
 
 # (4) Auswertung
 "$java_home/bin/java" -cp "$klassenpfad" openiam.abdeckung.Abdeckung auswerten "$module" "$bericht/roh.txt" \
-	"${messdateien[@]}" >"$arbeit/java.log" 2>&1 || {
+	"$jdbc_ausnahmen" "$quellwurzel" "${messdateien[@]}" >"$arbeit/java.log" 2>&1 || {
 	cat "$arbeit/java.log" >&2
 	die "die Auswertung scheiterte"
 }
@@ -208,6 +214,14 @@ anzahl=0 fehler=0
 		printf '"untergrenze":%s,"abstandZiel":%s,"regelUntergrenze":%s}' "$grenze" "$(zehntel "$abstand")" "$hoeher"
 		trenner=","
 	done <"$arbeit/ergebnis"
+	printf '],"klassenausnahmen":['
+	trenner=""
+	while IFS=$'\t' read -r art name quelle grund lc lt bc bt; do
+		[ "$art" = jdbc-ausnahme ] || continue
+		printf '%s{"modul":"%s","quelle":"%s","grund":"%s",' "$trenner" "$name" "$quelle" "$grund"
+		printf '"zeilenGedeckt":%s,"zeilenGesamt":%s,"zweigeGedeckt":%s,"zweigeGesamt":%s}' "$lc" "$lt" "$bc" "$bt"
+		trenner=","
+	done <"$bericht/roh.txt"
 	printf '],"einheiten":['
 	trenner=""
 	while IFS=$'\t' read -r kennung entscheidung hash ergebnis; do
@@ -253,6 +267,11 @@ while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt abstand nach_regel
 		echo "coverage-check: Hinweis: $name — nach der Regel waere die Untergrenze $nach_regel %, sie ist $untergrenze %"
 	fi
 done <"$arbeit/ergebnis"
+while IFS=$'\t' read -r art name quelle grund lc lt bc bt; do
+	[ "$art" = jdbc-ausnahme ] || continue
+	printf 'coverage-check: JDBC-Ausnahme %s %s (%s), Zeilen %s/%s, Zweige %s/%s\n' \
+		"$name" "$quelle" "$grund" "$lc" "$lt" "$bc" "$bt"
+done <"$bericht/roh.txt"
 echo "coverage-check: $anzahl Module, davon $fehler unter der Untergrenze; ${#messdateien[@]} Messdateien;" \
 	"Bericht unter ${bericht#"$root"/}" >&2
 [ "$fail" -eq 0 ] || exit 1

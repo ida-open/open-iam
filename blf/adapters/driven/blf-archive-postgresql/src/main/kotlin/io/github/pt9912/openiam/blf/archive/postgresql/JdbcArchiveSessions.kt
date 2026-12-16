@@ -10,17 +10,21 @@ import java.time.OffsetDateTime
 import java.util.UUID
 import javax.net.ssl.SSLContext
 
-internal class JdbcArchiveSessions(private val schema: String, private val context: SSLContext) : ArchiveSessions {
-    override fun open(login: ArchiveLogin): ArchiveSession = ArchiveJdbcSocketFactory.bound(context) { token ->
-        JdbcArchiveSession(DriverManager.getConnection(login.url, login.jdbcProperties(token)), schema)
-    }
-}
-
-private class JdbcArchiveSession(private val connection: Connection, schema: String) : ArchiveSession {
+internal class JdbcArchiveSessions(schema: String, private val context: SSLContext) : ArchiveSessions {
     private val quotedSchema = "\"${schema.replace("\"", "\"\"")}\""
     private val deletions = "$quotedSchema.\"blf_archive_deletion\""
     private val marks = "$quotedSchema.\"blf_archive_mark\""
 
+    override fun open(login: ArchiveLogin): ArchiveSession = ArchiveJdbcSocketFactory.bound(context) { token ->
+        JdbcArchiveSession(DriverManager.getConnection(login.url, login.jdbcProperties(token)), deletions, marks)
+    }
+}
+
+private class JdbcArchiveSession(
+    private val connection: Connection,
+    private val deletions: String,
+    private val marks: String,
+) : ArchiveSession, ArchiveWrites by JdbcArchiveWrites(connection, deletions, marks) {
     override fun begin() { connection.autoCommit = false }
     override fun commit() = connection.commit()
     override fun rollback() = connection.rollback()
@@ -40,32 +44,6 @@ private class JdbcArchiveSession(private val connection: Connection, schema: Str
 
     private fun checkTable(table: String, columns: String) = connection.createStatement().use { statement ->
         statement.executeQuery("SELECT $columns FROM $table LIMIT 0").close()
-    }
-
-    override fun appendDeletion(write: ArchiveDeletionWrite) = update(
-        "INSERT INTO $deletions (tenant_id, entry_key, object_id, " +
-            "deleted_at, deleted_at_submicro, recorded_at, recorded_at_submicro) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, entry_key) DO NOTHING",
-    ) { statement ->
-        statement.setString(1, write.entry.tenantId.value)
-        statement.setString(2, write.key)
-        statement.setObject(3, write.entry.objectId)
-        statement.timestamp(4, write.deletedAt)
-        statement.timestamp(6, write.recordedAt)
-    }
-
-    override fun appendMark(write: ArchiveMarkWrite) = update(
-        "INSERT INTO $marks (tenant_id, category, mark_id, op, payload_digest, payload, " +
-            "recorded_at, recorded_at_submicro) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
-            "ON CONFLICT (tenant_id, category, mark_id, op, payload_digest) DO NOTHING",
-    ) { statement ->
-        statement.setString(1, write.entry.tenantId.value)
-        statement.setString(2, write.entry.category.name)
-        statement.setString(3, write.entry.markId)
-        statement.setString(4, write.entry.op.name)
-        statement.setString(5, write.digest)
-        statement.setString(6, write.entry.payload)
-        statement.timestamp(7, write.recordedAt)
     }
 
     override fun readDeletions(query: ArchiveDeletionQuery): List<ArchiveDeletionRow> {
@@ -115,27 +93,11 @@ private class JdbcArchiveSession(private val connection: Connection, schema: Str
         statement.executeQuery().use { it.next() }
     }
 
-    override fun purgeMarks(tenantId: TenantId) = update("DELETE FROM $marks WHERE tenant_id COLLATE \"C\" = ?") {
-        it.setString(1, tenantId.value)
-    }
-
-    private fun update(sql: String, bind: (PreparedStatement) -> Unit) {
-        connection.prepareStatement(sql).use { statement ->
-            bind(statement)
-            statement.executeUpdate()
-        }
-    }
-
     private fun <T> read(sql: String, bind: (PreparedStatement) -> Unit, row: (ResultSet) -> T): List<T> =
         connection.prepareStatement(sql).use { statement ->
             bind(statement)
             statement.executeQuery().use { rows -> buildList { while (rows.next()) add(row(rows)) } }
         }
-
-    private fun PreparedStatement.timestamp(index: Int, value: ArchiveTimestamp) {
-        setObject(index, value.micros)
-        setInt(index + 1, value.remainder.toInt())
-    }
 
     private fun ResultSet.timestamp(name: String) =
         ArchiveTimestamp(getObject(name, OffsetDateTime::class.java), getLong("${name}_submicro"))
@@ -144,4 +106,9 @@ private class JdbcArchiveSession(private val connection: Connection, schema: Str
         const val DELETION_ORDER = "deleted_at, deleted_at_submicro, entry_key COLLATE \"C\""
         const val MARK_ORDER = "mark_id COLLATE \"C\", op COLLATE \"C\", payload_digest COLLATE \"C\""
     }
+}
+
+internal fun PreparedStatement.timestamp(index: Int, value: ArchiveTimestamp) {
+    setObject(index, value.micros)
+    setInt(index + 1, value.remainder.toInt())
 }
