@@ -27,7 +27,7 @@ und 6 (Freigabenachweis) · `SPEC-300` Nr. 3 und 5, `SPEC-346` Nr. 3 f), `SPEC-3
 Nr. 10, `SPEC-388` Nr. 1 und 7 (neutrales Profil, Lesesicht) · `SPEC-042` h), `SPEC-494` (Vorprüfung) ·
 `SPEC-428` Nr. 1, 3 und 7, `SPEC-429` Nr. 1, 5 d) und 9 (Broker-Bindung) · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-352`.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
@@ -145,6 +145,32 @@ jeweils die ungedeckten Zeilen und den Modulwert aus. §3 hält den gemessenen S
 belegbaren Restzeilen fest. Vorhandene Unit-Fälle zu fehlerhafter Korrelationslänge und Aktivierungsgruppe
 bleiben die Ausgangsspur. `make durchstich-abdeckung` kann den Rest diagnostizieren. Die Zielmessung folgt
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
+
+**Messung nach Slice 351.** Auf dem veröffentlichten Stand `cb924aa8e` meldet `make coverage-check` für
+`referenzanwendung` 301 von 1.186 Zeilen (25,3 %) bei einer Untergrenze von 25 %. Die Messproben und die
+übersetzten Klassen desselben Quellstands geben folgende Klassenfamilien an.
+
+| Familie | Gedeckt | Gesamt | Offen |
+|---|---:|---:|---:|
+| `BetreibergebundenesZiel` | 0 | 33 | 33 |
+| `Freigabe` | 0 | 32 | 32 |
+| `BlfModelComposition` | 14 | 86 | 72 |
+| `IdentityFreeAuthorization` | 0 | 17 | 17 |
+| `BlfObjectPolicyData` | 0 | 11 | 11 |
+| `NoPolicyData` | 0 | 8 | 8 |
+| `ReferenceBrokerReception` | 0 | 18 | 18 |
+
+Die sieben Familien enthalten 191 offene Zeilen. Bis 80 % fehlen bei unverändertem Nenner 648 gedeckte
+Zeilen. Die Familien von Slice 353 enthalten weitere 342 offene Zeilen. Die mit beiden Plänen erfasste
+Obergrenze enthält auch produktiven Verbindungsaufbau und native Verdrahtung. Selbst bei vollständig
+geprüften 533 Zeilen bleiben 115 gedeckte Zeilen offen. Die Closure von 352 verankert die fachlich
+beobachteten Fälle und die erzielte Untergrenze. Der Startabgleich des Folgeschnitts prüft weitere
+belegbare Pfade am veröffentlichten Stand.
+
+**Pfadabgleich.** Der einzige veröffentlichte Anspruch der Kernwelle liegt bei Slice 454. Dessen beabsichtigte
+Schreibpfade liegen in Engine, Testkit und Nachweisen. Die für diese Referenzkomposition einschlägigen
+Slices 073, 279, 315 und 316 sind offen. Der Zweig beansprucht die Referenzquellen in der Dateitabelle und
+hält für die gemeinsam geschriebenen Untergrenzen, Matrix und Stempel die Reihenfolge aus Welle §5.
 
 **Schmale Nähte.** Zielaufrufe arbeiten an `ProvisioningTarget`. Falls der konkrete `AdoptOperatorBindings`
 einen Speicheraufbau nur für den Ziel-Wrapper erzwingt, bekommt dieser dessen gebundene Methode
