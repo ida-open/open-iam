@@ -37,18 +37,18 @@ haben eigene Prüfumfänge. Änderungen an Produktcode, Coverage und Fixture-DDL
 
 ## 2. Definition of Done
 
-- [ ] Die zweimalige Ableitung stimmt in Bytes und Digest überein. Die Schema-Fixture entspricht der Ableitung.
+- [x] Die zweimalige Ableitung stimmt in Bytes und Digest überein. Die Schema-Fixture entspricht der Ableitung.
       Ein typisiertes Objekt wird über den Adapter gespeichert und aus einer zweiten Transaktion vollständig
       gelesen. Die Datenbank weist den Eindeutigkeitsverstoß ab. Das Abfrageorakel weist den Index nach.
-- [ ] Initialisierung, Speicherung und Lesen sind mit einer regulären Anwendungsrolle beobachtet. Das Orakel
+- [x] Initialisierung, Speicherung und Lesen sind mit einer regulären Anwendungsrolle beobachtet. Das Orakel
       erfasst fehlende Schemaänderungsrechte, den gleichbleibenden Katalog, die JDBC-Grenze der Initialisierung
       und die Abwesenheit DDL- oder Versionsabfragen am geprüften Adapterpfad.
-- [ ] JUnit-Bericht und aus dem bestandenen PostgreSQL-Lauf geschriebener Stempel tragen genau zwei neue
+- [x] JUnit-Bericht und aus dem bestandenen PostgreSQL-Lauf geschriebener Stempel tragen genau zwei neue
       Matrixzuordnungen zu [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen).
       Die Matrixdifferenz und die fachlichen Gegenproben stehen in §7.
-- [ ] `make contract-test`, `make gates` und `make stempel-check` bestätigen den Lieferstand.
-- [ ] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] §7 enthält die Closure, die Registersichtung, den Steering-Loop-Eintrag und den Ausgang aller Risiken.
+- [x] `make contract-test`, `make gates` und `make stempel-check` bestätigen den Lieferstand.
+- [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
+- [x] §7 enthält die Closure, die Registersichtung, den Steering-Loop-Eintrag und den Ausgang aller Risiken.
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -93,7 +93,43 @@ Nachweise. Die E2E-Auslöser nach SPEC-542 Anm. 10 Nr. 7 sind am Lieferdiff gepr
 
 ## 7. Closure-Notiz
 
-Die Lieferbelege, Rollenberichte, Registersichtung und Risikoausgänge werden vor dem Lifecycle-Move eingetragen.
+Der native PostgreSQL-Lauf auf `80e3a5ee5` endete um 19:22:27 MEZ mit Exit 0.
+Die JUnit-Berichte weisen 144 bestandene Fälle aus, darunter beide Fälle von
+`PostgresSchemaIntegrationTest`. Die Vertragsprüfung meldet 558 bestandene Fälle.
+Der Lauf erneuerte den PostgreSQL-Integrationsstempel. Der DDL-Generatorstempel blieb gültig.
+
+Die beiden Ableitungen stimmen in Bytes und Digest mit dem neutralen Fixture-Schema überein.
+Der öffentliche Adapter speichert das Objekt und liest den vollständigen Wert in einer zweiten
+Transaktion. PostgreSQL weist den doppelten Feldwert mit SQLSTATE `23P01` ab. Der Plan der
+Gleichheitsabfrage zeigt den Feldindex. In einer zweiten Fixture-Datenbank weist der App-Login
+DML-Zugriff und die enge Rollengrenze nach. Der JDBC-Beobachter erfasst beim Aufbau keine
+Verbindung, danach zwei Inserts und ein Select. Die Katalogprojektion bleibt gleich.
+
+`make spec-abdeckung` entfernte ausschließlich Happy und Negative zu
+[LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) aus
+„Ohne Nachweis“. Der Block enthält 490 Positionen, einschließlich des Boundary-Kriteriums.
+Die Befundliste ist leer. `make stempel-check` bestätigt die Stempel.
+
+Die getrennte PostgreSQL-Gegenprobe auf `80e3a5ee5` meldete alle drei erwarteten Assertion-Fehler.
+Ausgelassenes Speichern ergibt beim Lesen keinen Objektwert. Nach Entfernen des Constraint
+fehlt der Feldindex im Abfrageplan. Eine zusätzlich ausgeliehene Verbindung mit einer Leseabfrage
+lässt die Initialisierungsprüfung fehlschlagen.
+
+[Review](../../../reviews/2026-12-16-slice-479-abschluss-review.md) und
+[Verifikation](../../../reviews/2026-12-16-slice-479-abschluss-verifikation.md)
+halten die getrennten Befunde fest. `make gates` endete auf `9c861607e` um 19:29:51 MEZ mit Exit 0.
+Die Integrationsquellen und die Nachweisdoku liegen außerhalb der E2E-Auslöser nach SPEC-542
+Anm. 10 Nr. 7.
+
+**Validierung.** n/a · reine Test- und Nachweisarbeit.
+
+**Risikoausgänge.** Beide Risiken entfallen. Die Rundreise belegt den Fachwert am Adapter.
+Berechtigungsabfrage, Katalogprojektion und JDBC-Spur beobachten den Betrieb auf demselben Fixture-Schema.
+
+**Steering-Loop.** Die Sichtung des
+[Beobachtungs-Registers](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/state.md)
+bindet beide Tags an vollständige Kriterien und das Ausführungsergebnis ihrer Integrationseinheit.
+Keine neue Beobachtung. Die Paarungen (Anker · Folge-Slice · Register) werden zur Wellen-Closure geprüft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

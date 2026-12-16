@@ -100,7 +100,6 @@ veröffentlicht. An der Wellen-Closure werden die Nachweiszuordnungen gegen den 
 | `SPEC-180` | [`make solid-check` und `make solid-fixtures`](../../../harness/sensors/solid-check.md), H03 | 600 Klassenzeilen und Befund bei Überschreitung. |
 | `SPEC-539` | [`make coverage-check`](../../../harness/sensors/coverage-check.md) und Pinabgleich von `make docs-check` | Moduluntergrenzen, Abgleich mit der Spezifikation und Anwendung auf die Messung. Der Wellenstand wird nach der Regel in [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) erneut abgeglichen. |
 | `SPEC-259` | `make test` mit `SnapshotFormTest` und `PostgresSchemaTest`, beide auf JDK 21 und JDK 25 | Beide Tests vergleichen den Digest mit SHA-256 über die jeweiligen kanonischen Bytes und prüfen Präfix und Hexform. |
-| [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Happy Path | `PostgresSchemaIntegrationTest` im veröffentlichten PostgreSQL-Lauf von [Slice 341](done/slice-341-postgresql-archiv-abdecken.md#7-closure-notiz) | Die beiden Ableitungen und ihre Digests stimmen überein. Am installierten Schema prüft der Fall Speicherung und Lesen, die Zurückweisung des Duplikats und die Nutzung des Index. |
 | `SPEC-136` | `make help`, bestanden auf dem über [Slice 459](done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) veröffentlichten Stand `8ccab5715` | Listet die öffentlichen Targets aus den eingebundenen Make-Dateien. Der damalige Lauf führt beide eingebetteten E2E-Einstiege auf. |
 | `SPEC-538` | [`make coverage-check`](../../../harness/sensors/coverage-check.md), `make coverage-fixtures` auf `d78025267`, [historische Vereinigungsrechnung](../adr/belege/0099/durchstiche/bericht.tsv) | Der historische Lauf beobachtet die Vereinigung komplementärer Messdaten. Gate und Fixtures belegen 80-%-Ziel, Abstand, separate Untergrenze und Unit-Eingangsauswahl. Die Modul-Zielerreichung steht im jeweiligen Lieferbeleg. |
 
@@ -148,6 +147,10 @@ belegt Happy und Negative zu
 [Slice 477](done/slice-477-ablehnungen-am-objektport-belegen.md#7-closure-notiz) belegt die neutralen
 Ablehnungen am Objektport nach SPEC-012. Die Matrixzahl sinkt von 493 auf 492 Festlegungen ohne
 Nachweis. Die Befundliste ist leer.
+[Slice 479](in-progress/slice-479-schemaableitung-und-ddl-freien-betrieb-belegen.md#7-closure-notiz)
+belegt Happy und Negative zu [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen).
+Die Matrix weist für beide Kriterien einen bestandenen PostgreSQL-Integrationsfall aus. Sie enthält
+490 Positionen ohne direkt zugeordneten Nachweis. Das Boundary-Kriterium bleibt dort offen.
 
 | Festlegung | Vorhandener Beleg | Offener Nachweis |
 |---|---|---|
