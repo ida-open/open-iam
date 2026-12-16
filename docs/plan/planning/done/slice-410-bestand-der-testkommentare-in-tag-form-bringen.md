@@ -72,9 +72,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review entfällt: Der Gegenstand liegt bei `slice-418` bis `slice-431`; ihre Pläne führen das Review (§7,
       Zeile `Gegenstand:`).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -157,9 +157,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `blf-engine` und `blf-policy` warten dort auf deren Closure. Die E2E-Fälle verlangen eine Zuordnung zu den Szenarien
   des Katalogs, die dieser Plan nicht vorsah. Das Ergebnis der Arten Integration und E2E in der Matrix trägt
   `slice-432`.
-- **Risiken aus §6:** Beide gehen mit dem Gegenstand an die Slices, deren §6 sie führt — der Tag an der Klasse und
-  der geänderte Eingang vieler Einheiten (Ausgang je Slice: weiter offen, dort).
-- **Beobachtungs-Register (`../observations/`):** kein Beleg; die Teilung ist eine Planänderung, kein Befund.
+- **Steering-Loop-Eintrag:** Nachtag-Slices bemessen den Umfang nach Dateien und Fällen je Teststufe und Testumgebung.
+  Die E2E-Träger ordnen vor dem Taggen die bestehenden Fälle den Szenarien des Katalogs zu.
+  Die Regel zur Größe liegt in `.claude/commands/plan-welle.md §In diesem Repo` · seit wave-011-testabdeckung.
+- **Risiken aus §6:** (1) Ein Klassen-Tag reicht über Fälle mit unterschiedlichen Festlegungen: eingetreten in
+  [slice-418](../done/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)
+  §7 (V-2 und V-3). Den verbliebenen Befund trägt
+  [slice-444](../open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md).
+  (2) Geänderte Eingänge lösen Wiederholungsläufe aus: eingetreten in
+  [slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
+  §7 (Kosten der Stempel und PostgreSQL-Lauf).
+- **Beobachtungs-Register (`../observations/`):** Die Übergabe selbst ergab keine Beobachtung. Die Befunde der
+  Nachfolger stehen in ihren Abschlussnotizen und Registerbelegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
