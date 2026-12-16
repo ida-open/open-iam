@@ -82,7 +82,8 @@ aus §7 von slice-450 trägt.
 - Die Doku-Konfiguration bleibt durch Frage 7 A von slice-450 außerhalb des Scopes. `make spec-abdeckung` ist
   ein Diagnosewerkzeug. Sein Selbsttest prüft die Formfehler in `make gates`.
 - Keine Änderung der Untergrenzen und kein Ergebnis für Integration und E2E — das trägt
-  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md); beide Slices ändern
+  [slice-432](../open/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md);
+  beide Slices ändern
   dasselbe
   Werkzeug, die Reihenfolge regelt §4.
 

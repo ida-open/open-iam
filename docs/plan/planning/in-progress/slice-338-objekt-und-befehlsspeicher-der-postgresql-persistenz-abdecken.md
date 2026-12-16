@@ -45,7 +45,8 @@ benennt die Zusagen und den PostgreSQL-Beleg für die Wirkung in der Datenbank.
 
 **Ist und Ziel:** Der Implementer trägt Startmessung für das Modul und die vier Klassen mit Commit und Untergrenze
 in §3 ein, sobald Slice 348 geschlossen ist. `blf-persistence-postgresql` hebt seine Untergrenze nach der Sperrklinke.
-80 % erreicht es mit [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
+80 % erreicht es mit
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md).
 Die Bezugsgröße ist allein `make test`
 ([ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 1 bis 3).
 

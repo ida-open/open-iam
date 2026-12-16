@@ -683,7 +683,8 @@ der eine JDBC-Klasse tatsächlich vom Nenner ausnimmt.
 **Risiko-Ausgänge**
 
 - Eingetreten. Die registrierten Objektpfade erreichen allein noch keine 80 % Modulabdeckung. Die
-  Persistenzfolge ab [slice-338](../in-progress/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+  Persistenzfolge ab
+  [slice-338](../in-progress/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
   übernimmt den restlichen Modulgegenstand.
 - Entfallen. Review und Verifikation fanden in der internen Testnaht keinen abweichenden Port-,
   Transaktions- oder Treibervertrag. Die native Integration bestätigt die fachliche Wirkung.
