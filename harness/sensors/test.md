@@ -137,6 +137,7 @@ gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachwei
 Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
 Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
 Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
+Upgradefälle prüfen die Dateibindung, den Verbindungsbezug und neutrale Historienprojektionen.
 
 ## Grenze
 
