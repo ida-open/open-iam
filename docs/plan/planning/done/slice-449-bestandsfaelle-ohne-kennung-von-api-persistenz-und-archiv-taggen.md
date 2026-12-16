@@ -206,7 +206,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `done/` und ist auf `main` gemergt (Tags und KDocs der Dateien aus §3 stehen dort), und kein Slice in `in-progress/`
 ändert Testdateien dieser Module in großem Umfang (Ort: die Pläne in `in-progress/`, insbesondere
 [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) bis
-[slice-340](../next/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
+[slice-340](../in-progress/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md),
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) bis
 [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) und
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),

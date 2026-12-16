@@ -46,7 +46,7 @@ Datenbankwirkung der Transaktion, Sperren, Prädikate, Seitengrenzen und der bef
 **Ist und Ziel:** Die Vorabmessung in §1 von
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
 nennt den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
-Nach [slice-340](../next/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) erfasst er in §3 den Modulwert,
+Nach [slice-340](../in-progress/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) erfasst er in §3 den Modulwert,
 die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel von 80 % misst allein `make test`
 nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md). Die Untergrenze folgt der Empfehlung aus
 `make coverage-check` gemäß [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
@@ -223,7 +223,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
-[slice-340](../next/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der Modul-WIP-Platz
+[slice-340](../in-progress/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) liegt in `done/` und der Modul-WIP-Platz
 nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich

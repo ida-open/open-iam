@@ -59,7 +59,7 @@ mit Träger, falls eine Spec-Lücke das Ziel verhindert. Die Moduluntergrenze fo
   Modell zu [slice-352](slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
   Hier zählen deren Schema- und Audit-Eingänge als vorgegebene Eingaben der Referenzwerkzeuge.
 - Die SQL-Wirkung des Audits und der Versionsherkunft im Adapter trägt
-  [slice-340](../next/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
+  [slice-340](../in-progress/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md), die externe Archivablage
   [slice-341](../done/slice-341-postgresql-archiv-abdecken.md), Wiederanwendung und explizite Abschaltung die
   [Slices 315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
   [316](slice-316-explizite-archivabschaltung-anbinden.md). Der Betreiberlauf verwendet den prüfenden Port.
