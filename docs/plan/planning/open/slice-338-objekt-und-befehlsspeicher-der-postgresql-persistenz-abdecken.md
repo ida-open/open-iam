@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-443` Nr. 2, 5 bis 9 · `SPEC-125` f) · `SPEC-411` Nr. 2 · `SPEC-539` (Untergrenzen).
 `SPEC-440` und `SPEC-401` grenzen die Driving Ports und die Prozessausführung ab.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex · Zweig: `slice-338`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
