@@ -321,7 +321,10 @@ class ArchiveIntegrationTest {
         assertEquals(count, codes())
     }
 
-    /** @spec SPEC-411 Nr. 4 Lösch- und Aufnahmezeiten liegen mit ihrem jeweiligen Submikrorest in den Archivzeilen. */
+    /**
+     * Das PostgreSQL-Zeilenorakel prüft Mikrosekundenwert und getrennten Nanosekundenrest.
+     * @spec SPEC-411 Nr. 4 Die Archivzeilen speichern Lösch- und Aufnahmezeiten.
+     */
     @Test
     @Order(-1)
     fun speichertLoeschUndAufnahmezeitenMitEigenenResten() {

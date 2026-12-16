@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # coverage-check.sh — das Gate `make coverage-check` (SPEC-537, SPEC-538, SPEC-539, SPEC-081; ADR-0099).
-# Aufruf: coverage-check.sh [--herkunft <datei>] [--module <datei>] [--werkzeug <datei>] [--konfiguration <datei>] [--jdbc-ausnahmen <datei>]
+# Aufruf: coverage-check.sh [--herkunft <datei>] [--module <datei>] [--werkzeug <datei>] [--konfiguration <datei>]
+#                           [--jdbc-ausnahmen <datei>] [--quellwurzel <verzeichnis>]
 #                           [--einheiten <datei>] [--jvm-ziele <datei>] [--bericht <verz>]
 # Vorgaben: herkunft, module und werkzeug unter build/stempel/abdeckung/ (make test schreibt sie, tools/repo/stempel.sh
 # abschluss), Konfiguration tools/repo/coverage/untergrenzen.txt, Einheiten des letzten make test
@@ -38,6 +39,7 @@ module="$root/build/stempel/abdeckung/module"
 werkzeug="$root/build/stempel/abdeckung/werkzeug"
 konfiguration="$root/tools/repo/coverage/untergrenzen.txt"
 jdbc_ausnahmen="$root/tools/repo/coverage/jdbc-ausnahmen.tsv"
+quellwurzel="$root"
 jvm_ziele="$root/gradle/jvm-targets.properties"
 einheiten="$root/build/stempel/einheiten"
 bericht="$root/build/reports/coverage-check"
@@ -62,6 +64,7 @@ while [ $# -gt 0 ]; do
 	--werkzeug) werkzeug="$2" ;;
 	--konfiguration) konfiguration="$2" ;;
 	--jdbc-ausnahmen) jdbc_ausnahmen="$2" ;;
+	--quellwurzel) quellwurzel="$2" ;;
 	--einheiten) einheiten="$2" ;;
 	--jvm-ziele) jvm_ziele="$2" ;;
 	--bericht) bericht="$2" ;;
@@ -69,7 +72,7 @@ while [ $# -gt 0 ]; do
 	esac
 	shift 2
 done
-for name in herkunft module werkzeug konfiguration jdbc_ausnahmen einheiten jvm_ziele bericht; do
+for name in herkunft module werkzeug konfiguration jdbc_ausnahmen quellwurzel einheiten jvm_ziele bericht; do
 	[[ "${!name}" == /* ]] || printf -v "$name" '%s/%s' "$PWD" "${!name}"
 done
 rm -rf "$bericht" || die "rm $bericht scheitert"
@@ -145,7 +148,7 @@ done <"$arbeit/herkunft"
 
 # (4) Auswertung
 "$java_home/bin/java" -cp "$klassenpfad" openiam.abdeckung.Abdeckung auswerten "$module" "$bericht/roh.txt" \
-	"$jdbc_ausnahmen" "${messdateien[@]}" >"$arbeit/java.log" 2>&1 || {
+	"$jdbc_ausnahmen" "$quellwurzel" "${messdateien[@]}" >"$arbeit/java.log" 2>&1 || {
 	cat "$arbeit/java.log" >&2
 	die "die Auswertung scheiterte"
 }

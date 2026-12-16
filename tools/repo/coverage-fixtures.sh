@@ -42,9 +42,15 @@ trap 'rm -rf "$arbeit"' EXIT
 
 # Aufbau: uebersetzen, mit dem Agent fahren, umwandeln.
 k="$arbeit/klassen"
-mkdir -p "$k/alle" "$k/a/beispiel" "$k/b/beispiel" "$k/jdbc/beispiel" "$arbeit/agent"
-"$java_home/bin/javac" -encoding UTF-8 -d "$k/alle" "$quelle/beispiel/a/Gedeckt.java" "$quelle/beispiel/b/Teil.java" \
-	"$quelle/beispiel/jdbc/Teil.java" "$quelle/beispiel/Lauf.java" || die "javac scheitert"
+jdbc_projekt=blf-archive-postgresql
+jdbc_hauptquellen="$jdbc_projekt/src/main/java"
+jdbc_quelle="$jdbc_hauptquellen/beispiel/b/Teil.java"
+mkdir -p "$k/alle" "$k/a/beispiel" "$k/b/beispiel" "$k/jdbc/beispiel" "$arbeit/agent" \
+	"$arbeit/$jdbc_hauptquellen/beispiel/b" "$arbeit/$jdbc_hauptquellen/beispiel/jdbc"
+cp -- "$quelle/beispiel/b/Teil.java" "$arbeit/$jdbc_quelle"
+cp -- "$quelle/beispiel/jdbc/Teil.java" "$arbeit/$jdbc_hauptquellen/beispiel/jdbc/Teil.java"
+"$java_home/bin/javac" -encoding UTF-8 -d "$k/alle" "$quelle/beispiel/a/Gedeckt.java" "$arbeit/$jdbc_quelle" \
+	"$arbeit/$jdbc_hauptquellen/beispiel/jdbc/Teil.java" "$quelle/beispiel/Lauf.java" || die "javac scheitert"
 mv "$k/alle/beispiel/a" "$k/a/beispiel/a"
 mv "$k/alle/beispiel/b" "$k/b/beispiel/b"
 mv "$k/alle/beispiel/jdbc" "$k/jdbc/beispiel/jdbc"
@@ -55,7 +61,7 @@ mv "$k/alle/beispiel/jdbc" "$k/jdbc/beispiel/jdbc"
 	"$k/alle" || die "die Umwandlung scheitert"
 messdatei="$arbeit/$kennung.abdeckung"
 { printf 'format 1\neinheit %s\nhash %s\n' "$kennung" "$hash" && cat "$arbeit/text"; } >"$messdatei"
-printf 'alpha\t%s\nbeta\t%s\n' "$k/a" "$k/b" >"$arbeit/module"
+printf 'alpha\talpha\t%s\nbeta\tbeta\t%s\n' "$k/a" "$k/b" >"$arbeit/module"
 : >"$arbeit/jdbc-leer"
 printf '%s\n' test-beispiel-jdk21 test-beispiel-jdk25 test-fehlt-jdk21 test-zweite-jdk21 test-sonder-jdk21 \
 	test-sonder-jdk25 beispiel-jdk21 test-beispiel-jdk21x fixtures-coverage-check >"$arbeit/einheiten"
@@ -79,7 +85,7 @@ fall() {
 	(cd "${IN:-.}" && bash "$pruefer" --herkunft "$arbeit/herkunft" --module "${MODULE:-$arbeit/module}" \
 		--werkzeug "$werkzeug" --konfiguration "$arbeit/konfiguration" --einheiten "${EINHEITEN:-$arbeit/einheiten}" \
 		--jvm-ziele "${ZIELE:-$arbeit/ziele}" --jdbc-ausnahmen "${JDBC_AUSNAHMEN:-$arbeit/jdbc-leer}" \
-		--bericht "$arbeit/bericht") >"$arbeit/aus" 2>&1 || rc=$?
+		--quellwurzel "$arbeit" --bericht "$arbeit/bericht") >"$arbeit/aus" 2>&1 || rc=$?
 	if [ "$rc" -ne "$soll" ] || ! grep -qF -- "$zeile" "$arbeit/aus"; then
 		echo "coverage-fixtures: $name: Exit $rc, erwartet $soll mit der Zeile '$zeile'"
 		sed 's/^/  /' "$arbeit/aus"
@@ -104,13 +110,13 @@ if grep -q 'Hinweis: alpha' "$arbeit/aus"; then
 	echo "coverage-fixtures: hinweis: alpha bei 100 % mit Untergrenze 95 % hat keinen Hinweis"
 	fehler=1
 fi
-printf 'alpha\t%s\nblf-testing\t%s\n' "$k/a" "$k/b" >"$arbeit/module-testkit"
+printf 'alpha\talpha\t%s\nblf-testing\tblf-testing\t%s\n' "$k/a" "$k/b" >"$arbeit/module-testkit"
 MODULE="$arbeit/module-testkit" fall testkit 0 \
 	"blf-testing: Zeilen 50.0 % (1/2), Zweige - (0/0), Ausnahme testkit" "alpha 100, blf-testing testkit"
 fall testkit-fremd 2 "beta traegt testkit, die Ausnahme gilt allein fuer blf-testing open-iam-testing" \
 	"alpha 100, beta testkit"
-printf 'alpha\t%s\nblf-archive-postgresql\t%s\t%s\n' "$k/a" "$k/b" "$k/jdbc" >"$arbeit/module-jdbc"
-jdbc_quelle=blf-archive-postgresql/src/main/java/beispiel/b/Teil.java
+printf 'alpha\talpha\t%s\nblf-archive-postgresql\t%s\t%s\t%s\n' "$k/a" "$jdbc_projekt" "$k/b" "$k/jdbc" \
+	>"$arbeit/module-jdbc"
 printf 'blf-archive-postgresql\t%s\tträgt der Durchstich\n' "$jdbc_quelle" >"$arbeit/jdbc-ausnahme"
 MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-ausnahme" fall jdbc-ausnahme 0 \
 	"JDBC-Ausnahme blf-archive-postgresql $jdbc_quelle (trägt der Durchstich), Zeilen 1/2, Zweige 0/0" \
@@ -123,15 +129,28 @@ if ! grep -Fq '"klassenausnahmen":[{"modul":"blf-archive-postgresql"' "$arbeit/b
 	echo "coverage-fixtures: jdbc-ausnahme: die Klasse fehlt im JSON-Bericht"
 	fehler=1
 fi
+mv -- "$arbeit/$jdbc_quelle" "$arbeit/Teil.java"
+MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-ausnahme" fall jdbc-quelle-fehlt 2 \
+	"jdbc-quelldatei-ungueltig" "alpha 100, blf-archive-postgresql 0"
+mv -- "$arbeit/Teil.java" "$arbeit/$jdbc_quelle"
+mkdir -p "$arbeit/fremd/$(dirname "$jdbc_quelle")"
+cp -- "$arbeit/$jdbc_quelle" "$arbeit/fremd/$jdbc_quelle"
+printf 'blf-archive-postgresql\tfremd/%s\tträgt der Durchstich\n' "$jdbc_quelle" >"$arbeit/jdbc-fremde-quelle"
+MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-fremde-quelle" fall jdbc-fremde-quelle 2 \
+	"jdbc-projektpfad-falsch" "alpha 100, blf-archive-postgresql 0"
 printf 'blf-archive-postgresql\tblf-archive-postgresql/src/main/java/beispiel/jdbc/Teil.java\tträgt der Durchstich\n' \
 	>"$arbeit/jdbc-zweig"
 MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-zweig" fall jdbc-zweig 2 \
 	"jdbc-klasse-hat-zweig" "alpha 100, blf-archive-postgresql 0"
+printf 'package beispiel.b;\nfinal class Fehlt { }\n' >"$arbeit/$jdbc_hauptquellen/beispiel/b/Fehlt.java"
 printf 'blf-archive-postgresql\tblf-archive-postgresql/src/main/java/beispiel/b/Fehlt.java\tträgt der Durchstich\n' \
 	>"$arbeit/jdbc-fehlt"
 MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-fehlt" fall jdbc-fehlt 2 \
 	"jdbc-klasse-fehlt" "alpha 100, blf-archive-postgresql 0"
-printf 'blf-persistence-postgresql\tblf-persistence-postgresql/src/main/java/beispiel/b/Teil.java\tträgt der Durchstich\n' \
+jdbc_persistenzquelle="blf-persistence-postgresql/src/main/java/beispiel/b/Teil.java"
+mkdir -p "$arbeit/$(dirname "$jdbc_persistenzquelle")"
+cp -- "$arbeit/$jdbc_quelle" "$arbeit/$jdbc_persistenzquelle"
+printf 'blf-persistence-postgresql\t%s\tträgt der Durchstich\n' "$jdbc_persistenzquelle" \
 	>"$arbeit/jdbc-falsch"
 MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-falsch" fall jdbc-falsch 2 \
 	$'jdbc-modul-falsch\tblf-persistence-postgresql\tblf-archive-postgresql' "alpha 100, blf-archive-postgresql 0"
@@ -153,7 +172,7 @@ fall fremder-kopf 2 "Messdatei $messdatei traegt nicht den Kopf format 1, einhei
 	"alpha 100, beta 50" "$kennung	gelaufen	$hash2	PASS	$messdatei
 "
 fall leere-herkunft 2 "nennt keine gemessene Einheit" "alpha 100, beta 50" ""
-printf 'alpha\t%s\t%s\nbeta\t%s\n' "$k/a" "$k/b" "$k/b" >"$arbeit/module-doppelt"
+printf 'alpha\talpha\t%s\t%s\nbeta\tbeta\t%s\n' "$k/a" "$k/b" "$k/b" >"$arbeit/module-doppelt"
 MODULE="$arbeit/module-doppelt" fall doppelt 2 "Befund der Auswertung: doppelt	beispiel/b/Teil	alpha	beta" \
 	"alpha 100, beta 50"
 zweite="$arbeit/test-zweite-jdk21.abdeckung"
@@ -212,6 +231,6 @@ if [ "$fehler" -eq 0 ]; then
 		"angenommen, auch mit relativen Pfaden der Listen ab dem Arbeitsverzeichnis, Exit 0; fehlt eine relativ" \
 		"genannte Liste, nennt der Abbruch ihren absoluten Pfad"
 	echo "coverage-fixtures: JDBC-Ausnahme mit gleichnamiger Klasse im anderen Paket Exit 0." \
-		"Zweig, fehlende Klasse, falsches und unzulaessiges Modul je Exit 2."
+		"Zweig, fehlende Klasse, fehlende Quelle, falscher Projektpfad sowie falsches und unzulaessiges Modul je Exit 2."
 fi
 exit "$fehler"

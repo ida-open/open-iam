@@ -7,8 +7,9 @@
 // open-iam-testing schreibt dort den Bericht von make contract-test, stempel.sh abschluss legt ihn neben den Stempel.
 // Abdeckung (ADR-0099): Unter make test misst der Agent von JaCoCo allein am Task `test`, dem Test-Task auf dem
 // Uebersetzungsziel; der Agent jedes anderen Test-Tasks ist aus. Nach dem Lauf wandelt openiam.abdeckung.Abdeckung die
-// Ausfuehrungsdaten in <arbeit>/abdeckung.txt. stempelHuelle schreibt <lauf>/abdeckung-module/<projekt> (Name und
-// Klassenverzeichnisse des Quellsatzes main), Task abdeckungWerkzeug am Wurzelprojekt <lauf>/abdeckung-werkzeug (JDK,
+// Ausfuehrungsdaten in <arbeit>/abdeckung.txt. stempelHuelle schreibt <lauf>/abdeckung-module/<projekt> (Name,
+// Projektverzeichnis und Klassenverzeichnisse des Quellsatzes main). Der Task abdeckungWerkzeug am Wurzelprojekt
+// schreibt <lauf>/abdeckung-werkzeug (JDK,
 // Klassenpfad der Auswertung, Agent); ohne make test loest er allein seine Konfiguration auf (gradle.sh fetch, checksums).
 // Kopplung: Zeilenform von Huelle und Plan in tools/repo/stempel.sh (Funktion plan), Pfad des Berichts, der Textform
 // und der Listen in stempel.sh (Funktion abschluss).
@@ -94,7 +95,8 @@ if (lauf != null && project != rootProject) {
                 val klassen = sourceSets.getByName("main").output.classesDirs.files
                     .map { it.relativeTo(wurzel).invariantSeparatorsPath }
                 modulZiel.parentFile.mkdirs()
-                modulZiel.writeText((listOf(projektName) + klassen).joinToString("\t", postfix = "\n"))
+                val modul = listOf(projektName, verzeichnisse.getValue(projektPfad)) + klassen
+                modulZiel.writeText(modul.joinToString("\t", postfix = "\n"))
             }
         }
         rootProject.tasks.named("stempelPlan") { dependsOn(huelle) }

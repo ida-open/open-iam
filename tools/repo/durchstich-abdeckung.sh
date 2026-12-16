@@ -106,7 +106,7 @@ auswerten() {
 	local name="$1"
 	shift
 	"$java_home/bin/java" -cp "$klassenpfad" openiam.abdeckung.Abdeckung auswerten "$quelle/module" \
-		"$bericht/roh-$name.txt" "$jdbc_ausnahmen" "$@" >"$messung/java-$name.log" 2>&1 || {
+		"$bericht/roh-$name.txt" "$jdbc_ausnahmen" "$root" "$@" >"$messung/java-$name.log" 2>&1 || {
 		cat "$messung/java-$name.log" >&2
 		die "die Auswertung $name scheiterte"
 	}

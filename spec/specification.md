@@ -8458,7 +8458,8 @@ Anm. 8: Abdeckung der Hauptquellen.
    `uebernommen`, `nicht-stempelbar`), Hash (`-` ohne Stempel), Ergebnis und Pfad der Messdatei, durch Tabulator
    getrennt. Die Messdatei einer nicht stempelbaren Einheit liegt unter `build/stempel/abdeckung/`, nicht unter
    `stempel/`, mit dem Hash `-`. Daneben liegen die Klassenverzeichnisse des Quellsatzes `main` je Projekt (`module`)
-   und das Werkzeug der Auswertung (`werkzeug`). Der Test-Einstieg entfernt das Verzeichnis.
+   und das Werkzeug der Auswertung (`werkzeug`). Jede Modulzeile nennt Projektname, repo-relatives
+   Projektverzeichnis und Klassenverzeichnisse. Der Test-Einstieg entfernt das Verzeichnis.
 4. **Auswertung:** `make coverage-check` läuft in `make gates` nach `make test` und fährt keinen Test. Es führt die
    Messdateien der Herkunft zusammen — eine Probe gilt als ausgeführt, wenn eine Einheit sie ausführte — und zählt
    gegen die Hauptklassen, die derselbe Lauf übersetzt hat, je Projekt Zeilen und Zweige, wie JaCoCo sie zählt. Ein
@@ -8475,7 +8476,9 @@ Anm. 8: Abdeckung der Hauptquellen.
      mit `#` zählen nicht. Zulässige Projekte sind `blf-archive-postgresql`, `blf-persistence-postgresql` und
      `referenzanwendung`. Der Pfad nennt das Projekt, die Paketverzeichnisse und die Quelldatei der Klasse.
      Die Auswertung löst genau den vollständigen JVM-Namen aus Paketpfad und Dateistamm samt Quelldateiname
-     gegen die übersetzte Klasse des Projekts auf. Ein Eintrag ist eindeutig und die Klasse hat null JaCoCo-Zweige.
+     gegen die übersetzte Klasse des Projekts auf. Die Quelle ist eine reguläre Datei auf ihrem kanonischen
+     Pfad im selben Projektverzeichnis, das der Build mit den Klassenverzeichnissen nach Nr. 3 meldet.
+     Ein Eintrag ist eindeutig und die Klasse hat null JaCoCo-Zweige.
      Sie trägt die JDBC-Abfrage und Spaltenzuordnung hinter einem schmalen Modulinterface. Ihr Nachweis liegt im
      regulären Lauf gegen die Testumgebung. Die Klasse zählt weder bei Zeilen noch bei Zweigen in den Modulwert.
 6. **Exit:** 0, wenn jedes Projekt mit Hauptcode außer `testkit` seine Untergrenze hält. 1, wenn eines darunter liegt;
@@ -8490,8 +8493,9 @@ Anm. 8: Abdeckung der Hauptquellen.
    Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
    kein Projekt mit Hauptcode; die Ausnahmeliste fehlt oder ist unlesbar. Eine fehlerhafte Ausnahmeliste, eine
-   fehlende übersetzte Klasse, ein anderer Quelldateiname, ein falsches oder unzulässiges Projekt, eine doppelte
-   Klasse in der Ausnahmeliste oder ein JaCoCo-Zweig in der genannten Klasse endet ebenfalls mit Exit 2.
+   fehlende übersetzte Klasse, eine fehlende Datei, ein abweichender Quell- oder Projektpfad, ein falsches oder
+   unzulässiges Projekt, eine doppelte Klasse in der Ausnahmeliste oder ein JaCoCo-Zweig in der genannten Klasse
+   endet ebenfalls mit Exit 2.
    Dasselbe gilt, wenn die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
    Ziel nach SPEC-538 und `befunde[]`, je Projekt `ruleId` `COVERAGE_LINE_FLOOR`, `modul`, `ergebnis`, `exceptionId`
@@ -8520,8 +8524,8 @@ Anm. 8: Abdeckung der Hauptquellen.
    relativen Pfaden beider Listen ab dem Arbeitsverzeichnis des Aufrufs. Die Fälle lesen eine eigene Zieldatei und
    eine eigene Liste der Einheiten. Die JDBC-Fixtures verwenden eine eigene Ausnahmeliste. Der gültige Fall
    zählt die gleichnamige Klasse in einem anderen Paket weiter und berichtet die ausgenommene Klasse separat.
-   Je Exit 2 stehen eine Klasse mit Zweig, eine fehlende übersetzte Klasse und ein falsches oder unzulässiges
-   Projekt.
+   Je Exit 2 stehen eine Klasse mit Zweig, eine fehlende übersetzte Klasse, eine fehlende Quelle, eine
+   gleichnamige Quelle in einem anderen Projektverzeichnis und ein falsches oder unzulässiges Projekt.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsätze `durchstich` und `integration`) zählen im Gate nicht, ihre Abdeckung berichtet
     `make durchstich-abdeckung` ohne Schwelle (Anm. 9); für die Adapter mit Tests mit Testumgebung hält das Gate die

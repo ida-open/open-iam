@@ -129,9 +129,9 @@ Archivlauf belegt beide Schreibformate und das vorhandene Löschverhalten. Die D
 - [ ] `make gates` und `make stempel-check` sind grün. Bei ungültiger Integrations- oder Generator-Einheit laufen
       `make contract-test` und `make integration-test`; die dabei geschriebenen Stempel liegen committet vor
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] §7 hält den E2E-Pfadabgleich gegen `SPEC-542` Anm. 10 Nr. 7 fest. Der geplante Diff in §3 liegt außerhalb
-      der Auslöser. Trifft der tatsächliche Diff einen Auslöser, fährt die Closure je bestehendes E2E-Target
-      nacheinander auf dem Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
+- [ ] §7 hält den E2E-Pfadabgleich gegen `SPEC-542` Anm. 10 Nr. 7 fest. Der Diff in `build-logic/` löst
+      `make e2e-embedded` und `make keycloak-e2e-embedded` aus. Die Closure fährt sie nacheinander auf dem
+      Stand, der nach `main` geht. §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach

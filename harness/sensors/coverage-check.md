@@ -46,8 +46,9 @@ geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Aus
 `tools/repo/coverage/jdbc-ausnahmen.tsv` führt Modul, genauen Quelldateipfad und den Grund `trägt der Durchstich`.
 Die gemeinsame JaCoCo-Auswertung nimmt eine übersetzte Klasse ohne Zweige aus den Zeilen- und Zweigzählern
 ihres Moduls. Nur die drei Module aus [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md)
-Nr. 7 sind zugelassen. Exit 2 meldet einen ungültigen Eintrag, eine fehlende Klasse, falsche Modulzugehörigkeit
-oder einen JaCoCo-Zweig. Der reguläre Integrationslauf hält die Wirkung der JDBC-Anweisungen.
+Nr. 7 sind zugelassen. Der kanonische Quellpfad bezeichnet eine reguläre Datei im vom Build gemeldeten
+Projektverzeichnis. Exit 2 meldet einen ungültigen Eintrag, eine fehlende Quelle oder Klasse, falsche
+Modulzugehörigkeit oder einen JaCoCo-Zweig. Der reguläre Integrationslauf hält die Wirkung der JDBC-Anweisungen.
 
 ## Beispiele
 
