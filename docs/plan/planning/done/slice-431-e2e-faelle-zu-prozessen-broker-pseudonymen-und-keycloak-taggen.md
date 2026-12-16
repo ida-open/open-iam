@@ -64,7 +64,7 @@ Tabelle der Abgrenzung nennt).
   [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 - Kein strenger Modus — Re-Evaluierungs-Trigger der ADR, nach dem letzten Nachtag-Slice.
 - Die verbleibenden Unit-Testkommentare unter `referenzanwendung/src/test` übernimmt
-  [slice-459](../open/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
+  [slice-459](../next/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md)
   nach Slice 353. Die E2E-Zuordnung unter `src/durchstich` hat einen eigenen Start-Trigger.
 
 ## 2. Definition of Done
