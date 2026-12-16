@@ -141,8 +141,8 @@ schreibt der Testtyp `Principalpaar`, den `PrincipalpaarKopplungTest` gegen `Pri
 `open-iam-identity` hält.
 
 Auf `grundschema` prüft der Zählerfall am laufenden PostgreSQL den regulären Rechtesschlüssel der geteilten
-Sitzungssperre. Sie hält über das Ende der Lesetransaktion und ist nach der Rückkehr auf derselben Verbindung
-freigegeben.
+Sitzungssperre. Er beobachtet sie während des Lesens und ihre Freigabe nach der Rückgabe derselben
+Verbindung an den Pool.
 
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,

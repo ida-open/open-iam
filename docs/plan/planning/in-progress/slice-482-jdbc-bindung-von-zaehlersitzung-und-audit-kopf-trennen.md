@@ -91,7 +91,7 @@ Rücknahme vor `autoCommit = true` und Freigabe fest. Ein Abbruch der Verbindung
 mit den bestehenden Vorrangregeln geprüft. Die Zählertilgung bindet vor der Limitprüfung. Sie löscht Rechte vor
 Paketen und gibt die tatsächliche Summe zurück. `PostgresCounterStoreIntegrationTest` beobachtet die
 Mandantentrennung und das Batchbudget. Die Sitzungsprobe vergleicht den realen Rechtesschlüssel beider Sperrwege
-und beobachtet den Bestand über ein Transaktionsende und die Freigabe auf derselben Verbindung.
+und beobachtet die Sperre während des Lesens sowie die Freigabe auf derselben gepoolten Verbindung.
 `TenantModelPostgresTest` beobachtet das Warten auf die reale geteilte
 Sperre und den nach Freigabe wirksamen Rechtsstand mit vorhandener und neu angelegter Zählerzeile.
 `TenantPolicyGraphDurchstichTest` trägt den zusammenhängenden Lesestand. Für die E2E-Pflichtläufe gilt Nr. 7.

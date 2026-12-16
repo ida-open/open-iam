@@ -100,24 +100,27 @@ class PostgresCounterStoreIntegrationTest {
     }
 
     @Test
-    fun `Geteilte Sitzungssperre hält den Rechtesschlüssel über ein Transaktionsende auf derselben Verbindung`() {
+    fun `Lesesitzung hält und löst den regulären Rechtesschlüssel auf der geliehenen Verbindung`() {
         val tenant = tenant()
-        val key = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            store.lock(tx, tenant, rights, CounterMode.SHARED)
-            checkNotNull(sharedAdvisoryKey(tx.jdbc(tenant)))
-        }
-
+        val scope = TransactionScope.Tenant(tenant)
         DriverManager.getConnection(jdbcUrl).use { connection ->
             connection.createStatement().use { it.execute("SET statement_timeout = '${TIMEOUT_SECONDS}s'") }
-            assertNull(sharedAdvisoryKey(connection))
-            PostgresCounterStore.withSharedRights(connection, tenant) {
-                assertEquals(key, sharedAdvisoryKey(connection))
-                connection.autoCommit = false
-                connection.rollback()
-                assertEquals(key, sharedAdvisoryKey(connection))
+            PostgresConnectionPool({ connection }, PersistenceSettings(connections = 1)).use { pool ->
+                val key = PostgresUnitOfWork(pool).execute(scope) { tx ->
+                    store.lock(tx, tenant, rights, CounterMode.SHARED)
+                    checkNotNull(sharedAdvisoryKey(connection))
+                }
+                assertNull(sharedAdvisoryKey(connection))
+
+                val revision = PostgresUnitOfWork.rightsSnapshot(pool).execute(scope) { tx ->
+                    assertEquals(key, sharedAdvisoryKey(connection))
+                    store.lock(tx, tenant, rights, CounterMode.SHARED)
+                }
+
+                assertEquals(0L, revision)
+                assertTrue(connection.autoCommit)
+                assertNull(sharedAdvisoryKey(connection))
             }
-            assertTrue(connection.autoCommit)
-            assertNull(sharedAdvisoryKey(connection))
         }
     }
 
