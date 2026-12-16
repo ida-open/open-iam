@@ -56,8 +56,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
 ## Einheiten
 
 - `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung. Die Bestandsabfrage des
-  Löschprotokolls unterscheidet den angefragten Mandanten von einem Eintrag für einen anderen Mandanten. Die
-  Generator-Einheit hält das Archiv-DDL.
+  Löschprotokolls unterscheidet den angefragten Mandanten von einem Eintrag für einen anderen Mandanten. Für
+  Lösch- und Aufnahmezeit und für den Vermerk liest der Fall den Mikrosekundenwert und den getrennten Rest
+  aus den Archivzeilen. Die Generator-Einheit hält das Archiv-DDL.
 - `open-iam-connector-keycloak`: Connector gegen Keycloak allein. Der Connector spricht mit einem HTTPS-Proxy im Test.
   Der Proxy leitet weiter, schreibt die schreibenden Aufrufe mit und spielt die Störungen der Vertragsfälle ein. Die
   Fälle laufen mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`

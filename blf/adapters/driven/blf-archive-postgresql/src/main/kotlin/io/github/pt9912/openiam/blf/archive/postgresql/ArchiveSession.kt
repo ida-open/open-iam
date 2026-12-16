@@ -14,13 +14,16 @@ import java.time.temporal.ChronoUnit
 import java.util.Properties
 import java.util.UUID
 
-internal interface ArchiveRecords {
+internal interface ArchiveWrites {
     fun appendDeletion(write: ArchiveDeletionWrite)
     fun appendMark(write: ArchiveMarkWrite)
+    fun purgeMarks(tenantId: TenantId)
+}
+
+internal interface ArchiveRecords : ArchiveWrites {
     fun readDeletions(query: ArchiveDeletionQuery): List<ArchiveDeletionRow>
     fun readMarks(query: ArchiveMarkQuery): List<ArchiveMarkRow>
     fun hasDeletions(tenantId: TenantId): Boolean
-    fun purgeMarks(tenantId: TenantId)
 }
 
 internal interface ArchiveSession : ArchiveRecords, AutoCloseable {

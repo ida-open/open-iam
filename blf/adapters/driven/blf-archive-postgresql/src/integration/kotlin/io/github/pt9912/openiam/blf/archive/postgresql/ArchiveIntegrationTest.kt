@@ -20,9 +20,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
 import java.sql.DriverManager
+import java.sql.ResultSet
 import java.sql.SQLException
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,7 +43,7 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Integrationsfälle der Ablage gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b), SPEC-411): die
  * Vertragsfälle des Testkits für beide Ports, deren Bericht der Lauf gegen den Fake-Lauf vergleicht, dazu Rechte der
- * Datenbankrollen, Ordnung über Seitenwechsel und Neustart, Abweisungen beim Start und TLS gegen Schlüsselprofil,
+ * Datenbankrollen, Zeitwerte in den Tabellen, Seitenwechsel, Neustart, Abweisungen beim Start und TLS gegen Schlüsselprofil,
  * fremde Kette, falschen Namen, Sperrstatus und eine fremde Datenhaltung.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -317,6 +319,44 @@ class ArchiveIntegrationTest {
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> { fixture.archive() }.code)
         assertTrue(fixture.certificateStatus.any { it.endsWith("revoked") })
         assertEquals(count, codes())
+    }
+
+    /** @spec SPEC-411 Nr. 4 Lösch- und Aufnahmezeiten liegen mit ihrem jeweiligen Submikrorest in den Archivzeilen. */
+    @Test
+    @Order(-1)
+    fun speichertLoeschUndAufnahmezeitenMitEigenenResten() {
+        fixture.resetTables()
+        val recordedAt = Instant.parse("2030-01-02T03:04:05.234567222Z")
+        val archive = PostgresArchive(fixture.configuration(), fixture.secrets, ArchiveTlsProfile(fixture.roots)) {
+            recordedAt
+        }
+        archive.append(DeletionEntry(a, UUID(0, 7), Instant.parse("2030-01-02T03:04:04.123456111Z")))
+        archive.append(mark(a, "aufnahmezeit", MarkOp.SET).copy(
+            recordedAt = Instant.parse("2030-01-02T03:04:06.345678333Z"),
+        ))
+
+        fixture.roleConnection(ArchiveTestumgebung.WRITER).use { writer ->
+            writer.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT deleted_at, deleted_at_submicro, recorded_at, recorded_at_submicro FROM abl.blf_archive_deletion",
+                ).use { rows ->
+                    assertTrue(rows.next())
+                    assertStoredTime(rows, "deleted_at", "2030-01-02T03:04:04.123456Z", 111)
+                    assertStoredTime(rows, "recorded_at", "2030-01-02T03:04:05.234567Z", 222)
+                    assertFalse(rows.next())
+                }
+                statement.executeQuery("SELECT recorded_at, recorded_at_submicro FROM abl.blf_archive_mark").use { rows ->
+                    assertTrue(rows.next())
+                    assertStoredTime(rows, "recorded_at", "2030-01-02T03:04:06.345678Z", 333)
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
+    private fun assertStoredTime(rows: ResultSet, column: String, micros: String, remainder: Int) {
+        assertEquals(OffsetDateTime.parse(micros), rows.getObject(column, OffsetDateTime::class.java))
+        assertEquals(remainder, rows.getInt("${column}_submicro"))
     }
 
     /** @spec SPEC-411 Nr. 9 Die echte Bestandsabfrage unterscheidet den angefragten vom anderen Mandanten. */

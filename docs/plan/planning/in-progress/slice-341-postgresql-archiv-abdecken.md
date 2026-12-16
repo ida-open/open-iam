@@ -615,6 +615,17 @@ belegt die native Archiveinheit. Der bestehende
 Unit-Zugang liegt oberhalb von SQL und Ergebnisnavigation. Die Matrix meldete 2.165 Fälle mit Kennung und
 0 Formbefunde.
 
+**Pilotmessung des Schreibträgers auf Basis von `fd4f68976`.** `make coverage-check` maß mit allen Klassen
+300 von 400 Zeilen (75,0 %) und 150 von 177 Zweigen. Die Archiv-Units auf JDK 21 und 25 bestanden, der
+Vertragsbericht meldete 558 bestandene Fälle. Dieselbe gepinnte JaCoCo-Auswertung hielt für die isolierte
+kompilierte Klasse `JdbcArchiveWrites` 0 von 29 Unit-Zeilen und 0 Zweige fest. Die Gate-Konfiguration zählt
+weiterhin den vollen Nenner. Der von Lesen und Schreiben verwendete Zeitbinder zählt in `JdbcArchiveSessions.kt`.
+
+`make integration-test-blf-archive-postgresql` belegte die Anweisungen gegen PostgreSQL und das unveränderte
+DDL. Alle acht nativen Fälle bestanden. Das neue Zeilenorakel las zur festen Aufnahmeuhr die getrennten
+Zeitwerte und Zeitreste für Löschung, Aufnahme und Vermerk. Die übrigen Fälle hielten unter anderem
+Rollenrechte, Mandantentrennung, wiederholtes Anhängen und Purge.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
