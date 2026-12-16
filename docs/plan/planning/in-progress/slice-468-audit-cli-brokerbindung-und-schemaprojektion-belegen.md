@@ -47,30 +47,30 @@ endet an den neutralen Dateien im Zielverzeichnis.
 
 ## 2. Definition of Done
 
-- [ ] Audit-CLI · Fehlende oder leere Pflichtwerte und ein ungültiges oder zu langes Signierintervall melden vor
+- [x] Audit-CLI · Fehlende oder leere Pflichtwerte und ein ungültiges oder zu langes Signierintervall melden vor
       jeder Verbindungsanforderung Status 2 und genau ein JSON-Objekt mit `result=NOT_EXECUTED` und `scope=run`.
       Mit Vorgabe oder gültigem explizitem Intervall erreicht ein Verbindungsfehler denselben Ausgang nach genau
       einer Anforderung der gebundenen JDBC-URL.
-- [ ] Brokerbau · Die Basiskomposition fordert die Prüfung schon beim Aufbau an. Calculation allein und mit
+- [x] Brokerbau · Die Basiskomposition fordert die Prüfung schon beim Aufbau an. Calculation allein und mit
       Broker-Prozessrolle liefern jeweils die erwarteten Abonnementnamen und Ereignismengen. Beide Rollenvarianten
       laufen mit `REQUIRED` und `DEVIATION`. Die Dauerhaftigkeit geht als eigener Wert in die Anfrage ein.
       `verifyCalculationBroker()` liefert das gespeicherte `VERIFIED` bei weiterhin genau einer Anfrage.
-- [ ] Herkunftsprojektion · Ohne Pfadangabe oder mit Leerraum gilt die Legacy-Ressource, bei gesetzter Angabe
+- [x] Herkunftsprojektion · Ohne Pfadangabe oder mit Leerraum gilt die Legacy-Ressource, bei gesetzter Angabe
       die echte Modelldatei. `source.yaml` und `target.yaml` zeigen die erwarteten Historientabellen, ihre
       Primärschlüssel und die geparsten Spalten. Im Ziel ergänzt allein die JSON-Spalte `provenance` den Spaltensatz.
-- [ ] `make test` belegt die fünf Fälle auf JDK 21 und 25. `make coverage-check` und `make spec-abdeckung`
+- [x] `make test` belegt die fünf Fälle auf JDK 21 und 25. `make coverage-check` und `make spec-abdeckung`
       liefern Messbericht und Matrix. Sensorindex und Beschreibung nennen die beobachteten Grenzen. Der
       zusammengeführte Stand entscheidet die Fortschreibung der Untergrenze nach `SPEC-539`.
-- [ ] `make gates` und der Stempelabgleich sind für den Lieferstand belegt. Bei fehlenden oder ungültigen
+- [x] `make gates` und der Stempelabgleich sind für den Lieferstand belegt. Bei fehlenden oder ungültigen
       Integrations- oder Generatorstempeln fährt `make integration-test` nach bestehender Bindung.
       Stempel stammen aus den jeweiligen gültigen Läufen.
-- [ ] Der Diff unter `referenzanwendung/` löst Slice-E2E aus. `make e2e-embedded` und
+- [x] Der Diff unter `referenzanwendung/` löst Slice-E2E aus. `make e2e-embedded` und
       `make keycloak-e2e-embedded` laufen je einmal und nacheinander nach dem letzten Merge von `main` in den
       Zweig und vor dem Merge nach `main`. §7 nennt je Target den Laufstand, Exit 0 und die konkreten Berichte.
       Weitere Eingangsänderungen lösen die Wiederholung nach `SPEC-542` aus.
-- [ ] Reviewer und Verifier prüfen in getrennten Kontexten und verankern ihre Berichte in `docs/reviews/`.
-      Der Lerneintrag, die Registersichtung und ein belegter Ausgang je Risiko stehen in §7. Die Wellen-Closure
-      prüft die drei Paarungen.
+- [x] Reviewer und Verifier prüfen in getrennten Kontexten und verankern ihre Berichte in `docs/reviews/`.
+      Der Lerneintrag, die Registersichtung und ein belegter Ausgang je Risiko stehen in §7.
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -167,14 +167,89 @@ die Registersichtung und die Risikoausgänge liegen vor.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert** · bei Closure eintragen.
-- **Was ging anders als geplant** · bei Closure eintragen.
-- **Liefermessung und Rest bis 80 %** · tatsächlicher Stand, Zähler, Nenner, Zweige, Untergrenze, Matrix und Zielrest.
-- **Review, Verifikation und Gate-Belege** · Berichte, Gegenproben und Stempel mit Stand und Exit.
-- **E2E-Belege** · beide Targets je mit Laufstand und Exit sowie die nativen Berichte aus §5.
-- **Steering-Loop-Eintrag und Beobachtungs-Register** · Ergebnis der Rollen und etwaige Evidence festhalten.
-- **Risiken aus §6** · je ein belegter Ausgang.
-- **Drei Paarungen** · Prüfung durch die Wellen-Closure.
+**Lieferung.** Drei Audit-CLI-Fälle beobachten an der intern gebundenen Umgebung den Ausgang bei fehlender oder
+leerer Konfiguration, ungültigem Signierintervall und erstem Verbindungsfehler. Der erwartete Ausgang ist Status 2
+mit genau einem geparsten Laufobjekt `result=NOT_EXECUTED`, `scope=run`. Der Brokerfall liest die Erstanfrage direkt
+nach dem Bau. Je Rollenvariante prüft er beide Dauerhaftigkeitswerte, Abonnementnamen und Ereignismengen. Der
+Folgeaufruf liefert das gespeicherte `VERIFIED` bei genau einer Anfrage. Die neutrale Herkunftsprojektion belegt
+Legacy-Ressource und explizite Modelldatei über Historientabellen, Primärschlüssel und geparste Spalten.
+Der Standardpfad der Audit-CLI bindet weiterhin Systemumgebung, JDBC, Standardausgabe und Prozess-Exit.
+Beim Herkunftsprofil folgt die Bildung des Zielpfads auf die Auswahl und das Lesen des Quellschemas.
+
+**Messung.** Veröffentlichte Anspruchsbasis `fc11a4a09`. Der technische Kandidat
+`7a94687d6943e8e7ec9baca0efbb83e8b4816de0` übernimmt Matrix und echte Stempel des regulären Unit-Laufs
+auf `f28751a9e84b5178a6fae9ddcb95953420f06da2` bei unveränderten Quell- und Testdateien. Der Lauf endete
+am 16.12.2026 um 13:33:46 MEZ mit Exit 0 (`technik-unit-ende.tsv`). Die fünf neuen Fälle bestanden je JDK 21
+und 25. `technik-unit.log` belegt 924/1.212 Zeilen (76,2 %), 447/749 Zweige, die Untergrenze von 75 % und die
+Matrix mit 2.348 Fällen mit Kennung, 504 Festlegungen ohne Nachweis und 0 Befunden. Gegenüber dem über
+`d78025267` veröffentlichten Messstand `3cd881b1e` steigen der Zähler um 25 und der Nenner um 3. Für das
+[80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind 970 gedeckte Zeilen nötig.
+Der Rest sinkt netto um 23 auf 46 Zeilen. `SPEC-539`, Spezifikationshistorie und Gate-Konfiguration führen
+75 % für die Referenzanwendung.
+
+### Prüfbelege
+
+- [Review](../../../reviews/2026-12-16-slice-468-abschluss-review.md) · F-1, F-2 und F-3 auf `7a94687d6`
+  geschlossen. Die Korrektur der Brokerorakel floss vor dem offiziellen Unit-Lauf ein. Der Plan begrenzt das
+  Projektionsorakel auf die geparsten Tabellen, Schlüssel und Spaltensätze.
+- [Unabhängige Verifikation](../../../reviews/2026-12-16-slice-468-abschluss-verifikation.md)
+  · technische DoD auf `7a94687d6` bestätigt.
+- `make gates` auf `7a94687d6` endete um 13:38:36 MEZ mit Exit 0 (`technik-gates-ende.tsv`).
+  `technik-gates.log` bestätigt, dass Selbstprobe und Stempel gültig sind.
+- Lieferstand und Gate-Prüfmarker · Pre-Push prüft Gate-Marker und Inhalts-Hash am finalen Liefercommit.
+- Validator n/a. Die Lieferung belegt bestehende Einstiege mit internen Prüfnähten und regulären Anfangsorakeln.
+
+| E2E-Target | Commit und Exit | Native Prüfberichte |
+|---|---|---|
+| `make e2e-embedded` | Exit 0 auf `7a94687d6` um 13:46:09 MEZ | 172 bestandene Fälle |
+| `make keycloak-e2e-embedded` | Exit 0 auf `7a94687d6` um 13:48:54 MEZ | 12 Keycloak-Fälle und 1 ganzer Weg bestanden |
+
+Die nativen Berichte aus `durchstichTest` tragen Ausführung und Fallzahlen. Auflösbare Laufbelege sind
+`e2e-exits.tsv`, die drei `*-lauf.tsv`, `e2e-junit.tsv` und `e2e-einstiege-junit.tsv` des gültigen Zweigstands.
+
+- `e2e-AuditVerifierDurchstichTest.xml` · `7a94687d6`, 3 bestanden. Operatorprozess und Auditprüfung.
+- `e2e-ProzessBrokerDurchstichTest.xml` · `7a94687d6`, 2 bestanden. Rollenbezogene Aufnahme mit
+  Probe-Broker und PostgreSQL. Die Adaptervertragsfälle tragen die Prüfung am realen Broker.
+- `e2e-RegistryTextUpgradeDurchstichTest.xml` · `7a94687d6`, 1 bestanden. Katalog und Installation.
+- `e2e-ObjectVersionProvenancePostgresTest.xml` · `7a94687d6`, 3 bestanden. Herkunft am JDBC-Pfad.
+
+### Gegenproben
+
+`orakel-testquellunterschied.diff` hält drei Änderungen ausschließlich im Testquellsatz der isolierten Kopie
+von `7a94687d6` fest. `make test` endete um 13:38:22 MEZ mit dem erwarteten Exit 2 (`orakel-ende.tsv`).
+Je JDK schlugen genau die drei Gegenproben fehl. Grundlage sind `orakel-test.log` und die JUnit-Berichte
+unter `referenzanwendung/build/test-results/{test,testJdk25}/` der isolierten Kopie.
+
+| Orakel | Abweichung im Unit-Test | Erwartete rote Assertion | Beobachtung auf JDK 21 und 25 |
+|---|---|---|---|
+| Audit-Laufmeldung | Falscher Status `OK` im zu prüfenden JSON-Testwert. | Der geparste `result`-Wert weicht von `NOT_EXECUTED` ab. | `AuditCliStartTest` rot. Das gelesene Laufobjekt enthält `result=OK`. |
+| Broker-Ereignismenge | `RelationChanged.v2` aus der Soll-Menge der Test-Erwartung entfernt. | Der Rollen-/Mengenvergleich findet den abweichenden Satz. | `KompositionsStartTest` rot. Die Anfrage enthält weiterhin `RelationChanged.v2`. |
+| Explizite Herkunftsprojektion | Der Testaufruf wählt Legacy statt der Modell-Datei. | Die tatsächlich gelesenen Historientabellen weichen von der Messpersonen-Historie ab. | `ReferenzschemaOfflineProfileTest` rot. Die drei Legacy-Historien werden gelesen. |
+
+### Risikoausgänge zu §6
+
+- **Abweichung bei Standardaufruf oder Reihenfolge · entfallen.** Das statische Review
+  bestätigt Binde- und Auswertungsreihenfolge. Alle vier nativen Klassen auf `7a94687d6` bestanden.
+- **Überdehnter Broker-Tag oder Formatbindung · entfallen.** Das Review bestätigt Grenze
+  und Korrekturen von F-1 bis F-3. Die Gegenproben trafen je JDK die erwarteten Assertions.
+- **Abweichender Zähler oder Nenner · entfallen.** Der reguläre Stand ergibt 75 % Untergrenze
+  und 46 Zeilen Rest. Vollgate auf `7a94687d6` bestätigt 924/1.212 und 75 %.
+
+### Steering-Loop und Beobachtungs-Register
+
+Ein Konstruktor-Orakel liest die erste Adapteranfrage vor dem eigenen Folgeaufruf. Bei unabhängigen Eingängen
+vergleicht es jedes Paar aus gebundener Rolle und Dauerhaftigkeit. Es vergleicht die Ereignisse nach Menge und
+hält die Abonnementanzahl separat fest. Das Projektionsorakel benennt nur die gelesene Tabellenstruktur.
+Die einheitliche Ausgabe der beiden Legacy-Varianten hat einen eigenen Bytevergleich.
+
+- [F-1 · Reichweite des Broker-Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-468.md)
+- F-2 · [Werte](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-468.md)
+- F-3 · [Projektionsumfang](../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/evidence/slice-468.md)
+
+**Weitere Arbeit.** Welle 011 §3 trägt den gemessenen Rest von 46 Zeilen bis 80 % und prüft die drei Paarungen.
+Die ausstehenden Unit-Pfade für Rollenauflösung, Modell- und Zielprojektion sowie Worker-Konfiguration
+liegen in `Basiskomposition.kt`. Für die Laufzeitpfade tragen die bestehenden Policy- und Worker-Tests
+sowie die nativen Durchstiche den jeweiligen Nachweis.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
