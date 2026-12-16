@@ -11,8 +11,8 @@ und Verifikation fangen.
 
 | ID | Titel | Folge-Slice | Trigger | Letzte Prüfung |
 |---|---|---|---|---|
-| [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-250` | Bindung an die Gegenstelle einschließlich Tokenabruf, CO-002 Trigger 3 | 2026-12-13 |
-| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-057`, `slice-073`, `slice-246`, `slice-247`; weitere gemäß den Zeilen W004–W006 | je Punkt eigener Trigger; R-23 mit produktiver Standwahl nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) | 2026-12-13 |
+| [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-250` | Bindung an die Gegenstelle einschließlich Tokenabruf, CO-002 Trigger 3 | 2026-12-16 |
+| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-057`, `slice-073`, `slice-246`, `slice-247`; weitere gemäß den Zeilen W004–W006 | je Punkt eigener Trigger; R-23 mit produktiver Standwahl nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) | 2026-12-16 |
 
 ## Aufgelöste Carveouts
 

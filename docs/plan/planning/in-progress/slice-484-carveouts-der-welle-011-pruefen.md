@@ -85,7 +85,32 @@ Der Abschluss des Audit-Slice setzt die verankerte Übernahme in die Ergebnisnot
 
 ## 7. Closure-Notiz
 
-Der Audit-Lauf verankert Status, Träger und Belege für die Wellen-Closure.
+### Carveout-Audit
+
+Die aktiven Akten wurden am 16. Dezember 2026 auf dem veröffentlichten Stand `a1a86851b` geprüft.
+Seit der Anlage am 2. Dezember sind unter anderem die Wellen 002, 003 und 012 abgeschlossen.
+Die folgenden Ausgänge bestätigen den weiteren Status beider Akten ausdrücklich.
+
+| Carveout | Ausgang | Verbleibender Nachweis |
+|---|---|---|
+| [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Weiter aktiv. Slice 249 belegt Orte und Zugangsdaten je Mandant. Die Bedingungen 1 und 2 tragen Slices 048 und 058. | [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) trägt Gegenstellenbindung und Tokenabruf aus Trigger 3. |
+| [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv. Das Register führt 49 Kennungen. Für 20 Kennungen ist ein verbleibender Pfad oder Teilpfad ausgewiesen. | Die Akte nennt die Träger in den Wellen 004, 005 und 006. Der geprüfte Eintritt für R-46 betrifft den begonnenen Slice 454. |
+
+Der Anspruch von [Slice 454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) nennt
+`RecalculationRunner.kt`. Der produktive Stand führt für `transactionAttempts` weiter `require`.
+Der Auflösungsbeleg zu SPEC-445 bleibt in der Kernwelle fällig. Für R-16 belegt Slice 482 die geteilte
+Rechtesperre in der PostgreSQL-Sitzung. [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md)
+trägt weiterhin die übergreifende Sperrfolge und die Akten nennen die übrigen Restpfade.
+
+Der [Index](../../carveouts/README.md) weist zwei aktive und sechs aufgelöste Akten aus. Der technische
+Ausnahmevertrag der Gates liegt in SPEC-080 bis SPEC-082. Die beiden aktiven Akten tragen fachliche
+Abweichungen mit Review und Verifikation. Ihr Prüfdatum ist im Index und in beiden Akten gebunden.
+
+**Risikoausgang.** Der Beginn von Slice 454 ist im Audit ausdrücklich als Trigger für die Arbeit erfasst.
+Den Ausgang der Auflösung trägt erst der Produktnachweis der Kernwelle.
+
+**Steering-Loop.** Die Sichtung des [Beobachtungs-Registers](../observations/README.md) bindet das Prüfdatum
+an den konkret gelesenen Stand und den veröffentlichten Folge-Träger. Keine neue Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

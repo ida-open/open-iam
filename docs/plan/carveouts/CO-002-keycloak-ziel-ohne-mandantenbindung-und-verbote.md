@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-13.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-16.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation.
 Die
@@ -111,3 +111,4 @@ KDoc-Zeile die Abweichung an der Stelle nennt.
 | 2026-12-08 | Trigger 3 ist für die Belegung je Mandant belegt. Der Gegenstellenpfad bleibt offen. | [Verifikation von slice-249](../../reviews/2026-12-08-slice-249-verifikation.md) |
 | 2026-12-09 | Weiter aktiv. Der Teilnachweis aus Slice 249 gilt für die Belegung. Slice 250 trägt die Gegenstellenbindung einschließlich Tokenabruf. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |
 | 2026-12-13 | Weiter aktiv. Die Teststufen-Welle stellt die Fälle des Keycloak-Connectors auf eine Integrationseinheit um und ändert am Code allein ein KDoc; `slice-250` liegt in `open/`, Trigger 3 ist für die Gegenstelle nicht eingetreten. | [Audit der Teststufen-Welle](../planning/done/wave-012-teststufen-results.md#trigger-audit) |
+| 2026-12-16 | Weiter aktiv. Slice 249 belegt Zugangsdaten und Orte je Mandant. Slice 250 trägt die offene Gegenstellenbindung einschließlich Tokenabruf. | [Audit in Slice 484 §7](../planning/in-progress/slice-484-carveouts-der-welle-011-pruefen.md#7-closure-notiz) |
