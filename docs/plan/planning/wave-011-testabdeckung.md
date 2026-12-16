@@ -119,9 +119,12 @@ bindet die gepinnten Werkzeuge sowie die gültigen Fixture-Stempel. Die Doku-Pr�
 
 | Festlegung | Prüfträger | Geprüfte Aussage |
 |---|---|---|
+| `SPEC-022` | `make architecture-check` und `make architecture-fixtures` | Das gebundene Gate prüft Schichten und Importe sowie die freigegebenen Build-Kanten. Die Fixture-Fälle prüfen Kernimporte, Adaptergrenzen und die zyklische Build-Kante. |
 | `SPEC-286` | [`make docs-check`](../../../harness/sensors/docs-check.md), `d-check`-Zeilenlängenfälle zu Grenze und Format | Das gepinnte Werkzeug zählt Markdown-Codepunkte und meldet Überschreitungen mit Ort und Länge. Tabellen, Zäune und überlange Wörter folgen ihrer jeweiligen Prüfregel. |
 | `SPEC-294` | `make docs-check` mit den konfigurierten Pins, `d-check`-Pin-Fixtures | Je Quelle wird genau ein Treffer verlangt. Die Fälle prüfen gleiche Werte, Abweichung, fehlenden und mehrdeutigen Treffer. |
 | `SPEC-504` | `make docs-check` mit aktivem Review-Modul, `d-check`-Review-Fixtures | Lebende Pläne mit Review-Zusage brauchen den zugeordneten Bericht. Rekursive Suche und der erlaubte reine Archivbestand sind geprüft. |
+| `SPEC-532` | `make port-signaturen-check` mit der eingebauten Probe `SIG-01` bis `SIG-08` | Der Signaturstand beider Portmodule wird aus dem Kotlin-Text abgeleitet und byteweise verglichen. Die Probe belegt reproduzierbares Schreiben, den Signaturdiff, die definierten Exit-Codes und den unveränderten Stand bei abgebrochener Ableitung. |
+| `SPEC-537` | [`make coverage-check` und `make coverage-fixtures`](../../../harness/sensors/coverage-check.md) | Die gebundenen Unit-Messdateien tragen Modulzählung, Untergrenze und Zielabstand. Die Fälle beobachten getrennte JDBC-Zähler, Berichtsform und die Ausgänge für gültige, unterschwellige und ungültige Prüfstände. |
 | `SPEC-544` | `make umzugsbilanz` und `make umzugsbilanz-fixtures` | Git-Basis, Wegfall oder Wechsel von Testfällen, Ziel- und Restzeile sowie Exit und Berichte. |
 | `SPEC-545` | `make spec-abdeckung` und `make spec-abdeckung-selbsttest` | Deterministische Fallliste und Matrix, Quellenbindung samt Integrationsstempeln und definierte Eingabe- und Abweisungsfälle. |
 
