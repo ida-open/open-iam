@@ -157,6 +157,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | ergänzen | Vorprüfung anhand fehlender Bindungen, vorhandene Konfigurationsfälle als Ausgang |
+| `IdentityReadAuthorizationTest.kt` unter `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Kontext, Auflösung, Urheber und Audit-Entwurf an der gebundenen Identitätsmethode |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | neu | Unit-Fälle zu Principal-Auflösung, Archivvorprüfung und Audit-Lesekomposition |
 | `Basiskomposition.kt`, `ReferenceIdentityReads.kt`, `IdentityArchiveStartup.kt`, `AuditVerificationComposition.kt` unter `referenzanwendung/src/main/` | interne Naht bei Bedarf | dieselbe geprüfte Vorprüfung und dieselben gebundenen Verträge am Produktpfad |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung desselben Commits |
@@ -210,6 +211,31 @@ vorhandenen Fälle unter `durchstich` bleiben Träger der in der Tabelle konkret
 | Broker-Aufbewahrung 0 und 1 Tag, `SPEC-418` | `EVENT_CONFIGURATION_INVALID` bei 0, erster Verbindungsauftrag bei 1 mit gebundenem Broker | Der bestehende Prozess-Broker-Durchstich trägt die erfolgreiche Brokerbindung. |
 | Bereinigungsintervall bei 1 s minus 1 ns und bei 1 s, `SPEC-419` | Abweisung mit `EVENT_CONFIGURATION_INVALID` oder erster Verbindungsauftrag | Konstruktor; erster Verbindungsauftrag beobachtet allein das Ende der Vorprüfung. |
 | Aktivierungsgruppe 1 als lokale Minimalbelegung, `SPEC-420` | Erster Verbindungsauftrag; bestehender Fall hält die Abweisung bei 0. | Konstruktor und vorhandener lokaler Produktweg. |
+
+Der erste Testschnitt auf `4471c4490` endete am 2026-12-16 um 08:20:30 MEZ mit Exit 0.
+Die Unit-Suite `BasiskompositionTest` führt 25 Fälle auf JDK 21 und JDK 25 einschließlich sechs neuer Methoden.
+`make coverage-check` misst 20,3 % (237/1166), zwölf zusätzliche Zeilen bei unverändertem Nenner.
+Die Matrix meldet 2270 Fallkennungen und null Formbefunde. Die Dokumentation meldet null Befunde.
+
+Die Konstruktorfälle beobachten die Reihenfolge der Abweisungen bei mehreren fehlenden Bindungen. Für
+`DeletionLogArchive` und `DurableMarkArchive` isoliert `PrincipalIdentityDurchstichTest` in
+„registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage“ jeweils die fehlende Rolle bei gebundener
+anderer Rolle und gebundenem Suchschlüssel. Der Lookup-Fall dieser Gruppe prüft die Priorität. Eine Einzelabsenz
+bei beiden vorhandenen Archivrollen gehört an die Präsenznaht.
+
+Die Grenzfälle zu `SPEC-419` und `SPEC-420` tragen den vorgegebenen Fehlercode oder den Verbindungsaufruf. Der
+Bestand legt in der Vorprüfung bei unzulässigem Intervall und unzulässiger Gruppe keinen strukturierten
+`InitializationFailed.parameter` fest. Ausdrücklicher Initialisierungsaufruf, Parameter und Rückkehr nach
+`CREATED` folgen `SPEC-428` Nr. 1, 3 a) und 4. Träger ist die
+[FrameworkLifecycle-Triggerstelle der Kernwelle](../wave-004-kern.md#5-abhängigkeiten). Die Closure verankert
+diese Grenze in §7.
+
+**Identitätssicht.** Die interne Naht übernimmt die bereits gebundene Methode
+`RecordPrincipalIdentity.resolveActor`. Die Unit-Fälle von `IdentityReadAuthorizationTest` halten
+Transaktion, Mandant, Principal, angegebene Kennung und Aufrufzeit sowie die Rückgaben der Auflösung.
+Die gewöhnlichen fachlichen Fehlereingänge unterscheiden abweichende Identitätsangabe und fehlende
+Zielidentität am beobachteten Audit-Entwurf. Die unveränderte Weitergabe von `PRINCIPAL_KEY_UNAVAILABLE`
+belegt die dritte Fehlerklasse. `PrincipalIdentityDurchstichTest` hält echte Datensicht, Policy und Audit-Persistenz.
 
 ### Testnähte
 
