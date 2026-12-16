@@ -24,7 +24,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-026` · `SPEC-094` (lokaler Commit) · `SPEC-300` Nr. 5 und 6 ·
 `SPEC-301` Nr. 1 d) und e) · `SPEC-402` Nr. 3 · `SPEC-441` Nr. 2, Nr. 3 d) bis f), Nr. 4 d) und Nr. 5 ·
 `SPEC-385` Nr. 6, 10 und 11 · `SPEC-386` Nr. 6 · `SPEC-388` Nr. 7 · `SPEC-441` Nr. 3 a) · `SPEC-446` Nr. 3 i) ·
-`SPEC-256` Nr. 3, 4 und 11 · `SPEC-470` Nr. 5 b), 6 und 9 · `SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
+`SPEC-256` Nr. 3, 4 und 11 · `SPEC-441` Nr. 4 f) und Nr. 7 · `SPEC-470` Nr. 5 b), 6 und 9 ·
+`SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -44,8 +45,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Unit-Fälle belegen die Zusagen des PostgreSQL-Adapters zur Outbox, zum Mandantenregister und zur
 Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Zum Gegenstand gehören das gemeinsame Löschbudget
 für deklarierte Mandantentabellen, der Ablauf des Lesestands bei gemeinsam gehaltenen Rechten und die Schlüssel-
-und Indexableitung des Adapters. Die Integration beobachtet die tatsächliche Datenbankwirkung der Transaktion,
-Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
+und Indexableitung des Adapters. §3 betrachtet außerdem die Weitergabe der Versionsherkunft und die
+Wertabbildung des Audit-Kopfs am jeweils bestehenden Zugriff. Die Integration beobachtet die Datenbankwirkung
+der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in §1 von
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
@@ -68,7 +70,8 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
   [slice-348](../done/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
   [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
   Die bestehende Abdeckung für Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor tragen ihre
-  Modul-Slices. Dieser Schnitt ergänzt das tabellenübergreifende Löschbudget und die Bindung der Lesesicht.
+  Modul-Slices. Dieser Schnitt ergänzt das tabellenübergreifende Löschbudget, die Bindung der Lesesicht und
+  die in §3 benannten Orakel an den Fassaden für Versionsherkunft und Audit-Kopf.
   Die Policy wertet Regeln, Pfade,
   Modell und deterministischen Aufwand in `blf-policy` aus. Der PostgreSQL-Adapter begrenzt die blockierende
   Datenlesung nach `SPEC-388` Nr. 7 e).
@@ -99,7 +102,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       und Fehlergrenzen der Arbeitseinheit. Die Integration hält Löschung, Sperrkonkurrenz und Transaktionswirkung.
 - [ ] Policy-Daten und Schema: Die Fallmatrix belegt gebundenen Scope, Lesestand, Objekte, Lesegrenzen, beide
       Relationsrichtungen, ruhende Relationen und Restfrist mit Wiederherstellung. Die Schemafälle prüfen die
-      zusammengesetzten Schlüssel und Indizes. §3 benennt die Träger für die tatsächliche Datenbankwirkung.
+      zusammengesetzten Schlüssel und Indizes. Die zusätzlichen Port-Orakel belegen den Versionsbereich, den
+      weitergereichten Herkunftswert und die Werte des Audit-Kopfs. §3 benennt die Träger der Datenbankwirkung.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -147,12 +151,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (Outbox, TenantRegistry, UnitOfWork, Policy-Lesesicht und Lesefrist) | neu, update | Vertragsorakel aus der Zustands- und Satztabelle |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | bedingt | Fehlendes PostgreSQL-Orakel für einen ausgelagerten Zugriff im Gegenstand |
 | `PostgresOutboxStore.kt` und lokale Naht im Adapterpaket | update | Nach Mandant und Transaktion gebundene Einfüge-, Lese-, Markierungs- und Löschoperationen; rohe Spaltenwerte vom Zugriff trennen |
-| `PostgresStores.kt` (allein `PostgresTenantRegistry`) und lokale Naht | update | Mandantensatz, erwartete Version, Setzen der Sperranforderung und Auswahl des Zustandsfilters |
+| `PostgresStores.kt` an den in §3 benannten Einstiegen und lokale Naht | update | Mandantensatz, Sperranforderung, Zustandsfilter, Relationsfund und Löschbudget |
 | `PostgresUnitOfWork.kt` und lokale Transaktionsnaht | update | Aufruf-/Commit-/Rollback-Klammer, Ergebnisabbildung, Geltungsraum und Lebensdauer des Tokens |
 | `PostgresPolicyDataSource.kt`, `PostgresPolicyBudget.kt` und lokale Nähte | update | Vorhandene Speicherleser, befristete SQL-Lesefrist, Wiederherstellung und Ergebnisabbildung |
 | `RecordErasure.kt` und lokale Löschnaht, `RecordErasureTest.kt` | update | Eingabe des verbleibenden Löschbudgets und Rückgabe der Löschanzahl pro deklarierter Tabelle |
 | `PostgresCounterStore.kt`, `PostgresUnitOfWorkTest.kt` | update | Gebundene Reihenfolge des Lesestands mit gemeinsam gehaltenen Rechten |
 | `PostgresSchemaTest.kt` | update | Öffentliche Schemaableitung für Modell, Schlüsselreihenfolge und Indexform |
+| `PostgresRegisteredObjectStore.kt` und `PostgresAuditChain.kt` an den Port-Orakeln | bedingt | Übergabe der Versionsherkunft und Abbildung der Werte des Audit-Kopfs |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung des Moduls im selben Commit mit den neuen Fällen |
 | `harness/README.md` §Sensors, `harness/sensors/integration-test.md` | bedingt | Geänderte Integrationseinheit oder neue native Fälle im selben Commit nachziehen |
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gleiche Untergrenzen aus der Messung |
@@ -162,7 +167,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 **Startabgleich.** Auf dem Hauptzweigstand nach dem Merge von slice-340 hält §3 den Commit, gedeckte und gemessene
 Modulzeilen, Untergrenze und Abstand zum Ziel aus `make coverage-check` fest. Der Bericht weist Modulwerte aus.
 Die ungedeckten Zeilen im Schnitt ermittelt der Lauf aus denselben JaCoCo-Messdateien und übersetzten Klassen
-des Modulstands. `PostgresStores.kt` enthält weitere Speicher; daraus betrachtet §3 allein `PostgresTenantRegistry`.
+des Modulstands. Die betrachteten Teile von `PostgresStores.kt` sind das Mandantenregister, der Relationsfund
+per Kennung und der öffentliche Einstieg für das gemeinsame Löschbudget.
 Aus den Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,8 × gemessene Zeilen) − gedeckte Zeilen`,
 mindestens 0. Der Lauf gleicht sie mit den **vertraglich belegbaren** ungedeckten Zeilen im Schnitt ab. Änderungen der
 Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der Abschlussbericht mit Zielabstand 0.
@@ -253,6 +259,31 @@ die gebundene Teillöschung. `PostgresTenantLockIntegrationTest` beobachtet die 
 Für eine isolierte Zugriffsklasse wären Advisory- und Zeilensperre zusätzlich als einzelne Operationen zu belegen.
 Die zugehörigen Quellzeilen sind bereits in den 287 Zeilen enthalten. Eine ausgenommene Zeile entfällt aus Zähler
 und Nenner. Der Abgleich verlangt den gemessenen Zweigwert 0 sowie den Operationsbeleg aus §3.
+
+### Startabgleich nach Slice 465
+
+Das Liefergate von [Slice 465](../done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md#7-closure-notiz)
+misst auf `a364faa3a` 2.165 von 3.230 Persistenzzeilen (67,0 %) bei 65 % Untergrenze. Gegenüber dem vorstehenden
+Methodenzensus sind 28 zusätzliche Zeilen gedeckt. Elf davon liegen im bisherigen Kernumfang, vier in der Outbox,
+fünf in der Policy-Lesesicht und je eine im Mandantenregister und in der Arbeitseinheit. Im Schema kommen für die
+weiter gefasste Schätzung bis zu drei Überschneidungen hinzu. Bis zu den erforderlichen 2.584 Zeilen fehlen 419.
+
+Die folgenden Zugriffe konkretisieren den vorhandenen Ausbau. Die ersten beiden umfassen zusammen elf derzeit
+ungedeckte Quellpositionen. Darin liegt auch der Sonderpfad des Satzspeichers ohne deklarierte Tabellen. Der geplante
+Löschfall belegt den regulären Aufruf bei gebundenen Tabellen. Die Kopfabbildung umfasst bis zu drei weitere Positionen
+außerhalb der Audit-Reserve.
+
+| Zugriff | Unit-Orakel | PostgreSQL-Träger |
+|---|---|---|
+| `PostgresRecordStore.eraseTenant` in `PostgresStores.kt` | Der beim Bau gebundene Orchestrator erhält Verbindung, Mandant und Löschbudget. Der Einstieg gibt seine Löschanzahl zurück. | `PERS-CT-10` und `RecordstoreUndMandantensatzIntegrationTest` |
+| `PostgresRegisteredObjectStore.read` und `record` | Zum Historienzugriff gehen Transaktion, Mandant, Layout und Objekt. Beim Lesen bleiben beide Versionsgrenzen und die Rückgabe erhalten, beim Schreiben Version und Herkunftswert. | `ObjectVersionProvenanceIntegrationTest` |
+| `PostgresAuditChain.readHead(lock: Boolean)` | Aus der gebundenen Kopfzeile entstehen Sequenz, Auditkennung und Ereignis-Hash. Das Store-Orakel hält den gelieferten und den leeren Kopf. | `AuditPruefLesebildIntegrationTest` und `AuditSchreibpfadIntegrationTest` |
+
+Der Löschbudget-Fall folgt `SPEC-446` Nr. 3 i) und `SPEC-301` Nr. 5 b). Reihenfolge und Teilbudgets liegen
+im `RecordErasure`-Orakel. Die Herkunfts- und Audit-Orakel folgen
+`SPEC-441` Nr. 4 f) und Nr. 7. Der Abgleich zieht bereits erreichte Zeilen vor der Erweiterung ab. Der unveränderte
+Nenner enthält die betrachteten JDBC-Klassen. Eine Umsetzung der benannten Kandidaten ist noch zu messen und der
+Startabgleich muss die rechnerische Erreichbarkeit von 80 % nach §4 belegen.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
