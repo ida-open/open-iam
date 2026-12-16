@@ -565,7 +565,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 79 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 22 | 0 | 6 | 1 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 24 | 0 | 6 | 1 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -652,7 +652,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 25 | 0 | 0 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 18 | 0 | 0 | 2 |
-| [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 5 | 0 | 0 | 0 |
+| [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 10 | 0 | 0 | 0 |
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 8 | 0 | 0 | 2 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
