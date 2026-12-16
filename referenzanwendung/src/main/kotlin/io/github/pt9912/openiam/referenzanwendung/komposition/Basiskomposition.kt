@@ -315,7 +315,7 @@ class Basiskomposition(
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
         tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
-    ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals) } ?: base }
+    ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */

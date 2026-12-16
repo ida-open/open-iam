@@ -1,0 +1,192 @@
+package io.github.pt9912.openiam.referenzanwendung.komposition
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class IdentityReadAuthorizationTest {
+    private val tenant = TenantId("werkstatt")
+    private val other = TenantId("labor")
+    private val time = Instant.parse("2026-03-05T07:00:00Z")
+    private val principal = Principal("https://idp.example", "arbeit", "person")
+    private val actor = Actor(principal.issuer, principal.principalId)
+    private val identityId = UUID(0, 7)
+    private val personId = UUID(0, 8)
+    private val identity = CallerIdentity(identityId.toString(), IdentityKind.PERSON, true)
+    private val actorRecord = ActorRecord(actor.issuer, actor.principalId, identityId, personId)
+    private val correlationId = UUID(0, 9).toString()
+    private val tx = LocalTransaction(TransactionScope.Tenant(tenant))
+    private val order = mutableListOf<String>()
+    private val delegate = ContextBinding(time, order)
+    private val requests = mutableListOf<Resolution>()
+    private val resolutions = mutableMapOf<TenantId, Pair<CallerIdentity?, ActorRecord>>()
+    private var resolutionFailure: BlfException? = null
+    private val authorization = IdentityReadAuthorization(delegate) { transaction, id, actualActor, claimed, at ->
+        order += "Identität"
+        requests += Resolution(transaction, id, actualActor, claimed, at)
+        resolutionFailure?.let { throw it }
+        resolutions.getValue(id)
+    }
+
+    /** @spec SPEC-346 Nr. 3 a) bis d) Mandant, Principal und Aufrufzeit bestimmen die gelieferte Identität. */
+    @Test
+    fun `Lesesicht übernimmt die Auflösung für jeden gebundenen Mandanten`() {
+        val alternateId = UUID(0, 12)
+        val alternate = CallerIdentity(alternateId.toString(), IdentityKind.SERVICE, true)
+        val otherTx = LocalTransaction(TransactionScope.Tenant(other))
+        resolutions[tenant] = identity to actorRecord
+        resolutions[other] = alternate to actorRecord.copy(identityId = alternateId, personId = null)
+
+        val first = authorization.resolve(tx, context(claimed = identity.identityId), LockMode.NONE)
+        val second = authorization.resolve(otherTx, context(other, alternate.identityId), LockMode.SHARED)
+
+        assertEquals(identity, first.identity)
+        assertEquals(alternate, second.identity)
+        assertEquals(listOf(LockMode.NONE, LockMode.SHARED), delegate.locks)
+        assertEquals(listOf("Kontext", "Identität", "Kontext", "Identität"), order)
+        assertEquals(
+            listOf(
+                Resolution(tx, tenant, actor, identity.identityId, time),
+                Resolution(otherTx, other, actor, alternate.identityId, time),
+            ),
+            requests,
+        )
+    }
+
+    /**
+     * @spec SPEC-346 Nr. 3 d) Der Aufrufer erhält die aufgelöste Identität.
+     * @spec SPEC-348 Nr. 4 Der Urheber kommt aus derselben Transaktion.
+     */
+    @Test
+    fun `Mutation bindet zuerst den Kontext und übernimmt danach Identität und Urheber`() {
+        resolutions[tenant] = identity to actorRecord
+        val context = context(claimed = identity.identityId)
+
+        val bound = authorization.beginMutation(tx, context)
+
+        assertEquals(listOf(LockMode.SHARED), delegate.locks)
+        assertTrue(requests.isEmpty())
+
+        val resolved = authorization.completeMutation(tx, context, bound)
+
+        assertEquals(bound.copy(identity = identity), resolved.caller)
+        assertSame(actorRecord, resolved.actor)
+        assertEquals(listOf(Resolution(tx, tenant, actor, identity.identityId, time)), requests)
+        assertEquals(listOf("Kontext", "Identität"), order)
+    }
+
+    /** @spec SPEC-346 Nr. 3 d) Ein Principal ohne Zuordnung bleibt ohne Identität. */
+    @Test
+    fun `Ohne Zuordnung und ohne Identitätsangabe bleibt die Lesesicht ohne Identität`() {
+        resolutions[tenant] = null to ActorRecord(actor.issuer, actor.principalId)
+
+        val resolved = authorization.resolve(tx, context(), LockMode.NONE)
+
+        assertNull(resolved.identity)
+        assertEquals(listOf(Resolution(tx, tenant, actor, null, time)), requests)
+    }
+
+    /**
+     * @spec SPEC-346 Nr. 3 b), c) und e) Die fachliche Abweisung trägt einen Audit-Entwurf.
+     * @spec SPEC-349 Nr. 3 c) Der Entwurf enthält die Identität nur in Kennungsform.
+     */
+    @Test
+    fun `Fachliche Abweisungen halten den Grund und übernehmen nur kanonische Kennungen in den Auditentwurf`() {
+        val claimedId = UUID.fromString("a1000000-0000-0000-0000-000000000001")
+        val cases = listOf(
+            Rejection(ErrorCode.IDENTITY_CONTEXT_MISMATCH, claimedId.toString(), claimedId),
+            Rejection(ErrorCode.IDENTITY_CONTEXT_MISMATCH, "A1000000-0000-0000-0000-000000000001", null),
+            Rejection(ErrorCode.ACCESS_DENIED, identity.identityId, identityId),
+        )
+        for (case in cases) {
+            resolutionFailure = BlfException(case.code)
+
+            val failure = assertThrows<AuditedAuthorizationRejection> {
+                authorization.resolve(tx, context(claimed = case.claimed), LockMode.NONE)
+            }
+            val draft = failure.event
+
+            assertEquals(case.code, failure.code)
+            assertEquals(tenant, draft.tenantId)
+            assertEquals(actor, draft.actor)
+            assertEquals("IDENTITY_CONTEXT_REJECTED", draft.action)
+            assertEquals(ObjectRef("TENANT", null, tenant.value, null), draft.objectRef)
+            assertEquals(time, draft.occurredAt)
+            assertEquals(correlationId, draft.correlationId)
+            assertEquals("REJECTED", draft.outcome)
+            assertEquals(case.code.name, draft.reasonCode)
+            assertEquals(AuditPrincipalLink.ContextRejected(case.expected), draft.principalLink)
+        }
+        assertEquals(cases.map { Resolution(tx, tenant, actor, it.claimed, time) }, requests)
+    }
+
+    /** @spec SPEC-346 Nr. 2 b) Der Fehler des nicht verfügbaren Suchschlüssels bleibt erhalten. */
+    @Test
+    fun `Nicht verfügbarer Suchschlüssel erreicht den Aufrufer als derselbe Ausfall`() {
+        val unavailable = BlfException(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE)
+        resolutionFailure = unavailable
+
+        val observed = assertThrows<BlfException> { authorization.resolve(tx, context(), LockMode.NONE) }
+
+        assertSame(unavailable, observed)
+        assertEquals(listOf(Resolution(tx, tenant, actor, null, time)), requests)
+    }
+
+    private fun context(id: TenantId = tenant, claimed: String? = null): SecurityContext =
+        SecurityContext(
+            principal.principalId, "person", principal.issuer, id.value, claimed, setOf("object.read"),
+            time.minusSeconds(1), correlationId,
+        )
+
+    private class LocalTransaction(override val scope: TransactionScope) : Transaction
+
+    private class ContextBinding(private val time: Instant, private val order: MutableList<String>) : AuthorizationStep {
+        val locks = mutableListOf<LockMode>()
+
+        override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+            order += "Kontext"
+            locks += lock
+            return Caller(
+                TenantId(checkNotNull(context.tenantId)), Principal(context.issuer, context.principalId, context.principalType),
+                Call(time, context.permissions, context.correlationId),
+            )
+        }
+
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>) =
+            throw AssertionError("Die Probe ruft nur die Identitätsauflösung auf")
+    }
+
+    private data class Resolution(
+        val transaction: Transaction,
+        val tenant: TenantId,
+        val actor: Actor,
+        val claimed: String?,
+        val at: Instant,
+    )
+
+    private data class Rejection(val code: ErrorCode, val claimed: String, val expected: UUID?)
+}
