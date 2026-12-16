@@ -1,0 +1,2 @@
+# Modul, Quelldatei und Grund der JDBC-Klassenausnahmen nach ADR-0101 Nr. 8, getrennt durch Tabulator.
+blf-archive-postgresql	blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt	trägt der Durchstich

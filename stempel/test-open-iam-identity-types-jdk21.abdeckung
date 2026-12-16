@@ -1,4 +1,4 @@
 format 1
 einheit test-open-iam-identity-types-jdk21
-hash b9cd7d21fd1268ea201dea9e24db1bcc03e648a04795691ae1054ea314feb540
+hash 0b41b9d099447fa585616f7ffab5df4a5544840facfdab13f2b4bf31710e62a0
 klasse dfecc7389e30fe0f io/github/pt9912/openiam/iam/types/identity/IdentityTypeModule 111

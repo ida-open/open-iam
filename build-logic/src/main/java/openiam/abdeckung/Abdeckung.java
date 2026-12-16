@@ -34,7 +34,7 @@ import org.jacoco.core.data.ExecutionDataStore;
  * Ausführungsdaten von JaCoCo in Textform und ihre Auswertung je Modul (ADR-0099).
  *
  * <p>Aufruf: {@code umwandeln <exec> <aus> [<testklassen>...]} und
- * {@code auswerten <module> <aus> <messdatei>...}. Exit 0, wenn die Ausgabe geschrieben ist, auch mit Befunden;
+ * {@code auswerten <module> <aus> <jdbc-ausnahmen> <messdatei>...}. Exit 0, wenn die Ausgabe geschrieben ist, auch mit Befunden;
  * Exit 2 bei falschem Aufruf, unlesbarer Eingabe ausserhalb einer Messdatei oder einem Fehler von JaCoCo.
  *
  * <p>Kopplung: Der Test-Task {@code test} ruft {@link #umwandeln} unter {@code make test} (openiam.stempel), und
@@ -44,6 +44,11 @@ import org.jacoco.core.data.ExecutionDataStore;
 public final class Abdeckung {
 
     private static final Pattern KLASSE = Pattern.compile("klasse ([0-9a-f]{16}) (\\S+) ([01]*1[01]*)");
+    private static final Set<String> JDBC_MODULE = Set.of(
+        "blf-archive-postgresql", "blf-persistence-postgresql", "referenzanwendung");
+    private static final String JDBC_GRUND = "trägt der Durchstich";
+    private static final Pattern JDBC_QUELLE = Pattern.compile(
+        "(?:[\\w.-]+/)*([\\w.-]+)/src/main/(?:kotlin|java)/((?:[\\w$]+/)*[\\w$]+)\\.(?:kt|java)");
     private static final Comparator<ExecutionData> ORDNUNG = Comparator
         .comparing((ExecutionData d) -> d.getName().getBytes(StandardCharsets.UTF_8), Arrays::compareUnsigned)
         .thenComparing(ExecutionData::getId, Long::compareUnsigned);
@@ -56,12 +61,12 @@ public final class Abdeckung {
             if (args.length >= 2 && args[0].equals("umwandeln")) {
                 List<Path> test = Arrays.stream(args, 3, args.length).map(Path::of).toList();
                 umwandeln(Path.of(args[1]), Path.of(args[2]), test);
-            } else if (args.length >= 3 && args[0].equals("auswerten")) {
-                List<Path> dateien = Arrays.stream(args, 3, args.length).map(Path::of).toList();
-                auswerten(Path.of(args[1]), Path.of(args[2]), dateien);
+            } else if (args.length >= 5 && args[0].equals("auswerten")) {
+                List<Path> dateien = Arrays.stream(args, 4, args.length).map(Path::of).toList();
+                auswerten(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), dateien);
             } else {
                 System.err.println("Abdeckung: Aufruf umwandeln <exec> <aus> [<testklassen>...]"
-                    + " | auswerten <module> <aus> <messdatei>...");
+                    + " | auswerten <module> <aus> <jdbc-ausnahmen> <messdatei>...");
                 System.exit(2);
             }
         } catch (IOException | RuntimeException e) {
@@ -99,12 +104,14 @@ public final class Abdeckung {
     /**
      * Liest {@code module} (je Zeile Name und Klassenverzeichnisse, durch Tabulator getrennt) und die Messdateien und
      * schreibt nach {@code aus} je Modul {@code modul <Name> <Zeilen gedeckt> <Zeilen gesamt> <Zweige gedeckt>
-     * <Zweige gesamt>} und je Befund {@code befund <Text>}, alle Felder durch Tabulator getrennt. Befunde sind eine
+     * <Zweige gesamt>}, je JDBC-Ausnahme {@code jdbc-ausnahme} mit Modul, Quelle, Grund und denselben
+     * vier Zählern und je Befund {@code befund <Text>}, alle Felder durch Tabulator getrennt. Befunde sind eine
      * unlesbare Messdatei, Messdaten mit der Kennung einer übersetzten Klasse gleichen Namens, die nicht deren Kennung
      * ist, unverträgliche Messdaten zweier Dateien und eine Klasse in zwei Modulen. Gezählt wird mit den Zählern des
      * Bündels je Modul; eine Probe gilt als ausgeführt, wenn eine Messdatei sie ausgeführt nennt.
      */
-    public static void auswerten(Path module, Path aus, List<Path> messdateien) throws IOException {
+    public static void auswerten(Path module, Path aus, Path jdbc, List<Path> messdateien) throws IOException {
+        Map<String, JdbcAusnahme> jdbcAusnahmen = leseJdbcAusnahmen(jdbc);
         List<String> befunde = new ArrayList<>();
         Map<Path, List<ExecutionData>> jeDatei = new LinkedHashMap<>();
         ExecutionDataStore store = new ExecutionDataStore();
@@ -128,6 +135,7 @@ public final class Abdeckung {
         Map<String, Long> kennungen = new HashMap<>();
         Map<String, String> modulDerKlasse = new HashMap<>();
         List<String> zeilen = new ArrayList<>();
+        List<String> ausnahmen = new ArrayList<>();
         for (Map.Entry<String, List<Path>> modul : leseModule(module).entrySet()) {
             CoverageBuilder builder = new CoverageBuilder();
             Analyzer analyzer = new Analyzer(store, builder);
@@ -136,20 +144,30 @@ public final class Abdeckung {
                     analyzer.analyzeAll(verz.toFile());
                 }
             }
+            CoverageBuilder zaehlung = new CoverageBuilder();
             for (IClassCoverage klasse : builder.getClasses()) {
                 String vorher = modulDerKlasse.putIfAbsent(klasse.getName(), modul.getKey());
                 if (vorher != null) {
                     befunde.add("doppelt\t" + klasse.getName() + "\t" + vorher + "\t" + modul.getKey());
                 }
                 kennungen.put(klasse.getName(), klasse.getId());
+                JdbcAusnahme ausnahme = jdbcAusnahmen.get(klasse.getName());
+                if (ausnahme == null || !zaehleJdbcAusnahme(ausnahme, modul.getKey(), klasse, ausnahmen, befunde)) {
+                    zaehlung.visitCoverage(klasse);
+                }
             }
-            IBundleCoverage buendel = builder.getBundle(modul.getKey());
+            IBundleCoverage buendel = zaehlung.getBundle(modul.getKey());
             ICounter z = buendel.getLineCounter();
             ICounter v = buendel.getBranchCounter();
             zeilen.add(String.join("\t", "modul", modul.getKey(), Integer.toString(z.getCoveredCount()),
                 Integer.toString(z.getTotalCount()), Integer.toString(v.getCoveredCount()),
                 Integer.toString(v.getTotalCount())));
         }
+        jdbcAusnahmen.forEach((name, ausnahme) -> {
+            if (!kennungen.containsKey(name)) {
+                befunde.add("jdbc-klasse-fehlt\t" + ausnahme.modul() + "\t" + ausnahme.quelle());
+            }
+        });
         for (Map.Entry<Path, List<ExecutionData>> datei : jeDatei.entrySet()) {
             for (ExecutionData d : datei.getValue()) {
                 Long kennung = kennungen.get(d.getName());
@@ -162,9 +180,61 @@ public final class Abdeckung {
         Path neu = aus.resolveSibling(aus.getFileName() + ".neu");
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(neu, StandardCharsets.UTF_8))) {
             zeilen.forEach(w::println);
+            ausnahmen.stream().sorted().forEach(w::println);
             befunde.forEach(b -> w.println("befund\t" + b));
         }
         Files.move(neu, aus, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private record JdbcAusnahme(String modul, String quelle) { }
+
+    private static Map<String, JdbcAusnahme> leseJdbcAusnahmen(Path datei) throws IOException {
+        Map<String, JdbcAusnahme> ausnahmen = new LinkedHashMap<>();
+        for (String zeile : Files.readAllLines(datei, StandardCharsets.UTF_8)) {
+            if (zeile.isBlank() || zeile.startsWith("#")) {
+                continue;
+            }
+            String[] teile = zeile.split("\t", -1);
+            if (teile.length != 3 || !JDBC_GRUND.equals(teile[2])) {
+                throw new IOException("JDBC-Ausnahme: Modul, Quelldatei und Grund erwartet in " + datei);
+            }
+            String modul = teile[0];
+            String quelle = teile[1];
+            if (!JDBC_MODULE.contains(modul)) {
+                throw new IOException("jdbc-modul-unzulaessig\t" + modul);
+            }
+            var pfad = JDBC_QUELLE.matcher(quelle);
+            if (!pfad.matches() || !modul.equals(pfad.group(1)) || !Path.of(quelle).normalize().toString().equals(quelle)) {
+                throw new IOException("jdbc-quellpfad-ungueltig\t" + modul + "\t" + quelle);
+            }
+            if (ausnahmen.putIfAbsent(pfad.group(2), new JdbcAusnahme(modul, quelle)) != null) {
+                throw new IOException("jdbc-klasse-doppelt\t" + quelle);
+            }
+        }
+        return ausnahmen;
+    }
+
+    private static boolean zaehleJdbcAusnahme(JdbcAusnahme ausnahme, String modul, IClassCoverage klasse,
+                                             List<String> ausnahmen, List<String> befunde) {
+        String quelle = ausnahme.quelle();
+        if (!ausnahme.modul().equals(modul)) {
+            befunde.add("jdbc-modul-falsch\t" + ausnahme.modul() + "\t" + modul + "\t" + quelle);
+            return false;
+        }
+        if (!Path.of(quelle).getFileName().toString().equals(klasse.getSourceFileName())) {
+            befunde.add("jdbc-quellname-falsch\t" + quelle);
+            return false;
+        }
+        ICounter zweige = klasse.getBranchCounter();
+        if (zweige.getTotalCount() != 0) {
+            befunde.add("jdbc-klasse-hat-zweig\t" + quelle);
+            return false;
+        }
+        ICounter zeilen = klasse.getLineCounter();
+        ausnahmen.add(String.join("\t", "jdbc-ausnahme", modul, quelle, JDBC_GRUND,
+            Integer.toString(zeilen.getCoveredCount()), Integer.toString(zeilen.getTotalCount()),
+            Integer.toString(zweige.getCoveredCount()), Integer.toString(zweige.getTotalCount())));
+        return true;
     }
 
     /** Die Klassen einer Messdatei; die drei Kopfzeilen prüft hier allein ihre Form. */

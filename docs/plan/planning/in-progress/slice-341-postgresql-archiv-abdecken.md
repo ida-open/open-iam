@@ -641,6 +641,12 @@ DDL. Alle acht nativen Fälle bestanden. Das neue Zeilenorakel las zur festen Au
 Zeitwerte und Zeitreste für Löschung, Aufnahme und Vermerk. Die übrigen Fälle hielten unter anderem
 Rollenrechte, Mandantentrennung, wiederholtes Anhängen und Purge.
 
+**Prüfung der Klassenregel.** `make coverage-check` zählt mit der JDBC-Ausnahme 300 von 371 Archivzeilen
+und 150 von 177 Zweigen. Die Ausgabe nennt 80,8 % und den Regelwert 80 % bei der bisherigen Untergrenze
+von 75 %. Der separate Bericht zählt `JdbcArchiveWrites` mit 0 von 29 Unit-Zeilen und null Zweigen.
+`make coverage-fixtures` belegt den zulässigen Eintrag bei gleichnamiger Klasse in einem anderen Paket und
+Exit 2 für die Übersetzung mit Zweig, eine fehlende Klasse und falsche oder unzulässige Modulzuordnung.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
