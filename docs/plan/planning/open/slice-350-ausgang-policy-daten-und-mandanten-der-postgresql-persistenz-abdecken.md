@@ -534,7 +534,7 @@ trägt `markHandled`, `markSent`, `purgeSent` und `eraseTenant` separat. Die Ere
 bleibt bei Slice 350. Der neue Basisabgleich erfasst die vier Wege samt Orakeln als Lieferbestand und
 lässt sie beim Übernehmen archivierter 350-Diffs aus.
 
-[Slice 480](../in-progress/slice-480-bestehende-persistenzpfade-mit-unit-faellen-absichern.md#7-closure-notiz)
+[Slice 480](../done/slice-480-bestehende-persistenzpfade-mit-unit-faellen-absichern.md#7-closure-notiz)
 trägt die Unit-Fälle für Relationsfund und Altform-Tilgung, typisierte Sperrschlüssel, Schema-Schlüsselformen,
 unbestimmte Historienwerte, Audit-Gap-Präzision, migrierte Urhebertexte und leere Policy-Sichten.
 Der Startabgleich zählt ihre gemessenen Zeilen zum Lieferbestand. Bis zum Ziel von 80 % fehlen
