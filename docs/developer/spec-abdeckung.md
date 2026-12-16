@@ -527,7 +527,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-181](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-185](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 2 |
 | [SPEC-186](../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) | 7 | 0 | 0 | 0 |
-| [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 0 | 0 | 0 | 1 |
+| [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 15 | 0 | 0 | 1 |
 | [SPEC-193](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-199](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-207](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -548,7 +548,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
-| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 71 | 0 | 0 | 0 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 79 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 13 | 0 | 6 | 1 |
@@ -1214,7 +1214,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 1 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 1 | 0 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
-| [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 0 | 1 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 6 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 1 |
