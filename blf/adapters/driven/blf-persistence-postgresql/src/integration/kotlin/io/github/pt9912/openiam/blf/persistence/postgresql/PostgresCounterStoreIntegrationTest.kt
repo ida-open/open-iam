@@ -101,25 +101,32 @@ class PostgresCounterStoreIntegrationTest {
 
     @Test
     fun `Lesesitzung hält und löst den regulären Rechtesschlüssel auf der geliehenen Verbindung`() {
-        val tenant = tenant()
-        val scope = TransactionScope.Tenant(tenant)
+        val scope = TransactionScope.Tenant(tenant())
         DriverManager.getConnection(jdbcUrl).use { connection ->
             connection.createStatement().use { it.execute("SET statement_timeout = '${TIMEOUT_SECONDS}s'") }
-            PostgresConnectionPool({ connection }, PersistenceSettings(connections = 1)).use { pool ->
-                val key = PostgresUnitOfWork(pool).execute(scope) { tx ->
-                    store.lock(tx, tenant, rights, CounterMode.SHARED)
-                    checkNotNull(sharedAdvisoryKey(connection))
-                }
-                assertNull(sharedAdvisoryKey(connection))
+            val pid = backendPid(connection)
+            DriverManager.getConnection(jdbcUrl).use { observer ->
+                PostgresConnectionPool({ connection }, PersistenceSettings(connections = 1)).use { pool ->
+                    val key = PostgresUnitOfWork(pool).execute(scope) { tx ->
+                        store.lock(tx, scope.tenantId, rights, CounterMode.SHARED)
+                        checkNotNull(sharedAdvisoryKey(observer, pid))
+                    }
+                    assertNull(sharedAdvisoryKey(observer, pid))
 
-                val revision = PostgresUnitOfWork.rightsSnapshot(pool).execute(scope) { tx ->
-                    assertEquals(key, sharedAdvisoryKey(connection))
-                    store.lock(tx, tenant, rights, CounterMode.SHARED)
-                }
+                    val afterRollback = mutableListOf<Pair<Long, Long>?>()
+                    val snapshot = PostgresUnitOfWork.rightsSnapshot {
+                        observeRollback(pool()) { afterRollback += sharedAdvisoryKey(observer, pid) }
+                    }
+                    val revision = snapshot.execute(scope) { tx ->
+                        assertEquals(key, sharedAdvisoryKey(observer, pid))
+                        store.lock(tx, scope.tenantId, rights, CounterMode.SHARED)
+                    }
 
-                assertEquals(0L, revision)
-                assertTrue(connection.autoCommit)
-                assertNull(sharedAdvisoryKey(connection))
+                    assertEquals(0L, revision)
+                    assertEquals(listOf(key), afterRollback)
+                    assertTrue(connection.autoCommit)
+                    assertNull(sharedAdvisoryKey(observer, pid))
+                }
             }
         }
     }
@@ -205,11 +212,20 @@ class PostgresCounterStoreIntegrationTest {
         }
     }
 
-    private fun sharedAdvisoryKey(connection: Connection): Pair<Long, Long>? = connection.prepareStatement(
-        "SELECT classid, objid FROM pg_locks WHERE pid = pg_backend_pid() " +
+    private fun observeRollback(connection: Connection, observe: () -> Unit): Connection =
+        object : Connection by connection {
+            override fun rollback() {
+                connection.rollback()
+                observe()
+            }
+        }
+
+    private fun sharedAdvisoryKey(observer: Connection, pid: Int): Pair<Long, Long>? = observer.prepareStatement(
+        "SELECT classid, objid FROM pg_locks WHERE pid = ? " +
             "AND locktype = 'advisory' AND mode = 'ShareLock' AND granted AND objsubid = 1",
     ).use { query ->
         query.queryTimeout = TIMEOUT_SECONDS.toInt()
+        query.setInt(1, pid)
         query.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) to rows.getLong(2) else null }
     }
 
@@ -232,13 +248,14 @@ class PostgresCounterStoreIntegrationTest {
     }
 
     private fun withBackend(pid: CompletableFuture<Int>) = PostgresUnitOfWork {
-        DriverManager.getConnection(jdbcUrl).also { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
-                    check(rows.next())
-                    pid.complete(rows.getInt(1))
-                }
-            }
+        DriverManager.getConnection(jdbcUrl).also { pid.complete(backendPid(it)) }
+    }
+
+    private fun backendPid(connection: Connection): Int = connection.createStatement().use { statement ->
+        statement.queryTimeout = TIMEOUT_SECONDS.toInt()
+        statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
+            check(rows.next())
+            rows.getInt(1)
         }
     }
 
