@@ -104,6 +104,14 @@ Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC
       Quarantäne und Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
       [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
       Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
+- [ ] **Umzug von `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` von seinem Zwischenort in
+      `open-iam-provisioning` (dort angelegt von
+      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md))
+      nach `blf-provisioning-api`, Aufrufer der Prüfung f) in den Worker von `blf-provisioning`, die Umsetzung bleibt in
+      `open-iam-provisioning` (`SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d) und Nr. 2 f)); `kind` eines gemischten Auftrags
+      der Fachdomäne `iam` nach `SPEC-677` Nr. 1 d). Fälle: gemischter Auftrag nach dem Restore, Entzug gesendet und
+      verifiziert, erlaubender Teil `HELD`, unverändert grün nach dem Umzug; `kind = EXTENDING` für einen gemischten
+      Auftrag der Fachdomäne `iam`; Beispiel-Fachdomäne ohne `RestoreHold` mit getrennten Aufträgen je Art.
 - [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
       Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
       unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
@@ -114,7 +122,8 @@ Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Konfliktsperre entfernt, Schreibbestätigung als
-      Verifikation gewertet, Sperre bei unbekanntem Ausgang aufgehoben, Restore-Sperre der Fachdomäne entfernt, IAM-Typ
+      Verifikation gewertet, Sperre bei unbekanntem Ausgang aufgehoben, Restore-Sperre der Fachdomäne entfernt,
+      Prüfung f) mit `RestoreHold` als Abweisung vor dem Schreibaufruf, IAM-Typ
       in der Bibliothek referenziert (a-check); je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
