@@ -16,11 +16,18 @@ bis c), f), h) und i), Happy, Boundary (Ablaufgrenze, Schlüssellänge), Negativ
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) und
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) (keine Nachweisinhalte in Audit
 und Telemetrie) · [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (Modulgrenzen
-der Profile) · [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) · die ADR der
-Nachweisprofile aus [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md)
+der Profile) · [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) ·
+[ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md)
 
-**Berührte Spec-Stellen:** `SPEC-091` (Vertrauensgrenze, auf das Profil OIDC eingegrenzt) · `SPEC-092` (Adapterangaben
-allein für OIDC) · `SPEC-042` · neue Stellen der Profile, angelegt in Liefer-Punkt 1 durch den Architect.
+**Berührte Spec-Stellen:** `SPEC-549` (Eingang, `TrustStatePort`, Prüfreihenfolge, Algorithmen, Grenzen, Normen) ·
+`SPEC-550` · `SPEC-551` · `SPEC-552` · `SPEC-553` (Proxy und Attestierung) · `SPEC-555` Nr. 1 (Statusprüfung mit CRL
+und OCSP, Cache) · `SPEC-558` (Gründe) · `SPEC-559` bis `SPEC-572` (Konstanten) · `SPEC-573` (`PRV-SC-01` bis
+`PRV-SC-29`, Testvektoren, Messlauf) · `SPEC-548` Nr. 1 und Nr. 4 (`PROOF_CONFLICT`) · `SPEC-107`, `SPEC-279`,
+`ARCH-NEG-14` (Modul `blf-security-proof`) · `SEC-121`, `SEC-123`, `SEC-127`, `SEC-128` · `ARC-115`, `ARC-118`,
+`ARC-119`; `SEC-122` über Instanzen und `SPEC-555` Nr. 6 brauchen die Umsetzung von `TrustStatePort` und gehören zu
+slice-538. Die Spezifikation legt
+alles fest,
+was dieser Slice baut; er ändert sie nicht.
 
 **Verantwortlich:** —
 
@@ -38,8 +45,9 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Neben dem Profil OIDC nimmt das BLF Nachweise der Profile X.509 mit mTLS, SPIFFE X.509-SVID und SPIFFE
 JWT-SVID mit getrennten Prüfregeln entgegen, weist unbekannte oder nicht prüfbare Pflichtmerkmale ab, prüft den Besitz
 des Schlüssels am Ergebnis des Handshakes und bildet den Sicherheitskontext nach
-[slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md); vorher legt der
-Architect die Prüfregeln je Profil fest.
+[slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md), nach `SPEC-549` bis
+`SPEC-553` im Modul `blf-security-proof` nach
+[ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md).
 
 **Herkunft:** Lastenheft 0.103.0, angenommener Antrag [CR — Providerneutrale kryptografische
 Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); zweiter von drei Slices nach
@@ -47,11 +55,13 @@ Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); zwei
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Vertrauensanker, Widerruf (CRL, OCSP), Rotation, Uhrtoleranz und Notfallentzug
-  ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf)) —
-  [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md); dieser Slice prüft gegen eine fest
-  konfigurierte Vertrauenskonfiguration, die [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md)
-  verwaltbar macht.
+- Verwaltung der Vertrauenskonfiguration, Sperren, Rotation, Notfallentzug und die Umsetzung von `TrustStatePort`
+  (`SPEC-554` bis `SPEC-557`,
+  [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf)) —
+  [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md). Dieser Slice legt `TrustStatePort` in
+  `blf-api` an und prüft gegen ein Double im Testkit. Die Statusabfrage mit CRL und OCSP (`SPEC-555` Nr. 1) baut er
+  selbst: Sie ist Teil des Prüfwegs im Adapter (`SPEC-549` Nr. 2 e)), und ohne sie ist ein Eintrag `X509_MTLS` nicht
+  zulässig (`SPEC-554` Nr. 1).
 - Terminierung von TLS-Verbindungen — Out-of-Scope von
   [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung); das
   Framework prüft das gelieferte Ergebnis des Handshakes. Die TLS-Prüfung bei der Initialisierung bleibt bei
@@ -62,7 +72,7 @@ Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); zwei
   [slice-542](slice-542-release-nachweise-der-identitaetsnachweise-und-der-dynamischen-policy.md).
 - Zielwerte, Statusalter, Uhrtoleranzen und zulässige Algorithmen innerhalb der Profile — setzt nach
   [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) eine Änderung des Lastenhefts;
-  bis dahin gelten die dokumentierten bzw. konfigurierten Werte.
+  bis dahin gelten die vorläufigen Werte `SPEC-563`, `SPEC-565`, `SPEC-569` und `SPEC-571`.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
 Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
@@ -80,29 +90,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile: Prüfregeln je Profil nach
-      [LH-RB-18](../../../../spec/lastenheft.md#lh-rb-18--normen-der-nachweisprofile) (RFC 5280, RFC 8725, RFC 8446,
-      SPIFFE), Identitätsableitung und Namensraum je Profil, Proxy- und Attestierungsbindung, Untergrenze der
-      Schlüssellänge
-      ([LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) i)),
-      Grenzen nach
-      [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) c),
-      Fehlercodes und Audit ohne Nachweisinhalte, reproduzierbare Testnachweise ohne externes Produkt, Fälle und Zeilen
-      der Rückverfolgbarkeitstabelle.
-- [ ] **Profil X.509 mit mTLS:** Pfadprüfung, Erweiterungen, Namens- und Nutzungsbeschränkungen, Besitznachweis am
-      Handshake-Ergebnis, Abweisung eines Zertifikats allein im Header; positive und negative Testvektoren je Norm, je
-      Grenze ein Nachweis genau auf und einer über der Grenze.
-- [ ] **Profile SPIFFE X.509-SVID und JWT-SVID:** Vertrauensdomäne, SPIFFE-ID als Principal-Kennung im eigenen
-      Namensraum, JWT-SVID getrennt von OIDC-Access-Tokens, Empfängerbindung; Testvektoren wie oben.
+- [ ] **Modul und gemeinsamer Prüfweg:** `blf-security-proof` nach
+      [ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md) mit der a-check-Regel
+      der Build-Form und `ARCH-NEG-14`; `ProofVerifier` mit der Reihenfolge nach `SPEC-549` Nr. 2, Algorithmen,
+      Schlüssellängen und Grenzen (`SPEC-559` bis `SPEC-563`), `TrustStatePort` in `blf-api` mit Double im Testkit,
+      Statusabfrage mit Cache und `STATUS_INVALID` nach `SPEC-555` Nr. 1 mit `SPEC-570` und `SPEC-571`, Aufruf von
+      `recordAssertion` gegen das Double, `PROOF_CONFLICT` nach `SPEC-548` Nr. 4; Vertragsfälle `PRV-SC-01` bis
+      `PRV-SC-29` (darunter die Attestierung), `SEC-123` und `SEC-128`, je Grenze ein Nachweis genau auf
+      und einer über der Grenze.
+- [ ] **Profil X.509 mit mTLS, Proxy und Attestierung:** `SPEC-550` und `SPEC-553`, Besitznachweis am
+      Handshake-Ergebnis, Abweisung eines Zertifikats allein im Header; positive und negative Testvektoren je Norm
+      (`SPEC-573`).
+- [ ] **Profile SPIFFE X.509-SVID und JWT-SVID:** `SPEC-551` und `SPEC-552`, SPIFFE-ID im eigenen Namensraum
+      (`SPEC-548` Nr. 1), JWT-SVID getrennt von OIDC-Access-Tokens, Empfängerbindung; Testvektoren wie oben.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
-      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
-      Ausnahme mit Grund.
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und jeden Satz der zitierten Kriterien
+      und der berührten Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Besitznachweis übersprungen, Zertifikat im Header
       angenommen, JWT-SVID als OIDC-Token geprüft, Namensraum beim Principal-Vergleich weggelassen, Schlüssellänge unter
-      der Untergrenze angenommen; je mit dem Fall, der rot wird, in §3.
+      der Untergrenze angenommen, Statusprüfung bei unbekanntem Status übersprungen, abgelaufene Antwort aus dem Cache
+      angenommen, manipulierte Antwort bei `statusRequired = false` angenommen, `recordAssertion` übergangen,
+      nicht gebundene Attestierung als Merkmal übernommen; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -118,9 +128,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
-      dem Code; unabhängige Verifikation belegt die DoD.
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); `SPEC-549` bis `SPEC-553` und
+      `SPEC-555` Nr. 1 haben vor dem Code ein Spec-Review nach
+      [MR-005](../../../../harness/conventions/MR-005-spec-review.md); unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
@@ -133,16 +143,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code. Den
-Ort der Adapter (eigene Module neben `blf-security-oidc` oder ein Modul je Profilfamilie) entscheidet die ADR aus
-[slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md); die Tabelle nennt die
-Kandidaten.
+Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabelle hier, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Prüfregeln je Profil, Historie-Zeile |
-| `blf/adapters/driving/` (Module der Profile nach der ADR) | neu | Prüfung je Profil, Bildung des Kontexts |
-| `settings.gradle.kts`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | update | neue Module; neue Bibliotheken mit Version, Repository und Signaturprüfung nach `AGENTS.md` §3.1 |
+| `blf/adapters/driving/blf-security-proof/` | neu | `ProofVerifier`, Profile, Statusabfrage, Bildung des Kontexts |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` | update | `TrustStatePort`, `TrustEntry`, `TrustCheck` |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `settings.gradle.kts` | update | neues Modul; keine neue Bibliothek, kein Eintrag in `gradle/verification-metadata.xml` |
+| Konfiguration von a-check und Beispiele unter `make architecture-fixtures` | update | Build-Form von `blf-security-proof`, `ARCH-NEG-14` |
 | `tools/repo/` (Erzeugung der Testnachweise) | neu | reproduzierbare Zertifikate und SVIDs ohne externes Produkt |
 | `blf/testing/blf-testing/` | update | Vertragsfälle der Authentisierung je Profil |
 | Testdateien der neuen Module | neu | Testvektoren je Norm nach [LH-RB-18](../../../../spec/lastenheft.md#lh-rb-18--normen-der-nachweisprofile) |
@@ -158,6 +167,8 @@ Kandidaten.
 | Besitz | am Handshake nachgewiesen · fehlt · nur im Header · über autorisierten Proxy |
 | Größe und Pfadlänge | auf der Grenze · über der Grenze |
 | Schlüssel | Länge auf der Untergrenze · darunter |
+| Status | gültig · widerrufen · unbekannt · Quelle nicht erreichbar · abgelaufen · manipuliert; je mit `statusRequired` wahr und falsch |
+| Attestierung | gebunden und frisch · abgelaufen · fremdes `sub` · Instanz ohne `role = ATTESTER` |
 | Principal | eigener Namensraum · gleicher Name in anderem Profil oder anderer Vertrauensdomäne |
 
 Paare mit Rangfolge: Besitz × gültiger Pfad (ohne Besitz Abweisung); Größe × Prüfung (Grenze vor der Pfadprüfung).
@@ -167,14 +178,16 @@ Paare mit Rangfolge: Besitz × gültiger Pfad (ohne Besitz Abweisung); Größe �
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) liegt in `done/` (die
-ADR der Nachweisprofile steht auf `Accepted`).
+[slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) liegt in `done/`, und
+[ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md) steht auf `Accepted`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen verlangen für eines der Profile eine eigene
-  Bibliothek mit neuer Abhängigkeit, deren Herkunft der Mensch erst vorgelegt bekommt (`AGENTS.md` §3.1); dann trägt ein
-  eigener Slice dieses Profil.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Re-Evaluierungs-Trigger von
+  [ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md) tritt ein, etwa weil die
+  JDK-Prüfung übergebener OCSP-Antworten nicht trägt; dann entscheidet der Architect per Folge-ADR, und ein eigener
+  Slice
+  trägt die Statusabfrage.
 - `in-progress` → `open` (blockiert): Eine Norm aus
   [LH-RB-18](../../../../spec/lastenheft.md#lh-rb-18--normen-der-nachweisprofile) verlangt einen Wert, den nach
   [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) erst eine Änderung des
@@ -193,8 +206,9 @@ Spec-Review, Code-Review und Verifikation.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- Neue Kryptografie-Bibliotheken kommen in `verification-metadata.xml`; ihre Herkunft prüft beim ersten Laden kein Lauf
-  (`AGENTS.md` §3.1). Der Plan nennt sie je Komponente, bevor die Prüfsumme committet wird.
+- Eigener JWS- und JSON-Code ist sicherheitskritisch
+  ([ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md), Konsequenzen); die
+  Negativfälle nach `SEC-121` und die Testvektoren je Norm tragen ihn.
 - Die Testnachweise altern (Gültigkeit von Zertifikaten); ein Fall mit fester Wanduhr bricht `SOLID-ZEIT-01`. Die
   Erzeugung nutzt die steuerbare Uhr des Testkits ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)).
 
@@ -223,7 +237,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, neue Driving Adapter, den Build und `blf-testing`.
+Module `blf-security-proof` (neu) und `blf-api`, den Build, die a-check-Konfiguration und `blf-testing`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
 gesichtet. Treffer: `BEO-ALL/pruefsummen-ohne-herkunftspruefung` — Risiko in §6; `BEO-ALL/randwert-ohne-fall` — die

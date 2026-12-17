@@ -65,15 +65,45 @@ class KeycloakTargetTest : TargetTestBase() {
         assertEquals(listOf(DifferenceKind.REVOKE to "editor", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
     }
 
+    /** Antworten für das Lesen des Benutzers [id] mit den Realm-Rollen [roles]; Gruppen liefert der Server leer. */
+    private fun readable(id: String, username: String, roles: String = "[]") {
+        answer("GET /admin/realms/ziel/users/$id", 200, """{"id":"$id","username":"$username","enabled":true}""")
+        answer("GET /admin/realms/ziel/users/$id/role-mappings/realm", 200, roles)
+    }
+
     /**
-     * Der Fall erwartet `failure` AMBIGUOUS; SPEC-450 Nr. 5 verlangt für mehrere Treffer alle in `matches` und kein `failure`.
+     * Die Suche über das Abgleichsmerkmal findet zwei, dann drei Benutzer, deren `username` dem Abgleichswert ohne
+     * Groß-/Kleinschreibung gleicht. `readState` liest jeden mit seinen Zuordnungen und liefert alle in `matches`, in der
+     * Reihenfolge der Suche; `failure` bleibt leer. Den Ausgang `MATCH_AMBIGUOUS` des Auftrags bildet das Framework aus
+     * der Zahl der Treffer; der Fall prüft ihn nicht.
      *
-     * @spec SPEC-220 Nr. 4 mehr als ein Benutzer ist mehrdeutig
+     * @spec SPEC-450 Nr. 5 mehr als ein Treffer, alle vollständig gelesen in matches, ohne failure
+     * @spec SPEC-220 Nr. 4 mehr als ein Benutzer über das Abgleichsmerkmal, readState liefert jeden als Treffer ohne failure
      */
     @Test
-    fun `zwei Benutzer mit demselben Abgleichsmerkmal sind mehrdeutig`() {
+    fun `zwei und drei Benutzer mit demselben Abgleichsmerkmal liefert readState alle als Treffer ohne failure`() {
         answer(users, 200, """[{"id":"u-1","username":"ada@example.org"},{"id":"u-2","username":"Ada@Example.org"}]""")
-        assertEquals(ErrorClass.AMBIGUOUS, connector.readState(ref, obj()).failure!!.errorClass)
+        readable("u-1", "ada@example.org", """[{"id":"r-v","name":"viewer"}]""")
+        readable("u-2", "Ada@Example.org", """[{"id":"r-e","name":"editor"}]""")
+
+        val two = connector.readState(ref, obj())
+
+        assertEquals(null, two.failure)
+        assertEquals(listOf("u-1", "u-2"), two.matches.map { it.externalId })
+        assertEquals(listOf(listOf("viewer"), listOf("editor")), two.matches.map { match -> match.assignments.map { it.name } })
+        assertTrue(two.matches.all { it.foundBy == FoundBy.MATCH_VALUE })
+
+        answer(
+            users,
+            200,
+            """[{"id":"u-1","username":"ada@example.org"},{"id":"u-2","username":"Ada@Example.org"},{"id":"u-3","username":"ADA@example.org"}]""",
+        )
+        listOf("u-1", "u-2", "u-3").forEach { readable(it, "ada@example.org") }
+
+        val three = connector.readState(ref, obj())
+
+        assertEquals(null, three.failure)
+        assertEquals(listOf("u-1", "u-2", "u-3"), three.matches.map { it.externalId })
     }
 
     /**
@@ -172,17 +202,31 @@ class KeycloakTargetTest : TargetTestBase() {
     }
 
     /**
-     * `readState` mit dem Realm `Master` endet mit `MAPPING_VIOLATION` und ohne Token. Die Festlegung nennt für den
-     * Realm `master` `checkMapping`, Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`; die Reaktion von
-     * `readState` und den Code `MAPPING_VIOLATION` nennt sie nicht; der Fall hält das Ist fest.
+     * Eine Abbildung mit dem Realm `master` erreicht den Connector: `readState` in den Schreibweisen `master`, `Master`
+     * und `MASTER` und `apply` in denselben drei enden dauerhaft mit `MAPPING_VIOLATION`, ohne Aufruf am Ziel, ohne Token und
+     * ohne `beforeWrite`. Grenze: Die Abweisung in `checkMapping`, beim Vorlegen und beim Freigeben prüft der Fall nicht,
+     * der Port führt `checkMapping` nicht; Träger: slice-247.
      *
-     * @spec SPEC-220 Nr. 1 a) der Realm master, auch als Master, ist kein Ziel, und es entsteht keine Verbindung
+     * @spec SPEC-220 Nr. 1 a) readState und apply mit dem Realm master in jeder Schreibweise dauerhaft MAPPING_VIOLATION, ohne Aufruf am Ziel und ohne Token
      */
     @Test
     fun `Realm master ist kein Ziel`() {
-        val master = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf("Master"))))
-        assertEquals("MAPPING_VIOLATION", connector.readState(master, obj()).failure!!.reasonCode)
+        fun master(realm: String) = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf(realm))))
+        listOf("master", "Master", "MASTER").forEach { realm ->
+            val failure = connector.readState(master(realm), obj()).failure!!
+            assertEquals(ErrorClass.PERMANENT to "MAPPING_VIOLATION", failure.errorClass to failure.reasonCode, realm)
+        }
+        listOf("master", "Master", "MASTER").forEach { realm ->
+            val session = Session()
+
+            val applied = connector.apply(command(obj()).copy(target = master(realm)), session)
+
+            assertEquals(Outcome.FAILED, applied.outcome, realm)
+            assertEquals(ErrorClass.PERMANENT to "MAPPING_VIOLATION", applied.failure!!.errorClass to applied.failure!!.reasonCode, realm)
+            assertTrue(session.order.isEmpty(), "kein beforeWrite und kein Kennzeichen: $realm ${session.order}")
+        }
         assertEquals(0, tokens)
+        assertTrue(calls.isEmpty(), calls.toString())
     }
 
     /**

@@ -38,6 +38,8 @@ Träger nach
 · `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` · `SPEC-233` · `SPEC-305` · `SPEC-306` · `SPEC-361` · `SPEC-363` ·
 `SPEC-364` · `SPEC-369` · `SPEC-370` · `SPEC-371` · `SPEC-372` · `SPEC-373` · `SPEC-374` · `SPEC-375` · `SPEC-376` ·
 `SPEC-377` · `SPEC-378` · `SPEC-379` · `SPEC-381` — gelesen, nicht geändert.
+`SPEC-220` Nr. 1 a) und Nr. 6 a) für `listAccounts` (Realm `master`; Standard-Rolle nicht geliefert, eine Realm-Rolle
+in anderer Schreibweise geliefert) — gelesen, nicht geändert; Träger nach slice-440.
 
 **Verantwortlich:** —
 
@@ -132,6 +134,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er nicht, eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 

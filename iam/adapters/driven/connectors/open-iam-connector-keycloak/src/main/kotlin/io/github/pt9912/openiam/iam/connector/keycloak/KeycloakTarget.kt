@@ -83,8 +83,12 @@ import javax.net.ssl.SSLParameters
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
  * `recordCreation`, schreibt es als Benutzerattribut in das Feld `ownershipMarker` der Abbildung und liest es in
- * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht); ohne `ownershipMarker`
- * legt er nichts an (`MAPPING_VIOLATION`).
+ * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht). Fehlt `ownershipMarker`
+ * oder ist es `NONE`, legt `apply` nichts an und endet dauerhaft mit `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und
+ * ohne `recordCreation` (SPEC-220 Nr. 1 b)).
+ * Den Realm `master` in jeder Schreibweise weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne
+ * Aufruf am Ziel und ohne Token (SPEC-220 Nr. 1 a)). Mehrere Treffer der Suche liefert `readState` alle, ohne
+ * `failure` (SPEC-220 Nr. 4).
  * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und
  * Seiten der Suche über die erste hinaus führt er nicht.
  */
@@ -113,12 +117,7 @@ class KeycloakTarget(
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
         val call = Call(target)
-        val user = find(call, obj)
-        if (user == null) {
-            TargetState(emptyList())
-        } else {
-            TargetState(listOf(observe(call, target, obj, user)))
-        }
+        TargetState(find(call, obj).map { observe(call, target, obj, it) })
     } catch (failure: Failed) {
         TargetState(emptyList(), failure.failure)
     }
@@ -156,22 +155,22 @@ class KeycloakTarget(
 
     /**
      * Sucht über die externe Kennung, ohne Treffer über das Abgleichsmerkmal `username` (SPEC-220 Nr. 3, SPEC-450 Nr.
-     * 5).
+     * 5), und liest jeden Treffer der Suche einzeln; mehr als ein Treffer ist kein Fehler (SPEC-220 Nr. 4).
      */
-    private fun find(call: Call, obj: TargetObject): Found? {
+    private fun find(call: Call, obj: TargetObject): List<Found> {
         obj.externalId?.let { id ->
             val response = call.send("GET", "/users/${segment(id)}", write = false, missingIsNull = true)
-            if (response != null) return Found(response as Map<*, *>, FoundBy.EXTERNAL_ID)
+            if (response != null) return listOf(Found(response as Map<*, *>, FoundBy.EXTERNAL_ID))
         }
         val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
         val query = "username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true&first=0&max=$PAGE_SIZE"
-        val hits = (call.send("GET", "/users?$query", write = false) as List<*>)
+        return (call.send("GET", "/users?$query", write = false) as List<*>)
             .map { it as Map<*, *> }
             .filter { (it["username"] as? String).equals(username, ignoreCase = true) }
-        if (hits.size > 1) throw Failed(ConnectorFailure(ErrorClass.AMBIGUOUS, "MATCH_AMBIGUOUS"))
-        val hit = hits.singleOrNull() ?: return null
-        val id = hit["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
-        return Found(call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>, FoundBy.MATCH_VALUE)
+            .map { hit ->
+                val id = hit["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
+                Found(call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>, FoundBy.MATCH_VALUE)
+            }
     }
 
     private fun observe(call: Call, target: TargetRef, obj: TargetObject, found: Found): ObservedObject {
@@ -193,8 +192,9 @@ class KeycloakTarget(
         )
     }
 
-    /** Das Feld des Kennzeichens aus der Abbildung (SPEC-452 Nr. 2 c)). */
-    private fun markerField(target: TargetRef): String? = target.mapping.objects.firstOrNull()?.ownershipMarker
+    /** Das Feld des Kennzeichens aus der Abbildung (SPEC-452 Nr. 2 c)); `NONE` nennt keines (SPEC-220 Nr. 1 b)). */
+    private fun markerField(target: TargetRef): String? =
+        target.mapping.objects.firstOrNull()?.ownershipMarker?.takeIf { it != NO_MARKER }
 
     /**
      * Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste.
@@ -498,6 +498,9 @@ class KeycloakTarget(
         /** 128 Bit Zufall für das Kennzeichen der Anlage (SPEC-365 Nr. 3 c)). */
         private const val MARKER_BYTES = 16
         private val random = SecureRandom()
+
+        /** `ownershipMarker` ohne Feld (SPEC-452 Nr. 2 c)). */
+        private const val NO_MARKER = "NONE"
 
         /** TLS 1.3 bevorzugt, TLS 1.2 als Untergrenze `TRANSPORT_TLS_MIN_VERSION` (SPEC-267 Nr. 2). */
         private val TLS_PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")

@@ -1,31 +1,38 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetGrant
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Gleichheit zweier Zuordnungen nach den Vergleichsregeln des Ziels. */
+/** Gleichheit zweier Zuordnungen nach den Vergleichsregeln des Ziels und das Auflösen einer Rolle nach ihrem Namen. */
 class KeycloakTargetVergleichTest : TargetTestBase() {
     private fun same(a: TargetGrant, b: TargetGrant) = connector.sameGrant(a, b)
 
-    /**
-     * SPEC-220 Nr. 6 verweist für den Vergleich der Zuordnungen auf SPEC-138 Nr. 7, und dieser überlässt die
-     * Groß-/Kleinschreibung dem Standard der Familie. Für Keycloak nennt SPEC-220 sie beim Benutzernamen (Nr. 3), beim
-     * Realm `master` (Nr. 1 a)) und bei der Standard-Rolle (Nr. 6 a)), nicht bei anderen Rollennamen. Der Fall hält das
-     * Ist für Realm- und Client-Rollen fest.
-     *
-     * @spec SPEC-138 Nr. 7 Groß-/Kleinschreibung von Rollennamen, die SPEC-220 für Keycloak nicht nennt
-     */
+    private val u1 = "/admin/realms/ziel/users/u-1"
+
+    /** Antworten für ein Lesen von Benutzer `u-1` mit den Realm-Rollen [roles]; Gruppen liefert der Server leer. */
+    private fun holds(roles: String) {
+        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET $u1/role-mappings/realm", 200, roles)
+    }
+
+    /** @spec SPEC-220 Nr. 6 b) Rollennamen beider Arten gelten in sameGrant genau, mit Groß-/Kleinschreibung */
     @Test
-    fun `Rollennamen gelten ohne Groß-Kleinschreibung, in beiden Arten`() {
-        assertTrue(same(TargetGrant("REALM_ROLE", "Viewer"), TargetGrant("REALM_ROLE", "viewer")))
-        assertTrue(same(TargetGrant("CLIENT_ROLE", "Viewer", "app"), TargetGrant("CLIENT_ROLE", "viewer", "app")))
+    fun `Rollennamen gelten mit Groß-Kleinschreibung, in beiden Arten`() {
+        assertFalse(same(TargetGrant("REALM_ROLE", "Viewer"), TargetGrant("REALM_ROLE", "viewer")))
+        assertFalse(same(TargetGrant("CLIENT_ROLE", "Viewer", "app"), TargetGrant("CLIENT_ROLE", "viewer", "app")))
+        assertTrue(same(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "viewer")))
+        assertTrue(same(TargetGrant("CLIENT_ROLE", "viewer", "app"), TargetGrant("CLIENT_ROLE", "viewer", "app")))
     }
 
     /**
-     * @spec SPEC-138 Nr. 7 Art und Client, ohne die Schreibweise des Clients
+     * @spec SPEC-138 Nr. 7 Art und Client
      * @spec SPEC-452 Nr. 2 e)
+     * @spec SPEC-220 Nr. 6 b) die clientId als qualifier einer Client-Rolle gilt in sameGrant genau
      */
     @Test
     fun `Art und Client unterscheiden gleichnamige Zuordnungen`() {
@@ -34,10 +41,71 @@ class KeycloakTargetVergleichTest : TargetTestBase() {
         assertFalse(same(TargetGrant("CLIENT_ROLE", "ops", "app"), TargetGrant("CLIENT_ROLE", "ops", "App")))
     }
 
-    /** @spec SPEC-452 Nr. 2 e) Gruppe nach Pfad, die Schreibweise legt die Festlegung nicht fest, der Fall hält das Ist fest */
+    /**
+     * @spec SPEC-452 Nr. 2 e) Gruppe nach Pfad
+     * @spec SPEC-220 Nr. 6 b) der Pfad einer Gruppe gilt in sameGrant genau
+     */
     @Test
     fun `der Pfad einer Gruppe gilt genau`() {
         assertTrue(same(TargetGrant("GROUP", "/team/a"), TargetGrant("GROUP", "/team/a")))
         assertFalse(same(TargetGrant("GROUP", "/team/a"), TargetGrant("GROUP", "/Team/a")))
+    }
+
+    /**
+     * Die Positivliste nennt `viewer` und `editor`; der Benutzer trägt die Realm-Rolle `Viewer`. Verlangt ist `viewer`:
+     * `Viewer` zählt nicht als gehalten, die Differenz ist allein die Zuordnung von `viewer`. Verlangt ist keine Rolle:
+     * `Viewer` liegt außerhalb der Positivliste, keine Differenz, und `apply` sendet keinen Entzug.
+     *
+     * @spec SPEC-220 Nr. 6 b) eine Zuordnung, die sich von einer der Positivliste allein in der Schreibweise unterscheidet, liegt außerhalb der Positivliste, in den Differenzen und beim Entziehen
+     */
+    @Test
+    fun `eine gehaltene Rolle Viewer ist nicht viewer der Positivliste, sie zählt nicht als gehalten und wird nicht entzogen`() {
+        val foreign = """[{"id":"r-V","name":"Viewer"}]"""
+        holds(foreign)
+        val wanted = connector.readState(ref, obj(externalId = "u-1", roles = listOf("viewer"))).matches.single()
+
+        assertEquals(listOf("Viewer"), wanted.assignments.map { it.name })
+        assertEquals(listOf(DifferenceKind.ASSIGN to "viewer"), wanted.differences.map { it.kind to it.name })
+
+        holds(foreign)
+        assertTrue(connector.readState(ref, obj(externalId = "u-1", roles = emptyList())).matches.single().differences.isEmpty())
+
+        holds(foreign)
+        assertEquals(Outcome.ACCEPTED, connector.apply(command(obj(externalId = "u-1", roles = emptyList())), Session()).outcome)
+        assertTrue(calls.none { !it.startsWith("GET ") }, "kein schreibender Aufruf: $calls")
+    }
+
+    /**
+     * Das Ziel führt die zuweisbaren Realm-Rollen `Viewer` und `viewer`, in beiden Reihenfolgen der Antwort; verlangt ist
+     * `viewer`. Der schreibende Aufruf ordnet genau `viewer` mit seiner Kennung zu. Führt das Ziel allein `Viewer`, endet
+     * die Zuordnung mit `TARGET_DEFINITION_MISSING` ohne schreibenden Aufruf.
+     *
+     * @spec SPEC-220 Nr. 6 b) beim Auflösen einer Rolle aus den zuweisbaren Rollen gilt der Name genau
+     * @spec SPEC-220 Nr. 2 Rolle aus den zuweisbaren Rollen auflösen; steht sie in keinem von beiden, TARGET_DEFINITION_MISSING
+     */
+    @Test
+    fun `beim Zuordnen gilt der genaue Rollenname, Viewer ist nicht viewer`() {
+        listOf(
+            """[{"id":"r-V","name":"Viewer"},{"id":"r-v","name":"viewer"}]""",
+            """[{"id":"r-v","name":"viewer"},{"id":"r-V","name":"Viewer"}]""",
+        ).forEach { available ->
+            bodies.clear()
+            holds("[]")
+            answer("GET $u1/role-mappings/realm/available", 200, available)
+            answer("POST $u1/role-mappings/realm", 204)
+
+            val result = connector.apply(command(obj(externalId = "u-1", roles = listOf("viewer"))), Session())
+
+            assertEquals(Outcome.ACCEPTED, result.outcome, available)
+            assertEquals("""[{"id":"r-v","name":"viewer"}]""", bodies.last(), available)
+        }
+        calls.clear()
+        holds("[]")
+        answer("GET $u1/role-mappings/realm/available", 200, """[{"id":"r-V","name":"Viewer"}]""")
+
+        val missing = connector.apply(command(obj(externalId = "u-1", roles = listOf("viewer"))), Session())
+
+        assertEquals("TARGET_DEFINITION_MISSING", missing.failure!!.reasonCode)
+        assertTrue(calls.none { !it.startsWith("GET ") }, "kein schreibender Aufruf: $calls")
     }
 }
