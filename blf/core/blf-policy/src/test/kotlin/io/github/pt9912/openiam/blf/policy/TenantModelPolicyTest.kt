@@ -247,7 +247,7 @@ class TenantModelPolicyTest {
         val mismatches = listOf(
             active.copy(stand = active.stand.copy(digest = zero)),
             active.copy(stand = active.stand.copy(digest = "sha256:" + Sha256.hex(spaced))),
-            active.copy(canonical = stand(model(denyAll), "other").canonical),
+            active.copy(canonical = stand(model(denyAll), "other", "2").canonical),
         )
         for (content in mismatches) {
             val rejected = RejectedStand("model", "1", content.stand.digest)
