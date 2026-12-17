@@ -11,8 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
-**Bezug:** [SPEC-214](../../../../spec/specification.md#3-defaults-und-konstanten) ·
-[SPEC-500](../../../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) ·
+**Bezug:** [SPEC-500](../../../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
@@ -33,9 +32,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Festlegungen in **Bezug**, deren Pfad in `src/main` gebaut ist (Wiederholung und Zeitüberschreitung der
-Prozess-Steps in `blf-process`, Vertragsfälle weiterer Driven Ports im Testkit `blf-testing`), tragen je mindestens
-einen Fall mit ihrem Tag: bestehende Fälle bekommen den Tag, wo sie den Satz prüfen, fehlende Fälle entstehen.
+**Ziel:** Die Festlegung in **Bezug**, deren Gegenstand in `src/main` gebaut ist (Vertragsfälle weiterer Driven Ports
+in den Testkits `blf-testing` und `open-iam-testing`), trägt mindestens einen Fall mit ihrem Tag: bestehende Fälle
+bekommen den Tag, wo sie den Satz prüfen, fehlende Fälle entstehen.
 
 **Herkunft:**
 [slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
@@ -98,8 +97,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Testquellen von `blf/core/blf-process/` (`ProcessKernel`, `ProcessWaitingSteps`) | update | Tag, fehlende Fälle zu Höchstversuchen, Backoff und Zeitüberschreitung des Steps |
-| `blf/testing/blf-testing/src/test/` | update | Tag für die Vertragsfälle, die die Stelle nennt |
+| `blf/testing/blf-testing/src/test/` | update | Tag für die Vertragsfälle `SPV`, `LKP`, `CKP`, `SRP`, `VLT`, `CLK`, `DLA` und `DMA` |
+| `iam/testing/open-iam-testing/src/test/` | update | Tag für die Vertragsfälle `SRC-CT-01` bis `05` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 **Zustandsraum und Satztabelle.** Vor dem Start trägt §3 je Position aus **Bezug** die Matrix des Zustandsraums, den

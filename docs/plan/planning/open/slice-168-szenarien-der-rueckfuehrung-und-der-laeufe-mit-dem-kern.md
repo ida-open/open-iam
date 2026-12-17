@@ -18,10 +18,6 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-484` · `SPEC-242` · `SPEC-057` · `SPEC-239` · `SPEC-441` · `SPEC-241` · `SPEC-288`
-Träger nach
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-242`
-— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -112,9 +108,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Die Stelle `SPEC-242` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
-      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
-      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

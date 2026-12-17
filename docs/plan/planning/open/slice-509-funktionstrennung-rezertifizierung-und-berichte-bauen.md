@@ -21,8 +21,8 @@ Boundary ·
 [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** `SPEC-311` · `SPEC-312` · `SPEC-313` · `SPEC-316` · `SPEC-317` · `SPEC-318` · `SPEC-324` ·
-`SPEC-325` · `SPEC-326` · `SPEC-333` — gelesen, nicht geändert; Träger dieser Stellen nach
+**Berührte Spec-Stellen:** `SPEC-311` · `SPEC-312` · `SPEC-313` · `SPEC-316` · `SPEC-318` · `SPEC-324` · `SPEC-325` ·
+`SPEC-326` · `SPEC-333` — gelesen, nicht geändert; Träger dieser Stellen nach
 [slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects.
@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-508 liegt in `done/`.
+**Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

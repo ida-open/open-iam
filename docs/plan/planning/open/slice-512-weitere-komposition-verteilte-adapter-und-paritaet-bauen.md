@@ -45,12 +45,13 @@ eigener Schritt des Architects.
 Träger nach
 [slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-209`
-· `SPEC-215` · `SPEC-216` · `SPEC-217` · `SPEC-218` · `SPEC-219` · `SPEC-228` · `SPEC-252` · `SPEC-261` · `SPEC-274` ·
-`SPEC-275` · `SPEC-282` · `SPEC-283` · `SPEC-287` · `SPEC-298` · `SPEC-303` · `SPEC-307` · `SPEC-327` · `SPEC-328` ·
-`SPEC-329` · `SPEC-330` · `SPEC-331` · `SPEC-332` · `SPEC-334` · `SPEC-342` · `SPEC-351` · `SPEC-380` · `SPEC-396` ·
-`SPEC-397` · `SPEC-398` · `SPEC-405` · `SPEC-406` · `SPEC-407` · `SPEC-410` · `SPEC-414` · `SPEC-415` · `SPEC-422` ·
-`SPEC-426` · `SPEC-427` · `SPEC-430` · `SPEC-431` · `SPEC-432` · `SPEC-466` · `SPEC-467` · `SPEC-485` · `SPEC-488` ·
-`SPEC-490` · `SPEC-496` · `SPEC-535` — gelesen, nicht geändert.
+· `SPEC-215` · `SPEC-216` · `SPEC-217` · `SPEC-218` · `SPEC-219` · `SPEC-221` · `SPEC-228` · `SPEC-234` · `SPEC-242` ·
+`SPEC-252` · `SPEC-261` · `SPEC-274` · `SPEC-275` · `SPEC-282` · `SPEC-283` · `SPEC-287` · `SPEC-298` · `SPEC-303` ·
+`SPEC-307` · `SPEC-317` · `SPEC-322` · `SPEC-327` · `SPEC-328` · `SPEC-329` · `SPEC-330` · `SPEC-331` · `SPEC-332` ·
+`SPEC-334` · `SPEC-335` · `SPEC-342` · `SPEC-344` · `SPEC-351` · `SPEC-367` · `SPEC-380` · `SPEC-396` · `SPEC-397` ·
+`SPEC-398` · `SPEC-405` · `SPEC-406` · `SPEC-407` · `SPEC-410` · `SPEC-414` · `SPEC-415` · `SPEC-422` · `SPEC-426` ·
+`SPEC-427` · `SPEC-430` · `SPEC-431` · `SPEC-432` · `SPEC-466` · `SPEC-467` · `SPEC-485` · `SPEC-488` · `SPEC-490` ·
+`SPEC-496` · `SPEC-508` · `SPEC-535` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -110,6 +111,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `ProvisioningOrderPort` und `UndeterminedValuePort` haben eine Umsetzung in `src/main`, die die REST-Positionen
+      `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -140,9 +143,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [wave-007-kompositionen](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-§3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die Teile übernehmen die Positionen aus
-**Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
+**Start** (`next` → `in-progress`): [wave-007-kompositionen](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
+[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
+`SPEC-398`) liegt in `done/`, und §3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
+Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

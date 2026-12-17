@@ -24,8 +24,8 @@ Negative ·
 Schritt des Architects.
 Träger nach
 [slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-335`
-· `SPEC-347` · `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert.
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-347`
+· `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
