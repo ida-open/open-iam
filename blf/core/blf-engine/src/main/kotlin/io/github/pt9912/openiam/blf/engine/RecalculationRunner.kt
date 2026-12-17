@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Duration
+import java.util.UUID
 import kotlin.random.Random
 
 /** Ausgang der Verarbeitung; `RESTING`: Der Mandant ist nicht `ACTIVE`, der Auftrag bleibt unverändert. */
@@ -124,7 +125,7 @@ class RecalculationRunner(
         return WorkResult(processed, more = hasDueJobs(tenantId, batch.deferred))
     }
 
-    /** Sucht im aktiven Mandanten fällige, frei sperrbare Arbeit neben den unverändert zurückgestellten Aufträgen. */
+    /** Sucht im aktiven Mandanten fällige, frei sperrbare Arbeit außer den gelesenen, unverändert gelassenen. */
     private fun hasDueJobs(tenantId: TenantId, deferred: Set<RecalculationJob>): Boolean = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -158,12 +159,29 @@ class RecalculationRunner(
                 if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@retrying null
             }
             if (tenant.state != TenantState.ACTIVE) return@retrying null
-            val now = clock.now()
-            val deferred = mutableSetOf<RecalculationJob>()
-            val claimed = jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
+            claimDue(tx, tenantId)
+        }
+    }
+
+    /**
+     * Liest fällige Aufträge in Runden, bis die Gruppe [claimSize] übernommene oder bei abgelaufener letzter Lease
+     * geschriebene Aufträge hat oder eine Runde keinen neuen liefert. Ein
+     * gelesener Auftrag, den die Übernahme weder übernimmt noch ändert, zählt nicht zur Gruppe; die nächste Runde liest
+     * hinter ihm weiter (SPEC-004 j), „Gelesen und unverändert“).
+     */
+    private fun claimDue(tx: Transaction, tenantId: TenantId): ClaimBatch {
+        val now = clock.now()
+        val claimed = mutableListOf<RecalculationJob>()
+        val unchanged = mutableSetOf<RecalculationJob>()
+        val seen = mutableSetOf<UUID>()
+        var written = 0
+        var limit = claimSize
+        while (claimed.size + written < claimSize) {
+            val fresh = jobs.due(tx, tenantId, now, limit).filter { seen.add(it.jobId) }
+            if (fresh.isEmpty()) break
+            fresh.forEach { job ->
                 if (job.attempts >= maxAttempts) {
-                    if (!recoverExhausted(tx, job)) deferred += job
-                    null
+                    if (recoverExhausted(tx, job)) written++ else unchanged += job
                 } else {
                     val taken = job.copy(
                         status = RecalculationStatus.IN_PROGRESS,
@@ -171,11 +189,12 @@ class RecalculationRunner(
                         leaseVersion = job.leaseVersion + 1,
                         leaseUntil = now.plus(leaseDuration),
                     )
-                    taken.takeIf { jobs.update(tx, tenantId, it, job.leaseVersion) }
+                    if (jobs.update(tx, tenantId, taken, job.leaseVersion)) claimed += taken else unchanged += job
                 }
             }
-            ClaimBatch(claimed, deferred)
+            limit = unchanged.size + claimSize - claimed.size - written
         }
+        return ClaimBatch(claimed, unchanged)
     }
 
     /** Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). */
