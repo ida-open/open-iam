@@ -76,14 +76,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Startmessung in §3: Commit, Messbefehl, gedeckte und gemessene Zeilen, Zweige, die Klassenausnahmen und der
+- [x] Startmessung in §3: Commit, Messbefehl, gedeckte und gemessene Zeilen, Zweige, die Klassenausnahmen und der
       Abstand zum Ziel; je Weg (a) bis (c) die Klassen mit ungedeckten Zeilen und die Zeilen, die er rechnerisch
       erreicht. Die Werte stehen in der Rundung des Berichts.
 - [ ] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
       mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
       Entscheidung sie ändert.
-- [ ] [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
+- [x] [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
   §3 und
       §4 den Zuschnitt aus der Entscheidung, oder ein Folge-Slice in `open/` trägt ihn; jeder Folge-Slice nennt den
       Teil, den er übernimmt.
@@ -133,6 +133,55 @@ führen Module, keine Klassen. Die ungedeckten Zeilen je Klasse gewinnt der Lauf
 `build/stempel/abdeckung/werkzeug` ablegt, und nennt den Befehl im Plan. Der Vergleich mit den Werten aus §3 von
 slice-350 steht nur auf gleicher Messbasis; weicht der Commit ab, nennt §3 die Dateien, die sich bis dahin
 geändert haben.
+
+### Startmessung
+
+Stand `3744d2605` (Hauptzweig nach dem letzten Merge), eigener Arbeitsbaum ohne Änderungen; `make test` und
+`make coverage-check` je Exit 0, beide Stempel des Moduls übernommen. Werte in der Rundung des Berichts:
+
+| Größe | Wert |
+|---|---|
+| Zeilen gedeckt / gemessen | 2319 / 3240 (71.5 %) |
+| Zweige gedeckt / gemessen | 1413 / 1988 (71.0 %) |
+| Untergrenze, Abstand zum Ziel | 70 %, 8.5 Prozentpunkte |
+| Abstand `ceil(0,8 × 3240) − 2319` | 273 Zeilen |
+| `klassenausnahmen` des Moduls | `JdbcAuditRow` 0/6, `JdbcCounterErasure` 0/15, `JdbcOutboxReadAccess` 0/22, `JdbcOutboxWriteAccess` 0/21, je 0 Zweige; dazu `JdbcArchiveWrites` 0/29 in `blf-archive-postgresql`: fünf von zehn |
+
+Die Werte gleichen der Lieferung von slice-483 in §3 von
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md); deren Commit
+nennt §3 dort nicht, ein Vergleich der Ursachen entfällt.
+
+Zeilen je Datei, Klasse und Methode mit dem abgelegten Werkzeug, aus der Wurzel des Arbeitsbaums:
+
+```bash
+bash docs/plan/adr/belege/0116/messen.sh docs/plan/adr/belege/0116/KlassenAbdeckung.java allein.tsv alle.tsv
+awk -v wurzel=blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin \
+  -f docs/plan/adr/belege/0116/einteilung.awk alle.tsv > einteilung.tsv
+```
+
+`messen.sh` ruft die Klasse mit JDK und Klassenpfad aus `build/stempel/abdeckung/werkzeug`, einmal mit
+`stempel/test-blf-persistence-postgresql-jdk*.abdeckung` (2293 Zeilen gedeckt) und einmal mit allen Messdateien der
+Herkunft; die zweite Summe ist die Modulzeile des Gates, 26 Zeilen deckt nur die Messdatei eines anderen Moduls.
+Ungedeckt sind 921 Zeilen. `einteilung.awk` hält das Urteil je Zeile: 173 Logik, deren Ergebnis ein Unit-Fall gegen
+Fakes der Nähte zusichern kann; 50 Messung über JFR (`PostgresJfr.kt`, `PostgresMessmarken.kt`); 698 JDBC. Ausgaben,
+Klassentabelle und Rechnung stehen im [Messbericht](../../adr/belege/0116/messbericht-startmessung.md).
+
+**Je Weg, Klassen mit ungedeckten Zeilen und rechnerische Reichweite:**
+
+- (a) Nähte und Unit-Fälle: Logik liegt vor allem in `PostgresStores.kt` 39 (Mandantenregister, nicht umgesetzte
+  Operationen des Objektspeichers, Löschbudget), `PostgresRecalculationStandUpgrade.kt` 24, `PostgresAuditChain.kt`
+  15, `PostgresOutboxStore.kt` 14, `PostgresUnitOfWork.kt` 12, `PostgresPolicyDataSource.kt` 12,
+  `PostgresPolicyBudget.kt` 8, `PostgresCounterStore.kt` 7, `PostgresObjectVersionProvenance.kt` 6, Rest 36. Reichweite
+  höchstens 173 Zeilen, mit Messung 223; gegen 273 fehlende.
+- (b) innerhalb der Grenzen: fünf weitere verzweigungsfreie Klassen, die größten `JdbcRecordSql` 19, Schreibteil von
+  `JdbcObjectDeletionLogAccess` 18, Schreibteil von `JdbcRecalculationStandAccess` 15, `JdbcCommandBatch` 14,
+  `JdbcRecalculationAccess` 11 (77 Zeilen). Der Abstand sinkt auf 212, über der Reichweite von (a) ohne Messung.
+  Alle übrigen JDBC-Klassen haben Zweige.
+- (b) über die Grenzen: bei voll gedeckter Logik mindestens 125 ausgenommene Zeilen, mehr als zehn Klassen.
+- (c) Ziel 75 %: Abstand 111 ohne, 54 mit den fünf Klassen aus (b).
+
+Entscheidung: [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md), `Proposed`; sie schlägt (c) mit (a)
+und (b) innerhalb der Grenzen vor und legt die Wahl zwischen (c) und (b) über die Grenzen dem Menschen vor.
 
 ## 4. Trigger
 

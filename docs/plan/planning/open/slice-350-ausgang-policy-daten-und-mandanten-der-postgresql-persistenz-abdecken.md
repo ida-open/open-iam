@@ -555,6 +555,32 @@ abgedeckt (71,3 %). Bis 80 % fehlen 279 gedeckte Zeilen.
 belegt weitere Index- und Constraint-Grenzen der Schemaableitung. Die Lieferung erreicht
 2.319 von 3.240 Unit-Zeilen (71,5 %). Bis 80 % fehlen 273 gedeckte Zeilen.
 
+### Zuschnitt nach ADR-0116
+
+[slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) misst auf `3744d2605`
+2319 von 3240 Zeilen (71.5 %) und teilt die 921 ungedeckten Zeilen in 173 Logik, 50 Messung über JFR und 698 JDBC
+([Messbericht](../../adr/belege/0116/messbericht-startmessung.md)). Die Versuche und Entscheidungen oben bleiben
+Grundlage; [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) schlägt den Zuschnitt vor und legt
+die Wahl dem Menschen vor. Er gilt, sobald sie `Accepted` ist:
+
+- **Bei Option C (Ziel 75 %, vorgeschlagen).** Abschluss bei 75 % statt 80 % nach §4.
+  1. Ausnahmen nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 für höchstens fünf
+     weitere verzweigungsfreie Klassen, zusammen höchstens zehn: `JdbcRecordSql` (19 Zeilen, eigene Datei),
+     Schreibteil von `JdbcObjectDeletionLogAccess` (18), Schreibteil von `JdbcRecalculationStandAccess` (15),
+     `JdbcCommandBatch` (14, Datei nach dem Klassennamen), `JdbcRecalculationAccess` (11, eigene Datei); Ersatz
+     `JdbcCounterSession` (10), `JdbcRecordMetadata` (6), `JdbcRegisteredObjectAccess` (4). §3 nennt vor Code je
+     Operation den Fall der Integrationseinheit; die Bedingte JDBC-Ausnahme unten gilt unverändert.
+  2. Unit-Fälle für Logik, zuerst die Gruppen mit bestehender oder kleiner Naht: Policy-Lesesicht (12 Zeilen),
+     Weitergabe und Anlage der Outbox (14), nicht umgesetzte Operationen des Objektspeichers und Löschbudget in
+     `PostgresStores.kt` (19), Fehler- und Standardzweige kleiner Klassen (16); danach Transaktionsklammer (12),
+     Mandantenregister (16) und Audit-Kette (15). Mit den fünf Klassen fehlen bis 75 % 54 Zeilen, ohne sie 111.
+  3. Gate: `make coverage-check` liest das Ziel je Modul und nennt den Abstand dazu, mit Fällen in
+     `make coverage-fixtures`, `SPEC-537`, `SPEC-538`, Historie und Sensor-Beschreibung (Zeile „Erste tatsächliche
+     JDBC-Klassenausnahme“ der Dateitabelle, um das Ziel je Modul erweitert).
+- **Bei Option B (80 %, mehr als zehn Ausnahmen).** Vor dem Start steht die Folge-ADR mit der neuen Grenze. Der
+  Planner schneidet den Umbau von `JdbcAuditStoreAccess`, `JdbcAuditAppendAccess`, `JdbcVaultAccess` und
+  `CounterSlot` in verzweigungsfreie Teile in eigene Slices; dieser Slice behält Punkt 2 und schließt nach ihnen.
+
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
 Rückgaben und sichtbaren Wirkungen. Die echte SQL-Auswahl, der Treiber und die Transaktionswirkung liegen auf
@@ -638,6 +664,8 @@ belegbare Zuschnitt die in §2 geforderten 80 % rechnerisch erreichen kann.
 [slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`; entscheidet
 er per
 ADR ein anderes Ziel, gilt dessen Wert statt der 80 %.
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist `Accepted`; ihr Zuschnitt in §3 gilt, und bei
+Option C ist das Ziel 75 %.
 
 **Rückführungen vorab:**
 
