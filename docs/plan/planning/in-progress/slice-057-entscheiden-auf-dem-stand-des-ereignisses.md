@@ -108,12 +108,62 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-process` (`ProcessKernel`) | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
-| `blf-api`, `blf-engine` | ergänzen | Kandidaten-Auswertung mit Positionsbelegen nach SPEC-457 |
-| `blf-engine` und Prozessanbindung | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen |
-| `open-iam-access` (`AssignmentGate`) | update | Bindung des geschützten Rollenbefehls an die übergreifende Sperrfolge nach `SPEC-386` Nr. 6 |
-| Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
+| `blf-api`: neuer Vertrag `ProcessCandidateEvaluation` mit `CandidateSubject`, `CandidateStepInputs`, `CandidateDependencies`, `CandidateRead`; `ProcessCandidateCommandHandler` | ergänzen | Kandidaten-Auswertung mit Positionsbelegen nach SPEC-457 Nr. 5, Vorbereiten und Anwenden nach SPEC-401 Nr. 3 b) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen (SPEC-441 Nr. 4 f)) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | `prepare` und `apply` der Relationsbefehle |
+| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Bindung des geschützten Rollenbefehls an die übergreifende Sperrfolge nach `SPEC-386` Nr. 6 |
+| `referenzanwendung/src/durchstich/` | neu | Fälle aus §2 mit erzwungener Reihenfolge |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+### Startabgleich vor dem Code (2026-12-17, Implementer)
+
+Gemessen am Stand `9b2431cf8` gegen Spezifikation und Lastenheft 0.105.1. Gelesen wurden SPEC-401 Nr. 3 und Nr. 4,
+SPEC-457 Nr. 1 und Nr. 5, SPEC-462, SPEC-124, SPEC-454 Nr. 11, SPEC-123 (`processSelection`),
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), der
+[Review-Bericht vom 2026-12-09](../../../reviews/2026-12-09-slice-057-code.md), die Zeilen R-15, R-16 und R-23 von
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) sowie
+[Slice 528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) und
+[Slice 312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+
+Was der Plan als vorhanden annimmt, im Code aber fehlt:
+
+1. **Prozessschreibung von Attributen.** `CREATE_OBJECT` und `UPDATE_OBJECT` haben keinen Handler, und
+   `RulePackage.commandStep` weist sie mit den Deklarationen der Komposition ab. Ohne sie gibt es keine Eigenänderung
+   eines Prozesses an einer Attributposition des auslösenden Objekts. `ProcessWriteProvenance` hat damit keinen
+   Erzeuger. Die Gegenfälle K-2 und Eigenwirkung aus Liefer-Punkt 1 und die Prozessbelege der eigenen Mutation sind ohne
+   Objektbefehl nicht aufbaubar. Den Objektbefehl trägt
+   [Slice 528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) in `open/`. Dessen erster Liefer-Punkt ist
+   eine offene Entscheidung des Architects, darunter d): ob ein Attribut von `properties` ein eigenes Feld nach
+   SPEC-401 Nr. 4 und in `fieldDependencies` nach SPEC-457 Nr. 5 ist. Die Kandidatenauswertung dieses Slice hängt an
+   genau dieser Antwort.
+2. **Felder der Instanz und Startschlüssel.** `ProcessInstance` führt weder `triggerObjectVersion`, `triggerCauses`,
+   `pathChanges`, `branchReturns`, `followUpOf` noch `results[].processBasis` (SPEC-124). `start_key` und das Upgrade
+   der bestehenden Zeilen nach SPEC-454 Nr. 11 fehlen. Die Eindeutigkeit folgt heute allein aus der `instanceId`, die
+   `ProcessKernel.accept` aus Mandant, Definition und Ereigniskennung bildet. Das ist ein eigener
+   Lieferwert mit PostgreSQL-Nachweis. §3 nannte ihn nicht.
+3. **Audit und Trace.** `processSelection` am Audit-Ereignis (SPEC-123) und `processBasis` im Decision Trace
+   (SPEC-456 Nr. 5) fehlen im Code. Beide berühren die kanonische Form der Audit-Kette.
+4. **Ausdruck `result`.** `Evaluator` wertet `{ "op": "result" }` nicht aus (Träger
+   [Slice 312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)); `resultSteps` in `CandidateDependencies`
+   bleibt bis dahin leer.
+
+**Halt vor dem Code.** Punkt 1 erfüllt die Rückführung `in-progress` → `open` aus §4 („lässt einen für die Auswahl
+erforderlichen Beleg offen“): Der Positionsbeleg der Eigenwirkung entsteht erst mit dem Objektbefehl. Punkt 2 erfüllt
+die Rückführung `in-progress` → `next` („ein zusätzlicher erforderlicher Portvertrag braucht einen eigenen
+Lieferwert“). Der Lauf schreibt keinen Code und legt dem Planner die Zerlegung vor. Vorschlag, je Teil einzeln
+lieferbar:
+
+- a) Instanzgrundlage: Felder nach SPEC-124, `start_key` mit Upgrade nach SPEC-454 Nr. 11 und der Instanzlesezugriff
+  unter `EXCLUSIVE` zu CO-008 R-15. Sofort baubar.
+- b) Standwahl ohne Eigenänderungen nach a): O auf der Ereignisversion, N am gesperrten Stand, Wahl,
+  `prepare`/`apply` der gebundenen Handler, Folgeinstanz, `processSelection`, Fehlerweg bei fehlender Herkunft, die
+  Sperrfolge zu CO-008 R-16 und das Beispiel aus §1. Baubar, weil ohne Objektbefehl kein Prozess eine Attributposition
+  des auslösenden Objekts schreibt.
+- c) Wegwechsel mit Rückwechselgrenze und K-1 nach dem konsumierten Warteereignis, nach b).
+- d) Eigenänderungen mit Feld- und Wegbelegen, K-2 und Eigenwirkung, nach Slice 528.
+
+Die DoD bleibt bis zur Entscheidung des Planners unverändert; kein Liefer-Punkt ist gebaut.
 
 Der Prozess liest die Herkunft über den Vertrag aus
 [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
