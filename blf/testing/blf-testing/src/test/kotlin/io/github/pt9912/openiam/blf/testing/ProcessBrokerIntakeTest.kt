@@ -1,0 +1,131 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.InitializationRequest
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Brokerweg der Rolle `process` mit dem Prozesskern als Handler, wie die Komposition ihn bindet: Ein Inhalt, den der
+ * Kern nicht lesen kann, ist eine endgültige Abweisung als `unreadable`.
+ */
+internal class ProcessBrokerIntakeTest {
+    private val world = EngineWorld(TENANT)
+    private val processes = ProcessWorld()
+    private val kernel = processes.kernel()
+    private val observability = MemoryObservability(null)
+    private val brokers = mutableListOf<MemoryBroker>()
+
+    /** Sperrt einen Zähler, dessen Stand nach dem Commit zeigt, ob die Empfangstransaktion festgeschrieben wurde. */
+    private val handler = BrokerRoleHandler { tx, event ->
+        world.counters.lock(tx, event.tenantId, CounterKey.Package("process"), CounterMode.ADVANCE)
+        kernel.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
+        IntakeResult.ACKNOWLEDGE
+    }
+
+    @AfterEach
+    fun close() {
+        brokers.forEach { it.close() }
+        observability.close()
+    }
+
+    /**
+     * Eine Outbox-Zeile ohne `aggregateVersion` mit passendem Prüfwert: quittiert, in `blf.events.rejected` mit
+     * `unreadable` gezählt, die Empfangstransaktion zurückgerollt. Dieselbe Zeile mit dem Feld wird verarbeitet.
+     *
+     * @spec SPEC-429 Nr. 6
+     * @spec SPEC-465 Nr. 1
+     */
+    @Test
+    fun `ein Umschlag ohne aggregateVersion wird auf dem Brokerweg der Prozessrolle als nicht lesbar abgewiesen`() {
+        val port = port()
+        val without = persist(row { it - "aggregateVersion" })
+        val with = persist(row { it })
+
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, without))
+        val labels = mapOf("code" to "unreadable", "event_type" to "unreadable")
+        assertEquals(listOf(ReceivedSignal.Counter("blf.events.rejected", 1, labels)), counters())
+        assertEquals(0L, committed())
+
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, with))
+        assertEquals(1, counters().size)
+        assertEquals(1L, committed())
+    }
+
+    private fun port(): BrokerMessageIntake {
+        val binding = BrokerIntakeBinding(
+            INSTALLATION, ProcessDeclarations(emptyList()), InitializationRequest(),
+            mapOf(BrokerKernelRole.PROCESS to handler),
+        )
+        val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
+        val port = BrokerMessageIntake(binding, world.memoryUnitOfWork, world.outbox, { NOW }, observability, lifecycle)
+        port.verifyBroker(MemoryBroker(port, null).also { brokers += it }, Durability.REQUIRED)
+        port.startWorkers()
+        return port
+    }
+
+    /** Eine Zeile `ObjectChanged.v2`, deren Umschlag [change] umformt; Prüfwert über den umgeformten Inhalt. */
+    private fun row(change: (Map<String, Any?>) -> Map<String, Any?>): OutboxEntry {
+        val id = UUID.randomUUID()
+        val subject = UUID.randomUUID()
+        val draft = EventDraft(id, OBJECT, subject, 1, NOW, "c-$id", subject.toString(),
+            mapOf("typeId" to ModellWelt.TYPE, "change" to "CREATED"), CAUSES)
+        val stored = brokerEventRow(TENANT, draft, checkNotNull(ModellWelt.REGISTRY.snapshot(ModellWelt.TYPE)).version)
+        val envelope = (JsonReader.read(stored.body.decodeToString()) as Map<*, *>).entries
+            .associate { (key, value) -> key as String to value }
+        val body = CanonicalJson.bytes(change(envelope))
+        return OutboxEntry(stored.eventId, stored.aggregateId, stored.occurredAt, stored.type, stored.key,
+            stored.headers, stored.traceContext, body, brokerFixtureDigest(OBJECT, TENANT, id.toString(), body),
+            stored.causes)
+    }
+
+    private fun persist(row: OutboxEntry): InboundMessage =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            world.outbox.append(tx, TENANT, row)
+            val stored = world.outbox.unhandled(tx, TENANT, 100).single { it.eventId == row.eventId }
+            InboundMessage(stored.type, stored.headers, stored.body)
+        }
+
+    private fun counters(): List<ReceivedSignal> {
+        observability.export()
+        return observability.received().filterIsInstance<ReceivedSignal.Counter>()
+    }
+
+    private fun committed(): Long = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) {
+        world.counters.lock(it, TENANT, CounterKey.Package("process"), CounterMode.READ)
+    }
+
+    private companion object {
+        const val INSTALLATION = "Broker_Prozess"
+        const val OBJECT = "ObjectChanged.v2"
+        const val PROCESS = "blf_Broker_Prozess_process"
+        val TENANT = TenantId("intake-process")
+        val NOW: Instant = Instant.parse("2030-01-02T03:04:05.123Z")
+        val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "fixture")))
+    }
+}

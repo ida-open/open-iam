@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.UnreadableEvent
+import java.nio.charset.CharacterCodingException
 import java.time.Instant
 import java.util.UUID
 
@@ -33,8 +35,11 @@ internal data class EventTrigger(
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
          * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer
-         * Typ hat kein Objekt. Ein Inhalt ohne die Felder des Typs ist ein Fehler des Schreibers, bei
-         * `ObjectChanged.v2` auch ein Umschlag ohne `aggregateVersion` ab 1.
+         * Typ hat kein Objekt. Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen
+         * [UnreadableEvent]: kein UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei
+         * `ObjectChanged.v2` `aggregateId` keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text,
+         * `change` außerhalb von `CREATED`, `UPDATED`, `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine
+         * UUID; bei `RelationChanged.v2` `change` außerhalb von `CREATED`, `DELETED`.
          */
         fun of(entry: OutboxEntry): EventTrigger = read(
             entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
@@ -43,23 +48,43 @@ internal data class EventTrigger(
         fun read(
             eventId: UUID, type: String, body: ByteArray, occurredAt: Instant, causes: CauseSet, aggregateId: UUID?,
         ): EventTrigger {
-            val envelope = JsonReader.read(String(body, Charsets.UTF_8)) as Map<*, *>
-            val payload = envelope["payload"] as Map<*, *>
-            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) = EventTrigger(
-                eventId, type, typeId, change, subjectId, occurredAt, envelope["correlationId"] as String, causes,
-                version,
-            )
+            val json = try {
+                JsonReader.read(body.decodeToString(throwOnInvalidSequence = true))
+            } catch (failure: CharacterCodingException) {
+                throw UnreadableEvent("body")
+            } catch (failure: IllegalArgumentException) {
+                throw UnreadableEvent("body")
+            }
+            val envelope = json as? Map<*, *> ?: throw UnreadableEvent("body")
+            val payload = envelope["payload"] as? Map<*, *> ?: throw UnreadableEvent("payload")
+            val correlationId = envelope["correlationId"] as? String ?: throw UnreadableEvent("correlationId")
+            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) =
+                EventTrigger(eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version)
+            fun change(allowed: Set<String>) =
+                payload["change"].takeIf { it in allowed } as? String ?: throw UnreadableEvent("change")
             return when (type) {
                 OBJECT_CHANGED -> trigger(
-                    payload["typeId"] as String, payload["change"] as String,
-                    aggregateId ?: UUID.fromString(envelope["aggregateId"] as String),
+                    payload["typeId"] as? String ?: throw UnreadableEvent("typeId"),
+                    change(setOf("CREATED", "UPDATED", "DELETED")),
+                    aggregateId ?: uuid(envelope["aggregateId"], "aggregateId"),
                     (envelope["aggregateVersion"] as? Long)?.takeIf { it >= 1 }
-                        ?: throw IllegalArgumentException("aggregateVersion ist eine Ganzzahl ab 1"),
+                        ?: throw UnreadableEvent("aggregateVersion"),
                 )
-                ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, UUID.fromString(payload["identityId"] as String))
-                "RelationChanged.v2" -> trigger(null, payload["change"] as String, null)
+                ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, uuid(payload["identityId"], "identityId"))
+                "RelationChanged.v2" -> trigger(null, change(setOf("CREATED", "DELETED")), null)
                 else -> trigger(null, null, null)
             }
+        }
+
+        private fun uuid(value: Any?, field: String): UUID {
+            val text = value as? String ?: throw UnreadableEvent(field)
+            val id = try {
+                UUID.fromString(text)
+            } catch (failure: IllegalArgumentException) {
+                throw UnreadableEvent(field)
+            }
+            if (!id.toString().equals(text, ignoreCase = true)) throw UnreadableEvent(field)
+            return id
         }
     }
 }

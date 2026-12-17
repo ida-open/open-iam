@@ -1,7 +1,8 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -68,7 +69,7 @@ class EventTriggerTest {
     fun `ein Inhalt ohne payload des Typs ist ein Fehler des Schreibers`() {
         val entry = Events.entry("RoleAssignmentChanged.v1", assignmentId, mapOf("state" to "ACTIVE"), "corr", at)
 
-        assertThrows<RuntimeException> { EventTrigger.of(entry) }
+        assertThrows<UnreadableEvent> { EventTrigger.of(entry) }
     }
 
     /**
@@ -93,29 +94,67 @@ class EventTriggerTest {
     }
 
     /**
-     * Ein Umschlag von `ObjectChanged.v2` ohne `aggregateVersion`, mit einem Wert unter 1 oder mit einem Wert, der keine
-     * Ganzzahl ist, ist ein Fehler des Schreibers.
+     * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, ist der Inhalt nicht lesbar; die Ausnahme nennt
+     * das Feld. Gelesen wird wie auf dem Brokerweg, ohne Objekt aus der Zeile.
      *
      * @spec SPEC-465 Nr. 1
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-429 Nr. 6
      */
     @Test
-    fun `ObjectChanged v2 ohne aggregateVersion ab 1 ist ein Fehler des Schreibers`() {
-        val changed = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at, aggregateVersion = 9)
-        val text = String(changed.body, Charsets.UTF_8)
-        fun read(body: String) =
-            EventTrigger.read(changed.eventId, changed.type, body.toByteArray(), at, Events.CAUSES, objectId)
-        val bodies = mapOf(
-            "fehlt" to text.replace("\"aggregateVersion\":9,", ""),
-            "null" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":0"),
-            "negativ" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":-1"),
-            "Text" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":\"9\""),
-            "Bruch" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":9.5"),
+    fun `ein fehlendes oder ungueltiges Feld, das der Kern liest, macht den Inhalt nicht lesbar`() {
+        val objectChanged = mapOf(
+            "aggregateId" to objectId.toString(), "aggregateVersion" to 9L, "correlationId" to "corr",
+            "payload" to mapOf("typeId" to "identity", "change" to "UPDATED"),
+        )
+        val role = objectChanged - "aggregateVersion" + ("payload" to mapOf("identityId" to objectId.toString()))
+        val relation = objectChanged + ("payload" to mapOf("change" to "CREATED"))
+        fun payload(base: Map<String, Any>, change: Map<String, Any?>) =
+            base + ("payload" to ((base["payload"] as Map<*, *>) + change).filterValues { it != null })
+        fun read(type: String, body: ByteArray) =
+            EventTrigger.read(UUID.randomUUID(), type, body, at, Events.CAUSES, aggregateId = null)
+        fun json(map: Map<String, Any?>) = CanonicalJson.bytes(map.filterValues { it != null })
+        val cases = listOf(
+            Triple(OBJECT, "kein JSON".toByteArray(), "body"),
+            Triple(OBJECT, byteArrayOf(0x7b, 0xff.toByte(), 0x7d), "body"),
+            Triple(OBJECT, "[1]".toByteArray(), "body"),
+            Triple(OBJECT, json(objectChanged + ("correlationId" to null)), "correlationId"),
+            Triple(OBJECT, json(objectChanged + ("correlationId" to 1L)), "correlationId"),
+            Triple(OBJECT, json(objectChanged + ("payload" to null)), "payload"),
+            Triple(OBJECT, json(objectChanged + ("payload" to "x")), "payload"),
+            Triple(OBJECT, json(objectChanged + ("aggregateId" to null)), "aggregateId"),
+            Triple(OBJECT, json(objectChanged + ("aggregateId" to "1-0-0-0-1")), "aggregateId"),
+            Triple(OBJECT, json(objectChanged + ("aggregateVersion" to null)), "aggregateVersion"),
+            Triple(OBJECT, json(objectChanged + ("aggregateVersion" to 0L)), "aggregateVersion"),
+            Triple(OBJECT, json(objectChanged + ("aggregateVersion" to -1L)), "aggregateVersion"),
+            Triple(OBJECT, json(objectChanged + ("aggregateVersion" to "9")), "aggregateVersion"),
+            Triple(OBJECT, String(json(objectChanged), Charsets.UTF_8)
+                .replace("\"aggregateVersion\":9", "\"aggregateVersion\":9.5").toByteArray(), "aggregateVersion"),
+            Triple(OBJECT, json(payload(objectChanged, mapOf("typeId" to null))), "typeId"),
+            Triple(OBJECT, json(payload(objectChanged, mapOf("typeId" to 1L))), "typeId"),
+            Triple(OBJECT, json(payload(objectChanged, mapOf("change" to null))), "change"),
+            Triple(OBJECT, json(payload(objectChanged, mapOf("change" to "MOVED"))), "change"),
+            Triple(ROLE, json(payload(role, mapOf("identityId" to null))), "identityId"),
+            Triple(ROLE, json(payload(role, mapOf("identityId" to "nicht-uuid"))), "identityId"),
+            Triple(RELATION, json(payload(relation, mapOf("change" to "UPDATED"))), "change"),
+            Triple(RELATION, json(payload(relation, mapOf("change" to null))), "change"),
         )
 
-        assertEquals(9L, read(text).objectVersion)
-        for ((name, body) in bodies) {
-            assertNotEquals(text, body, name)
-            assertThrows<IllegalArgumentException>(name) { read(body) }
+        assertEquals(9L, read(OBJECT, json(objectChanged)).objectVersion)
+        assertEquals(objectId, read(OBJECT, json(objectChanged)).subjectId)
+        assertEquals(objectId, read(ROLE, json(role)).subjectId)
+        assertEquals("CREATED", read(RELATION, json(relation)).change)
+        for ((type, body, field) in cases) {
+            val failure = assertThrows<UnreadableEvent>("$type $field ${String(body, Charsets.ISO_8859_1)}") {
+                read(type, body)
+            }
+            assertEquals(field, failure.field, String(body, Charsets.ISO_8859_1))
         }
+    }
+
+    private companion object {
+        const val OBJECT = "ObjectChanged.v2"
+        const val ROLE = "RoleAssignmentChanged.v1"
+        const val RELATION = "RelationChanged.v2"
     }
 }

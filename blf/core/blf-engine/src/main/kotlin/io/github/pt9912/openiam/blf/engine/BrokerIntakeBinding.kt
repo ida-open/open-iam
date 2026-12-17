@@ -37,7 +37,10 @@ fun interface BrokerRoleHandler {
     /** Nimmt bei Bedarf vor der Trace-Abfrage die fachlich erforderlichen ersten Sperren. */
     fun beforeTrace(tx: Transaction, tenantId: TenantId) = Unit
 
-    /** ACK bestätigt die Fachverarbeitung erst mit dem Commit. RETRY rollt die Transaktion zurück. */
+    /**
+     * ACK bestätigt die Fachverarbeitung erst mit dem Commit. RETRY rollt die Transaktion zurück. `UnreadableEvent`
+     * rollt sie zurück und weist die Nachricht als nicht lesbar ab (SPEC-429 Nr. 6).
+     */
     fun receive(tx: Transaction, event: VerifiedBrokerEvent): IntakeResult
 }
 

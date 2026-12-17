@@ -493,8 +493,8 @@ class ProcessKernelGrundlageTest {
     }
 
     /**
-     * Zwischen Lesen und Sperre schöpft eine nebenläufige Übernahme die Versuche aus; der Vergleich erkennt den
-     * abweichenden Stand, und die Wiederholung beendet die Instanz.
+     * Zwischen Lesen und Sperre steht `step_attempts` auf der Versuchsgrenze, `lease_version`, `status` und
+     * `current_step` bleiben; der Vergleich erkennt den abweichenden Stand, und die Wiederholung beendet die Instanz.
      *
      * @spec SPEC-454 Nr. 11
      */
@@ -512,8 +512,8 @@ class ProcessKernelGrundlageTest {
     }
 
     /**
-     * Zwischen Lesen und Sperre steht die erschöpfte Instanz wieder unter der Versuchsgrenze; die Wiederholung
-     * übernimmt sie.
+     * Zwischen Lesen und Sperre steht `step_attempts` der erschöpften Instanz wieder auf 0, die Felder des
+     * Compare-and-Set bleiben; der Vergleich erkennt den abweichenden Stand, und die Wiederholung übernimmt sie.
      *
      * @spec SPEC-454 Nr. 11
      */
@@ -529,8 +529,8 @@ class ProcessKernelGrundlageTest {
     }
 
     /**
-     * Zwischen Lesen und Sperre verlängert eine neue Übernahme die Lease; die Wiederholung findet sie nicht mehr
-     * abgelaufen und lässt die Instanz laufen.
+     * Zwischen Lesen und Sperre steht `lease_until` in der Zukunft, die Felder des Compare-and-Set bleiben; der
+     * Vergleich erkennt den abweichenden Stand, und die Wiederholung findet die Lease nicht mehr abgelaufen.
      *
      * @spec SPEC-454 Nr. 11
      */
