@@ -160,16 +160,16 @@ Gemessen am Stand `9c1e9aa58`. Gelesen wurden SPEC-124, SPEC-454 Nr. 11, SPEC-38
 | Satz | Fall, Probe oder Träger |
 |---|---|
 | SPEC-124: Felder `triggerObjectVersion?`, `triggerCauses?`, `pathChanges?`, `branchReturns[]`, `followUpOf?`, `results[].processBasis?` | Fall `ProcessInstancesTest` (Lesen und Schreiben jedes Felds, `processBasis` nach SPEC-456 Nr. 5 a)) |
-| SPEC-124: Anlage aus `ObjectChanged.v2` bindet `aggregateVersion` und die ursprünglichen Urheber | Fall in `ProcessKernelTest` |
-| SPEC-124: Diese Grundlage bleibt nach jedem Schritt erhalten | Fall in `ProcessKernelTest`: Schritt und Verbrauch eines vorgemerkten Ereignisses (`causes` wächst, `triggerCauses` bleibt) |
+| SPEC-124: Anlage aus `ObjectChanged.v2` bindet `aggregateVersion` und die ursprünglichen Urheber | Fall in `ProcessKernelGrundlageTest` |
+| SPEC-124: Diese Grundlage bleibt nach jedem Schritt erhalten | Fall in `ProcessKernelGrundlageTest`: Schritt und Verbrauch eines vorgemerkten Ereignisses (`causes` wächst, `triggerCauses` bleibt) |
 | SPEC-124: `pathChanges` beginnt bei 0, `branchReturns` leer bis zum ersten Rückwechsel | Fall bei der Anlage; Fortschreibung slice-544 |
 | SPEC-124: Beide Felder entstehen allein im Kern | Probe: `ProcessExecutionRef` und `ProcessAdvance` tragen keines der Felder (`make port-signaturen-check`); Fortschreibung slice-544 |
 | SPEC-124: Bestandsinstanz ohne Wegwechselzahl gilt als 0 | Fall `ProcessInstancesTest` (Zeile ohne `path_changes`) |
-| SPEC-124: Nach einem Absturz Fortsetzung mit Wegwechselzahl und Rückwechselgrenze | Fall in `ProcessKernelTest`: abgelaufene Lease, neue Übernahme, Felder unverändert |
-| SPEC-124: Gewöhnliche Anlage je `(definitionId, triggerEventId)` eindeutig, Doppelzustellung ohne zweite Instanz | Fall in `ProcessKernelTest`; PostgreSQL im Integrationsfall |
+| SPEC-124: Nach einem Absturz Fortsetzung mit Wegwechselzahl und Rückwechselgrenze | Fall in `ProcessKernelGrundlageTest`: abgelaufene Lease, neue Übernahme, Felder unverändert |
+| SPEC-124: Gewöhnliche Anlage je `(definitionId, triggerEventId)` eindeutig, Doppelzustellung ohne zweite Instanz | Fall in `ProcessKernelGrundlageTest`; PostgreSQL im Integrationsfall |
 | SPEC-124: Folgeinstanzen, `followUpOf`, Bezug nach SPEC-401 Nr. 4 f); fehlende Grundlage nach Nr. 4 g); `processBasis` befüllt | slice-543 |
-| SPEC-454 Nr. 11: Spalten `trigger_object_version`, `trigger_causes`, `path_changes`, `branch_returns`, `follow_up_of` | Schema `blf-process.yaml`, Fall in `ProcessKernelTest` gegen die Zeile, PostgreSQL im Katalogvergleich |
-| SPEC-454 Nr. 11: Wer die Instanz ändert, liest sie unter `EXCLUSIVE` in der Reihenfolge nach SPEC-386 Nr. 6 | `claimOne` in allen drei Wegen und `finishExpiredLease` (R-15): je Weg ein Fall in `ProcessKernelTest` über das Sperrjournal. Rest siehe unten |
+| SPEC-454 Nr. 11: Spalten `trigger_object_version`, `trigger_causes`, `path_changes`, `branch_returns`, `follow_up_of` | Schema `blf-process.yaml`, Fall in `ProcessKernelGrundlageTest` gegen die Zeile, PostgreSQL im Katalogvergleich |
+| SPEC-454 Nr. 11: Wer die Instanz ändert, liest sie unter `EXCLUSIVE` in der Reihenfolge nach SPEC-386 Nr. 6 | `claimOne` in allen drei Wegen und `finishExpiredLease` (R-15): je Weg ein Fall in `ProcessKernelGrundlageTest` über das Sperrjournal. Rest siehe unten |
 | SPEC-454 Nr. 11: `start_key` als kanonisches JSON-Array, `ordinary` und `followUp` | Fall `ProcessInstancesTest` (beide Formen); Anlage `followUp` slice-543 |
 | SPEC-454 Nr. 11: `(tenant_id, start_key)` eindeutig | Schema; Integrationsfall: wiederholte Einfügung derselben Folgeanlage und desselben gewöhnlichen Schlüssels mit `23505` |
 | SPEC-454 Nr. 11: Upgrade bindet Bestandszeilen an gewöhnliche Schlüssel und ersetzt die Eindeutigkeit vor der Folgeanlage | Integrationsfall: Bestandszeile nach Hinweg und Nachschritt mit `["ordinary",definitionId,triggerEventId]`, Katalog gleich `referenzschema` |
@@ -189,7 +189,9 @@ Testumschläge und Durchstiche bauen Umschläge ohne das Feld; die Folge einer f
 
 **Nachgezogen im Lauf:** `ProcessInstanceQueriesTest` (blf-testing) kopiert eine Instanzzeile mit neuer
 Triggerkennung und gibt der Kopie ihren eigenen gewöhnlichen Startschlüssel; `Events.kt` nimmt Ereignisversion und
-Urheber als Parameter; `EventTriggerTest` und `NeutralesUpgradeIntegrationTest` tragen je einen neuen Fall.
+Urheber als Parameter; `EventTriggerTest` und `NeutralesUpgradeIntegrationTest` tragen je einen neuen Fall. Die Fälle
+am Kern stehen in `ProcessKernelGrundlageTest` mit eigenem Speicher samt Sperrjournal, weil `ProcessKernelTest` sonst
+die Klassenlänge `MAX_LINES_PER_CLASS` überschreitet.
 
 **Rest zu „Wer die Instanz ändert, liest sie unter `EXCLUSIVE`“:** Die Schrittausführung (`held` vor `applyStep`
 und `fail`), `enqueueCancellation` und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben weiter per
