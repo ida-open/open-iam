@@ -20,13 +20,15 @@ archivierten Plan von `wave-011-testabdeckung` und gelten nach §5 der neuen Wel
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 ·
-[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6 ·
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md).
 
 **Berührte Spec-Stellen:** `SPEC-026` · `SPEC-094` (lokaler Commit) · `SPEC-300` Nr. 5 und 6 ·
 `SPEC-301` Nr. 1 d) und e) · `SPEC-402` Nr. 3 · `SPEC-441` Nr. 2, Nr. 3 d) bis f), Nr. 4 d) und Nr. 5 ·
 `SPEC-385` Nr. 6, 10 und 11 · `SPEC-386` Nr. 6 · `SPEC-388` Nr. 7 · `SPEC-441` Nr. 3 a) · `SPEC-446` Nr. 3 i) ·
 `SPEC-256` Nr. 3, 4 und 11 · `SPEC-441` Nr. 4 f) und Nr. 7 · `SPEC-470` Nr. 5 b), 6 und 9 ·
-`SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
+`SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 · `SPEC-538` · `SPEC-539` (Untergrenzen) · `SPEC-294` Anm. 3 (Pin).
 
 **Verantwortlich:** Claude · Zweig `slice-350`
 
@@ -174,6 +176,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und Sensorbeschreibung | bedingt | Erste tatsächliche JDBC-Klassenausnahme |
 | `tools/repo/coverage-check.sh`, `tools/repo/coverage/untergrenzen.txt` (Zeile `ziele:`), `tools/repo/coverage-fixtures.sh` mit Fällen, `harness/sensors/coverage-check.md` | update | Ziel je Modul nach `SPEC-538` und `SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 ([ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md)) |
+| `JdbcRecordSql.kt`, `JdbcObjectDeletionLogWrites.kt`, `JdbcRecalculationStandWrites.kt`, `JdbcCommandBatch.kt`, `JdbcRecalculationAccess.kt` (neu), `PostgresRecordSql.kt`, `PostgresObjectDeletionLog.kt`, `PostgresRecalculationStands.kt`, `PostgresCommandBatch.kt`, `PostgresRecalculationAccess.kt` | neu, update | Die fünf Klassen der Ausnahmen in Dateien nach ihrem Namen, Lesepfade bleiben ([ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) Nr. 2) |
+| `tools/repo/coverage/jdbc-ausnahmen.tsv`, `harness/sensors/coverage-check.md` §JDBC-Klassen | update | Fünf Einträge |
+| `PostgresStores.kt` (`PostgresObjectStore`, `PostgresRecordStore.eraseTenant`), `RecordErasure.kt`, `PostgresOutboxStore.kt`, `PostgresPolicyDataSource.kt` | update | Nähte der Logik-Fälle aus §3 |
+| `spec/specification.md` (`SPEC-538`, `SPEC-537` Anm. 8 Nr. 5, 6 und 9, `SPEC-294` Anm. 3, Historie), `.d-check.yml` | update | Pin der Zeile `ziele:` und Exit 2 für den Wert 80; eigener Commit mit Nachreview |
 
 **Startabgleich.** Auf dem Hauptzweigstand nach dem Merge von slice-340 hält §3 den Commit, gedeckte und gemessene
 Modulzeilen, Untergrenze und Abstand zum Ziel aus `make coverage-check` fest. Der Bericht weist Modulwerte aus.
@@ -624,6 +630,70 @@ der Integrationsseite.
 - Mandantenbereinigung: Die lokale Löschnaht erhält deklarierte Tabelle, Mandant und verbleibende Anzahl. Sie
   liefert die tatsächlich entfernte Anzahl für die weitere Aufteilung. Tabellenwahl, Gesamtgrenze und Summe
   liegen in `RecordErasure`, die Datenbankwirkung am vorhandenen Adaptervertrag.
+
+### Startabgleich nach ADR-0116
+
+Stand `e1bb8d1f4` (Zweig `slice-350`, gleich `main`), eigener Arbeitsbaum: `make test` Exit 0, danach
+`make coverage-check` Exit 0. `blf-persistence-postgresql`: 2319 von 3240 Zeilen (71.5 %), 1413 von 1988 Zweigen,
+Untergrenze 70 %, Abstand zum Ziel 80 % im Bericht 8.5. Das ist der Stand der Startmessung der
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); die Einteilung der 921 ungedeckten Zeilen in
+deren Belegen gilt unverändert.
+
+Rechnung: Mit den fünf Ausnahmen unten (77 Zeilen, alle ungedeckt) sinkt der Nenner auf 3163; 75 % verlangen
+`ceil(0,75 × 3163) = 2373` gedeckte Zeilen, es fehlen 54. Die Logik-Gruppen unten setzen zusammen etwa 60 Zeilen an,
+mehr als 54 und weniger als die Obergrenze von 165. Der Startabgleich hält damit die Bedingung aus §4; die
+Rückführung `in-progress` → `next` greift nicht. Den tatsächlichen Zuwachs und Nenner misst der Lauf nach dem Umbau.
+
+**Ausnahmen nach [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) Nr. 2.** Jede Klasse liegt
+danach in einer Datei nach ihrem Namen, trägt nur Anweisung, Bindung und Spaltenzuordnung, hat keinen Zweig und
+zählt keine gedeckte Zeile aus `make test`. Mit den fünf bestehenden sind es zehn Klassen, die größte hat 22 Zeilen.
+
+| Klasse (neue Quelldatei) | Zeilen | Operation | Fall der Integrationseinheit ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6) |
+|---|---:|---|---|
+| `JdbcRecordSql` (`JdbcRecordSql.kt`) | 19 | `query`, `update` | `RecordstoreUndMandantensatzIntegrationTest`, `PERS-CT-10` in `PersistenzVertragsfaelleTest` |
+| | | `updateEach` | Gleichheitsformen des registrierten Objektspeichers in `RegistryObjectPortIntegrationTest` |
+| | | `execute` | Schlüsselsperren in `PostgresRecordValuesIntegrationTest`, `PostgresCommandLockIntegrationTest` |
+| | | `savepoint`, `release`, `rollback` | Seitensperre mit geänderter Seite (`page_changed`) in `PostgresRecordValuesIntegrationTest` |
+| `JdbcObjectDeletionLogWrites` (`JdbcObjectDeletionLogWrites.kt`), Schreibteil von `JdbcObjectDeletionLogAccess` | 18 | `record`, `confirm` | `PERS-CT-22` in `PersistenzVertragsfaelleTest` |
+| `JdbcRecalculationStandWrites` (`JdbcRecalculationStandWrites.kt`), Schreibteil von `JdbcRecalculationStandAccess` | 15 | `record` | `PERS-CT-25` in `PersistenzVertragsfaelleTest` |
+| `JdbcCommandBatch` (`JdbcCommandBatch.kt`) | 14 | `purge`, `eraseTenant` | `PostgresCommandStoreIntegrationTest`, Löschen des Mandanten im `CommandStore`-Vertrag |
+| `JdbcRecalculationAccess` (`JdbcRecalculationAccess.kt`) | 11 | `sql`, `queryObjects` | `PERS-CT-12`, `PERS-CT-24`, `PostgresRecalculationIntegrationTest` |
+
+Der Lesepfad mit Zeilenschleife (`pending` bzw. `read`) bleibt in der bisherigen Klasse und im Nenner. Beleg der
+Zuordnung ist ein Lauf der Integrationseinheit mit Agent auf dem Lieferstand: Jede der fünf Klassen hat dort jede Zeile
+gedeckt; §7 nennt ihn. Fehlt einer Zeile der Fall, entsteht er in der Integrationseinheit, sonst bleibt die Klasse im
+Nenner und ein Ersatz aus Nr. 2 der ADR tritt ein.
+
+**Logik-Fälle nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7.** Fälle gegen Fakes der
+Nähte des Moduls; kein neuer Fall verwendet ein Double von JDBC. Keiner der Ports dieser Gruppen ist in `make test` mit
+einem gebundenen Double aus dem Testkit angebunden; die Fakes setzen interne Nähte um, nicht Ports
+([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)).
+
+| Gruppe | Naht | Zeilen (Schätzung) | Spec-Stelle des Orakels |
+|---|---|---:|---|
+| Nicht umgesetzte Operationen von `PostgresObjectStore` | `openAccess` statt `tx.jdbc`, die Geltungsprüfung bleibt in der JDBC-Fassung | 14 | Grenze im KDoc der Klasse, `SPEC-441` Nr. 2 g) |
+| Weitergabe der Outbox | interner Konstruktor mit `OutboxReader` und `OutboxWriter` | 7 | `SPEC-441` Nr. 5 |
+| Policy-Lesesicht | interner Konstruktor mit Lesern für Objekte und Relationen und mit der Budgetklammer | 12 | `SPEC-388` Nr. 7 a) bis e) |
+| Löschbudget und `eraseTenant` des Satzspeichers | Löschnaht je Tabelle für `RecordErasure`, Öffner im Satzspeicher | 9 | `SPEC-446` Nr. 3 i) |
+| Konstruktoren ohne Argument | keine | 4 | — (Bau ohne Orakel einer Festlegung) |
+| Fehler- und Standardzweige kleiner Klassen | keine (reine Funktionen) | 12 | je Fall die Stelle des Formats |
+
+Die Zeilenzahlen sind Schätzungen aus der Einteilung; gezählt wird nach dem Lauf. Reicht der Zuwachs nicht, kommen
+Transaktionsklammer, Mandantenregister und Audit-Kette nach dem Zuschnitt hinzu.
+
+**Gate.** `tools/repo/coverage-check.sh` liest die Zeile `ziele:` nach `SPEC-537` Anm. 8 Nr. 5, nennt je Projekt Ziel
+und Abstand in Ausgabe und Bericht (`ziel` je Befund) und endet mit Exit 2 bei einem Eintrag ohne Projekt mit
+Hauptcode, an einem Projekt mit `testkit`, außer Ordnung, doppelt, mit einem Wert über 100 und mit dem Wert 80.
+`make coverage-fixtures` trägt dazu je einen Fall.
+
+- Zuschnitt Nr. 4: Pin. Der Wert in `SPEC-538` steht als Code-Span in der Form der Zeile `ziele:`; ein Pin
+  `coverage-line-target` in `.d-check.yml` hält beide gleich wie `coverage-line-floor`.
+- Zuschnitt Nr. 5: Ein Eintrag mit 80 ist Exit 2. Die Zeile nennt allein Projekte mit einem anderen Ziel als 80 %
+  (`SPEC-537` Anm. 8 Nr. 5); ein zweiter Ort für dasselbe Ziel wäre eine zweite Form desselben Zustands. Die
+  Festlegung schärft Nr. 5, 6 und 9 und `SPEC-538` und steht in einem eigenen Spec-Commit mit Nachreview.
+
+**Fall → Ziel.** Kein Fall entfällt oder zieht um; die bestehenden Fälle von `RecordErasureTest` bleiben und
+rufen `erase` über die neue Naht.
 
 ### Zustands- und Satztabelle
 
