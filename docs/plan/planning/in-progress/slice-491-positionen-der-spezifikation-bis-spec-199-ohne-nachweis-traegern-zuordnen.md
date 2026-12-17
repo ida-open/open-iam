@@ -66,31 +66,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach Nr. 4 der
+- [x] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach Nr. 4 der
       ADR, Träger als Link oder Kennung und Grund. Der Mengenvergleich der Liste aus dem Messbefehl mit
       der ersten Spalte der Tabelle ist in beide Richtungen leer; §7 nennt Befehl und Ergebnis.
-- [ ] Jeder Slice als Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen**
+- [x] Jeder Slice als Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen**
       und in seiner
       DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf eine offene Welle oder eine
       Zeile unter „Nächste Wellen“. Ein Target (Gate) und eine vorschreibende Stelle (Verfahren) stehen mit Kennung
       in der Tabelle und bestehen.
-- [ ] Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz; trägt ein Satz sie schon, steht sie in einer
+- [x] Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz; trägt ein Satz sie schon, steht sie in einer
       anderen Klasse. Eine zurückgezogene Stelle nennt den Status, nicht einen Träger für einen Fall.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -360,7 +360,19 @@ nur, wo der Grund einen gelesenen Produktpfad in `src/main` nennt; Gate nur mit 
 `harness/README.md` §Sensors, das die Festlegung ganz hält; ein nicht bestehendes Target führt zur Klasse Produkt
 (Lerneintrag aus slice-490).
 
-Entsteht im Übrigen bei der Closure.
+**Belege:** [Review](../../../reviews/2026-12-17-slice-491-review.md) mit Nachschau auf `4c8f308ba` (nicht
+blockierend; N-1 nahm die Closure in die DoD von slice-519 auf, N-2 trägt slice-519 als Rückführung an den Architect)
+· [Verifikation](../../../reviews/2026-12-17-slice-491-verifikation.md) auf `44f9d95d6`, F-1 behoben. `make gates` lief
+auf `4c8f308ba` grün und auf dem Stand für `main` erneut. Der Diff ändert nur Planungsdokumente, keinen Auslöser nach
+`SPEC-542` Anm. 10 Nr. 7; E2E-Läufe entfallen. `make stempel-check` ohne Befund (Verifikation).
+
+**Steering-Loop:** Die Klasse Test verlangt gebaut, was die Stelle nennt, nicht nur das Verhalten: jeder Fehlercode und
+jedes Feld. `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` steht nach slice-490 und diesem Slice bei vier Belegen und
+geht in die Steering-Loop-Einträge der Closure von [wave-015-restabdeckung](../wave-015-restabdeckung.md); slice-492
+liest die Regel vorher als Risiko.
+
+**Register:** neue Belege in `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (F-1) und
+`BEO-ALL/pruefumfang-kleiner-als-die-zusage` (F-2, I-1).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

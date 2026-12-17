@@ -63,7 +63,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ein Recalculation-Auftrag nach dem achten gescheiterten Versuch steht in Quarantäne mit
       `RECALCULATION_ATTEMPTS_EXHAUSTED`; Auftrag, Persistenz und Lesesicht führen den Code (`SPEC-007`).
 - [ ] Ein Provisionierungsauftrag nach einem vorübergehenden Fehler steht in `RETRYABLE` mit dem gespeicherten Code
-      `CONNECTOR_RETRYABLE`, nach erschöpften Wiederholungen in `QUARANTINED` mit `RETRIES_EXHAUSTED` (`SPEC-013`).
+      `CONNECTOR_RETRYABLE`, nach erschöpften Wiederholungen in `QUARANTINED` mit `RETRIES_EXHAUSTED` (`SPEC-013`);
+      `lastErrorCode` trägt dann den Code des letzten Versuchs (`SPEC-139`, Tabelle der Ursachencodes).
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
