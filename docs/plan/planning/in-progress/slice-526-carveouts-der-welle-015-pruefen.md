@@ -124,7 +124,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+### Carveout-Audit
+
+Die aktiven Akten wurden am 17. Dezember 2026 auf dem veröffentlichten Stand `69a700f04` geprüft, dem Stand nach dem
+letzten Slice der Welle. Gelesen ist der Diff seit dem letzten Audit (`ada0ed7ed..69a700f04`): Code ändert allein
+`slice-350` in `blf/adapters/driven/blf-persistence-postgresql`; die übrigen Slices der Welle ändern Dokumente,
+Belege und Werkzeuge der Abdeckung. Die folgenden Ausgänge bestätigen den weiteren Status beider Akten ausdrücklich.
+
+| Carveout | Ausgang | Verbleibender Nachweis |
+|---|---|---|
+| [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Weiter aktiv. Der Diff der Welle berührt den Keycloak-Connector nicht; Slice 249 belegt Orte und Zugangsdaten je Mandant, die Bedingungen 1 und 2 tragen Slices 048 und 058. | [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) in `open/` trägt Gegenstellenbindung und Tokenabruf aus Trigger 3. |
+| [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv. Das Register führt 49 Kennungen. In `blf-persistence-postgresql` nennt die Tabelle allein R-7, aufgelöst mit Slice 059. | Kein Folge-Slice eines offenen Punkts liegt neu in `done/`; die Träger stehen in `open/` und [Slice 454](slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in `in-progress/`. Den Auflösungsbeleg zu R-46 trägt [slice-488](../open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md). |
+
+Die Zuordnungs-Slices 491 und 492 gaben Slice 247 und Slice 297, beide Träger in CO-008, weitere Stellen der
+Spezifikation in Bezug und DoD; ihr Gegenstand als Folge-Träger ist unverändert. Slice 454 liegt seit dem letzten
+Audit unverändert in `in-progress/`; der Starttrigger zu R-46 ist eingetreten, die Auflösung nicht.
+
+Der [Index](../../carveouts/README.md) weist zwei aktive und sechs aufgelöste Akten aus; beide aktiven Akten und der
+Index tragen das Prüfdatum 2026-12-17. Keine Akte nimmt ein Gate aus.
+
+**Risikoausgang.** Entfallen: Der Beginn von Slice 454 ist im Audit als eingetretener Starttrigger erfasst, nicht als
+Auflösung; die Auflösung von R-46 trägt erst der Produktnachweis von slice-488.
+
+**Belege, Steering-Loop und Lerneintrag** entstehen mit Review und Verifikation an der Closure dieses Slice.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
