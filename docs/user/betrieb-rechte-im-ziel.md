@@ -26,7 +26,8 @@ nicht. Nehmen Sie Rechte erst zurück, wenn die
 > **Verlassen Sie sich bei keinem Ziel darauf, dass es die Identität auf die Zuordnungen der Positivliste begrenzt.
 > Behandeln und schützen Sie ihre Zugangsdaten wie die eines Administrators des Bereichs, den die Einrichtung
 > umfasst.** Die Positivliste begrenzt nur, was das Framework selbst zuordnet; ein kompromittierter oder fehlerhafter
-> Connector hält sich nicht daran.
+> Connector hält sich nicht daran. Was das je Ziel bedeutet:
+> [Überschussrechte und Schadensradius](#überschussrechte-und-schadensradius).
 
 > **Sorgen Sie dafür, dass nichts aus der Positivliste Weiteres vermittelt:** keine Gruppe, die Mitglied einer Gruppe
 > mit mehr Rechten ist, keine zusammengesetzte Rolle und keine Datenbankrolle, die Mitglied vordefinierter,
@@ -45,6 +46,75 @@ nicht. Nehmen Sie Rechte erst zurück, wenn die
 keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC und Google Workspace / Cloud Identity sowie
 SAP SuccessFactors sagt das Framework keine Begrenzung durch das Ziel zu. Emulationen belegen die Begrenzung im Ziel
 nicht.
+
+## Überschussrechte und Schadensradius
+
+**Für wen:** für den Plattformbetreiber und den Security Officer, die das Restrisiko eines Ziels bewerten.
+
+Überschussrechte sind Rechte der technischen Identität, die die Einrichtung im Ziel geben muss oder nicht wegnehmen
+kann, obwohl das Framework sie für die Positivliste nicht braucht. Welche das je Ziel sind, steht im
+[Nachschlagen je Ziel](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) unter **Nicht begrenzt**. Was dort weder als
+begrenzt noch als nicht begrenzt steht, sagt das Framework nicht zu.
+
+**Wer die Zugangsdaten einer technischen Identität hat, wirkt im ganzen Bereich ihrer Einrichtung, nicht nur in der
+Positivliste, und mit allem, was dort als nicht begrenzt steht, auch darüber hinaus:**
+
+| Identität | Schadensradius | Was sie dort kann, ohne dass das Ziel es abweist |
+|---|---|---|
+| Keycloak | der Realm des Ziels | Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers setzen, auch eines Administrators, und ihn so übernehmen, ihn ändern, deaktivieren und löschen; sich selbst Rollen der Positivliste geben; die Geheimnisse der Clients der Positivliste lesen und sich als sie anmelden. Vermittelt eine Rolle oder Gruppe der Positivliste Verwaltungsrechte, gibt sie sich diese; Mitgliedern der geschützten Gruppe gibt und entzieht sie Rollen der Positivliste. Ob sie sich andere Rollen oder Gruppen geben oder den Realm ändern kann, ist nicht zugesagt |
+| SCIM | der ganze Dienst; keine Begrenzung zugesagt | mit der Einrichtung jeden Benutzer und jede Gruppe ändern, auch Mitgliedschaften außerhalb der Positivliste, und beliebige Attribute von Benutzern schreiben, auch nicht abgebildete; ohne Zugriffssteuerung des Dienstes alles, was das Token erlaubt |
+| LDAP (OpenLDAP) | die Teilbäume der Abbildung, dazu Gruppen außerhalb, die einen DN aus ihnen nennen, und Verweise nach Namen, auch außerhalb des Verzeichnisses (etwa `sudoers`) | Einträge mit eigenem Kennwort anlegen und sich als sie anmelden; einen vorhandenen löschen und unter demselben DN mit eigenem Kennwort neu anlegen; sich und andere in Gruppen des Teilbaums außerhalb der Positivliste aufnehmen und Gruppen anlegen; Einträge von Administratoren im Teilbaum ändern und löschen; einen DN, den eine Gruppe außerhalb nennt, übernehmen |
+| LDAP, Konto für Verweise | die festgelegten Suchbasen; keine Begrenzung zugesagt | Verweise dort lesen und entfernen, bei einer gemeinsamen Basis auch die eines anderen Mandanten |
+| Active Directory (AD-kompatibel) | die Such-Basis, die Gruppen der Positivliste und was die Domäne jedem Konto gibt | Konten mit eigenem Passwort anlegen, aktivieren und sich als sie anmelden, sich an ihnen als Besitzer das Recht zum Zurücksetzen geben; jeden Benutzer der Such-Basis ändern, deaktivieren und löschen, bei Delegation aller Benutzereigenschaften auch anmelderelevante; sich und Konten außerhalb der Such-Basis in Gruppen der Positivliste aufnehmen; was die Domäne jedem Konto gibt, etwa DNS-Einträge anlegen und Attribute des eigenen Kontos schreiben. Für Microsoft Active Directory ist keine Begrenzung zugesagt |
+| Kubernetes RBAC | der Cluster bzw. die Namespaces des Geltungsbereichs, dazu die Rechte jeder benannten Rolle | sich jede benannte Rolle geben und ihre Rechte nutzen, bei clusterweiten Bindungen im ganzen Cluster; fremde Bindungen löschen, auch auf `cluster-admin` und die der Cluster-Komponenten; Bindungen benannter Rollen umschreiben; nicht benannte Rollen ohne Regeln oder mit einem Teil ihrer eigenen Rechte binden, auch wenn sie später Regeln erhalten; ein gleichnamig neu angelegtes Dienstkonto erhält die Rechte einer alten Bindung; Namen mit `system:` schließt allein das Framework aus |
+| HashiCorp Vault | alle Entities und die Gruppen mit dem Präfix, dazu die Rechte jeder benannten Policy | benannte Policies an jede andere Entity und an Gruppen mit dem Präfix setzen, auch an sich über eine solche Gruppe; fremde Policies von anderen Entities entfernen; `metadata` jeder anderen Entity schreiben. Gruppen mit dem Präfix anlegen und sich und andere in sie aufnehmen; eine Zuordnung zu einer benannten Policy wirkt auch, wenn die Policy erst später angelegt oder neu angelegt wird. Für OpenBao und Vault Enterprise ist keine Begrenzung zugesagt |
+| JDBC, Zeilen in Tabellen | die abgebildeten Tabellen samt dem, was Fremdschlüssel mitlöschen | jeden Wert in die Rollenspalte schreiben; Zeilen anderer Herkunft ändern und löschen; temporäre Tabellen anlegen |
+| JDBC, Konten und Rollen | der ganze Datenbank-Cluster, dazu die Rechte übernommener und angelegter Konten bis zu einer Superuser-Mitgliedschaft | Rollen der Positivliste jedem Konto und sich selbst geben und annehmen, ihnen Anmeldung und Kennwort geben, sie ändern, umbenennen, verschachteln und, ohne Abhängigkeiten, löschen; Rollen unter beliebigem Namen anlegen; das Kennwort übernommener und angelegter Konten setzen und sich als sie anmelden, mit allen Rechten, die der Betrieb ihnen gibt |
+| AWS IAM | das AWS-Konto; keine Begrenzung zugesagt | alles, was die Einrichtung erlaubt: wie ein Administrator des Kontos |
+| AWS IAM Identity Center | die Instanz und die genannten Konten; keine Begrenzung zugesagt | wie ein Administrator der Instanz und der genannten Konten |
+| Azure RBAC | der Geltungsbereich; keine Begrenzung zugesagt | wie ein Administrator des Geltungsbereichs |
+| Google Workspace / Cloud Identity | die Domäne; keine Begrenzung zugesagt | wie ein Administrator der Domäne |
+| SAP SuccessFactors, Ziel | das Personalsystem; keine Begrenzung zugesagt | wie ein Administrator des Personalsystems; ohne [Bindung des OAuth-Clients](#oauth-client-an-die-technische-identität-binden) Token für jeden Business-Benutzer |
+| SAP SuccessFactors, Quelle | die abgebildeten Objekte und Felder aller betroffenen Personen; keine Begrenzung zugesagt | alle diese Personaldaten lesen; ohne Bindung des OAuth-Clients Token für jeden Business-Benutzer |
+
+**Was den Schaden begrenzt:**
+
+- **Das Ziel,** soweit das Nachschlagen etwas als **begrenzt** nennt und Sie es [geprüft](#die-begrenzung-prüfen) haben.
+- **Sie, indem Sie die Zugangsdaten im Ziel widerrufen** oder die Identität dort deaktivieren. Das Framework kann die
+  technische Identität nicht sperren. Den Wert aus Ihrer Secret-Verwaltung zu entfernen hilft gegen entwendete
+  Zugangsdaten nicht: Wer sie hat, meldet sich weiter am Ziel an.
+- **Die [Prüfung auf Abweichungen](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln)** meldet Änderungen an
+  verwalteten Konten und Zuordnungen in dem Bereich, den sie liest, im Abstand von `DRIFT_CHECK_INTERVAL`. Sie
+  erkennt, sie verhindert nicht.
+- **Das Audit des Ziels.** Handlungen mit den Zugangsdaten außerhalb des Frameworks stehen nicht in dessen Audit,
+  allein in dem des Ziels. Schalten Sie es ein und werten Sie es aus.
+
+**Was ihn nicht begrenzt:** die Positivliste, die
+[Sicherheitssperre](identitaeten-verwalten.md#eine-identität-sofort-sperren) und der Notfallentzug. Sie wirken auf die
+Aufträge des Frameworks und auf Identitäten und Nachweise, die es verwaltet, nicht auf die technische Identität eines
+Connectors.
+
+## Bei Verdacht auf entwendete Zugangsdaten
+
+**Anlass:** Die Zugangsdaten einer technischen Identität sind möglicherweise in fremder Hand, oder das Audit des Ziels
+zeigt Änderungen, zu denen kein Auftrag gehört.
+
+1. Widerrufen Sie die Zugangsdaten im Ziel (neues Client-Geheimnis, neues Kennwort, Token widerrufen) oder
+   deaktivieren Sie die Identität dort.
+2. Ab dann scheitern die Aufträge an dieses Ziel, je nach Antwort des Ziels mit `CREDENTIALS_INVALID` oder
+   `INSUFFICIENT_RIGHTS`. Haben Sie auch den Wert hinter dem Verweis entfernt, wiederholt das Framework die Aufträge,
+   bis er wieder auflösbar ist. **Sicherheitssperren und Austritte wirken in diesem Ziel in dieser Zeit nicht;** sperren
+   Sie dringende Konten mit den Mitteln des Ziels.
+3. Werten Sie das Audit des Ziels für den Zeitraum aus. Suchen Sie im Schadensradius der Tabelle oben nach den
+   schwersten Folgen: neue Konten, gesetzte Kennwörter, neue Zuordnungen, gelöschte Bindungen.
+4. Legen Sie die neuen Zugangsdaten unter dem bisherigen Verweis der
+   [Betreiberbindung](ziele-und-quellen.md#betreiberbindungen-übergeben) ab und
+   [nehmen Sie die Aufträge wieder auf](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden). Bei
+   JDBC wechseln Sie das Kennwort, nicht die Rolle.
+
+**Grenzen:** Was zwischen Entwendung und Widerruf im Ziel geschah, nimmt das Framework nicht zurück. Die Prüfung auf
+Abweichungen stellt bei `RECONCILE_MANAGED` allein verwaltete Objekte wieder her; fremde Konten, Bindungen und
+Zuordnungen außerhalb der Positivliste meldet sie höchstens.
 
 ## OAuth-Client an die technische Identität binden
 
