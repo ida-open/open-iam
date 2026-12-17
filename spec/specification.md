@@ -1582,8 +1582,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
       hinzu. Welche Teile ein Port hat, steht bei seinem Block (Nr. 4 und Nr. 6; `SourcePort`: SPEC-366 Nr. 10); ein
       anderer Schnitt ändert diesen Block.
     - c) **Verträge:** Ein Adapter setzt den Port um, nicht einen Teil allein. Die Fälle des Ports (SPEC-078, Nr. 9,
-      SPEC-102) laufen gegen den Port mit seiner `portId`; ein Teil hat keine eigenen Fälle. Ein Aufrufer, der nur die
-      Operationen eines Teils braucht, darf den Teil als Typ nehmen.
+      SPEC-102; Ports in `open-iam-api`: SPEC-299 Nr. 2) laufen gegen den Port mit seiner `portId`; ein Teil hat keine
+      eigenen Fälle. Ein Aufrufer, der nur die Operationen eines Teils braucht, darf den Teil als Typ nehmen.
     - d) **Signaturstand:** Der Signaturstand der Ports (SPEC-532) trägt Teile und Port; eine Operation in einen anderen
       Teil zu legen ändert ihn und ist eine Änderung des Blocks nach b).
 
@@ -12013,9 +12013,10 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      `scope`, sodass Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` abgewiesen werden (SPEC-450 Nr. 3);
      eine Verbindung entsteht dabei nicht. Erreicht eine solche Abbildung den Connector dennoch in `readState`, `apply`
      oder `listAccounts`, endet der Aufruf dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token.
-   - b) **Abbildung ohne Kennzeichen:** Eine Abbildung ohne Feld `ownershipMarker` weist `checkMapping` ab (SPEC-365
-     Nr. 3). Erreicht sie den Connector dennoch und verlangt die Zielvorgabe eine Anlage, endet `apply` dauerhaft mit
-     `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und ohne `recordCreation`.
+   - b) **Abbildung ohne Kennzeichen:** Eine Abbildung, deren `ownershipMarker` fehlt oder `NONE` ist (SPEC-452 Nr. 2
+     c)), weist `checkMapping` ab; Keycloak führt nach SPEC-365 Nr. 3 keine Ausnahme. Erreicht sie den Connector
+     dennoch und verlangt die Zielvorgabe eine Anlage, endet `apply` in beiden Formen dauerhaft mit
+     `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und ohne `recordCreation`; `NONE` ist nie der Name eines Attributs.
 2. **Operationen:** Die Mengen sind geschlossen (SPEC-121 Nr. 1): Benutzer suchen (nach dem Abgleichsmerkmal mit exaktem
    Vergleich, `exact=true`, seitenweise mit `first` und `max`; der Connector prüft die Gleichheit mit dem gelesenen
    `username` nochmals, Teiltreffer scheiden aus), lesen, anlegen, Stammdaten ändern, aktivieren bzw. deaktivieren und
@@ -12070,22 +12071,30 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    der Zustand (`enabled`), die Rollen- und Gruppenzuordnungen der Abbildung (SPEC-138 Nr. 7); Attribute außerhalb der
    Abbildung werden weder verglichen noch geändert. Verglichen werden die unmittelbaren Zuordnungen, nicht die
    effektiven.
-   - a) **Standard-Rolle:** Die Realm-Rolle `default-roles-<realm>` (Realm aus `scope`, Vergleich ohne
-     Groß-/Kleinschreibung) liefert der Connector weder in `readState` noch in `listAccounts`, und er ordnet sie nie zu
-     und entzieht sie nie. `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß
+   - a) **Standard-Rolle:** Die Standard-Rolle ist die Realm-Rolle, deren Name genau `default-roles-` und der Realm aus
+     `scope` in Kleinschreibung ist (Realm `Kunden`: `default-roles-kunden`); so bildet Keycloak ihn. Der Vergleich
+     unterscheidet die Schreibweise. Sie liefert der Connector weder in `readState` noch in `listAccounts`, und er
+     ordnet sie nie zu und entzieht sie nie. `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß
      (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Verlangt der Sollzustand sie und nennt die Positivliste
      (SPEC-452 Nr. 2 e)) sie nicht, endet der Auftrag mit `PRIVILEGE_EXCEEDED` (SPEC-137 Nr. 8); die Zielvorgabe führt
      sie dann nicht (SPEC-450 Nr. 2 c)). Nennt die Positivliste sie, gilt Nr. 5 b) wie für eine Zuordnung, deren Art das
      Ziel nicht kennt: Sie wird nie zugeordnet, und der Auftrag endet nach den Entzügen dauerhaft mit
      `MAPPING_VIOLATION`. So antwortet der Connector auf jede Zielvorgabe, die sie in `assignments` nennt, gleich ob die
-     Positivliste sie nennt. Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei
-     den unmittelbaren Realm-Rollen führt (`KC-E2E-007` (a)). Rechte, die sie vermittelt, meldet das System nicht.
+     Positivliste sie nennt. Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei den unmittelbaren Realm-Rollen
+     führt (`KC-E2E-007` (a)). Rechte, die sie vermittelt, meldet das System nicht. Eine Realm-Rolle, deren Name sich
+     davon allein in der Schreibweise unterscheidet (`Default-Roles-kunden`), ist keine Standard-Rolle: Der Connector
+     liefert sie in `readState` und `listAccounts`, und außerhalb der Positivliste ist sie Fremdbestand (Nr. 10 c)).
    - b) **Schreibweise:** Rollennamen beider Arten, die `clientId` als `qualifier` einer Client-Rolle und der Pfad einer
      Gruppe gelten genau, mit Groß-/Kleinschreibung: in `sameGrant`, in den Differenzen und beim Auflösen einer Rolle
      aus den Zuordnungen und den zuweisbaren Rollen (Nr. 2). Eine Zuordnung, die sich von einer der Positivliste allein
      in der Schreibweise unterscheidet, liegt außerhalb der Positivliste (Nr. 10 c)). Unter den Namen im Ziel vergleicht
-     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3), den Realm `master` (Nr. 1 a)), die
-     Standard-Rolle (a)) und den Namensanfang `service-account-` (Nr. 8 a)).
+     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3), den Realm `master` (Nr. 1 a)) und den
+     Namensanfang `service-account-` (Nr. 8 a)); die Standard-Rolle erkennt er am genauen Namen (a)). Vorausgesetzt ist,
+     dass Keycloak Rollennamen, `clientId` und Gruppenpfade selbst genau vergleicht; ob seine Datenbank dabei die
+     Schreibweise unterscheidet, entscheidet ihre Sortierung. Unterscheidet sie sie nicht, führt das Ziel je Name nur
+     eine Schreibweise: Eine Zuordnung, die in anderer Schreibweise verlangt wird, endet mit
+     `TARGET_DEFINITION_MISSING`, und eine gehaltene Zuordnung in anderer Schreibweise meldet der Connector als
+     Fremdbestand und entzieht sie nicht.
 7. **Paginierung:** Der Zielbestand wird nach SPEC-140 vollständig gelesen; die Seitengröße ist `TARGET_READ_PAGE_SIZE`
    (SPEC-160).
 8. **Service-Accounts** ([LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f)):
@@ -12621,8 +12630,10 @@ Typ in ihrer Signatur: Ein Java-Aufrufer bildet die Parameter mit dem Konstrukto
 die Operation unter ihrem Namen auf. Deshalb ist kein Typ in der Signatur eines Ports oder eines Vertrags eine
 `@JvmInline` Value Class (Namen und Konstruktoren sind aus Java nicht erreichbar), und keine Operation ist `suspend`;
 `TenantId` ist eine finale Klasse (SPEC-300 Nr. 2 b)). Ein Vertrag ist dabei jedes öffentliche Interface von
-`open-iam-api`, das kein Port nach SPEC-279 Nr. 1 ist, etwa `ApplySession` oder `DormancyRecorder`. Der Pflichtfall
-führt `make test` (SPEC-024) aus:
+`open-iam-api`, das kein Port nach SPEC-279 Nr. 1 ist, etwa `ApplySession` oder `DormancyRecorder`. Die
+Use-Case-Verträge, die SPEC-279 Nr. 1 zu den Driving Ports zählt, sind dort offen aufgezählt; ob ein Interface von
+`open-iam-api` danach Port oder Vertrag ist, ändert an dieser Regel nichts, sie gilt für beide. Der Pflichtfall führt
+`make test` (SPEC-024) aus:
 
 | ID | Aufbau | Verbindliches Orakel |
 |---|---|---|
@@ -24216,3 +24227,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Lastenheft 0.105.1, Widersprüche zu den neuen Einschränkungen nach einem Restore und den Nachweisprofilen bereinigt: Sicherheitssperre und Austritt im Verlustfenster gelten mit Eintrag in der Ablage, ein Aufheben dort setzt keine Sperre (SPEC-226 Nr. 6 d)); eine nach der Sicherung gelöste oder geänderte Zuordnung lebt nicht wieder auf (SPEC-346 Nr. 8, `GOV-E2E-019`); beendete Zuweisungen und Zugriffe bleiben beendet (SPEC-315 Nr. 7, SPEC-424 Nr. 7); Sperre und Austritt aus der Ablage wirken auf Vertretungen wie sonst (SPEC-412 Nr. 8); im gesperrten Mandanten ändert allein das Anwenden der Ablage Aufträge und Fristen (SPEC-301 Nr. 6 a)); das Verbot anderer Nachweise auf das Nachweisprofil OIDC eingegrenzt (SPEC-091); das Anwenden und die übrigen Profile legt diese Spezifikation noch nicht fest; betroffene Anforderungen: [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
 | 2026-12-17 | Lastenheft 0.105.1, geschlossene Mengen und Abläufe, die neue Zusagen ausschlossen, geöffnet; was sie technisch tragen, legt diese Spezifikation noch nicht fest: zurückgehaltener Auftrag als eigener Zustand ohne Worker, Versuch und Quarantäne, gelöst allein durch die Freigabe (SPEC-119 Nr. 3), Wiederanlaufsperre und Einschränkungsprotokoll in der Initialisierung (SPEC-428 Nr. 3 d), f), h) und Nr. 6, SPEC-411 Nr. 8, SPEC-226 Nr. 6, SPEC-315 Nr. 7); verifizierte Merkmale im Sicherheitskontext, in `Call` und als Quellen von Bedingungen (SPEC-042, SPEC-382 Nr. 1 d), SPEC-384 Nr. 2 d)), Adapterangaben allein für das Nachweisprofil OIDC (SPEC-092); neue Aktionen, entscheidende Handlungen und Ausnahmen von der Frage an die Policy (SPEC-383, SPEC-348 Nr. 1, SPEC-382 Nr. 5 h)); angewendeter Austritt und angewendete Sperre als Übergang mit Löschfrist ab dem Zeitpunkt des Eintrags, als Lesart (SPEC-224 Nr. 3, SPEC-226 Nr. 5); der letzte Eintrag entscheidet über das Aufheben einer Sperre (SPEC-226 Nr. 6 d)); Bedingung des Eintrags für gelöste und geänderte Zuordnung (SPEC-346 Nr. 8), Orakel von `GOV-E2E-019` als Lesart; betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
 | 2026-12-17 | Keycloak-Anbindung und Testkit: mehrere Treffer liefert `readState` ohne `failure` (SPEC-220 Nr. 4); eine Abbildung mit Realm `master` oder ohne Kennzeichen, die den Connector dennoch erreicht, endet mit `MAPPING_VIOLATION` ohne Aufruf am Ziel (SPEC-220 Nr. 1 a) und b)); Standard-Rolle: `PRIVILEGE_EXCEEDED` am Auftrag, `MAPPING_VIOLATION` am Connector (SPEC-220 Nr. 6 a)); Rollennamen, `clientId` und Gruppenpfad mit Groß-/Kleinschreibung (SPEC-220 Nr. 6 b), SPEC-138 Nr. 7); Teile eines Ports für jeden Port, dessen Block sie nennt (SPEC-441 Nr. 10); Vertrag als öffentliches Interface von `open-iam-api`, das kein Port ist (SPEC-104) |
+| 2026-12-17 | Keycloak-Anbindung und Testkit: Standard-Rolle allein unter ihrem genauen Namen `default-roles-` und Realm in Kleinschreibung, eine Rolle in anderer Schreibweise ist Fremdbestand (SPEC-220 Nr. 6 a)); vorausgesetzter genauer Vergleich in Keycloak und Ausgang bei einer Datenbank ohne Unterscheidung der Schreibweise (SPEC-220 Nr. 6 b)); `ownershipMarker = NONE` wie ein fehlendes Kennzeichen (SPEC-220 Nr. 1 b)); Fälle der Ports in `open-iam-api` bei ihren Teilen (SPEC-441 Nr. 10 c)); Use-Case-Verträge und Verträge in der Java-Nutzbarkeit (SPEC-104); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
