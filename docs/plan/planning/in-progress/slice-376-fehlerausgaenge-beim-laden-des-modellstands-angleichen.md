@@ -82,31 +82,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Eine Entscheidung des Architects legt in `SPEC-041` d) oder `SPEC-382` Nr. 1 b) fest, ob `packageId`,
+- [x] Festlegung: Eine Entscheidung des Architects legt in `SPEC-041` d) oder `SPEC-382` Nr. 1 b) fest, ob `packageId`,
       `version` und kanonische Form zur Prüfung beim Laden zählen und `rejectedStand` tragen, mit Zeile in der
       Historie; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit der Stelle in `Schärft:`.
-- [ ] Laden: Fälle in `TenantModelPolicyTest` je Prüfung der Matrix zu
+- [x] Laden: Fälle in `TenantModelPolicyTest` je Prüfung der Matrix zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete): „passt“
       wertet aus, „passt nicht“ ergibt `FAILED` mit der Kennung nach `SPEC-382` Nr. 1 b) und `rejectedStand` (der
       `digest` immer, die übrigen nach der Festlegung). Der Code folgt.
-- [ ] Ausfall der Sicht: Fälle je Kennung der Matrix ergeben `FAILED` mit `POLICY_UNAVAILABLE`; die Probe aus
+- [x] Ausfall der Sicht: Fälle je Kennung der Matrix ergeben `FAILED` mit `POLICY_UNAVAILABLE`; die Probe aus
       slice-330 §6 ist rot, jedes Glied der geänderten Bedingung ist einzeln mutiert in einem eigenen Arbeitsbaum
       (`AGENTS.md` §6).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
+- [x] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -613,7 +613,9 @@ dasteht.
   `AuditWriter` und `TenantAllowlist.ordered`. Keiner von ihnen lädt einen Stand, und kein Adapter im Bestand erzeugt
   die beiden Typen. Die Fänger derselben Typen in `blf-engine` und `blf-security` (`ObjectTransactions`,
   `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `DefaultAuthorizationStep`) liegen außerhalb der
-  Ladestellen dieses Slices. Ausgang: weiter offen, Träger slice-531; die Closure legt ihn für dieses Fangmuster an.
+  Ladestellen dieses Slices. Ausgang: weiter offen, Träger
+  [slice-531](../open/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md); die
+  Closure legt ihn für dieses Fangmuster an.
 
 ## 7. Closure-Notiz
 
@@ -630,6 +632,130 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-17-slice-376-review.md) in `9bb88e858` (drei MEDIUM,
+merge-blockierend), Nachschau in `a8abd5a8d` (ein MEDIUM blockierend, N-1; N-2 als Grenze, N-3 als Nacharbeit). Die
+Nachschau prüft auch die Spec-Commits des Architects: `e341e915d` (Prüfung beim Laden umfasst Form, Paket und
+Version, `SPEC-041` d)), `55e7374f5` (erste Festlegung zu F-4, als Verengung abgelöst) und `ce63dbbb7` (Festlegung zu
+F-4 neu gefasst). Verifikation: [Bericht](../../../reviews/2026-12-17-slice-376-verifikation.md) in `11dfb052e` (zwei
+MEDIUM blockierend), Nachverifikation in `fcdd78dcd` (N-1 und N-3 geschlossen, NV-1 blockierend, NV-2 bis NV-5 nicht).
+Danach hat der Implementer NV-1 bis NV-4 geschlossen (`81d97eb9b` bis `8df09e51d`): NV-1 mit den Stempeln aus
+`make integration-test` in `a3fce1e35`, NV-2 mit dem KDoc an `readPolicyExpression`, NV-3 im Slice mit Fall und
+Mutation, NV-4 mit dem nachgezogenen Abschnitt „Boundary und Negative der Bezüge“.
+
+**Nacharbeit nach der Nachverifikation, in der Closure gelesen.** Die Nacharbeit war klein und hat eine Mutation.
+Deshalb hat der Planner sie selbst gegen die Befundtexte gelesen und keine weitere Nachschau angefordert:
+
+- NV-2: Das KDoc „Gleiches Ausdrucksformat …“ steht in `81d97eb9b` vor `readPolicyExpression`, nicht mehr vor
+  `containsForeignOperation`. Geschlossen.
+- NV-3: `checkedLoad` und `activeModel` laufen über dieselbe Hilfsfunktion `checked`. Allein `LoadCheckFailed` bekommt
+  den Stand. Den Fang der `IllegalArgumentException` gibt es nicht mehr, `ScopeViolation` erreicht den Aufrufer
+  dadurch unverändert, und beide Stellen nehmen einer fremden `RejectedRulePackageLoad` und `RejectedModelLoad` den
+  Stand. Damit ist auch der zweite Teil des Befunds geschlossen (bisher nahm jede Stelle nur eine der beiden Arten
+  den Stand). Den Fall trägt `FreigabenachweisTest` „Ausnahme eines anderen Vertrags beim Laden traegt keinen Stand“,
+  erweitert um eine `IllegalArgumentException` beim Lesen der Schlüssel. Der Befund schlug als Fall einen
+  `RecordStore` vor, der die Ausnahme wirft. Der Fall nutzt die Allowlist, und beide liegen im selben Block von
+  `checked`. Nach Lesung des Codes wandelt die Prüfung beim Laden eine unlesbare Unterschrift oder einen unlesbaren
+  Nachweis selbst in `LoadCheckFailed` um (`ReceivedApproval.parse`, `verified`). Der Wegfall des Fangs nimmt also
+  keinem manipulierten Stand das Audit. Mutation „`checked` gibt einer `IllegalArgumentException` den Stand“ an
+  `81d97eb9b` rot (§3, Commit `eff9e4e49`). Gelesen: Unter der Mutation wirft `load(first)` eine
+  `RejectedRulePackageLoad`, und `assertThrows<IllegalArgumentException>` schlägt fehl. Selbst gefahren hat der
+  Planner sie nicht. Geschlossen.
+- NV-4: „Boundary und Negative der Bezüge“ in §3 nennt für `canonical` und die Schlüssel jetzt den geänderten Typ der
+  Abweisung (`LoadCheckFailed`, `keys`). Code und Ergebnis der Prüfung bleiben. Geschlossen.
+- NV-5 (INFO), *hingenommen mit Grund*: Die Suche nach fremden Operationen wertet jedes Objekt mit `op` unter `rules`
+  und `processes`, auch an einer Stelle, die kein Ausdruck ist. Ein solcher Inhalt wird mit Audit abgewiesen statt als
+  „nicht ladbar“. Abgewiesen wird er in beiden Fassungen. Ein Stand mit nachgewiesenem `digest` erreicht die Stelle
+  nur, wenn eine spätere Fassung des Formats ein Feld wegnimmt. Die Änderung des Formats ist ein eigener Vorgang mit
+  eigener Prüfung beim Laden.
+
+**DoD.** Liefer-Punkte 1 bis 3 und der Haken „Tags“ stützen sich auf die Verifikation und die Nachverifikation, die
+die Nacharbeit 4 und N-1 und N-3 als geschlossen bestätigen. Dazu kommt NV-3 oben. `make gates` endete nach dem Merge
+von `main` (`b16663478`) mit Exit 0, die Stempel stehen in `72c959f49`. Auf dem Commit dieser Notiz läuft es erneut
+(`.harness/state/gates-passed.head`). Offen bleibt allein die Prüfung der Paarungen durch die Wellen-Closure.
+
+**Merge von `main`.** `b16663478` holt slice-380 und den übrigen Stand von `main` herein. Die Konflikte lagen in
+`ProcessKernel.executeCommand`: Die Sperrart des Befehls aus `main` steht vor dem Befehl, und der Befehl läuft in
+`stepSource` aus diesem Slice. `commandModes` bleibt außerhalb, als Vertrag ohne Code und Stand nach der Tabelle zu
+Review F-1. Weitere Konflikte lagen im Testhelfer `kernel()` und in der Historie der Spezifikation (beide Seiten
+behalten). Bei Stempeln und Matrix gilt die Seite von `main`, beide sind danach neu erzeugt. Mit dem Merge kam
+`ObjectProcessRelationCommands.checkActiveModel` dazu, ein weiterer Fang von `RejectedModelLoad` außerhalb der
+Ladestellen. Ihn trägt slice-531.
+
+**Integration.** `make stempel-check` nannte nach dem Merge die Stempel von `integration-blf-archive-postgresql`,
+`integration-blf-persistence-postgresql` und `integration-open-iam-connector-keycloak` ungültig.
+`make integration-test` lief auf `72c959f49` mit Exit 0: fünf Einheiten `PASS`, drei davon gelaufen,
+`ddl-blf-archive-postgresql` als Stichprobe. Die Stempel stehen in `4e9a114b6`. Danach erzeugte
+`make spec-abdeckung` die Matrix mit Exit 0 und ohne Befund neu (`cae146b03`). Auf `cae146b03` nennt
+`make stempel-check` keine Einheit ohne gültigen Stempel (Exit 0).
+
+**E2E.** Der Diff gegen `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, nichts am Rahmen nach `SPEC-513` Anm. 6 Satz 3 (unter anderem Gradle-Dateien der Wurzel,
+`gradle/`, `tools/repo/`, `Makefile`, `*.mk`) und keines der Skripte der E2E-Targets. Geändert sind Haupt- und
+Testquellen unter `blf/` sowie Dateien unter `spec/`, `docs/` und `stempel/`.
+Nach Nr. 6 b) fährt ein Diff ohne Auslöser keines.
+
+**Ausgang der Risiken aus §6.**
+
+- Audit-Lücke, falls `packageId`, `version` und Form nicht zur Prüfung beim Laden zählen: *entfallen*. Die Festlegung
+  `e341e915d` zählt sie dazu, und L2 bis L5 tragen `rejectedStand` (Fälle in `TenantModelPolicyTest`, Mutationen in
+  §3).
+- Implementer-Lauf ohne Festlegung, L2 bis L5 wartend: *entfallen*. Die Festlegung kam vor dem Code dieser Zellen,
+  gebaut in `64bb7f0af`.
+- `fremde-kennung` in `make coverage-check`: *entfallen*, wie in §6 belegt (`7acaa8783`). Die Ursache trägt weiter
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+- Festlegung des Architects zu L2 bis L5: *eingetreten*, im Slice geschlossen (slice-376). Sie gab den beiden ersten
+  Punkten ihren Weg.
+- Codes von `ModelRightsChangeGuard.outcome`: *eingetreten*, im Slice geschlossen (slice-376). Zelle G1, Mutationen in
+  §3.
+- F-4 des Code-Reviews und F-1 der Verifikation: *eingetreten*, im Slice geschlossen (slice-376). Die Fälle (O), (U)
+  und (F) und ihre Mutationen stehen in §3, dazu N-1 mit beiden Reihenfolgen.
+- Grenze aus der Nachschau N-2: *weiter offen*, Träger
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md).
+- Rest der Klasse aus der Nachschau N-3: *weiter offen*, Träger
+  [slice-531](../open/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md), mit
+  dieser Closure angelegt und in [wave-004-kern](../wave-004-kern.md) §4 und §5 eingetragen. Er führt die sieben
+  Fangstellen mit je einem Fall und einer Mutation.
+
+**Lerneintrag.**
+
+- *Benannte Spec-Lücke, geschlossen:* `SPEC-041` d) sagte nicht, ob `packageId`, `version`, Form und Lesbarkeit zur
+  Prüfung beim Laden gehören. Der Architect hat es in `e341e915d` als Lesart zu
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) festgelegt.
+- *Festlegung gegen den Wortlaut korrigiert:* Die erste Festlegung zu F-4 (`55e7374f5`) fasste die Prüfung beim Laden zu
+  eng. Jede Abweisung des Inhaltslesers bei nachgewiesenem `digest` wurde „nicht ladbar ohne Audit“, auch eine nicht
+  zugelassene Operation. Das Negative von
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) verlangt für
+  „einen nicht zugelassenen Operator“ beim Laden Ablehnung und Audit, ohne Bedingung an den `digest`. Die
+  Verifikation stellte die Frage gegen den Wortlaut. Der Architect fasste die Festlegung in `ce63dbbb7` neu: Die
+  Operation wird mit Audit abgewiesen, die übrige Prüfung ohne.
+  Ein Change Request war nicht nötig, denn das Lastenheft verlangte nur mehr als die erste Fassung. Die Lehre: Eine
+  Lesart, die einen Ausgang des Lastenhefts an eine Bedingung knüpft, wird je Kriterium gegen dessen Wortlaut gelesen,
+  bevor sie in die Spezifikation geht. Gezählt in `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein`.
+  Die Klasse erreicht damit 3× und geht an die Steering-Loop-Einträge der Closure von
+  [wave-004-kern](../wave-004-kern.md).
+- *Wiederkehr, gezählt:* Die Klasse „Code einer fremden Ausnahme übernommen“ kehrte in drei Runden wieder (F-1, N-3,
+  NV-3). Jede Runde schloss die gemeldeten Typen, nicht alle Fänge der Stelle. Die dritte Runde schloss die Klasse an
+  den Ladestellen ganz. Den Rest außerhalb trägt slice-531 mit einer Matrix aller Stellen vor dem ersten Fall.
+
+**Beobachtungs-Register.** `evidence/slice-376.md` angelegt in:
+
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (Code einer fremden Ausnahme übernommen: S2, G1, F-1, N-3,
+  NV-3), damit 2×;
+- `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (F-1, N-3, NV-3), verkörpert;
+- `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` (erste Festlegung zu F-4), damit 3×;
+- `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (Lesart und Bestand ordnen dieselbe Abweisung verschieden ein: F-4
+  des Reviews, F-1 der Verifikation zur Form; die Tabelle „Geschlossene Menge“ führte zwei Ladestellen als „passt“),
+  verkörpert.
+
+Es gibt keine neue Klasse. Mit diesem Slice erreicht allein
+`BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` 3×. Ohne eigenen Eintrag bleiben NV-1, das die
+Regel seit slice-384 schon trägt (Stempel der Integration an der Closure), NV-2 und NV-4, beide behoben, und NV-5, oben
+hingenommen.
+
+**Folge-Slice:**
+[slice-531](../open/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md),
+eingetragen in [wave-004-kern](../wave-004-kern.md) §4 und §5.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
