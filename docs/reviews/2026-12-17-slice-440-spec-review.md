@@ -189,3 +189,78 @@ das Lastenheft 0.105.1, die Decken-Regel ist eingehalten, jede neue Festlegung h
 Träger. Nr. 5 trifft das Verhalten von Keycloak 26.8.2 und schließt eine heute bestehende Lücke beim Zuordnen; deren
 Zweig braucht einen eigenen Fall (F-1). F-3 erweitert den Zustandsraum der Nr. 3 um `NONE`. F-4 ist vor der Closure
 aufzulösen, F-2 geht an den Architect (Entscheidung in diesem Slice oder Folge-Slice).
+
+## Nachschau
+
+**Gegenstand:** `git diff 863e8d4f3..HEAD`, Commits `c8a28a6a5` (Spezifikation) und `10ba719ce` (Plan, Roadmap,
+slice-247, slice-510). Einzige Nachschau zu diesem Report; geprüft gegen dieselben Quellen wie oben und erneut gegen
+die Klassen des gepinnten Images Keycloak 26.8.2 (`RealmManager`: `"default-roles-" + realm.toLowerCase()`).
+
+**Ausgang je Finding:**
+
+- **F-1: geschlossen.** Liste Punkt 8: zuweisbar `Viewer` und `viewer` in beiden Reihenfolgen, dazu allein
+  `Viewer`. Die Mutation `rolesWrite` auf Kleinschreibung wird rot: In einer Reihenfolge behält `associateBy`
+  `Viewer`, und allein `Viewer` wird zugeordnet statt `TARGET_DEFINITION_MISSING`.
+- **F-2: geschlossen.** `SPEC-220` Nr. 6 a) nennt den genauen Namen in Kleinschreibung des Realms und
+  `Default-Roles-kunden` als Fremdbestand; das entspricht
+  [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) „Sicht“ (allein „die
+  Standard-Rolle des Realms“ ausgenommen). Punkt 3 hält beide Hälften; die Mutation `equals(ignoreCase = true)`
+  macht die erste rot, ein Weglassen von `lowercase()` die zweite (`Kunden`).
+- **F-3: geschlossen.** `SPEC-220` Nr. 1 b) nennt `fehlt oder NONE`; Punkt 5 mit eigener Mutation; slice-247 nennt
+  `NONE` für `checkMapping`. Mit
+  [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) („vor dem Schreiben
+  abgewiesen“) verträglich.
+- **F-4: geschlossen.** Zeile `wave-006-adapter` der Wellentabelle nennt `TGT-CT-12` Fall 1 und 2 und die fehlenden
+  Vertragsfälle; slice-247 (DoD und §3) nennt Realm `master`, fehlendes oder `NONE`-Kennzeichen und Standard-Rolle;
+  slice-510 (§3) nennt `listAccounts` mit Realm `master`; die Datei-Tabelle von slice-440 führt alle drei.
+- **F-5: geschlossen.** `SPEC-104` sagt, die Regel gilt für Port und Vertrag gleich; die offene Aufzählung in
+  `SPEC-279` Nr. 1 wirkt nicht mehr.
+- **F-6: geschlossen.** `SPEC-441` Nr. 10 c) nennt `SPEC-299` Nr. 2 für Ports in `open-iam-api`.
+- **F-7: geschlossen.** `SPEC-220` Nr. 6 b) nennt den genauen Vergleich als vorausgesetztes Verhalten und den
+  Ausgang bei einer Datenbank ohne Unterscheidung. Der Ausgang `TARGET_DEFINITION_MISSING` ist dauerhaft wie
+  [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) d) („im Ziel nicht vorhandene Rolle“); das
+  Melden ohne Entzug folgt „Boundary (Fremdbestand)“.
+
+**Neue Befunde:**
+
+**N-1 · LOW · Liste ohne Fall für die Schreibweise der `clientId`**
+
+- quelle: Plan slice-440 §2 (Zustandsraum Nr. 5 „je Rolle, Client, Gruppenpfad“); Skill „Vollständige Zuordnung“
+- pfad: Plan slice-440 §3, Liste Punkt 7 · „Der Fall „Rollennamen gelten ohne Groß-Kleinschreibung“ kehrt sich um“
+- befund: Die zwölf Punkte nennen Fälle allein für Rollennamen. Für den Gruppenpfad besteht
+  `der Gruppenpfad gilt genau, …` (`KeycloakTargetKindsTest`), dessen Tag auf `SPEC-220` Nr. 6 b) die Liste nicht
+  nennt; für eine `clientId`, die sich allein in der Schreibweise unterscheidet, nennt sie keinen Fall. Der Code
+  vergleicht beides schon genau, ohne Wirkung auf das Verhalten.
+- verifizierbar: ja — `make spec-abdeckung` zeigt die Stelle `SPEC-220` Nr. 6 b) mit ihren Fällen
+- klasse: Zustandsraum einer Festlegung nicht je Gegenstand belegt
+
+**N-2 · INFO · Kleinschreibung des Realms hängt an der Sprachumgebung von Keycloak**
+
+- quelle: `SPEC-220` Nr. 1 (vorausgesetztes Verhalten des Ziels)
+- pfad: `spec/specification.md` · „`scope` in Kleinschreibung ist (Realm `Kunden`: `default-roles-kunden`)“
+- befund: Keycloak bildet den Namen mit `String.toLowerCase()` ohne Angabe der Sprachumgebung, der Connector nach
+  Plan mit `lowercase()` (sprachneutral). Unter einer Sprachumgebung wie Türkisch weichen beide bei `I` ab; dann
+  liefert der Connector die Standard-Rolle als Fremdbestand. Kein Schutzverlust (sichtbar, nicht verdeckt).
+- verifizierbar: nein
+- klasse: vorausgesetztes Verhalten des Ziels nicht vollständig benannt
+
+**Weitere Prüfungen, ohne Befund:**
+
+- **Wortlaut gegen Lastenheft:** `SPEC-220` Nr. 6 a) und b) und Nr. 1 b) gegen
+  [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) (Sicht, Positivliste darf die
+  Standard-Rolle nicht nennen), [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) d), e), k) und
+  [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i): keine Verengung, keine
+  Erweiterung.
+- **Neue Widersprüche:** `SPEC-220` Nr. 10 c) („Ausgenommen ist die Standard-Rolle (Nr. 6 a))“), Nr. 9 c), `SPEC-365`
+  Nr. 3 (Keycloak ohne Ausnahme) und `SPEC-452` Nr. 2 c) stimmen mit dem neuen Wortlaut überein.
+- **Decken-Regel und Historie:** Der Spec-Diff nennt weder ADR noch Slice, Welle oder Commit; die neue Historie-Zeile
+  nennt jede geänderte Stelle und die betroffenen Anforderungen.
+- **Liste für den Implementer:** zwölf Punkte, je Entscheidung mindestens einer. Die Mutationen der Punkte 1 bis 8
+  treffen genau die Stelle, die der Fall hält (Punkt 6: ohne Abweisung holt `readState` ein Token, der Fall erwartet
+  keines; Punkt 9: `ContractGateTest` vergleicht den Katalog). Punkte 10 und 12 ändern allein Tags, Punkt 11 bringt
+  eigene Gegenproben; dafür ist keine Mutation nötig.
+- **Roadmap:** Die neue Zelle nennt Umfang, keine Chronik; die Drift-Log-Zeile ist eine Umplanung von Trägern.
+
+**Verdikt der Nachschau:** F-1 bis F-7 geschlossen. Kein offener HIGH- oder MEDIUM-Befund, nichts blockiert. N-1 und
+N-2 bleiben im Bericht; N-1 kann der Implementer mit den Tags in diesem Slice schließen. Nach dieser Nachschau wird
+nichts mehr korrigiert.
