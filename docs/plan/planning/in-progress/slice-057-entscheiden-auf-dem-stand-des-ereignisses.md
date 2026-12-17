@@ -152,6 +152,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `EventTriggerTest`, `Events.kt` unter `blf/core/blf-process/src/test/` | update | Ereignisversion aus `aggregateVersion`, Gegenfälle fehlend, 0, negativ, keine Ganzzahl; `Events` nimmt Version und Urheber als Parameter |
 | `ProcessInstanceQueriesTest` unter `blf/testing/blf-testing/src/test/` | update | kopierte Instanzzeilen bekommen ihren eigenen gewöhnlichen Startschlüssel |
 | Umschläge von `ObjectChanged.v2` in Testquellen, die den Prozesskern erreichen (`ProcessWorld`, Broker-Fälle in `blf-testing`, Durchstiche unter `referenzanwendung/src/durchstich/`) | update | tragen `aggregateVersion` ab 1, weil der Kern sie als Pflichtfeld liest; welche, sagt der erste `make test` nach der strengen Lesung |
+| `UnreadableEvent` unter `blf/domain/blf-model/src/main/` | neu | Ausnahme für nicht lesbaren Ereignisinhalt, gemeinsam für `blf-process` und `blf-engine` |
+| `EventTrigger.kt` (Prüfung je gelesenem Feld), `BrokerMessageIntake.kt` unter `blf/core/blf-engine/src/main/` | update | nicht lesbarer Inhalt am Prozesskern als `unreadable` abgewiesen (Nachschau N-2) |
+| `BrokerMessageIntakeTest` oder eigener Fall unter `blf/testing/blf-testing/src/test/` | update / neu | Brokerweg der Rolle `process` mit `ProcessKernel`: Abweisung, Zähler, keine Instanz |
+| `ProzessTest` unter `referenzanwendung/src/durchstich/` | update | `processEvent` trägt `aggregateVersion` (Nachschau N-1) |
 | `NeutralesUpgradeIntegrationTest` unter `blf-persistence-postgresql/src/integration/` | update | beide Paare nacheinander mit Nachschritt, beide Anlagearten nebeneinander |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/berechnungsstand-vorher/` | update | neu geschrieben, weil es das aktuelle Prozessmodul einschließt |
 | [slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md) §1 und §2, [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | Rest der Instanzsperre mit Wortlaut beim Träger; R-15 löst sich mit diesem Slice auf, der Rest steht bei slice-543 |
@@ -188,13 +192,36 @@ durch den Kern schreibt sie. Den Bestand bindet der Nachschritt des Adapters in 
 des Vorschritts `postgresql-record-types.sql`; ohne Nachschritt bliebe eine Bestandszeile ohne Schlüssel und die
 gewöhnliche Eindeutigkeit für sie offen.
 
-**Ereignisversion, streng gelesen** (Review F-2): `aggregateVersion` ist nach SPEC-465 Nr. 1 eine Ganzzahl ab 1 und
-Pflicht. Der Kern liest sie aus dem Umschlag von `ObjectChanged.v2`; fehlt sie, ist sie keine Ganzzahl oder liegt sie
-unter 1, ist das wie jedes andere fehlende Pflichtfeld des Typs ein Fehler des Schreibers: `EventTrigger` wirft, die
-Transaktion des Schreibers bzw. des Brokereingangs rollt zurück. Einen eigenen Ausgang für den Prozesskern nennt die
-Spezifikation nicht; `IntakeRejection` liegt in `blf-engine` und gilt der Eingangsprüfung, nicht dem Kern. Bei
-anderen Typen liest der Kern die Version nicht, `triggerObjectVersion` und `triggerCauses` fehlen dort. Testumschläge,
-die den Kern erreichen, tragen das Feld.
+**Ereignisversion, streng gelesen** (Review F-2, Nachschau N-2): `aggregateVersion` ist nach SPEC-465 Nr. 1 eine
+Ganzzahl ab 1 und Pflicht. Der Kern liest sie aus dem Umschlag von `ObjectChanged.v2`. Bei anderen Typen liest er sie
+nicht, `triggerObjectVersion` und `triggerCauses` fehlen dort. Testumschläge, die den Kern erreichen, tragen das Feld,
+auch die unter `src/durchstich/` (`ProzessTest`, `ProzessArbeitsTest`); die Quellen der E2E kompilieren in
+`make test` mit.
+
+**Nicht lesbarer Inhalt am Prozesskern** (Nachschau N-2): SPEC-429 Nr. 6 nennt für eine nicht lesbare Nachricht die
+endgültige Abweisung mit `ACKNOWLEDGE`, gezählt in `blf.events.rejected` mit `unreadable`; die Rolle `recalculation`
+hält das über `CalculationEvent.read`. Für die Rolle `process` gilt dasselbe, die Spezifikation bleibt unverändert.
+`EventTrigger.read` prüft jedes Feld, das der Kern liest, und wirft bei einem fehlenden oder ungültigen
+`UnreadableEvent`: Inhalt kein UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei
+`ObjectChanged.v2` `aggregateId` keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text, `change`
+nicht `CREATED`, `UPDATED` oder `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine UUID; bei
+`RelationChanged.v2` `change` nicht `CREATED` oder `DELETED`. `UnreadableEvent` liegt in `blf-model`, das
+`blf-process` und `blf-engine` beide einbinden, und ist eine `IllegalArgumentException`. `BrokerMessageIntake` weist
+sie aus dem Handler einer Kernrolle als `unreadable` ab: Rollback der Empfangstransaktion, `ACKNOWLEDGE`, Zähler. Der
+direkte Aufruf `processes.start` aus der Transaktion des Schreibers bricht weiter mit der Ausnahme ab; dort gibt es
+keine Nachricht zu quittieren.
+
+| Zelle | Erwartung (Spec-Stelle) | Fall | Mutation, die ihn rot macht |
+|---|---|---|---|
+| Inhalt kein JSON-Objekt | `UnreadableEvent` (SPEC-429 Nr. 6) | `EventTriggerTest`, parametrisiert je Feld | Prüfung entfernt |
+| `correlationId` fehlt oder kein Text | dto. (SPEC-465 Nr. 1) | dto. | Prüfung entfernt |
+| `payload` fehlt oder kein Objekt | dto. (SPEC-465 Nr. 1) | dto. | Prüfung entfernt |
+| `aggregateId` keine UUID | dto. (SPEC-465 Nr. 4) | dto. | Prüfung entfernt |
+| `aggregateVersion` fehlt, 0, −1, Text, Bruch | dto. (SPEC-465 Nr. 1) | dto. | Prüfung entfernt, Grenze entfernt |
+| `typeId` fehlt oder kein Text | dto. (SPEC-465 Nr. 4) | dto. | Prüfung entfernt |
+| `change` außerhalb der Menge des Typs | dto. (SPEC-465 Nr. 4) | dto., `ObjectChanged.v2` und `RelationChanged.v2` | Prüfung entfernt |
+| `identityId` keine UUID | dto. (SPEC-465 Nr. 4) | dto. | Prüfung entfernt |
+| Brokerweg der Rolle `process` | `ACKNOWLEDGE`, `blf.events.rejected` mit `unreadable`, keine Instanz (SPEC-429 Nr. 6) | Fall in `blf-testing` am `MessageIntakePort` mit `ProcessKernel` und einer Outbox-Zeile ohne `aggregateVersion` | Abweisung im Eingang entfernt (dann `RETRY`) |
 
 ### Sperrfolge je Weg (Review F-1, F-8)
 
@@ -336,6 +363,12 @@ dasteht.
 - Der exklusive Lesezugriff bei der Lease-Übernahme erzeugt Konflikte zwischen parallelen Workern unter Last —
   **Ausgang:** bei Closure, mit dem beobachteten Wert.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+- Ein Pflichtfeld wird verschärft, und ein Erzeuger außerhalb von `make test` baut den Umschlag noch ohne das Feld
+  (Nachschau N-1: `ProzessTest` unter `src/durchstich/`); die E2E an der Closure zeigt es erst dort —
+  **Ausgang:** bei Closure, mit dem Lauf von `make e2e-embedded`.
+- Zwei Kernrollen lesen denselben Umschlag mit verschiedenem Fehlerweg (Nachschau N-2, Klasse „Fehlerweg am Eingang
+  uneinheitlich zwischen zwei Rollen“); geschlossen für die Felder, die der Prozesskern liest —
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
