@@ -49,7 +49,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
     }
 
     private fun checkValueBytes(bytes: Long) {
-        if (bytes > MAX_VALUE_BYTES) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        if (bytes > MAX_VALUE_BYTES) throw PolicyLimitExceeded()
     }
 
     private fun hasValue(value: ObjectValue?): Boolean = when (value) {

@@ -13,11 +13,13 @@ import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Catalog
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Failing
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
@@ -32,6 +34,7 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.stand
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.state
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
@@ -40,6 +43,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
+import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -224,28 +228,90 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-041 d) (Prüfung des Digests beim Laden), SPEC-382 Nr. 1 b) (nicht auswertbar ist `FAILED` mit
-     * `POLICY_UNAVAILABLE`): Ein Inhalt, der nicht zu seinem Stand gehört (Paket, Version, Digest) oder nicht in
-     * kanonischer Form vorliegt, wird nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`.
-     * Grenze: `rejectedStand` ist hier nicht geprüft (slice-330 §6).
+     * SPEC-041 d) und e) (beim Laden passt der `digest` des Stands nicht zum Inhalt: `RULE_PACKAGE_INTEGRITY_FAILED`),
+     * SPEC-041 i) und SPEC-382 Nr. 1 b) (`rejectedStand` bei gescheiterter Prüfung beim Laden): Ein Stand, dessen
+     * Digest nicht zum gelesenen Inhalt passt, auch der Inhalt eines anderen Stands, wird nicht ausgewertet. `decide` ergibt
+     * `FAILED` mit `POLICY_UNAVAILABLE` und dem Stand als `rejectedStand`; `decideForAuthorization` wirft
+     * `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und demselben Stand. Der passende Stand wird ausgewertet.
      *
-     * @spec SPEC-041 d) Abweisung bei abweichendem Inhalts-Digest
-     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-041 d) Prüfung des Digests beim Laden
+     * @spec SPEC-041 e) falscher Digest ist RULE_PACKAGE_INTEGRITY_FAILED
+     * @spec SPEC-041 i) rejectedStand bei gescheiterter Prüfung des Digests
+     * @spec SPEC-382 Nr. 1 b) FAILED mit POLICY_UNAVAILABLE und rejectedStand
+     * @spec LH-FA-14 manipulierter Stand wird nicht ausgewertet
      */
     @Test
-    fun `Inhalt eines anderen Stands wird nicht ausgewertet`() {
+    fun `Digest der nicht zum Inhalt passt ergibt FAILED mit rejectedStand`() {
+        val zero = "sha256:" + "0".repeat(64)
+        val spaced = active.canonical.replace(":", ": ")
+        val mismatches = listOf(
+            active.copy(stand = active.stand.copy(digest = zero)),
+            active.copy(stand = active.stand.copy(digest = "sha256:" + Sha256.hex(spaced))),
+            active.copy(canonical = stand(model(denyAll), "other").canonical),
+        )
+        for (content in mismatches) {
+            val rejected = RejectedStand("model", "1", content.stand.digest)
+            val policy = policy(Catalog { content })
+            assertEquals(
+                PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = rejected),
+                policy.decide(state().view(), request()), "$content",
+            )
+            val thrown = assertThrows(RejectedModelLoad::class.java) {
+                policy.decideForAuthorization(state().view(), request())
+            }
+            assertEquals(rejected to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, thrown.stand to thrown.code)
+        }
+        val passing = policy(Catalog { active }).decide(state().view(), request())
+        assertEquals(PolicyDecision(Outcome.ALLOW, model = activeStand), passing)
+    }
+
+    /**
+     * SPEC-041 i): Die Prüfung des Digests beim Laden gilt auch für Mutation und Neuberechnung. `mutationModel` und
+     * `activeReadReferences` werfen bei einem Digest, der nicht zum Inhalt passt, `RejectedModelLoad` mit
+     * `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand; zum passenden Stand liefern sie ihn.
+     *
+     * @spec SPEC-041 i) Laden für eine Mutation und die Neuberechnung
+     * @spec SPEC-041 e) falscher Digest ist RULE_PACKAGE_INTEGRITY_FAILED
+     */
+    @Test
+    fun `Mutation und Neuberechnung weisen einen Digest ab der nicht zum Inhalt passt`() {
+        val wrong = active.copy(stand = active.stand.copy(digest = "sha256:" + "0".repeat(64)))
+        val rejected = RejectedStand("model", "1", wrong.stand.digest)
+        val tenant = TransactionScope.Tenant(TENANT)
+        val loads = listOf<(TenantModelPolicy) -> ModelStand?>(
+            { it.mutationModel(tx(TENANT), TENANT)?.stand },
+            { it.activeReadReferences(tx(TENANT), tenant)?.first },
+        )
+        for (load in loads) {
+            val thrown = assertThrows(RejectedModelLoad::class.java) { load(policy(Catalog { wrong })) }
+            assertEquals(rejected to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, thrown.stand to thrown.code)
+            assertEquals(activeStand, load(policy(Catalog { active })))
+        }
+    }
+
+    /**
+     * SPEC-382 Nr. 1 b): Ein Stand, dessen Digest zum Inhalt passt, dessen `packageId` oder `version` aber vom Inhalt
+     * abweicht oder dessen Inhalt nicht in kanonischer Form gespeichert ist (SPEC-463 Nr. 3), und ein Inhalt, der sich
+     * nicht lesen lässt, werden nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`. Grenze: Ob diese
+     * Abgleiche zur Prüfung beim Laden nach SPEC-041 d) zählen und `rejectedStand` tragen, legt die Festlegung in
+     * slice-376 fest; der Fall prüft `rejectedStand` nicht.
+     *
+     * @spec SPEC-382 Nr. 1 b) nicht auswertbarer Stand ist FAILED mit POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet`() {
         val spaced = active.canonical.replaceFirst(":", ": ")
         val mismatches = listOf(
             active.copy(stand = active.stand.copy(packageId = "other")),
             active.copy(stand = active.stand.copy(version = "2")),
-            active.copy(stand = active.stand.copy(digest = "sha256:" + Sha256.hex(spaced))),
             active.copy(canonical = spaced),
+            active.copy(canonical = "[]"),
+            active.copy(canonical = active.canonical.replace("\"formatVersion\":\"1\"", "\"formatVersion\":\"2\"")),
         )
         for (content in mismatches) {
             val decision = policy(Catalog { content }).decide(state().view(), request())
             assertEquals(failed(), decision.copy(rejectedStand = null), "$content")
         }
-        assertEquals(Outcome.ALLOW, policy(Catalog { active }).decide(state().view(), request()).outcome)
     }
 
     /**
@@ -277,21 +343,52 @@ class TenantModelPolicyTest {
             .copy(model = null)
 
     /**
-     * SPEC-382 Nr. 1 b), SPEC-385 Nr. 6: Ein Ausfall beim Lesen der Sicht ist `FAILED` mit `POLICY_UNAVAILABLE`;
-     * `TransactionFailed`, `ScopeViolation` und ein `java.lang.Error` erreichen den Aufrufer unverändert.
+     * SPEC-382 Nr. 1 b), SPEC-385 Nr. 6: Ein Ausfall beim Lesen der Sicht ist `FAILED` mit `POLICY_UNAVAILABLE`, gleich
+     * welchen Code die `BlfException` der Sicht trägt, auch `POLICY_LIMIT_EXCEEDED`; `TransactionFailed`,
+     * `ScopeViolation` und ein `java.lang.Error` erreichen den Aufrufer unverändert.
      *
-     * @spec SPEC-382 Nr. 1 b)
+     * @spec SPEC-382 Nr. 1 b) Ausfall beim Lesen durch die Sicht ist POLICY_UNAVAILABLE
      * @spec SPEC-385 Nr. 6
      */
     @Test
     fun `Ausfall der Sicht ergibt FAILED und Programmfehler erreichen den Aufrufer`() {
-        assertEquals(failed(), failingWith(BlfException(ErrorCode.EVALUATION_ERROR)))
+        val codes = listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.EVALUATION_ERROR)
+        for (code in codes) {
+            assertEquals(failed(), failingWith(BlfException(code)), "$code")
+        }
         assertEquals(failed(), failingWith(IllegalStateException("Datenhaltung")))
         for (failure in listOf(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), ScopeViolation(),
             StackOverflowError())) {
             val thrown = assertThrows(Throwable::class.java) { failingWith(failure) }
             assertSame(failure, thrown)
         }
+    }
+
+    /**
+     * SPEC-382 Nr. 1 b), SPEC-385 Nr. 5: Wirft die Sicht beim Zählen oder beim Lesen der Beziehungen eines Wegs eine
+     * `BlfException` mit `POLICY_LIMIT_EXCEEDED`, ist die Entscheidung `FAILED` mit `POLICY_UNAVAILABLE`. Ohne Ausfall
+     * erlaubt derselbe Weg.
+     *
+     * @spec SPEC-382 Nr. 1 b) Ausfall beim Lesen durch die Sicht ist POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `Grenzcode der Sicht auf einem Weg ist POLICY_UNAVAILABLE`() {
+        val byUnit = rule("by_unit", "object.read") +
+            ("path" to listOf(step("document_unit"), step("identity_unit", "REVERSE")))
+        val linked = state().link("document_unit", DOCUMENT, UNIT).link("identity_unit", IDENTITY, UNIT).view()
+        val exceeded = { BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED) }
+        val counting = object : PolicyReadView by linked {
+            override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long = throw exceeded()
+        }
+        val paging = object : PolicyReadView by linked {
+            override fun relations(
+                relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
+            ): List<ViewRelation> = throw exceeded()
+        }
+        val policy = policy(Catalog(mapOf(TENANT to stand(model(byUnit)))))
+        assertEquals(Outcome.ALLOW, policy.decide(linked, request()).outcome)
+        assertEquals(failed(), policy.decide(counting, request()).copy(model = null))
+        assertEquals(failed(), policy.decide(paging, request()).copy(model = null))
     }
 
     /**
@@ -330,10 +427,12 @@ class TenantModelPolicyTest {
 
     /**
      * Die Policy ruft die Lesesicht mit einem Budget von 1000 ms auf und liest den Katalog innerhalb des
-     * Aufrufs. Meldet die Lesesicht `POLICY_UNAVAILABLE`, entscheidet sie mit `FAILED`.
+     * Aufrufs. Meldet die Lesesicht `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, entscheidet sie mit `FAILED`
+     * und `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b), Ausfall beim Bilden der Lesesicht).
      *
      * @spec SPEC-388 Nr. 7 e) Budget-Aufruf mit Kataloglesen und Auswertung des gemeldeten Fehlers
      * @spec SPEC-393 Übergabe des Zeitlimits von 1000 ms an die Lesesicht
+     * @spec SPEC-382 Nr. 1 b) Ausfall beim Bilden der Lesesicht ist POLICY_UNAVAILABLE
      */
     @Test
     fun `Sicht mit Frist fuehrt die Entscheidung samt Katalog in der Frist aus`() {
@@ -347,8 +446,9 @@ class TenantModelPolicyTest {
         assertEquals(PolicyDecision(Outcome.ALLOW, model = activeStand), policy.decide(budgeted, request()))
         assertEquals(1_000L, budgeted.timeout)
         assertEquals(listOf(true), readInside)
-        val expired = Budgeted(state().view(), BlfException(ErrorCode.POLICY_UNAVAILABLE))
-        assertEquals(failed(), policy.decide(expired, request()))
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            assertEquals(failed(), policy.decide(Budgeted(state().view(), BlfException(code)), request()), "$code")
+        }
     }
 
     /**

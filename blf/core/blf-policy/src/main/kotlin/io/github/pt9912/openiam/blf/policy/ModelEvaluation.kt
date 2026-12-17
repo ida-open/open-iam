@@ -15,6 +15,12 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 
+/**
+ * Grenze der Auswertung (SPEC-385 Nr. 5 und Nr. 6). Allein sie ergibt `POLICY_LIMIT_EXCEEDED`; eine Ausnahme der Sicht
+ * mit demselben Code ist ein Ausfall beim Lesen (SPEC-382 Nr. 1 b)).
+ */
+internal class PolicyLimitExceeded : BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+
 internal data class ModelRule(
     val typeId: String?,
     val actions: Set<String>,
@@ -233,7 +239,7 @@ private class ModelEvaluation(
 
     private fun step(count: Int = 1) {
         effort += count
-        if (effort > MAX_EFFORT) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        if (effort > MAX_EFFORT) throw PolicyLimitExceeded()
     }
 
     private companion object {

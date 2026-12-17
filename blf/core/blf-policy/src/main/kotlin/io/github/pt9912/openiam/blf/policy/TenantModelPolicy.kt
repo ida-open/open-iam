@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
@@ -18,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -172,11 +172,23 @@ class TenantModelPolicy(
         else -> emptyList()
     }
 
+    /**
+     * Aktiver Stand mit seinen Regeln. Passt der Digest des Inhalts nicht zum Stand, ist das `RejectedModelLoad` mit dem
+     * Stand und `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Lässt sich der Inhalt nicht lesen oder weichen
+     * Paket, Version oder Form ab, ist es eine `PackageFormatException` ohne Stand.
+     */
     internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
         val stand = active.stand
+        val envelope = PackageEnvelope.read(active.canonical.toByteArray(Charsets.UTF_8))
+        if (envelope.digest != stand.digest) {
+            throw RejectedModelLoad(
+                RejectedStand(stand.packageId, stand.version, stand.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+            )
+        }
         val violations = ModelViolations()
-        val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), violations, includeCases = false)
+        val checked = checkedEnvelope(active.canonical, stand.ref(), envelope)
+        val (rules) = reader.read(checked, violations, includeCases = false)
             ?: violations.all.first().let { throw PackageFormatException(it.path, "Inhalt des aktiven Stands") }
         return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
     }
@@ -192,8 +204,10 @@ class TenantModelPolicy(
         if (tx.scope != scope) throw ScopeViolation()
     }
 
-    private fun checkedEnvelope(content: String, ref: PackageRef): PackageEnvelope {
-        val envelope = PackageEnvelope.read(content.toByteArray(Charsets.UTF_8))
+    private fun checkedEnvelope(
+        content: String, ref: PackageRef,
+        envelope: PackageEnvelope = PackageEnvelope.read(content.toByteArray(Charsets.UTF_8)),
+    ): PackageEnvelope {
         if (envelope.packageId != ref.packageId || envelope.version != ref.version ||
             envelope.digest != ref.digest || content != envelope.canonical
         ) throw PackageFormatException("$", "Inhalt gehört nicht zum Stand")
@@ -247,10 +261,8 @@ class TenantModelPolicy(
             throw failure
         } catch (failure: TransactionFailed) {
             throw failure
-        } catch (failure: BlfException) {
-            val code = failure.code.takeIf { it == ErrorCode.POLICY_LIMIT_EXCEEDED }
-                ?: ErrorCode.POLICY_UNAVAILABLE
-            PolicyDecision(Outcome.FAILED, code)
+        } catch (_: PolicyLimitExceeded) {
+            PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_LIMIT_EXCEEDED)
         } catch (_: RuntimeException) {
             PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
         }
