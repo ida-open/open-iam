@@ -34,11 +34,13 @@ sind keine Vertrauensanker) · [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-0
 **Berührte Spec-Stellen:** `SPEC-554` (Eintrag, zwei Herkünfte, `TrustConfigurationPort`, Rotation, Tabellen) ·
 `SPEC-555` Nr. 2 bis Nr. 6 (Ebenen, `TrustBlock`, `trustRevision`, Ereignis `blf.trust.status-changed`, Neubewertung
 langlebiger Verbindungen) · `SPEC-556` (Notfallentzug des Security Officers und des Betreibers) · `SPEC-557` (Ablage und
-Bestätigung nach Restore) · `SPEC-558` · `SPEC-569`, `SPEC-572` · `SPEC-573` (`TCF-SC-01` bis `TCF-SC-10`,
-`EMR-SC-01` bis `EMR-SC-10`) · `SPEC-549` Nr. 1 (Umsetzung von `TrustStatePort` samt `recordAssertion`) · `SPEC-553`
-Nr. 1 c) (Replay-Schutz in der Datenhaltung) · `SPEC-091` Nr. 6, `SPEC-480` Nr. 1 d)
+Bestätigung nach Restore, Nr. 2 a) Audit der Übernahme) · `SPEC-558` · `SPEC-569`, `SPEC-572` · `SPEC-573`
+(`TCF-SC-01` bis `TCF-SC-11`, `EMR-SC-01` bis `EMR-SC-11`) · `SPEC-549` Nr. 1 (Umsetzung von `TrustStatePort` samt
+`recordAssertion`) · `SPEC-553` Nr. 1 c) und c') (Replay-Schutz in der Datenhaltung und seine Bereinigung) · `SPEC-091`
+Nr. 6, `SPEC-480` Nr. 1 d)
 (OIDC-Aussteller als Einträge) · `SPEC-383` · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) (allein der Notfallentzug) ·
-`SPEC-300` Nr. 3 f) · `SPEC-123` · `SPEC-352` Nr. 6 · `SPEC-362` · `SPEC-411` Nr. 1 · `SPEC-428` · `SPEC-446` Nr. 5 ·
+`SPEC-300` Nr. 3 f) · `SPEC-123` · `SPEC-352` Nr. 6 · `SPEC-362` · `SPEC-411` Nr. 1, Nr. 2 a), Nr. 4 bis Nr. 9 (Tabelle
+`blf_archive_installation_mark`, `DMA-CT-04`) · `SPEC-428` · `SPEC-446` Nr. 5 ·
 `SPEC-129` · `SEC-122`, `SEC-124` bis `SEC-126`, `SEC-129` · `E2E-061`, `E2E-062` · `ARC-116`, `ARC-117`. Die
 Spezifikation legt alles fest,
 was dieser Slice baut; er ändert sie nicht.
@@ -87,6 +89,11 @@ Notfallentzugs](../../cr/CR-reichweite-des-notfallentzugs.md)).
 - Einschränkungsprotokoll und Schutzoperation in `SPEC-382` Nr. 5 h) und `SPEC-348` Nr. 1 —
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
   [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md).
+- Ein Notfallentzug an einem Eintrag eines Mandanten ohne Identitätsverwaltung — Bestand nach `SPEC-556` Nr. 2 a'):
+  Der Wortlaut von [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h)
+  verlangt die Bedingung nach [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
+  j); der Mandant entzieht dann mit einer neuen Fassung. Dieser Slice baut
+  `EMR-SC-10` als Abweisung, keinen Ersatzweg.
 - Zielwerte für Statusalter, Uhrtoleranz und Rotationsfenster — setzt nach
   [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) eine Änderung des Lastenhefts.
 
@@ -112,18 +119,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g), `SPEC-555`
       Nr. 6, mit der Prüfung jedes Kontexts mit `proof` am Driving Port), Freigabe der Konfiguration der Installation
       nach `SPEC-554` Nr. 2 a) samt ausstehender Freigabe, Replay-Schutz über Instanzen (`SPEC-553` Nr. 1 c)), Tabellen
-      nach `SPEC-446` Nr. 5; Fälle in `make test`, `TCF-SC-01` bis `TCF-SC-10` im Testkit, `SEC-122`, `SEC-126`,
-      `SEC-129`.
+      nach `SPEC-446` Nr. 5, Bereinigung festgehaltener Assertionen nach `SPEC-553` Nr. 1 c'); Fälle in `make test`,
+      `TCF-SC-01` bis `TCF-SC-11` im Testkit, `SEC-122`, `SEC-126`, `SEC-129`.
 - [ ] **Notfallentzug und Bestätigung nach dem Restore** nach `SPEC-556` und `SPEC-557`: Notfallentzug durch den
       Security Officer, auch bei nicht
       auswertbarer Policy, Reichweite allein im Mandanten des Security Officers, Eingang des Betreibers für einen
       Notfallentzug in mehreren Mandanten mit Audit in jedem betroffenen Mandanten, Fälle „Happy Path (Reichweite)“,
       „Boundary (Reichweite)“, „Negative (Reichweite)“ und „Negative (Reichweite des Betreibers)“ zu
       [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), Ablage der
-      Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
+      Stände vor der Transaktion mit `archivedAt` der Sperre, Tabelle `blf_archive_installation_mark` im Adapter
+      `blf-archive-postgresql` samt Schemadatei, `list` ohne Mandant und `DMA-CT-04` (`SPEC-411` Nr. 1, Nr. 2 a),
+      Nr. 4 bis Nr. 9), Bestätigung bei der Initialisierung mit Audit jeder Übernahme (`SPEC-557` Nr. 2 a)); Gegenprobe
+      nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) c): ein nach dem Restore
-      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen; `EMR-SC-01` bis `EMR-SC-10`, `SEC-124`,
+      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen; `EMR-SC-01` bis `EMR-SC-11`, `SEC-124`,
       `SEC-125`, `E2E-061` und `E2E-062`.
+- [ ] **Bestehende OIDC-Konfigurationen auf die Freigabe umgestellt** (`SPEC-554` Nr. 2 a), `SPEC-480` Nr. 1 d)): Jede
+      Konfiguration der Installation mit `oidc.issuers` führt `version`, `createdBy` und `approval`, und die Allowlist
+      der Installation führt den Freigabeschlüssel mit `principal` ungleich `createdBy` — in der Referenzanwendung, in
+      den Testkonfigurationen der OIDC-Fälle, in `make keycloak-e2e-embedded`, soweit er den OIDC-Adapter bindet, und in
+      der Anwender- und Betriebsdokumentation (`docs/user/komposition.md` §Konfiguration des OIDC-Adapters, die
+      Betreiberanleitung der Referenzanwendung); die Schlüssel der Tests entstehen im Testprozess (`SPEC-573` Nr. 1).
+      Die OIDC-Regressionstests nach
+      [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) e) laufen mit freigegebener
+      Konfiguration unverändert grün, und ohne Freigabe nimmt der Adapter kein Token an (`TCF-SC-10`). Liegt
+      [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) beim Start dieses Slice noch nicht in `done/`,
+      gilt der Punkt für die Konfigurationen, die bis dahin bestehen, und §7 nennt den Rest mit seinem Träger.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -133,7 +154,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Policy statt an ihr vorbei, Änderung durch die zu prüfende Quelle zugelassen, Sperre nach der Datenhaltung
       statt zuerst in die Ablage geschrieben, Sperre der Installation je Mandant statt ohne Mandant abgelegt,
       Vier-Augen-Vergleich über den Principal statt die Person, Prüfung des Kontexts am Driving Port übersprungen,
-      `recordAssertion` je Instanz im Speicher; je mit dem Fall, der rot wird, in §3.
+      `recordAssertion` je Instanz im Speicher, Übernahme aus der Ablage ohne Audit-Ereignis, Eintrag ohne Mandant in
+      `blf_archive_mark` statt `blf_archive_installation_mark`, `purge` entfernt Einträge der Installation, Bereinigung
+      vor `expiresAt`; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -173,7 +196,11 @@ Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabell
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `blf/core/blf-security/` | update | Verwaltung, Widerruf, Notfallentzug |
 | `blf/adapters/driving/blf-security-proof/` und `blf/adapters/driving/blf-security-oidc/` | update | Konfiguration der Installation mit Freigabe, Abfrage über `TrustStatePort` |
-| `blf/adapters/driven/blf-archive-postgresql/` | update | Ablage der Vertrauens- und Sperrstände |
+| `blf/adapters/driven/blf-archive-postgresql/` | update | Ablage der Vertrauens- und Sperrstände: Tabelle `blf_archive_installation_mark`, `list` und Anweisungen ohne `tenant_id`, `purge` ohne Wirkung auf sie, Prüfung der drei Tabellen bei der Initialisierung (`SPEC-411` Nr. 4 bis Nr. 9) |
+| `blf/adapters/driven/blf-archive-postgresql/src/main/resources/META-INF/open-iam/archive/open-iam-archive.yaml` | update | dritte Tabelle; `version` bleibt `1.0.0` (`SPEC-411` Nr. 4 a)) |
+| `referenzanwendung/` und die Testkonfigurationen der OIDC-Fälle | update | Konfiguration der Installation mit Freigabe und Allowlist (OIDC-Umstellung) |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ArchivePostgresFixture.kt` | update | legt `blf_archive_installation_mark` und ihre Rechte an |
+| `docs/user/komposition.md`, `docs/user/betrieb-restore.md`, `docs/referenzanwendung/` | update | Freigabe der OIDC-Konfiguration, Umstellung einer bestehenden Ablage, Grenze des Notfallentzugs ohne Identitätsverwaltung |
 | `blf/adapters/driven/blf-persistence-postgresql/` | update | Tabellen der Vertrauenskonfiguration, Sperren und Notfallentzüge |
 | `blf/testing/blf-testing/` | update | Vertragsfälle |
 | Testdateien der berührten Module | neu / update | Kriterien in **Bezug** |
@@ -188,7 +215,9 @@ Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabell
 | Kontext | jünger als die Grenze der Neubewertung · älter · nach einer Sperre |
 | Freigabe der Installation | gültig · ausstehend vor der Übernahme der Allowlist · ungültig · Schlüssel ohne `principal` |
 | Zeit | innerhalb · auf der Uhrtoleranz · darüber |
-| Initialisierung | mit Restore-Angabe und lesbarer Ablage · ohne lesbare Ablage · ohne Restore-Angabe |
+| Initialisierung | mit Restore-Angabe und lesbarer Ablage · ohne lesbare Ablage · ohne Restore-Angabe · Eintrag der Ablage ohne Commit in der Datenhaltung (Übernahme mit Audit) |
+| Ablage-Tabelle | Eintrag eines Mandanten · Eintrag der Installation ohne Mandant · bestehende Ablage ohne `blf_archive_installation_mark` |
+| Assertion festgehalten | vor `expiresAt` · danach (bereinigt beim nächsten Aufruf bzw. bei der Initialisierung) |
 | Policy | auswertbar · nicht auswertbar (Notfallentzug läuft) |
 | Auslöser | Security Officer des Mandanten · ohne Systemrolle · Mandant außerhalb (`EMERGENCY_SCOPE_EXCEEDED`) · Betreiber der Installation |
 
