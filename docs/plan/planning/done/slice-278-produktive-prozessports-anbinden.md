@@ -160,7 +160,8 @@ für die dort genannten Szenarien zur Verfügung.
   prüfen. Für verspätete Quittungen die Wirkung auf den neueren Auftrag und dessen nächsten Termin prüfen.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-278.md).
-- **Folge-Slices:** [Slice 153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+- **Folge-Slices:**
+  [Slice 153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
   trägt die Port-Szenarien.
   [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   trägt die produktive Abbruchanforderung.

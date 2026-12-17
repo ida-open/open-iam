@@ -11,7 +11,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
 ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
-[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)); die Ränder der Tags
+[slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md));
+die Ränder der Tags
 trägt
 [slice-441](../done/wave-011-testabdeckung/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 
@@ -25,7 +26,7 @@ trägt
 · `SPEC-365` Nr. 3 c) ·
 `SPEC-138` Nr. 7 · `SPEC-452` Nr. 2 e) · `SPEC-299` Nr. 2 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 10 b) · `SPEC-104`.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-440`
 
 **Autor:** Claude (Planner, Closure von
 [slice-424](../done/wave-011-testabdeckung/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).

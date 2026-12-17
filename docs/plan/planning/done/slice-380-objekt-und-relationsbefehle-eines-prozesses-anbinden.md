@@ -59,7 +59,8 @@ sie heraus.
   beide
   Wege nutzen, und belegt sie über `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
-  [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern `execute`.
+  [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern
+  `execute`.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - `DELETE_RELATION` mit `unknown` (SPEC-402 Nr. 8) —

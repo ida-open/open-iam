@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-429` Nr. 11 · `SPEC-454` Nr. 12 · `SPEC-491` Nr. 5 · `SPEC-299` Nr. 2 · `SPEC-081`
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-153`
 
 **Autor:** Claude Code (Architect). **Datum:** 2026-12-03.
 

@@ -79,7 +79,8 @@ mit der Spec-Stelle belegt; die Geschichte vermerkt es. Die Teilbelege benennen 
 gilt seit `SPEC-531` auf `main` und ist mit
 [`slice-054`](../planning/done/wave-002-ports/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md)
 aufgelöst.
-R-15 und R-23 lösen sich mit [Slice 057](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) auf.
+R-15 und R-23 lösen sich mit [Slice 057](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md)
+auf.
 R-15 braucht den exklusiven Instanzlesezugriff im Übernahme- und Abschlussvorgang nach `SPEC-454` Nr. 11.
 R-23 braucht die belegte Standwahl nach `SPEC-401` Nr. 4. Bei R-3 ist der Eintrittstrigger durch den
 Aktivierungsurheber erreicht. Die übrigen Urheberzusagen behalten ihre in der Tabelle benannten Träger.

@@ -336,7 +336,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-5, V-2: weiter offen mit Träger
     [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md).
   - F-6: behoben mit dem Absatz „Lesart im zweiten Fall“ in §3. V-3: bleibt als Zusicherung; ändert
-    [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) die Wahl der Kandidaten so, dass die
+    [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) die Wahl der Kandidaten so, dass
+    die
     Zuweisung an `A` abgewiesen wird, stellt der Aufbau die Rolle anders her.
   - F-7: Hinweis, ohne Befund.
   - V-4: Träger genannt (A-4).
