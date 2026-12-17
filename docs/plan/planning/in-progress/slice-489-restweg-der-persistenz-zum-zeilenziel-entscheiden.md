@@ -79,7 +79,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Startmessung in §3: Commit, Messbefehl, gedeckte und gemessene Zeilen, Zweige, die Klassenausnahmen und der
       Abstand zum Ziel; je Weg (a) bis (c) die Klassen mit ungedeckten Zeilen und die Zeilen, die er rechnerisch
       erreicht. Die Werte stehen in der Rundung des Berichts.
-- [ ] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
+- [x] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
       mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
       Entscheidung sie ändert.
@@ -90,18 +90,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -240,7 +240,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Ergebnis:** [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist `Accepted`: Für
+`blf-persistence-postgresql` gilt das Ziel 75 % auf derselben Bezugsgröße, mit fünf weiteren JDBC-Ausnahmen in den
+Grenzen von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) und Unit-Fällen für die Logik (Option
+C, Wahl des Menschen vom 2026-12-17). Die Startmessung auf `3744d2605`: 2319/3240 Zeilen, 921 ungedeckt, davon 165
+Logik, 706 JDBC, 50 Messung; bis 75 % fehlen mit den fünf Klassen 54 Zeilen. `SPEC-537` Anm. 8 und `SPEC-538` sind
+nachgezogen. Den Bau trägt
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md): Fälle,
+Ausnahmen, die Zeile `ziele:` im Gate mit Pin oder benannter Grenze und die Festlegung zum Wert 80.
+
+**Belege:** [Review](../../../reviews/2026-12-17-slice-489-review.md) mit Nachschau (`f7a763420`), Nachreview nach
+der Annahme (`4ef62e15c`, `e78877b97`) und Nachschau zu R-1 auf `2ffadda39` (nicht blockierend) ·
+[Verifikation](../../../reviews/2026-12-17-slice-489-verifikation.md) auf `e78877b97` (nicht blockierend; F-1 bis F-4
+in `2ffadda39` behoben) · `make gates` auf dem Stand für `main`, Commit in der Closure-Meldung. Der Diff ändert
+Dokumente, Belege und `tools/repo/environment-inventory.txt` (optionale Werkzeuge der Belegproben), keinen Auslöser
+nach `SPEC-542` Anm. 10 Nr. 7; E2E-Läufe entfallen. `make stempel-check` nennt keine Einheit ohne gültigen Stempel.
+
+**Risiken:** beide mit Ausgang in §6 (eingetreten: Lockerung per ADR mit Zustimmung des Menschen; entfallen: B nicht
+gewählt).
+
+**Steering-Loop:** Eine Empfehlung an den Menschen rechnete mit einer Obergrenze, die ihr eigenes Kriterium nicht
+hielt; erst das Review zog sie vor der Wahl zurück. Damit erreicht `BEO-ALL/empfehlung-auf-ungepruefter-annahme` drei
+Belege und geht in die Steering-Loop-Einträge der Closure von
+[wave-015-restabdeckung](../wave-015-restabdeckung.md). Zweiter Lerneintrag: Eine Entscheidung, die den Zielwert
+ändert, zieht jede normative Nennung im Bau-Slice nach, nicht nur DoD und Trigger; die Klasse ist als
+`BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` schon verkörpert und hielt hier erst im Nachreview.
+
+**Register:** neue Belege in `BEO-ALL/empfehlung-auf-ungepruefter-annahme` (3×, F-1),
+`BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (F-2, R-1), `BEO-ALL/kopf-des-plans-hinter-diff-und-dod`
+(V F-1, F-2) und `BEO-ALL/zahl-in-zwei-rundungen` (V F-8, 2×).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
