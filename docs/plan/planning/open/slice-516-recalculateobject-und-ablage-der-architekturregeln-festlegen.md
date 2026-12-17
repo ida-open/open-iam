@@ -12,11 +12,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [SPEC-021](../../../../spec/specification.md#6-externe-verträge) ·
+[SPEC-046](../../../../spec/specification.md#4-fehler-codes-und-logging-felder) ·
 [SPEC-075](../../../../spec/specification.md#spec-075--architecture-rule-record) ·
+[SPEC-136](../../../../spec/specification.md#spec-136--zielbild-der-gates) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 c)
 
-**Berührte Spec-Stellen:** `SPEC-021` · `SPEC-075` — der Architect ergänzt den fehlenden Satz oder zieht die Stelle
-zurück.
+**Berührte Spec-Stellen:** `SPEC-021` · `SPEC-046` · `SPEC-075` · `SPEC-136` — der Architect ergänzt den fehlenden
+Satz oder führt die Stelle als zurückgezogen.
 
 **Verantwortlich:** —
 
@@ -33,7 +35,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Architect entscheidet für zwei Stellen, denen ein prüfbarer Satz fehlt, ob die Spezifikation ihn
+**Ziel:** Der Architect entscheidet für vier Stellen, denen ein prüfbarer Satz fehlt, ob die Spezifikation ihn
 ergänzt oder die Stelle zurückzieht:
 
 - `SPEC-021` führt `RecalculateObject.v1` als internen Command und sonst nichts. Kein Hauptcode führt ihn; die
@@ -41,6 +43,12 @@ ergänzt oder die Stelle zurückzieht:
   wodurch er sich vom Auftrag unterscheidet.
 - `SPEC-075` legt den Record `ArchitectureRule` fest. Die Regeln stehen als Zeilen in `SPEC-082` und `SPEC-111` und
   als Konfiguration von a-check; kein Satz nennt, wo die Records liegen und welcher Lauf sie liest.
+- `SPEC-046` sagt „Dieselbe Festlegung wie `SPEC-012`; die Kennung bleibt als Verweis bestehen“. Es fehlt der Satz,
+  der die Stelle als zurückgezogen führt (Status nach
+  [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 f)).
+- `SPEC-136` beschreibt die Lesart der Spezifikation (Soll-Zustand der Gates; welche Targets bestehen, sagt
+  `make help`). Es fehlt der Satz, was ein Fall, ein Gate oder ein Review an ihr prüft, oder ihre Führung als
+  Festlegung eines Werkzeugs.
 
 **Herkunft:**
 [slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
@@ -62,11 +70,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Für `SPEC-021` und `SPEC-075` steht je eine Entscheidung des Architects in der Spezifikation: ein ergänzter Satz,
-      den ein Fall oder ein Gate prüfen kann, oder der Status zurückgezogen mit Verweis auf die maßgebliche Stelle.
+- [ ] Für `SPEC-021`, `SPEC-046`, `SPEC-075` und `SPEC-136` steht je eine Entscheidung des Architects in der
+      Spezifikation: ein ergänzter Satz, den ein Fall, ein Gate oder ein Review prüfen kann, oder der Status
+      zurückgezogen mit Verweis auf die maßgebliche Stelle.
 - [ ] Für jeden ergänzten Satz nennt §7 den Slice, der ihn baut und belegt; er nimmt die Stelle in **Berührte
-      Spec-Stellen** und in seiner DoD an. Eine zurückgezogene Stelle steht in der mit `make spec-abdeckung` neu
-      erzeugten [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) nicht mehr unter „Ohne Nachweis“.
+      Spec-Stellen** und in seiner DoD an. Für eine zurückgezogene Stelle nennt §7 den Satz der Spezifikation, der
+      den Status führt; die Matrix liest keine Klasse und führt die Stelle weiter.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -94,16 +103,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Satz zu `SPEC-021` und `SPEC-075` ergänzt oder Stelle zurückgezogen, mit Historie |
+| `spec/specification.md` | update | Satz zu den vier Stellen ergänzt oder Stelle als zurückgezogen geführt, mit Historie |
 | `docs/plan/adr/` | neu, bedingt | Eine Entscheidung mit Architektur-Wirkung (etwa die Ablage der Regel-Records) |
-| `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` neu erzeugt |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `SPEC-004`, `SPEC-021` oder `SPEC-075`.
+**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `SPEC-004`, `SPEC-012`, `SPEC-021`, `SPEC-046`,
+`SPEC-075` oder `SPEC-136`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

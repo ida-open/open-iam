@@ -40,9 +40,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make security-negative-test` führt den Katalog `SEC-*` aus `SPEC-057` in den Läufen seiner Spalte „Lauf“
-aus: Fixtures nach dem versionierten Schema unter `tests/security/fixtures/`, ein Runner mit isolierter Ausgangslage,
-Test-PKI und Orakel über Zustand, Audit, Outbox und Snapshot, ein Bericht je Test nach
+**Ziel:** Ein Target für Security-Negativtests, das dieser Slice anlegt, führt den Katalog `SEC-*` aus `SPEC-057` in den
+Läufen seiner Spalte „Lauf“ aus: Fixtures nach dem versionierten Schema unter `tests/security/fixtures/`, ein Runner mit
+isolierter Ausgangslage, Test-PKI und Orakel über Zustand, Audit, Outbox und Snapshot, ein Bericht je Test nach
 `tests/security/report.schema.json` und ein Report-Checker, der Vollständigkeit und Abdeckung der Kompositionen prüft.
 
 **Herkunft:**
@@ -56,7 +56,7 @@ Grund.
 - Kein Bau der Fachpfade, die ein `SEC-*` angreift — sie tragen die Fachslices; ein Fall gegen einen ungebauten Pfad
   meldet `BLOCKED`, nicht `PASS`.
 - Keine weitere Komposition — sie baut slice-512; der Lauf `distributed` setzt sie voraus.
-- Keine Release-Gates (`make threat-model-check`, Release-Nachweis) — sie trägt slice-513.
+- Keine Release-Gates (Gate des Threat Models, Release-Nachweis) — sie trägt slice-513.
 
 ## 2. Definition of Done
 
@@ -67,16 +67,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] `make security-negative-test` steht mit Zeile in `harness/README.md` §Sensors; Fixtures werden vor dem Lauf gegen
-      das versionierte Schema validiert, ein unbekanntes Feld und ein `null` an Stelle eines Nachweises werden
-      abgelehnt (`SPEC-051`).
+- [ ] Das Target der Security-Negativtests steht in `make help` und mit Zeile in `harness/README.md` §Sensors;
+      Fixtures werden vor dem Lauf gegen das versionierte Schema validiert, ein unbekanntes Feld und ein `null` an
+      Stelle eines Nachweises werden abgelehnt (`SPEC-051`).
 - [ ] Der Runner erzeugt je Test eine isolierte Ausgangslage mit Test-PKI und prüft alle Zustandsdeltas; ein
       Fehlercode allein besteht nicht, ein nicht erreichbarer Aufbau ist `ERROR` (`SPEC-052`). Bericht und
       Report-Checker folgen `SPEC-055`, die Läufe der Matrix `SPEC-053` und `SPEC-057`.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
-      führt keine von ihnen mehr unter „Ohne Nachweis“.
+      führt keine von ihnen mehr unter „Ohne Nachweis“. Gemeint sind die Stellen, die dieser Slice nach der Zuordnung
+      in slice-491 trägt; die Anforderungen in **Bezug** nennen den Rahmen, ihre Positionen tragen nach slice-490
+      andere Slices.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -105,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `tests/security/` (Fixtures, Schemas, Runner) | neu | Fixture-Vertrag, Runner, Bericht und Report-Checker |
-| `repo.mk` | update | Target `security-negative-test` |
+| `repo.mk` | update | Target der Security-Negativtests |
 | `harness/README.md` §Sensors und `harness/sensors/` | update | Zeile und Sensor-Beschreibung des neuen Targets |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 

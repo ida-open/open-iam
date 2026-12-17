@@ -41,13 +41,13 @@ Negative ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** `SPEC-039` · `SPEC-040` · `SPEC-048` · `SPEC-049` · `SPEC-054` · `SPEC-056` · `SPEC-058` ·
-`SPEC-059` · `SPEC-060` · `SPEC-062` · `SPEC-063` · `SPEC-064` · `SPEC-065` · `SPEC-066` · `SPEC-067` · `SPEC-068` ·
-`SPEC-069` · `SPEC-070` · `SPEC-071` · `SPEC-072` · `SPEC-073` · `SPEC-074` · `SPEC-079` · `SPEC-082` · `SPEC-088` ·
-`SPEC-090` · `SPEC-099` · `SPEC-100` · `SPEC-101` · `SPEC-103` · `SPEC-105` · `SPEC-106` · `SPEC-107` · `SPEC-108` ·
-`SPEC-109` · `SPEC-110` · `SPEC-111` · `SPEC-112` · `SPEC-113` · `SPEC-114` · `SPEC-115` · `SPEC-116` · `SPEC-118` ·
-`SPEC-121` · `SPEC-122` · `SPEC-127` · `SPEC-150` · `SPEC-156` · `SPEC-167` · `SPEC-168` · `SPEC-169` · `SPEC-188` ·
-`SPEC-189` · `SPEC-190` · `SPEC-194` · `SPEC-195` · `SPEC-196` · `SPEC-197` · `SPEC-198` — gelesen, nicht geändert;
-Träger dieser Stellen nach slice-491 (Klasse Produkt nach
+`SPEC-059` · `SPEC-060` · `SPEC-061` · `SPEC-062` · `SPEC-063` · `SPEC-064` · `SPEC-065` · `SPEC-066` · `SPEC-067` ·
+`SPEC-068` · `SPEC-069` · `SPEC-070` · `SPEC-071` · `SPEC-072` · `SPEC-073` · `SPEC-074` · `SPEC-079` · `SPEC-082` ·
+`SPEC-088` · `SPEC-090` · `SPEC-099` · `SPEC-100` · `SPEC-101` · `SPEC-103` · `SPEC-105` · `SPEC-106` · `SPEC-107` ·
+`SPEC-108` · `SPEC-109` · `SPEC-110` · `SPEC-111` · `SPEC-112` · `SPEC-113` · `SPEC-114` · `SPEC-115` · `SPEC-116` ·
+`SPEC-118` · `SPEC-121` · `SPEC-122` · `SPEC-127` · `SPEC-150` · `SPEC-156` · `SPEC-167` · `SPEC-168` · `SPEC-169` ·
+`SPEC-188` · `SPEC-189` · `SPEC-190` · `SPEC-194` · `SPEC-195` · `SPEC-196` · `SPEC-197` · `SPEC-198` — gelesen, nicht
+geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein eigener
 Schritt des Architects.
 

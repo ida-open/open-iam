@@ -12,9 +12,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [SPEC-003](../../../../spec/specification.md#spec-003--domain-event) ·
-[SPEC-007](../../../../spec/specification.md#3-defaults-und-konstanten) ·
 [SPEC-010](../../../../spec/specification.md#4-fehler-codes-und-logging-felder) ·
-[SPEC-013](../../../../spec/specification.md#4-fehler-codes-und-logging-felder) ·
 [SPEC-020](../../../../spec/specification.md#6-externe-verträge) ·
 [SPEC-032](../../../../spec/specification.md#4-fehler-codes-und-logging-felder) ·
 [SPEC-044](../../../../spec/specification.md#4-fehler-codes-und-logging-felder) ·
@@ -41,10 +39,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Festlegungen in **Bezug**, deren Pfad in `src/main` gebaut ist (Umschlag der Ereignisse, Versuchsgrenze
-der Neuberechnung, Fehler-Codes der Validierung, der Wiederholung und der Regelpakete, Schlüssel von
-`ObjectChanged.v2`, Vertragsfälle des Testkits, Keycloak-Connector), tragen je mindestens einen Fall mit ihrem Tag:
-bestehende Fälle bekommen den Tag, wo sie den Satz prüfen, fehlende Fälle entstehen.
+**Ziel:** Die Festlegungen in **Bezug**, deren Pfad in `src/main` gebaut ist (Umschlag der Ereignisse, Fehler-Codes der
+Validierung und der Regelpakete, Schlüssel von `ObjectChanged.v2`, Vertragsfälle des Testkits, Keycloak-Connector),
+tragen je mindestens einen Fall mit ihrem Tag: bestehende Fälle bekommen den Tag, wo sie den Satz prüfen, fehlende Fälle
+entstehen.
 
 **Herkunft:**
 [slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
@@ -78,7 +76,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
-      führt keine von ihnen mehr unter „Ohne Nachweis“.
+      führt keine von ihnen mehr unter „Ohne Nachweis“. Gemeint sind die Positionen, die dieser Slice nach der
+      Zuordnung in slice-491 trägt; die ADRs in **Bezug** sind keine Positionen.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -108,7 +107,6 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Testquellen in `blf/core/` (`blf-engine`, `blf-catalog`, `blf-policy`) | update | Tag, fehlende Fälle |
 | `blf/testing/blf-testing/src/test/` | update | Tag für die Vertragsfälle nach `SPEC-078` |
-| `iam/application/open-iam-provisioning/src/test/` | update | Tag für die Wiederholung bis zur Quarantäne |
 | Integrationsquellen des Keycloak-Connectors (`src/integration/`) | update | Tag für die Admin REST API |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -151,9 +149,6 @@ dasteht.
 
 - Ein bestehender Fall prüft nur einen Teil des Satzes und bekommt doch den Tag
   (`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`). — **Ausgang:** bei der Closure.
-- `SPEC-013` nennt den Code `CONNECTOR_RETRYABLE`; der Produktpfad führt die Klasse `RETRYABLE` und den Grund
-  `RETRIES_EXHAUSTED`. Prüft kein Fall den Code selbst, geht die Abweichung an den Architect. — **Ausgang:** bei der
-  Closure.
 
 ## 7. Closure-Notiz
 

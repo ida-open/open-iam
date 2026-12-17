@@ -53,7 +53,8 @@ Grund.
 
 - Kein Lesen weiterer Familien — SCIM, LDAP, Cloud und JDBC bauen slice-501 bis slice-504 mit ihrem Ende-Verfahren
   nach `SPEC-140` b).
-- Keine Bestandsaufnahme (`listAccounts`) — sie trägt slice-510.
+- Keine Bestandsaufnahme (`listAccounts`) — sie trägt slice-510; die Drift-Prüfung liest das Vollinventar über
+  diese Operation und startet deshalb erst nach slice-510 (§4).
 - Keine Änderung der Spezifikation — ein Satz, den der Bau nicht trägt, geht als Spec-Lücke an den Architect (§4).
 
 ## 2. Definition of Done
@@ -74,7 +75,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
-      führt keine von ihnen mehr unter „Ohne Nachweis“.
+      führt keine von ihnen mehr unter „Ohne Nachweis“. Gemeint sind die Stellen, die dieser Slice nach der Zuordnung
+      in slice-491 trägt; die Anforderungen in **Bezug** nennen den Rahmen, ihre Positionen tragen nach slice-490
+      andere Slices.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -112,8 +115,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `KeycloakTarget` oder den Auftragsfluss von
-`open-iam-provisioning`.
+**Start** (`next` → `in-progress`): slice-510 liegt in `done/` — das Vollinventar der Drift-Prüfung liest die Operation
+der Bestandsaufnahme, die slice-510 in `ProvisioningTarget` aufnimmt —, und kein Slice in `in-progress/` ändert
+`KeycloakTarget` oder den Auftragsfluss von `open-iam-provisioning`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
