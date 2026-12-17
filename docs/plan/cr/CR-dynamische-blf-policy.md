@@ -254,7 +254,8 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Verweigerung beantwortet; Invalidierungen, Entzüge und Schutzoperationen nach k) laufen sofort, und die
   Authentisierung ist nicht gesperrt. Nach der Freigabe gilt der dann wirksame Stand; eine im Verlustfenster entfernte
   Beziehung, die bis dahin nicht erneut entfernt ist, trägt danach wieder Erlaubnisse. Ein Restore ohne Angabe ist für
-  das Framework ein Neustart; die Sperre greift dann nicht. (Vorschlag, offen für den Auftraggeber) Nicht auflösbare
+  das Framework ein Neustart; die Sperre greift dann nicht. (Vorschlag, offen für den Auftraggeber, für die Sätze ab
+  „Die wiederhergestellte Datenhaltung führt“) Nicht auflösbare
   Unsicherheit sperrt neue Freigaben; offene Entzüge bleiben sichtbar.
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
   ist einzubeziehen.
