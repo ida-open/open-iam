@@ -118,9 +118,13 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   aus der Ablage nach h); das braucht keine Authentisierung, und ist die Ablage nicht lesbar, scheitert die
   Initialisierung. Ein Nachweis, dessen Vertrauensanker oder Sperrstand danach nicht bestätigt ist, wird nicht
   angenommen; gesperrt sind damit neue Freigaben im betroffenen Bereich, nicht die Bestätigung und nicht der
-  Notfallentzug nach h). Das Recovery Time Objective nach
+  Notfallentzug nach h). Abweisungen und Widerrufe laufen sofort. Eine Freigabe durch eine Person verlangt diese
+  Sperre nicht: Sie endet für einen Nachweis, sobald sein Vertrauensanker und sein Sperrstand aus der Ablage bestätigt
+  sind. Ohne Restore-Angabe gilt der Restore als Neustart, und die Bestätigung nach Restore entfällt. Das Recovery
+  Time Objective nach
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert; der Abgleich
-  mit der Ablage gehört zur bestätigten Konsistenzprüfung. (Vorschlag, offen für den Auftraggeber)
+  mit der Ablage gehört zur bestätigten Konsistenzprüfung. (Vorschlag, offen für den Auftraggeber, für die Sätze ab
+  „Bestätigt wird sie bei der Initialisierung“)
 - d) Änderungen des Vertrauensstatus werden als gebundene Sicherheitsereignisse an die dynamische Policy übergeben.
   Diese übernimmt Entscheidungsgültigkeit, Invalidierung und Neubewertung nach den Anforderungen an die Policy
   ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)). Diese Anforderung verspricht keinen
