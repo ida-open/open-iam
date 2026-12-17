@@ -636,7 +636,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
-| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 23 | 0 | 0 | 4 |
+| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 63 | 0 | 0 | 3 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 222 | 0 | 85 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 9 | 0 | 0 | 3 |
@@ -648,9 +648,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
-| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 41 | 0 | 1 | 9 |
+| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 41 | 0 | 2 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
-| [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 2 | 0 | 0 | 0 |
+| [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 1 | 0 | 0 | 0 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 11 | 0 | 0 | 0 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 2 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 101 | 0 | 0 | 3 |
@@ -1236,6 +1236,70 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-538](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-539](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-546](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-547](../../spec/specification.md#spec-547--nachweismerkmale-im-sicherheitskontext-und-in-call) |
+| [SPEC-548](../../spec/specification.md#spec-548--namensräume-der-principals-und-migration) |
+| [SPEC-549](../../spec/specification.md#spec-549--gemeinsamer-prüfweg-der-nachweisprofile) |
+| [SPEC-550](../../spec/specification.md#spec-550--profil-x509-mit-mtls) |
+| [SPEC-551](../../spec/specification.md#spec-551--profil-spiffe-x509-svid) |
+| [SPEC-552](../../spec/specification.md#spec-552--profil-spiffe-jwt-svid) |
+| [SPEC-553](../../spec/specification.md#spec-553--proxy-weiterleitung-und-attestierung) |
+| [SPEC-554](../../spec/specification.md#spec-554--vertrauenskonfiguration) |
+| [SPEC-555](../../spec/specification.md#spec-555--widerruf-status-und-zeitgrenzen) |
+| [SPEC-556](../../spec/specification.md#spec-556--notfallentzug) |
+| [SPEC-557](../../spec/specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore) |
+| [SPEC-558](../../spec/specification.md#spec-558--fehlercodes-und-gründe-der-nachweisprofile) |
+| [SPEC-559](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-560](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-561](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-562](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-563](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-564](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-565](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-566](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-567](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-568](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-569](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-570](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-571](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-572](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-573](../../spec/specification.md#spec-573--nachweis-der-nachweisprofile) |
+| [SPEC-646](../../spec/specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten) |
+| [SPEC-647](../../spec/specification.md#spec-647--entscheidungsanfrage-und-entscheidung) |
+| [SPEC-648](../../spec/specification.md#spec-648--entscheidungsmodell-und-auswertung) |
+| [SPEC-649](../../spec/specification.md#spec-649--quellen-und-sicherheitsinformationen) |
+| [SPEC-650](../../spec/specification.md#spec-650--auflagen) |
+| [SPEC-651](../../spec/specification.md#spec-651--gültigkeitsgrenze) |
+| [SPEC-652](../../spec/specification.md#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs) |
+| [SPEC-653](../../spec/specification.md#spec-653--invalidierung-neubewertung-und-maßnahmen) |
+| [SPEC-654](../../spec/specification.md#spec-654--schutzoperation) |
+| [SPEC-655](../../spec/specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben) |
+| [SPEC-656](../../spec/specification.md#spec-656--entscheidungssatz-erklärung-und-datenschutz) |
+| [SPEC-657](../../spec/specification.md#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) |
+| [SPEC-658](../../spec/specification.md#spec-658--fehlercodes-der-dynamischen-policy) |
+| [SPEC-659](../../spec/specification.md#spec-659--vertragsfälle-der-dynamischen-policy) |
+| [SPEC-660](../../spec/specification.md#spec-660--dynamische-policy-e2e-szenarien-messung-und-gate) |
+| [SPEC-661](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-662](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-663](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-664](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-665](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-666](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-667](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-668](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-669](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-670](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-671](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-672](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-673](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-674](../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration) |
+| [SPEC-675](../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) |
+| [SPEC-676](../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) |
+| [SPEC-677](../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) |
+| [SPEC-678](../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) |
+| [SPEC-679](../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) |
+| [SPEC-680](../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) |
+| [SPEC-681](../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung) |
+| [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
 
 ## Allein außerhalb von `make test`
 
@@ -1261,8 +1325,8 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
 | `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
