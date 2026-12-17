@@ -34,7 +34,7 @@ R-46 ist danach in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durc
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung an Restarbeit und Leerlauf der Neuberechnung — das trägt
-  [slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in derselben Datei.
+  [slice-454](../done/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in derselben Datei.
 - Keine Änderung des Defaults oder der Grenze in `SPEC-445` — der Slice baut die festgelegte Abweisung.
 
 ## 2. Definition of Done

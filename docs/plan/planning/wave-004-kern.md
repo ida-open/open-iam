@@ -156,7 +156,7 @@ vergessen wird.
 | [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
 | [slice-453](done/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) | Zeitzonen und Principals ohne UTF-8-Form der Identitätssicht | SPEC-339, SPEC-346, SPEC-340 |
 | [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) | Zeitzone der Installation lesen und bei der Initialisierung erfassen | SPEC-339, SPEC-231, SPEC-428 |
-| [slice-454](in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
+| [slice-454](done/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
 | [slice-488](open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) | Budgets unter eins als Installationsfehler abweisen | SPEC-445, `CO-008` R-46 |
 
 ### Anschlussbedingungen aus der Roadmap
