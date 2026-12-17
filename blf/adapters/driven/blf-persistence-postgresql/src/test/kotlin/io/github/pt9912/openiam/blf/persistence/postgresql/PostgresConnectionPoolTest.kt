@@ -75,6 +75,14 @@ class PostgresConnectionPoolTest {
         lifetime: Duration = Duration.ofMinutes(30),
     ) = PostgresConnectionPool(source.open, PersistenceSettings(size, wait, lifetime)) { now }
 
+    /** @spec SPEC-514 · ohne Einstellungen hält der Vorrat zehn Verbindungen */
+    @Test
+    fun `ohne Einstellungen oeffnet der Vorrat die voreingestellte Zahl`() {
+        PostgresConnectionPool(source.open).use {
+            assertEquals(10, source.opened.size)
+        }
+    }
+
     /** @spec SPEC-441 Nr. 2 h) (1) */
     @Test
     fun `der Vorrat oeffnet bei der Initialisierung genau die gewaehlte Zahl und keine weitere`() {

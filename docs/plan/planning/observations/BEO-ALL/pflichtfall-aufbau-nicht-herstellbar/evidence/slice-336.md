@@ -2,5 +2,5 @@
 **Fund:** Zwei Mandanten-Fixtures verwendeten dieselben installationsweit eindeutigen Objektkennungen. Positive
   Objekt- und Deklarationsereignisse ließen jeweils Vertragsfelder aus. Die Nacharbeit verwendet getrennte Kennungen
   und vollständige Hüllen mit der registrierten Snapshot-Version für Objektereignisse.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-336-review.md#findings) F-1 und F-4,
-  [Nachschau](../../../../../../reviews/2026-12-14-slice-336-review-nachschau.md#nachschau-der-befunde).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 und F-4,
+  [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip).

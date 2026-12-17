@@ -75,7 +75,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       K-2 mit fremd beeinflusstem Wert oder Wegbedingung, die gültige Eigenwirkung und den N-Fallback.
 - [ ] Wegwechsel, Folgeinstanz und Audit sind atomar mit den Sperren nach SPEC-386 Nr. 6. Die Fälle unterscheiden
       Replay, neue relevante Fremdänderung und unveränderte Rückwechselgrundlage. Herkunftslücke mit Endfehler
-      und vorübergehender Lesefehler haben getrennte Ausgänge. Restliste R-15 und R-16 der Carveouts bleiben gebunden.
+      und vorübergehender Lesefehler haben getrennte Ausgänge. Dies trägt den offenen Lesebeleg zu CO-008 R-15
+      sowie die übergreifende Sperrfolge beim Rollenentzug zu R-16.
 - [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
       `make e2e-embedded` sowie `make keycloak-e2e-embedded` nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
@@ -84,7 +85,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -110,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-process` (`ProcessKernel`) | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
 | `blf-api`, `blf-engine` | ergänzen | Kandidaten-Auswertung mit Positionsbelegen nach SPEC-457 |
 | `blf-engine` und Prozessanbindung | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen |
-| `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
+| `open-iam-access` (`AssignmentGate`) | update | Bindung des geschützten Rollenbefehls an die übergreifende Sperrfolge nach `SPEC-386` Nr. 6 |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -140,7 +141,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen. Der Start wartet
 auf den abgeschlossenen
 [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
-Der produktive Prozesspfad aus Slice 278 und der geschützte Einzelbefehl aus Slice 300 sind aufrufbar.
+Beim Startabgleich müssen der produktive Prozesspfad aus
+[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) und der geschützte Einzelbefehl aus
+[Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) aufrufbar sein.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -148,10 +151,9 @@ Der produktive Prozesspfad aus Slice 278 und der geschützte Einzelbefehl aus Sl
 - `in-progress` → `open` (blockiert): Der nachgezogene Herkunftsvertrag lässt einen für die Auswahl erforderlichen
   Beleg offen oder der geschützte Rollenbefehl fehlt.
 
-Der Lauf auf `slice-057` hat die Katalogprüfung und Kandidaten-Lesesicht vorbereitet. Die Katalogprüfung
-trägt Slice 313. Für den produktiven K-1-/K-2-Nachweis fehlt der geschützte Einzelbefehl aus Slice 300.
-Die Kandidaten-Lesesicht im Arbeitszweig braucht vor der Übernahme eine JVM-kompatible Ergebnisbindung.
-[Review-Bericht](../../../reviews/2026-12-09-slice-057-code.md).
+Die Katalogprüfung trägt Slice 313. Der
+[Review-Bericht zur vorbereiteten Kandidaten-Lesesicht](../../../reviews/2026-12-09-slice-057-code.md)
+benennt die noch ausstehende JVM-kompatible Ergebnisbindung dieses Prüfschnitts.
 
 ## 5. Closure-Trigger
 

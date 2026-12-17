@@ -24,7 +24,10 @@ class PostgresSchemaTest {
     @TempDir
     lateinit var root: Path
 
-    /** @spec SPEC-256 Nr. 6 und Nr. 10 b) */
+    /**
+     * @spec SPEC-256 Nr. 6 und Nr. 10 b)
+     * @spec SPEC-259 · SHA-256 mit Präfix und Hexform über die vollständigen Dateibytes
+     */
     @Test
     fun `Kanonisierung ignoriert die Eingabereihenfolge und ein reines Umordnen einer Werteliste`() {
         resource("module", module)
@@ -91,6 +94,28 @@ class PostgresSchemaTest {
         assertTrue(text.endsWith("version: \"1.0.0\"\n"))
     }
 
+    /** @spec SPEC-263 · Objektspalten beider Modi als Text ohne Längengrenze, Formspalte als Text der Länge 128 */
+    @Test
+    fun `Pseudonymisierte Objektattribute und Formtabellen haben getrennte Spaltendefinitionen`() {
+        val original = snapshot(listOf("LOCKED", "ACTIVE"))
+        val token = PropertyDefinition(
+            "token", DataType.TEXT, size = SizeDefinition(null, 24), pseudonymization = Pseudonymization.TOKENIZED,
+        )
+        val withToken = original.copy(propertyDefinitions = original.propertyDefinitions + token)
+        val schema = derive(listOf(withToken, destination)).toByteArray().decodeToString()
+        val objectColumns = schema.substringAfter("\n  obj_test:\n    columns:\n", "")
+            .lineSequence()
+            .takeWhile { it.startsWith("      ") }
+            .toSet()
+
+        assertTrue("      a_secret: { type: text }" in objectColumns)
+        assertTrue("      a_token: { type: text }" in objectColumns)
+
+        val expectedFormColumn =
+            "\n  pfm_bb082f6f37798bb2:\n    columns:\n      form: { max_length: 128, required: true, type: text }\n"
+        assertTrue(expectedFormColumn in schema)
+    }
+
     @Test
     fun `Outbox-Bereichsregeln bleiben in Vollschema und Schemaergänzung erhalten`() {
         val full = derive(emptyList())
@@ -133,6 +158,139 @@ class PostgresSchemaTest {
             assertThrows(IllegalArgumentException::class.java, { derive(emptyList(), "invalid") }, label)
         }
         assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
+    }
+
+    @Test
+    fun `Schemaableitung weist fehlerhafte Primär- und Fremdschlüssel der Modulressource gezielt ab`() {
+        resource("keys", linkedTables())
+        val valid = derive(emptyList(), "keys").toByteArray().decodeToString()
+        val parentReference = "{ columns: [tenant_id, parent_id, parent_key_part], name: fk_iam_test_child_parent, " +
+            "references: { columns: [tenant_id, id, key_part], on_delete: restrict, table: iam_test_parent }, " +
+            "type: foreign_key }"
+        assertTrue(parentReference in valid)
+
+        val invalid = listOf(
+            linkedTables(parentId = "{ type: uuid }") to "Ungültiger Primärschlüssel in iam_test_parent",
+            linkedTables(targetColumns = "tenant_id, key_part, id") to
+                "iam_test_child.fk_iam_test_child_parent muss auf den Primärschlüssel von iam_test_parent verweisen",
+            linkedTables(sourceColumns = "tenant_id, absent_id, parent_key_part") to
+                "Ungültige Spalten in iam_test_child.fk_iam_test_child_parent",
+        )
+        for ((content, expectedMessage) in invalid) {
+            resource("keys", content)
+            val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "keys") }
+            assertEquals(expectedMessage, failure.message)
+        }
+    }
+
+    /**
+     * @spec SPEC-256 Nr. 11 · führende Mandantenspalte im Index
+     * @spec SPEC-470 Nr. 6 · gewöhnlicher Index mit geordneter Spaltenliste
+     */
+    @Test
+    fun `Gewöhnlicher Index verlangt die Mandantenspalte an erster Stelle`() {
+        resource("index", indexedModule("tenant_id, id"))
+        val valid = derive(emptyList(), "index").toByteArray().decodeToString()
+        assertTrue("      - { columns: [tenant_id, id], name: ix_iam_test_record_probe }" in valid)
+
+        resource("index", indexedModule("id, tenant_id"))
+        val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "index") }
+
+        assertEquals("Ein Index von iam_test_record beginnt ohne tenant_id", failure.message)
+    }
+
+    /**
+     * @spec SPEC-470 Nr. 6 a), Nr. 8 und Nr. 9 · gewöhnlicher Index im Quellenprofil und Gleichheitsindex erst in 1.1
+     */
+    @Test
+    fun `Quellenprofil weist einen Gleichheitsindex trotz gültiger Spalten ab`() {
+        val columns = "tenant_id, payload"
+        resource("indexformat", indexedModule(columns))
+        val valid = derive(emptyList(), "indexformat").toByteArray().decodeToString()
+        assertTrue("schema_format: \"1.0\"" in valid)
+        assertTrue("      - { columns: [tenant_id, payload], name: ix_iam_test_record_probe }" in valid)
+
+        assertInvalidResource(
+            "indexformat", indexedModule(columns, equality = true),
+            "Indexart ist unbekannt oder in diesem Schemaformat unzulässig",
+        )
+    }
+
+    /** @spec SPEC-470 Nr. 5 und Nr. 9 · unbekannte Constraint-Art in einer Modulressource */
+    @Test
+    fun `Constraint der Modulressource weist eine unbekannte Art am Namen aus`() {
+        val unknown = linkedTables().replace("type: foreign_key", "type: probe")
+
+        assertInvalidResource("constraintart", unknown, "fk_iam_test_child_parent.type ist unbekannt")
+    }
+
+    /** @spec SPEC-256 Nr. 11 b) · lokale Mandantenspalte gehört an die erste Position des Fremdschlüssels */
+    @Test
+    fun `Fremdschlüssel zur Mandantentabelle verlangt die führende lokale Mandantenspalte`() {
+        resource("foreign-key", linkedTables(sourceColumns = "parent_id, tenant_id, parent_key_part"))
+
+        val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "foreign-key") }
+
+        assertEquals("Mandantengrenze fehlt in iam_test_child.fk_iam_test_child_parent", failure.message)
+    }
+
+    /** @spec SPEC-470 Nr. 6 a) · Gleichheitsindex über TEXT und JSON in dieser Reihenfolge */
+    @Test
+    fun `Typisierter Gleichheitsindex verlangt Text vor JSON`() {
+        val tables = derivedTables()
+        val name = "obj_test"
+        val table = tables.getValue(name)
+        val index = table.indices.single { it.equality }
+        assertEquals(listOf("tenant_id", "a_code"), index.columns)
+        SchemaTableValidation.validate(tables)
+
+        val textCode = table.columns.getValue("a_code").copy(type = SchemaColumnType.TEXT)
+        val wrongType = table.copy(columns = table.columns + ("a_code" to textCode))
+        val typeFailure = assertThrows(IllegalArgumentException::class.java) {
+            SchemaTableValidation.validate(tables + (name to wrongType))
+        }
+        assertEquals("Ungültige Spalten der Gleichheitsregel $name.${index.name}", typeFailure.message)
+
+        val installation = "blf_installation_index_probe"
+        val installedIndex = index.copy(columns = listOf("scope_id", "a_code"))
+        val installedTable = SchemaTable(
+            columns = mapOf(
+                "id" to table.columns.getValue("id"),
+                "scope_id" to table.columns.getValue("tenant_id"),
+                "a_code" to table.columns.getValue("a_code"),
+            ),
+            primaryKey = listOf("id"),
+            indices = listOf(installedIndex),
+        )
+        SchemaTableValidation.validate(mapOf(installation to installedTable))
+
+        val reversedIndex = installedIndex.copy(columns = installedIndex.columns.reversed())
+        val reversed = installedTable.copy(indices = listOf(reversedIndex))
+        val orderFailure = assertThrows(IllegalArgumentException::class.java) {
+            SchemaTableValidation.validate(mapOf(installation to reversed))
+        }
+        assertEquals("Ungültige Spalten der Gleichheitsregel $installation.${index.name}", orderFailure.message)
+    }
+
+    /** @spec SPEC-470 Nr. 9 · Spalte und Typ des erzeugten ENUM-CHECKs vor der Ausgabe */
+    @Test
+    fun `Erzeugter ENUM CHECK verlangt die zugehörige Textspalte`() {
+        val tables = derivedTables()
+        val name = "obj_test"
+        val table = tables.getValue(name)
+        assertTrue(table.constraints.any { it is SchemaConstraint.EnumValues && it.column == "a_state" })
+        SchemaTableValidation.validate(tables)
+
+        val integerState = table.columns.getValue("a_state").copy(type = SchemaColumnType.BIGINTEGER)
+        val wrongType = table.columns + ("a_state" to integerState)
+        for (columns in listOf(wrongType, table.columns - "a_state")) {
+            val changed = table.copy(columns = columns)
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                SchemaTableValidation.validate(tables + (name to changed))
+            }
+
+            assertEquals("obj_test.ck_a_state: Unpassende oder fehlende CHECK-Spalte a_state", failure.message)
+        }
     }
 
     /** @spec SPEC-446 Nr. 2 */
@@ -190,6 +348,70 @@ class PostgresSchemaTest {
         }
     }
 
+    private fun indexedModule(columns: String, equality: Boolean = false): String {
+        val type = if (equality) ", type: equality" else ""
+        return "$module\n" +
+            "      payload: { type: json }\n" +
+            "    indices:\n" +
+            "      - { name: ix_iam_test_record_probe, columns: [$columns]$type }"
+    }
+
+    /**
+     * Die Mandantentabelle führt allein `tenant_id` als Primärschlüssel, als Pflichttext bis 64 Zeichen.
+     *
+     * @spec SPEC-256 Nr. 11 a) · `blf_tenant` trägt `tenant_id` (Pflichttext bis 64) als Primärschlüssel
+     */
+    @Test
+    fun `Mandantentabelle verlangt tenant_id als einzigen Primärschlüssel`() {
+        val tenantId = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+        val valid = SchemaTable(
+            mapOf("tenant_id" to tenantId, "state" to SchemaColumn(SchemaColumnType.TEXT, required = true)),
+            listOf("tenant_id"),
+        )
+        SchemaTableValidation.validate(mapOf("blf_tenant" to valid))
+
+        val invalid = listOf(
+            valid.copy(primaryKey = listOf("tenant_id", "state")),
+            valid.copy(columns = valid.columns + ("tenant_id" to tenantId.copy(maxLength = 32))),
+        )
+        for (table in invalid) {
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                SchemaTableValidation.validate(mapOf("blf_tenant" to table))
+            }
+            assertEquals("blf_tenant braucht tenant_id als Primärschlüssel", failure.message)
+        }
+    }
+
+    /**
+     * Zwei Attribute, deren Spaltennamen zusammenfallen, ergeben keine Tabelle.
+     *
+     * @spec SPEC-470 Nr. 3 b) · Spaltennamen sind je Tabelle eindeutig
+     */
+    @Test
+    fun `Attribute mit demselben Spaltennamen werden abgewiesen`() {
+        val colliding = SchemaSnapshot(
+            "test", "sha256:test",
+            listOf(PropertyDefinition("Code", DataType.TEXT), PropertyDefinition("code", DataType.TEXT)),
+            emptyList(),
+        )
+
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            SnapshotSchemaTables.derive(listOf(colliding))
+        }
+        assertEquals("Schema enthält mehrere Spalten mit dem Namen obj_test.a_code", failure.message)
+    }
+
+    private fun assertInvalidResource(artifact: String, input: String, expectedCause: String) {
+        resource(artifact, input)
+        val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), artifact) }
+
+        assertTrue("/$artifact.yaml:" in failure.message.orEmpty())
+        assertEquals(expectedCause, failure.cause?.message)
+    }
+
+    private fun derivedTables(): Map<String, SchemaTable> =
+        SnapshotSchemaTables.derive(listOf(snapshot(listOf("ACTIVE", "LOCKED")), destination))
+
     private fun resource(artifact: String, input: String) {
         val path = root.resolve("META-INF/open-iam/schema/$artifact.yaml")
         Files.createDirectories(path.parent)
@@ -220,6 +442,35 @@ class PostgresSchemaTest {
     )
 
     private val destination = SchemaSnapshot("target", "sha256:target", emptyList(), emptyList())
+
+    private fun linkedTables(
+        parentId: String = "{ type: uuid, required: true }",
+        targetColumns: String = "tenant_id, id, key_part",
+        sourceColumns: String = "tenant_id, parent_id, parent_key_part",
+    ) = """
+        version: 1.0.0
+        schema_format: '1.0'
+        name: open-iam
+        tables:
+          iam_test_parent:
+            primary_key: [tenant_id, id, key_part]
+            columns:
+              id: $parentId
+              key_part: { type: uuid, required: true }
+              tenant_id: { type: text, required: true, max_length: 64 }
+          iam_test_child:
+            primary_key: [tenant_id, id]
+            columns:
+              id: { type: uuid, required: true }
+              parent_id: { type: uuid, required: true }
+              parent_key_part: { type: uuid, required: true }
+              tenant_id: { type: text, required: true, max_length: 64 }
+            constraints:
+              - name: fk_iam_test_child_parent
+                type: foreign_key
+                columns: [$sourceColumns]
+                references: { columns: [$targetColumns], on_delete: restrict, table: iam_test_parent }
+    """.trimIndent()
 
     private val module = """
         version: 1.0.0

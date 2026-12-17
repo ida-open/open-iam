@@ -20,12 +20,15 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
 import java.sql.DriverManager
+import java.sql.ResultSet
 import java.sql.SQLException
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -40,7 +43,7 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Integrationsfälle der Ablage gegen PostgreSQL ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b), SPEC-411): die
  * Vertragsfälle des Testkits für beide Ports, deren Bericht der Lauf gegen den Fake-Lauf vergleicht, dazu Rechte der
- * Datenbankrollen, Ordnung über Seitenwechsel und Neustart, Abweisungen beim Start und TLS gegen Schlüsselprofil,
+ * Datenbankrollen, Zeitwerte in den Tabellen, Seitenwechsel, Neustart, Abweisungen beim Start und TLS gegen Schlüsselprofil,
  * fremde Kette, falschen Namen, Sperrstatus und eine fremde Datenhaltung.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -244,7 +247,7 @@ class ArchiveIntegrationTest {
 
     /**
      * @spec SPEC-411 Nr. 7 · TLS der Ablage
-     * @spec SPEC-267 Nr. 6, 7 und 11 c) · Schlüsselprofil und Zertifikatspfad
+     * @spec SPEC-267 Nr. 6 und 7 · Schlüsselprofil und Zertifikatspfad
      */
     @Test
     @Order(5)
@@ -270,7 +273,7 @@ class ArchiveIntegrationTest {
 
     /**
      * @spec SPEC-411 Nr. 7 · TLS der Ablage
-     * @spec SPEC-267 Nr. 7 und 11 c) · Zertifikatskette, Servername und Sperrstatus
+     * @spec SPEC-267 Nr. 7 · Zertifikatskette, Servername und Sperrstatus
      */
     @Test
     @Order(6)
@@ -316,6 +319,65 @@ class ArchiveIntegrationTest {
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> { fixture.archive() }.code)
         assertTrue(fixture.certificateStatus.any { it.endsWith("revoked") })
         assertEquals(count, codes())
+    }
+
+    /**
+     * Das PostgreSQL-Zeilenorakel prüft Mikrosekundenwert und getrennten Nanosekundenrest.
+     * @spec SPEC-411 Nr. 4 Die Archivzeilen speichern Lösch- und Aufnahmezeiten.
+     */
+    @Test
+    @Order(-1)
+    fun speichertLoeschUndAufnahmezeitenMitEigenenResten() {
+        fixture.resetTables()
+        val recordedAt = Instant.parse("2030-01-02T03:04:05.234567222Z")
+        val archive = PostgresArchive(fixture.configuration(), fixture.secrets, ArchiveTlsProfile(fixture.roots)) {
+            recordedAt
+        }
+        archive.append(DeletionEntry(a, UUID(0, 7), Instant.parse("2030-01-02T03:04:04.123456111Z")))
+        archive.append(mark(a, "aufnahmezeit", MarkOp.SET).copy(
+            recordedAt = Instant.parse("2030-01-02T03:04:06.345678333Z"),
+        ))
+
+        fixture.roleConnection(ArchiveTestumgebung.WRITER).use { writer ->
+            writer.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT deleted_at, deleted_at_submicro, recorded_at, recorded_at_submicro FROM abl.blf_archive_deletion",
+                ).use { rows ->
+                    assertTrue(rows.next())
+                    assertStoredTime(rows, "deleted_at", "2030-01-02T03:04:04.123456Z", 111)
+                    assertStoredTime(rows, "recorded_at", "2030-01-02T03:04:05.234567Z", 222)
+                    assertFalse(rows.next())
+                }
+                statement.executeQuery("SELECT recorded_at, recorded_at_submicro FROM abl.blf_archive_mark").use { rows ->
+                    assertTrue(rows.next())
+                    assertStoredTime(rows, "recorded_at", "2030-01-02T03:04:06.345678Z", 333)
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
+    private fun assertStoredTime(rows: ResultSet, column: String, micros: String, remainder: Int) {
+        assertEquals(OffsetDateTime.parse(micros), rows.getObject(column, OffsetDateTime::class.java))
+        assertEquals(remainder, rows.getInt("${column}_submicro"))
+    }
+
+    /** @spec SPEC-411 Nr. 9 Die echte Bestandsabfrage unterscheidet den angefragten vom anderen Mandanten. */
+    @Test
+    @Order(0)
+    fun prueftBestandDesLoeschprotokollsJeMandantInPostgreSQL() {
+        fixture.resetTables()
+        val archive = fixture.archive()
+        assertFalse(archive.hasArchivedDeletions(a))
+        assertFalse(archive.hasArchivedDeletions(b))
+
+        archive.append(DeletionEntry(a, null, epoch))
+        assertTrue(archive.hasArchivedDeletions(a))
+        assertFalse(archive.hasArchivedDeletions(b))
+
+        archive.append(DeletionEntry(b, null, epoch.plusNanos(1)))
+        assertTrue(archive.hasArchivedDeletions(b))
+        assertTrue(archive.hasArchivedDeletions(a))
     }
 
     private fun mark(tenant: TenantId, id: String, op: MarkOp) = MarkEntry(

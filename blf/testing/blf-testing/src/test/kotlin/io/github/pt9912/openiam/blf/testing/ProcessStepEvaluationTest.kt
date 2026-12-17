@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.testing.memory.memory
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
@@ -84,13 +85,17 @@ internal class ProcessStepEvaluationTest {
         }
     }
 
-    /** @spec SPEC-457 Nr. 2 */
+    /**
+     * @spec SPEC-030 Fehlt der gebundene Stand, meldet die Auswertung den Fehler ohne Schreiboperation.
+     * @spec SPEC-457 Nr. 2
+     */
     @Test
     fun `fehlende gebundene Version und abweichender Digest melden verschiedene Fehler`() {
         val selected = subject(TypedValue.Bool(false))
         val step = ref(bound, "auswahl", "check")
-        assertFailure(step.copy(version = "archiviert"), selected, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         assertFailure(step.copy(digest = active.digest), selected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        assertTrue(catalog.active.getValue(TENANT).removeAll { it.stand == bound })
+        assertFailure(step, selected, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
     }
 
     /** @spec SPEC-457 Nr. 2 */

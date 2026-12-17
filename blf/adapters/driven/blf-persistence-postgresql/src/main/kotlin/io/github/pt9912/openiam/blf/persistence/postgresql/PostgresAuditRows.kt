@@ -8,100 +8,110 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import java.sql.ResultSet
 import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.UUID
 
-internal fun ResultSet.readAuditRecord(chain: PostgresAuditChain): AuditRecord = decodeAuditRow {
-    decodeAuditRecord(chain, getObject("audit_id", UUID::class.java))
+internal interface AuditRow {
+    fun raw(column: String): Any?
+    fun text(column: String): String?
+    fun integer(column: String): Long
+    fun flag(column: String): Boolean
+    fun <T : Any> value(column: String, type: Class<T>): T?
 }
 
-internal fun ResultSet.readAuditVerificationRecord(chain: PostgresAuditChain): AuditVerificationRecord {
-    val auditId = getObject("audit_id", UUID::class.java)
+internal fun AuditRow.readAuditRecord(tenantId: TenantId?): AuditRecord = decodeAuditRow {
+    decodeAuditRecord(tenantId, auditId("audit_id"))
+}
+
+internal fun AuditRow.readAuditVerificationRecord(tenantId: TenantId?): AuditVerificationRecord {
+    val auditId = auditId("audit_id")
     return try {
-        AuditVerificationRecord.Readable(decodeAuditRecord(chain, auditId))
+        AuditVerificationRecord.Readable(decodeAuditRecord(tenantId, auditId))
     } catch (_: RuntimeException) {
         AuditVerificationRecord.Damaged(auditId)
     }
 }
 
-private fun ResultSet.decodeAuditRecord(chain: PostgresAuditChain, auditId: UUID): AuditRecord {
-    val tenantId = chain.tenantId
+private fun AuditRow.decodeAuditRecord(tenantId: TenantId?, auditId: UUID): AuditRecord {
     val header = AuditJson.StoredHeader(
         tenantId = tenantId,
-        installationId = if (tenantId == null) getString("installation_id") else null,
+        installationId = if (tenantId == null) text("installation_id") else null,
         auditId = auditId,
-        action = getString("action"),
+        action = requiredText("action"),
         occurredAt = readTime("occurred_at", "occurred_at_submillis", 1_000_000),
-        correlationId = getString("correlation_id"),
-        outcome = getString("outcome"),
+        correlationId = requiredText("correlation_id"),
+        outcome = requiredText("outcome"),
     )
-    val payload = getString("payload")
+    val payload = requiredText("payload")
     val draft = if (tenantId != null) AuditJson.readTenantDraft(header, readTenantBody(), payload)
     else AuditJson.readInstallationDraft(header, payload)
     return AuditRecord(
-        AuditEvent(draft, getString("previous_hash"), getString("event_hash")),
+        AuditEvent(draft, requiredText("previous_hash"), requiredText("event_hash")),
         readTime("appended_at", "appended_at_submicro", 1_000),
     )
 }
 
-private fun ResultSet.readTenantBody(): AuditJson.InstallationPayload {
-    val encodedIds = getBoolean("ids_are_json")
+private fun AuditRow.readTenantBody(): AuditJson.InstallationPayload {
+    val encodedIds = flag("ids_are_json")
     return AuditJson.InstallationPayload(
-        actor = Actor(getString("actor_issuer"), readAuditId("actor_principal_id", encodedIds)),
+        actor = Actor(requiredText("actor_issuer"), readAuditId("actor_principal_id", encodedIds)),
         objectRef = ObjectRef(
-            getString("object_kind"), getString("object_type_id"), readAuditId("object_id", encodedIds),
-            getObject("object_version", Long::class.javaObjectType),
+            requiredText("object_kind"), text("object_type_id"), readAuditId("object_id", encodedIds),
+            value("object_version", Long::class.javaObjectType),
         ),
-        reasonCode = getString("reason_code"),
-        rulePackageId = getString("rule_package_id"),
-        rulePackageVersion = getString("rule_package_version"),
-        governance = AuditJson.readGovernance(getString("governance")),
-        drift = AuditJson.readDrift(getString("drift")),
-        policyChange = AuditJson.readPolicyChange(getString("policy_change")),
+        reasonCode = text("reason_code"),
+        rulePackageId = text("rule_package_id"),
+        rulePackageVersion = text("rule_package_version"),
+        governance = AuditJson.readGovernance(text("governance")),
+        drift = AuditJson.readDrift(text("drift")),
+        policyChange = AuditJson.readPolicyChange(text("policy_change")),
     )
 }
 
-private fun ResultSet.readAuditId(column: String, encoded: Boolean): String =
-    getString(column).let { if (encoded) JsonReader.read(it) as String else it }
+private fun AuditRow.requiredText(column: String): String = checkNotNull(text(column))
 
-private fun ResultSet.readTime(column: String, remainderColumn: String, precisionNanos: Long): Instant {
-    val time = when (val value = getObject(column)) {
+private fun AuditRow.auditId(column: String): UUID = checkNotNull(value(column, UUID::class.java))
+
+private fun AuditRow.readAuditId(column: String, encoded: Boolean): String =
+    requiredText(column).let { if (encoded) JsonReader.read(it) as String else it }
+
+private fun AuditRow.readTime(column: String, remainderColumn: String, precisionNanos: Long): Instant {
+    val time = when (val value = raw(column)) {
         is Timestamp -> value.toInstant()
         is OffsetDateTime -> value.toInstant()
         is String -> Instant.parse(value)
         else -> error("Der Audit-Zeitpunkt fehlt")
     }
-    val remainder = getLong(remainderColumn)
+    val remainder = integer(remainderColumn)
     require(remainder in 0 until precisionNanos) { "Die Audit-Zeitpräzision ist ungültig" }
     return time.plusNanos(remainder)
 }
 
-internal fun ResultSet.readAuditCheckpoint(chain: PostgresAuditChain): AuditCheckpoint = decodeAuditRow {
-    decodeAuditCheckpoint(chain, getLong("sequence"))
+internal fun AuditRow.readAuditCheckpoint(tenantId: TenantId?): AuditCheckpoint = decodeAuditRow {
+    decodeAuditCheckpoint(tenantId, integer("sequence"))
 }
 
-internal fun ResultSet.readAuditVerificationCheckpoint(chain: PostgresAuditChain): AuditVerificationCheckpoint {
-    val sequence = getLong("sequence")
+internal fun AuditRow.readAuditVerificationCheckpoint(tenantId: TenantId?): AuditVerificationCheckpoint {
+    val sequence = integer("sequence")
     return try {
-        AuditVerificationCheckpoint.Readable(decodeAuditCheckpoint(chain, sequence))
+        AuditVerificationCheckpoint.Readable(decodeAuditCheckpoint(tenantId, sequence))
     } catch (_: RuntimeException) {
         AuditVerificationCheckpoint.Damaged(sequence)
     }
 }
 
-private fun ResultSet.decodeAuditCheckpoint(chain: PostgresAuditChain, sequence: Long): AuditCheckpoint =
+private fun AuditRow.decodeAuditCheckpoint(tenantId: TenantId?, sequence: Long): AuditCheckpoint =
     AuditCheckpoint(
-        chain.tenantId, sequence, getObject("head_audit_id", UUID::class.java), getString("head_hash"),
-        getString("anchor_hash"), readTime("signed_at", "signed_at_submicro", 1_000), getString("key_id"),
-        getString("gap")?.let(::readAuditGap),
-        getString("signature"),
+        tenantId, sequence, auditId("head_audit_id"), requiredText("head_hash"),
+        requiredText("anchor_hash"), readTime("signed_at", "signed_at_submicro", 1_000), requiredText("key_id"),
+        text("gap")?.let(::readAuditGap), requiredText("signature"),
     )
 
 internal fun encodeAuditGap(gap: AuditGap): String = CanonicalJson.write(

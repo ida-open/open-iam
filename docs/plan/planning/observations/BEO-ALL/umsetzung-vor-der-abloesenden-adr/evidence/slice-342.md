@@ -4,5 +4,5 @@
   sagte „erst dann beginnt der Code“ (Review F-4, MEDIUM; Verifikation V-4, LOW). Grund: slice-390 wartet auf die Form
   der Tags. `Schärft:` der ADR sagt „gilt mit ihrer Annahme“, die Annahme ist Bedingung der Closure; ändert der Mensch
   dabei Nr. 1 bis 4, zieht ein Folge-Lauf das Werkzeug nach.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-342-review.md) F-4;
-  [Verifikation](../../../../../../reviews/2026-12-13-slice-342-verifikation.md) V-4.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-4;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-4.

@@ -5,5 +5,5 @@
   `RecalculationJobTest` 2 und fünf Dateien der Persistenz mit 14), und 18 in Dateien mit Kennung, davon
   `PostgresConnectionPoolTest` 8. Träger: slice-449 (68 Fälle) und slice-448 (sechs Fälle, die ein Ist ohne
   Festlegung festschreiben).
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-419-review.md) F-6, Negativbefunde;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-419-verifikation.md) „Ungetaggte Fälle“, V-5.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-6, Negativbefunde;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) „Ungetaggte Fälle“, V-5.

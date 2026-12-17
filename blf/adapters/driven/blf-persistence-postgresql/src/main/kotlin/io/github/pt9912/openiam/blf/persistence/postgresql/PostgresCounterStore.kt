@@ -6,13 +6,18 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.SQLException
 
 /** Rechte- und Paketzähler mit transaktionsgebundener Advisory-Sperre (SPEC-441 Nr. 3). */
-class PostgresCounterStore : CounterStore {
+class PostgresCounterStore internal constructor(
+    private val openAccess: (Transaction, TenantId) -> CounterAccess,
+) : CounterStore {
+    constructor() : this({ tx, tenant ->
+        JdbcCounterAccess(tx.jdbc(tenant), tenant, (tx as? JdbcTransaction)?.prelockedRights == true)
+    })
+
     override fun lock(
         tx: Transaction,
         tenantId: TenantId,
@@ -20,49 +25,73 @@ class PostgresCounterStore : CounterStore {
         mode: CounterMode,
         expected: Long?,
     ): Long {
-        val connection = tx.jdbc(tenantId)
-        val slot = when (counter) {
-            CounterKey.Rights -> CounterSlot(tenantId, null)
-            is CounterKey.Package -> CounterSlot(tenantId, counter.packageId)
-        }
-        val holdsSharedRights = counter == CounterKey.Rights && mode == CounterMode.SHARED &&
-            (tx as? JdbcTransaction)?.prelockedRights == true
-        if (mode != CounterMode.READ && !holdsSharedRights) slot.acquire(connection, mode)
-        val current = slot.read(connection)
+        val access = openAccess(tx, tenantId)
+        val slot = access.slot(counter)
+        val holdsSharedRights = counter == CounterKey.Rights && mode == CounterMode.SHARED && access.prelockedRights
+        if (mode != CounterMode.READ && !holdsSharedRights) slot.acquire(mode)
+        val current = slot.read() ?: 0L
         if (expected != null && current != expected) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         if (mode != CounterMode.ADVANCE) return current
         val next = Math.incrementExact(current)
-        slot.write(connection, next)
+        slot.write(next)
         return next
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        val connection = tx.jdbc(tenantId)
+        val access = openAccess(tx, tenantId)
         require(limit > 0) { "limit muss positiv sein" }
-        val rights = connection.prepareStatement("DELETE FROM blf_policy_revision WHERE tenant_id = ?").use {
-            it.setString(1, tenantId.value)
-            it.executeUpdate()
-        }
+        val rights = access.eraseRights()
         if (rights == limit) return rights
-        return rights + connection.prepareStatement(
-            "DELETE FROM blf_package_counter WHERE tenant_id = ? AND package_id IN (" +
-                "SELECT package_id FROM blf_package_counter WHERE tenant_id = ? ORDER BY package_id LIMIT ?)",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setString(2, tenantId.value)
-            it.setInt(3, limit - rights)
-            it.executeUpdate()
-        }
+        return rights + access.erasePackages(limit - rights)
     }
 
-    private class CounterSlot(private val tenantId: TenantId, private val packageId: String?) {
-        private val sql = if (packageId == null) RIGHTS else PACKAGE
-        private val key = (if (packageId == null) "rights" else "package").let { kind ->
-            Sha256.hex("open-iam/counter/v1\u0000$kind\u0000${tenantId.value}\u0000${packageId.orEmpty()}")
-                .take(16).toULong(16).toLong()
+    private class JdbcCounterAccess(
+        private val connection: Connection,
+        private val tenantId: TenantId,
+        override val prelockedRights: Boolean,
+    ) : CounterAccess {
+        private val erasure: CounterErasure = JdbcCounterErasure(connection, tenantId)
+
+        override fun slot(counter: CounterKey): CounterSlotAccess = when (counter) {
+            CounterKey.Rights -> CounterSlot(connection, tenantId, null)
+            is CounterKey.Package -> CounterSlot(connection, tenantId, counter.packageId)
         }
 
-        fun acquire(connection: Connection, mode: CounterMode) {
+        override fun eraseRights(): Int = erasure.eraseRights()
+
+        override fun erasePackages(limit: Int): Int = erasure.erasePackages(limit)
+    }
+
+    private class JdbcCounterSession(
+        private val connection: Connection,
+        tenantId: TenantId,
+    ) : CounterSession {
+        private val slot by lazy(LazyThreadSafetyMode.NONE) { CounterSlot(connection, tenantId, null) }
+
+        override val autoCommit: Boolean get() = connection.autoCommit
+
+        override fun acquire() = slot.takeSharedSessionLock()
+
+        override fun rollback() = connection.rollback()
+
+        override fun restoreAutoCommit() {
+            connection.autoCommit = true
+        }
+
+        override fun release() = slot.releaseSharedSessionLock()
+
+        override fun discard() = connection.abort(Runnable::run)
+    }
+
+    private class CounterSlot(
+        private val connection: Connection,
+        private val tenantId: TenantId,
+        private val packageId: String?,
+    ) : CounterSlotAccess {
+        private val sql = if (packageId == null) RIGHTS else PACKAGE
+        private val key = AdvisoryLockKeys.counter(tenantId, packageId)
+
+        override fun acquire(mode: CounterMode) {
             val function = if (mode == CounterMode.SHARED) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
             // MessendeVerbindungen erkennt die Rechtezähler-Anweisungen am Moduskommentar.
             val marker = if (packageId == null) " /* rights:$mode */" else ""
@@ -76,14 +105,14 @@ class PostgresCounterStore : CounterStore {
             }
         }
 
-        fun takeSharedSessionLock(connection: Connection) {
+        fun takeSharedSessionLock() {
             connection.prepareStatement("SELECT pg_advisory_lock_shared(?) /* rights:SHARED */").use { statement ->
                 statement.setLong(1, key)
                 messmarke(PostgresMarke.RIGHTS_LOCK, detail = CounterMode.SHARED.name) { statement.execute() }
             }
         }
 
-        fun releaseSharedSessionLock(connection: Connection) {
+        fun releaseSharedSessionLock() {
             connection.prepareStatement("SELECT pg_advisory_unlock_shared(?)").use { statement ->
                 statement.setLong(1, key)
                 statement.executeQuery().use { rows ->
@@ -92,12 +121,12 @@ class PostgresCounterStore : CounterStore {
             }
         }
 
-        fun read(connection: Connection): Long = connection.prepareStatement(sql.read).use { statement ->
+        override fun read(): Long? = connection.prepareStatement(sql.read).use { statement ->
             bindKey(statement)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else 0L }
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
 
-        fun write(connection: Connection, value: Long) {
+        override fun write(value: Long) {
             connection.prepareStatement(sql.write).use { statement ->
                 val next = bindKey(statement)
                 statement.setLong(next, value)
@@ -121,45 +150,8 @@ class PostgresCounterStore : CounterStore {
 
     companion object {
         /** Die Sitzung hält den normalen Rechtesschlüssel schon vor Beginn des neuen Lesestands. */
-        internal fun <T> withSharedRights(connection: Connection, tenantId: TenantId, work: () -> T): T {
-            check(connection.autoCommit) { "die Rechtesperre beginnt vor der Lesetransaktion" }
-            val slot = CounterSlot(tenantId, null)
-            try {
-                slot.takeSharedSessionLock(connection)
-            } catch (failure: Throwable) {
-                discardSession(connection, failure)
-                throw failure
-            }
-            var original: Throwable? = null
-            try {
-                return work()
-            } catch (failure: Throwable) {
-                original = failure
-                throw failure
-            } finally {
-                releaseSession(connection, slot, original)
-            }
-        }
-
-        private fun releaseSession(connection: Connection, slot: CounterSlot, original: Throwable?) {
-            try {
-                if (!connection.autoCommit) connection.rollback()
-                connection.autoCommit = true
-                slot.releaseSharedSessionLock(connection)
-            } catch (failure: Exception) {
-                discardSession(connection, failure)
-                if (original == null) throw failure
-                original.addSuppressed(failure)
-            }
-        }
-
-        private fun discardSession(connection: Connection, cause: Throwable) {
-            try {
-                connection.abort(Runnable::run)
-            } catch (failure: Exception) {
-                cause.addSuppressed(failure)
-            }
-        }
+        internal fun <T> withSharedRights(connection: Connection, tenantId: TenantId, work: () -> T): T =
+            withCounterSession(JdbcCounterSession(connection, tenantId), work)
 
         private val RIGHTS = CounterSql(
             "SELECT revision FROM blf_policy_revision WHERE tenant_id = ?",
@@ -171,5 +163,69 @@ class PostgresCounterStore : CounterStore {
             "INSERT INTO blf_package_counter (tenant_id, package_id, counter_value) VALUES (?, ?, ?) " +
                 "ON CONFLICT (tenant_id, package_id) DO UPDATE SET counter_value = EXCLUDED.counter_value",
         )
+    }
+}
+
+internal interface CounterAccess : CounterErasure {
+    val prelockedRights: Boolean
+    fun slot(counter: CounterKey): CounterSlotAccess
+}
+
+internal interface CounterErasure {
+    fun eraseRights(): Int
+    fun erasePackages(limit: Int): Int
+}
+
+internal interface CounterSlotAccess {
+    fun acquire(mode: CounterMode)
+    fun read(): Long?
+    fun write(value: Long)
+}
+
+internal interface CounterSession {
+    val autoCommit: Boolean
+    fun acquire()
+    fun rollback()
+    fun restoreAutoCommit()
+    fun release()
+    fun discard()
+}
+
+internal fun <T> withCounterSession(session: CounterSession, work: () -> T): T {
+    check(session.autoCommit) { "die Rechtesperre beginnt vor der Lesetransaktion" }
+    try {
+        session.acquire()
+    } catch (failure: Throwable) {
+        discardSession(session, failure)
+        throw failure
+    }
+    var original: Throwable? = null
+    try {
+        return work()
+    } catch (failure: Throwable) {
+        original = failure
+        throw failure
+    } finally {
+        releaseSession(session, original)
+    }
+}
+
+private fun releaseSession(session: CounterSession, original: Throwable?) {
+    try {
+        if (!session.autoCommit) session.rollback()
+        session.restoreAutoCommit()
+        session.release()
+    } catch (failure: Exception) {
+        discardSession(session, failure)
+        if (original == null) throw failure
+        original.addSuppressed(failure)
+    }
+}
+
+private fun discardSession(session: CounterSession, cause: Throwable) {
+    try {
+        session.discard()
+    } catch (failure: Exception) {
+        cause.addSuppressed(failure)
     }
 }

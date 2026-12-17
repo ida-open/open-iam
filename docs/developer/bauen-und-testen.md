@@ -75,7 +75,7 @@ und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage 
 | `make e2e-embedded` | fährt die E2E der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
 | `make keycloak-e2e-embedded` | fährt die E2E gegen PostgreSQL und Keycloak aus Docker Compose in zwei Läufen: die Provisionierung (Tag `keycloak`), dann den ganzen Weg (Tag `ganzer-weg`); kein Gate | beim ersten Lauf |
 | `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
-| `make spec-abdeckung` | fährt `make test` und schreibt danach je Festlegung aus Lastenheft und Spezifikation, welche Fälle sie mit `@spec` nennen und ob sie bestanden ([Matrix](spec-abdeckung.md), Fallliste `build/spec-abdeckung/faelle.tsv`); Exit 1 bei einem Tag ohne Kennung, mit undefinierter Kennung oder ohne Klasse und Fall; kein Gate ([Sensor](../../harness/sensors/spec-abdeckung.md)) | nein |
+| `make spec-abdeckung` | fährt `make test` und schreibt die [Matrix](spec-abdeckung.md) samt Integrationsnachweisen je geprüfter Einheit und die Fallliste. [Sensor](../../harness/sensors/spec-abdeckung.md) | nein |
 | `make spec-abdeckung-selbsttest` | prüft `make spec-abdeckung` an gestellten Bäumen und mit Mutationen seines Skripts, ohne den Bestand zu lesen; Teil von `make gates` | nein |
 | `make e2e-report` | fährt `make spec-abdeckung` und schreibt danach aus den Läufen der E2E-Targets auf demselben Commit je Lauf und Fall einen Bericht und die Matrix LH-FA → Szenario je Komposition unter `build/e2e-report/`; fährt keinen E2E-Fall; Exit 1 bei einem Befund, etwa einer Anforderung ohne bestandenes Szenario oder einem Fall mit `failure`, `skipped` oder ohne Szenario, Exit 2 bei fehlendem, abgebrochenem oder fremdem Lauf und bei einem Fall mit `error`; kein Gate ([Sensor](../../harness/sensors/e2e-report.md)) | nein |
 | `make e2e-report-selbsttest` | prüft `make e2e-report` an gestellten Läufen und mit Mutationen seines Skripts; Teil von `make gates` | nein |
@@ -524,6 +524,9 @@ Verbraucher-Laufs prüft.
 
 `make spec-abdeckung` schreibt danach die [Matrix](spec-abdeckung.md); der Slice, der Tags setzt, committet sie mit.
 Form, Art, Ergebnis und Grenze stehen im [Sensor](../../harness/sensors/spec-abdeckung.md).
+Erneuert ein Integrationslauf den Stempel und ändert sich dadurch der Einheitenstatus, gehören der Stempel und
+die neu erzeugte Matrix in denselben Commit. Der fallgenaue E2E-Bericht wird für den zugehörigen sauberen Commit
+ausgewertet. [Sensor für den E2E-Bericht](../../harness/sensors/e2e-report.md)
 
 ## IDE und direkter Aufruf von `gradlew`
 

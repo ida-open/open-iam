@@ -4,6 +4,6 @@
   und ein Fall verlangte die Abweisung einer Ressource `OBJECT` ohne `typeId`, die keine Stelle trägt (V-2, LOW).
   Geschlossen: `rejected` prüft die Regel nur, wenn sie übergeben ist; die Erwartung zu `typeId` ist entfernt, die
   Lücke bleibt mit Träger.
-**Quelle:** [Review](../../../../../../reviews/2026-12-11-slice-343-code.md) F-2;
-  [Verifikation](../../../../../../reviews/2026-12-11-slice-343-verifikation.md) V-2;
-  [Nachverifikation](../../../../../../reviews/2026-12-11-slice-343-verifikation-r2.md) (Ausgang V-2).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-2;
+  [Nachverifikation](../../../../done/wave-011-testabdeckung/archive.zip) (Ausgang V-2).

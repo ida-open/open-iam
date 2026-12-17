@@ -20,6 +20,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-005` Nr. 2 und 4 · `SPEC-401` Nr. 3 · `SPEC-440` Nr. 6 · `SPEC-454` Nr. 2–3, 6–7 ·
 `SPEC-457` Nr. 1–3 · `SPEC-462` Nr. 5 und 7–8.
+Träger nach
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-214`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -73,7 +77,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Die Stelle `SPEC-214` trägt je Schrittart, auch `EMIT_EVENT` (slice-296) und `INVOKE_ACTIVITY` mit `Retry-After`,
+      mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut prüft; die mit `make
+      spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter
+      „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -121,6 +129,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet.
+[Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) liegt in `done/` (`EMIT_EVENT` für `SPEC-214`).
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
 Die Deklarations- und Abbruchmechanismen aus
 [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)

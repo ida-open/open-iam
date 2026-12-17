@@ -281,8 +281,12 @@ internal class CatalogFixture {
     }
 
     /** Katalog mit [installationId]; die Allowlist liest er bei jedem Zugriff aus [allowlist]. */
-    fun catalog(installationId: String = INSTALLATION, declarations: ProcessDeclarations? = null) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(IDENTITY), declarations, { now }, installationId,
+    fun catalog(
+        installationId: String = INSTALLATION,
+        declarations: ProcessDeclarations? = null,
+        identity: SchemaSnapshot = IDENTITY,
+    ) = RulePackageCatalog(
+        unitOfWork, records, authorization, writer, listOf(identity), declarations, { now }, installationId,
         { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() }, counters,
         activationJobs = { _, _, _ -> },
     )

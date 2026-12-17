@@ -40,8 +40,9 @@ denselben Regeln aus wie die Entscheidung: fehlende und unbestimmte Werte ohne K
 Typfehler als `POLICY_UNAVAILABLE` (`SPEC-385` Nr. 6, `SPEC-386` Nr. 5). Eine eigene Änderung, die ein Verbot
 aufhebt, das vorher unbekannt und damit sicher war, wird als Vorteil abgewiesen.
 
-**Herkunft:** [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) §6,
-[Code-Review](../../../reviews/2026-12-11-slice-331-code.md) F-1 (HIGH). `MutationConditionReader` weicht an vier
+**Herkunft:**
+[slice-331](../done/wave-011-testabdeckung/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) §6,
+[Code-Review](wave-011-testabdeckung/archive.zip) F-1 (HIGH). `MutationConditionReader` weicht an vier
 Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus slice-331 §3 liefen rot gegen das Ist:
 
 - **L3:** `and` und `or` werten mit Kurzschluss, gegen `SPEC-385` Nr. 4. P2c: Verbot `and(eq(name, "x"),
@@ -52,7 +53,7 @@ Gliedern von `ModelEvaluation` und vom Wortlaut ab; die Proben P1 bis P4 aus sli
 - **W10:** Ein Typfehler verlässt `check` als `ClassCastException`, gegen `SPEC-385` Nr. 6 und `SPEC-386` Nr. 5 (P1);
   `check` fängt allein `BlfException`.
 
-Dazu aus der [Verifikation](../../../reviews/2026-12-11-slice-331-verifikation.md) V-1 und der Satztabelle in
+Dazu aus der [Verifikation](wave-011-testabdeckung/archive.zip) V-1 und der Satztabelle in
 slice-331 §3 drei Teilsätze des Vertrags `RightsChangeGuard`, deren Proben rot liefen:
 
 - **P5:** Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der Mandantensicht, ist das Ergebnis

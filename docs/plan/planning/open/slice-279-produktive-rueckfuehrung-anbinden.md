@@ -15,9 +15,18 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+· Träger der Positionen
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+Happy nach
+[slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
 `SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
+Träger nach
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
@@ -65,7 +74,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Die Positionen [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+      Happy tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der
+      ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] Die Stelle `SPEC-247` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
+      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
+      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten

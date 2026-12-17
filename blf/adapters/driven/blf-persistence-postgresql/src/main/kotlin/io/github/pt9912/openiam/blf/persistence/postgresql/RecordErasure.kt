@@ -15,18 +15,12 @@ internal class RecordErasure private constructor(internal val order: List<String
      * Entfernt höchstens [limit] Zeilen von [tenantId] und nennt ihre Zahl; [limit] ist größer als 0. Eine Tabelle
      * kommt erst an die Reihe, wenn jede vor ihr für den Mandanten leer ist. Schlüsselsperren nimmt der Aufruf nicht.
      */
-    fun erase(connection: Connection, tenantId: TenantId, limit: Int): Int {
+    fun erase(tables: TableErasure, tenantId: TenantId, limit: Int): Int {
         require(limit > 0) { "limit ist nicht größer als 0" }
         var removed = 0
         for (table in order) {
             if (removed == limit) break
-            val name = identifier(table)
-            val sql = "DELETE FROM $name WHERE ctid = ANY(ARRAY(SELECT ctid FROM $name WHERE tenant_id = ? LIMIT ?))"
-            removed += connection.prepareStatement(sql).use {
-                it.setString(1, tenantId.value)
-                it.setInt(2, limit - removed)
-                it.executeUpdate()
-            }
+            removed += tables.erase(identifier(table), tenantId, limit - removed)
         }
         return removed
     }
@@ -58,5 +52,21 @@ internal class RecordErasure private constructor(internal val order: List<String
             }
             return RecordErasure(order)
         }
+    }
+}
+
+/** Entfernt in [table] höchstens [limit] Zeilen von [tenantId] und nennt ihre Zahl; [table] ist ein Bezeichner. */
+internal fun interface TableErasure {
+    fun erase(table: String, tenantId: TenantId, limit: Int): Int
+}
+
+/** Löscht über die Transaktionsverbindung; die Zeilen wählt eine Abfrage ohne Sperre. */
+internal class JdbcTableErasure(private val connection: Connection) : TableErasure {
+    override fun erase(table: String, tenantId: TenantId, limit: Int): Int = connection.prepareStatement(
+        "DELETE FROM $table WHERE ctid = ANY(ARRAY(SELECT ctid FROM $table WHERE tenant_id = ? LIMIT ?))",
+    ).use {
+        it.setString(1, tenantId.value)
+        it.setInt(2, limit)
+        it.executeUpdate()
     }
 }

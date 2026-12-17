@@ -39,7 +39,8 @@ Relationsregel, der nicht zur Relation passt, und ein nicht eindeutiger Zieltyp 
 einer Regel; die Form von `ruleId` (`SPEC-461` gilt für Regelpakete) und von `definitionId`; ein doppeltes geschütztes
 Attribut, eine leere und eine doppelte Aktion.
 
-Spec-Lücken aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+Spec-Lücken aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
+§6 (Verifikation
 A-2). Die Mutationen P12, P21, P50, P64, P65, P115, R02 und R17 in slice-343 §3 blieben grün, weil keine Zusage den Fall
 trägt. `onDenied` hat zwei Lesarten: Die Struktur in Nr. 1 führt es ohne `?`, `SPEC-385` Nr. 7 a) nennt „ohne Angabe
 `HIDE`“; die Fälle von slice-343 folgen der Struktur (Code-Review F-6).
@@ -332,7 +333,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Neuer Fund, nicht aus dem Diff:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer des
   Testdoubles mehr“ war in einem `make gates` des Implementers rot (`[0, 0, 1, 0]`), der nächste Lauf auf demselben
   Stand grün. Zweiter Fund nach slice-401; Träger
-  [slice-414](../done/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
+  [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md).
 - **Beobachtungs-Register:** `evidence/slice-361.md` ergänzt in
   - [`BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger`](../observations/BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger/observation.md)
     (F-2, F-3); drei Belege, über der Schwelle, gelesen an der Closure von wave-004;

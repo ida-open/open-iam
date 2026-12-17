@@ -17,8 +17,20 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) · [ADR-0021](../../adr/0021-workflow-engine.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+· Träger der Positionen
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+Happy,
+[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) nach
+[slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-025 · SPEC-029 · SPEC-041 · SPEC-456 · SPEC-457 · SPEC-460 · SPEC-461 · SPEC-462.
+**Berührte Spec-Stellen:** SPEC-025 · SPEC-029 · SPEC-033 · SPEC-041 · SPEC-456 · SPEC-457 · SPEC-460 · SPEC-461 ·
+SPEC-462 — Träger von `SPEC-025`, `SPEC-029` und `SPEC-033` nach slice-491 (Klasse Produkt).
+Träger nach
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-456`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -71,7 +83,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Die Positionen
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+      Happy,
+  [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+      Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) sowie die Stellen
+      `SPEC-025`, `SPEC-029`, `SPEC-033` und `SPEC-456` tragen je mindestens
+      einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
+      mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
+      mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

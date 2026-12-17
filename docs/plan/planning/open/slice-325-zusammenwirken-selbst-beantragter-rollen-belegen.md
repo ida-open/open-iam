@@ -15,6 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
+· Träger der Positionen [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary nach
+[slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** SPEC-386 Nr. 4 und 8 · SPEC-404
 
@@ -62,6 +65,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Wert und Zuordnung, mit Aufträgen und Audit.
 - [ ] Eine Gegenprobe, die die Verarbeitung einer genehmigten Zuweisung als eigene Handlung der Person prüft, macht
       den Fall rot; sie steht mit Ergebnis in §3.
+- [ ] Die Positionen [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary tragen je
+      mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut
+      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
+      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

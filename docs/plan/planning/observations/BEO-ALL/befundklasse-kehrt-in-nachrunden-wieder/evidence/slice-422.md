@@ -3,6 +3,6 @@
   des Audit-Klassen-Tags F-3 gesetzt wurden. Die Fall-Tags zählten die kanonische Projektion für isolierte Codec-
   Abweisungen. Die Korrektur strich beide Zuordnungen. Regel 11 der Welle in der Fassung seit slice-447 gilt für
   jeden Tag aus der Nacharbeit.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-422-review.md) F-3,
-[Nachschau](../../../../../../reviews/2026-12-14-slice-422-review-nachschau.md) N-1 und
-[Verifikation](../../../../../../reviews/2026-12-14-slice-422-verifikation.md), „Review-Findings und Audit-Matrix“.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-3,
+[Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) N-1 und
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip), „Review-Findings und Audit-Matrix“.

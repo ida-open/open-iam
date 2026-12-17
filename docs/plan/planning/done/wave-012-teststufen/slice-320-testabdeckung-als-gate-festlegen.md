@@ -13,4 +13,4 @@
 [`BEO-ALL/werkzeug-eines-skripts-ohne-inventar`](../../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/observation.md) ·
 [`BEO-ALL/zeile-ueber-120-ausserhalb-src-main`](../../observations/BEO-ALL/zeile-ueber-120-ausserhalb-src-main/observation.md) ·
 [`BEO-ALL/zugesagte-grenze-als-verstellbarer-default`](../../observations/BEO-ALL/zugesagte-grenze-als-verstellbarer-default/observation.md) ·
-[slice-327](../slice-327-abdeckung-durch-die-durchstiche-messen.md)
+[slice-327](../wave-011-testabdeckung/slice-327-abdeckung-durch-die-durchstiche-messen.md)

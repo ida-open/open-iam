@@ -3,5 +3,5 @@
   hielt die Kennungen für nicht definiert und wollte sie als Ausnahme führen (Review F-2, MEDIUM). Geschlossen: 25
   Fälle tragen den Tag. 11 Fälle von `PROV-E2E-022` (6 in `RevocationOutcomeTest`, 5 in `RejectedRevocationsTest`)
   tragen die Kennung allein im Namen, weil das Orakel sie nicht trägt.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-423-review.md) F-2;
-  [Verifikation](../../../../../../reviews/2026-12-13-slice-423-verifikation.md) Tabelle der Tags gegen den Wortlaut.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) Tabelle der Tags gegen den Wortlaut.

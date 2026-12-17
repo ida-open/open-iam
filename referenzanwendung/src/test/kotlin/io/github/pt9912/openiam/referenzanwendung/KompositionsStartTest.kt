@@ -1,0 +1,213 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.iam.api.Endpoint
+import java.lang.reflect.Proxy
+import java.sql.Connection
+import java.time.Duration
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class KompositionsStartTest {
+    /**
+     * @spec SPEC-441 Nr. 2 h) (1) Die lokale Komposition öffnet den konfigurierten Verbindungsvorrat beim Bau.
+     * @spec SPEC-453 Nr. 1 Das konfigurierte Keycloak-Ziel behält seine Kennungen, den Mandanten und die Adresse.
+     */
+    @Test
+    fun `Die lokale Basiskomposition bindet Verbindungsvorrat Katalog und Keycloak-Ziel`() {
+        val database = Verbindungsprobe()
+        val workerCatalogs = mutableListOf<CatalogView>()
+        val tenant = TenantId("start-ziel")
+        val endpoint = Endpoint("https", "keycloak-start.invalid", 443)
+        val targetId = "keycloak-start"
+        val bindingId = "keycloak-start-bindung"
+        val target = Basiskomposition.keycloak(tenant, endpoint, targetId = targetId, bindingId = bindingId)
+
+        Basiskomposition(
+            connections = database::open,
+            secrets = SecretProvider { throw AssertionError("Der Start liest kein Zielgeheimnis") },
+            targets = listOf(target),
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            workerCatalog = { catalog ->
+                workerCatalogs.add(catalog)
+                catalog
+            },
+        ).use { app ->
+            val workerCatalog = workerCatalogs.single()
+            assertSame(app.rules, workerCatalog)
+            assertEquals(Basiskomposition.IDENTITY, workerCatalog.snapshot("identity"))
+
+            val binding = app.targetBindings.single()
+            val ref = binding.ref()
+            assertEquals(tenant, ref.tenantId)
+            assertEquals(targetId, ref.targetId)
+            assertEquals(bindingId, ref.access.bindingId)
+            assertEquals(listOf(endpoint), ref.access.endpoints)
+            assertEquals("keycloak", binding.target.targetType)
+
+            assertEquals(1, database.opens)
+            assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
+            assertEquals(0, database.leases)
+            assertEquals(0, database.closes)
+        }
+        assertEquals(1, database.closes)
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 2 h) (1) Die Modellkomposition öffnet den konfigurierten Verbindungsvorrat beim Bau.
+     */
+    @Test
+    fun `Die neutrale Modellkomposition bindet Verbindungsvorrat und Messpersonenkatalog`() {
+        val database = Verbindungsprobe()
+        val workerCatalogs = mutableListOf<CatalogView>()
+
+        BlfModelComposition(
+            connections = database::open,
+            installationId = "start-modell",
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            workerCatalog = { catalog ->
+                workerCatalogs.add(catalog)
+                catalog
+            },
+        ).use { app ->
+            val workerCatalog = workerCatalogs.single()
+            assertSame(app.catalog, workerCatalog)
+            assertEquals(BlfModelComposition.snapshot, workerCatalog.snapshot("blf_messperson"))
+            assertNull(workerCatalog.snapshot("identity"))
+
+            assertEquals(1, database.opens)
+            assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
+            assertEquals(0, database.leases)
+            assertEquals(0, database.closes)
+        }
+        assertEquals(1, database.closes)
+    }
+
+    /** @spec SPEC-429 Nr. 5 d) und e), Nr. 9 Die gebundene Brokerprüfung erhält Rollentypen und Dauerhaftigkeit. */
+    @Test
+    fun `Die Basiskomposition fordert die Abonnements ihrer gebundenen Brokerrollen an`() {
+        val coreTypes = setOf("ObjectChanged.v2", "RelationChanged.v2")
+        val calculation = mapOf("blf_broker-start_recalculation" to coreTypes)
+        val combined = calculation + ("blf_broker-start_process" to (coreTypes + "RoleAssignmentChanged.v1"))
+
+        for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) {
+            assertBrokerBinding(false, durability, calculation)
+            assertBrokerBinding(true, durability, combined)
+        }
+    }
+
+    /**
+     * @spec SPEC-511 Die Factory akzeptiert einen Faden und weist eine Fadenzahl von 0 ab.
+     * @spec SPEC-512 Die Factory akzeptiert eine positive Leerlaufwartezeit und weist Duration.ZERO ab.
+     */
+    @Test
+    fun `Die lokale Worker-Factory hält beide unteren Konfigurationsgrenzen`() {
+        val database = Verbindungsprobe()
+
+        Basiskomposition(
+            connections = database::open,
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+        ).use { app ->
+            app.worker().close()
+            app.worker(threads = 1, idleWait = Duration.ofMillis(1)).close()
+
+            assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
+            assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
+            assertEquals(0, database.leases)
+            assertEquals(0, database.closes)
+        }
+        assertEquals(1, database.closes)
+    }
+
+    @Test
+    fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {
+        val database = Verbindungsprobe()
+
+        Basiskomposition(
+            connections = database::open,
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+        ).use { app ->
+            val failure = assertThrows<BlfException> { app.accessReads() }
+
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals(0, database.leases)
+        }
+    }
+
+    private fun assertBrokerBinding(
+        processEventsFromBroker: Boolean,
+        durability: Durability,
+        expected: Map<String, Set<String>>,
+    ) {
+        val database = Verbindungsprobe()
+        val publisher = ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED)
+        Basiskomposition(
+            connections = database::open,
+            installationId = "broker-start",
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            processEventsFromBroker = processEventsFromBroker,
+            calculationMessaging = CalculationMessaging(
+                publisher, ReferenceBrokerReceptionTest.Observer, durability = durability,
+            ),
+        ).use { app ->
+            val request = publisher.requests.single()
+            assertEquals(durability, request.durability)
+            assertEquals(expected.size, request.subscriptions.size)
+            assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
+            assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
+            assertEquals(listOf(request), publisher.requests)
+            assertEquals(0, database.leases)
+        }
+    }
+
+    private class Verbindungsprobe {
+        val leaseBindings = mutableListOf<() -> Connection>()
+        var opens = 0
+            private set
+        var leases = 0
+            private set
+        var closes = 0
+            private set
+
+        fun open(): Connection {
+            opens++
+            return Proxy.newProxyInstance(
+                Connection::class.java.classLoader,
+                arrayOf(Connection::class.java),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "close" -> {
+                        closes++
+                        null
+                    }
+                    else -> throw AssertionError("Unerwarteter JDBC-Aufruf beim Start: ${method.name}")
+                }
+            } as Connection
+        }
+
+        fun decorate(pool: () -> Connection): () -> Connection {
+            leaseBindings.add(pool)
+            return {
+                leases++
+                pool()
+            }
+        }
+    }
+}

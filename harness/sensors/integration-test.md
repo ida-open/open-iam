@@ -55,8 +55,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
 
 ## Einheiten
 
-- `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung; Generator-Einheit für das
-  DDL.
+- `blf-archive-postgresql`: Ablage gegen PostgreSQL mit TLS und eine fremde Datenhaltung. Die Bestandsabfrage des
+  Löschprotokolls unterscheidet den angefragten Mandanten von einem Eintrag für einen anderen Mandanten. Für
+  Lösch- und Aufnahmezeit und für den Vermerk liest der Fall den Mikrosekundenwert und den getrennten Rest
+  aus den Archivzeilen. Die Generator-Einheit hält das Archiv-DDL.
 - `open-iam-connector-keycloak`: Connector gegen Keycloak allein. Der Connector spricht mit einem HTTPS-Proxy im Test.
   Der Proxy leitet weiter, schreibt die schreibenden Aufrufe mit und spielt die Störungen der Vertragsfälle ein. Die
   Fälle laufen mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
@@ -64,8 +66,22 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe) und der Realm
   `master`. Den Realm bringt `src/integration/realm-openiam-ziel.json` mit; dass der Service-Account dort dieselben
   Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
-- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz, umgestellt
-  (`SPEC-542` Anm. 10 Nr. 9).
+- `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz (`SPEC-542` Anm. 10 Nr. 9).
+  Die Schemafälle prüfen die reproduzierbare Ableitung, den Adapter-Rundlauf auf der Fixture und die Wirkung von
+  Eindeutigkeit und Index. Ein zweiter Fixture-Klon prüft Aufbau und Speicherung mit DML-Rechten. Die JDBC-Spur
+  hält die Anweisungen beider Transaktionen fest, die getrennte Katalogprobe den erhaltenen Schema- und Rechtstand.
+  Die Objektfälle prüfen die Zeilensperre bis zum Transaktionsende und den Berechnungsstand bei veralteter Version und
+  erfolgreicher Löschung. Die registrierte Relation prüft die Fehlerzuordnung bei einem doppelten Schlüssel.
+  Die begrenzte registrierte Mandantentilgung liest die Marker am entfernten Objekt, am übrigen Objekt und beim zweiten
+  Mandanten getrennt.
+  Die Fälligkeitsprobe prüft die Lease-Grenze auf Nanosekunden und lässt verworfene Aufträge aus.
+  Ein gespeicherter Versuchszähler außerhalb des Int-Bereichs behält seine JDBC-Fehlerklassifikation.
+  Der Audit-Schreibpfad beobachtet in beiden Ketten die Kopfsperre, gespeicherte Ergänzungen und das gemeinsame
+  Schreiben oder Rückrollen von Ereignis und Kopf.
+  Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
+  PostgreSQL-Lesebild beobachtet.
+  Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
+  Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
 
 ## Grenze
 
@@ -123,6 +139,10 @@ Fixtures; sie sind keine Paare nach Nr. 8. Die Sätze der Provisionierungsauftr�
 hält ihn in `make test` gegen `ProvisioningRecords` des Moduls `open-iam-provisioning`; die Spalten des Principal-Paars
 schreibt der Testtyp `Principalpaar`, den `PrincipalpaarKopplungTest` gegen `PrincipalPair` des Moduls
 `open-iam-identity` hält.
+
+Auf `grundschema` prüft der Zählerfall am laufenden PostgreSQL den regulären Rechtesschlüssel der geteilten
+Sitzungssperre. Ein eigener PostgreSQL-Zugang beobachtet sie während des Lesens und nach dem Rollback sowie
+ihre Freigabe nach der Rückgabe derselben Verbindung an den Pool.
 
 Auf `grundschema` fährt die Einheit die Audit-Ketten beider Geltungsräume: Wurzel, Rohwerte und Rollback samt Kopf,
 die Sperre am Kopf beim konkurrierenden Append, Archivpräfix und Cursor, die Ergänzungen mit festen JSON-Orakeln,

@@ -64,8 +64,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
-import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
-import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
+import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -213,24 +212,14 @@ class Basiskomposition(
     private val tenantPolicyEnabled: Boolean = false,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
-    private val identityRegistered = registry?.snapshot("identity") != null
+    private val identityRegistered = requireBaseStartupPorts(
+        registry, tenantPolicyEnabled,
+        lookupKeysBound = identityLookupKeys != null,
+        deletionArchiveBound = identityDeletionArchive != null,
+        markArchiveBound = identityMarkArchive != null,
+    )
 
     init {
-        if (tenantPolicyEnabled && (!identityRegistered || registry?.snapshot("role") == null)) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
-        }
-        if (registry?.snapshot("account") != null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
-        }
-        if (identityRegistered && identityLookupKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
-        }
-        if (identityRegistered && identityDeletionArchive == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
-        }
-        if (identityRegistered && identityMarkArchive == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
-        }
         if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
                 it.pseudonymization != Pseudonymization.NONE
             }
@@ -315,7 +304,7 @@ class Basiskomposition(
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
         tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
-    ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals) } ?: base }
+    ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
@@ -419,13 +408,10 @@ class Basiskomposition(
         }
 
     private val targetRights = ReferenceRecalculationRights(targetBindings)
-    private val modelRights = RecalculationRightsSource { tx, tenant ->
-        val model = tenantPolicy?.mutationModel(tx, tenant)?.let { active ->
-            ModelRecalculationRights(active.stand, active.attributes.groupBy { it.typeId }
-                .mapValues { (_, attributes) -> attributes.mapTo(mutableSetOf()) { it.attributeId } })
-        }
-        targetRights.current(tx, tenant).copy(model = model)
-    }
+    private val modelRights = modelAndTargetRecalculationRights(
+        ObjectMutationModelSource { tx, tenant -> tenantPolicy?.mutationModel(tx, tenant) },
+        targetRights,
+    )
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
         commandRights = modelRights.takeIf { tenantPolicyEnabled },
@@ -473,13 +459,8 @@ class Basiskomposition(
 
     private fun policyWithRoles(): PolicyPort = object : PolicyPort {
         override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
-            val roles = request.subject.identity?.let { subject ->
-                configuredAccess.roles.effective(view.transaction, request.tenantId, UUID.fromString(subject.identityId),
-                    request.call?.time ?: clock.now())
-            }.orEmpty()
-            return checkNotNull(tenantPolicy).decideForAuthorization(
-                view, request.copy(subject = request.subject.copy(roles = roles)),
-            )
+            val enriched = request.withEffectiveRoles(view, clock) { configuredAccess.roles }
+            return checkNotNull(tenantPolicy).decideForAuthorization(view, enriched)
         }
 
         override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =
@@ -790,4 +771,31 @@ class Basiskomposition(
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
+}
+
+/** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
+internal fun requireBaseStartupPorts(
+    registry: TypeRegistry?,
+    tenantPolicyEnabled: Boolean,
+    lookupKeysBound: Boolean,
+    deletionArchiveBound: Boolean,
+    markArchiveBound: Boolean,
+): Boolean {
+    val identityRegistered = registry?.snapshot("identity") != null
+    if (tenantPolicyEnabled && (!identityRegistered || registry.snapshot("role") == null)) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
+    }
+    if (registry?.snapshot("account") != null) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
+    }
+    if (identityRegistered && !lookupKeysBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
+    }
+    if (identityRegistered && !deletionArchiveBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
+    }
+    if (identityRegistered && !markArchiveBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
+    }
+    return identityRegistered
 }

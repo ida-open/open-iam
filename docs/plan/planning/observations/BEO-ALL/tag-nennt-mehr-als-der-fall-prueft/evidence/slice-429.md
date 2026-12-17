@@ -3,6 +3,6 @@
   Bei der Nachschau zeigte die Graphprobe eine weitere Lücke. Die wirksame Rolle erlaubt den Aufruf
   bei stets passender Zielbedingung, und im DENY-Fall greift bereits das unabhängige Quellenverbot.
   Der finale Tag nennt die geprüfte Rollenberechtigung. Die Zielgegenprobe trägt slice-455.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-429-review.md#findings) F-1 bis F-4,
-  [Nachschau](../../../../../../reviews/2026-12-14-slice-429-review-nachschau.md#findings) N-1,
-  [Verifikation](../../../../../../reviews/2026-12-14-slice-429-verifikation.md#n-1--zielbedingung-im-policy-graphen).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 bis F-4,
+  [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) N-1,
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip).

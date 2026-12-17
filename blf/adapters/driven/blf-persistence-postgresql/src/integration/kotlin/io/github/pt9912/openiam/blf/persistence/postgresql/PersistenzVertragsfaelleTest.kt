@@ -5,18 +5,23 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.POLICYDATEN
@@ -53,6 +58,7 @@ import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
@@ -159,6 +165,17 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
         umgebung.sql(url, clear)
         NeuberechnungsWerte(unit, store).pruefen()
+
+        val jobId = UUID(0, 51)
+        val tenant = ContractTenants.A
+        val outOfRange = Int.MAX_VALUE.toLong() + 1L
+        umgebung.sql(url, "UPDATE blf_recalculation_job SET attempts = $outOfRange " +
+            "WHERE tenant_id = '${tenant.value}' AND job_id = '$jobId'")
+        val failure = assertThrows(TransactionFailed::class.java) {
+            unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.find(tx, tenant, jobId, false) }
+        }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+        assertEquals("22003", (failure.cause as SQLException).sqlState)
     }
 
     @Test
@@ -266,6 +283,37 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /** @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad */
+    @Test
+    fun `Doppelter Schlüssel einer registrierten Relation meldet UNIQUENESS_VIOLATED`() {
+        val snapshots = DdlFixtureQuellen.registryStoreTypes
+        val unit = unit(umgebung.datenbank(REFERENZSCHEMA))
+        val objects = PostgresRegisteredObjectStore(snapshots)
+        val relations = PostgresRelationStore(snapshots)
+        val tenant = ContractTenants.A
+        val source = UUID.randomUUID()
+        val target = UUID.randomUUID()
+        val relation = RelationInstance(tenant, UUID.randomUUID(), "contract_relation", source, target, 1)
+        val scope = TransactionScope.Tenant(tenant)
+        unit.execute(scope) { tx ->
+            objects.insert(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Quelle"))))
+            objects.insert(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Ziel"))))
+            relations.insert(tx, tenant, relation)
+        }
+
+        val failure = assertThrows(StoreViolation::class.java) {
+            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2)) }
+        }
+
+        assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, failure.code)
+        assertEquals("contract_relation", failure.relationTypeId)
+        assertEquals(relation, unit.execute(scope) { tx ->
+            relations.find(tx, tenant, relation.relationTypeId, relation.relationId)
+        })
+    }
+
     private fun objektUndRelation(vorlage: String) {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
         bericht(ObjectStoreContract.run("postgresql-$vorlage") {
@@ -293,6 +341,9 @@ class PersistenzVertragsfaelleTest {
                 causeId = id(152), status = RecalculationStatus.IN_PROGRESS, nextRunAt = now,
                 leaseUntil = now.plusNanos(2),
             )
+            val discarded = job(53).copy(
+                causeId = id(153), status = RecalculationStatus.DISCARDED, nextRunAt = now.minusNanos(1),
+            )
             val activation = ActivationJob(a, "p", 1, "person", escaped, id(6), false, 1)
             val input = OpenInputCause(a, id(3), id(4), null, "assignment", id(5), id(6), 7, null, escaped, null)
             val block = RecalculationBlock(
@@ -307,6 +358,7 @@ class PersistenzVertragsfaelleTest {
             inTenant { tx ->
                 store.insert(tx, a, pending)
                 store.insert(tx, a, leased)
+                store.insert(tx, a, discarded)
                 store.insertActivation(tx, a, activation)
                 store.addOpenCause(tx, a, input)
                 assertTrue(store.putBlock(tx, a, block, null))
@@ -314,6 +366,8 @@ class PersistenzVertragsfaelleTest {
             assertEquals(emptyList<RecalculationJob>(), inTenant { store.due(it, a, now, 10) })
             assertEquals(listOf(pending), inTenant { store.due(it, a, now.plusNanos(1), 10) })
             assertEquals(listOf(leased, pending), inTenant { store.due(it, a, now.plusNanos(2), 10) })
+            assertEquals(listOf(leased, pending), inTenant { store.due(it, a, now.plusNanos(3), 10) })
+            assertEquals(discarded, inTenant { store.find(it, a, discarded.jobId, false) })
             assertEquals(listOf(activation), inTenant { store.openActivations(it, a) })
             assertEquals(listOf(input), inTenant { store.unattachedCauses(it, a, null, 10) })
             assertEquals(listOf(block), inTenant { store.blocks(it, a, null, 10) })

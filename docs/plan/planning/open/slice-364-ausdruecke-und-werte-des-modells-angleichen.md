@@ -38,7 +38,8 @@ und `LIST<TEXT>`; `containsItem` über jede Liste nach `SPEC-460` Nr. 6. Pseudon
 `isNull` und im Vergleich mit demselben Attribut zulässig (`SPEC-186` Nr. 5). Ein `BOOLEAN` im Prüffall ist der
 JSON-Wert nach `SPEC-460` Nr. 4, nicht die Zeichenkette `"true"`.
 
-Abweichungen aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6
+Abweichungen aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
+§6
 (Verifikation A-2): Der Code nimmt nur die Operatoren der Policy an; eine Probe auf `00674a911` zeigte `startsWith` und
 `if` mit passender Signatur abgewiesen. Die Mutationen P73, P89, C77 und C87 bis C89 in slice-343 §3 blieben grün. Der
 Slice gleicht den Code an die Spezifikation an; kein Architect-Durchgang.
@@ -91,7 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach

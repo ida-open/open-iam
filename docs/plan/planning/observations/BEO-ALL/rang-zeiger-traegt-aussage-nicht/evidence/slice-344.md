@@ -3,5 +3,5 @@
   mit `activatedAt`“; die Stelle nennt `activatedAt`, `retiredAt`, `revokedAt` oder `compromisedFrom` (Review F-3,
   MEDIUM). Geschlossen: Das KDoc nennt den vollen Wortlaut, der Bestand trägt je eine Form mit einem Glied allein, und
   K6b bis K6d sind rot.
-**Quelle:** [Review](../../../../../../reviews/2026-12-12-slice-344-review.md) F-3;
-  [Verifikation](../../../../../../reviews/2026-12-12-slice-344-verifikation.md) Nachschau F-3.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-3;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) Nachschau F-3.

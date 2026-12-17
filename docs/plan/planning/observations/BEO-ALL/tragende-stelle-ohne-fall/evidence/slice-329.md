@@ -5,6 +5,6 @@
   Verifikation den Mandantenbezug der Aktivierungssperre ohne Fall: Sperre für alle Mandanten und Freigabe für alle
   nach Erfolg in einem blieben unter allen Fällen grün (V-1, MEDIUM). Der Schlüssel eines Zustands ist kein Glied,
   kein Vergleich und keine Grenze; die Liste der Mutationen in der DoD nannte ihn nicht.
-**Quelle:** [Review](../../../../../../reviews/2026-12-11-slice-329-code.md) F-1, F-2, F-4, F-8;
-  [Verifikation](../../../../../../reviews/2026-12-11-slice-329-verifikation.md) V-1;
-  [zweite Verifikation](../../../../../../reviews/2026-12-11-slice-329-verifikation-r2.md) M2, M2b (Ausgang).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1, F-2, F-4, F-8;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1;
+  [zweite Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) M2, M2b (Ausgang).

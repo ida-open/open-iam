@@ -4,5 +4,5 @@
   Nr. 4) ließ die Einordnung „offen“ und trug damit einen Planungsstand in die Spezifikation (F-9, HIGH); die
   Korrektur dazu fasste den Auslöser des Laufs anders als Nr. 3 (F-12, MEDIUM). Erst der Entscheid des Operators
   (Diagnosewerkzeug ohne Pflichtlauf) schloss die Kette.
-**Quelle:** [Nachschau](../../../../../../reviews/2026-12-10-slice-327-code-r2.md) F-9;
-  [zweite Nachschau](../../../../../../reviews/2026-12-10-slice-327-code-r3.md) F-12.
+**Quelle:** [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) F-9;
+  [zweite Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) F-12.

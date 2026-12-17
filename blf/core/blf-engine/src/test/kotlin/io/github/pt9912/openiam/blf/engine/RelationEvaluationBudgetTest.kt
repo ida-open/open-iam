@@ -30,12 +30,15 @@ class RelationEvaluationBudgetTest {
         assertLimit("maxDepth") { Evaluator.evaluate(attr, source) }
     }
 
+    /** @spec SPEC-174 Der Standard erlaubt 1.048.576 Eingabebytes und weist 1.048.577 als maxInputBytes ab. */
     @Test
     fun `das vorbereitete Pfadbild trägt Ergebnis und Eingabebytes`() {
         val attr = Expr.Attr("name", listOf("next"))
         val target = source.copy(properties = mapOf("name" to TypedValue.Text("Ende")))
         val prepared = ResolvedRelationPath(listOf(target), 4L)
         assertEquals(TypedValue.Text("Ende"), Evaluator.evaluate(attr, source, mapOf(attr.path to prepared)))
+        val atLimit = prepared.copy(inputBytes = 1_048_576L)
+        assertEquals(TypedValue.Text("Ende"), Evaluator.evaluate(attr, source, mapOf(attr.path to atLimit)))
         assertLimit("maxInputBytes") {
             Evaluator.evaluate(attr, source, mapOf(attr.path to prepared.copy(inputBytes = 1_048_577L)))
         }

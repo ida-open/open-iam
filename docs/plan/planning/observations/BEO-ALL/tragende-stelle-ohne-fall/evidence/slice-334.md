@@ -7,5 +7,5 @@
   `:blf-engine:test` grün, zwei auch in `blf-testing`. Die Liste „Zeilen und Zweige ohne Fall“ nannte sie nicht: Die
   Zeilen laufen, die Zeilenabdeckung findet keine Stelle, deren Ergebnis kein Fall prüft. Träger der Mandantenkennung:
   slice-438.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-334-review.md) F-5, F-6, N-2, N-4;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-334-verifikation.md) V-2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-5, F-6, N-2, N-4;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-2.

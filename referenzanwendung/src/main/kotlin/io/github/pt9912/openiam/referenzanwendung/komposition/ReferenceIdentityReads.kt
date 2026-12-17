@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
 import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.ResponsibilitySource
@@ -18,9 +20,10 @@ import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
-import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
+import java.time.Instant
 import java.util.UUID
 
 /** An die Betreiberverwahrung gebundener Lesepfad der Identitätskomposition. */
@@ -39,7 +42,7 @@ class ReferenceAccessReads internal constructor(
 
 internal class IdentityReadAuthorization(
     private val delegate: AuthorizationStep,
-    private val principals: RecordPrincipalIdentity,
+    private val resolveActor: (Transaction, TenantId, Actor, String?, Instant) -> Pair<CallerIdentity?, ActorRecord>,
 ) : AuthorizationStep by delegate, MutationAuthorizationStep {
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller =
         completeMutation(tx, context, delegate.resolve(tx, context, lock)).caller
@@ -50,7 +53,7 @@ internal class IdentityReadAuthorization(
     override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller {
         val actor = Actor(caller.principal.issuer, caller.principal.principalId)
         val (identity, actorRecord) = try {
-            principals.resolveActor(tx, caller.tenantId, actor, context.identityId, caller.call.time)
+            resolveActor(tx, caller.tenantId, actor, context.identityId, caller.call.time)
         } catch (rejection: BlfException) {
             when (rejection.code) {
                 ErrorCode.IDENTITY_CONTEXT_MISMATCH, ErrorCode.ACCESS_DENIED ->

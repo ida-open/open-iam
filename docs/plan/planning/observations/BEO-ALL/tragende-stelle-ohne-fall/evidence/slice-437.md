@@ -3,5 +3,5 @@
   Sperr- und Guard-Teilfolgen. Der Fall beobachtet jetzt Zählermodus, Mandant und Teilnehmer vor dem Lesen sowie
   die konkreten autorisierten Fragen und den gelesenen Relationssatz am Guard. Die Einzelproben trennen die
   Vertragsverletzungen vom zulässigen leeren Mitschreibdelta.
-**Quelle:** [Review](../../../../../../reviews/2026-12-15-slice-437-review.md) F-2 und
-  [Nachreview](../../../../../../reviews/2026-12-15-slice-437-nachreview.md) N-1.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2 und
+  [Nachreview](../../../../done/wave-011-testabdeckung/archive.zip) N-1.

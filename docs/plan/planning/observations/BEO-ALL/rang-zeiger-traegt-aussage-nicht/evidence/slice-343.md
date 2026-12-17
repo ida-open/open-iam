@@ -3,5 +3,5 @@
   als Stelle für die Abweisung eines fehlenden Felds; d) nennt unbekannte Kennungen, falsche Typen und Verweise, das
   Fehlen folgt aus der Struktur ohne `?` (F-8, LOW). Zwei KDocs nannten die nicht angenommenen Quellen `principal.*`
   eine Spec-Lücke, die Stelle `SPEC-460` Nr. 3 b) nennt sie als Quellen (F-5, LOW). Geschlossen in beiden KDocs.
-**Quelle:** [Review](../../../../../../reviews/2026-12-11-slice-343-code.md) F-5;
-  [Nachschau](../../../../../../reviews/2026-12-11-slice-343-code-r2.md) F-8 und Ausgang F-5.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-5;
+  [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) F-8 und Ausgang F-5.

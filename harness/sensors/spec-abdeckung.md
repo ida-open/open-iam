@@ -1,4 +1,4 @@
-# `make spec-abdeckung` — zeigt je Festlegung, welche Testfälle sie mit `@spec` nennen und ob sie bestanden
+# `make spec-abdeckung` — verknüpft Testfälle mit Festlegungen und weist bestandene Fälle aus
 
 ## Vertrag
 
@@ -10,8 +10,10 @@ schreibt die Fallliste `build/spec-abdeckung/faelle.tsv` und die Matrix
 Tag-Form, Art, Ergebnis, Ausgaben und Exit legt
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12 fest; Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Entscheidung
-[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und
-[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md).
+[ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+[ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
+[ADR-0114](../../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md) und
+[ADR-0115](../../docs/plan/adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md).
 
 `make spec-abdeckung-selbsttest` steht in `make gates` und prüft das Werkzeug allein an gestellten Bäumen (unten,
 [Beispiele](#beispiele)); es liest den Bestand nicht und wird von ihm nie rot.
@@ -79,6 +81,35 @@ in der Herkunft hat; der Lauf nennt ihn als Hinweis, ebenso einen Tag an einer K
 und E2E lesen die Herkunft nicht. Die externen Verbraucher-Beispiele haben keine eigene Herkunftszeile. Die
 Matrix kann den getaggten Unit-Fall des Testkits ausweisen, der das Ergebnis des Verbraucher-Laufs prüft.
 
+Die Herkunft bestimmt die Module der beiden Vertragsberichte. Jeder Eintrag wird anhand von `portId` und `ruleId`
+eindeutig zugeordnet. Damit darf eine `ruleId` an mehreren Ports vorkommen. Eine Katalogzeile oder die
+[Bereichstabelle](../../spec/specification.md#bereiche-der-vertragskennungen) definiert die Kennung. Familienpräfix
+und Anzahl der Dezimalstellen müssen übereinstimmen, beide Bereichsgrenzen zählen mit. Bei einer Teilkennung
+bestimmt die Szenariozeile der Elternkennung die erlaubten Teilnummern. Sie beginnen mit einer Ziffer von 1 bis 9.
+Der Berichtsleser erwartet die Fallliste im Feld `befunde` und akzeptiert den optionalen Kataloganhang. Beide Listen
+folgen der Zeilenform der Testkits mit Kommas zwischen den Einträgen.
+Der Berichtskopf kann `PASS`, `FAIL` oder `ERROR` tragen. Für die Zählung gilt das `ergebnis` der einzelnen Einträge.
+
+### Integrationsnachweis je Einheit
+
+Der Lauf liest `build/stempel/einheiten` aus `make test` und führt registrierte Kennungen
+`integration-<Projekt>-jdk<z>` in der Matrix. Die Reihenfolge folgt der Kennung. Der Lauf prüft je Einheit
+die reguläre Stempeldatei ohne Symlink auf Format, Einheit, Hash und `PASS`. Anschließend rechnet
+`stempel.sh integration-hash` den Eingangshash im ausgewerteten Baum nach. Er bindet Betriebssystem und
+Architektur ein. Die veröffentlichte Matrix entsteht auf Linux x86_64.
+Der echte Hashaufruf läuft im eigenen Werkzeugbaum. Bei einem davon abweichenden `--wurzel` mit formgültigem
+Stempel erwartet der Prüfer explizite Hashdaten, wie sie der Selbsttest aus seinem Sollverzeichnis bereitstellt.
+Fehlende Hashdaten dort oder gesetzte Fixture-Hashdaten im eigenen Werkzeugbaum ergeben Exit 2.
+
+| Prüfstatus | Beleg oder Hinweis |
+|---|---|
+| `Einheit PASS` | Relativer Link auf die Datei mit dem passenden Eingangshash |
+| `nicht bewertet` | `Stempel fehlt`, `Stempelform ungültig`, `Eingangshash weicht ab` oder `Einheit nicht stempelbar` |
+
+Ein Stempel mit abweichendem Plattformhash führt zu `Eingangshash weicht ab`. Die Fallliste führt für Integration
+und E2E weiter `nicht bewertet`. Das fallgenaue E2E-Ergebnis kommt aus dem Laufbericht für den zugehörigen
+sauberen Commit. [E2E-Bericht](e2e-report.md)
+
 ## Die Matrix
 
 Die Tabelle *Festlegungen mit Fällen* hat eine Zeile je Kennung, die ein Fall oder ein Vertragsfall nennt, bei
@@ -89,8 +120,16 @@ Fall nennt), *Allein außerhalb von `make test`*, *Festlegungen eines Werkzeugs*
 kein Fall nennt), *Getaggt, nicht bestanden* und *Befunde*. Jede Festlegung steht damit genau einmal: in der Tabelle,
 unter *Ohne Nachweis* oder unter *Festlegungen eines Werkzeugs*. Eine Zeile `LH-FA-<NN>` ohne Kriterium ist keine
 dieser Festlegungen und deckt keine; ihre drei Kriterien stehen unter *Ohne Nachweis*, bis ein Fall sie nennt.
-Eine Kennung des Lastenhefts verweist auf ihre Überschrift dort, eine Verfeinerung auf ihre Überschrift in der
-Spezifikation.
+
+Die Fallliste speichert Port, unveränderte Kennung und Ergebnis jedes gültigen Vertragsfalls. Die Contract-Spalte
+zählt allein gültige Paare mit `PASS`. Ein gültiges `FAIL` erscheint auch unter *Getaggt, nicht bestanden*. Bei
+einem alleinigen `FAIL` ist der Contract-Wert `0`.
+
+Die Matrix verlinkt definierte Kennungen auch bei reinen Tags und ohne Nachweis. Das Ziel ist die Überschrift der
+Kennung im Lastenheft oder in der Spezifikation. Bei einer Kennung aus einer Tabelle führt der Link zur Überschrift
+ihres Katalogs, Vertragsbereichs oder Szenarios. Definitionen unter derselben Überschrift teilen sich das Ziel.
+Bei mehreren möglichen Überschriften entscheidet genau eine Zeile der
+[kanonischen Matrixziele](../../spec/specification.md#kanonische-matrixziele). Ihr Ziel muss die Kennung definieren.
 
 Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setzt oder die Matrix liest, fährt
 `make spec-abdeckung` und committet die Matrix.
@@ -102,8 +141,9 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    Kontext auf. Ein Tag der Klasse gilt auch für Fälle ohne Nachweis der Festlegung. Permanent
    ([ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Entscheidung Nr. 4).
 2. **Ergebnis je Einheit** — Ein Fall, den eine Annahme im Rumpf abbricht, zählt als bestanden, solange seine Einheit
-   `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Integration und E2E haben kein Ergebnis in
-   der Matrix. Heilbar mit einer Ablage je Fall neben dem Stempel (Re-Evaluierungs-Trigger der ADR).
+   `PASS` hat; nur `@Disabled` im Quelltext macht ihn zu `nicht gelaufen`. Der Integrationsnachweis gilt je Einheit.
+   Die Integrations- und E2E-Spalten zählen Tags. Heilbar mit einer Ablage je Unit-Fall neben dem Stempel
+   (Re-Evaluierungs-Trigger der ADR).
 3. **Erkennung über Text** — Ein Ziel erkennt das Werkzeug zeilenweise: Klasse an `class`, `interface`, `object`,
    `enum` oder `record` mit Namen, Fall an einer der drei Fall-Annotationen vor `fun` bzw. vor einer Java-Methode. Ein
    Fallname in Backticks ist nie eine Klasse, auch mit einem dieser Wörter darin; nach einer Annotation über mehrere
@@ -111,11 +151,10 @@ Die Matrix im Repository zeigt den Stand ihres Commits. Ein Slice, der Tags setz
    Annotation zählt es mit. Ein KDoc vor einem `companion object` ohne Namen ist `ohne-ziel`. KDoc-Zeichen in
    Zeichenketten, auch in mehrzeiligen, liest es wie Quelltext. Zwei Klassen gleichen einfachen Namens in derselben
    Datei teilen ihre Tags.
-4. **Anker** — Der Verweis auf eine Überschrift des Lastenhefts bildet den Anker nach: Kleinbuchstaben, `Ä`, `Ö`, `Ü`
-   klein, Satzzeichen außer `-` und `_` entfallen, Leerzeichen werden `-`. Andere Satzzeichen außerhalb von ASCII als
-   die Striche und Anführungszeichen bleiben stehen; einen falschen Anker meldet `make docs-check` an der Matrix.
-   Ebenso eine Matrix, deren Block *Befunde* eine Kennung des Lastenhefts nennt, die dort nicht definiert ist: Sie steht
-   ohne Verweis und ist für `make docs-check` eine Kennung ohne Link; eine Matrix mit Befund wird nicht committet.
+4. **Anker** — Der Lauf leitet den Anker aus Überschriften mit ein bis sechs Rauten ab. Buchstaben werden klein,
+   Ziffern, `-` und `_`
+   bleiben stehen, Leerraum wird `-`, die übrigen Zeichen entfallen. `make docs-check-host` löst die Verweise auf.
+   Eine undefinierte Kennung im Befundblock steht als Text. Ein Slice committet die Matrix nach befundfreiem Lauf.
 5. **Spezifikation** — Das Werkzeug liest Überschriften, Tabellenzeilen und Gliederung zeilenweise. Außerhalb von
    Tabellen, Zitaten und umzäunten Codeblöcken zählen die Marker für Anmerkung, Nummer und Buchstabe als Gliederung.
    Tabellenzeilen in Zitaten und umzäunten Codeblöcken definieren keine Kennung. Ein Codezaun kann am Beginn
@@ -135,12 +174,27 @@ Je Tag-Zeile gilt der erste zutreffende Grund in dieser Reihenfolge: `ohne-kennu
 `ohne-ziel` (das KDoc steht vor keiner Klasse und keinem Fall), `nicht-definiert` (die gebundene Kennung fehlt)
 und `stelle-nicht-definiert` (die Stelle oder der Bereich unter einer definierten Spec-Kennung fehlt).
 Beim Stellenbefund folgt auf die Kennung die erste fehlende Stelle oder der erste nicht auflösende Bereich.
+Im Vertragsbericht ergibt eine undefinierte `ruleId` den Befund `vertrag-kennung-nicht-definiert`. Ab der zweiten
+Zeile mit demselben Port-Kennungspaar gilt `vertrag-kennung-doppelt`. Beide Meldungen enthalten zusätzlich
+`portId`. Die beanstandeten Einträge fehlen in Fallliste und Matrixzählung.
+
+`matrix-linkziel-ungueltig` gilt bei fehlender oder mehrfacher kanonischer Zuordnung, einem unauflösbaren Anker
+oder einer vorhandenen Überschrift ohne Definition der Kennung. Die Meldung nennt Spec-Pfad, Kennung, Zeile der
+Zuordnung oder der ersten Definition, das etwaige Ziel und die zulässigen Zielüberschriften. Die bestehende Matrix
+bleibt bytegleich. Auf einem Baum ohne Matrix entsteht bei diesem Befund nur die Fallliste.
 
 | Exit | Bedeutung |
 |---|---|
 | 0 | Kein Befund; Festlegungen ohne Nachweis und Hinweise sind möglich |
-| 1 | Mindestens ein Befund; Fallliste und Matrix sind geschrieben, ohne die Tags der Befunde |
-| 2 | Lastenheft oder Spezifikation fehlt, die Herkunft fehlt (auch nach einem `make test` ohne `PASS`), die Herkunft der Vertragsfälle oder ein Bericht eines ihrer Module fehlt oder ist unlesbar (fremder Kopf, Eintrag ohne `ruleId` oder `ergebnis`, kein Eintrag), oder ein Werkzeug scheitert; geht Exit 1 vor, Fallliste und Matrix bleiben unberührt |
+| 1 | Mindestens ein Formbefund. Die Fallliste führt die gültigen Einträge. Die Matrix wird bei gültigen Linkzielen neu geschrieben. |
+| 2 | Fehlende oder unlesbare Eingänge, ein Werkzeugfehler oder eine gescheiterte Dateiablage. Exit 2 hat Vorrang. |
+
+Eingangs- und Verarbeitungsfehler vor der Ablage lassen vorhandene Ausgaben unverändert. Ein Ausgabepfad, an dem
+ein Verzeichnis steht, ergibt Exit 2 vor der Ablage. Der Lauf legt die Fallliste zuerst ab, anschließend die Matrix.
+Die Integrationshinweise lassen Exit 0 zu. Exit 2 gilt bei fehlender oder unlesbarer Einheitenliste, formwidriger
+oder doppelter Integrationskennung, einem Lesefehler an einer regulären Stempeldatei sowie einem gescheiterten
+Hashaufruf oder dessen formwidriger Ausgabe. Der Hashaufruf liefert entweder einen kleingeschriebenen
+64-stelligen Hexwert oder `nicht-stempelbar (<Grund>)` in genau einer Zeile.
 
 ## Beispiele
 
@@ -159,6 +213,16 @@ Unterpunkte mit den ungekürzten Freitexten und der genauen Befundmenge. Sie hal
 Die Stellenproben halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, Folgen und Bereiche vor der
 Zusammenführung von Klassen- und Fall-Tags. Die Befundprobe hält die erste fehlende Stelle und der Vollvergleich
 hält die byte-gleichen Ausgaben für gültige Stellen.
+Die Berichtsproben halten explizite Katalogzeilen, Einzelwerte, beide eingeschlossenen Bereichsgrenzen und die
+festgelegte Breite. Sie prüfen Teilnummern und doppelte Paare auch über Berichtsgrenzen hinweg. Ein gültiges
+`FAIL` bleibt in der Fallliste und im Block *Getaggt, nicht bestanden* und zählt in der Contract-Spalte null.
+Die Integrationsproben prüfen die sortierten Statuszeilen aus gültigen, fehlenden, formwidrigen, hashfremden und
+nicht stempelbaren Belegen. Sie halten die unbewerteten Zeilen der Fallliste für Integration und E2E. Fehler am
+Register, am Stempelleser und am Hashaufruf gehen vor einem Formbefund und lassen die vorhandenen Ausgaben stehen.
+Die Linkproben lösen reine Tag-Zeilen und Festlegungen ohne Nachweis auf. Sie prüfen eine Zuordnung zur zweiten
+Definitionsüberschrift sowie fehlende, doppelte, unauflösbare und fachfremde Zuordnungen. Bei Linkbefunden
+vergleichen sie die alte Matrix byteweise oder prüfen, dass keine Ausgabedatei entsteht. Ein gestellter Ordner am
+Pfad der Fallliste belegt den Exit 2 und den Erhalt der alten Matrix bei diesem Ablagefehler.
 Ein Beispiel stellt ein scheiterndes `tr` mit Exit 1 vorn in den `PATH`. Ein Beispiel hält die
 Maskierung von `|` in Datei, Klasse und Fall einer Zeile der Matrix. Danach fährt der Selbsttest die
 Liste `MUTATIONEN` in `tools/repo/spec-abdeckung-selbsttest.sh`: Jede Mutation ändert eine Zeile des Werkzeugs und
@@ -181,5 +245,7 @@ lässt den gültigen Stempel unverändert übernehmen.
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
 [ADR-0111](../../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
 [ADR-0113](../../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md),
+[ADR-0114](../../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md),
+[ADR-0115](../../docs/plan/adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md),
 [`SPEC-545`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 12, Erkennung der Fälle nach
 [`SPEC-544`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 11 Nr. 2.

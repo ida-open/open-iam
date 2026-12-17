@@ -5,11 +5,15 @@ import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class RulePackageCatalogTest {
@@ -30,25 +34,44 @@ class RulePackageCatalogTest {
     /**
      * @spec SPEC-041 f), g) (1) und h)
      * @spec SPEC-027
+     * @spec SPEC-008 Paketstände führen ihren Lifecycle. Die kanonische Schemaform enthält kein Feld `status`.
      */
     @Test
     fun `Uebergabe vergibt sequence und speichert, Aktivierung macht den Stand aktiv`() {
+        val snapshot = checkNotNull(catalog.snapshot("identity"))
+        val form = SnapshotForm.canonical(snapshot)
+        assertFalse((JsonReader.read(form) as Map<*, *>).containsKey("status"))
+
         val first = submit(pkg()).stand
         assertEquals(first, submit(pkg()).stand)
         val second = submit(pkg(version = "2")).stand
         assertEquals(listOf(1L, 2L), listOf(first.sequence, second.sequence))
 
+        fun key(stand: RuleStand) = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
+        fun assertLifecycle(firstStatus: String, secondStatus: String) {
+            val stored = records.rows.getValue(tenant to RulePackageCatalog.LIFECYCLE)
+            assertEquals(
+                mapOf(key(first) to TypedValue.Text(firstStatus), key(second) to TypedValue.Text(secondStatus)),
+                stored.mapValues { (_, record) -> record.fields["status"] },
+            )
+            assertEquals(form, SnapshotForm.canonical(checkNotNull(catalog.snapshot("identity"))))
+        }
+
         fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+        assertLifecycle("DRAFT", "DRAFT")
         catalog.activate(context(), "anzeige", "1", first.digest)
+        assertLifecycle("PUBLISHED", "DRAFT")
+        fixture.read { tx -> assertEquals(listOf(first), catalog.activeStands(tx, tenant)) }
         catalog.activate(context(), "anzeige", "2", second.digest)
         fixture.read { tx ->
             assertEquals(listOf(second), catalog.activeStands(tx, tenant))
             assertEquals(first, catalog.standContent(tx, tenant, "anzeige", "1")!!.stand)
         }
-        val status = records.rows.getValue(tenant to RulePackageCatalog.LIFECYCLE).values.map { it.fields["status"] }
-        assertEquals(listOf(TypedValue.Text("RETIRED"), TypedValue.Text("PUBLISHED")), status)
+        assertLifecycle("RETIRED", "PUBLISHED")
         assertEquals(List(5) { "EXECUTED" }, fixture.audit.map { it.outcome })
         assertEquals(ErrorCode.RULE_PACKAGE_SUPERSEDED, code { catalog.activate(context(), "anzeige", "1", first.digest) })
+        fixture.read { tx -> assertEquals(listOf(second), catalog.activeStands(tx, tenant)) }
+        assertLifecycle("RETIRED", "PUBLISHED")
     }
 
     /**

@@ -13,7 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)); die Ränder der Tags
 trägt
-[slice-441](../done/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
+[slice-441](../done/wave-011-testabdeckung/slice-441-raender-der-tags-von-api-testkit-und-keycloak-faellen-auf-die-festlegung-stellen.md).
 
 **Bezug:** [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
@@ -28,7 +28,7 @@ trägt
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).
+[slice-424](../done/wave-011-testabdeckung/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -68,7 +68,7 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    `MAPPING_VIOLATION`; `SPEC-220` Nr. 1 a) nennt den Verstoß am Feld `scope` bei `checkMapping`, Vorlegen und
    Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`, keine Verbindung. Der Fall prüft `readState` mit
    `MAPPING_VIOLATION` und keinem Token. Die Integration aus
-   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
    beobachtet beim selben Connector für `readState` die Schreibweisen `master`, `Master` und `MASTER`, für
    `apply` den Realm `master`: beide Pfade ergeben `MAPPING_VIOLATION` und lassen den Anfragezähler unverändert.
    `SPEC-220` Nr. 9 c) belegt die Abweisung des Verwaltungs-Realms. Den Laufzeitcode von `readState` und `apply`
@@ -82,7 +82,7 @@ schreibt Ist fest, wo die Festlegung schweigt oder anders sagt“ kehrte dort in
    „Fallkatalog je Port“ (`SPEC-299` Nr. 2) trägt den Ist-Stand des Doubles nicht ganz. Lesart A: Die fehlenden Fälle
    sind Pflichtfälle des Doubles, der Katalog wächst. Lesart B: Die Spezifikation nennt, welche Fälle ein Double
    führt. Der Vertragsbericht von `KeycloakIntegrationTest` aus
-   [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+   [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
    beobachtet auf dem realen Connector PASS für neun Kennungen: `TGT-CT-01` bis `TGT-CT-06` vollständig,
    `TGT-CT-11`, `TGT-CT-12` und `TGT-CT-14` teilweise. Für `TGT-CT-11` fehlen `STABLE_ID` und `PRESELECTED_ID`.
    `TGT-CT-12` enthält allein den ersten Fall mit drei Störungen am `ASSIGN`, `TGT-CT-14` den ersten und sechsten
@@ -181,7 +181,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`open` → `next` → `in-progress`):
-[slice-424](../done/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)
+[slice-424](../done/wave-011-testabdeckung/slice-424-testkommentare-von-connector-api-und-testkit-der-iam-module-in-tag-form-bringen.md)
 liegt in `done/` und gemergt auf `main`; kein Slice in `in-progress/` ändert Testdateien von
 `open-iam-connector-keycloak` oder `open-iam-testing` in großem Umfang.
 

@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
@@ -16,8 +18,14 @@ import io.github.pt9912.openiam.iam.api.TargetState
 internal class BetreibergebundenesZiel(
     private val connector: ProvisioningTarget,
     private val configured: TargetRef,
-    private val operatorBindings: AdoptOperatorBindings,
+    private val activeTarget: (TenantId, String, String, String) -> OperatorBinding?,
 ) : ProvisioningTarget by connector {
+    constructor(
+        connector: ProvisioningTarget,
+        configured: TargetRef,
+        operatorBindings: AdoptOperatorBindings,
+    ) : this(connector, configured, operatorBindings::activeTarget)
+
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         return try {
             connector.readState(access(target), obj)
@@ -40,7 +48,7 @@ internal class BetreibergebundenesZiel(
             throw AccessDenied(INVALID_CONFIGURATION)
         }
         val binding = try {
-            operatorBindings.activeTarget(configured.tenantId, configured.targetId, configured.access.bindingId,
+            activeTarget(configured.tenantId, configured.targetId, configured.access.bindingId,
                 connector.targetType)
         } catch (failure: BlfException) {
             if (failure.code != ErrorCode.CONNECTOR_CONFIGURATION_INVALID) throw failure

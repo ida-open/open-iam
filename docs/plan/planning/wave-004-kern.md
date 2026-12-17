@@ -105,7 +105,7 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
-| [slice-307](in-progress/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-307](done/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
 | [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
@@ -133,11 +133,11 @@ vergessen wird.
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
 | [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente und gelesene Werte der Modellauswertung | SPEC-385, SPEC-460 |
-| [slice-376](open/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
+| [slice-376](in-progress/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
 | [slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
 | [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
-| [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
+| [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
@@ -152,8 +152,9 @@ vergessen wird.
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
-| [slice-453](open/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) | Zeitzonen und Principals ohne UTF-8-Form der Identitätssicht | SPEC-339, SPEC-346, SPEC-340 |
+| [slice-453](in-progress/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) | Zeitzonen und Principals ohne UTF-8-Form der Identitätssicht | SPEC-339, SPEC-346, SPEC-340 |
 | [slice-454](in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
+| [slice-488](open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) | Budgets unter eins als Installationsfehler abweisen | SPEC-445, `CO-008` R-46 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -162,9 +163,8 @@ vergessen wird.
   Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
-  von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
-  [Textoperationen](in-progress/slice-307-text-regelausdruecke-anbinden.md),
-  [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  von der Typprüfung bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen.
+  Weiter offen sind [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](done/slice-062-pruefungen-von-kern-und-regelpaket.md).
@@ -215,17 +215,19 @@ vergessen wird.
   `ISSUER_REJECTION_LIMIT` und `ISSUER_REJECTION_WINDOW` samt Umsetzung von `IssuerRejectionPort` (die Art in
   `BackgroundWork` trägt `slice-179` ); liest vor dem Bauen `SEC-112` bis `SEC-114` und `E2E-056`; Trigger: Start
   des Slice, der `blf-security` an den Zähler bindet.
-- liest vor dem Bauen: `slice-017` M-13, soweit er den Prüfwert der Urheber (`SPEC-402`) betrifft ; aus `slice-135`
-  weiter offen: die Folge je Wirkung („zu Gunsten“ bzw. Versuch) beim Abweisen eines Befehls (`SPEC-401` Nr. 3 e)
-  (3)), die `CommandRejected` nicht trägt, Trigger Start des Slice, der `CommandRejected` im Prozesskern erzeugt;
-  aus `slice-052` weiter offen, je mit Trigger: `CauseSet` mit `onlyBy`, `checked`, `exemptAt`, Vereinigung,
-  `unknown` mit `CAUSES_UNKNOWN` und `PrincipalIdentity` (`SPEC-348` Nr. 7), Trigger Start des Slice, der einen
-  Erzeuger außer `COMMAND` baut; der erste Erzeuger von `unknown` landet nicht vor
-  [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md); `StepInputs.trace`
-  statt `decisionId`, `eventTypes` und `activities` von
-  `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1), Trigger
-  Start des Slice, der sie liest. Speichert dieser Weg erstmalig das Gültigkeitsende, belegt derselbe Slice atomar
-  `RoleAssignmentChanged.v1.validTo?` (CO-008 R-44).
+- Liest vor dem Bauen: `slice-017` M-13 zum Prüfwert der Urheber (`SPEC-402`).
+  [Slice 300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) belegt die getrennten Folgen
+  der Abweisung für direkte Prozessbefehle (`SPEC-401` Nr. 3 e) (3), CO-008 R-12).
+  Für `CauseSet` trägt die Aktivierung einen geprüften Urheber außerhalb `COMMAND` (CO-008 R-3).
+  Die weiterführenden fachlichen Erzeugungs-, Vereinigungs- und Personenpfade aus Slice 052
+  (`SPEC-348` Nr. 7) bleiben offen. Der erste Erzeuger von `unknown` setzt
+  [Slice 354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) voraus.
+  [Slice 278](done/slice-278-produktive-prozessports-anbinden.md) liest `eventTypes` für `WAIT_FOR_EVENT`.
+  Offen bleiben `StepInputs.trace` statt `decisionId`, die übrigen noch ungebundenen Teile von
+  `ProcessDeclarations`, darunter `activities`, sowie `validFrom?` und `validTo?` von
+  `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1). Der jeweilige Auslöser ist der Start des Slice, der das
+  Feld liest. Der erste Schreiber des Gültigkeitsendes belegt atomar `RoleAssignmentChanged.v1.validTo?`
+  (CO-008 R-44).
 - aus `slice-055` weiter offen: die Prüfoperation des Audits bildet den kanonischen Inhalt mit der Lesart, dass
   leere Objekte und Listen in `before` und `after` auf jeder Tiefe samt Schlüssel entfallen (`SPEC-123` a) (2) und
   (4); `SPEC-314` Nr. 4 c) nennt sie nicht als optional), Trigger: Start des Slice, der `AuditVerifier` umsetzt;
@@ -236,7 +238,8 @@ vergessen wird.
 - aus `slice-408` (Review F-5): Ein Budget unter 1 weisen `ObjectTransactions`, `RecalculationRunner`,
   `RulePackageCatalog`, `SchemaQuery` und `ProcessKernel` mit `require` ab, nicht mit
   `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-445`, `CO-008` R-46); Trigger: Start des nächsten Slice, der eine dieser
-  Klassen ändert, spätestens Closure dieser Welle.
+  Klassen ändert, spätestens Closure dieser Welle. Träger:
+  [slice-488](open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md).
 - [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Instanzanlage.
   Der Auslöser `RoleAssignmentChanged.v1` startet sie mit passender wirksamer Definition
   (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr. 2). Der feste Typ ist `identity`.
@@ -264,6 +267,13 @@ vergessen wird.
   Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
   `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
   `FrameworkLifecycle` in `blf-engine` baut.
+- Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
+  [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der
+  Aufruf
+  `FrameworkLifecycle.initialize` prüft das Bereinigungsintervall und die Gruppengröße nach `SPEC-428` Nr. 3 a)
+  und Nr. 4. Bei einer Abweisung nennt `InitializationFailed.parameter` `EVENT_CAUSES_CLEANUP_INTERVAL` oder
+  `EVENT_CAUSES_CLEANUP_BATCH_SIZE`, der Lebenszyklus kehrt nach `CREATED` zurück. Der Trigger ist der Start des
+  Slice, der `FrameworkLifecycle` in `blf-engine` baut.
 - aus `slice-149` weiter offen: `OBJECT_REFERENCED` bei ausgehenden Relationen (der Anwendungsfall entfernt sie
   vorher, `SPEC-440` Nr. 2 f)) und `RELATION_INVALID` bei fehlender Quelle (Sache des Anwendungsfalls, `SPEC-441`
   Nr. 4 c)), Trigger: Start des Slice, der `ObjectCommandPort` oder `ObjectQueryPort` umsetzt (`slice-181`; die
@@ -300,7 +310,8 @@ vergessen wird.
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
-- aus [slice-329](done/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) weiter
+- aus [slice-329](done/wave-011-testabdeckung/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
+  weiter
   offen: die Reihenfolge von Übernahme und Aktivierung desselben Mandanten (`SPEC-336` Nr. 5). Die Sperre `ordered` in
   `TenantAllowlist`, `PackageApprovals` und `RulePackageCatalog` hält sie; kein Fall läuft nebenläufig, und eine
   fehlende oder zu feine Sperre bleibt unter allen Fällen grün. Belegt wird: Eine Aktivierung, die während einer
@@ -357,7 +368,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `wave-005-iam`.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
   Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
-- [slice-380](open/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und bindet
+- [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und
+  bindet
   die Objekt- und Relationsbefehle eines Prozesses an die Objektkomponente.
   [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
@@ -379,7 +391,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
   spec-abdeckung` — als Haken der DoD in jedem noch nicht gestarteten Plan. Den Bestand der angefassten Dateien taggt
-  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht der Slice, der Fälle
+  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4),
+  nicht der Slice, der Fälle
   schreibt.
 
 ## 6. Out-of-Scope für diese Welle

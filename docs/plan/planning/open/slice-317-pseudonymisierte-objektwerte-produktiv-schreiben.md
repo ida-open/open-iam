@@ -14,6 +14,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+· Träger der Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy und
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative nach
+[slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-440.
 
@@ -54,7 +58,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Siegelzeile, Tresoroperationen und Objektversion. Zugriffs- und Fehlerpfade nutzen die vorhandene Prüfreihenfolge.
       Endet die Erstbindung der Siegelzeile mit `CONFLICT` (`SPEC-236` Nr. 7 b)), wiederholt der Writer die Mutation
       genau einmal und endet bei erneutem Scheitern mit `PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-237` Nr. 4), mit Fall
-      (aus [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
+      (aus
+      [slice-409](../done/wave-011-testabdeckung/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
 - [ ] PostgreSQL prüft Anlage, Ersatz und Entfernen, reguläre Wiederfassung desselben ungeführten Werts
       und `commandId`-Replay. Version, Historie, Tresorreferenz und Audit/Outbox folgen der gespeicherten
       Wirkung. Das Abbrechen einer Mutation hinterlässt weder eine Form noch eine Tresorreferenz.
@@ -67,7 +72,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Die Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy und
+      [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative tragen
+      je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren
+      Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

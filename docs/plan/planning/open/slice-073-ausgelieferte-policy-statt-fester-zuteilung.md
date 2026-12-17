@@ -69,7 +69,7 @@ Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich
 aus einer Relationsänderung neu berechneten Wert zur Zuweisung und zum Entzug einer Rolle verwendet.
 
 Der Policy-Graph aus
-[slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
+[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
 §3 trägt die Gegenprobe für `SPEC-384` Nr. 2 f) am bestehenden Nachweis der Modellbindung. Sie vergleicht dieselbe
 Relationsfrage bei unverändert wirksamer Rolle, erreichbarem Ziel desselben Typs und unverändertem Pfad. Eine
 neutrale Quellressource hält das unabhängige Verbot aus dem Fall heraus. Der Zielwert allein entscheidet zwischen
@@ -112,7 +112,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

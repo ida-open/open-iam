@@ -3,6 +3,6 @@
   „mit Versionsschutz“; sie trägt das Compare-and-Set, nicht die Reihenfolge von Übernahme und Aktivierung desselben
   Mandanten (`SPEC-336` Nr. 5). Der Nachzug nach der Verifikation hängte die Zeile **Mandant** an denselben Träger.
   Die Closure legt in `wave-004-kern` §4 eine eigene Zeile an.
-**Quelle:** [Nachschau](../../../../../../reviews/2026-12-11-slice-329-code-r2.md) R2-3;
-  [Verifikation](../../../../../../reviews/2026-12-11-slice-329-verifikation.md) A-3;
-  [zweite Verifikation](../../../../../../reviews/2026-12-11-slice-329-verifikation-r2.md) A-3.
+**Quelle:** [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) R2-3;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) A-3;
+  [zweite Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) A-3.

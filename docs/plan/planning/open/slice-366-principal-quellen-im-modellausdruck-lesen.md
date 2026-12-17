@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Principals im Prüffall wirken damit auf eine Bedingung. Das Modell der Installation nennt `principal.systemRoles` nach
 `SPEC-384` Nr. 8 weiter nicht.
 
-Abweichung aus [slice-343](../done/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
+§6 (Verifikation
 A-2): Der Parser des Ausdrucks weist die Namen ab, weil `IDENTIFIER` in `blf-model` (`RulePackage.kt`) keine
 Großbuchstaben zulässt; die Zweige in `ModelPackageReader` sind unerreichbar (Proben P77, P80, P81 in slice-343 §3
 grün). Das Code-Review von slice-343 nennt diese Abweichung die schwerste, weil ihre Ursache in `blf-model` liegt und
@@ -82,7 +83,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach

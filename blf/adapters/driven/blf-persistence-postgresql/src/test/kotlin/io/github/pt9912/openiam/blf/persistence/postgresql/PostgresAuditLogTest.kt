@@ -9,119 +9,63 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.AuditJson
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import java.lang.reflect.Proxy
-import java.sql.Connection
-import java.sql.PreparedStatement
-import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
-/**
- * `PostgresAuditLog.append` gegen aufgezeichnete Statements, nicht gegen eine Datenbank (ein Lesen aus der Spalte liegt
- * in `KetteMitDriftIntegrationTest` unter `make integration-test`): die Spalten `governance` und `drift` von
- * `blf_audit`, Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
- */
 class PostgresAuditLogTest {
-    private class Statement(val sql: String) {
-        val parameters = mutableMapOf<Int, Any?>()
-    }
+    private val tenant = TenantId("werkstatt")
+    private val other = TenantId("labor")
+    private val scope = TransactionScope.Tenant(tenant)
+    private val tx = ProbeTransaction(scope)
+    private val head = AuditHead(UUID(0, 170), "kopf-hash")
+    private val probe = AppendProbe(tenant, null, head)
 
-    private val headAuditId = UUID.fromString("00000000-0000-0000-0000-0000000000aa")
-
-    private fun resultSet(sequence: Long): ResultSet = Proxy.newProxyInstance(
-        ResultSet::class.java.classLoader,
-        arrayOf(ResultSet::class.java),
-    ) { _, method, _ ->
-        when (method.name) {
-            "next" -> true
-            "getLong" -> sequence
-            "getObject" -> headAuditId
-            "getString" -> "kopf-hash"
-            "close" -> null
-            else -> error("nicht erwartet: ${method.name}")
-        }
-    } as ResultSet
-
-    private fun statement(recorded: Statement, sequence: Long): PreparedStatement = Proxy.newProxyInstance(
-        PreparedStatement::class.java.classLoader,
-        arrayOf(PreparedStatement::class.java),
-    ) { _, method, args ->
-        when (method.name) {
-            "setString", "setLong", "setObject", "setTimestamp" -> recorded.parameters[args[0] as Int] = args[1]
-            "setNull" -> recorded.parameters[args[0] as Int] = null
-            "executeUpdate" -> 1
-            "executeQuery" -> resultSet(sequence)
-            "close" -> null
-            else -> error("nicht erwartet: ${method.name}")
-        }
-    } as PreparedStatement
-
-    private fun appendAll(
-        draft: AuditEventDraft,
-        sequence: Long = 0L,
-        statements: MutableList<Statement> = mutableListOf(),
-        onSeal: (AuditHead) -> Unit = {},
-    ): List<Statement> {
-        val connection = Proxy.newProxyInstance(
-            Connection::class.java.classLoader,
-            arrayOf(Connection::class.java),
-        ) { _, method, args ->
-            if (method.name != "prepareStatement") error("nicht erwartet: ${method.name}")
-            statement(Statement(args[0] as String).also { statements += it }, sequence)
-        } as Connection
-        val tenant = TenantId("a")
-        val tx = JdbcTransaction(TransactionScope.Tenant(tenant), connection)
-        PostgresAuditLog().append(tx, TransactionScope.Tenant(tenant)) { head ->
-            onSeal(head)
-            AuditRecord(AuditEvent(draft, "p", "e"), Instant.EPOCH)
-        }
-        return statements
-    }
-
-    private fun append(draft: AuditEventDraft): Statement =
-        appendAll(draft).single { it.sql.startsWith("INSERT INTO blf_audit (") }
-
-    private fun draft(
-        governance: Governance? = null,
-        drift: Drift? = null,
-        tenant: String = "a",
-    ) = AuditEventDraft(
-        TenantId(tenant), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
+    private fun draft(governance: Governance? = null, drift: Drift? = null) = AuditEventDraft(
+        tenant, UUID(0, 1), Actor("system", "worker"),
         "DRIFT_REPORTED", ObjectRef("MAPPING", null, "kc", 1), Instant.EPOCH, "corr", "EXECUTED",
         governance = governance, drift = drift,
     )
 
-    /**
-     * Die Spalten und ihre JSON-Form wählt der Adapter; die Felder von `drift` und `governance` stehen darin.
-     *
-     * @spec SPEC-123 g)
-     * @spec SPEC-441 Nr. 7
-     */
-    @Test
-    fun `drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert`() {
-        val with = append(draft(null, Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true)))
+    private fun record(draft: AuditEventDraft) = AuditRecord(AuditEvent(draft, "p", "e"), Instant.EPOCH)
 
-        assertTrue(with.sql.contains("governance, drift, policy_change, payload, occurred_at_submillis"), with.sql)
-        assertTrue(with.sql.contains("appended_at_submicro, ids_are_json) VALUES"), with.sql)
-        assertEquals(
-            """{"count":2,"finding":"ACCOUNT_REPLACED","found":true,"identityId":"i","targetId":"kc"}""",
-            with.parameters[21],
-        )
-        assertNull(with.parameters[20])
-        val without = append(draft(Governance("CREATE", identityId = "i"), null))
-        assertNull(without.parameters[21])
-        assertEquals("""{"identityId":"i","transition":"CREATE"}""", without.parameters[20])
+    private fun write(draft: AuditEventDraft): AuditAppendValues {
+        val chain = AppendProbe(tenant, null, head)
+        chain.log().append(tx, scope) { record(draft) }
+        return chain.events.single()
     }
 
-    /** @spec SPEC-441 Nr. 7 */
+    /**
+     * @spec SPEC-123 g) · Drift-Angaben im Ereignis
+     * @spec SPEC-441 Nr. 7 · unveränderte Ergänzungen beim Schreiben
+     */
+    @Test
+    fun `Drift und Governance gehen als kanonische Werte an den Ereignisauftrag`() {
+        val event = draft(drift = Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true))
+        val with = requireNotNull(write(event).tenantValues)
+
+        assertEquals(
+            """{"count":2,"finding":"ACCOUNT_REPLACED","found":true,"identityId":"i","targetId":"kc"}""",
+            with.drift,
+        )
+        assertNull(with.governance)
+        val without = requireNotNull(write(draft(governance = Governance("CREATE", identityId = "i"))).tenantValues)
+        assertNull(without.drift)
+        assertEquals("""{"identityId":"i","transition":"CREATE"}""", without.governance)
+    }
+
+    /** @spec SPEC-441 Nr. 7 · verschachtelte Governance bleibt im Ereignisauftrag unverändert */
     @Test
     fun `der gebundene Wert fuer governance liest sich unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheit`() {
         val governance = Governance(
@@ -132,79 +76,153 @@ class PostgresAuditLogTest {
             before = mapOf("owners" to listOf("x=y\nz", "\"q\""), "approvalRequired" to true, "maxAssignmentDays" to 30L),
             after = mapOf("approvalStages" to listOf(mapOf("principals" to listOf("a\nb=c"), "stage" to 1L))),
         )
-
-        val stored = append(draft(governance, null)).parameters[20] as String
+        val stored = requireNotNull(write(draft(governance = governance)).tenantValues?.governance)
 
         assertEquals(governance, AuditJson.readGovernance(stored))
-        assertEquals(false, stored.contains('\n'), "der Zeilenumbruch im Wert steht maskiert in der Spalte")
+        assertFalse(stored.contains('\n'))
     }
 
-    /** @spec SPEC-123 Manipulationserkennung a) (3) */
+    /** @spec SPEC-123 Manipulationserkennung a) (3) · kanonische Millisekunden des Ereignisses */
     @Test
-    fun `occurred_at traegt den Zeitpunkt in der Form des Hashes, auf Millisekunden abgeschnitten`() {
+    fun `Ereignisauftrag hält den kanonischen Millisekundenanteil`() {
         val at = Instant.parse("2026-12-03T10:00:00.123456789Z")
-        val stored = append(draft().copy(occurredAt = at)).parameters[11]
+        val stored = write(draft().copy(occurredAt = at))
 
-        assertEquals("2026-12-03T10:00:00.123Z", stored)
+        assertEquals("2026-12-03T10:00:00.123Z", stored.occurredAtColumn)
+        assertEquals(at, stored.record.event.draft.occurredAt)
     }
 
-    /**
-     * Dass der Kopf zuerst angelegt wird, gilt so im Code; die Spezifikation nennt das Sperren, das Übergeben an `seal`
-     * und das Speichern des neuen Kopfs.
-     *
-     * @spec SPEC-441 Nr. 7
-     */
+    /** @spec SPEC-441 Nr. 7 · Kopfauftrag, Seal und Schreibreihenfolge */
     @Test
-    fun `die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben`() {
-        val statements = appendAll(draft())
+    fun `Anhängen fordert den Kopf vor seal und das Ereignis vor der Kopffortschreibung an`() {
+        val expected = record(draft())
 
-        assertEquals(4, statements.size)
-        assertTrue(statements[0].sql.startsWith("INSERT INTO blf_audit_head"), statements[0].sql)
-        assertTrue(statements[1].sql.endsWith("FOR UPDATE"), statements[1].sql)
-        assertTrue(statements[2].sql.startsWith("INSERT INTO blf_audit ("), statements[2].sql)
-        assertTrue(statements[3].sql.startsWith("UPDATE blf_audit_head SET"), statements[3].sql)
-        statements.forEach { assertEquals("a", it.parameters[if (it === statements[3]) 4 else 1]) }
+        val actual = probe.log().append(tx, scope) {
+            probe.operations += "seal"
+            expected
+        }
+
+        assertSame(expected, actual)
+        assertSame(expected, probe.events.single().record)
+        assertEquals(listOf(Binding(tx, scope, null)), probe.bindings)
+        assertEquals(listOf("lockHead", "seal", "insert", "advanceHead"), probe.operations)
     }
 
     /**
-     * Die Folgenummer ist kein Feld des Ereignisses; ihre Zählung gilt so im Code. Die Spezifikation nennt, dass `seal`
-     * den Kopf erhält.
-     *
-     * @spec SPEC-441 Nr. 7
+     * @spec SPEC-441 Nr. 7 · seal empfängt den vom Zugriff gelieferten Kopf
+     * Die technische Folgenummer steigt in beiden Aufträgen um eins.
      */
     @Test
     fun `die Folgenummer des Eintrags und des Kopfs ist die des Kopfs plus eins, seal sieht den Kopf`() {
-        var sealed: AuditHead? = null
-        val statements = appendAll(draft(), sequence = 41L) { sealed = it }
+        probe.sequence = 41L
 
-        assertEquals(42L, statements[2].parameters[2])
-        assertEquals(42L, statements[3].parameters[1])
-        assertEquals(AuditHead(headAuditId, "kopf-hash"), sealed)
-    }
-
-    /** @spec SPEC-441 Nr. 7 */
-    @Test
-    fun `der Kopf nimmt Audit-Id und Hash des Eintrags auf`() {
-        val update = appendAll(draft()).last()
-
-        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000001"), update.parameters[2])
-        assertEquals("e", update.parameters[3])
-    }
-
-    /**
-     * Der Entwurf kommt aus `seal`; stammt er von einem anderen Mandanten als die Kette, wirft `append` eine
-     * `IllegalStateException`, nachdem es den Kopf angelegt und gesperrt hat, und schreibt kein Ereignis. SPEC-441
-     * Nr. 2 g) nennt für einen Mandanten, der nicht zum `scope` passt, die `ScopeViolation` vor jedem Zugriff; ob das
-     * Ergebnis von `seal` darunter fällt, steht offen.
-     */
-    @Test
-    fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {
-        val statements = mutableListOf<Statement>()
-        val error = assertThrows(IllegalStateException::class.java) {
-            appendAll(draft(tenant = "b"), statements = statements)
+        probe.log().append(tx, scope) { locked ->
+            assertEquals(head, locked)
+            record(draft())
         }
 
-        assertEquals("Ereignis gehört nicht zur Kette", error.message)
-        assertEquals(2, statements.size)
+        assertEquals(42L, probe.events.single().sequence)
+        assertEquals(42L, probe.updatedHeads.single().first)
+    }
+
+    /** @spec SPEC-441 Nr. 7 · der Schreibauftrag für den Kopf erhält Kennung und Hash */
+    @Test
+    fun `der Kopf nimmt Audit-Id und Hash des Eintrags auf`() {
+        val expected = record(draft())
+
+        probe.log().append(tx, scope) { expected }
+
+        assertEquals(1L to AuditHead(expected.event.draft.auditId, expected.event.eventHash), probe.updatedHeads.single())
+    }
+
+    /** Der abgewiesene Entwurf löst nach der Kopfoperation keinen Ereignis- oder Kopfauftrag aus. */
+    @Test
+    fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {
+        val wrongDraft = draft().copy(tenantId = other)
+
+        val failure = assertThrows<IllegalStateException> {
+            probe.log().append(tx, scope) { record(wrongDraft) }
+        }
+
+        assertEquals("Ereignis gehört nicht zur Kette", failure.message)
+        assertEquals(listOf("lockHead"), probe.operations)
+        assertTrue(probe.events.isEmpty())
+        assertTrue(probe.updatedHeads.isEmpty())
+    }
+
+    /** @spec SPEC-352 Nr. 1 · die gewählte Installationsbindung führt den Ereignisauftrag */
+    @Test
+    fun `Installationsauftrag übernimmt Bindung und Ereigniswert`() {
+        val installation = "werkstatt-installation"
+        val installationTx = ProbeTransaction(TransactionScope.Installation)
+        val chain = AppendProbe(null, installation, AuditHead(null, null))
+        val expected = record(draft().copy(tenantId = null, installationId = installation, action = "ROLE_CHANGE"))
+
+        val actual = chain.log(installation).append(installationTx, TransactionScope.Installation) { locked ->
+            assertEquals(AuditHead(null, null), locked)
+            expected
+        }
+
+        assertSame(expected, actual)
+        assertEquals(listOf(Binding(installationTx, TransactionScope.Installation, installation)), chain.bindings)
+        val event = chain.events.single()
+        assertSame(expected, event.record)
+        assertNull(event.tenantValues)
+        val payload = AuditJson.readInstallationPayload(requireNotNull(event.payload))
+        assertEquals(expected.event.draft.actor, payload.actor)
+        assertEquals(expected.event.draft.objectRef, payload.objectRef)
+    }
+
+    /** @spec SPEC-441 Nr. 2 g) · abgewiesener Bindungsauftrag lässt den Audit-Mitschnitt leer */
+    @Test
+    fun `Abgewiesene Bindung hinterlässt die Audit-Operationen leer`() {
+        val otherScope = TransactionScope.Tenant(other)
+        val rejection = ScopeViolation()
+        probe.rejection = rejection
+
+        val failure = assertThrows<ScopeViolation> {
+            probe.log().append(tx, otherScope) { error("seal wurde aufgerufen") }
+        }
+
+        assertSame(rejection, failure)
+        assertEquals(listOf(Binding(tx, otherScope, null)), probe.bindings)
+        assertTrue(probe.operations.isEmpty())
+    }
+
+
+    private data class Binding(val tx: Transaction, val scope: TransactionScope, val installationId: String?)
+
+    private class AppendProbe(
+        override val tenantId: TenantId?,
+        override val installationId: String?,
+        private val head: AuditHead,
+    ) : AuditAppendAccess {
+        val operations = mutableListOf<String>()
+        val bindings = mutableListOf<Binding>()
+        val events = mutableListOf<AuditAppendValues>()
+        val updatedHeads = mutableListOf<Pair<Long, AuditHead>>()
+        var sequence = 0L
+        var rejection: ScopeViolation? = null
+
+        fun log(configuredId: String? = null) = PostgresAuditLog(configuredId) { tx, scope, id ->
+            bindings += Binding(tx, scope, id)
+            rejection?.let { throw it }
+            this
+        }
+
+        override fun lockHead(): Pair<Long, AuditHead> {
+            operations += "lockHead"
+            return sequence to head
+        }
+
+        override fun insert(values: AuditAppendValues) {
+            operations += "insert"
+            events += values
+        }
+
+        override fun advanceHead(sequence: Long, head: AuditHead) {
+            operations += "advanceHead"
+            updatedHeads += sequence to head
+        }
     }
 }

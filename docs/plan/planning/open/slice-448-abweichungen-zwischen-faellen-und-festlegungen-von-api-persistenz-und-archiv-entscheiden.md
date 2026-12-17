@@ -32,7 +32,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
+[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
 **Datum:** 2026-12-13.
 
 ---
@@ -56,7 +56,7 @@ Es sind elf Fälle: sechs ohne Tag, fünf mit Tag. Die Nummern 9 bis 12 kamen mi
 (`blf-security`, Review F-1 bis F-6, Verifikation V-1 bis V-5, Abweichungen): sieben Fälle mit Tag, deren KDoc das Ist
 nennt; sie stehen hier, weil `SPEC-441` Nr. 2 g) und `SPEC-128` schon in Nr. 1 und Nr. 4 entschieden werden. Die
 Nummern 13 bis 17 hat die Closure von
-[slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt: Fälle,
+[slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt: Fälle,
 deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag stehen dort in §7.
 
 1. **Mandant des Entwurfs aus `seal`:** `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem
@@ -204,7 +204,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Lesart A: Der Portvertrag umfasst die Altform, dann muss auch dort der fachliche Fehler beobachtbar werden.
     Lesart B: Die Zusage gilt für den registrierten Pfad, dann bleibt das Orakel zur Altform als technischer
     Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
-    [slice-426](../done/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+    [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
     §7 und Verifikation A-2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -213,7 +213,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   Slice den Tag, nicht den Fall.
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Kein Tag für Bestandsfälle ohne Kennung, die ein Satz der Spezifikation trägt — das trägt
-  [slice-449](../done/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
+  [slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
 - Keine Entscheidung zu den Sätzen anderer Module außer `blf-security` (Nr. 9 bis 12) und `open-iam-api` (Nr. 18) —
   `blf-testing` trägt
@@ -275,7 +275,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-419](../done/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
+[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
 `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
 `in-progress/`, insbesondere

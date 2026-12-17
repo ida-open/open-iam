@@ -1,4 +1,7 @@
-**Stand:** offen
+**Stand:** verkörpert — `.claude/commands/implement-slice.md` Schritt 18, Regel zum `@spec`-Tag
+· seit wave-011-testabdeckung. Durchsetzung: Review und Verifikation; permanent. Die Prosa-Form ist ausgeschöpft
+(Regeln 6 bis 11 der Welle, danach weitere Belege); einen Sensor gibt es nicht: Ob der Rumpf eines Falls den Wortlaut
+einer Festlegung prüft, ist ein Urteil. `make spec-abdeckung` hält Form und Existenz der Kennung.
 
 **Wirkung seit slice-424:** Die Stellennummer jedes Tags ist gegen den Wortlaut gelesen, ein Tag nimmt eine
 Kennung je Zeile, und was das Werkzeug nicht annimmt, geht als Träger, nicht als Umlenkung in den Tag

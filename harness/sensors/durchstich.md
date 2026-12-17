@@ -9,12 +9,19 @@ veröffentlichten JDBC-Port. Der [Skripteinstieg](../../tools/repo/durchstich.sh
 zusammen. Die Fälle mit den Tags `keycloak` und `ganzer-weg` fährt `make keycloak-e2e-embedded`.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
-Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Der Text-Upgrade-Fall liest die
+Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Beim Schema-Neustart liefert
+der öffentliche Schemaport identische Snapshot-Versionen für dieselben Typen. Der Fall prüft den vollständigen
+kompatiblen Felddiff für ein zusätzliches nullbares Feld. Ein inkompatibler Typstand startet am Altschema und
+liefert seinen Snapshot am Schemaport. Der physische Katalog, Altobjekt und Historie halten ihre bisherigen Werte.
+Der Text-Upgrade-Fall liest die
 historischen Ausgangs- und Zielstände der Registry ein und lässt d-migrate das Upgrade erzeugen. Er prüft
 Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
 Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
+Die Objektänderung liest Version 5, schreibt mit erwarteter Version 5 und prüft Version 6 per Rückgabe,
+Rücklesen und Historie. Weitere Orakel prüfen Auditfolge und Kette sowie die Digests der gespeicherten
+Outbox-Ereignisse. · seit slice-471
 Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
 Neuberechnung, Rollback mit Outbox, Lesefehler und den getrennten Altbestand; Transaktionsbindung, Schutz und Löschung
 des Belegs prüft die Integrationseinheit der Persistenz. Die
@@ -24,6 +31,8 @@ Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt m
 den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
 Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
+Die Neuberechnung mit einer Textregel beobachtet das abschließende Zeichenintervall, Begrenzung auf die
+Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SPEC-460`, `SPEC-461`).
 
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind

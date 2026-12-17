@@ -43,6 +43,9 @@ internal class RecordSqlProbe : RecordSql {
 
     override fun update(sql: String, parameters: List<Any?>): Int = observe(Call("update", sql, parameters)) as Int
 
+    override fun updateEach(sql: String, parameters: List<List<Any?>>) =
+        parameters.forEach { update(sql, it) }
+
     override fun execute(sql: String, parameters: List<Any?>) {
         if (checkAdvisory) observe(Call("execute", sql, parameters))
     }
@@ -85,7 +88,7 @@ internal class RecordSqlProbe : RecordSql {
 internal data class RecordSqlColumn(val name: String, val type: String, val precision: Int = 0, val scale: Int = 0)
 
 internal class RecordRowsProbe(
-    columns: List<RecordSqlColumn>,
+    private val columns: List<RecordSqlColumn>,
     private val records: List<List<Any?>>,
 ) : RecordRows {
     override val metadata: RecordMetadata = object : RecordMetadata {
@@ -98,9 +101,15 @@ internal class RecordRowsProbe(
     private var row = -1
 
     override fun next(): Boolean = ++row < records.size
+    override fun index(column: String): Int {
+        val index = columns.indexOfFirst { it.name == column }
+        check(index >= 0) { "Unbekannte Spalte: $column" }
+        return index + 1
+    }
     override fun text(index: Int): String? = cell(index) as String?
     override fun boolean(index: Int): Boolean? = cell(index) as Boolean?
     override fun integer(index: Int): Long? = cell(index) as Long?
+    override fun int32(index: Int): Int = Math.toIntExact(integer(index) ?: 0L)
     override fun decimal(index: Int): BigDecimal? = cell(index) as BigDecimal?
     override fun <T : Any> value(index: Int, type: Class<T>): T? = type.cast(cell(index))
 

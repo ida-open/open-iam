@@ -6,5 +6,5 @@
   unter Last: 2 und 4 Treffer, keiner davon ein vor `close` gehaltener Aufrufer). Der Fund `[0, 0, 1, 0]` selbst ist
   nicht reproduziert: 1600 Aufbauten ohne falsche Bedingung. Der Fall zählt jetzt nur gehaltene Aufrufer und wartet auf
   `blocked() == 0`; zehn Läufe unter Last waren grün, belegen aber nichts (Mechanismus und Mutationen M1 bis M6 tragen).
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-414-review.md) R4;
-[Verifikation](../../../../../../reviews/2026-12-14-slice-414-verifikation.md) „DoD je Zeile“ Nr. 1 und 2c.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) R4;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) „DoD je Zeile“ Nr. 1 und 2c.

@@ -1,8 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.TenantId
-import java.lang.reflect.Proxy
-import java.sql.Connection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -55,9 +53,67 @@ class RecordErasureTest {
     fun `limit 0 und darunter ist ein Programmfehler vor jedem Zugriff`() {
         val erasure = RecordErasure.of(mapOf("blf_one" to table()))
         for (limit in listOf(0, -1)) {
-            assertThrows(IllegalArgumentException::class.java) { erasure.erase(untouched(), TenantId("a"), limit) }
+            assertThrows(IllegalArgumentException::class.java) { erasure.erase(untouched, TenantId("a"), limit) }
         }
     }
+
+    /**
+     * Die Tabellen kommen in der Folge ihrer Fremdschlüssel an die Reihe, verweisende vor verwiesenen und entgegen der
+     * Namensfolge, jede mit dem Rest des Budgets; ist das Budget ausgeschöpft, endet der Lauf vor der nächsten Tabelle. Das Ergebnis ist die Summe der entfernten Zeilen.
+     *
+     * @spec SPEC-446 Nr. 3 i) · höchstens `limit` Datensätze, verweisende vor den verwiesenen, ihre Zahl als Ergebnis
+     */
+    @Test
+    fun `das Restbudget geht von verweisenden zu verwiesenen Tabellen und endet bei ausgeschöpftem Budget`() {
+        val erasure = RecordErasure.of(chain)
+        val owner = TenantId("a")
+
+        val partial = TableProbe(mapOf("blf_z_child" to 2, "blf_m_middle" to 5, "blf_a_parent" to 1))
+        assertEquals(4, erasure.erase(partial, owner, 4))
+        assertEquals(listOf("blf_z_child" to 4, "blf_m_middle" to 2), partial.calls)
+
+        val whole = TableProbe(mapOf("blf_z_child" to 2, "blf_m_middle" to 5, "blf_a_parent" to 1))
+        assertEquals(8, erasure.erase(whole, owner, 10))
+        assertEquals(listOf("blf_z_child" to 10, "blf_m_middle" to 8, "blf_a_parent" to 3), whole.calls)
+        assertEquals(setOf(owner), whole.owners)
+    }
+
+    /**
+     * Leere Tabellen geben das volle Restbudget an die nächste weiter; sind alle leer, ist das Ergebnis 0.
+     *
+     * @spec SPEC-446 Nr. 3 i) · die Zahl der entfernten Datensätze, auch 0
+     */
+    @Test
+    fun `leere Tabellen geben das Budget weiter und ein leerer Mandant ergibt 0`() {
+        val erasure = RecordErasure.of(chain)
+        val empty = TableProbe(emptyMap())
+
+        assertEquals(0, erasure.erase(empty, TenantId("a"), 3))
+
+        assertEquals(listOf("blf_z_child" to 3, "blf_m_middle" to 3, "blf_a_parent" to 3), empty.calls)
+    }
+
+    /** Entfernt je Tabelle höchstens den Bestand aus [rows] und das verlangte Limit. */
+    private class TableProbe(rows: Map<String, Int>) : TableErasure {
+        private val remaining = rows.toMutableMap()
+        val calls = mutableListOf<Pair<String, Int>>()
+        val owners = mutableSetOf<TenantId>()
+
+        override fun erase(table: String, tenantId: TenantId, limit: Int): Int {
+            calls += table to limit
+            owners += tenantId
+            val removed = minOf(limit, remaining[table] ?: 0)
+            remaining[table] = (remaining[table] ?: 0) - removed
+            return removed
+        }
+    }
+
+    private val chain
+        get() = mapOf(
+            "blf_a_parent" to table(),
+            "blf_z_child" to table(reference("blf_m_middle")),
+            "blf_m_middle" to table(reference("blf_a_parent")),
+        )
 
     private val text = SchemaColumn(SchemaColumnType.TEXT, required = true)
 
@@ -69,8 +125,6 @@ class RecordErasureTest {
         constraints = constraints.toList(),
     )
 
-    /** Eine Verbindung, deren jeder Aufruf scheitert: Der Fall belegt, dass keiner stattfindet. */
-    private fun untouched(): Connection = Proxy.newProxyInstance(
-        javaClass.classLoader, arrayOf(Connection::class.java),
-    ) { _, method, _ -> throw AssertionError("Zugriff auf die Verbindung: ${method.name}") } as Connection
+    /** Eine Löschnaht, deren jeder Aufruf scheitert: Der Fall belegt, dass keiner stattfindet. */
+    private val untouched = TableErasure { table, _, _ -> throw AssertionError("Zugriff auf die Tabelle $table") }
 }

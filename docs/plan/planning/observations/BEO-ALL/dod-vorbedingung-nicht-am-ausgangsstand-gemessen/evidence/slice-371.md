@@ -4,4 +4,4 @@
   rund 132200 Bytes hoch; ein Zeichen mehr Wurzel ergibt 130429. Genau so viel maß der Implementer am Start-Stand
   `c97ee46f0`, unter der Grenze von 131072 (V-1, LOW). Die Trennschärfe trugen Liefer-Punkt 1 und die Gegenprobe G3
   der Verifikation.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-11-slice-371-verifikation.md) V-1, G3.
+**Quelle:** [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1, G3.

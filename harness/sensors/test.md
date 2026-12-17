@@ -8,6 +8,17 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung der Textoperationen
+
+Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die Textsignaturen,
+Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
+die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
+
+## Testbindung der Eingabebytegrenze
+
+Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
+und den Fehler mit der benannten Bytegrenze unmittelbar darüber. Die Vorstufe liefert die Bytezahl des Pfadbilds.
+
 ## Testbindung der Neuberechnung
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
@@ -23,12 +34,43 @@ Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschrieben
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
 neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
 
+Die regulären Runner-Fälle beobachten Standard-Lease, Wiederholungstermine, Backoff und das Ende nach
+acht Versuchen. Ein delegierender Testport meldet Lease-CAS bei Übernahme, Abschluss und Fehler als
+abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemerkter Objekt- und Outbox-Schritte.
+
+`blf-catalog` prüft die Abweisung direkter und transitiver Regelzyklen und den Erhalt der aktiven Stände.
+`blf-engine` prüft die Neuberechnung allein bei Änderung eines gelesenen Attributs.
+[LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+
+## Testbindung der Katalognachweise
+
+Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
+von Paketkennung, Version und Digest. Die Snapshot-Fälle prüfen vollständige Kompatibilitätsberichte
+und erhaltene Versionen und kanonische Bytes beider Eingaben. · seit slice-470
+
+## Testbindung der Schema- und Pseudonymformate
+
+Die Unit-Tests für Snapshot und Schema vergleichen beide SHA-256-Werte mit separat gebildeten Sollwerten
+über ihre jeweiligen kanonischen Bytes. Der Schema-Unit-Test prüft beide Pseudonymisierungsmodi und
+die begrenzte Formspalte in der ausgegebenen Schemadatei. Der Pseudonymtest vergleicht die vollständige
+reguläre `D1`-Form am zulässigen Längenrand. Die Schemafälle prüfen die führende Mandantenspalte in Indizes
+und Fremdschlüsseln, die Indexart des Quellenformats und die geschlossene Constraint-Liste. Am typisierten
+Schema prüfen sie Spaltenreihenfolge und Typen des Gleichheitsindex sowie die Spalte des erzeugten ENUM-CHECKs.
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
 bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
+
+## Testbindung fehlender und nicht typprüfbarer Regelstände
+
+`blf-engine` prüft die Objektanlage mit demselben aktiven Regelstand vor und nach einem Typwechsel.
+Der unverträgliche Typ ergibt `RULE_SNAPSHOT_UNAVAILABLE`. Objektbestand, Historie, Outbox, Befehlsbuch
+und Nachberechnungsaufträge sind nach dem Fehler unverändert.
+`blf-testing` prüft denselben Fehler bei fehlender gebundener Version und weiterhin aktivem Nachfolgestand.
+Die ausstehenden Schreiboperationen der Aufrufertransaktion bleiben unverändert (`SPEC-030`).
 
 ## Testbindung von Objektmutation und IAM-Zugriffssicht
 
@@ -43,13 +85,150 @@ erfolgreicher Löschwirkungen in Audit und Outbox. Nach Entfernen der letzten Re
 Löschfall das fehlende Ziel und die erhaltenen Referenzierer sowie das ausgeführte Audit `OBJECT_DELETE`
 und das löschende `ObjectChanged.v2`.
 
+Ein Objektversionsfall beobachtet die Berechtigungsfrage vor dem Konflikt einer veralteten Version.
+Er vergleicht Objektbestand, Historie, Befehle, Beteiligungen und die Fachwerte der Outbox. · seit slice-471
+
 ## Testbindung des PostgreSQL-RecordStore
 
 Der Unit-Quellsatz von `blf-persistence-postgresql` beobachtet an der internen SQL-Naht die Mandantenbindung,
 Schlüssel- und Vergleichsprädikate, Seitengrenzen und die Zuordnung der Schreibfehler. Für erneut gelesene Sperrseiten
 prüft ein Savepoint-Modell die gelieferte Reihenfolge und die Menge der gehaltenen Advisory-Schlüssel. Der Quellsatz
 liest deklarierte Spaltenformen und kompatible Katalogformen bestehender Tabellen aus gestellten Rohmetadaten.
+Die Unit-Fälle zur Abbildung registrierter Objektwerte prüfen kanonische Dezimalwerte in Listen und geordnete Text- und
+Ganzzahllisten in Spalte und Historie.
 PostgreSQL-Constraint- und Sperrwirkung gehören zum gebundenen Integrationslauf.
+
+Unit-Fälle prüfen den einzelnen Relationsfund, die Katalogbindung der historischen Relationsform und deren
+tabellenübergreifendes Löschlimit. Typisierte Sperrschlüssel unterscheiden Wahrheitswert und Kalendertag.
+Schemafälle prüfen Primär- und Fremdschlüsselformen. Weitere Fälle lesen unbestimmte Historienwerte und
+migrierte Urhebertexte, prüfen exakte Audit-Gap-Grenzen und die leere Policy-Lesesicht ohne gültige Typbindung.
+
+Das Löschbudget der deklarierten Tabellen läuft über eine Löschnaht je Tabelle: Restbudget, Reihenfolge, Summe und
+Halt bei ausgeschöpftem Budget. Die Policy-Lesesicht liest Objektseiten, Zahl und Seiten der Relationen beider
+Richtungen mit dem Kennzeichen ruhend über die Satznaht. Die nicht umgesetzten Operationen des Objektspeichers öffnen
+erst den Zugriff und scheitern dann. Outbox-Speicher, Sperrschlüssel, Sperrliste des Mandantensatzes und Geltungsraum
+von Mandantenliste und Audit-Kette haben eigene Fälle. Die JDBC-Klassen aus `tools/repo/coverage/jdbc-ausnahmen.tsv`
+trägt der Integrationslauf.
+
+## Testbindung registrierter PostgreSQL-Objekte
+
+Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,
+Historie und Formtabellen des registrierten Objektspeichers an gebundenen Aufträgen. Die Wertfälle
+prüfen die vom Snapshot bestimmte Spaltenzuordnung, SQL-NULL und die kanonischen Formen von Text
+und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und Schemawirkung.
+
+## Testbindung des PostgreSQL-Befehlsspeichers
+
+Die Unit-Fälle prüfen Aufruferschlüssel, Sperrauftrag, vollständige Aufzeichnung und Digest-Entzug. Die Bereinigung
+prüft Zeitgrenze, Limit und Löschanzahl.
+Die Adapter-Integration prüft die tatsächliche Auswahl und Reihenfolge der gelöschten Aufzeichnungen.
+
+## Testbindung der PostgreSQL-Seiten und des Löschprotokolls
+
+Die Unit-Fälle für Objekt- und Relationsseiten prüfen Cursor, Limit und Rückgabeform an der SQL-Naht.
+Die Schreibfälle prüfen Versionsvergleich, Historienaufträge, Constraint-Zuordnung und verbleibendes Löschlimit.
+Die Argumentfälle prüfen die Abweisung abweichender Mandantenzuordnung vor dem ersten Speicherauftrag.
+Die Fälle des Löschprotokolls prüfen den fachlichen Schlüssel bei Aufzeichnung und Bestätigung sowie Limit und
+Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächliche Abfrage und Wirkung der Bestätigung.
+
+## Testbindung der Neuberechnungsaufträge in PostgreSQL
+
+Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
+Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
+Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss.
+Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
+Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
+Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,
+die Attributfolgen und den Konflikt bei unvollständiger Fortschreibung. Die Bindungsabweisung lässt den Mitschnitt leer.
+Die direkten Codec-Fälle lesen skalare Altformen und prüfen portable Typen, Dezimalgleichheit, Unicode und
+die Abweisung ungültiger oder unbestimmter Ausgangswerte.
+Die Zählerfälle beobachten am gebundenen Zugriff Rechte- und Paketschlüssel, Sperrmodus,
+Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restlimit und Anzahl;
+die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
+Die Sitzungsfälle beobachten Sperrerwerb, Rücknahme, Autocommit und Freigabe am gebundenen Zugriff.
+Sie prüfen die Identität des Primärfehlers und die Zuordnung unterdrückter Folgefehler.
+
+## Testbindung der PostgreSQL-Outbox
+
+Die Unit-Fälle beobachten die Wahl des Zugriffs für die erste unversandte Seite, ihre Fortsetzung, die
+unbehandelte Seite und die Einzelspur. Sie prüfen Mandant, Fortsetzungsposition und Seitenlimit an der
+Lesenaht. Fehlende Ursprünge lassen den Cursor weiterlaufen. Die Projektion übernimmt Text- und JSONB-Ursprünge,
+Zeilen- und JSON-Header, Base64URL und bytea sowie Restnanosekunden. Die Einzelspur liefert die erhaltenen Werte ohne
+Nutzinhalt oder `null`, wenn die Zeile fehlt. Die native PostgreSQL-Einheit trägt Keyset-Ordnung, Spaltenformen und
+Aufbewahrung nach dem Versand.
+
+Für Markierungen prüfen die Unit-Fälle Transaktion, Mandant, Kennung, volle Zeit und den Rückgabewert bei
+null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Grenzen und die tatsächliche Anzahl.
+Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
+PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
+
+## Testbindung des PostgreSQL-Audits
+
+Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
+die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Zeitwert liegen im typisierten
+Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
+Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und Präfixaufträge. Sie unterscheiden
+vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
+Die Kopffälle prüfen Anlage, Lesen mit und ohne Sperre, den fehlenden Kopf und die Projektion von Sequenz,
+Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindung vor der Projektion.
+Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
+Feldzuordnung im Codec.
+Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge
+bei Fund, Fehlen, Duplikat und begrenzter Tilgung.
+
+## Testbindung des PostgreSQL-Archivs
+
+Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
+Zeitbudgets für den Verbindungsaufbau und je Anweisung direkt an der Konfigurationsklasse.
+
+Die Archiv-Unit-Fälle beobachten Mandant, Schlüssel und Cursorübergang am typisierten Auftrag. Die Transaktionsfälle
+prüfen den Erfolg erst nach Commit und die getrennten Fehlerbilder. Konfiguration, Auflösung je Rolle und TLS-Parameter
+werden mit Fakes der Modulnähte geprüft. Der öffentliche Archivstart meldet ein nicht auflösbares Schreibrollen-Secret
+als `ARCHIVE_CONFIGURATION_INVALID`; der Fehler gibt keine Secret-Werte aus.
+Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
+
+## Testbindung der Referenzkomposition
+
+Die Unit-Fälle beobachten die gebundenen Pflichtports und Grenzwerte der Ereignisbereinigung an der Basiswurzel.
+Eine Vorprüfung beobachtet den ersten Verbindungsbezug. Die regulären lokalen Starts von Basis- und
+Modellkomposition prüfen den Bezug und das Schließen des konfigurierten Verbindungsvorrats sowie die
+Katalogübergabe beim Aufbau. Der Basisfall prüft die statische Zielkonfiguration einschließlich Mandant,
+Zielkennung, Bindungskennung und Adresse. Die Durchstiche tragen Start und Wirkung mit Testumgebung.
+Die Unit-Fälle der Identitätssicht beobachten die Übergabe der gebundenen Transaktion, den Aufrufer und
+seinen Urheber sowie den Audit-Entwurf bei einer fachlichen Abweisung. Der Durchstich der Principal-Zuordnung
+hält die tatsächliche Policy-Lesesicht und das nach dem Rollback gespeicherte Audit.
+Ein Unit-Fall am Objektport beobachtet den Auflösungs- und Policy-Aufruf in derselben Lesetransaktion.
+Die Anlagefälle am Objektport prüfen bei verweigernder Policy und bei inaktiver Identität die neutrale
+Fehlermeldung. Sie beobachten die gebundene Identität, die Policy-Frage im aktiven Fall und ausbleibende
+Aufrufe für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append.
+Die Archivvorprüfung beobachtet die getrennten Archivrollen, den Installationsaufruf für das Mandantenregister
+und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt Verbindungs- und Lesewirkung.
+Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,
+Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betreiberbindung und PostgreSQL
+das schreibfreie Lesebild.
+Die Zielbindung beobachtet Lese- und Apply-Aufträge am Connector, die Referenzen des wirksamen
+Betreiberstands und die getrennten Fehlerausgänge der Konfigurations- und Bindungsprüfung.
+Die Freigabefälle prüfen Paketdigest und Ed25519-Nachweis für Regel- und Modellpakete anhand unabhängig
+gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachweis ohne Freigabesignatur.
+Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
+Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
+Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
+Upgradefälle prüfen die Dateibindung, die neutrale Historienprojektion und den ersten Quellverbindungsbezug
+eines passenden Herkunftsplans. Die Schema-CLI-Fälle prüfen die Dateien der Offline-Profile anhand ihrer Bytes,
+Schlüssel und Digests. · seit slice-466
+Die Registry-Migrationsfälle prüfen Manifestwerte sowie die Katalog- und DDL-Übergaben in der Installationssitzung.
+Der Registry-Durchstich trägt die tatsächliche Installation. · seit slice-467
+Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Verbindungsbezug fest.
+Die Offline-Auditfälle beobachten Prüfport, JSON-Bericht und Status sowie den TSV-Schlüsselbestand.
+Die öffentliche Installationsprüfung beobachtet die Initialisierungsgrenze vor dem Verbindungsbezug.
+Der gelesene öffentliche P-256-Schlüssel verifiziert eine feste Prüfpunktsignatur. · seit slice-467
+Der Audit-CLI-Fall beobachtet Pflichtkonfiguration, Verbindungsausfall, Laufstatus und
+JSON-Bericht. Die Broker-Startfälle prüfen Rollen, Typenmengen und Dauerhaftigkeit
+bei der Erstprüfung sowie den gespeicherten Prüfzustand beim Wiederaufruf. Die Herkunftsprojektion
+prüft die Legacy-Ressource und eine explizite Modelldatei an ihren neutralen Ausgabedateien. · seit slice-468
+Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesestand, Worker-Konfiguration,
+die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
+mit produktiver Kandidatenprüfung. · seit slice-469
 
 ## Grenze
 

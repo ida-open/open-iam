@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -132,6 +133,33 @@ class PostgresRecordValuesTest {
         val rows = RecordRowsProbe(emptyList(), listOf(listOf(first.value)))
         assertTrue(rows.next())
         assertEquals(RecordValue.Json(canonical), RecordColumn("jsonb", 0, 0).read(rows, 1))
+    }
+
+    /**
+     * Unbestimmte und pseudonymisierte Werte haben keine Speicherform im Satzspeicher und binden nicht.
+     *
+     * @spec SPEC-446 Nr. 3 h) · ein Wert falschen Typs ist ein Programmfehler
+     */
+    @Test
+    fun `unbestimmte und pseudonymisierte Werte binden nicht`() {
+        for (value in listOf(UndeterminedValue, PseudonymizedValue("form"))) {
+            val failure = assertThrows<IllegalArgumentException> { recordParameter(value) }
+            assertEquals("Wert hat keine RecordStore-Speicherform", failure.message)
+        }
+    }
+
+    /**
+     * Eine Spalte, deren Art der Satzspeicher nicht führt, liest keinen Wert, sondern scheitert.
+     *
+     * @spec SPEC-446 Nr. 3 c) und h) · eine Spalte außerhalb der Werttypen ist ein Programmfehler
+     */
+    @Test
+    fun `eine Spalte fremder Art liest keinen Wert`() {
+        val rows = RecordRowsProbe(emptyList(), listOf(listOf("\\x00")))
+        assertTrue(rows.next())
+
+        val failure = assertThrows<IllegalStateException> { RecordColumn("bytea", 0, 0).read(rows, 1) }
+        assertEquals("Spaltenart bytea hat keine RecordStore-Speicherform", failure.message)
     }
 
     /** @spec SPEC-446 Nr. 3 c) und h) · ungültige oder außerhalb der physischen Form liegende JSON-Werte werden abgewiesen */

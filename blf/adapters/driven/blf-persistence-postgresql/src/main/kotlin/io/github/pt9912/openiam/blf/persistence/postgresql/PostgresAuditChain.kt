@@ -39,46 +39,20 @@ internal class PostgresAuditChain(
     val checkpointFilter = if (tenantId != null) " WHERE tenant_id = ?" else ""
     private val rootHash = installationId?.let(AuditJson::installationRoot)
 
+    private val head = PostgresAuditHead(JdbcAuditHeadAccess(this, rootHash), installationId, rootHash)
+
     /** Alle Änderungen am Bestand und am Kopf benutzen dieselbe Zeilensperre bis zum Transaktionsende. */
-    fun lockHead(): Pair<Long, AuditHead> {
-        ensureHead()
-        return checkNotNull(lockExistingHead()) { "Kettenkopf fehlt" }
-    }
+    fun lockHead(): Pair<Long, AuditHead> = head.lockHead()
 
     /** Leerer Bestand lässt sich ohne Anlage eines Kopfes abweisen. */
-    fun lockExistingHead(): Pair<Long, AuditHead>? = readHead(lock = true)
+    fun lockExistingHead(): Pair<Long, AuditHead>? = head.lockExistingHead()
 
-    fun readHead(): AuditHead = readHead(lock = false)?.second ?: AuditHead(null, null)
+    fun readHead(): AuditHead? = head.readHead()
 
-    fun verifyInstallation() {
-        if (installationId != null) readHead(lock = false)
-    }
+    fun verifyInstallation() = head.verifyInstallation()
 
-    private fun readHead(lock: Boolean): Pair<Long, AuditHead>? {
-        val columns = if (tenantId != null) "" else ", installation_id, root_hash"
-        val lockingClause = if (lock) " FOR UPDATE" else ""
-        return connection.prepareStatement(
-            "SELECT sequence, audit_id, event_hash$columns FROM $headTable WHERE $headKey$lockingClause",
-        ).use {
-            bindTenant(it, 1)
-            val result = if (lock) messmarke(PostgresMarke.AUDIT_HEAD_LOCK) { it.executeQuery() } else it.executeQuery()
-            result.use readRows@{ rows ->
-                if (!rows.next()) return@readRows null
-                if (installationId != null) {
-                    requireInstallationBinding(rows.getString("installation_id"), rows.getString("root_hash"))
-                }
-                rows.getLong("sequence") to AuditHead(
-                    rows.getObject("audit_id", UUID::class.java), rows.getString("event_hash"),
-                )
-            }
-        }
-    }
-
-    fun requireInstallationBinding(boundId: String, boundRoot: String) {
-        if (boundId != installationId || boundRoot != rootHash) {
-            throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
-        }
-    }
+    fun requireInstallationBinding(boundId: String, boundRoot: String) =
+        head.requireInstallationBinding(boundId, boundRoot)
 
     fun bindInstallation(statement: PreparedStatement) {
         statement.setString(1, requireNotNull(installationId))
@@ -88,21 +62,76 @@ internal class PostgresAuditChain(
     fun bindTenant(statement: PreparedStatement, index: Int) {
         tenantId?.let { statement.setString(index, it.value) }
     }
+}
 
-    private fun ensureHead() {
+internal interface AuditHeadAccess {
+    fun ensure()
+    fun <T> read(lock: Boolean, project: (AuditRow) -> T): T?
+}
+
+internal class PostgresAuditHead(
+    private val access: AuditHeadAccess,
+    private val installationId: String?,
+    private val rootHash: String?,
+) {
+    fun lockHead(): Pair<Long, AuditHead> {
+        access.ensure()
+        return checkNotNull(lockExistingHead()) { "Kettenkopf fehlt" }
+    }
+
+    fun lockExistingHead(): Pair<Long, AuditHead>? = readHead(lock = true)
+
+    fun readHead(): AuditHead? = readHead(lock = false)?.second
+
+    fun verifyInstallation() {
+        if (installationId != null) readHead(lock = false)
+    }
+
+    private fun readHead(lock: Boolean): Pair<Long, AuditHead>? = access.read(lock) { row ->
+        if (installationId != null) {
+            requireInstallationBinding(row.text("installation_id")!!, row.text("root_hash")!!)
+        }
+        row.integer("sequence") to AuditHead(row.value("audit_id", UUID::class.java), row.text("event_hash"))
+    }
+
+    fun requireInstallationBinding(boundId: String, boundRoot: String) {
+        if (boundId != installationId || boundRoot != rootHash) {
+            throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
+        }
+    }
+}
+
+private class JdbcAuditHeadAccess(
+    private val chain: PostgresAuditChain,
+    private val rootHash: String?,
+) : AuditHeadAccess {
+    override fun <T> read(lock: Boolean, project: (AuditRow) -> T): T? {
+        val columns = if (chain.tenantId != null) "" else ", installation_id, root_hash"
+        val lockingClause = if (lock) " FOR UPDATE" else ""
+        return chain.connection.prepareStatement(
+            "SELECT sequence, audit_id, event_hash$columns FROM ${chain.headTable} WHERE ${chain.headKey}$lockingClause",
+        ).use {
+            chain.bindTenant(it, 1)
+            val result = if (lock) messmarke(PostgresMarke.AUDIT_HEAD_LOCK) { it.executeQuery() } else it.executeQuery()
+            result.use { rows -> if (rows.next()) project(JdbcAuditRow(rows)) else null }
+        }
+    }
+
+    override fun ensure() {
+        val tenantId = chain.tenantId
         if (tenantId != null) {
-            connection.prepareStatement(
+            chain.connection.prepareStatement(
                 "INSERT INTO blf_audit_head (tenant_id, sequence) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING",
             ).use {
                 it.setString(1, tenantId.value)
                 it.executeUpdate()
             }
         } else {
-            connection.prepareStatement(
+            chain.connection.prepareStatement(
                 "INSERT INTO blf_installation_audit_head (singleton, installation_id, root_hash, sequence) " +
                     "VALUES (TRUE, ?, ?, 0) ON CONFLICT (singleton) DO NOTHING",
             ).use {
-                it.setString(1, installationId)
+                it.setString(1, chain.installationId)
                 it.setString(2, rootHash)
                 it.executeUpdate()
             }

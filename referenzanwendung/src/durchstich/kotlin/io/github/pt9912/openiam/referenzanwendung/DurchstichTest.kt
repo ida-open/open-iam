@@ -293,7 +293,10 @@ class DurchstichTest {
         assertEquals(1, count("blf_command", tenant))
     }
 
-    /** @spec SPEC-249 Verkettung und Hash beim Schreiben */
+    /**
+     * @spec SPEC-249 Verkettung und Hash beim Schreiben
+     * @spec LH-FA-02 Happy Der PostgreSQL-Objektport liest Version 5 und speichert die erlaubte Änderung als Version 6.
+     */
     @Test
     fun `Identitaet anlegen und aendern bis zur Datenbank`() {
         val tenant = tenant()
@@ -302,13 +305,31 @@ class DurchstichTest {
             context(tenant),
             ObjectUpdate("aenderung-1", "identity", created.objectId, 1, email("ada@example.org")),
         )
-        assertEquals(1, created.version)
-        assertEquals(2, changed.version)
+        assertEquals(1L, created.version)
+        assertEquals(2L, changed.version)
+        for (version in 2L..4L) {
+            val next = app.commands.update(
+                context(tenant),
+                ObjectUpdate("aenderung-$version", "identity", created.objectId, version, email("ada-$version@example.org")),
+            )
+            assertEquals(version + 1, next.version)
+        }
 
+        val previous = app.queries.get(context(tenant), "identity", created.objectId)
+        assertEquals(5L, previous.version)
+        assertEquals(names("Ada", "Lovelace") + email("ada-4@example.org"), previous.properties)
+
+        val updated = app.commands.update(
+            context(tenant),
+            ObjectUpdate("aenderung-5", "identity", created.objectId, 5, email("ada-neu@example.org")),
+        )
+        assertEquals(created.objectId, updated.objectId)
+        assertEquals(6L, updated.version)
         val stored = app.queries.get(context(tenant), "identity", created.objectId)
-        assertEquals(names("Ada", "Lovelace") + email("ada@example.org"), stored.properties)
+        assertEquals(6L, stored.version)
+        assertEquals(names("Ada", "Lovelace") + email("ada-neu@example.org"), stored.properties)
         assertEquals(
-            listOf(1L, 2L),
+            (1L..6L).toList(),
             query("SELECT version FROM obj_identity_history WHERE tenant_id = ? ORDER BY version", tenant) { it.getLong(1) },
         )
 
@@ -317,15 +338,15 @@ class DurchstichTest {
             val expected = independentBrokerDigest(type, tenant, it.getString("event_id"), it.getBytes("body"))
             Triple(type, expected, it.getString("message_digest"))
         }
-        assertEquals(2, outbox.size)
+        assertEquals(6, outbox.size)
         outbox.forEach { (type, expected, digest) ->
             assertEquals("ObjectChanged.v2", type)
             assertEquals(expected, digest)
         }
 
         val chain = chain(tenant)
-        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE"), chain.map { it.action })
-        assertEquals(listOf("EXECUTED", "EXECUTED"), chain.map { it.outcome })
+        assertEquals(listOf("OBJECT_CREATE") + List(5) { "OBJECT_UPDATE" }, chain.map { it.action })
+        assertEquals(List(6) { "EXECUTED" }, chain.map { it.outcome })
 
         val lifecycle = query(
             "SELECT identity_id, kind, state, ever_active, version FROM iam_identity_lifecycle WHERE tenant_id = ?",
