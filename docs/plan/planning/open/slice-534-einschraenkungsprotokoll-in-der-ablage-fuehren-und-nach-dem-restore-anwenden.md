@@ -12,7 +12,10 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Path“, „Boundary (Herkunft der Einträge)“, „Boundary (Reihenfolge)“, „Boundary (ohne Policy und gesperrter Mandant)“,
 „Boundary (Löschung und fehlendes Objekt)“, „Boundary (offener Auftrag)“, „Boundary (Neustart ohne Restore)“, „Boundary
 (Restore ohne Angabe)“, „Boundary (Aufheben einer Sperre)“, „Boundary (Ablage nicht erreichbar)“, „Negative
-(gescheiterte Transaktion)“ · Folgeänderungen aus Lastenheft 0.102.0:
+(gescheiterte Transaktion)“ · aus Lastenheft 0.106.0 (Antrag „Auslöser der Sicherheitssperre im
+Einschränkungsprotokoll“): b) und e) zum Auslöser einer Sicherheitssperre, „Happy Path (Auslöser der Sperre)“,
+„Boundary (Auslöser nicht in der Datenhaltung)“, „Negative (Aufheben durch den Auslöser nach dem Restore)“ ·
+Folgeänderungen aus Lastenheft 0.102.0:
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (Port der Ablage),
@@ -97,10 +100,6 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) — sie schreiben ihren Eintrag mit
   ihrem Bau; Liefer-Punkt 2 liefert den Vertrag im Testkit, gegen den sie geprüft werden. §3 nennt die Wege, die am
   Start bestehen.
-- `holdTriggeredBy` einer angewendeten Sperre (Review F-6 zu Lastenheft 0.105.1) — eine Lücke im Lastenheft
-  ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b)); sie wartet auf einen
-  Change Request nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md). Ohne
-  angenommenen Antrag bleibt sie in der Spezifikation als „noch nicht festgelegt“ stehen.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
 Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
@@ -125,7 +124,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            Schreiben, Lesen ab einem Stand, Rückstand und das Entfernen beim Löschen eines Mandanten
            ([LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)); Form eines Eintrags nach
            [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b), auch die
-           nicht rückrechenbare Form des Principals; der PostgreSQL-Adapter.
+           nicht rückrechenbare Form des Principals und, bei einer Sicherheitssperre, des Auslösers mit seiner Person
+           samt Schlüssel und dessen Wechsel (Lastenheft 0.106.0); der PostgreSQL-Adapter.
       - b) **Schreiben:** Eintrag nach dem Abschluss der Transaktion, „enthalten“-Vermerk in der Datenhaltung in der
            Transaktion der Einschränkung und in der des Anwendens, Nachholen und Meldung des Rückstands, Zeitpunkt der
            Bestätigung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c)).
@@ -141,7 +141,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            Vorrang der erneut angewendeten Löschung, entfallende aktivierende Übergänge
            ([LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) e)), überholte
            offene Aufträge ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
-           f)); Begründung der Lesart in `GOV-E2E-019` (Nachschau N-4).
+           f)); Begründung der Lesart in `GOV-E2E-019` (Nachschau N-4); Vier-Augen-Regel einer angewendeten Sperre
+           gegen den Auslöser aus dem Eintrag und Abweisung bei nicht prüfbarer Angabe
+           ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)), mit der
+           Form von `holdTriggeredBy` in `SPEC-224` Nr. 3.
       - e) **Zuordnungen und Vertretungen:** Folge-ADR zu
            [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md) Nr. 6 (gelöste und
            geänderte Zuordnung nach dem Restore) und zu [ADR-0053](../../adr/0053-genehmigungsstufen-und-vertretung.md),
@@ -160,7 +163,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Anwenden in der Initialisierung:** Schritt nach Festlegung c) und d) mit den Fällen „Happy Path“ und allen
       Boundary-Kriterien von [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
       außer der Wiederanlaufsperre, Audit je Anwenden, kein erneutes Anwenden eines enthaltenen Eintrags; die
-      Restore-Fälle nach Festlegung f) in dem Target, das die Festlegung nennt.
+      Kriterien zum Auslöser der Sperre aus Lastenheft 0.106.0 (Bezug); die Restore-Fälle nach Festlegung f) in dem
+      Target, das die Festlegung nennt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -252,8 +256,8 @@ Der Commit der Festlegungen (Liefer-Punkt 1) ist der erste Commit nach dem Start
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung c) verlangt eine Umsetzung der Initialisierung, die
   [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nicht geliefert hat, oder Festlegung a) mehr als
   einen neuen Port. Dann trägt ein eigener Slice diesen Teil, und dieser behält Protokoll und Anwenden.
-- `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt, etwa
-  `holdTriggeredBy` einer angewendeten Sperre; ein Antrag dazu liegt unter `docs/plan/cr/` und ist nicht angenommen.
+- `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
+  dazu liegt unter `docs/plan/cr/` und ist nicht angenommen.
 
 ## 5. Closure-Trigger
 
@@ -268,10 +272,12 @@ die Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- Review F-6 zu Lastenheft 0.105.1: Für eine angewendete Sicherheitssperre fehlt der Auslöser, an dem
-  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) das Aufheben durch dieselbe Person
-  verbietet. Zuständig ist der Verfasser des Lastenhefts; bleibt der Antrag aus, gilt die Rückführung nach §4 nur, wenn
-  Liefer-Punkt 1 ohne ihn nicht festlegen kann (`BEO-ALL/lastenheft-wortlaut-wartet-auf-change-request`, offen).
+- Review F-6 zu Lastenheft 0.105.1 (fehlender Auslöser einer angewendeten Sicherheitssperre): *entfallen*. Der Operator
+  hat am 2026-12-17 entschieden; der angenommene Antrag [CR — Auslöser der Sicherheitssperre im
+  Einschränkungsprotokoll](../../cr/CR-ausloeser-der-sicherheitssperre-im-einschraenkungsprotokoll.md) steht ab
+  Lastenheft 0.106.0 in
+  [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e). Die Form legt
+  Liefer-Punkt 1 a) und d) fest.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) und

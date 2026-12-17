@@ -10,7 +10,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a) bis h), Happy,
 Boundary, Negative · [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a)
-bis k), Happy, Boundary, Negative ·
+bis k), Happy, Boundary, Negative, k) mit der Reichweite je Mandant und „Boundary (Reichweite)“ aus Lastenheft 0.107.0 ·
 [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) d) (Vertrauensstatus als
 Sicherheitsereignis) · Folgeänderungen aus Lastenheft 0.104.0 und 0.105.1:
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
