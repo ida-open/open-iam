@@ -25330,15 +25330,14 @@ Technische Ausführung von
      `TrustStatePort.check(tenantId, entryId, refs)` mit den Referenzen von Schlüssel und Ankern der Prüfung in der
      Form von SPEC-555 Nr. 3; scheitert die Signatur oder ist das Ergebnis nicht `Usable`,
      `SIGNAL_INTEGRITY_FAILED`. Die Aussage speichert `entryId` und diese Referenzen.
-     - (1) **Einträge:** Ein Eintrag in `trustRefs` hat `role = ATTESTER` und das Profil `X509_MTLS` (`kind = ANCHOR`,
-       `authority` gleich `entryId`) oder `SPIFFE_JWT_SVID` (`kind = TRUST_DOMAIN`, `authority` der Name der
-       Vertrauensdomäne, SPEC-554 Nr. 1); ein anderer ist bei der Bindung `SIGNAL_SOURCE_INVALID` (Nr. 1 c)).
+     - (1) **Einträge:** Ein Eintrag in `trustRefs` hat das Profil `X509_MTLS` mit `role = ATTESTER` (`kind = ANCHOR`,
+       `authority` gleich `entryId`, SPEC-554 Nr. 1); ein anderer, auch ein Eintrag eines SPIFFE-Profils, ist bei
+       Vorschlag und Freigabe der Bindung `SIGNAL_SOURCE_INVALID` (Nr. 1 c)).
      - (2) **Format:** `signature` ist eine JWS in kompakter Form mit abgetrennter Nutzlast (RFC 7515 Anhang F).
        Die Nutzlast ist das kanonische JSON (RFC 8785) des Umschlags ohne `signature`. Der Kopf nennt `alg` aus
        `PROOF_ALGORITHMS` (SPEC-563), eingeschränkt durch `algorithms` des Eintrags, und `typ = "blf-signal+jws"`.
-       Bei `X509_MTLS` nennt er `x5c`; die Kette endet an einem Anker des Eintrags und wird nach SPEC-550 geprüft.
-       Bei `SPIFFE_JWT_SVID` nennt er `kid` eines Schlüssels aus `jwtKeys`, und das Subjekt des Schlüssels liegt in
-       der Vertrauensdomäne. Weitere kritische Kopffelder (`crit`) sind `SIGNAL_INTEGRITY_FAILED`.
+       Er nennt `x5c`; die Kette endet an einem Anker des Eintrags und wird nach SPEC-550 geprüft. Weitere
+       kritische Kopffelder (`crit`) sind `SIGNAL_INTEGRITY_FAILED`.
    - e) Zeit: `observedAt` ≤ Empfang + `DECISION_CLOCK_SKEW` (SPEC-664) und `validUntil` > `observedAt`, sonst
      `SIGNAL_TIME_INVALID`. Empfang und erneutes Lesen ändern `validUntil` nicht.
    - f) Wiederholung: `(sourceId, signalId)` ist je Mandant eindeutig; dieselbe mit gleichem Prüfwert über das
@@ -25845,10 +25844,10 @@ er gilt.
    | `SIG-CT-02` | Typ oder Subjekt außerhalb der Bindung; fremder Mandant | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_SOURCE_UNKNOWN`, nichts übernommen |
    | `SIG-CT-03` | Dieselbe Aussage erneut, mit anderem Inhalt | ohne Wirkung; `SIGNAL_REPLAY_REJECTED` |
    | `SIG-CT-04` | Verspätete ältere Aussage; erneutes Lesen | überschreibt nichts; `validUntil` unverändert |
-   | `SIG-CT-05` | Manipulierte Bindung im Umschlag, ungültige Signatur bei `SIGNED`, Kette nicht am Anker des Eintrags, `alg` außerhalb von `algorithms`, `kid` unbekannt, Nutzlast mit `signature` | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_INTEGRITY_FAILED` |
+   | `SIG-CT-05` | Manipulierte Bindung im Umschlag, ungültige Signatur bei `SIGNED`, Kette nicht am Anker des Eintrags, `alg` außerhalb von `algorithms`, Kopf ohne `x5c`, Nutzlast mit `signature` | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_INTEGRITY_FAILED` |
    | `SIG-CT-06` | Quelle unerreichbar mit und ohne `offlineAllowed`, mit `live` | bis `validUntil` `VALID`, danach `STALE`; `UNAVAILABLE` |
    | `SIG-CT-07` | Gültige Aussage, danach Erhöhung der Epoche; frische Aussage; Widerruf allein als Vermerk der Ablage | `UNTRUSTED` bis zur frischen, dann `VALID`; die widerrufene `REVOKED` |
-   | `SIG-CT-08` | Signierte Aussage gültig; danach Sperre ihres Ankers bzw. Schlüssels (`TrustStatePort.check` `Blocked`); Bindung mit `trustRefs` eines Eintrags, der für den Mandanten nicht gilt | `UNTRUSTED`, abhängige Entscheidungen invalidiert; neue Aussage `SIGNAL_INTEGRITY_FAILED`; `SIGNAL_SOURCE_INVALID` |
+   | `SIG-CT-08` | Signierte Aussage gültig; danach Sperre ihres Ankers bzw. Schlüssels (`TrustStatePort.check` `Blocked`); Bindung mit `trustRefs` eines Eintrags, der für den Mandanten nicht gilt; Bindung mit `trustRefs` eines Eintrags des Profils `SPIFFE_JWT_SVID` bzw. `SPIFFE_X509_SVID` und eines `X509_MTLS` ohne `role = ATTESTER` | `UNTRUSTED`, abhängige Entscheidungen invalidiert; neue Aussage `SIGNAL_INTEGRITY_FAILED`; `SIGNAL_SOURCE_INVALID`; `SIGNAL_SOURCE_INVALID`, Bindung nicht angelegt |
 
    Ein Adapter, der Bindung oder Wiederholungsschutz auslässt, besteht `SIG-CT-02` bzw. `SIG-CT-03` nicht.
 3. **Enforcement Point** (`PEP-CT-*`) gegen den simulierten Enforcement Point des Testkits und jede eigene Umsetzung von
