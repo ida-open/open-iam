@@ -76,7 +76,7 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-489](next/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) | Restweg der Persistenz zum Zeilenziel entscheiden | [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
+| [slice-489](in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) | Restweg der Persistenz zum Zeilenziel entscheiden | [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md), [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | Ausgang, Policy-Daten und Mandanten der PostgreSQL-Persistenz abdecken | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) |
 | [slice-485](next/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) | Strengen Modus der Abdeckung der Festlegungen entscheiden | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
 | [slice-490](open/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) | Positionen des Lastenhefts ohne Nachweis Trägern zuordnen | [ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) |
