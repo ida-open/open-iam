@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-340` Nr. 3 (Ausgang von `isDormant`, `samePerson`, `belongsTo`, `identitiesOfActors` mit einem Principal ohne
 UTF-8-Form).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude · Zweig `slice-453`
 
 **Autor:** Claude (Planner, Closure von
 [slice-413](../done/wave-011-testabdeckung/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md);
