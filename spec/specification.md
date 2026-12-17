@@ -18744,16 +18744,18 @@ Technische Ausführung von [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-ei
    Zeitpunkt in dieser Zeitzone (`java.time.LocalDate.atStartOfDay(zone)`), auch wenn eine Zeitumstellung Mitternacht
    überspringt oder doppelt entstehen lässt. Je Mandant steht die zuletzt erfasste Zeitzone in `iam_tenant_time_zone`
    (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort.
-   Fehlt die Zeile des Mandanten oder nennt sie eine unbekannte Zeitzone, endet die Operation, die sie liest, mit
-   `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt nicht an ihre Stelle.
+   Fehlt die Zeile des Mandanten in `iam_tenant_time_zone` oder nennt diese Zeile eine Zeitzone, die die Laufzeit
+   nicht kennt, endet die Operation, die sie liest, mit `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt
+   nicht an ihre Stelle.
    Weicht bei der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab,
    schreibt das Framework je Mandant, der nicht
    `DELETED` ist, auch einem gesperrten, in einer Transaktion dieses Mandanten `LIFECYCLE_TIME_ZONE_CHANGE` mit alter
    und neuer Zeitzone und den neuen Wert; ein schon angepasster Mandant bleibt unverändert. Scheitert ein Mandant,
    scheitert die Initialisierung, und die nächste holt die übrigen nach. Ein Mandant erhält beim Anlegen die
    konfigurierte Zeitzone ohne Ereignis. Die Instanzen einer Installation tragen dieselbe Konfiguration; weichen sie ab,
-   setzt jede Initialisierung den Wert ihrer Instanz, und jeder Wechsel ist erfasst. Eine unbekannte Zeitzone ist
-   `LIFECYCLE_CONFIGURATION_INVALID`, die erfasste bleibt. Eine Änderung gilt für noch nicht vollzogene Daten; ein
+   setzt jede Initialisierung den Wert ihrer Instanz, und jeder Wechsel ist erfasst. Nennt die Konfiguration
+   (`LIFECYCLE_TIME_ZONE`) eine unbekannte Zeitzone, wird sie mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen, und die
+   je Mandant erfasste Zeitzone bleibt. Eine Änderung gilt für noch nicht vollzogene Daten; ein
    vollzogener Übergang bleibt.
 3. **Setzen, Ändern, Entfernen:** Die Befehle `SET_ENTRY_DATE`, `SET_EXIT_DATE` und `SET_REJOIN_DATE` des
    `IdentityLifecyclePort` nennen `date` (fehlt es, wird entfernt), `commandId` und die erwartete Version; ein Wert, der
@@ -19289,7 +19291,7 @@ Zustände, Audit, Ereignisse und Zielzustand.
 | IDN-E2E-009 | Sicherheitssperre mit fälligem Austritt (auch aus `PLANNED`), auch eine erst nach der Fälligkeit und vor dem Lauf ausgelöste: Lauf; Ändern und Entfernen des fälligen Datums durch Principal ohne `amend-due-exit`, die eigene Person und den Security Officer; Security Officer hebt auf | Die Sperre gelingt, sie bleibt, `exitDue` ausgewiesen; Aufheben führt nach `LEFT` ohne aktives Konto; `ACCESS_DENIED` bzw. `FOUR_EYES_VIOLATION` auditiert |
 | IDN-E2E-010 | Eigene Person: Datum der eigenen Identität und der verantworteten Dienstidentität über einen zweiten Principal setzen, ändern, entfernen; Lauf entfernt ein fälliges Austrittsdatum | Abgewiesen und auditiert; unverändert; der Lauf weist den Fall aus |
 | IDN-E2E-011 | Wiedereintritt (je Ziel mit Löschen): zwei ausgetretene Identitäten mit `rejoinDate` vor und nach der Löschfrist; Quelle liefert danach das alte Austrittsdatum; `rejoinDate` an `ACTIVE`, `PLANNED`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD`, nicht künftig, ohne Berechtigung; Quelle liefert für eine ausgetretene, früher aktive Identität ein künftiges Eintrittsdatum; Ziel nicht erreichbar, während Löschfrist und danach Wiedereintrittsdatum fällig werden; dasselbe mit manuellem `REACTIVATE`; Löschauftrag, der dabei nach `QUARANTINED` geht | `ACTIVE` mit `SYSTEM_REJOIN_DUE`, erste mit denselben Konten, zweite nach Löschung mit neuen, keine früher entzogene Zuordnung; altes Datum und künftiges Eintrittsdatum nicht übernommen und ausgewiesen; übrige `LIFECYCLE_DATE_INVALID` bzw. `ACCESS_DENIED`; die Identität ist am Tag `ACTIVE`, andere Ziele werden provisioniert, der Auftrag des Paars wartet auf den Löschauftrag und legt danach ein neues Konto an, auch nach `REACTIVATE`; nach `QUARANTINED` aktiviert er dasselbe Konto, und der Löschauftrag lässt sich nicht wiederaufnehmen |
-| IDN-E2E-012 | Zeitzone mit Zeitumstellung, Daten an beiden Umstellungstagen; Änderung der Zeitzone vor einer Initialisierung mit aktivem, gesperrtem und gelöschtem Mandanten, Fehler beim zweiten Mandanten und erneuter Start; unbekannte Zeitzone | Je Datum genau eine Wirkung zum ersten Zeitpunkt des Tages; je nicht gelöschtem Mandanten genau ein `LIFECYCLE_TIME_ZONE_CHANGE`, auch nach dem Wiederholen; `LIFECYCLE_CONFIGURATION_INVALID`, erfasste Zeitzone bleibt |
+| IDN-E2E-012 | Zeitzone mit Zeitumstellung, Daten an beiden Umstellungstagen; Änderung der Zeitzone vor einer Initialisierung mit aktivem, gesperrtem und gelöschtem Mandanten, Fehler beim zweiten Mandanten und erneuter Start; unbekannte Zeitzone in der Konfiguration | Je Datum genau eine Wirkung zum ersten Zeitpunkt des Tages; je nicht gelöschtem Mandanten genau ein `LIFECYCLE_TIME_ZONE_CHANGE`, auch nach dem Wiederholen; `LIFECYCLE_CONFIGURATION_INVALID`, erfasste Zeitzone bleibt |
 | IDN-E2E-013 | Dienstidentität S mit Verantwortlicher V, deren Vorgesetzte W, Rolle mit `identityKinds = SERVICE` und einer Stufe `MANAGER`; ein anderer Principal beantragt, W stimmt zu | `EXECUTED`; Bericht nennt Art und Verantwortliche |
 | IDN-E2E-014 | Wegfall: V tritt aus; neue Zuweisung; V kehrt zurück; Neubenennung; je ein Fall V unter `SECURITY_HOLD`, `TEMPORARY_ABSENCE` und mit fälligem Austritt, V gelöscht; V unter `SECURITY_HOLD` bzw. `TEMPORARY_ABSENCE` und danach Austritt; V kehrt zurück und benennt W und danach sich selbst, entfernt ebenso über eine zwischenzeitliche Benennung durch eine andere Person | S bleibt aktiv mit Zuweisungen; Wegfall als Ereignis und Eintrag abrufbar; `IDENTITY_NOT_ASSIGNABLE` bis zur Neubenennung bzw. Rückkehr aus Sperre oder Abwesenheit; nach Austritt erst mit Neubenennung; V bleibt als Verantwortliche eingetragen; beim Austritt nach Sperre oder Abwesenheit ein zweiter Wegfall als Ereignis; die Selbstbenennung von V nach W ist `SELF_APPOINTMENT_REJECTED`, erst eine unbeteiligte Person setzt V wieder ein |
 | IDN-E2E-015 | Principal mit Dienstidentität und allen Erlaubnissen: Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben, Rückführung freigeben, angehaltenen Lauf und Quellenkonfiguration freigeben, Ausnahme genehmigen, Sperre aufheben, Beziehung bestätigen; eine dritte Person mit `recertification.manage` legt eine Kampagne mit ihm als Prüfendem an; V (verantwortlich und Security Officer) bei einer Anfrage von und für S, Ausnahme für S, Änderung einer von S getragenen Rolle, Konto für S, Rezertifizierung einer Zuweisung von S, auch eskaliert als Security Officer; Principal von S setzt die Vorgesetzte von V | Der Principal mit Dienstidentität erhält `ACCESS_DENIED`, bei der Kampagne der Principal der dritten Person, die sie anlegt (SPEC-312 Nr. 2 d)), V `FOUR_EYES_VIOLATION`; jede Anfrage auditiert, keine Änderung; die abgewiesene Anlage ist `RECERTIFICATION_CHANGE` mit `REJECTED`, `reasonCode` `ACCESS_DENIED` und `objectRef.kind` `RECERTIFICATION_CAMPAIGN` |
@@ -19365,8 +19367,21 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
    - f) Sind die Identitäten nicht eingebunden (SPEC-348 Nr. 3), gibt es weder Zuordnung noch Identität; eine genannte
      Identität ist `IDENTITY_CONTEXT_MISMATCH`.
    - g) Ein Principal, dessen `issuer` oder `principalId` sich nicht in UTF-8 darstellen lässt (ein einzelnes
-     UTF-16-Surrogat), hat nie eine Zeile; die Auflösung weist ihn vor a) mit `ACCESS_DENIED` ab, ohne den Port nach
-     Nr. 2 zu fragen.
+     UTF-16-Surrogat), hat nie eine Zeile und keinen Suchschlüssel; die Auflösung weist ihn vor a) mit `ACCESS_DENIED`
+     ab, ohne den Port nach Nr. 2 zu fragen. Ebenso weisen ihn die heutige Zuordnung eines Principals für seine
+     Stellungen (SPEC-340 Nr. 3 c)), der Personenvergleich (SPEC-348 Nr. 7) und die Ruhenssicht einer Stellung
+     (SPEC-340 Nr. 3 c)) mit `ACCESS_DENIED` ab, sobald sie für ihn eine Zeile suchen oder einen Suchschlüssel bilden,
+     ohne für ihn `mac` zu fragen; für einen anderen Principal desselben Vergleichs gilt Nr. 3 a) unverändert, auch
+     über den Suchschlüssel. Einen Suchschlüssel bildet die Ruhenssicht, wenn zu Art und `ref` der Stellung ein
+     Ruheeintrag gleich welchen Principals besteht, und sie prüft vorher die Schlüssel nach Nr. 2 b). Brauchen sie
+     weder Zeile noch Suchschlüssel, enden sie wie für jeden Principal (Lesart der Spezifikation:
+     [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bestimmt einen Principal durch Aussteller
+     und Kennung und nennt keine Kodierung, und nach dem Absatz „Ruhende Beziehungen“ von
+     [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ruhen Stellungen nur über Principals, die einer
+     Identität zugeordnet sind oder waren, und das auch nach `UNLINK` und dem Löschen der Identität, wie in SPEC-340
+     Nr. 3 c)): Die Ruhenssicht einer Stellung ohne solchen Ruheeintrag ergibt „ruht nicht“, der Vergleich eines
+     Principals mit sich selbst ergibt dieselbe Person, und für einen Principal, dessen Zuordnung die Änderung nach
+     SPEC-348 Nr. 7 a) nennt, gilt in jeder Sicht die Zuordnung, die die Änderung für sie nennt.
 4. **Einträge und direkte Änderung:** `PrincipalLinkPort.change(commandId, entry)` ändert ohne Zustimmung und ist nur
    im Startzustand (Nr. 6) oder während einer Öffnung (SPEC-347) zulässig. Ein Eintrag ist:
 
@@ -24032,3 +24047,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
+| 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
