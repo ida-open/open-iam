@@ -287,6 +287,7 @@ class PostgresRecordStoreTest {
             withoutModules.get(installationTx, null, installationTable, key, LockMode.NONE)
         }
     }
+
     class ServerFailure(state: String, constraint: String?, column: String?) : SQLException("Servermeldung", state) {
         private val details = ServerDetails(constraint, column)
         fun getServerErrorMessage(): ServerDetails = details

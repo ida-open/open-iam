@@ -356,7 +356,11 @@ class PostgresSchemaTest {
             "      - { name: ix_iam_test_record_probe, columns: [$columns]$type }"
     }
 
-    /** Die Mandantentabelle führt allein `tenant_id` als Primärschlüssel, als Pflichttext bis 64 Zeichen. */
+    /**
+     * Die Mandantentabelle führt allein `tenant_id` als Primärschlüssel, als Pflichttext bis 64 Zeichen.
+     *
+     * @spec SPEC-256 Nr. 11 a) · `blf_tenant` trägt `tenant_id` (Pflichttext bis 64) als Primärschlüssel
+     */
     @Test
     fun `Mandantentabelle verlangt tenant_id als einzigen Primärschlüssel`() {
         val tenantId = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)

@@ -58,23 +58,23 @@ class RecordErasureTest {
     }
 
     /**
-     * Die Tabellen kommen in der deklarierten Reihenfolge an die Reihe, jede mit dem Rest des Budgets; ist das Budget
-     * ausgeschöpft, endet der Lauf vor der nächsten Tabelle. Das Ergebnis ist die Summe der entfernten Zeilen.
+     * Die Tabellen kommen in der Folge ihrer Fremdschlüssel an die Reihe, verweisende vor verwiesenen und entgegen der
+     * Namensfolge, jede mit dem Rest des Budgets; ist das Budget ausgeschöpft, endet der Lauf vor der nächsten Tabelle. Das Ergebnis ist die Summe der entfernten Zeilen.
      *
      * @spec SPEC-446 Nr. 3 i) · höchstens `limit` Datensätze, verweisende vor den verwiesenen, ihre Zahl als Ergebnis
      */
     @Test
-    fun `das Restbudget geht in deklarierter Reihenfolge an die Tabellen und endet bei ausgeschöpftem Budget`() {
+    fun `das Restbudget geht von verweisenden zu verwiesenen Tabellen und endet bei ausgeschöpftem Budget`() {
         val erasure = RecordErasure.of(chain)
         val owner = TenantId("a")
 
-        val partial = TableProbe(mapOf("blf_a_child" to 2, "blf_b_middle" to 5, "blf_c_parent" to 1))
+        val partial = TableProbe(mapOf("blf_z_child" to 2, "blf_m_middle" to 5, "blf_a_parent" to 1))
         assertEquals(4, erasure.erase(partial, owner, 4))
-        assertEquals(listOf("blf_a_child" to 4, "blf_b_middle" to 2), partial.calls)
+        assertEquals(listOf("blf_z_child" to 4, "blf_m_middle" to 2), partial.calls)
 
-        val whole = TableProbe(mapOf("blf_a_child" to 2, "blf_b_middle" to 5, "blf_c_parent" to 1))
+        val whole = TableProbe(mapOf("blf_z_child" to 2, "blf_m_middle" to 5, "blf_a_parent" to 1))
         assertEquals(8, erasure.erase(whole, owner, 10))
-        assertEquals(listOf("blf_a_child" to 10, "blf_b_middle" to 8, "blf_c_parent" to 3), whole.calls)
+        assertEquals(listOf("blf_z_child" to 10, "blf_m_middle" to 8, "blf_a_parent" to 3), whole.calls)
         assertEquals(setOf(owner), whole.owners)
     }
 
@@ -90,7 +90,7 @@ class RecordErasureTest {
 
         assertEquals(0, erasure.erase(empty, TenantId("a"), 3))
 
-        assertEquals(listOf("blf_a_child" to 3, "blf_b_middle" to 3, "blf_c_parent" to 3), empty.calls)
+        assertEquals(listOf("blf_z_child" to 3, "blf_m_middle" to 3, "blf_a_parent" to 3), empty.calls)
     }
 
     /** Entfernt je Tabelle höchstens den Bestand aus [rows] und das verlangte Limit. */
@@ -110,9 +110,9 @@ class RecordErasureTest {
 
     private val chain
         get() = mapOf(
-            "blf_c_parent" to table(),
-            "blf_a_child" to table(reference("blf_b_middle")),
-            "blf_b_middle" to table(reference("blf_c_parent")),
+            "blf_a_parent" to table(),
+            "blf_z_child" to table(reference("blf_m_middle")),
+            "blf_m_middle" to table(reference("blf_a_parent")),
         )
 
     private val text = SchemaColumn(SchemaColumnType.TEXT, required = true)

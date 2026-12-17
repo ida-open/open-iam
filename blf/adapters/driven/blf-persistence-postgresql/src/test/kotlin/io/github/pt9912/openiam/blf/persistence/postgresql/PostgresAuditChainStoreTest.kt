@@ -110,7 +110,11 @@ class PostgresAuditChainStoreTest {
         assertThrows<SQLException> { store.records(tx, scope, null, 2) }
     }
 
-    /** Ein Ereignis ohne gespeicherten Zeitpunkt ist in der Prüfsicht beschädigt und in der Lesesicht unlesbar. */
+    /**
+     * Ein Ereignis ohne gespeicherten Zeitpunkt ist in der Prüfsicht beschädigt und in der Lesesicht unlesbar.
+     *
+     * @spec SPEC-441 Nr. 7 · eine beschädigte Ereignisstruktur liefert in der Prüfsicht allein die `auditId`
+     */
     @Test
     fun `Ereignis ohne Zeitpunkt ist in der Prüfsicht beschädigt`() {
         probe.page = listOf(eventRow(mapOf("audit_id" to UUID(0, 103), "occurred_at" to null)))

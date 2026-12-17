@@ -94,7 +94,11 @@ internal class PostgresPolicyDataSourceTest {
         sql.assertComplete()
     }
 
-    /** Ohne Quelle des Kennzeichens ist keine Relation ruhend (SPEC-388 Nr. 7). */
+    /**
+     * Ohne Quelle des Kennzeichens ist keine Relation ruhend.
+     *
+     * @spec SPEC-388 Nr. 7 c) · ohne `restricted` ist `dormant` falsch
+     */
     @Test
     fun `ohne Quelle des Kennzeichens ist keine Relation ruhend`() {
         val view = source(sql).view(tenantTx, tenantTx.scope, null)

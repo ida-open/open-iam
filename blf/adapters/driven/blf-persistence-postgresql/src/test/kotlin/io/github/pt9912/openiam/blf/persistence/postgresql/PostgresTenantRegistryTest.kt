@@ -14,9 +14,11 @@ internal class PostgresTenantRegistryTest {
     private val until = Instant.parse("2030-02-03T04:05:06Z")
 
     /**
-     * Jede Sperre der Liste kommt in Reihenfolge und mit voller Zeit zurück, offene wie befristete, auch doppelte.
+     * Die Textform der Spalte `locks` gibt jede Sperre in Reihenfolge und mit voller Zeit zurück, offene wie befristete,
+     * auch doppelte. Dass `insert` und `update` diese Form binden und `find` sie liest, hält `PERS-CT-11` und `PERS-CT-01`
+     * von `TenantRegistryContract` in `PersistenzVertragsfaelleTest` gegen PostgreSQL.
      *
-     * @spec SPEC-441 Nr. 3 d) · `insert` und `update` speichern alle Einträge von `locks` unverändert
+     * @spec SPEC-441 Nr. 3 d) · die Speicherform von `locks` gibt jeden Eintrag unverändert zurück
      */
     @Test
     fun `Sperrlisten kommen mit Reihenfolge Zeiten und offenen Enden unverändert zurück`() {
@@ -41,7 +43,11 @@ internal class PostgresTenantRegistryTest {
         assertEquals(emptyList<TenantLock>(), TenantLockText.decode(""))
     }
 
-    /** `list` läuft allein im Geltungsraum der Installation; eine Mandantentransaktion erreicht keine Verbindung. */
+    /**
+     * `list` läuft allein im Geltungsraum der Installation; eine Mandantentransaktion erreicht keine Verbindung.
+     *
+     * @spec SPEC-441 Nr. 3 f) · `list` läuft allein im Geltungsraum `INSTALLATION`, sonst der Fehler nach Nr. 2 g)
+     */
     @Test
     fun `Mandantenliste aus einer Mandantentransaktion wird vor dem Zugriff abgewiesen`() {
         val tenantTx = ProbeTransaction(TransactionScope.Tenant(TenantId("rot")))

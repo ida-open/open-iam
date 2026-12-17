@@ -161,6 +161,8 @@ class PostgresObjectStoreTest {
      * Jede nicht umgesetzte Operation öffnet den Zugriff für Transaktion und Mandant des Aufrufs und endet danach mit
      * einer `UnsupportedOperationException`, deren Meldung die Operation nennt. Die Grenze steht im KDoc von
      * [PostgresObjectStore]; die Prüfung des Geltungsraums trägt der Öffner, nicht der Fall.
+     *
+     * @spec SPEC-441 Nr. 2 g) · jede Operation eines Speichers nimmt `tx` und `tenantId` des Aufrufs
      */
     @Test
     fun `nicht umgesetzte Operationen öffnen den Zugriff des Aufrufs und enden mit UnsupportedOperationException`() {
@@ -181,6 +183,8 @@ class PostgresObjectStoreTest {
     /**
      * Scheitert das Öffnen, etwa mit der [ScopeViolation] eines fremden Mandanten, geht dieser Fehler unverändert
      * weiter; die Ausnahme der nicht umgesetzten Operation entsteht erst nach dem Öffnen.
+     *
+     * @spec SPEC-441 Nr. 2 g) · der Fehler eines unpassenden Mandanten geht jeder Wirkung der Operation voraus
      */
     @Test
     fun `ein scheiterndes Öffnen geht der Ausnahme der nicht umgesetzten Operation voraus`() {

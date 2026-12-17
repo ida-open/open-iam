@@ -170,13 +170,18 @@ internal class PostgresOutboxReadTest {
         assertEquals(3, bindings)
     }
 
-    /** Ein Ursprungsfeld, das kein JSON ist, liest sich in beiden Spaltenformen als fehlender Ursprung. */
+    /**
+     * Ein Ursprungsfeld, das kein JSON ist, liest sich in beiden Spaltenformen als fehlender Ursprung.
+     *
+     * @spec SPEC-441 Nr. 5 · eine Zeile ohne gültiges `CauseSet` hat keine `causes`
+     */
     @Test
     fun `Ursprung ohne gültiges JSON gilt als fehlend`() {
         for (textColumn in listOf(true, false)) {
             assertNull(OutboxCauseValue("{kein json", isTextColumn = textColumn).toCauseSet())
         }
     }
+
     private fun row(id: Long) = Row(
         eventId = UUID(0, id), aggregateId = UUID(1, id),
         causes = OutboxCauseValue(CauseSetCodec.write(CAUSES), isTextColumn = true),
