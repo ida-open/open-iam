@@ -1,7 +1,9 @@
 # CR — Fachdomänenunabhängige dynamische Policy-Entscheidungen
 
 **Projekt:** ida-open/open-iam  
-**Status:** Vorgeschlagen – nach Review überarbeitet  
+**Status:** Entschieden, Annahme in der Reihenfolge nach §7 ausstehend (2026-12-17)  
+**Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
+Annahme in §7, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §7 berührt die Entscheidung nicht.  
 **Änderungsart:** Funktionale Erweiterung und Generalisierung des BLF  
 
 ## 1. Ausgangssituation
@@ -159,9 +161,9 @@ deren verifizierte Ergebnisse, nicht ungeprüfte Nachweise.
 - e) Nach Neustart oder Restore werden alte Aussagen nicht allein aufgrund lokaler Speicherung erneut vertrauenswürdig.
   Externe aktuelle Evidenz und wirksame Sperrstände sind vor Freigabe erforderlich. Sperrstände sind hier die eigenen
   Quellen- und Vertrauenssperren und die invalidierten Entscheidungen des Frameworks; Sicherheitssperren einer Identität
-  folgen [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität). (Vorschlag, offen für den
-  Auftraggeber) Rohdaten, Tokens und Secrets werden nicht in Entscheidungsprotokollen gespeichert. Leserechte,
-  Aufbewahrung und Mandantentrennung gelten auch für Evidenzreferenzen.
+  folgen [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität). Rohdaten, Tokens und Secrets
+  werden nicht in Entscheidungsprotokollen gespeichert. Leserechte, Aufbewahrung und Mandantentrennung gelten auch für
+  Evidenzreferenzen.
 - f) Öffentliche versionierte Ports und ein Testkit ermöglichen unabhängige Informationsadapter. Keine konkrete EDR-,
   MDM-, SIEM- oder Attestierungsimplementierung ist Release-Voraussetzung. Adapter sind Teil der Vertrauensgrenze;
   behauptete Fähigkeiten allein genügen nicht.
@@ -226,8 +228,9 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   bestehende Freigaben enden spätestens an ihrer konservativen Gültigkeitsgrenze, sofern der PEP dafür nachweislich
   geeignet ist.
 - d) Eine Neubewertung, die verweigert oder strengere Auflagen ergibt, löst die fachlich definierte Einschränkung oder
-  Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; generische Provisionierung kann dauerhafte Zieländerungen
-  übernehmen, interaktive Maßnahmen nutzen geeignete Ports. Sicherheitsentzüge werden nicht durch fehlende gewöhnliche
+  Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; die Provisionierung nach
+  [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) kann dauerhafte Zieländerungen übernehmen,
+  interaktive Maßnahmen nutzen geeignete Ports. Sicherheitsentzüge werden nicht durch fehlende gewöhnliche
   Policy-Erlaubnis blockiert, soweit sie ausdrücklich als Schutzmaßnahme nach k) autorisiert sind; technische Grenzen
   bleiben bestehen.
 - e) Entscheidung, angeforderte Maßnahme, technische Bestätigung und verifizierte Wirkung sind getrennte Zustände.
@@ -254,9 +257,8 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Verweigerung beantwortet; Invalidierungen, Entzüge und Schutzoperationen nach k) laufen sofort, und die
   Authentisierung ist nicht gesperrt. Nach der Freigabe gilt der dann wirksame Stand; eine im Verlustfenster entfernte
   Beziehung, die bis dahin nicht erneut entfernt ist, trägt danach wieder Erlaubnisse. Ein Restore ohne Angabe ist für
-  das Framework ein Neustart; die Sperre greift dann nicht. (Vorschlag, offen für den Auftraggeber, für die Sätze ab
-  „Die wiederhergestellte Datenhaltung führt“) Nicht auflösbare
-  Unsicherheit sperrt neue Freigaben; offene Entzüge bleiben sichtbar.
+  das Framework ein Neustart; die Sperre greift dann nicht. Nicht auflösbare Unsicherheit sperrt neue Freigaben; offene
+  Entzüge bleiben sichtbar.
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
   ist einzubeziehen.
 - g) Öffentliche versionierte Ports ermöglichen lokale Einbettung und externe Driving-/Driven-Adapter. Konkrete
@@ -293,7 +295,6 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Exposition. Die Wiederherstellung setzt keine sofortige externe Wirkung voraus. Das Recovery Time Objective nach
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert; der Abgleich
   mit der Ablage gehört zur bestätigten Konsistenzprüfung, die Ermittlung laufender externer Zugriffe nicht.
-  (Vorschlag, offen für den Auftraggeber)
 - k) Die Authentisierung und Prüfung von Quellen benötigt keine Entscheidung, die erst deren Ergebnis voraussetzt. Eng
   begrenzte, separat autorisierte und auditierte Schutzoperationen bleiben bei Ausfall gewöhnlicher Policy möglich; sie
   dürfen keine Rechte erweitern. Eine Schutzoperation schränkt Rechte, Vertrauen oder Zugriffe allein ein, sperrt oder
@@ -305,7 +306,7 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   keine Erlaubnis der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach
   [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) gelten, eine Freigabe durch
   eine zweite Person ist nicht verlangt. Die Schutzoperation ergänzt die Wege ohne Erlaubnis der Policy nach
-  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). (Vorschlag, offen für den Auftraggeber)
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
   Dauerhafte Solländerungen nutzen die Provisionierung nach
   [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); interaktive Sitzungs- und Entzugsoperationen sind
   keine automatisch wiederholbaren Sollobjekte. Unbekannte Wirkung wird vor erneuter nicht idempotenter Ausführung
@@ -359,7 +360,7 @@ eines eigenen Rechtespeichers und führt einen Begriff ein.
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). Das Entscheidungsregister ist kein
   Rechtespeicher: Es führt ausgestellte Entscheidungen zur Invalidierung und Nachverfolgung; keine Entscheidung wird
   aus ihm beantwortet, und Rechte entstehen weiter allein nach
-  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b). (Vorschlag, offen für den Auftraggeber)
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b).
 - b) Der Punkt „Kein eigener Autorisierungsserver und kein eigener Rechtespeicher“ in Abschnitt 5 des Lastenhefts
   bleibt und wird ergänzt um: „Die Register der dynamischen Policy liegen in derselben Datenhaltung und sind kein
   Rechtespeicher.“ Das Konsistenzmodell der dynamischen Policy ist fest und nicht wählbar; die ausdrücklich erlaubte
@@ -369,11 +370,11 @@ eines eigenen Rechtespeichers und führt einen Begriff ein.
   Enforcement Point außerhalb des Frameworks über den Entscheidungs-Port für einen Zugriff anfordert, den er selbst
   durchsetzt. Jede andere Entscheidung, auch über die Driving Ports des Frameworks und der IAM-Module, ist intern und
   folgt [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f). Für eine externe Entscheidung gilt ein
-  berechnetes Attribut, dessen Neuberechnung aussteht, als veraltet. (Vorschlag, offen für den Auftraggeber)
+  berechnetes Attribut, dessen Neuberechnung aussteht, als veraltet.
 - d) Eine neue Randbedingung für die Form eingehender Sicherheitsinformationen wird nicht beantragt: Formate und
   Produkte bleiben offen. [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
   [LH-RB-14](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) gelten für Evidenz,
-  Erklärungen, historische Entscheidungen und Register. (Vorschlag, offen für den Auftraggeber)
+  Erklärungen, historische Entscheidungen und Register.
 
 ## 4. Folgeänderungen bestehender Anforderungen
 
@@ -421,7 +422,7 @@ Auftraggeber mit einer Änderung des Lastenhefts. Bis dahin gilt für Entscheidu
 für die Dauer nach [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung): In jedem Release wird
 in jeder Komposition gemessen und im Release-Nachweis ausgewiesen; eine fehlende, nicht ausgeführte oder gescheiterte
 Messung blockiert die Veröffentlichung, die gemessene Dauer nicht. Die verbindliche Abnahme dieser beiden Zeilen setzt
-den Wert voraus. (Vorschlag, offen für den Auftraggeber)
+den Wert voraus.
 
 Zusätzlich werden Quellenentzug, Signalalter, verspätete Updates, Konflikte, Schlüsselwechsel und Restore mit
 simulierten Quellen getestet. Die Zeit bis zur Invalidierung wird getrennt von der technischen Entzugswirkung gemessen.
@@ -458,16 +459,18 @@ und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellb
 [CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der für
 Provisionierungsaufträge eine eigene Wiederanlaufsperre mit derselben Freigabeberechtigung einführt; die Sperre
 externer Freigaben nach Neubewertung f) steht für sich und gilt auch ohne ihn. Angenommen wird zuerst der Antrag zu
-den Einschränkungen nach dem Restore, danach der zur Provisionierung, danach der zu den Identitätsnachweisen, danach
-dieser; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen. Der Antrag
-[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig. Die Stelle des
-Antrags zur Provisionierung in dieser Reihenfolge ist ein Vorschlag, offen für den Auftraggeber.
+den Einschränkungen nach dem Restore, danach der zu den Identitätsnachweisen, danach dieser, zuletzt der zur
+Provisionierung; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen. Der
+Antrag [CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig. Neubewertung
+d) und k) nennen deshalb die Provisionierung nach
+[LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); was der Antrag zur Provisionierung daran ändert,
+führt er bei seiner Annahme nach.
 Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Die Schutzoperation nach Neubewertung k) führt dieser Antrag; der Notfallentzug von Vertrauensankern und
-Schlüsseln ist ein Fall davon. (Vorschlag, offen für den Auftraggeber)
+Schlüsseln ist ein Fall davon.
 
 Abnahme setzt die funktionalen Szenarien, Qualitätsnachweise, bestehende IAM-Regressionstests und Harness-Gates voraus.
-Konkrete externe Produkte sind keine Abnahmevoraussetzung. Der CR ist ein Vorschlag; weder Lastenheft noch Repository
-wurden geändert. Die Befunde des unabhängigen Reviews vom 2026-12-13 sind eingearbeitet.
+Konkrete externe Produkte sind keine Abnahmevoraussetzung. Der CR ist entschieden und noch nicht angenommen; das
+Lastenheft ändert erst seine Annahme. Die Befunde des unabhängigen Reviews vom 2026-12-13 sind eingearbeitet.
 
