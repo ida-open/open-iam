@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.105.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.107.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -356,6 +356,10 @@ angewendet (LH-FA-02).
 - b) Inhalt eines Eintrags: Mandant, Kennung des Objekts, Art der Einschränkung, Zeitpunkt und gegebenenfalls der
   codierte Grund; keine Personendaten (LH-RB-12). Den Principal einer Zuordnung nennt der Eintrag nur in einer nicht
   rückrechenbaren Form, an der das Framework ihn beim Anwenden wiedererkennt, wie beim Sperrvermerk (LH-FA-45 i)).
+  Bei einer Sicherheitssperre nennt der Eintrag zusätzlich den Principal, der sie ausgelöst hat, und dessen
+  [Person](#glossar-dieselbe-person), beide allein in einer nicht rückrechenbaren Form, etwa als Hash mit einem
+  Schlüssel des Mandanten, an der das Framework sie beim Aufheben wiedererkennt, solange der Mandant besteht. Nach dem
+  Löschen des Mandanten (LH-FA-37) lässt sich diese Angabe keinem Principal und keiner Person mehr zuordnen.
 - c) Schreiben: Der Eintrag entsteht in der Transaktion der Einschränkung. Ist die Ablage nicht erreichbar, gilt die
   Einschränkung trotzdem, der Eintrag wird nach der Regel aus LH-FA-02 nachgeholt und sein Rückstand gemeldet; eine
   Einschränkung scheitert nie an der Ablage. In die Ablage gelangt der Eintrag erst nach dem Abschluss der Transaktion;
@@ -372,7 +376,9 @@ angewendet (LH-FA-02).
   dort. Es braucht keine Erlaubnis der Policy, bei jeder Umsetzung (LH-FA-50 a)); es genügt die Berechtigung, die bei
   der Einschränkung geprüft wurde, und die Bedingungen des ursprünglichen Übergangs gelten als erfüllt.
 - e) Wirkung: Ein angewendeter Austritt hat alle Folgen nach LH-FA-32; seine Löschfrist beginnt mit dem Zeitpunkt des
-  Eintrags. Eine angewendete Sicherheitssperre hat alle Folgen nach LH-FA-32. Ist der letzte Eintrag zu einer Identität
+  Eintrags. Eine angewendete Sicherheitssperre hat alle Folgen nach LH-FA-32. Ihr Aufheben, auch durch den Wechsel nach
+  `LEFT`, ist dem Principal und der Person aus dem Eintrag nach b) verwehrt wie dem Auslöser nach LH-FA-32. Lässt sich
+  die Angabe nicht prüfen, wird das Aufheben abgewiesen. Ist der letzte Eintrag zu einer Identität
   das Aufheben einer Sicherheitssperre, setzt das Protokoll keine Sperre; eine Sperre, die der wiederhergestellte Stand
   führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine geänderte Zuordnung ist danach von der bisherigen
   Identität gelöst; die neue Zuordnung entsteht nicht aus dem Protokoll. Eine erneut angewendete Löschung (LH-FA-02)
@@ -412,6 +418,10 @@ angewendet (LH-FA-02).
   zurückgesetzt und mit Restore-Angabe initialisiert wird. Dann: ist vor der ersten bedienten Anfrage A gesperrt, B
   ausgetreten mit allen Folgen und dem Beginn der Löschfrist zum Zeitpunkt des Eintrags, P keiner Identität zugeordnet
   und Zuweisung und Zugriff von C beendet; jedes Anwenden steht im Audit des Mandanten mit dem Auslöser „System“.
+- **Happy Path (Auslöser der Sperre):** Gegeben: Im Verlustfenster sperrt Principal A die Identität K; der Eintrag
+  steht in der Ablage; B ist Security Officer einer anderen Person. Wenn: nach dem Restore initialisiert wird und B die
+  Sperre aufhebt. Dann: ist K bis zum Aufheben gesperrt, danach `ACTIVE`, und das Aufheben steht mit B als Auslöser im
+  Audit.
 - **Boundary (Herkunft der Einträge):** Gegeben: Im Verlustfenster ein Austritt aus einem Lauf einer führenden Quelle,
   ein Austritt zum Datum, ein Wechsel von `TEMPORARY_ABSENCE` nach `SECURITY_HOLD` und das Fristende einer befristeten
   Zuweisung. Wenn: nach dem Restore initialisiert wird. Dann: ist jede dieser Einschränkungen angewendet.
@@ -450,6 +460,12 @@ angewendet (LH-FA-02).
 - **Boundary (Aufheben einer Sperre):** Gegeben: Eine Identität H, deren Sperre S führt und im Verlustfenster aufgehoben
   wurde, und eine Identität J, deren Sperre im Verlustfenster gesetzt und wieder aufgehoben wurde. Wenn: nach dem
   Restore initialisiert wird. Dann: ist H gesperrt, bis der Security Officer erneut aufhebt, und J nicht gesperrt.
+- **Boundary (Auslöser nicht in der Datenhaltung):** Gegeben: Der Fall von „Happy Path (Auslöser der Sperre)“; A trägt
+  die Rolle Security Officer und wurde erst im Verlustfenster zugeordnet, sodass die wiederhergestellte Datenhaltung
+  weder die Sperre von K noch A kennt. Wenn: A nach dem Restore erneut der Identität seiner Person zugeordnet wird und
+  die Sperre aufheben will, und das Einschränkungsprotokoll mit einem Payload-Scanner mit den synthetischen Kennungen
+  von A und seiner Person geprüft wird. Dann: wird das Aufheben abgelehnt und ist auditiert, K bleibt gesperrt, und der
+  Scanner findet keine dieser Kennungen.
 - **Boundary (Ablage nicht erreichbar):** Gegeben: Die Ablage ist nicht erreichbar. Wenn: eine Identität gesperrt wird
   und die Ablage danach zurückkehrt. Dann: gilt und bestätigt das System die Sperre sofort, meldet den Rückstand und
   holt den Eintrag nach der Rückkehr nach.
@@ -457,6 +473,15 @@ angewendet (LH-FA-02).
   einer, den die Policy abweist. Wenn: das Framework danach mit und ohne Restore initialisiert wird. Dann: steht kein
   Eintrag zu ihnen in der Ablage, keine der beiden Identitäten ist ausgetreten, und keine Löschfrist läuft. Gegenprobe:
   Ein Eintrag, der vor dem Abschluss der Transaktion in die Ablage gelangt, lässt den Nachweis fehlschlagen.
+- **Negative (Aufheben durch den Auslöser nach dem Restore):** Gegeben: Der Fall von „Happy Path (Auslöser der
+  Sperre)“; A trägt die Rolle Security Officer, und P ist ein weiterer Principal der Person von A. Wenn: nach dem
+  Restore A oder P die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird das
+  Aufheben abgelehnt; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`, und der Versuch ist als Audit-Ereignis erfasst.
+- **Negative (Auslöser nicht prüfbar):** Gegeben: Der Fall von „Happy Path (Auslöser der Sperre)“; die Angabe zum
+  Auslöser im Eintrag lässt sich nach dem Restore nicht prüfen, weil ihre Form ungültig oder ihr Schlüssel nicht
+  verfügbar ist. Wenn: B die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird
+  das Aufheben abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine
+  Umsetzung, die eine nicht prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis fehlschlagen.
 - **Negative (Freigabe):** Gegeben: Zurückgehaltene Aufträge, darunter einer zur Identität des Security Officers. Wenn:
   ein Principal ohne die Systemrolle, ein Security Officer ohne Erlaubnis der Policy, ein Principal einer
   Dienstidentität und der Security Officer für den Auftrag seiner eigenen Person freigeben. Dann: wird jede Freigabe mit
@@ -2395,7 +2420,15 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   die Systemrolle `security-officer` nach LH-FA-38 g) zugeteilt ist und der die Bedingung nach LH-FA-06 j) erfüllt;
   abweichend von LH-FA-06 i) braucht er keine Erlaubnis der Policy. Das Auslösen ist eine entscheidende Handlung; die
   Selbstausschlussregeln nach LH-FA-06 k) gelten, eine Freigabe durch eine zweite Person ist nicht verlangt. Der
-  Notfallentzug ergänzt die Wege ohne Erlaubnis der Policy nach LH-FA-50 g).
+  Notfallentzug ergänzt die Wege ohne Erlaubnis der Policy nach LH-FA-50 g). Ein Notfallentzug durch den Security
+  Officer eines Mandanten wirkt allein in diesem Mandanten (LH-FA-36), auch bei einem Vertrauensanker, Aussteller oder
+  einer Vertrauensdomäne, die nach LH-FA-36 a) für mehrere oder alle Mandanten gelten: Ein betroffener Nachweis wird
+  dann allein in diesem Mandanten nicht mehr angenommen, und ein Notfallentzug mit Wirkung in einem anderen Mandanten
+  wird abgewiesen. In mehreren Mandanten wirkt ein Notfallentzug allein, wenn ihn der Betreiber der Installation als
+  Übergabe nach LH-FA-36 a) auslöst; er gilt dann in jedem Mandanten, für den der Vertrauensanker, Aussteller oder die
+  Vertrauensdomäne gilt, und steht im Audit jedes dieser Mandanten. Für ihn gelten die übrigen Sätze dieses Punkts; an
+  die Stelle der Systemrolle und der Bedingung nach LH-FA-06 j) tritt die Übergabe des Betreibers, und die
+  Selbstausschlussregeln nach LH-FA-06 k) entfallen.
 
 **Akzeptanzkriterien:**
 
@@ -2413,6 +2446,19 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   Zertifikatsinhalten geprüft; der Scanner findet nichts davon.
 - **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` einen Notfallentzug aus; er
   gelingt und ist auditiert. Ein Principal ohne die Systemrolle löst keinen aus.
+- **Happy Path (Reichweite):** Gegeben: Ein Vertrauensanker V, der nach LH-FA-36 a) für die Mandanten A und B gilt, und
+  je ein gültiger Nachweis mit V in A und in B. Wenn: der Betreiber der Installation einen Notfallentzug von V auslöst.
+  Dann: werden beide Nachweise sofort abgewiesen, und der Entzug steht im Audit von A und im Audit von B.
+- **Boundary (Reichweite):** Gegeben: Der Fall von „Happy Path (Reichweite)“. Wenn: der Security Officer von A einen
+  Notfallentzug von V auslöst. Dann: wird der Nachweis mit V in A sofort abgewiesen und der in B weiter angenommen, und
+  der Entzug steht allein im Audit von A.
+- **Negative (Reichweite):** Gegeben: Der Fall von „Happy Path (Reichweite)“. Wenn: der Security Officer von A einen
+  Notfallentzug von V mit Wirkung in B oder in allen Mandanten auslösen will. Dann: wird er mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert, und in B wird der Nachweis mit V weiter angenommen.
+- **Negative (Reichweite des Betreibers):** Gegeben: Der Fall von „Happy Path (Reichweite)“ und ein Mandant C, für den V
+  nicht gilt, mit einem gültigen Nachweis mit einem Vertrauensanker W. Wenn: der Betreiber der Installation einen
+  Notfallentzug von V auslöst. Dann: wird der Nachweis mit W in C weiter angenommen, und der Entzug steht nicht im
+  Audit von C.
 
 **Out-of-Scope:** Betrieb von CA, OCSP-Responder oder CRL-Verteilung, eigene Zertifikatsinventarisierung und Rotation
 fremder privater Schlüssel.
@@ -3095,7 +3141,8 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)) und das Anwenden des E
   nicht die einer von ihr verantworteten Dienstidentität, beendet die von ihr festgelegten Vertretungen (LH-FA-39 l)),
   und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Eine
   Sicherheitssperre gilt nach einem Restore (LH-QA-08) auch, wenn sie im Verlustfenster liegt; ein Aufheben im
-  Verlustfenster setzt keine Sperre, hebt aber eine im Sicherungsstand bestehende nicht auf.
+  Verlustfenster setzt keine Sperre, hebt aber eine im Sicherungsstand bestehende nicht auf; das Aufheben bleibt dem
+  Principal, der sie ausgelöst hat, und seiner Person verwehrt (LH-FA-55 b) und e)).
 
 **SAP SuccessFactors:** Im Ziel SAP SuccessFactors mit dem ausgelieferten Connector (LH-FA-54), und in keinem anderen
 Ziel, wirken die Gründe und die Löschfrist nicht:
@@ -3565,8 +3612,9 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die Änderung und Prüfung des
   Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten (LH-FA-09), die keinen
   Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h); Bindungen, LH-FA-45 a);
-  zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung des Audits (LH-FA-06),
-  die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen; der Empfang einer
+  zugelassene Freigabeschlüssel, LH-FA-14; Notfallentzug für mehrere Mandanten, LH-FA-57 h)) und die von ihm
+  ausgelöste Prüfung und Aufbewahrung des Audits (LH-FA-06), die ohne Sicherheitskontext den Mandanten als Eingabe
+  nennen oder die Installation betreffen; der Empfang einer
   Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht verwendet (LH-FA-04); die
   Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den Mandanten der Instanz nennt
   (LH-FA-04); die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne Sicherheitskontext den Mandanten nennt oder
@@ -5973,8 +6021,12 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   zugeteilt ist und der die Bedingung nach LH-FA-06 j) erfüllt; abweichend von LH-FA-06 i) braucht sie keine Erlaubnis
   der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach LH-FA-06 k) gelten, eine
   Freigabe durch eine zweite Person ist nicht verlangt. Die Schutzoperation ergänzt die Wege ohne Erlaubnis der Policy
-  nach LH-FA-50 g). Dauerhafte Solländerungen nutzen die Provisionierung nach LH-FA-05 oder die fachdomänenunabhängige
-  nach LH-FA-62; interaktive Sitzungs- und Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte.
+  nach LH-FA-50 g). Sie wirkt allein im Mandanten des auslösenden Security Officers (LH-FA-36), auch gegenüber einer
+  Quelle von Sicherheitsinformationen (LH-FA-60 a)) oder einem Vertrauensanker, die für mehrere oder alle Mandanten
+  gelten; eine Schutzoperation mit Wirkung in einem anderen Mandanten wird abgewiesen. Mandantenübergreifend entzieht
+  einen Vertrauensanker allein der Notfallentzug durch den Betreiber nach LH-FA-57 h). Dauerhafte Solländerungen
+  nutzen die Provisionierung nach LH-FA-05 oder die fachdomänenunabhängige nach LH-FA-62; interaktive Sitzungs- und
+  Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte.
   Unbekannte Wirkung wird vor erneuter nicht idempotenter Ausführung geklärt.
 
 **Akzeptanzkriterien:**
@@ -6004,6 +6056,14 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
 - **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` eine Schutzoperation aus; eine
   einschränkende gelingt und ist auditiert, eine, die ein Recht erweitern oder ein Verbot aufheben würde, wird
   abgewiesen, und ein Principal ohne die Systemrolle löst keine aus.
+- **Boundary (Reichweite):** Gegeben: Eine Quelle von Sicherheitsinformationen Q, die nach LH-FA-36 a) für die
+  Mandanten A und B gilt. Wenn: der Security Officer von A eine Schutzoperation gegen Q auslöst und danach eine mit
+  Wirkung in B auslösen will. Dann: wirkt die erste allein in A, und in B gelten die Aussagen von Q unverändert; die
+  zweite wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+- **Boundary (Reichweite eines Vertrauensankers):** Gegeben: Ein Vertrauensanker V, der nach LH-FA-36 a) für die
+  Mandanten A und B gilt, und je ein gültiger Nachweis mit V in A und in B. Wenn: der Security Officer von A eine
+  Schutzoperation auslöst, die das Vertrauen in V sperrt. Dann: wird der Nachweis mit V in A nicht mehr angenommen und
+  der in B weiter angenommen, und die Schutzoperation steht allein im Audit von A.
 - **Negative:** Nach Restore ist der Nachweis in der Ablage nicht lesbar; die Initialisierung scheitert, und es entsteht
   keine Freigabe.
 
@@ -6336,9 +6396,10 @@ LH-QA-08 d). Pflichtfälle prüfen die Mandantentrennung der Installation mit me
 Zugriffe über die Mandantengrenze hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant. Die Zugriffe über
 die Mandantengrenze umfassen auch Rollen, Zugriffsanfragen, Ausnahmen, Rezertifizierungskampagnen und
 Berechtigungsberichte mit den Personen im Export (LH-FA-38 bis LH-FA-43 und LH-FA-52), die Abfrage der Zuordnungen von
-Principals (LH-FA-24 j)), die Abfrage zurückgehaltener Aufträge (LH-FA-55 i)) sowie führende Quellen mit ihren
-Berichten, Bestandsaufnahmen und Ausnehmungen, Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten
-(LH-FA-45 bis LH-FA-49).
+Principals (LH-FA-24 j)), die Abfrage zurückgehaltener Aufträge (LH-FA-55 i)), Notfallentzug und Schutzoperation eines
+Security Officers gegenüber einem Vertrauensanker bzw. einer Quelle, die auch für einen anderen Mandanten gilt
+(LH-FA-57 h), LH-FA-61 k)), sowie führende Quellen mit ihren Berichten, Bestandsaufnahmen und Ausnehmungen,
+Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten (LH-FA-45 bis LH-FA-49).
 
 **Akzeptanzkriterien:**
 
@@ -6912,9 +6973,10 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Wartezeit. Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und
   ohne Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und
   nach `SECURITY_HOLD`), Sicherheitssperre und Austritt im Verlustfenster mit Wirkung im Ziel nach dem Restore
-  (LH-FA-55) und das Wiederaktivieren je Ziel; Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist LH-QA-38
-  nach. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate
-  und gilt nie als bestanden.
+  (LH-FA-55), dabei das abgewiesene Aufheben der Sperre durch ihren Auslöser und bei nicht prüfbarer Angabe zum
+  Auslöser, und das Wiederaktivieren je Ziel;
+  Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist LH-QA-38 nach. Ein fehlender, nicht ausführbarer, nicht
+  ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
   Kriterien aus LH-FA-32; je Ziel Verifikation durch Lesen im Ziel (Deaktivieren, Reaktivieren derselben Konten,
   Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne Deaktivieren; in Active Directory neue
@@ -7445,7 +7507,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-dieselbe-person"></a>Dieselbe Person | Eine Identität der Art `PERSON`, die Dienstidentitäten, für die sie verantwortlich ist, und alle Principals dieser Identitäten; Maßstab jeder Vier-Augen- und Selbstausschlussregel und der Funktionstrennung (LH-FA-06 k), LH-FA-40) |
 | <a id="glossar-driven-adapter"></a>Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
 | <a id="glossar-driving-adapter"></a>Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
-| <a id="glossar-einschraenkungsprotokoll"></a>Einschränkungsprotokoll | Je Mandant in der Ablage außerhalb der wiederherzustellenden Datenhaltung geführte Aufzeichnung der bestätigten Einschränkungen der Rechte einer Identität (Setzen und Aufheben einer Sicherheitssperre, Austritt, Lösen und Ändern der Zuordnung eines Principals, Beenden einer Zuweisung oder eines Zugriffs aus einem Zugriffsangebot) ohne Personendaten; die Initialisierung wendet sie an, bevor das Framework Anfragen bedient (LH-FA-55) |
+| <a id="glossar-einschraenkungsprotokoll"></a>Einschränkungsprotokoll | Je Mandant in der Ablage außerhalb der wiederherzustellenden Datenhaltung geführte Aufzeichnung der bestätigten Einschränkungen der Rechte einer Identität (Setzen und Aufheben einer Sicherheitssperre, Austritt, Lösen und Ändern der Zuordnung eines Principals, Beenden einer Zuweisung oder eines Zugriffs aus einem Zugriffsangebot) ohne Personendaten; bei einer Sicherheitssperre mit ihrem Auslöser in nicht rückrechenbarer Form; die Initialisierung wendet sie an, bevor das Framework Anfragen bedient (LH-FA-55) |
 | <a id="glossar-entwickler-integrator"></a>Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
 | <a id="glossar-erstuebernahme"></a>Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal, auf bestätigte Anforderung (LH-FA-46) oder, nur wenn das Ziel die automatische Erstübernahme einschaltet, durch einen Auftrag (LH-FA-05 j), LH-FA-25) |
 | <a id="glossar-externe-entscheidung"></a>Externe Entscheidung | Eine Entscheidung, die ein Enforcement Point außerhalb des Frameworks über den Entscheidungs-Port für einen Zugriff anfordert, den er selbst durchsetzt. Jede andere Entscheidung, auch über die Driving Ports des Frameworks und der IAM-Module, ist intern und folgt LH-FA-50 f). Für eine externe Entscheidung gilt ein berechnetes Attribut, dessen Neuberechnung aussteht, als veraltet (LH-FA-59 b)) |
@@ -7517,7 +7579,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | <a id="glossar-sap-successfactors"></a>SAP SuccessFactors | Personalsystem von SAP; führende Quelle (LH-FA-53) und Provisionierungsziel (LH-FA-54) über seine OData-Schnittstelle (LH-RB-17) |
-| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)), entscheidet eskalierte Rezertifizierungen (LH-FA-42) und gibt nach einem Restore zurückgehaltene Aufträge frei (LH-FA-55 h)), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); gibt nach einem Restore die Sperre externer Freigaben frei (LH-FA-61 f)), soweit die Policy es ihm ausdrücklich erlaubt; löst ohne Erlaubnis der Policy eine Schutzoperation (LH-FA-61 k)) und einen Notfallentzug (LH-FA-57 h)) aus; verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
+| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)), entscheidet eskalierte Rezertifizierungen (LH-FA-42) und gibt nach einem Restore zurückgehaltene Aufträge frei (LH-FA-55 h)), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); gibt nach einem Restore die Sperre externer Freigaben frei (LH-FA-61 f)), soweit die Policy es ihm ausdrücklich erlaubt; löst ohne Erlaubnis der Policy eine Schutzoperation (LH-FA-61 k)) und einen Notfallentzug (LH-FA-57 h)) aus, beide mit Wirkung allein in seinem Mandanten; verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, die im Ein-Personen-Betrieb (LH-QA-18 f)) fehlen darf, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-service-account"></a>Service-Account | Benutzer, unter dem ein Client eines Keycloak-Realms selbst Tokens erhält; Client und Service-Account legt der Betrieb an. Rechte erhält er über eine [Dienstidentität](#glossar-identitaetsart) und allein aus genehmigten Anfragen (LH-FA-25, LH-FA-39) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
@@ -7673,3 +7735,6 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.104.0 | 2026-12-17 | Fachdomänenunabhängige dynamische Policy-Entscheidungen: generische Zugriffsentscheidung ohne IAM-Fachtypen (LH-FA-58); Sicherheitsinformationen mit Herkunft und Gültigkeit und verpflichtende Auflagen (LH-FA-59); Trust-Infrastruktur für Quellen und Signale (LH-FA-60); Neubewertung, Invalidierung, Durchsetzungsnachweis, Sperre externer Freigaben nach einem Restore und Schutzoperation des Security Officers, mit dem Notfallentzug als Fall davon (LH-FA-61); Nachweis mit noch nicht festgelegten Zielwerten (LH-QA-43); Register in der Datenhaltung der Installation, Ausnahme für ausgestellte externe Entscheidungen und Schutzoperation in LH-FA-50; Folgeänderungen in LH-FA-02, LH-FA-04, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-15 d), LH-FA-21, LH-FA-24, LH-FA-27, LH-FA-33, LH-FA-36 a), LH-FA-38, LH-FA-51, LH-FA-57 h), LH-RB-12, LH-RB-14, LH-QA-01, LH-QA-02, LH-QA-03, LH-QA-07, LH-QA-08, LH-QA-13, LH-QA-14, LH-QA-15, §5 und im Glossar | Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“ |
 | 0.105.0 | 2026-12-17 | Fachdomänenunabhängige Provisionierung als optionale Bibliothek mit eigenen Ressourcentypen, Konflikt- und Schreibsperren, Verifikation durch Lesen, Restore-Sperre je Fachdomäne und unveränderten Zusagen der IAM-Provisionierung, deren Restore-Sperre LH-FA-55 regelt (LH-FA-62); Folgeänderungen in LH-FA-02, LH-FA-05, LH-FA-09, LH-FA-10, LH-FA-16, LH-FA-17, LH-FA-24 d), LH-FA-61 d) und k), LH-QA-01, LH-QA-08, LH-QA-15, LH-QA-16 | Antrag „Fachdomänenunabhängige Provisionierung“ |
 | 0.105.1 | 2026-12-17 | Berichtigung nach Review: LH-QA-13 g) verlangt Audit-Integrität und Privilegientrennung für Änderungen der Vertrauenskonfiguration, ohne getrennte Freigabe für Notfallentzug und Schutzoperation, und für die Register der dynamischen Policy allein Audit-Integrität; Notfallentzug (LH-FA-57 h)) und Schutzoperation (LH-FA-61 k)) stehen nebeneinander, mit je eigener Autorisierung, in LH-FA-06, LH-FA-38, LH-FA-50 und im Glossar; Abgrenzung in LH-FA-05; TLS-Regeln in LH-FA-15 c) auf terminierte Verbindungen begrenzt, Grenzfälle in LH-QA-42; Vertrauensdomäne in LH-FA-36 a); Übergangsregel in LH-QA-43 | Antrag „Providerneutrale kryptografische Identitätsnachweise“, Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“, Antrag „Fachdomänenunabhängige Provisionierung“ |
+| 0.106.0 | 2026-12-17 | Auslöser der Sicherheitssperre im Einschränkungsprotokoll: Ein Eintrag nennt bei einer Sicherheitssperre den auslösenden Principal und seine Person in nicht rückrechenbarer Form, nach dem Löschen des Mandanten keinem Principal und keiner Person mehr zuzuordnen; das Aufheben einer angewendeten Sperre bleibt ihnen verwehrt, und eine nicht prüfbare Angabe weist das Aufheben ab (LH-FA-55 b) und e)); Folgeänderungen in LH-FA-32, LH-QA-32 und im Glossar | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“ |
+| 0.107.0 | 2026-12-17 | Reichweite des Notfallentzugs: Ein Notfallentzug und eine Schutzoperation des Security Officers wirken allein in seinem Mandanten, auch bei einem Vertrauensanker, Aussteller, einer Vertrauensdomäne oder Quelle für mehrere Mandanten, und eine Wirkung in einem anderen Mandanten wird abgewiesen; in mehreren Mandanten wirkt allein ein Notfallentzug, den der Betreiber der Installation als Übergabe auslöst (LH-FA-57 h), LH-FA-61 k)); Folgeänderungen in LH-FA-36 a), LH-FA-23 und im Glossar | Antrag „Reichweite des Notfallentzugs“ |
+| 0.107.1 | 2026-12-17 | Berichtigung nach Review, Prüfform ohne Änderung der Zusagen: LH-FA-55 erhält „Negative (Auslöser nicht prüfbar)“ und LH-QA-32 den Pflichtfall des abgewiesenen Aufhebens bei nicht prüfbarer Angabe zum Auslöser; LH-FA-57 erhält „Negative (Reichweite des Betreibers)“, LH-FA-61 „Boundary (Reichweite eines Vertrauensankers)“ | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“, Antrag „Reichweite des Notfallentzugs“ |

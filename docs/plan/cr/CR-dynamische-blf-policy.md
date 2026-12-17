@@ -457,7 +457,10 @@ vorgelegt; was Spezifikation und ADRs entscheiden, ist so vermerkt.
 
 - Quantitative Betriebs- und Sicherheitsgrenzen; die verpflichtenden Authentisierungsprofile stehen im Antrag
   [CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md). Bei der
-  Annahme dem Menschen vorzulegen; bis er die Werte setzt, gilt §5.
+  Annahme dem Menschen vorzulegen; bis er die Werte setzt, gilt §5. **Entscheidung des Operators 2026-12-17:** Die
+  Zahlengrenzen von [LH-QA-43](../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) bleiben offen,
+  bis erste Messungen vorliegen; dann setzt sie ein Change Request. Bis dahin gilt die vorläufige Regel, die das
+  Lastenheft schon trägt.
 - Konsistenz- und Wiederanlaufvertrag für verteilte Entscheidungen, einschließlich externer Sicherungsnachweise. Den
   Wiederanlauf entscheidet dieser Antrag mit Neubewertung f) und j); keine Vorlage: Konsistenzmodell und
   PEP-Protokolle legen Spezifikation und ADRs nach der Annahme fest (§6).

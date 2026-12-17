@@ -6,12 +6,14 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
-Aufnahme entscheidet der Mensch.
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
 **Bezug:** [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a) bis h), Happy,
 Boundary, Negative · [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a)
-bis k), Happy, Boundary, Negative ·
+bis k), Happy, Boundary, Negative, k) mit der Reichweite je Mandant und „Boundary (Reichweite)“ aus Lastenheft 0.107.0
+und „Boundary (Reichweite eines Vertrauensankers)“ aus 0.107.1 ·
+[LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
+(Schutzoperation an der Mandantengrenze) ·
 [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) d) (Vertrauensstatus als
 Sicherheitsereignis) · Folgeänderungen aus Lastenheft 0.104.0 und 0.105.1:
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
@@ -116,8 +118,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) bis e), g) bis
       i).
 - [ ] **Restore-Sperre und Schutzoperation:** Sperre externer Freigaben nach einem Restore mit Restore-Angabe, ihre
-      Freigabe, Schutzoperation auch bei nicht auswertbarer Policy, Audit; Fälle zu
-      [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f), j) und k).
+      Freigabe, Schutzoperation auch bei nicht auswertbarer Policy, Audit, Wirkung allein im Mandanten des Security
+      Officers mit Abweisung einer Wirkung in einem anderen; Fälle zu
+      [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f), j) und k),
+      darunter „Boundary (Reichweite)“ und „Boundary (Reichweite eines Vertrauensankers)“, und der Fall der
+      Mandantengrenze aus dem Bezug.
 
 ### Abnahme- und Closure-Pflichten
 
