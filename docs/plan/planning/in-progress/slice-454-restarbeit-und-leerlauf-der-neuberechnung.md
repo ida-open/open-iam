@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md).
 
-**Berührte Spec-Stellen:** `SPEC-004` j) ·
+**Berührte Spec-Stellen:** `SPEC-004` j) · `SPEC-441` Nr. 6 ·
 [SPEC-486](../../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 und 1 a) ·
 `SPEC-510` · `SPEC-512` · [ARC-008](../../../../spec/architecture.md#arc-008).
 
@@ -94,7 +94,12 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
 | [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 und der Fall mit zwei zurückgestellten Leases belegen die Runden der Übernahme. Je ein Fall belegt den nach der Gruppe ruhenden Mandanten und die Rechtezählersperre der Restprobe. |
-| [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
+| [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme; einstellbarer Auftragsspeicher für die Fälle zum Fenster einer Runde. |
+| [RecalculationClaimWindowTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationClaimWindowTest.kt) | neu | Gruppe bei jeder Zusammensetzung des Fensters einer Runde und gescheitertes Schreiben einer erschöpften Lease. |
+| [RecalculationStoreContract.kt](../../../../blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationStoreContract.kt) | update | Vertragsfall zu `due` nach eigener Änderung in derselben Transaktion als Teil von `PERS-CT-12` (`SPEC-441` Nr. 6). |
+| [ContractGateTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt), [PersistenzVertragsfaelleTest.kt](../../../../blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PersistenzVertragsfaelleTest.kt) | update | Tag auf `SPEC-441` Nr. 6 am Lauf des Doubles und am PostgreSQL-Lauf. |
+| [Spezifikation](../../../../spec/specification.md) | update | Architect: `SPEC-004` j) „Gelesen und unverändert“ und `SPEC-441` Nr. 6, Absatz zu `due`, mit Historie. |
+| [Integrations-Sensor](../../../../harness/sensors/integration-test.md) | update | Den Vertragsfall zu `due` nach eigener Änderung nennen. |
 | [MemoryRecalculationStoreJobs.kt](../../../../blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryRecalculationStoreJobs.kt) | update | `due` liefert den Auftrag nach der Sperre und nur, wenn er dann noch fällig ist, wie PostgreSQL nach `FOR UPDATE`. Sonst meldete ein zweiter gleichzeitiger Aufruf einen veralteten Auftrag als Rest. |
 | [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. Die Zeile von `make test` im [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates) bleibt wie auf `main`: Sie nennt „Lease/Backoff“ und hält die Zellgrenze von 200 Zeichen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
@@ -128,6 +133,9 @@ Wegfall rot wird; die bestehenden Fälle mit ruhendem Mandanten enden schon in d
   `RECALCULATION_CLAIM_SIZE` davon; bei nicht verfügbarer Policy ist das je solchem Auftrag eine Frage an die
   Rechtequelle. Akzeptiertes Negativ: Ein solcher Auftrag setzt `MAX_RECALC_ATTEMPTS` abgelaufene oder gescheiterte
   Versuche voraus, und er bleibt nur, solange die Policy ausfällt; ohne Rest wartet der Faden `RECALCULATION_IDLE_WAIT`.
+- Jede Runde liest die unverändert gelassenen Aufträge erneut. Bei D solchen Aufträgen vor dem Rest liest eine
+  Übernahme rund D² / (2 · `RECALCULATION_CLAIM_SIZE`) Zeilen unter Sperre, bei D = 160 und Grenze 16 etwa 800 statt
+  176. Akzeptiertes Negativ aus denselben Gründen wie oben; die Skalierungsmessung führt keinen solchen Bestand.
 
 **Nacharbeit nach der Entscheidung zum Leerlauf** (Architect, 2026-12-17; Fassung in `SPEC-004` j), Absatz „Gelesen
 und unverändert“, Lesart zu
@@ -175,6 +183,31 @@ und unverändert“, Lesart zu
 
 **Sperre der Restprobe** (Implementer, 2026-12-17): Der Fall `Restprobe sperrt den Rechtezaehler vor dem Lesen des
 Mandanten` hält die Folge Sperre, Lesen am Ende des Aufrufs.
+
+**Nacharbeit nach Review 2 und Verifikation 2** (Implementer, 2026-12-17; Klasse „Gruppengrenze hängt an der
+Lieferform von `due`“):
+
+- **Grenze je Auftrag:** Jede Runde übernimmt oder schreibt höchstens `claimSize - claimed.size - geschrieben` neue
+  Aufträge; ist die Gruppe voll, bleibt jeder weitere gelesene Auftrag unberührt fällig. `SPEC-004` j) trägt das:
+  Die Übernahme nimmt „bis zu einer Gruppe“ und liest weiter, „bis die Gruppe voll ist“; ein Auftrag jenseits der
+  Grenze ist fällig und bearbeitbar, die Restprobe meldet ihn als Rest (`SPEC-486` Nr. 1). Er liegt nicht in der Menge
+  der unverändert gelassenen und wird nur einmal gefunden. Die Grenze von `limit` bleibt; sie bestimmt allein, wie
+  viele Zeilen eine Runde liest.
+- **Fälle** in `RecalculationClaimWindowTest.kt`, je Zusammensetzung des Fensters einer, jeder rot unter dem Stand
+  ohne die Grenze je Auftrag: frei gewordene fremde Sperren vor der zurückgestellten Lease bei Grenze 1 (Ablauf der
+  Verifikation) und bei Grenze 16 mit 15 und 1 (Ablauf des Reviews); zwischen zwei Runden festgeschriebene Aufträge;
+  ein geschriebener erschöpfter Auftrag im Fenster; ein Adapter, der den unverändert gelassenen nicht wieder liefert.
+  Das Fenster stellt ein Auftragsspeicher nach, der `due` des gebundenen Doubles je Aufruf filtert: zurückgehaltene
+  Zeilen sind fremd gesperrte nach `SKIP LOCKED`, die Ordnung bleibt die von `SPEC-441` Nr. 6. Allein der Fall ohne
+  Wiederliefern weicht von `SPEC-441` Nr. 6 ab; er hält die Grenze auch für einen Adapter, der den Vertrag bricht.
+- **Gescheitertes Schreiben einer erschöpften Lease:** `recoverExhausted` meldet `false`, wenn `recordFailure`
+  `DISCARDED` liefert; der Auftrag gehört dann zur Menge der unverändert gelassenen. Fall `gescheitertes Schreiben einer
+  erschoepften Lease zaehlt nicht zur Gruppe`.
+- **Vertragsfall** `dueSkipsOwnChanges` prüft auch die dritte Zusage von `SPEC-441` Nr. 6: Die Transaktion lässt den
+  dritten gelesenen Auftrag unverändert, das zweite `due` liefert ihn wieder vorn.
+- **Mutationen**, je auf einer Wegwerfkopie, jede rot: (a), (d), (f) wie oben, angepasst an die Grenze je Auftrag;
+  VB wie oben; VX: `due` des Doubles überspringt Zeilen, die die eigene Transaktion schon sperrt; G: ohne die Grenze je
+  Auftrag (Gruppe über `claimSize`); R: `recoverExhausted` meldet nach `recordFailure` stets `true`.
 
 ## 4. Trigger
 
