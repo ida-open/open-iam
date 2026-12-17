@@ -57,30 +57,32 @@ kann, obwohl das Framework sie für die Positivliste nicht braucht. Welche das j
 begrenzt noch als nicht begrenzt steht, sagt das Framework nicht zu.
 
 **Wer die Zugangsdaten einer technischen Identität hat, wirkt im ganzen Bereich ihrer Einrichtung, nicht nur in der
-Positivliste:**
+Positivliste, und mit allem, was dort als nicht begrenzt steht, auch darüber hinaus:**
 
-| Ziel | Bereich (Schadensradius) | Schwerste Folge innerhalb des Bereichs |
+| Identität | Schadensradius | Was sie dort kann, ohne dass das Ziel es abweist |
 |---|---|---|
-| Keycloak | der Realm des Ziels | übernimmt jeden ungeschützten Benutzer, auch Administratoren, über Kennwort und E-Mail-Adresse; gibt sich Rollen der Positivliste; meldet sich als die Clients an, deren Rollen die Positivliste nennt |
-| SCIM | der Dienst | schreibt beliebige Attribute von Benutzern; ohne Zugriffssteuerung des Dienstes alles, was das Token erlaubt |
-| LDAP | die Teilbäume der Abbildung | legt Einträge mit eigenem Kennwort an, ersetzt vorhandene unter demselben Namen, nimmt sich und andere in Gruppen des Teilbaums auf |
-| LDAP, Konto für Verweise | die festgelegten Suchbasen | entfernt Verweise in diesen Basen, bei einer gemeinsamen Basis auch die eines anderen Mandanten |
-| Active Directory | die Such-Basis, dazu, was die Domäne jedem Konto erlaubt | legt Konten mit eigenem Passwort an; ändert, deaktiviert und löscht jeden Benutzer der Such-Basis; nimmt sich in Gruppen der Positivliste auf |
-| Kubernetes RBAC | der Cluster bzw. die Namespaces des Geltungsbereichs | gibt sich jede benannte Rolle; löscht fremde Bindungen, auch auf `cluster-admin` und die der Cluster-Komponenten |
-| HashiCorp Vault | alle Entities und die Gruppen mit dem Präfix | setzt benannte Policies an jede andere Entity, entfernt fremde Policies, schreibt `metadata`, nimmt sich in Gruppen mit dem Präfix auf |
-| JDBC, Zeilen in Tabellen | die abgebildeten Tabellen | schreibt jeden Wert in die Rollenspalte, ändert und löscht fremde Zeilen samt dem, was Fremdschlüssel mitlöschen |
-| JDBC, Konten und Rollen | die Rollen des ganzen Clusters | gibt sich und jedem Konto Rollen der Positivliste, legt Rollen an, setzt Kennwörter übernommener Konten und meldet sich als sie an |
-| AWS IAM | das AWS-Konto | keine Begrenzung zugesagt: wie ein Administrator des Kontos |
-| AWS IAM Identity Center | die Instanz und die genannten Konten | keine Begrenzung zugesagt |
-| Azure RBAC | der Geltungsbereich | keine Begrenzung zugesagt |
-| Google Workspace / Cloud Identity | die Domäne | keine Begrenzung zugesagt |
-| SAP SuccessFactors | das Personalsystem | keine Begrenzung zugesagt; ohne [Bindung des OAuth-Clients](#oauth-client-an-die-technische-identität-binden) Token für jeden Business-Benutzer |
+| Keycloak | der Realm des Ziels | Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers setzen, auch eines Administrators, und ihn so übernehmen, ihn ändern, deaktivieren und löschen; sich selbst Rollen der Positivliste geben; die Geheimnisse der Clients der Positivliste lesen und sich als sie anmelden. Ob sie sich andere Rollen oder Gruppen geben oder den Realm ändern kann, ist nicht zugesagt |
+| SCIM | der ganze Dienst; keine Begrenzung zugesagt | mit der Einrichtung jeden Benutzer und jede Gruppe ändern, auch Mitgliedschaften außerhalb der Positivliste, und beliebige Attribute von Benutzern schreiben, auch nicht abgebildete; ohne Zugriffssteuerung des Dienstes alles, was das Token erlaubt |
+| LDAP (OpenLDAP) | die Teilbäume der Abbildung, dazu Gruppen außerhalb, die einen DN aus ihnen nennen, und Verweise nach Namen, auch außerhalb des Verzeichnisses (etwa `sudoers`) | Einträge mit eigenem Kennwort anlegen und sich als sie anmelden; einen vorhandenen löschen und unter demselben DN mit eigenem Kennwort neu anlegen; sich und andere in Gruppen des Teilbaums außerhalb der Positivliste aufnehmen und Gruppen anlegen; Einträge von Administratoren im Teilbaum ändern und löschen; einen DN, den eine Gruppe außerhalb nennt, übernehmen |
+| LDAP, Konto für Verweise | die festgelegten Suchbasen; keine Begrenzung zugesagt | Verweise dort lesen und entfernen, bei einer gemeinsamen Basis auch die eines anderen Mandanten |
+| Active Directory (AD-kompatibel) | die Such-Basis, die Gruppen der Positivliste und was die Domäne jedem Konto gibt | Konten mit eigenem Passwort anlegen, aktivieren und sich als sie anmelden, sich an ihnen das Recht zum Zurücksetzen geben; jeden Benutzer der Such-Basis ändern, deaktivieren und löschen; sich und Konten außerhalb der Such-Basis in Gruppen der Positivliste aufnehmen; etwa DNS-Einträge anlegen. Für Microsoft Active Directory ist keine Begrenzung zugesagt |
+| Kubernetes RBAC | der Cluster bzw. die Namespaces des Geltungsbereichs, dazu die Rechte jeder benannten Rolle | sich jede benannte Rolle geben und ihre Rechte nutzen, bei clusterweiten Bindungen im ganzen Cluster; fremde Bindungen löschen, auch auf `cluster-admin` und die der Cluster-Komponenten; Bindungen benannter Rollen umschreiben; leere Rollen binden, die später Regeln erhalten |
+| HashiCorp Vault | alle Entities und die Gruppen mit dem Präfix, dazu die Rechte jeder benannten Policy | benannte Policies an jede andere Entity und an Gruppen mit dem Präfix setzen, auch an sich über eine solche Gruppe; fremde Policies von anderen Entities entfernen; `metadata` jeder anderen Entity schreiben. Für OpenBao und Vault Enterprise ist keine Begrenzung zugesagt |
+| JDBC, Zeilen in Tabellen | die abgebildeten Tabellen samt dem, was Fremdschlüssel mitlöschen | jeden Wert in die Rollenspalte schreiben; Zeilen anderer Herkunft ändern und löschen; temporäre Tabellen anlegen |
+| JDBC, Konten und Rollen | der ganze Datenbank-Cluster, dazu die Rechte übernommener und angelegter Konten bis zu einer Superuser-Mitgliedschaft | Rollen der Positivliste jedem Konto und sich selbst geben, sie mit Anmeldung versehen, ändern und löschen; Rollen unter beliebigem Namen anlegen; das Kennwort übernommener und angelegter Konten setzen und sich als sie anmelden, mit allen Rechten, die der Betrieb ihnen gibt |
+| AWS IAM | das AWS-Konto; keine Begrenzung zugesagt | alles, was die Einrichtung erlaubt: wie ein Administrator des Kontos |
+| AWS IAM Identity Center | die Instanz und die genannten Konten; keine Begrenzung zugesagt | wie ein Administrator der Instanz und der genannten Konten |
+| Azure RBAC | der Geltungsbereich; keine Begrenzung zugesagt | wie ein Administrator des Geltungsbereichs |
+| Google Workspace / Cloud Identity | die Domäne; keine Begrenzung zugesagt | wie ein Administrator der Domäne |
+| SAP SuccessFactors, Ziel | das Personalsystem; keine Begrenzung zugesagt | wie ein Administrator des Personalsystems; ohne [Bindung des OAuth-Clients](#oauth-client-an-die-technische-identität-binden) Token für jeden Business-Benutzer |
+| SAP SuccessFactors, Quelle | die abgebildeten Objekte und Felder aller betroffenen Personen; keine Begrenzung zugesagt | alle diese Personaldaten lesen; ohne Bindung des OAuth-Clients Token für jeden Business-Benutzer |
 
 **Was den Schaden begrenzt:**
 
 - **Das Ziel,** soweit das Nachschlagen etwas als **begrenzt** nennt und Sie es [geprüft](#die-begrenzung-prüfen) haben.
-- **Sie, indem Sie die Identität sperren:** im Ziel deaktivieren oder ihre Zugangsdaten dort widerrufen. Das Framework
-  kann die technische Identität nicht sperren.
+- **Sie, indem Sie die Zugangsdaten im Ziel widerrufen** oder die Identität dort deaktivieren. Das Framework kann die
+  technische Identität nicht sperren. Den Wert aus Ihrer Secret-Verwaltung zu entfernen hilft gegen entwendete
+  Zugangsdaten nicht: Wer sie hat, meldet sich weiter am Ziel an.
 - **Die [Prüfung auf Abweichungen](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln)** meldet Änderungen an
   verwalteten Konten und Zuordnungen in dem Bereich, den sie liest, im Abstand von `DRIFT_CHECK_INTERVAL`. Sie
   erkennt, sie verhindert nicht.
@@ -99,10 +101,12 @@ zeigt Änderungen, zu denen kein Auftrag gehört.
 
 1. Widerrufen Sie die Zugangsdaten im Ziel (neues Client-Geheimnis, neues Kennwort, Token widerrufen) oder
    deaktivieren Sie die Identität dort.
-2. Ab dann scheitern die Aufträge an dieses Ziel mit `CREDENTIALS_INVALID`. **Sicherheitssperren und Austritte wirken
-   in diesem Ziel dann nicht;** sperren Sie dringende Konten mit den Mitteln des Ziels.
-3. Werten Sie das Audit des Ziels für den Zeitraum aus. Suchen Sie im Bereich der Tabelle oben nach den schwersten
-   Folgen: neue Konten, gesetzte Kennwörter, neue Zuordnungen, gelöschte Bindungen.
+2. Ab dann scheitern die Aufträge an dieses Ziel, je nach Antwort des Ziels mit `CREDENTIALS_INVALID` oder
+   `INSUFFICIENT_RIGHTS`. Haben Sie auch den Wert hinter dem Verweis entfernt, wiederholt das Framework die Aufträge,
+   bis er wieder auflösbar ist. **Sicherheitssperren und Austritte wirken in diesem Ziel in dieser Zeit nicht;** sperren
+   Sie dringende Konten mit den Mitteln des Ziels.
+3. Werten Sie das Audit des Ziels für den Zeitraum aus. Suchen Sie im Schadensradius der Tabelle oben nach den
+   schwersten Folgen: neue Konten, gesetzte Kennwörter, neue Zuordnungen, gelöschte Bindungen.
 4. Legen Sie die neuen Zugangsdaten unter dem bisherigen Verweis der
    [Betreiberbindung](ziele-und-quellen.md#betreiberbindungen-übergeben) ab und
    [nehmen Sie die Aufträge wieder auf](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden). Bei
