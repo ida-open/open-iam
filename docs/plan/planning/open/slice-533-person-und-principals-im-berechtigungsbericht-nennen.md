@@ -98,8 +98,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Leserecht auf die Zuordnungen, sonst ausgewiesen ohne; keine Attribute außer der Kennung für eine Identität, die
       allein als Person oder weitere Identität erscheint; eine Zuordnung zu einer gelöschten Identität erscheint nicht.
       Abruf und Export tragen dasselbe (`SPEC-313` Nr. 5). Das KDoc von `AccessReportPort` in `AccessReports.kt`
-      („ohne Zuweisung und ohne Zugriff ist das Ergebnis leer“) folgt der Lesart in `SPEC-313` Nr. 1: leer nur ohne
-      weitere Identität der Person, nach Rolle oder Angebot ohne Einträge.
+      („ohne Zuweisung und ohne Zugriff ist das Ergebnis leer“) folgt der Lesart in `SPEC-313` Nr. 1:
+      leer nur, wenn keine weitere Identität ihrer Person erscheint; nach Rolle oder Angebot ohne Einträge.
 - [ ] **Fälle in `make test`** entlang der Matrix in §3, im Modul und als Vertragsfälle in `AccessReportContract`,
       gegen Double und Umsetzung: je ein Fall für „Happy Path (Person)“, „Boundary (Rolle)“, „Boundary
       (Verantwortung)“ mit allen drei Stufen, „Boundary (Austritt der Verantwortlichen)“, „Boundary (Leserecht je
@@ -174,7 +174,8 @@ Komponente ist eine Planänderung.
 | Governance-E2E der Basiskomposition (Ort aus slice-509) | update | neue Szenarien aus `SPEC-317`, Erweiterung `TEN-E2E-008`, `SEC-34` über den Export |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 
-**Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier):**
+**Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier). Vor dem Start liest der Planner §2 und
+§3 ganz gegen `SPEC-313`, `SPEC-338`, `SPEC-383` und Liefer-Punkt 1 von slice-532:**
 
 | Achse | Stände |
 |---|---|
@@ -183,7 +184,7 @@ Komponente ist eine Planänderung.
 | Leserecht auf die Zuordnungen | ja · nein |
 | Sicht | nach Identität I1 · nach Identität I2 · nach Rolle · Export je Filter · Export des ganzen Mandanten |
 | Identitätsart | `PERSON` · Dienstidentität |
-| Verantwortliche der Dienstidentität | wirksam · unter `SECURITY_HOLD` · gewechselt (I3) · gelöscht · ausgetreten |
+| Verantwortliche der Dienstidentität | wirksam · unter `SECURITY_HOLD` · gewechselt (I3) · gelöscht · ausgetreten · Austritt fällig, noch nicht ausgeführt |
 | Principals der Identität | keiner · einer · mehrere · einer auch in Mandant B zugeordnet |
 | Attribute | ohne Pseudonym · mit pseudonymisiertem Attribut |
 | Zuordnung einer gelöschten Identität | keine · vorhanden |
