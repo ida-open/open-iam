@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** — (gelesen, nicht geändert).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude · Zweig `slice-491`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
