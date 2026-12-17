@@ -29,7 +29,9 @@ Boundary, Negative ·
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-093` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt
+nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
+eigener Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -81,8 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 

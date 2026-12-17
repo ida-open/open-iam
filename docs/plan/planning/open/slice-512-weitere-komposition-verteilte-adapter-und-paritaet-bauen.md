@@ -36,7 +36,12 @@ Happy, Boundary, Negative ·
 [ADR-0005](../../adr/0005-opentelemetry-collector.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-014` · `SPEC-015` · `SPEC-016` · `SPEC-017` · `SPEC-018` · `SPEC-019` · `SPEC-028` ·
+`SPEC-031` · `SPEC-034` · `SPEC-083` · `SPEC-084` · `SPEC-085` · `SPEC-086` · `SPEC-089` · `SPEC-097` · `SPEC-098` ·
+`SPEC-102` · `SPEC-117` · `SPEC-129` · `SPEC-130` · `SPEC-131` · `SPEC-132` · `SPEC-155` · `SPEC-170` · `SPEC-175` ·
+`SPEC-176` · `SPEC-177` · `SPEC-184` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt
+nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
+eigener Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -82,8 +87,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Messaging-, Prozess- und Telemetrie-Adapter haben Hauptcode; die weitere Komposition initialisiert mit ihnen.
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 

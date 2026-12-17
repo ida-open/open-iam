@@ -25,7 +25,8 @@ Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-rege
 [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-025 · SPEC-029 · SPEC-041 · SPEC-456 · SPEC-457 · SPEC-460 · SPEC-461 · SPEC-462.
+**Berührte Spec-Stellen:** SPEC-025 · SPEC-029 · SPEC-033 · SPEC-041 · SPEC-456 · SPEC-457 · SPEC-460 · SPEC-461 ·
+SPEC-462 — Träger von `SPEC-025`, `SPEC-029` und `SPEC-033` nach slice-491 (Klasse Produkt).
 
 **Verantwortlich:** —
 
@@ -83,7 +84,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
       Happy,
   [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
-      Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) tragen je mindestens
+      Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) sowie die Stellen
+      `SPEC-025`, `SPEC-029` und `SPEC-033` tragen je mindestens
       einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
       mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
       mehr unter „Ohne Nachweis“.

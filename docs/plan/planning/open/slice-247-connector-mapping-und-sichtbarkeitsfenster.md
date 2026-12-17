@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-138` Nr. 5 · `SPEC-450` Nr. 3 · `SPEC-452`.
+**Berührte Spec-Stellen:** `SPEC-138` Nr. 5 · `SPEC-450` Nr. 3 · `SPEC-452` · `SPEC-161` — Träger von `SPEC-161`
+nach slice-491 (Klasse Produkt).
 
 **Verantwortlich:** —
 
@@ -56,6 +57,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Worker verwendet die Connector-Antwort. Ein prüfbarer Ablauf mit steuerbarer Uhr unterscheidet
       sofortige und verzögerte Sichtbarkeit. Für die verzögerte Antwort aus einer Fixture belegt er den Start bei
       Antwort bzw. Timeout oder Verbindungsabbruch und den wachsenden Backoff nach `SPEC-138` Nr. 5.
+- [ ] `SPEC-161` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag die Stelle nennt und der den Default von
+      `TARGET_VISIBILITY_WINDOW` prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
