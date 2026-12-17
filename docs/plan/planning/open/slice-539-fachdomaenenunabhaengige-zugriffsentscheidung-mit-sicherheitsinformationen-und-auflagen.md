@@ -27,11 +27,14 @@ Verträge), [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierun
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) ·
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
-[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md); neue ADR der dynamischen Policy in Liefer-Punkt 1
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md);
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed)
 
-**Berührte Spec-Stellen:** `SPEC-382` (Policy-Port) · `SPEC-384` (Berechtigungsmodell, Quellen von Bedingungen) · neue
-Stellen der generischen Entscheidung, der Sicherheitsinformationen und der Auflagen, angelegt in Liefer-Punkt 1 durch
-den Architect.
+**Berührte Spec-Stellen:** `SPEC-382` (Policy-Port) · `SPEC-384` (Berechtigungsmodell, Quellen von Bedingungen) ·
+[`LH-FA-58.a`](../../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung),
+[`LH-FA-59.a`](../../../../spec/specification.md#lh-fa-59a--sicherheitsinformationen-und-auflagen), `SPEC-646` bis
+`SPEC-651`, `SPEC-656` bis `SPEC-659`, `SPEC-661` bis `SPEC-665`, `SPEC-673`, `SPEC-027` (`decisionModel`) · `ARC-215`
+bis `ARC-217`, `ARC-220`, `ARC-221`.
 
 **Verantwortlich:** —
 
@@ -49,8 +52,8 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine JVM-Anwendung ohne IAM-Abhängigkeit bewertet eigene Subjekt-, Ressourcen- und Aktionstypen deklarativ,
 erhält eine Entscheidung mit Kennung, Policy-Version, Gültigkeitsgrenze und Auflagen und bezieht
 Sicherheitsinformationen mit Herkunft und Gültigkeit ein, ohne dass fehlende, veraltete oder widersprüchliche
-Informationen eine Erlaubnis tragen; vorher entscheidet der Architect die dynamische Policy in einer ADR und legt die
-Verträge fest.
+Informationen eine Erlaubnis tragen; ADR und Verträge stehen in
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) und den berührten Spec-Stellen.
 
 **Herkunft:** Lastenheft 0.104.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige dynamische
 Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md). Der Antrag ist in zwei Slices geschnitten: dieser trägt
@@ -98,15 +101,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entscheidung und Festlegungen des Architects vor dem Code:** neue ADR der dynamischen Policy (Lage der
-      generischen Auswertung neben `blf-policy`, Verträge, Grenze zur IAM-Komposition, mindestens drei Alternativen,
-      Fitness Function nach [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)),
-      dazu ein eigener Commit in `spec/specification.md` mit Historie-Zeile: Typen und Anfrage nach
-      [LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) und b), Form
-      der Entscheidung nach d), historische Entscheidung nach g), Sicherheitsinformationen nach
-      [LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen)
-      a) und b) mit der Grenze externer Entscheidungen, Auflagen nach c) und e), Gültigkeit nach d), Fälle und Zeilen
-      der Rückverfolgbarkeitstabelle.
+Die Festlegungen stehen vor diesem Slice:
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed, Modul `blf-decision`,
+Fitness Functions `ARCH-NEG-36` und `ARCH-NEG-37`),
+[`LH-FA-58.a`](../../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung),
+[`LH-FA-59.a`](../../../../spec/specification.md#lh-fa-59a--sicherheitsinformationen-und-auflagen), `SPEC-646` bis
+`SPEC-651`, `SPEC-656` bis `SPEC-659` mit Fehlercodes in `SPEC-658` und Defaults `SPEC-661` bis `SPEC-665` und
+`SPEC-673`, Sicht `ARC-215` bis `ARC-217`.
+
 - [ ] **Generische Entscheidung:** Auswertung ohne IAM-Fachtypen, Bindung an Mandant, Aufrufer und Subjekt, Simulation
       ohne ausführbare Erlaubnis, Verbote und Auswertungsgrenzen ohne Freigabe, historische Entscheidung mit gelöschter
       Evidenz; Fälle zu den Kriterien von
@@ -119,7 +121,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Simulation als Erlaubnis zurückgegeben, veraltete
@@ -140,8 +142,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen (`SPEC-646`
+      bis `SPEC-660`) bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
       dem Code; unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -155,17 +157,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst ADR und Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
-Modulnamen nennt die ADR; die Tabelle nennt die Kandidaten.
+Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle hier, dann Code. Das Modul ist
+`blf-decision` nach [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md).
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` und ADR-Index | neu | ADR der dynamischen Policy |
-| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Historie-Zeile, neue Komponente in der Sicht |
+| `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Verträge der Entscheidung, der Sicherheitsinformationen und der Auflagen) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
-| `blf/core/` (Modul der generischen Auswertung nach der ADR) | neu | Auswertung ohne IAM-Fachtypen |
-| `settings.gradle.kts` und a-check-Regeln | update | neues Modul und seine Grenzen ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| `blf/core/blf-decision/` | neu | Auswertung ohne IAM-Fachtypen (`SPEC-646`) |
+| `settings.gradle.kts` und a-check-Regeln | update | neues Modul und seine Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | `blf/testing/blf-testing/` | update | Vertragsfälle und Double der Sicherheitsinformationen |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -193,8 +194,9 @@ liegt flach unter `docs/plan/planning/` auf `main`), und kein Slice in `in-progr
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die ADR legt die generische Auswertung als Umbau von
-  `blf-policy` statt als neues Modul fest; dann trägt ein eigener Slice den Umbau, und dieser baut darauf.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Review von
+  [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) verlangt die generische Auswertung
+  als Umbau von `blf-policy` statt als neues Modul; dann trägt ein eigener Slice den Umbau, und dieser baut darauf.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und
   ist nicht angenommen.
@@ -204,8 +206,9 @@ liegt flach unter `docs/plan/planning/` auf `main`), und kein Slice in `in-progr
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
 beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, die ADR steht auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die
-Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
+Die Liefer-Punkte sind belegt, [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) steht
+auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert Spec-Review, Code-Review
+und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -214,8 +217,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 
 - Die Nachschau des Annahme-Reviews lässt L2 teilweise offen: Ob „explizite Mandantenbindungen“ globaler Quellen
   ([LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a)) alle Mandanten ausdrücklich
-  nennen müssen; Festlegung in [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md),
-  hier nur gelesen.
+  nennen müssen; festgelegt in `SPEC-649` Nr. 1 a) als eigene Bindung je Mandant (Lesart, dem Operator vorgelegt),
+  gebaut in [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md).
 - Die generische Auswertung kann die interne Semantik nach
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f) still ändern; die Matrix führt das Paar
   Information × Entscheidungsart, und die bestehenden Vertragsfälle des Policy-Ports laufen unverändert mit.
