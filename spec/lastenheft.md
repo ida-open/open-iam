@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.101.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.105.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -242,18 +242,22 @@ eines Principals zu der Identität hindert das Löschen nicht; sie besteht nach 
 außerdem die Werte und Einträge des Objekts in einem angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im
 Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
-Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
-schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
-einen Adapter, der in eine eigene, von der Datenhaltung getrennte PostgreSQL-Datenbank schreibt, nur anhängend außer
-beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage
-scheitert die Initialisierung (LH-FA-09), außer die Ablage ist ausdrücklich mit einer Begründung abgeschaltet; die
-Abschaltung wird bei jeder Initialisierung gemeldet und im [Audit der Installation](#glossar-audit-installation)
-erfasst. Alle Zusagen dieses Lastenhefts, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt,
-gelten nur mit Ablage; ohne sie stellt der Betreiber den Datenschutz sicher (LH-RB-12). Eine Löschung und ein Vermerk
-gelingen auch, während die Ablage nicht erreichbar ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Steht
-ein Eintrag beim Zurücksetzen oder Verlust der Datenhaltung noch nicht in der Ablage, wird er nach dem Restore nicht
-angewendet. Ob die Datenbank der Ablage getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird,
-prüft das System nicht; die Betreiberanleitung muss das nennen.
+Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
+Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
+Entscheidungsgenerationen (LH-FA-57 h), LH-FA-61 j)) und die Einträge einer Fachdomäne zu ihren Einschränkungen in der
+fachdomänenunabhängigen Provisionierung (LH-FA-62 j)) schreibt das Framework über Ports an einen Ablageort außerhalb der
+wiederherzustellenden Datenhaltung. Es liefert dafür einen Adapter, der in eine eigene, von der Datenhaltung getrennte
+PostgreSQL-Datenbank schreibt, nur anhängend außer beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt
+dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage scheitert die Initialisierung (LH-FA-09), außer die Ablage ist
+ausdrücklich mit einer Begründung abgeschaltet; die Abschaltung wird bei jeder Initialisierung gemeldet und im [Audit
+der Installation](#glossar-audit-installation) erfasst. Alle Zusagen dieses Lastenhefts, dass etwas nach einem Restore
+erneut angewendet wird oder bestehen bleibt, gelten nur mit Ablage, auch die des Einschränkungsprotokolls (LH-FA-55);
+ohne sie stellt der Betreiber den Datenschutz sicher (LH-RB-12). Eine Löschung und ein Vermerk gelingen auch, während
+die Ablage nicht erreichbar ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Eine Einschränkung nach
+LH-FA-55 a) ist bestätigt, sobald ihr Eintrag in der Ablage steht oder, ist die Ablage nicht erreichbar, sobald sein
+Rückstand gemeldet ist (LH-FA-55 c)). Steht ein Eintrag beim Zurücksetzen oder Verlust der Datenhaltung noch nicht in
+der Ablage, wird er nach dem Restore nicht angewendet. Ob die Datenbank der Ablage getrennt gesichert und nicht zusammen
+mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die Betreiberanleitung muss das nennen.
 
 Löschung nach Restore: Wird eine Löschung erneut angewendet, gewinnt sie. Beziehungen und Zuweisungen, die der
 wiederhergestellte Stand noch auf das Objekt oder vom Objekt führt, werden dabei entfernt bzw. beendet und auditiert,
@@ -331,6 +335,159 @@ Wiederanwendung der Löschung nach einem Restore).
 
 ---
 
+#### LH-FA-55 — Einschränkungen überdauern den Restore
+
+**Beschreibung:** Eine bestätigte Einschränkung der Rechte einer Identität, deren Eintrag in der Ablage steht, gilt nach
+einem Restore (LH-QA-08) weiter, auch wenn sie im Verlustfenster liegt; kein Auftrag aus dem Sicherungsstand hebt sie im
+Ziel auf. Ein Eintrag, der beim Verlust der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht
+angewendet (LH-FA-02).
+
+- a) Einschränkungsprotokoll: Das Framework führt in der Ablage außerhalb der wiederherzustellenden Datenhaltung
+  (LH-FA-02) ein Einschränkungsprotokoll, je Mandant (LH-FA-36). Es enthält allein diese Einschränkungen:
+  - das Setzen einer Sicherheitssperre (`SECURITY_HOLD`, LH-FA-32);
+  - den Übergang nach `DISABLED` mit dem Grund `LEFT` (LH-FA-32);
+  - das Lösen und das Ändern einer Zuordnung eines Principals (LH-FA-24);
+  - das Beenden einer Zuweisung, auch durch Entzug, Fristende (LH-FA-41) oder Rezertifizierung (LH-FA-42), und das
+    Beenden eines Zugriffs aus einem Zugriffsangebot (LH-FA-52).
+
+  Erweiternde Änderungen, etwa Zuweisen, Reaktivieren, Rückkehr oder Zuordnen, stehen nicht im Protokoll. Ein Eintrag
+  entsteht gleich auf welchem Weg die Einschränkung entsteht, auch durch einen Wechsel des Grundes, zeitgesteuert und
+  aus einem Lauf einer führenden Quelle (LH-FA-45); auch das Aufheben einer Sicherheitssperre steht im Protokoll.
+- b) Inhalt eines Eintrags: Mandant, Kennung des Objekts, Art der Einschränkung, Zeitpunkt und gegebenenfalls der
+  codierte Grund; keine Personendaten (LH-RB-12). Den Principal einer Zuordnung nennt der Eintrag nur in einer nicht
+  rückrechenbaren Form, an der das Framework ihn beim Anwenden wiedererkennt, wie beim Sperrvermerk (LH-FA-45 i)).
+- c) Schreiben: Der Eintrag entsteht in der Transaktion der Einschränkung. Ist die Ablage nicht erreichbar, gilt die
+  Einschränkung trotzdem, der Eintrag wird nach der Regel aus LH-FA-02 nachgeholt und sein Rückstand gemeldet; eine
+  Einschränkung scheitert nie an der Ablage. In die Ablage gelangt der Eintrag erst nach dem Abschluss der Transaktion;
+  eine gescheiterte oder zurückgerollte Transaktion hinterlässt keinen Eintrag, und angewendet wird allein ein Eintrag
+  zu einer bestätigten Einschränkung. Bestätigt wird die Einschränkung, sobald ihr Eintrag in der Ablage steht oder, ist
+  die Ablage nicht erreichbar, sobald ihr Rückstand gemeldet ist.
+- d) Anwenden: Bei jeder Initialisierung (LH-FA-09) wendet das Framework die Einträge an, die der Stand der Datenhaltung
+  noch nicht enthält, in der Reihenfolge ihrer Zeitpunkte und bevor es Anfragen bedient, offene Aufträge wieder
+  aufnimmt, einen Lauf einer führenden Quelle beginnt oder zeitgesteuerte Übergänge ausführt. Ob ein Eintrag enthalten
+  ist, hält die Datenhaltung in der Transaktion der Einschränkung und in der des Anwendens fest; einen enthaltenen
+  wendet sie nicht erneut an, sodass eine spätere Änderung im laufenden Betrieb, etwa eine Rückkehr, nach einem Neustart
+  bestehen bleibt. Jedes Anwenden ist ein Audit-Ereignis im Audit des Mandanten mit dem Auslöser „System“, der Art und
+  dem Zeitpunkt des Eintrags. Das Anwenden gilt auch in einem gesperrten Mandanten (LH-FA-37 b)); seine Aufträge ruhen
+  dort. Es braucht keine Erlaubnis der Policy, bei jeder Umsetzung (LH-FA-50 a)); es genügt die Berechtigung, die bei
+  der Einschränkung geprüft wurde, und die Bedingungen des ursprünglichen Übergangs gelten als erfüllt.
+- e) Wirkung: Ein angewendeter Austritt hat alle Folgen nach LH-FA-32; seine Löschfrist beginnt mit dem Zeitpunkt des
+  Eintrags. Eine angewendete Sicherheitssperre hat alle Folgen nach LH-FA-32. Ist der letzte Eintrag zu einer Identität
+  das Aufheben einer Sicherheitssperre, setzt das Protokoll keine Sperre; eine Sperre, die der wiederhergestellte Stand
+  führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine geänderte Zuordnung ist danach von der bisherigen
+  Identität gelöst; die neue Zuordnung entsteht nicht aus dem Protokoll. Eine erneut angewendete Löschung (LH-FA-02)
+  geht jedem Eintrag zu demselben Objekt vor, und ein Eintrag zu einem Objekt, das der wiederhergestellte Stand nicht
+  führt, ändert nichts. Ein aktivierender zeitgesteuerter Übergang (LH-FA-48 e)), dessen Voraussetzung ein angewendeter
+  Eintrag aufhebt, entfällt.
+- f) Offene Aufträge: Ein offener Auftrag, dessen Sollzustand ein angewendeter Eintrag überholt, ändert in keinem Ziel
+  etwas; maßgeblich ist der Sollzustand nach dem Anwenden (LH-FA-05).
+- g) Wiederanlaufsperre: Nach einem Restore, den der Betreiber bei der Initialisierung nach LH-FA-09 angibt, hält das
+  Framework in jedem Mandanten jeden erlaubenden Provisionierungsauftrag zurück, bis die Freigabe nach h) erfolgt.
+  Entziehen, Deaktivieren, Löschen und Austritte laufen sofort. Ohne Restore-Angabe gilt die Wiederanlaufsperre nicht;
+  der Restore gilt dann als Neustart. Erlaubend ist ein Auftrag, der in einem Ziel ein Konto anlegt oder aktiviert, eine
+  Zuordnung herstellt oder ein Feld setzt, aus dem ein Zielsystem oder ein nachgelagerter Dienst nach LH-FA-05 e) Rechte
+  oder eine Anmeldung ableiten kann; ein Auftrag, der allein andere Attribute ändert, läuft. Die Sperre gilt für die
+  offenen Aufträge des Sicherungsstands und für jeden erlaubenden Auftrag, der im Mandanten bis zur Freigabe entsteht.
+  Verlangt ein Auftrag beides, führt das Framework die einschränkenden Operationen aus und hält die erlaubenden zurück;
+  erfolgreich ist er erst nach ihnen. Ein zurückgehaltener Auftrag ist weder im dauerhaften Fehlerstatus noch in
+  Quarantäne und verbraucht keine Wiederholungen. Die Sperre gilt auch ohne Ablage. Solange ein Mandant zurückgehaltene
+  Aufträge hat, meldet das Framework das.
+- h) Freigabe: Die Freigabe erfolgt im laufenden Betrieb; Freigabe und abgewiesene Freigabe sind auditiert. Freigeben
+  darf allein ein Principal, dem im Mandanten die Systemrolle `security-officer` (LH-FA-38 g)) zugeteilt ist, dem die
+  Policy das Freigeben ausdrücklich erlaubt (LH-FA-06 i)) und der die Bedingung nach LH-FA-06 j) erfüllt; die Freigabe
+  ist eine entscheidende Handlung. Sie gilt allen zurückgehaltenen Aufträgen des Mandanten und beendet für ihn die
+  Wiederanlaufsperre. Ausgenommen sind Aufträge zu einer Identität der Person des Freigebenden (LH-FA-06 k)): Sie
+  bleiben zurückgehalten, bis eine andere Person mit der Systemrolle sie freigibt; hat der Mandant keine, bleiben sie
+  es, bis die Anwendung einer anderen Person die Systemrolle zuteilt (LH-FA-38 g)). Ein freigegebener Auftrag läuft mit
+  dem dann geltenden Sollzustand.
+- i) Abfrage: Die zurückgehaltenen Aufträge eines Mandanten sind berechtigt (Deny-by-default, LH-FA-06) abfragbar, mit
+  Ziel, Kennung der Identität, verlangten Operationen und Zeitpunkt des Zurückhaltens, nur Daten des Mandanten des
+  Aufrufs (LH-FA-36).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine Sicherung S; danach im Verlustfenster eine Sicherheitssperre der Identität A, der
+  Austritt von B, das Lösen der Zuordnung von Principal P, das Beenden einer Zuweisung von C und das Beenden eines
+  Zugriffs aus einem Zugriffsangebot von C, jede bestätigt und mit Eintrag in der Ablage. Wenn: die Datenhaltung auf S
+  zurückgesetzt und mit Restore-Angabe initialisiert wird. Dann: ist vor der ersten bedienten Anfrage A gesperrt, B
+  ausgetreten mit allen Folgen und dem Beginn der Löschfrist zum Zeitpunkt des Eintrags, P keiner Identität zugeordnet
+  und Zuweisung und Zugriff von C beendet; jedes Anwenden steht im Audit des Mandanten mit dem Auslöser „System“.
+- **Boundary (Herkunft der Einträge):** Gegeben: Im Verlustfenster ein Austritt aus einem Lauf einer führenden Quelle,
+  ein Austritt zum Datum, ein Wechsel von `TEMPORARY_ABSENCE` nach `SECURITY_HOLD` und das Fristende einer befristeten
+  Zuweisung. Wenn: nach dem Restore initialisiert wird. Dann: ist jede dieser Einschränkungen angewendet.
+- **Boundary (Reihenfolge):** Gegeben: Im Sicherungsstand ein fälliges Rückkehrdatum der im Verlustfenster gesperrten
+  Identität A, ein fälliger vorab datierter Eintritt der im Verlustfenster ausgetretenen Identität K, ein fälliger Lauf
+  einer führenden Quelle und ein Principal mit Erlaubnis der Policy für A. Wenn: nach dem Restore initialisiert wird und
+  der Principal sofort A liest. Dann: ist A beim Lesen gesperrt, der Lauf sieht A gesperrt, der zeitgesteuerte Übergang
+  reaktiviert A nicht, und der Eintritt von K entfällt.
+- **Boundary (ohne Policy und gesperrter Mandant):** Gegeben: Ein Berechtigungsmodell, das nach dem Restore niemandem
+  das Deaktivieren erlaubt, und ein Mandant, der im Sicherungsstand gesperrt ist. Wenn: nach dem Restore initialisiert
+  wird. Dann: sind die Einträge beider Mandanten angewendet; die Aufträge des gesperrten Mandanten ruhen bis zum
+  Aufheben seiner Sperre.
+- **Boundary (Löschung und fehlendes Objekt):** Gegeben: Im Verlustfenster der Austritt von D und danach das Löschen von
+  D, und ein Eintrag zu einer Identität E, die erst nach S angelegt wurde. Wenn: nach dem Restore initialisiert wird.
+  Dann: ist D gelöscht, ohne Austritt und Löschfrist, und zu E ändert sich nichts.
+- **Boundary (offener Auftrag):** Gegeben: S enthält offene Aufträge, die das Konto von B aktivieren und die Zuordnung
+  aus der Zuweisung von C herstellen. Wenn: nach dem Restore initialisiert wird. Dann: aktiviert kein Auftrag das Konto
+  von B und ordnet keiner die Zuordnung von C zu; die Aufträge, die beides entziehen, laufen sofort und werden durch
+  Lesen verifiziert.
+- **Boundary (Wiederanlaufsperre und Freigabe):** Gegeben: Nach dem Restore mit Restore-Angabe ein Auftrag, der für die
+  Identität F ein Konto anlegt, und ein Auftrag, der eine Zuordnung von G entzieht. Wenn: beide anstehen, die
+  zurückgehaltenen Aufträge abgefragt werden und danach der Security Officer freigibt. Dann: wartet der erste bis zur
+  Freigabe, erscheint in der Abfrage, verbraucht keine Wiederholung und wird als zurückgehalten gemeldet; der zweite
+  läuft sofort; nach der Freigabe läuft der erste mit dem dann geltenden Sollzustand, und die Freigabe steht im Audit.
+- **Boundary (gemischter Auftrag und Felder):** Gegeben: Nach dem Restore ein Auftrag, der in einem Ziel eine Zuordnung
+  entzieht und eine andere herstellt, einer, der ein Feld setzt, aus dem das Ziel eine Anmeldung ableitet, und einer,
+  der allein eine Telefonnummer ändert. Wenn: sie anstehen. Dann: wird der Entzug sofort ausgeführt, die Zuordnung und
+  das Feld erst nach der Freigabe, die Telefonnummer sofort; der erste Auftrag gilt bis zur Freigabe nicht als
+  erfolgreich.
+- **Boundary (Neustart ohne Restore):** Gegeben: Eine Sicherheitssperre und ein Austritt, die der Security Officer bzw.
+  eine Rückkehr im laufenden Betrieb wieder aufgehoben haben, und ein zweiter Restore-Fall, in dem nach dem ersten
+  Anwenden eine angewendete Sperre aufgehoben wurde. Wenn: das Framework jeweils ohne Restore neu initialisiert wird.
+  Dann: wendet es keinen Eintrag erneut an, die Identitäten bleiben aktiv, und kein Auftrag wird zurückgehalten.
+- **Boundary (Restore ohne Angabe):** Gegeben: Der Fall des Happy Path. Wenn: ohne Restore-Angabe initialisiert wird.
+  Dann: sind alle Einschränkungen angewendet, und kein Auftrag wird zurückgehalten.
+- **Boundary (Aufheben einer Sperre):** Gegeben: Eine Identität H, deren Sperre S führt und im Verlustfenster aufgehoben
+  wurde, und eine Identität J, deren Sperre im Verlustfenster gesetzt und wieder aufgehoben wurde. Wenn: nach dem
+  Restore initialisiert wird. Dann: ist H gesperrt, bis der Security Officer erneut aufhebt, und J nicht gesperrt.
+- **Boundary (Ablage nicht erreichbar):** Gegeben: Die Ablage ist nicht erreichbar. Wenn: eine Identität gesperrt wird
+  und die Ablage danach zurückkehrt. Dann: gilt und bestätigt das System die Sperre sofort, meldet den Rückstand und
+  holt den Eintrag nach der Rückkehr nach.
+- **Negative (gescheiterte Transaktion):** Gegeben: Ein Austritt, der am Versionskonflikt (LH-FA-02) scheitert, und
+  einer, den die Policy abweist. Wenn: das Framework danach mit und ohne Restore initialisiert wird. Dann: steht kein
+  Eintrag zu ihnen in der Ablage, keine der beiden Identitäten ist ausgetreten, und keine Löschfrist läuft. Gegenprobe:
+  Ein Eintrag, der vor dem Abschluss der Transaktion in die Ablage gelangt, lässt den Nachweis fehlschlagen.
+- **Negative (Freigabe):** Gegeben: Zurückgehaltene Aufträge, darunter einer zur Identität des Security Officers. Wenn:
+  ein Principal ohne die Systemrolle, ein Security Officer ohne Erlaubnis der Policy, ein Principal einer
+  Dienstidentität und der Security Officer für den Auftrag seiner eigenen Person freigeben. Dann: wird jede Freigabe mit
+  einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert, und die Aufträge bleiben
+  zurückgehalten.
+- **Negative (Abfrage):** Gegeben: Ein Principal ohne die Berechtigung und ein in Mandant A berechtigter Principal.
+  Wenn: der erste die zurückgehaltenen Aufträge von A und der zweite die von Mandant B abfragt. Dann: wird der erste mit
+  einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen, der zweite erhält keine Aufträge von B.
+- **Negative (Inhalt):** Gegeben: Im Verlustfenster eine Zuweisung, eine Reaktivierung und eine neue Zuordnung. Wenn:
+  nach dem Restore initialisiert und das Einschränkungsprotokoll mit einem Payload-Scanner mit synthetischen
+  Personendaten und Principal-Kennungen geprüft wird. Dann: steht keine der drei Änderungen im Einschränkungsprotokoll,
+  keine lebt wieder auf, und der Scanner findet nichts.
+- **Negative (Rückstand):** Gegeben: Eine Sperre bei nicht erreichbarer Ablage, danach der Verlust der Datenhaltung vor
+  dem Nachholen. Wenn: nach dem Restore initialisiert wird. Dann: war der Rückstand vor dem Verlust gemeldet, und die
+  Sperre gilt nach dem Restore nicht (LH-FA-02).
+
+**Out-of-Scope:** Erweiternde Änderungen im Verlustfenster bleiben verloren, und eine Einschränkung, der im
+Verlustfenster eine erweiternde Änderung folgte (etwa Austritt und Rückkehr), gilt nach dem Restore wieder; Grund: Das
+Protokoll hebt keine Einschränkung auf. Nicht im Protokoll und weiter auf dem Sicherungsstand: die Beurlaubung
+(`TEMPORARY_ABSENCE`), Beziehungen und Attribute, aus denen Rechte folgen (LH-FA-50), Rollenänderungen (LH-FA-38),
+Stände eines Berechtigungsmodells, Ausnahmen der Funktionstrennung, Mandantensperren (LH-FA-37) und das Entfernen eines
+Ziels (LH-FA-05 m)); Grund: Der Umfang des Protokolls ist vorgegeben. Ein erlaubender Auftrag, der daraus folgt, etwa
+die Reaktivierung eines Kontos nach einer verlorenen Beurlaubung, wartet nach einem angegebenen Restore auf die Freigabe
+nach h). Ein Konto, das ein Auftrag vor dem Ausfall im Ziel schon angelegt oder aktiviert hat, behandelt der Abgleich
+nach LH-FA-05, nicht das Protokoll. Ob ein Principal freigeben darf, entscheidet der wiederhergestellte Stand von Modell
+und Systemrolle. Nicht Gegenstand sind außerdem das Kürzen des Protokolls, die Beendigung ausgestellter Tokens und
+Sitzungen (LH-FA-32, Out-of-Scope) und eine Sperre der Authentisierung und der Entscheidungen der Policy nach einem
+Restore.
+
+---
+
 #### LH-FA-03 — Berechnete Attribute und dauerhafte Neuberechnung
 
 **Beschreibung:** Deklarative Value Templates berechnen Attribute auf Basis versionierter Regeln; Änderungen an Objekten
@@ -361,6 +518,8 @@ mit dem sie begonnen hat. Jeder spätere Stand des Pakets kann je Prozess festle
 abbrechen, auch für einen Prozess, den er nicht mehr enthält; ohne diese Angabe laufen sie weiter. Ab seiner Aktivierung
 führt eine abzubrechende Instanz keinen Schritt mehr aus; schon Bewirktes bleibt, und der Abbruch ist auditiert. Nach
 einem Restore, der die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand erneut aktiviert ist.
+Die Ereignisse der Neubewertung externer Entscheidungen werden dauerhaft und wiederaufnehmbar verarbeitet; Duplikate und
+Reihenfolgewechsel reaktivieren keine Erlaubnis (LH-FA-61 b)).
 
 Ereignisse eines Prozesses: Ein Prozess wartet und beginnt allein auf Ereignisse, die das Framework führt oder die
 Anwendung im Code deklariert, und erzeugt allein deklarierte. Er beginnt keine Instanz für ein Ereignis, das entstand,
@@ -461,7 +620,10 @@ Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verl
 #### LH-FA-05 — Provisionierung
 
 **Beschreibung:** Zielsysteme werden über austauschbare Connectoren mit einem berechneten Sollzustand abgeglichen;
-Fehler und Wiederholungen sind kontrolliert.
+Fehler und Wiederholungen sind kontrolliert. Die fachdomänenunabhängige Provisionierung regelt LH-FA-62. IAM-spezifisch
+sind an dieser Anforderung die Festlegungen, die an die Identitätsverwaltung gebunden sind; was nach ihr ohne IAM
+nutzbar ist (LH-FA-06 j)), bleibt es. Die IAM-Provisionierung nutzt die gemeinsamen Mechanismen nach LH-FA-62, und jede
+Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
 
 - a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
   Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44 und LH-FA-54 fest; was dort nicht genannt ist, ist nicht
@@ -478,17 +640,17 @@ Fehler und Wiederholungen sind kontrolliert.
 - b) Ein als pseudonymisiert definiertes Attribut (LH-FA-33) erhält ein Ziel nur dann im Klartext, wenn die Abbildung
   des Ziels es nennt und das Attribut rückführbar ist; die Rückführung ist auditiert, und ein Auftrag, der den Klartext
   eines Attributs außerhalb der Abbildung verlangt, verletzt die Abbildung.
-- c) Das Ergebnis jedes Provisionierungsauftrags (erfolgreich, dauerhafter Fehler, Quarantäne, manuelle Entscheidung)
-  wird als Audit-Ereignis erfasst (LH-FA-06). Eine Verbindung zu einem Zielsystem ohne Transportabsicherung wird für
-  keinen Connector aufgebaut.
+- c) Das Ergebnis jedes Provisionierungsauftrags (erfolgreich, dauerhafter Fehler, Quarantäne, manuelle Entscheidung,
+  Zurückhalten nach einem Restore und die Freigabe, LH-FA-55 g), h)) wird als Audit-Ereignis erfasst (LH-FA-06). Eine
+  Verbindung zu einem Zielsystem ohne Transportabsicherung wird für keinen Connector aufgebaut.
 - d) Der Endstatus eines nicht erfolgreichen Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten,
   fehlende Rechte im Ziel, dauerhafter Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation,
-  die Reaktivierung eines Active-Directory-Kontos, die das System nach LH-FA-44 d) nicht ausführt, im Ziel
-  nicht vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß
-  gegen die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und
-  ein nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte,
-  oder der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne.
-  Beide Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
+  die Reaktivierung eines Active-Directory-Kontos, die das System nach LH-FA-44 d) nicht ausführt, im Ziel nicht
+  vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß gegen
+  die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein
+  nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder
+  der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide
+  Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
   Entscheidung. Ein verworfener Auftrag, der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle
   Entscheidung neu stellen: Es entsteht ein neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht
   an einem entfernten Ziel. Wo die Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag,
@@ -496,7 +658,10 @@ Fehler und Wiederholungen sind kontrolliert.
   Wiederaufnahme mehrerer Aufträge werden für diesen Auftrag mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung
   abgewiesen und auditiert. Dasselbe gilt, wenn die nach einer Freigabe (l)) gescheiterte Ableitung des Sollzustands
   wieder aufgenommen wird: Für Identitäten der eigenen Person wird sie abgewiesen und auditiert, für die übrigen wirkt
-  sie.
+  sie. Ein nach einem Restore zurückgehaltener Auftrag (LH-FA-55 g)) ist ein eigener Zustand neben dauerhaftem
+  Fehlerstatus und Quarantäne: Er verbraucht keine Wiederholungen und läuft nach der Freigabe (LH-FA-55 h)) mit dem dann
+  geltenden Sollzustand. Verlangt er auch einschränkende Operationen, führt das System diese sofort aus und hält allein
+  die erlaubenden zurück; erfolgreich ist der Auftrag erst, wenn auch diese ausgeführt sind.
 - e) Die Rechtegrenze ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb
   der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
   würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet
@@ -866,12 +1031,192 @@ Zielsystem durch das System selbst.
 
 ---
 
+#### LH-FA-62 — Fachdomänenunabhängige Provisionierung
+
+**Beschreibung:** Das Framework stellt eine eigenständig nutzbare, fachdomänenunabhängige Provisionierung bereit, die
+deklarativ bestimmte Sollzustände fachlicher Ressourcen über austauschbare Connectoren mit externen Zielsystemen
+abgleicht.
+
+- a) Die generische Provisionierung ist ohne IAM-spezifische Module, Typen, Regeln und Lebenszyklen nutzbar.
+- b) Fachdomänen können eigene Quellobjekttypen, Zielobjektklassen, Sollzustände, Lebenszyklen und zulässige
+  Zieloperationen definieren. Ein IAM-Kontolebenszyklus wird nicht vorausgesetzt. Löschung bedarf einer ausdrücklichen
+  autorisierten Vorgabe und einer freigegebenen Zieloperation.
+- c) Ein Quellobjekt kann mehrere Zielressourcen in einem oder mehreren Zielen benötigen; eine Zielressource kann
+  mehreren Quellobjekten dienen. Ressourcen sind innerhalb ihrer Mandanten- und Zielbindung eindeutig unterscheidbar.
+  Verwaltungsbereiche sind auch über Zielbindungen, Mandanten und Fachdomänen hinweg eindeutig abgegrenzt oder
+  nachweislich koordiniert. Nicht sicher abgrenzbare oder koordinierbare Bereiche werden nicht zum Schreiben
+  freigegeben. Bei unabhängigen Installationen ist die nachweisbare Abgrenzung eine Betreiberpflicht; eine globale
+  Erkennung unbekannter Bindungen wird nicht zugesagt. Der Wegfall eines Bedarfs darf verbleibende berechtigte Bedarfe
+  nicht beeinträchtigen. Erst der Wegfall des letzten Bedarfs kann eine fachlich autorisierte Entfernung auslösen; er
+  allein ist keine Löschfreigabe.
+- d) Die fachliche Ableitung und Zusammenführung des Sollzustands liegt in der jeweiligen Fachdomäne. Kundenspezifische
+  Ableitungen, Abbildungen und Entscheidungen unterliegen LH-QA-01. Implementierungen von Fachdomänen und Connectoren
+  über veröffentlichte Ports sind davon zu unterscheiden; beliebiger ausführbarer Kundencode wird nicht zugelassen.
+  Connectoren enthalten keine fachliche Entscheidungslogik.
+- e) Je verwalteter Ressource liegt höchstens ein zur Ausführung freigegebener Sollzustand vor. Nicht aufgelöste
+  Konflikte sperren betroffene Änderungen und werden gemeldet. Eine Ausnahme ist allein eine eindeutige, deklarativ
+  priorisierte und fachlich autorisierte Schutzmaßnahme, deren sichere Ausführung nachgewiesen ist; die Engine
+  entscheidet keine fachlichen Konflikte. Vor jedem Schreibaufruf werden Aktualität des Auftrags, gültige fachliche
+  Freigabe und technische Ausführungsberechtigung einschließlich Zielbindung und Verwaltungsumfang geprüft. Erkennbar
+  überholte oder nicht mehr freigegebene Aufträge beginnen keinen weiteren Schreibaufruf. Bereits abgesendete Aufrufe
+  können nachträglich wirksam werden; bei unbekanntem Ausgang bleibt die betroffene Ressource für weitere
+  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Eine Schutzmaßnahme hebt diese technische
+  Sperre nicht auf; nicht ausführbare Schutzmaßnahmen werden als Sicherheitsproblem gemeldet.
+- f) Auftragsverarbeitung, Wiederholungen, Verifikation durch Lesen, Behandlung unbekannter Ausgänge, Quarantäne,
+  Eigentumsnachweis, Mandantentrennung und Audit sind fachdomänenunabhängig nutzbar. Eine Schreibbestätigung allein gilt
+  nicht als Verifikation. Teilweise ausgeführte Änderungen werden erfasst; Erfolg setzt die vollständige Verifikation
+  des freigegebenen Sollzustands voraus. Kompensation ist nur bei eigener fachlicher Autorisierung und nachgewiesener
+  technischer Sicherheit zulässig. Systemübergreifende Atomarität wird nicht zugesagt. Wiederholungen dürfen nur
+  erfolgen, wenn eine doppelte fachliche Wirkung durch nachgewiesene Zielsystemfähigkeiten ausgeschlossen werden kann;
+  andernfalls bleibt der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer
+  Aufruf noch verspätet wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert
+  behandelt; manuelle Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen.
+- g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
+  gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
+  dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
+  zurückgerollte Änderung darf keinen ausführbaren Auftrag erzeugen.
+- h) Bestandsaufnahme, Erkennung von Soll-Ist-Abweichungen und kontrollierte Wiederherstellung des Sollzustands sind
+  fachdomänenunabhängig nutzbar. Die Fachdomäne entscheidet über die Behandlung von Abweichungen. Unvollständige
+  Bestandsaufnahme gilt nicht als Nachweis der Abwesenheit einer Ressource. Fremdbestand bleibt unverändert, solange
+  keine zulässige Übernahme erfolgt ist.
+- i) Die Fachdomäne verantwortet die fachliche Autorisierung und Freigabe. Die generische Provisionierung erzwingt
+  Mandanten- und Zielbindung, freigegebene Verwaltungsgrenzen, Eigentumsnachweis und Ausführungsberechtigung. Der
+  Connector erzwingt die zielsystemspezifischen technischen Schutzgrenzen, Transportabsicherung und zulässigen
+  Operationen. Unzulässige oder nicht sicher bestimmbare Änderungen werden abgewiesen. Eigentumsnachweis und
+  freigegebener Verwaltungsumfang sind getrennt zu prüfen: Eigentum an einer Ressource berechtigt nicht automatisch zur
+  Änderung aller Attribute oder Zuordnungen. Lesender Fremdbestand, verwaltete Teilbereiche und vollständig verwaltete
+  Ressourcen sind zu unterscheiden. Die unterstützten Operationen und Garantien eines Connectors (einschließlich
+  Verifikation, Sichtbarkeit, Bestandsumfang, Eigentumsnachweis und Konkurrenzkontrolle) sind dokumentiert und
+  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Ein
+  allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Zugangsdaten und geschützte Werte werden gemäß den bestehenden
+  Sicherheits- und Datenschutzanforderungen behandelt; sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose
+  erscheinen.
+- j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore, den der
+  Betreiber bei der Initialisierung nach LH-FA-09 angibt, darf nicht als gewöhnlicher Neustart behandelt werden. Bis zur
+  sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise werden Änderungen gesperrt, die veraltete
+  Berechtigungen wiederherstellen, Ressourcen unzulässig entfernen oder andere Sicherheitsgrenzen verletzen könnten. Die
+  maßgebliche Grundlage muss nachweislich gültig sein; weder der externe Istzustand noch die wiederhergestellte
+  Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Die bestehende Ablage außerhalb der
+  wiederherzustellenden Datenhaltung und die Restore-Zusagen nach LH-FA-02, LH-FA-09 und LH-QA-08 sind einzubeziehen.
+  Fehlt die gültige Grundlage, bleibt die Sperre bestehen. Fachliche Freigaben verbleiben in der Fachdomäne. Führt eine
+  Fachdomäne Einträge zu ihren Einschränkungen in der Ablage nach LH-FA-02, gilt nach dem Anwenden bei der
+  Initialisierung als festgestellt, was diese Einträge enthalten. Gesperrt sind allein Änderungen, die eine Berechtigung
+  oder einen Zugang herstellen oder erweitern, für jede Vorgabe ohne solchen Eintrag und in einer Fachdomäne ohne solche
+  Einträge für alle; ein Entzug, ein Deaktivieren und ein Löschen einer Ressource, deren Eigentum nachgewiesen ist,
+  laufen sofort. Das Entfernen einer Ressource ohne Eigentumsnachweis ist kein Entzug und wird abgewiesen, nicht
+  zurückgehalten. Aufgelöst wird die Sperre durch eine berechtigte, auditierte Freigabe im laufenden Betrieb; wer mit
+  welcher Berechtigung freigibt, legt die Fachdomäne fest. Ohne Restore-Angabe gilt der Restore als Neustart, und die
+  Sperre greift nicht.
+- k) Die generische Provisionierung wird als optional einbindbare, versionierte Bibliothek mit dokumentierten
+  öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
+- l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
+  Die generische Erweiterbarkeit begründet keine zusätzlichen zulässigen Operationen für ausgelieferte IAM-Connectoren.
+  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung. Welche Aufträge dort gesperrt sind und wer die Sperre
+  wie auflöst, regelt LH-FA-55 mit ihrer Wiederanlaufsperre und deren Freigabe, auch für Aufträge zu einer Identität der
+  Person des Freigebenden. Eine Zuordnung eines Principals nach LH-FA-24 d), die allein die wiederhergestellte
+  Datenhaltung führt, ist keine gültige Grundlage für einen gesperrten Auftrag.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Anwendung ohne IAM-Abhängigkeiten definiert einen eigenen
+  Ressourcentyp, deklarative Ableitung und einen Connector. Wenn: Eine autorisierte Änderung verarbeitet wird. Dann:
+  Wird der Sollzustand umgesetzt, durch Lesen verifiziert und auditiert.
+- **Boundary (Lebenszyklus):** Gegeben: Ein Ziel kennt nur Vorhandensein und Abwesenheit. Wenn: Eine autorisierte Anlage
+  bzw. ausdrücklich freigegebene Entfernung verlangt wird. Dann: Wird der jeweilige Zustand ohne IAM-Kontolebenszyklus
+  verifiziert.
+- **Boundary (mehrere Ressourcen):** Gegeben: Ein Quellobjekt benötigt zwei Ressourcen im selben Ziel. Wenn: Eine
+  geändert wird. Dann: Bleibt die andere unverändert.
+- **Boundary (gemeinsame Ressource):** Gegeben: Zwei gültige Bedarfe verlangen dieselbe Ressource. Wenn: Einer entfällt.
+  Dann: Bleibt der andere wirksam. Entfällt der letzte, erfolgt eine Entfernung nur bei ausdrücklicher zulässiger
+  Vorgabe.
+- **Boundary (Konkurrenz):** Gegeben: Zwei Worker und aufeinanderfolgende Sollversionen derselben Ressource. Wenn:
+  Aufträge überlappen. Dann: Wird nach Erkennen der neueren Vorgabe kein weiterer alter Schreibaufruf begonnen; ein
+  ungewisser Aufruf sperrt weitere Schreibzugriffe bis zum Nachweis sicherer Fortsetzung. Danach wird der aktuelle
+  Sollzustand verifiziert.
+- **Boundary (unbekannter Ausgang):** Gegeben: Ein Schreibaufruf wurde im Ziel ausgeführt, seine Antwort ging verloren.
+  Wenn: Der Auftrag wiederaufgenommen wird. Dann: Erfolgt vor erneutem Schreiben ein Abgleich; Wiederholung erfolgt nur
+  bei nachgewiesener Sicherheit, sonst bleibt der Auftrag gesperrt.
+- **Boundary (Drift):** Gegeben: Eine verwaltete Ressource weicht vom bestätigten Soll ab. Wenn: Der Abgleich erfolgt.
+  Dann: Wird die Abweichung erkannt und gemäß autorisierter fachlicher Entscheidung behandelt.
+- **Boundary (Restore):** Gegeben: Ein Restore stellt einen Sollzustand vor einem bereits vollzogenen Entzug wieder her.
+  Wenn: Die Verarbeitung startet. Dann: Wird der entzogene Zugriff nicht allein aufgrund des alten Sollzustands wieder
+  eingerichtet; die Sperre und ihre autorisierte Auflösung sind nachvollziehbar.
+- **Boundary (Restore ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in
+  der Ablage führt, und ein im Verlustfenster vollzogener Entzug. Wenn: Nach dem Restore die Verarbeitung startet. Dann:
+  Bleibt die Änderung, die den Zugriff wieder einrichten würde, bis zur autorisierten Auflösung der Sperre gesperrt.
+- **Boundary (Zuordnung nach Restore):** Gegeben: Eine Zuordnung eines Principals, die im Verlustfenster gelöst wurde
+  und die die wiederhergestellte Datenhaltung führt, und ein offener Auftrag des Sicherungsstands, der eine andere
+  Zuordnung im Ziel entzieht. Wenn: Nach dem Restore mit Restore-Angabe ein Auftrag aus der ersten Zuordnung ein Recht
+  im Ziel herstellen würde und danach der Security Officer freigibt. Dann: Läuft der Entzug sofort; der erste Auftrag
+  bleibt bis zur Freigabe gesperrt und läuft danach mit dem dann geltenden Sollzustand.
+- **Boundary (Entzug ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in der
+  Ablage führt, und ein offener Auftrag des Sicherungsstands, der einen Zugriff auf eine Ressource mit nachgewiesenem
+  Eigentum entzieht. Wenn: Nach dem Restore mit Restore-Angabe die Verarbeitung startet. Dann: Läuft der Entzug sofort,
+  und ein Auftrag, der eine Ressource ohne Eigentumsnachweis entfernen würde, wird abgewiesen.
+- **Boundary (Restore ohne Angabe):** Gegeben: Ein Restore, den der Betreiber bei der Initialisierung nicht angibt.
+  Wenn: Die Verarbeitung startet. Dann: Gilt er als Neustart, und kein Auftrag wird nach j) gesperrt.
+- **Negative (Transaktion):** Gegeben: Eine fachliche Änderung wird zurückgerollt. Wenn: Worker laufen. Dann: Wird kein
+  daraus abgeleiteter Zielschreibzugriff ausgeführt. Bei Commit und anschließendem Prozessabbruch bleibt die Absicht
+  wiederaufnehmbar.
+- **Negative (Konflikt):** Gegeben: Widersprüchliche Vorgaben ohne fachliche Auflösung oder eindeutig autorisierte
+  Schutzmaßnahme. Wenn: Die betroffene Ressource verarbeitet wird. Dann: Erfolgt kein Schreibzugriff auf sie; der
+  Konflikt wird erfasst.
+- **Negative (Verwaltungsgrenze):** Gegeben: Fremdbestand, fehlender Eigentumsnachweis oder nicht freigegebene
+  Operation. Wenn: Ein Auftrag eine unzulässige Änderung verlangt. Dann: Erfolgt kein Zielschreibzugriff; die Abweisung
+  wird erfasst.
+- **Negative (Mandantengrenze):** Gegeben: Ein Auftrag verweist auf eine fremde Mandantenbindung. Wenn: Er verarbeitet
+  wird. Dann: Erfolgt kein Zugriff auf deren Ziel oder Zugangsdaten; die Abweisung wird auditiert.
+- **Negative (Bestandsaufnahme):** Gegeben: Eine Bestandsseite kann nicht gelesen werden. Wenn: Der Abgleich erfolgt.
+  Dann: Wird die fehlende Seite nicht als Abwesenheit interpretiert; keine darauf gestützte Entfernung erfolgt.
+- **Negative (Kundenlogik):** Gegeben: Eine kundenspezifische Abbildung verlangt nicht zulässigen ausführbaren Code.
+  Wenn: Sie validiert wird. Dann: Wird sie abgewiesen.
+- **Boundary (verspätete Wirkung):** Gegeben: Ein Schreibaufruf endet mit Timeout und kann noch wirksam werden. Wenn:
+  Ein neuer Sollzustand vorliegt und ein erstes Lesen keine Änderung zeigt. Dann: Bleibt weiteres Schreiben gesperrt,
+  bis sichere Fortsetzung nachgewiesen ist; ohne Nachweis erfolgt kein weiterer Schreibaufruf.
+- **Boundary (Teilausführung):** Gegeben: Eine von mehreren Zieloperationen gelingt, eine weitere scheitert dauerhaft.
+  Wenn: Der Auftrag ausgewertet wird. Dann: Wird die Teilwirkung erfasst, kein vollständiger Erfolg gemeldet und keine
+  nicht autorisierte Kompensation ausgeführt.
+- **Boundary (Schutzmaßnahme):** Gegeben: Ein Sollkonflikt und ein eindeutig autorisierter, sicher ausführbarer
+  Sicherheitsentzug. Wenn: Die Ressource verarbeitet wird. Dann: Kann der Entzug gemäß fachlicher Priorisierung
+  ausgeführt werden, ohne andere Konfliktänderungen freizugeben. Bei technisch ungewissem Ausgang bleibt die
+  Schreibsperre bestehen und der blockierte Entzug wird gemeldet.
+- **Negative (überlappende Bindungen):** Gegeben: Zwei Bindungen beanspruchen dieselbe externe Ressource ohne
+  nachgewiesene Koordination. Wenn: Die Schreibfreigabe geprüft wird. Dann: Wird die unkoordinierte Verwaltung
+  abgewiesen, auch bei unterschiedlichen Mandanten oder Fachdomänen.
+- **Negative (entzogene Freigabe):** Gegeben: Eine fachliche Freigabe oder technische Ausführungsberechtigung entfällt
+  zwischen zwei Schreibaufrufen. Wenn: Der nächste Aufruf ansteht. Dann: Wird er nicht begonnen und die Abweisung
+  erfasst.
+- **Negative (Capability):** Gegeben: Eine Operation verlangt eine nicht nachgewiesene Zielfähigkeit. Wenn: Die Freigabe
+  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf.
+- **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
+  Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
+  abgewiesen.
+- **Negative (Fehler und Quarantäne):** Gegeben: Ein dauerhafter Fehler beziehungsweise ausgeschöpfte Wiederholungen.
+  Wenn: Die Verarbeitung endet. Dann: Wird der Fehler nachvollziehbar erfasst beziehungsweise der Auftrag
+  quarantänisiert; kein weiterer automatischer Schreibversuch erfolgt ohne zulässige Wiederaufnahme.
+- **Negative (Redaction):** Gegeben: Eine Zielantwort enthält Zugangsdaten und geschützte Werte. Wenn: Fehler, Audit und
+  Diagnose erzeugt werden. Dann: Enthalten sie keine unzulässig offengelegten Werte.
+- **Boundary (manuelle Entscheidung):** Gegeben: Ein quarantänisierter Auftrag. Wenn: Eine unberechtigte und
+  anschließend eine berechtigte Person die Wiederaufnahme beantragt. Dann: Wird die erste Entscheidung abgewiesen und
+  die zweite nur bei weiterhin erfüllten Schutzgrenzen ausgeführt; beide Entscheidungen werden auditiert.
+- **Negative (Restore-Grundlage):** Gegeben: Nach Restore sind externe Sicherungsnachweise nicht verfügbar und der
+  Istzustand ist lesbar. Wenn: Eine alte Freigabe erneut wirksam werden könnte. Dann: Bleibt die Änderung gesperrt; das
+  Lesen allein hebt die Sperre nicht auf.
+
+**Out-of-Scope:** Eine bestimmte weitere Fachdomäne und ihre Connectoren, allgemeine Infrastrukturverwaltung,
+zusätzliche Operationen bestehender IAM-Connectoren, Änderungen an IAM-Lebenszyklen, ein verpflichtender Server und die
+Auslagerung des Frameworks in ein eigenes Repository.
+
+---
+
 #### LH-FA-06 — Governance, Autorisierung und Audit
 
 **Beschreibung:** Alle Zugriffe (Lesen und Schreiben) auf Objekte und Attribute unterliegen einer standardmäßig
 verweigernden [Policy](#glossar-policy), die das Framework selbst umsetzt (LH-FA-50); die Ausnahmen für das Aktivieren
-eines Berechtigungsmodells, für zeitgesteuerte Übergänge, für die Hintergrundverarbeitung nach freigegebenen Regeln und
-für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Änderungen sind nachvollziehbar auditierbar.
+eines Berechtigungsmodells, für zeitgesteuerte Übergänge, für die Hintergrundverarbeitung nach freigegebenen Regeln, für
+die Rückführung bei Entzügen, für das Anwenden des Einschränkungsprotokolls (LH-FA-55 d)), für die Schutzoperation
+(LH-FA-61 k)) und für den Notfallentzug (LH-FA-57 h)) stehen in LH-FA-50 e) und g). Fachliche Änderungen sind
+nachvollziehbar auditierbar.
 
 - a) Audit-Ereignisse sind append-only: Ein einmal erfasstes Ereignis wird nicht geändert oder gelöscht; ein Ablauf ist
   nur durch das dokumentierte, selbst als Ereignis erfasste Aufbewahrungsverfahren zulässig.
@@ -887,12 +1232,18 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   [Glossar](#6-glossar) bestimmt).
 - d) Ein Restore der Datenhaltung (LH-QA-08) ist ein dokumentiertes, selbst als Ereignis erfasstes Vorgehen: Der dabei
   entstehende Verlust von Ereignissen bis zum Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von
-  der Prüfung nicht als Manipulation gemeldet.
+  der Prüfung nicht als Manipulation gemeldet. Das Anwenden des Einschränkungsprotokolls bei der Initialisierung
+  (LH-FA-55 d)) ist je Eintrag ein Audit-Ereignis im Audit des Mandanten mit dem Auslöser „System“, der Art und dem
+  Zeitpunkt des Eintrags.
 - e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten, ausgenommen die Korrelationskennung, die der
   Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08): Sie steht in Ereignissen,
   Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach dem Löschen; jede
   Rückführung eines pseudonymisierten Werts wird ohne Klartext auditiert, in der Form nach LH-FA-33, ebenso jede
-  Gleichheitsabfrage über ein pseudonymisiertes Attribut, ohne den gesuchten Wert (LH-FA-33).
+  Gleichheitsabfrage über ein pseudonymisiertes Attribut, ohne den gesuchten Wert (LH-FA-33). Änderungen der
+  Vertrauenskonfiguration und Abweisungen von Identitätsnachweisen sind auditiert, ohne private Schlüssel, vollständige
+  Tokens und unnötige Zertifikatsinhalte (LH-FA-57 a), e)). Ebenso sind externe Entscheidungen, ihre Invalidierung,
+  Auflagen und Durchsetzungsnachweise auditiert (LH-FA-58 bis LH-FA-61); Datenschutz und Ausfallsemantik dieser
+  Anforderung gelten auch dort.
 - f) Jedes Audit-Ereignis gehört genau einem Mandanten (LH-FA-36). Absicherung und Prüfung, das Aufbewahrungsverfahren,
   die Erfassung eines Restores und der Ausweis der Lücke (d)) gelten je Mandant: Eine Absicherung deckt nur die
   Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
@@ -934,7 +1285,10 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   muss die Policy es dem Principal ausdrücklich erlauben. Eine Regel des aktivierten Berechtigungsmodells, die ein
   Handeln oder Lesen ausdrücklich aus einer solchen Beziehung ableitet (LH-FA-50), ist eine solche Erlaubnis; ohne eine
   Regel berechtigt die Beziehung nicht. Ausgenommen ist das Handeln über eigene Daten: Der Antragsteller liest seine
-  eigene Zugriffsanfrage und zieht sie zurück (LH-FA-39).
+  eigene Zugriffsanfrage und zieht sie zurück (LH-FA-39). Das gilt auch für die Systemrolle `security-officer` beim
+  Freigeben zurückgehaltener Aufträge nach einem Restore (LH-FA-55 h)); für die Freigabe gilt außerdem k). Dasselbe gilt
+  beim Freigeben der Sperre externer Freigaben nach einem Restore (LH-FA-61 f)). Abweichend davon brauchen eine
+  Schutzoperation nach LH-FA-61 k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy.
 - j) Entscheidende Handlungen sind das Genehmigen und Ablehnen einer Zugriffsanfrage, das Rezertifizieren, das Zustimmen
   und Ablehnen zum Start einer Rezertifizierungskampagne mit automatischem Entzug (LH-FA-42 h)), das Freigeben und
   Ablehnen einer Rollenänderung oder einer Änderung eines Zugriffsangebots (LH-FA-52 b)), das Genehmigen einer Ausnahme
@@ -944,9 +1298,11 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   Stellungen (LH-FA-32), das Bestätigen eines unbestimmten berechneten Werts (LH-FA-50 l)), das Zuordnen oder Ausnehmen
   eines Kontos in der Bestandsaufnahme (LH-FA-46), das Anfordern, Zustimmen und Ablehnen beim zustimmungspflichtigen
   Zuordnen, Ändern und Lösen eines Principals (LH-FA-24 f)), das Festlegen einer Vertretung (LH-FA-39 l)), das
-  Bestätigen, eine Identität trotz nicht bestätigt deaktivierter Konten an entfernten Zielen zu löschen (LH-FA-02), und,
-  wo die Identitätsverwaltung der IAM-Module eingebunden ist, die manuelle Entscheidung über einen quarantänierten oder
-  dauerhaft fehlgeschlagenen Provisionierungsauftrag und das Neustellen eines verworfenen (LH-FA-05), das Freigeben
+  Bestätigen, eine Identität trotz nicht bestätigt deaktivierter Konten an entfernten Zielen zu löschen (LH-FA-02), das
+  Freigeben zurückgehaltener Aufträge nach einem Restore (LH-FA-55 h)), das Freigeben der Sperre externer Freigaben nach
+  einem Restore (LH-FA-61 f)), das Auslösen einer Schutzoperation (LH-FA-61 k)) und eines Notfallentzugs (LH-FA-57 h))
+  und, wo die Identitätsverwaltung der IAM-Module eingebunden ist, die manuelle Entscheidung über einen quarantänierten
+  oder dauerhaft fehlgeschlagenen Provisionierungsauftrag und das Neustellen eines verworfenen (LH-FA-05), das Freigeben
   einer Rückführung und das Freigeben und Ablehnen einer Änderung der Abbildung oder des Einschaltens der Erstübernahme
   eines Ziels (LH-FA-05 l)); alle drei bleiben ohne IAM nutzbar (LH-FA-05, LH-FA-33). Sie darf nur ein Principal, dem
   das Framework eine Identität zuordnet (LH-FA-24), die im Mandanten vorhanden, `ACTIVE`, ohne fälligen Austritt
@@ -1172,18 +1528,26 @@ Form festlegt.
 **Beschreibung:** Ein eigenständig nutzbarer Kotlin/JVM-Framework-Kern stellt Objektmodell, Metadaten, deklarative
 Regeln, Abhängigkeitsanalyse und fachliche Entscheidungen über stabile In-Process-Ports bereit. IAM-spezifische Regeln
 und Integrationen sind getrennte Module. Der Kern darf weder ein Kubernetes-Cluster noch einen Netzwerkdienst
-voraussetzen.
+voraussetzen. Die Authentisierung mit verifizierten Identitätsnachweisen (LH-FA-56) und die dynamische Policy (LH-FA-58
+bis LH-FA-61) sind auch in einer Komposition ohne IAM-Module und ohne verpflichtenden Netzwerkdienst nutzbar, ebenso die
+fachdomänenunabhängige Provisionierung (LH-FA-62) für einen unabhängigen Verbraucher; sie ist optional einbindbar, und
+der Kern bleibt ohne sie und ohne Netzwerk nutzbar.
 
 Initialisierung: Das Framework besteht aus Bibliotheken und startet nicht selbst. Die Komposition ruft genau eine
-Initialisierung auf. Sie prüft die angebundenen Ports, wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung an
-und nimmt offene Aufträge wieder auf; ist die Ablage nicht lesbar, scheitert sie. Vorher weist jeder Anwendungsfall ab;
-ein Fehler der Initialisierung nennt die Ursache. Die Integrationen für Spring Boot und Micronaut rufen sie selbst auf.
+Initialisierung auf. Sie prüft die angebundenen Ports und wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung
+einschließlich des Einschränkungsprotokolls an (LH-FA-55 d)); erst danach bedient das Framework Anfragen, nimmt offene
+Aufträge wieder auf und beginnt Läufe führender Quellen und zeitgesteuerte Übergänge. Ist die Ablage nicht lesbar,
+scheitert sie. Vorher weist jeder Anwendungsfall ab; ein Fehler der Initialisierung nennt die Ursache. Die Integrationen
+für Spring Boot und Micronaut rufen sie selbst auf.
 
 Restore-Angabe: Dass die Datenhaltung zurückgesetzt wurde (LH-QA-08), gibt der Betreiber bei der Initialisierung an.
 Allein mit dieser Angabe erfasst das Framework den Restore im Audit (LH-FA-06 d)), schließt offene Wiederöffnungen des
 Startzustands (LH-FA-24 h)), schiebt aktivierende und löschende Übergänge auf (LH-FA-48 e)), lässt offene Vorlagen zum
-Start von Rezertifizierungskampagnen verfallen (LH-FA-42 h)) und nimmt den bestehenden Kampagnen den automatischen
-Entzug (LH-FA-42 i)).
+Start von Rezertifizierungskampagnen verfallen (LH-FA-42 h)), nimmt den bestehenden Kampagnen den automatischen Entzug
+(LH-FA-42 i)), bestätigt die Vertrauenskonfiguration einschließlich der Sperrstände und die Policy-, Vertrauens- und
+Sperrstände und Entscheidungsgenerationen der dynamischen Policy aus der Ablage (LH-FA-57 c), LH-FA-61 j)), setzt die
+Sperre externer Freigaben (LH-FA-61 f)) und setzt die Wiederanlaufsperre, die erlaubende Aufträge bis zur Freigabe
+zurückhält (LH-FA-55 g)), und sperrt in der fachdomänenunabhängigen Provisionierung die Änderungen nach LH-FA-62 j).
 
 **Akzeptanzkriterien:**
 
@@ -1202,9 +1566,10 @@ Entzug (LH-FA-42 i)).
   nicht aufruft. Wenn: die erste initialisiert und in der zweiten ein Anwendungsfall aufgerufen wird. Dann: scheitert
   die Initialisierung mit Nennung des Ports, und der Anwendungsfall wird ohne Zustandsänderung abgewiesen.
 - **Boundary (Restore-Angabe):** Gegeben: Eine zweimal auf denselben Stand mit offener Wiederöffnung des Startzustands
-  zurückgesetzte Datenhaltung. Wenn: einmal mit und einmal ohne Angabe zum Restore initialisiert wird. Dann: ist mit der
-  Angabe die Öffnung geschlossen und der Restore im Audit erfasst; ohne sie ist beides nicht geschehen, und die Ablage
-  ist in beiden Fällen angewandt.
+  und einem offenen Auftrag, der ein Konto anlegt, zurückgesetzte Datenhaltung. Wenn: einmal mit und einmal ohne Angabe
+  zum Restore initialisiert wird. Dann: ist mit der Angabe die Öffnung geschlossen, der Restore im Audit erfasst und der
+  Auftrag bis zur Freigabe zurückgehalten (LH-FA-55 g)); ohne sie ist nichts davon geschehen, und die Ablage ist in
+  beiden Fällen angewandt.
 
 **Out-of-Scope:** Binärkompatibilität über nicht unterstützte Hauptversionen und ein beliebiges kundenseitiges
 Code-Plugin-System.
@@ -1220,7 +1585,8 @@ Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht die Transa
 (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein Transaktionsadapter angebunden, scheitert die
 Initialisierung (LH-FA-09, fail-closed). Ist kein Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge
 mit lokalen Workern aus einer persistenten Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter
-gebunden, legt das Framework Aufträge aus den Ereignissen an und dedupliziert sie.
+gebunden, legt das Framework Aufträge aus den Ereignissen an und dedupliziert sie. Dasselbe gilt für Initialisierung,
+dauerhafte Absicht, Worker und Transaktionsgrenzen der fachdomänenunabhängigen Provisionierung (LH-FA-62 g)).
 
 Zustellung ohne Messaging-Adapter: Ohne Messaging-Adapter stellt das Framework Ereignisse nach dem Commit im Prozess
 zu, an vor der Initialisierung angemeldete Verbraucher und an wartende Prozessinstanzen, mit derselben Hülle wie über
@@ -1316,12 +1682,14 @@ erfolgt (LH-FA-15); er ist nicht Teil des Paritätsvergleichs.
 **Beschreibung:** Sämtliche kundenspezifischen Geschäftsentscheidungen werden ausschließlich über einen logisch
 zentralen, versionierten deklarativen Regelkatalog definiert. Technische Adapter und Connectoren dürfen keine eigenen
 kundenspezifischen Geschäftsentscheidungen enthalten. Der Katalog ermöglicht Abhängigkeitsanalyse, Simulation und
-Erklärung von Entscheidungen in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
-„Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden zentralen
-Netzwerkdienst; das Framework kann freigegebene Snapshots lokal laden. Zum Katalog gehört je Mandant das
-[Berechtigungsmodell](#glossar-berechtigungsmodell) (LH-FA-50). Seine Simulation zeigt vor der Aktivierung für benannte
-Anfragen die Entscheidung des Entwurfs und die Abweichung vom aktiven Stand, ohne ihn wirksam zu machen und ohne
-offenzulegen, was der Aufrufer nicht lesen darf (LH-FA-51 g)).
+Erklärung von Entscheidungen in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung. „Zentral“
+bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden zentralen Netzwerkdienst; das
+Framework kann freigegebene Snapshots lokal laden. Zum Katalog gehört je Mandant das
+[Berechtigungsmodell](#glossar-berechtigungsmodell) (LH-FA-50), ebenso die Policies der dynamischen Zugriffsentscheidung
+mit ihren Kontextbedingungen und Auflagen (LH-FA-58 e), LH-FA-59 c)); sie sind simulierbar, und eine Simulation ist
+keine ausführbare Erlaubnis (LH-FA-58 b)). Seine Simulation zeigt vor der Aktivierung für benannte Anfragen die
+Entscheidung des Entwurfs und die Abweichung vom aktiven Stand, ohne ihn wirksam zu machen und ohne offenzulegen, was
+der Aufrufer nicht lesen darf (LH-FA-51 g)).
 
 Validierungsregeln halten keinen Entzug auf: Keine Validierungsregel eines Regelpakets weist einen Austritt (LH-FA-32,
 LH-FA-48), das Ende einer Frist (LH-FA-41, LH-FA-52 f)), den Widerruf eines Zugriffs oder den Entzug in einer
@@ -1404,7 +1772,10 @@ Reihenfolge der Stände vergibt das Framework (LH-FA-50 e)). Aktiviert wird nur 
 aktivierten desselben Pakets steht; wer zu einem früheren Inhalt zurückkehren will, erstellt ihn als neuen Stand mit
 neuen Unterschriften. Ein aktiver Stand endet allein durch die Aktivierung eines späteren. Nicht zugesagt ist, dass ein
 abgelöster Stand nach einem Restore (LH-QA-08) abgewiesen wird. Wer in einem Mandanten Regelpakete freigeben darf,
-verantwortet dessen [Security Officer](#glossar-security-officer).
+verantwortet dessen [Security Officer](#glossar-security-officer). Die zugelassenen Freigabeschlüssel bleiben nach
+dieser Anforderung verwaltet und sind keine Vertrauensanker der Identitätsnachweise (LH-FA-57). Die Freigabe nach dieser
+Anforderung gilt auch für die Policies, Kontextbedingungen und Auflagen der dynamischen Policy (LH-FA-58 e)); eine
+parallele unkontrollierte Policy-Verwaltung gibt es nicht.
 
 Jede Änderung eines Regelpakets, auch eines [Berechtigungsmodells](#glossar-berechtigungsmodell), ist eine privilegierte
 Regeländerung. Zur Prüfung eines Berechtigungsmodells vor der Aktivierung gehören seine Prüffälle (LH-FA-50 e)). Bei
@@ -1477,6 +1848,12 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
   je Verbindung ohne Zielsystem, und tragen eine Begründung. Eine dokumentierte, versionierte Untergrenze lässt sich
   nicht unterschreiten. Jede Abweichung der wirksamen Einstellung von der Voreinstellung erzeugt einen Bericht und ein
   Audit-Ereignis, nie eine stille Lockerung, und kein Client kann die Einstellung zur Laufzeit ändern.
+- c) Für die TLS-Verbindungen der Nachweisprofile (LH-FA-56) gelten a) und b), soweit ein Driving Adapter des Frameworks
+  sie terminiert; eine Verbindung, die die Anwendung terminiert, regelt LH-FA-56 c). Die Prüfung eines Nachweises ist
+  durch dokumentierte, versionierte Grenzen für die Länge des Zertifizierungspfads, die Zahl der Statusabfragen und die
+  Größe der Nachweise begrenzt; ein Nachweis, der eine Grenze überschreitet, wird abgewiesen.
+- d) Die deterministischen Grenzen nach dem Boundary-Kriterium gelten auch für Kontextbedingungen, Auflagen,
+  Pull-Adapter und Zeitgrenzen der dynamischen Policy (LH-FA-58 bis LH-FA-61), in jeder Komposition gleich.
 
 **Akzeptanzkriterien:**
 
@@ -1518,16 +1895,16 @@ Kafka, NATS, Spring, Micronaut oder Netzwerk nutzbar; eine Komposition liefert d
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
   (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka und NATS) und Prozess (Temporal), die Integrationen für Spring
-  Boot und Micronaut, die Adapter der führenden Quellen (CSV-Datei, LH-FA-45; SAP SuccessFactors, LH-FA-53), den
-  Adapter der Ablage außerhalb der
-  wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)),
-  die Umsetzung der Policy (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils
-  (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder
-  Adapter, jeder Connector und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
-- b) Adapter, Connectoren, die Umsetzung der Policy und das Testkit sind für den Anwender optionale Abhängigkeiten:
-  Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns, und keiner ist bevorzugt: Die Ports sind produktneutral,
-  das Framework ist auch ohne jede Integration nutzbar (LH-FA-09), und weitere Adapter und Integrationen können
-  hinzukommen.
+  Boot und Micronaut, die Adapter der führenden Quellen (CSV-Datei, LH-FA-45; SAP SuccessFactors, LH-FA-53), den Adapter
+  der Ablage außerhalb der wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller
+  Provisionierungsziele (LH-FA-05 f)), die fachdomänenunabhängige Provisionierung (LH-FA-62), die Umsetzung der Policy
+  (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM, LH-FA-17)
+  verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter, jeder Connector
+  und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
+- b) Adapter, Connectoren, die fachdomänenunabhängige Provisionierung, die Umsetzung der Policy und das Testkit sind für
+  den Anwender optionale Abhängigkeiten: Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns, und keiner ist
+  bevorzugt: Die Ports sind produktneutral, das Framework ist auch ohne jede Integration nutzbar (LH-FA-09), und weitere
+  Adapter und Integrationen können hinzukommen.
 - c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
   schreibt keine Anzahl vor. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
 
@@ -1559,7 +1936,9 @@ einheitlicher Framework-Version veröffentlicht. Kompatibilitätsprüfungen erke
 Verbraucherprojekte validieren Maven- und Gradle-Integration. Veröffentlichte Versionen werden nicht nachträglich
 überschrieben. Die Versionierung folgt SemVer 2.0: Vor 1.0 dürfen Minor-Versionen brechende Änderungen enthalten, sofern
 sie dokumentiert sind; ab 1.0 blockiert das API-Diff-Gate jeden Bruch in einer Minor- oder Patch-Version. BLF und IAM
-werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionsspanne.
+werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionsspanne. Die fachdomänenunabhängige
+Provisionierung (LH-FA-62) gehört zum BLF; die Kompatibilität der IAM-Provisionierung zu ihr und die Migration ihrer API
+fallen unter diese Prüfungen.
 
 **Akzeptanzkriterien:**
 
@@ -1681,7 +2060,11 @@ geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidun
 öffentlich, dokumentiert und versioniert, und seine Vertragsfälle liegen als Testkit vor, sodass ein Anwender einen
 eigenen Adapter schreiben und seine Konformität nachweisen kann, ohne ein internes Paket des Frameworks zu nutzen. Die
 Anwenderdokumentation beschreibt, wie. Die Vertragsfälle der Ports enthalten Fälle zur Mandantenisolation, soweit der
-Port mandantengebundene Daten trägt (LH-FA-36).
+Port mandantengebundene Daten trägt (LH-FA-36). Der Port der Ablage (LH-FA-02) trägt auch die Einträge des
+Einschränkungsprotokolls (LH-FA-55); für eigene Ablage-Adapter ist das eine inkompatible Änderung nach LH-FA-17.
+Öffentlich und versioniert sind auch die Verträge der Authentisierung und der Evidenz der Nachweisprofile (LH-FA-56,
+LH-FA-57) und die generischen Policy-, Kontext- und Enforcement-Verträge der dynamischen Policy (LH-FA-58 bis LH-FA-61),
+mit Testkit; die bestehende Konformität bleibt erhalten.
 
 **Akzeptanzkriterien:**
 
@@ -1707,11 +2090,16 @@ Port mandantengebundene Daten trägt (LH-FA-36).
 
 #### LH-FA-24 — Providerneutrale Authentisierung
 
-**Beschreibung:** Aufrufer werden über OIDC-Access-Tokens authentisiert, ohne die Anwendungsfälle an einen bestimmten
-Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext. Der Mandantenkontext
-des Aufrufs gehört zum Sicherheitskontext (LH-FA-36). Welcher [Principal](#glossar-principal) welche Identität ist,
-führt das Framework selbst (a) bis h), j)); die Angabe trägt die [Vier-Augen-Regel](#glossar-vier-augen-regel) der
-Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
+**Beschreibung:** Aufrufer werden über verifizierte Identitätsnachweise authentisiert, ohne die Anwendungsfälle an einen
+bestimmten Identity Provider zu koppeln: OIDC-Access-Tokens (Pflichtprofil), X.509-Client-Authentisierung mit mTLS,
+SPIFFE X.509-SVID und SPIFFE JWT-SVID (LH-FA-56). Der Anwendungsfall erhält einen providerneutralen Sicherheitskontext
+mit den verifizierten Merkmalen nach LH-FA-56 e). Der Mandantenkontext des Aufrufs gehört zum Sicherheitskontext
+(LH-FA-36). Welcher [Principal](#glossar-principal) welche Identität ist, führt das Framework selbst (a) bis h), j));
+die Angabe trägt die [Vier-Augen-Regel](#glossar-vier-augen-regel) der Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und
+bei LH-FA-45 bis LH-FA-49. Die Zuordnung gilt für jedes Nachweisprofil; kein Profil und keine Kombination von Nachweisen
+umgeht sie (LH-FA-56 d), g)). Externe Enforcement Points und Quellen von Sicherheitsinformationen werden nach dieser
+Anforderung authentisiert; ihre Autorisierung und ihre Bindung an Mandant und Verwaltungsbereich regeln LH-FA-60 a) und
+LH-FA-61 c), und Authentisierung allein autorisiert keine Aussage (LH-FA-60 g)).
 
 - a) Ein Principal ist durch Aussteller und Kennung bestimmt. Je Mandant ordnet das Framework ihm höchstens eine
   Identität dieses Mandanten zu ([Zuordnung eines Principals](#glossar-zuordnung-principal)); eine Identität kann
@@ -1727,7 +2115,11 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
 - d) Wird die Identität gelöscht (LH-FA-02), besteht die Zuordnung als Verweis auf eine nicht vorhandene Identität fort,
   bis ein berechtigter Principal sie löst; Aussteller und Kennung hält sie dann weder im Klartext noch rückrechenbar.
   Eine offene Anforderung nach f), die diese Identität betrifft, entfällt als Ganzes. Nach einem Restore (LH-QA-08)
-  gelten die Zuordnungen des Sicherungsstands; eine danach gelöste oder geänderte Zuordnung lebt wieder auf.
+  gelten die Zuordnungen des Sicherungsstands mit den danach gelösten und geänderten aus dem Einschränkungsprotokoll:
+  Eine gelöste bleibt gelöst, eine geänderte ist von der bisherigen Identität gelöst; eine danach neu entstandene
+  Zuordnung und das Ziel einer Änderung gehen verloren. Eine wiederhergestellte Zuordnung trägt nach einem Restore keine
+  Änderung, die ein Recht herstellt, vor der autorisierten Auflösung der Sperre nach LH-FA-62 j), in den IAM-Modulen der
+  Wiederanlaufsperre nach LH-FA-55 (LH-FA-62 l)).
 - e) Eine Zuordnung, die keine Zustimmung braucht (g), h)), verlangt keine Identität des Zuordnenden. In einem neuen
   Mandanten kann ein Principal ohne Identität, dem die Policy das erlaubt (bei der ausgelieferten über eine Berechtigung
   seines Sicherheitskontexts, LH-FA-50 e)), die ersten Identitäten anlegen und ihnen andere Principals zuordnen. Die
@@ -1769,7 +2161,8 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   einstellbar, nie darunter. Eine Abweichung von 3000 Bit gilt allein für diesen Aussteller, steht im Bericht der
   Initialisierung und erzeugt ein Audit-Ereignis, und kein Client kann sie zur Laufzeit ändern. Sie wirkt nie still:
   Solange sie nicht so erfasst ist, nimmt das Framework kein Token dieses Ausstellers an. Ein Wert außerhalb dieses
-  Bereichs und eine Abweichung ohne Begründung werden bei der Initialisierung abgewiesen.
+  Bereichs und eine Abweichung ohne Begründung werden bei der Initialisierung abgewiesen. Die Untergrenze gilt in jedem
+  Nachweisprofil für jeden Schlüssel, dessen Signatur geprüft wird (LH-FA-56 i)).
 - j) Abfrage: Ein berechtigter Principal (Deny-by-default, LH-FA-06) liest die Zuordnungen seines Mandanten, je
   Identität ihre Principals und je Principal seine Identität, mit Aussteller und Kennung; nur Daten des Mandanten des
   Aufrufs (LH-FA-36). Eine Zuordnung zu einer gelöschten Identität erscheint ohne Aussteller und Kennung (d)). Lesen
@@ -1876,6 +2269,153 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   ohne Aussteller und Kennung als Verweis auf eine nicht vorhandene Identität und kann gelöst werden.
 
 **Out-of-Scope:** Keycloak als Pflicht-IdP oder IAM-Fachautorisierung allein aus Realm-Rollen.
+
+---
+
+#### LH-FA-56 — Providerneutrale Verifikation und Principal-Bindung
+
+**Beschreibung:** Das BLF nimmt über austauschbare Authentisierungsadapter verifizierte Identitätsnachweise entgegen und
+stellt einen providerneutralen Sicherheitskontext bereit.
+
+- a) Unterstützte Nachweisprofile umfassen OIDC-Access-Tokens, X.509-Client-Authentisierung mit mTLS, SPIFFE X.509-SVID
+  und SPIFFE JWT-SVID. Die Profile besitzen dokumentierte, getrennte Prüfregeln; ein JWT-SVID ist kein
+  OIDC-Access-Token. Die Abnahme verwendet reproduzierbare Testnachweise ohne konkretes externes Produkt.
+- b) Jeder Nachweis wird gegen explizit zugelassene Aussteller bzw. Vertrauensdomänen, Schlüssel, Algorithmen,
+  Verwendungszweck, Gültigkeit und profilabhängige Empfängerbindung geprüft. X.509-Prüfung umfasst Zertifizierungspfad,
+  relevante Erweiterungen, Namens- und Nutzungsbeschränkungen sowie die profilabhängige Identitätsableitung. Unbekannte
+  oder nicht prüfbare Pflichtmerkmale führen zur Abweisung.
+- c) Bei verbindungsgebundenen Nachweisen wird der Besitz des privaten Schlüssels an der tatsächlichen Verbindung bzw.
+  dem Aufruf nachgewiesen. Weiterleitung über einen Proxy ist nur über ausdrücklich autorisierte, authentisierte und
+  gegen Manipulation sowie Replay geschützte Bindungen zulässig. Ein Zertifikat im Header allein genügt nicht.
+  Bearer-Nachweise werden nicht als Besitznachweise ausgegeben; erforderliche Tokenbindung wird nach dem jeweiligen
+  Profil geprüft. Die TLS-Verbindung terminiert die Anwendung bzw. ihr Driving Adapter, nicht der Framework-Kern, der
+  nach LH-FA-09 keinen Netzwerkdienst voraussetzt. Das Framework prüft das vom Driving Adapter gelieferte Ergebnis des
+  Handshakes mit Zertifikatspfad und Nachweis des Schlüsselbesitzes und weist ein Ergebnis ohne Besitznachweis ab.
+- d) Principal-Kennungen sind eindeutig innerhalb eines autorisierten Namensraums; unterschiedliche Nachweisarten oder
+  Vertrauensdomänen werden nicht durch bloße Namensgleichheit zusammengeführt. Mandantenbindung und Zuordnung zur
+  fachlichen Identität bleiben autoritativ; LH-FA-24 und LH-FA-36 gelten auch bei alternativen Nachweisen.
+  IAM-spezifische Zuordnungs- und Vier-Augen-Regeln werden nicht umgangen. Der BLF bleibt ohne IAM-Fachtypen verwendbar.
+- e) Der Sicherheitskontext enthält verifizierte Principal-Kennung, Mandant, Nachweisprofil, Aussteller bzw.
+  Vertrauensdomäne, Prüfzeitpunkt, Gültigkeitsgrenze und nachgewiesene Bindungs- bzw. Assurance-Merkmale. Nicht belegte
+  Merkmale werden nicht behauptet. Externe Attestierungsnachweise werden nur bei verifizierter Herkunft, Frische und
+  Bindung an die konkrete Workload bzw. ihren Schlüssel als solche ausgewiesen. Eine erfolgreiche Authentisierung allein
+  ist keine Autorisierung.
+- f) Die verpflichtenden Profile werden gegen die normativen Fassungen der Randbedingung LH-RB-18 geprüft.
+  OIDC-Access-Tokens behalten den bestehenden Vertrag; ID-Tokens werden nicht als Access-Tokens akzeptiert.
+  Profilverwechslung, Algorithmus-Downgrade und unzulässige Audience werden abgewiesen. JWT-SVIDs sind ohne zusätzlichen
+  Nachweis keine Besitznachweise.
+- g) Principal-Namensräume berücksichtigen Profil und autoritative Aussteller-/Domänenbindung; Migration erhält
+  bestehende OIDC-Zuordnungen eindeutig. Profilübergreifende Zusammenführung erfolgt ausschließlich über explizit
+  autorisierte Zuordnung nach bestehenden IAM-Schutzregeln. Mehrere Nachweise werden nur bei belegter gemeinsamer
+  Subjekt-, Mandanten- und Aufrufbindung kombiniert; Konflikte verweigern, Assurance wird nicht aus unverbundenen
+  Nachweisen zusammengesetzt.
+- h) Autorisierte Proxy-Weiterleitung bindet Identität, Mandant, Empfänger, Gültigkeit und konkreten Aufruf gegen
+  Manipulation und Replay. Direkte Aufrufe dürfen den Proxy-Vertrauensweg nicht umgehen. Attestierung bindet
+  autorisierte Attestierungsinstanz, attestierten Gegenstand, Schlüssel soweit erforderlich, Verwendungszweck, Empfänger
+  und Gültigkeit; nur tatsächlich belegte Eigenschaften werden übernommen.
+- i) Für jeden Schlüssel, dessen Signatur geprüft wird (Nachweis, Zertifizierungspfad, Statusnachweis), gilt in jedem
+  Profil mindestens die Untergrenze nach LH-FA-24 i): kein RSA-Schlüssel unter 3000 Bit, je Aussteller bzw.
+  Vertrauensdomäne ausdrücklich und mit Begründung auf 2048 bis 4096 Bit einstellbar, nie darunter, mit derselben
+  Erfassung im Bericht der Initialisierung und im Audit. Andere Verfahren sind nicht schwächer, als BSI TR-02102-1 nach
+  LH-RB-14 empfiehlt. Kein Profil unterschreitet die für OIDC geltende Grenze.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Eine Nicht-IAM-Komposition authentisiert gültige Nachweise jedes vorgesehenen Profils und stellt den
+  korrekten Sicherheitskontext bereit; eine IAM-Komposition verwendet weiterhin die bestehende Principal-Zuordnung.
+- **Boundary:** Ein gültiger Nachweis erreicht seine Ablaufgrenze; ab dieser Grenze ist er nicht mehr akzeptabel. Ein
+  Bearer-Nachweis bleibt als solcher gekennzeichnet. Gleichnamige Subjekte verschiedener Vertrauensdomänen bleiben
+  getrennt.
+- **Boundary:** Bestehende OIDC-Zuordnungen werden migriert; jeder Principal ist danach derselben Identität zugeordnet
+  wie vorher. Zwei Nachweise desselben Aufrufs mit widersprüchlichem Subjekt oder Mandanten werden verweigert.
+- **Boundary:** Ein X.509-Nachweis mit RSA-Schlüssel von 3000 Bit wird angenommen, einer mit 2048 Bit nur bei erfasster
+  Abweichung für seinen Aussteller bzw. seine Vertrauensdomäne.
+- **Negative:** Falscher Aussteller, falsche Audience soweit erforderlich, ungültiger Pfad, falscher Verwendungszweck,
+  fremder Mandant, gefälschter Proxy-Header oder fehlender erforderlicher Besitznachweis führen zur Abweisung. Eine
+  nicht belegte Attestierung wird nicht als verifiziert ausgegeben.
+- **Negative:** Ein Nachweis mit herabgestuftem oder nicht zugelassenem Algorithmus, ein JWT-SVID oder ID-Token als
+  OIDC-Access-Token, ein JWT-SVID als alleiniger Besitznachweis, ein wiederholt eingespielter weitergeleiteter Aufruf
+  und ein Ergebnis des Handshakes ohne Besitznachweis führen zur Abweisung.
+
+**Out-of-Scope:** Eigene CA, IdP, Schlüsselgenerierung für Anwender, Zertifikatsausstellung,
+Workload-Attestierungsdienst und Certificate Lifecycle Governance; Terminierung von TLS-Verbindungen und Durchführung
+des Handshakes.
+
+---
+
+#### LH-FA-57 — Vertrauensanker, Widerruf und Wiederanlauf
+
+**Beschreibung:** Das BLF prüft die fortbestehende Vertrauenswürdigkeit von Identitätsnachweisen anhand autorisierter
+Vertrauenskonfiguration und profilabhängiger Statusinformationen.
+
+- a) Vertrauensanker, Aussteller, Vertrauensdomänen, zugelassene Profile und Mandantenbereiche werden versioniert,
+  autorisiert und auditiert verwaltet. Änderungen an Vertrauensankern dürfen nicht allein durch die zu prüfende Quelle
+  autorisiert werden. Rotation und Überlappungsfenster sind explizit begrenzt; entfernte Anker werden nicht durch Cache
+  oder Restore wieder wirksam.
+- b) Widerrufsprüfung erfolgt gemäß dokumentiertem Nachweisprofil und verbindlicher Sicherheitskonfiguration. Wo CRL,
+  OCSP oder andere Statusnachweise verlangt sind, werden Herkunft, Gültigkeit und Bindung geprüft; unbekannter oder
+  nicht verfügbarer Pflichtstatus führt zur Abweisung. Profile ohne individuellen Widerruf dürfen keine solche Fähigkeit
+  behaupten; kurze Gültigkeit und Vertrauensentzug werden als begrenzte Schutzmechanismen ausgewiesen. Bestehende
+  OIDC-Zusagen werden nicht abgeschwächt.
+- c) Sicherheitsrelevante Zeitgrenzen berücksichtigen eine dokumentierte konservative Uhrtoleranz. Caches dürfen keine
+  abgelaufenen oder bekannt widerrufenen Nachweise erneut akzeptieren. Nach Restore ist die aktuelle autoritative
+  Vertrauenskonfiguration einschließlich Sperrständen vor neuen Freigaben zu bestätigen. Bestätigt wird sie bei der
+  Initialisierung mit Restore-Angabe nach LH-FA-09 aus der Ablage nach h); das braucht keine Authentisierung, und ist
+  die Ablage nicht lesbar, scheitert die Initialisierung. Ein Nachweis, dessen Vertrauensanker oder Sperrstand danach
+  nicht bestätigt ist, wird nicht angenommen; gesperrt sind damit neue Freigaben im betroffenen Bereich, nicht die
+  Bestätigung und nicht der Notfallentzug nach h). Abweisungen und Widerrufe laufen sofort. Eine Freigabe durch eine
+  Person verlangt diese Sperre nicht: Sie endet für einen Nachweis, sobald sein Vertrauensanker und sein Sperrstand aus
+  der Ablage bestätigt sind. Ohne Restore-Angabe gilt der Restore als Neustart, und die Bestätigung nach Restore
+  entfällt. Das Recovery Time Objective nach LH-QA-08 b) gilt unverändert; der Abgleich mit der Ablage gehört zur
+  bestätigten Konsistenzprüfung.
+- d) Änderungen des Vertrauensstatus werden als gebundene Sicherheitsereignisse an die dynamische Policy übergeben.
+  Diese übernimmt Entscheidungsgültigkeit, Invalidierung und Neubewertung nach den Anforderungen an die Policy
+  (LH-FA-50). Diese Anforderung verspricht keinen unmittelbaren Entzug externer Sitzungen; bestätigte technische Wirkung
+  bleibt Aufgabe des Enforcement Points.
+- e) Private Schlüssel, vollständige Tokens und unnötige Zertifikatsinhalte erscheinen nicht in Audit, Telemetrie oder
+  Fehlerantworten. Audit enthält autorisierte Kennungen, Konfigurationsversion, Prüfprofil und Ergebnis. Die bestehenden
+  Datenschutz- und Audit-Schutzregeln gelten.
+- f) Reguläre Rotation erlaubt nur ein begrenztes Überlappungsfenster; Notfallentzug kompromittierter Schlüssel beendet
+  deren Vertrauen unabhängig davon. Nachweis-, Schlüssel-, Principal-, Anker- und Domänenentzug werden getrennt geführt;
+  je Profil werden überprüfbare Ebenen und Grenzen dokumentiert. Kurzlebigkeit ist kein sofortiger Einzelwiderruf.
+  Bekannter Entzug wirkt auf neue Prüfungen und wird mit betroffener Bindung, Version und Gültigkeit an Trust/Policy
+  übergeben.
+- g) Authentisierung beim Verbindungsaufbau ersetzt keine fortdauernde Autorisierung. Langlebige und wiederaufgenommene
+  TLS-Verbindungen unterliegen den vereinbarten Neubewertungsgrenzen; bekannte Sperren verhindern neue Freigaben. Der
+  PEP muss erforderliche Beendigung nachweisen; Security behauptet keine automatische Trennung durch
+  Zertifikatswiderruf.
+- h) Für den Wiederanlauf steht der autoritative Nachweis über Vertrauens- und Sperrstände in der bestehenden Ablage
+  außerhalb der wiederherzustellenden Datenhaltung nach LH-FA-02; eine zweite Ablage entsteht nicht. Alte Generationen
+  sind gesperrt, und bei Unsicherheit gibt es keine Freigabe. Security ist allein für kryptografische Vertrauensanker
+  zuständig; Trust autorisiert Aussagen. Verifikation liefert profilgebundene Ergebnisse mit Evidenzreferenz, Principal,
+  Mandant, Prüfzeit, Gültigkeit, Konfigurationsversion und Status; keine Rohsecrets. Authentisierung hängt nicht von der
+  erst danach möglichen PDP-Entscheidung ab. Separat autorisierte, auditierte Notfallentzüge bleiben ohne gewöhnliche
+  Policy möglich und erweitern keine Rechte. Ein Notfallentzug entzieht, sperrt oder beendet allein und hebt kein Verbot
+  auf. Autorisiert ist er, wenn die freigegebene Vertrauenskonfiguration ihn vorsieht und ein Principal ihn auslöst, dem
+  die Systemrolle `security-officer` nach LH-FA-38 g) zugeteilt ist und der die Bedingung nach LH-FA-06 j) erfüllt;
+  abweichend von LH-FA-06 i) braucht er keine Erlaubnis der Policy. Das Auslösen ist eine entscheidende Handlung; die
+  Selbstausschlussregeln nach LH-FA-06 k) gelten, eine Freigabe durch eine zweite Person ist nicht verlangt. Der
+  Notfallentzug ergänzt die Wege ohne Erlaubnis der Policy nach LH-FA-50 g).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Ein autorisierter Ankerwechsel akzeptiert neue gültige Nachweise; ein bestätigter Widerruf erzeugt ein
+  korrelierbares Sicherheitsereignis und verhindert neue Authentisierung mit dem betroffenen Nachweis.
+- **Boundary:** Ein Überlappungsfenster endet, eine Statusinformation läuft ab oder eine Quelle ist zeitweise nicht
+  erreichbar; die dokumentierten Grenzen werden eingehalten, ohne Gültigkeit stillschweigend zu verlängern.
+- **Boundary:** Während eines Überlappungsfensters wird ein Schlüssel per Notfallentzug entzogen; Nachweise mit diesem
+  Schlüssel werden sofort abgewiesen, Nachweise mit dem regulär rotierten Altschlüssel bis zum Fensterende angenommen.
+- **Negative:** Ein manipulierter Statusnachweis, unbekannter erforderlicher Widerrufsstatus, ein entfernter
+  Vertrauensanker oder ein Restore mit älterem Sperrstand führt zu keiner neuen Freigabe im betroffenen Bereich.
+- **Negative:** Über eine langlebige TLS-Verbindung, deren Zertifikat nach dem Verbindungsaufbau gesperrt wurde,
+  entsteht keine neue Freigabe ohne Neubewertung.
+- **Negative:** Audit, Telemetrie und Fehlerantworten werden mit synthetischen privaten Schlüsseln, Tokens und
+  Zertifikatsinhalten geprüft; der Scanner findet nichts davon.
+- **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` einen Notfallentzug aus; er
+  gelingt und ist auditiert. Ein Principal ohne die Systemrolle löst keinen aus.
+
+**Out-of-Scope:** Betrieb von CA, OCSP-Responder oder CRL-Verteilung, eigene Zertifikatsinventarisierung und Rotation
+fremder privater Schlüssel.
 
 ---
 
@@ -2149,7 +2689,8 @@ LH-FA-49.
 **Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die in-process und über weitere
 Kompositionen (siehe [Glossar](#glossar-weitere-komposition)) nutzbar ist; Java-Consumer verwenden sie ohne
 Kotlin-spezifische Annahmen. Sie umfasst die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43 und LH-FA-52) und die
-Anwendungsfälle nach LH-FA-45 bis LH-FA-49.
+Anwendungsfälle nach LH-FA-45 bis LH-FA-49, dazu die Nachweisprofile und den providerneutralen Sicherheitskontext
+(LH-FA-56) sowie die Entscheidungs-, Kontext- und Enforcement-Verträge der dynamischen Policy (LH-FA-58 bis LH-FA-61).
 
 **Akzeptanzkriterien:**
 
@@ -2527,9 +3068,9 @@ Grund der Deaktivierung (`lifecycleReason`), eine geschlossene, codierte Menge o
 sind, soweit Gegenstand und Abbildung des Ziels das Löschen zulassen; die Identität selbst bleibt im System bestehen,
 ihr Löschen regelt LH-FA-02 mit LH-RB-12. Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem
 Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44, LH-FA-54); ein Connector kennt und wertet den Grund nicht,
-und der
-Grund wird in keinem Zielsystem gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06);
-ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
+und der Grund wird in keinem Zielsystem gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06);
+ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)) und das Anwenden des Einschränkungsprotokolls nach einem Restore
+(LH-FA-55 d)). Wirkung je Grund:
 
 - **`LEFT`:** Die Zuordnungen der Identität werden entzogen, und offene Zugriffsanfragen zu ihr als Begünstigter
   scheitern sofort (LH-FA-39 j)). Verwaltete Konten werden deaktiviert; in einem Ziel, das kein Deaktivieren kennt, ist
@@ -2539,7 +3080,8 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   reaktiviert dieselben Konten (gleiche Kennungen im Ziel); eine Rückkehr nach der Löschung legt für dieselbe Identität
   neue Konten an (Erstübernahme und Abgleichsmerkmal nach LH-FA-25). Entzogene Zuordnungen werden bei einer Rückkehr
   nicht wiederhergestellt; sie ergeben sich neu aus dem Regelkatalog und neuen Zuweisungen. Für Beziehungen, Stellungen
-  und Ausnahmen gilt „Ruhende Beziehungen“.
+  und Ausnahmen gilt „Ruhende Beziehungen“. Ein Austritt gilt nach einem Restore (LH-QA-08) auch, wenn er im
+  Verlustfenster liegt.
 - **`TEMPORARY_ABSENCE`:** Die Zuordnungen bleiben im System erhalten. Verwaltete Konten werden deaktiviert, in einem
   Ziel ohne Deaktivieren sind die Zuordnungen im Ziel entzogen, solange die Identität deaktiviert ist. Konten werden aus
   diesem Grund nie automatisch gelöscht. Mit Rückkehrdatum wird die Identität zu Beginn dieses Tages automatisch
@@ -2551,8 +3093,9 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   Sperre ausgelöst hat, noch durch einen anderen derselben Person, und nicht für eine Identität der eigenen Person
   (Vier-Augen-Regel, LH-FA-06 k)). Das Aufheben reaktiviert die Identität. Die Sperre der Identität einer Person selbst,
   nicht die einer von ihr verantworteten Dienstidentität, beendet die von ihr festgelegten Vertretungen (LH-FA-39 l)),
-  und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Nach einem
-  Restore (LH-QA-08) gilt eine im Verlustfenster gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
+  und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Eine
+  Sicherheitssperre gilt nach einem Restore (LH-QA-08) auch, wenn sie im Verlustfenster liegt; ein Aufheben im
+  Verlustfenster setzt keine Sperre, hebt aber eine im Sicherungsstand bestehende nicht auf.
 
 **SAP SuccessFactors:** Im Ziel SAP SuccessFactors mit dem ausgelieferten Connector (LH-FA-54), und in keinem anderen
 Ziel, wirken die Gründe und die Löschfrist nicht:
@@ -2570,21 +3113,23 @@ der Zustand der Identität im System bleibt `ACTIVE`.
 Identität reaktiviert, deren Eintrittsdatum noch künftig ist, ist sie `PLANNED` statt `ACTIVE`. Eine Identität, die
 schon `ACTIVE` war, wird nie `PLANNED`.
 
-**Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`. Sie ist je Installation
-konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem Mandanten, und ihr
-Default ist dokumentiert. Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er ist idempotent und
-auditiert, und ein fälliger Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt;
-nach einem Restore gilt LH-FA-48 e). Zulässige Wechsel des Grundes sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist
-beginnt mit dem Wechsel neu), `TEMPORARY_ABSENCE` nach `SECURITY_HOLD` (das Rückkehrdatum entfällt, und die Sperre gilt
-als von dem Principal ausgelöst, der den Grund wechselt) und `SECURITY_HOLD` nach `LEFT` (dieser nur unter den
-Bedingungen des Aufhebens einer Sicherheitssperre, damit zwischen Sperre und Austritt kein Konto aktiv wird); jeder
-andere Wechsel setzt zuerst die Reaktivierung voraus. Eine Rückkehr oder Reaktivierung bricht die Frist ab. **Audit:**
-Jeder Übergang, auch ein zeitgesteuerter, ist ein Audit-Ereignis mit Zustand vorher und nachher, Grund, gegebenenfalls
-Rückkehrdatum und dem auslösenden Principal; ein Fristablauf, ein Eintritts-, Austritts-, Wiedereintritts- oder
-Rückkehrdatum erscheint als Auslöser „System“. Ein Übergang aus einem Lauf einer führenden Quelle nennt zusätzlich die
-Quelle (LH-FA-45 g)). Das Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12). **Mandant:** Jede Identität
-gehört genau einem Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der Identität und ruht, solange
-dieser gesperrt ist (LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
+**Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`, bei einem nach einem
+Restore angewendeten Austritt mit dem Zeitpunkt seines Eintrags im Einschränkungsprotokoll (LH-FA-55 e)). Sie ist je
+Installation konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem
+Mandanten, und ihr Default ist dokumentiert. Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er
+ist idempotent und auditiert, und ein fälliger Übergang, der während eines Ausfalls fällig wurde, wird nach dem
+Wiederanlauf nachgeholt; nach einem Restore gilt LH-FA-48 e). Zulässige Wechsel des Grundes sind `TEMPORARY_ABSENCE`
+nach `LEFT` (die Frist beginnt mit dem Wechsel neu), `TEMPORARY_ABSENCE` nach `SECURITY_HOLD` (das Rückkehrdatum
+entfällt, und die Sperre gilt als von dem Principal ausgelöst, der den Grund wechselt) und `SECURITY_HOLD` nach `LEFT`
+(dieser nur unter den Bedingungen des Aufhebens einer Sicherheitssperre, damit zwischen Sperre und Austritt kein Konto
+aktiv wird); jeder andere Wechsel setzt zuerst die Reaktivierung voraus. Eine Rückkehr oder Reaktivierung bricht die
+Frist ab. **Audit:** Jeder Übergang, auch ein zeitgesteuerter, ist ein Audit-Ereignis mit Zustand vorher und nachher,
+Grund, gegebenenfalls Rückkehrdatum und dem auslösenden Principal; ein Fristablauf, ein Eintritts-, Austritts-,
+Wiedereintritts- oder Rückkehrdatum und das Anwenden des Einschränkungsprotokolls (LH-FA-55 d)) erscheinen als Auslöser
+„System“. Ein Übergang aus einem Lauf einer führenden Quelle nennt zusätzlich die Quelle (LH-FA-45 g)). Das Ereignis
+trägt nur Kennungen und den codierten Grund (LH-RB-12). **Mandant:** Jede Identität gehört genau einem Mandanten
+(LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der Identität und ruht, solange dieser gesperrt ist
+(LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
 
 **Ruhende Beziehungen:** Mit dem Übergang nach `DISABLED` mit `LEFT` und weiter im Zustand `DELETED`
 [ruhen](#glossar-ruhende-beziehung) die Beziehungen der Identität, aus denen sich Rechte ergeben können, auch in dieser
@@ -2805,6 +3350,8 @@ Attribut gelten je Mandant, und der Wechsel oder die Vernichtung eines Schlüsse
   Schlüssel als aktiv erfasst hat. Verschlüsselt wird ein Klartext im Zusatzwissen zur Rückführung allein unter dem
   dafür vorgesehenen Schlüssel, den das Framework als aktiven erfasst hat; eine Instanz, die ihn nicht als aktiven
   führt, legt keinen Klartext ab, und ihre Anlage oder Änderung eines rückführbaren Werts scheitert ohne Teilzustand.
+  Ein pseudonymisierter Wert bleibt auch in Evidenz, Erklärungen, historischen Entscheidungen und Registern der
+  dynamischen Policy (LH-FA-58 bis LH-FA-61) pseudonym.
 
 **Akzeptanzkriterien:**
 
@@ -3003,26 +3550,28 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   einem verifizierten Claim, etwa aus einem Pfad oder Header, gilt er allein, wenn verifizierte Angaben der
   Authentisierung den Principal für diesen Mandanten ausweisen; sonst wird der Aufruf mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt. Das gilt für jeden Driving
-  Adapter, auch einen eigenen. Außerdem ist für jeden Aussteller, dessen Principals ein Driving Adapter annimmt,
-  ausdrücklich festgelegt, für welche Mandanten er gilt: entweder eine nicht leere Liste von Mandanten oder ausdrücklich
-  alle, mit Begründung. Genau eine der beiden Angaben ist Pflicht, einen Default gibt es nicht. Ein Aufruf für einen
-  anderen Mandanten, auch eine Aktion der Mandantenverwaltung an ihm, wird mit einer eindeutigen
+  Adapter, auch einen eigenen. Außerdem ist für jeden Aussteller und jede Vertrauensdomäne, deren Principals ein Driving
+  Adapter in einem Nachweisprofil nach LH-FA-56 annimmt, und für jede Quelle von Sicherheitsinformationen (LH-FA-60 a))
+  ausdrücklich festgelegt, für welche Mandanten sie gelten: entweder eine nicht leere Liste von Mandanten oder
+  ausdrücklich alle, mit Begründung. Genau eine der beiden Angaben ist Pflicht, einen Default gibt es nicht. Ein Aufruf
+  für einen anderen Mandanten, auch eine Aktion der Mandantenverwaltung an ihm, wird mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt. Auch das gilt für jeden Driving
   Adapter, auch einen eigenen, gleich woher er den Mandanten nimmt. Eine Auflistung der Mandanten nennt allein die, für
-  die der Aussteller des Principals gilt. Weist ein Driving Adapter einen gültig authentisierten Aufruf, etwa mit einem
-  gültig signierten Token, ab, weil der Aussteller für den genannten Mandanten nicht gilt, erfasst das Audit der
-  Installation die Abweisung (LH-FA-06 f)). Ausgenommen vom Mandantenkontext in Eingabe und
-  Sicherheitskontext sind: die Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die
-  Änderung und Prüfung des Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten
-  (LH-FA-09), die keinen Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h);
-  Bindungen, LH-FA-45 a); zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung
-  des Audits (LH-FA-06), die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen;
-  der Empfang einer Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht
-  verwendet (LH-FA-04); die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den
-  Mandanten der Instanz nennt (LH-FA-04); die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne
-  Sicherheitskontext den Mandanten nennt oder die Installation bzw. alle ihre Mandanten betrifft; und die Erfassung
-  einer Abweisung am Aussteller, die ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als
-  Eingabe nimmt.
+  die der Aussteller bzw. die Vertrauensdomäne des Principals gilt. Ein externer Enforcement Point ist an Mandant und
+  Verwaltungsbereich gebunden (LH-FA-61 c)); seine Anfrage für einen anderen Mandanten wird abgewiesen und auditiert.
+  Weist ein Driving Adapter einen gültig authentisierten Aufruf, etwa mit einem gültig signierten Token, ab, weil der
+  Aussteller bzw. die Vertrauensdomäne für den genannten Mandanten nicht gilt, erfasst das Audit der Installation die
+  Abweisung (LH-FA-06 f)). Ausgenommen vom Mandantenkontext in Eingabe und Sicherheitskontext sind: die
+  Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die Änderung und Prüfung des
+  Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten (LH-FA-09), die keinen
+  Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h); Bindungen, LH-FA-45 a);
+  zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung des Audits (LH-FA-06),
+  die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen; der Empfang einer
+  Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht verwendet (LH-FA-04); die
+  Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den Mandanten der Instanz nennt
+  (LH-FA-04); die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne Sicherheitskontext den Mandanten nennt oder
+  die Installation bzw. alle ihre Mandanten betrifft; und die Erfassung einer Abweisung am Aussteller bzw. an der
+  Vertrauensdomäne, die ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe nimmt.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
   Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
   Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
@@ -3123,27 +3672,30 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   Kennung des Mandanten; es teilt keinen Principal und keine Berechtigung im neuen Mandanten zu, dessen Policy ist
   zunächst leer (Deny-by-default, LH-FA-06).
 - b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
-  ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
-  ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine Rezertifizierungskampagne,
-  deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen gilt auch für Entzüge.
+  ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert, außer durch das Anwenden der Ablage bei der
+  Initialisierung (LH-FA-09, LH-FA-55 d)), und die daraus entstehenden Aufträge ruhen. Aufträge und zeitgesteuerte
+  Übergänge des Mandanten ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine
+  Rezertifizierungskampagne, deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen
+  gilt auch für Entzüge.
 - c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
   Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
   Rücknahme den Zustand aktiv ohne Datenverlust wieder her. Mit dem Ablauf entfernt ein zeitgesteuerter Übergang alle
   Daten des Mandanten (Objekte mit Versionshistorie, Relationen, Ereignisse, Aufträge, Organisationseinheiten,
-  Konfigurationen führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme,
-  Ausnehmungen von Konten, Zuordnungen von Principals, Zugriffsanfragen, Ausnahmen der Funktionstrennung,
-  Rezertifizierungskampagnen, Regelpakete, Konfiguration, Policies, Provisionierungsziele sowie Schlüssel und Ablage der
-  Pseudonymisierung) und setzt den Zustand gelöscht; der Mandant bleibt als Objekt bestehen. Die Schlüssel der
-  Pseudonymisierung vernichtet der Übergang über den Port (LH-FA-33); eine eigene Umsetzung kann melden, dass der
-  Betreiber vernichtet und die Vernichtung bestätigt. Bis dahin bleibt der Mandant zur Löschung vorgemerkt und gesperrt,
-  und das Framework meldet, dass die Vernichtung aussteht. Hat der Übergang begonnen, lässt er sich nicht zurücknehmen.
-  Die Schlüssel der Absicherung des Mandanten bleiben erhalten, solange Audit-Ereignisse des Mandanten aufbewahrt sind
-  (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger Übergang wird nach dem
-  Wiederanlauf nachgeholt, und die Löschung wird im Löschprotokoll erfasst, sobald der Übergang beginnt, und nach einem
-  Restore erneut angewendet (LH-RB-12): Allein der wiedergekehrte Mandant ist dann gesperrt, bevor das Framework
-  Anfragen bedient, und bleibt es, bis er wieder gelöscht ist; die übrigen Mandanten werden bedient, und das Framework
-  meldet die ausstehende Löschung. Die Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
+  Konfigurationen führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Einträge im
+  Einschränkungsprotokoll (LH-FA-55), Berichte der Bestandsaufnahme, Ausnehmungen von Konten, Zuordnungen von
+  Principals, Zugriffsanfragen, Ausnahmen der Funktionstrennung, Rezertifizierungskampagnen, Regelpakete, Konfiguration,
+  Policies, Provisionierungsziele sowie Schlüssel und Ablage der Pseudonymisierung) und setzt den Zustand gelöscht; der
+  Mandant bleibt als Objekt bestehen. Die Schlüssel der Pseudonymisierung vernichtet der Übergang über den Port
+  (LH-FA-33); eine eigene Umsetzung kann melden, dass der Betreiber vernichtet und die Vernichtung bestätigt. Bis dahin
+  bleibt der Mandant zur Löschung vorgemerkt und gesperrt, und das Framework meldet, dass die Vernichtung aussteht. Hat
+  der Übergang begonnen, lässt er sich nicht zurücknehmen. Die Schlüssel der Absicherung des Mandanten bleiben erhalten,
+  solange Audit-Ereignisse des Mandanten aufbewahrt sind (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein
+  während eines Ausfalls fälliger Übergang wird nach dem Wiederanlauf nachgeholt, und die Löschung wird im
+  Löschprotokoll erfasst, sobald der Übergang beginnt, und nach einem Restore erneut angewendet (LH-RB-12): Allein der
+  wiedergekehrte Mandant ist dann gesperrt, bevor das Framework Anfragen bedient, und bleibt es, bis er wieder gelöscht
+  ist; die übrigen Mandanten werden bedient, und das Framework meldet die ausstehende Löschung. Die Audit-Ereignisse des
+  Mandanten verbleiben nach LH-FA-06.
 - d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
   (Deny-by-default, LH-FA-06); bei der ausgelieferten Policy entscheidet darüber allein das Berechtigungsmodell der
   Installation (LH-FA-50 j)). Sie gibt keinen Zugriff auf Daten eines Mandanten und keine Berechtigung in einem
@@ -3248,13 +3800,16 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   einer Zustimmung der Verantwortlichen, und zulässig ist allein die Art `PERSON`. Eine Rolle hat immer mindestens einen
   verantwortlichen Principal und mindestens so viele, wie eine Stufe Zustimmungen Verantwortlicher verlangt; eine Stufe
   mit benannten Genehmigenden nennt mindestens so viele, wie sie Zustimmungen verlangt.
-- c) Eine Berechtigung ist ein benanntes Recht, das die Rolle bündelt. Ihre Wirkung legen die Policy (LH-FA-06; bei
-  der ausgelieferten Umsetzung das Berechtigungsmodell, LH-FA-50), der Regelkatalog (LH-FA-12) und die Abbildung eines
-  Ziels (LH-FA-05) fest; eine Berechtigung enthält keinen ausführbaren
-  Code (LH-QA-01) und erweitert weder die Positivliste noch die Rechtegrenze eines Ziels. Ändern sich die Berechtigungen
-  einer Rolle, folgt mit der Freigabe der Änderung (f)) der Sollzustand aller Identitäten mit einer wirksamen Zuweisung
-  dieser Rolle. Das Lesen der Zuordnungen von Principals (LH-FA-24 j)) ist eine eigene Berechtigung, getrennt von der
-  zum Abruf der Berechtigungsberichte (LH-FA-43).
+- c) Eine Berechtigung ist ein benanntes Recht, das die Rolle bündelt. Ihre Wirkung legen die Policy (LH-FA-06; bei der
+  ausgelieferten Umsetzung das Berechtigungsmodell, LH-FA-50), der Regelkatalog (LH-FA-12) und die Abbildung eines Ziels
+  (LH-FA-05) fest; eine Berechtigung enthält keinen ausführbaren Code (LH-QA-01) und erweitert weder die Positivliste
+  noch die Rechtegrenze eines Ziels. Ändern sich die Berechtigungen einer Rolle, folgt mit der Freigabe der Änderung
+  (f)) der Sollzustand aller Identitäten mit einer wirksamen Zuweisung dieser Rolle. Das Lesen der Zuordnungen von
+  Principals (LH-FA-24 j)) ist eine eigene Berechtigung, getrennt von der zum Abruf der Berechtigungsberichte
+  (LH-FA-43). Ebenso ist die Abfrage zurückgehaltener Aufträge nach einem Restore (LH-FA-55 i)) eine eigene
+  Berechtigung, das Verwalten von Vertrauensankern, Ausstellern und Vertrauensdomänen (LH-FA-57 a)) ist je eine eigene
+  Berechtigung, und ebenso das Registrieren, Ändern, Sperren und der Schlüsselwechsel einer Quelle von
+  Sicherheitsinformationen (LH-FA-60 a)).
 - d) Anlegen, Ändern und Löschen einer Rolle sind berechtigt (Deny-by-default, LH-FA-06), brauchen die Freigabe nach f)
   und sind auditiert mit dem Zustand vorher und nachher und versioniert (LH-FA-02). Das Audit nennt davon nur Kennungen,
   Berechtigungsnamen und Kennzeichen (verantwortliche und benannte genehmigende Principals, Genehmigungskennzeichen,
@@ -3287,7 +3842,10 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   k)).
 - g) `security-officer` ([Security Officer](#glossar-security-officer)) ist eine feste Systemrolle außerhalb des
   Rollenkatalogs: Sie ist keine Rolle nach a), wird nicht im Katalog gepflegt und nicht beantragt, und keine Rolle des
-  Katalogs und keine ihrer Berechtigungen verleiht sie. Wer sie wem zuteilt, liegt bei der Anwendung.
+  Katalogs und keine ihrer Berechtigungen verleiht sie. Wer sie wem zuteilt, liegt bei der Anwendung. Ihr obliegen auch
+  die Freigabe zurückgehaltener Aufträge nach einem Restore (LH-FA-55 h)), die Freigabe der Sperre externer Freigaben
+  nach einem Restore (LH-FA-61 f)) und das Auslösen einer Schutzoperation (LH-FA-61 k)) und eines Notfallentzugs
+  (LH-FA-57 h)).
 
 **Akzeptanzkriterien:**
 
@@ -4629,7 +5187,9 @@ sie zum Datum aus (LH-FA-32).
   ein Konto. Werden während eines Ausfalls der Ablauf der Löschfrist und ein Wiedereintritt fällig, werden sie in der
   Reihenfolge ihrer Fälligkeit nachgeholt. Nach einem Restore (LH-QA-08), den der Betreiber bei der Initialisierung
   angibt (LH-FA-09), führt das Framework die zeitgesteuerten Übergänge, die eine Identität aktivieren (Rückkehr,
-  Eintritt, Wiedereintritt) oder löschen, erst 24 Stunden nach dessen Abschluss aus; Austritte laufen sofort.
+  Eintritt, Wiedereintritt) oder löschen, erst 24 Stunden nach dessen Abschluss aus; Austritte laufen sofort. Das
+  Anwenden des Einschränkungsprotokolls (LH-FA-55 d)) geht den zeitgesteuerten Übergängen voran; ein aktivierender
+  Übergang, dessen Voraussetzung ein angewendeter Eintrag aufhebt, entfällt.
 - f) Eine Identität in `DISABLED` mit `LEFT` oder in `DELETED` kann ein künftiges Wiedereintrittsdatum erhalten. Setzen,
   Ändern und Entfernen sind bis zum Wirksamwerden möglich, auditiert und brauchen dieselbe Berechtigung wie die
   Reaktivierung. Ein nicht künftiges Datum und ein Datum für eine Identität in einem anderen Zustand werden abgewiesen.
@@ -4772,11 +5332,21 @@ Beziehungen und Bedingungen entscheidet.
   Policy bleibt ein Port (LH-FA-21); eine Anwendung kann eine eigene Umsetzung schreiben und ihre Konformität mit dem
   Testkit nachweisen. Der Vertrag des Ports verlangt von jeder Umsetzung: Ohne zutreffende Erlaubnis wird verweigert,
   ebenso bei nicht auswertbarer oder nicht erreichbarer Policy (g)), keine Zwischenspeicherung verzögert einen Entzug
-  (f)), die Mandanten bleiben getrennt (i)), eine Identität, die im Mandanten nicht vorhanden oder nicht `ACTIVE` ist
-  oder deren Austritt fällig ist, wird verweigert (d)), und die Bedingung nach LH-FA-06 j) gilt. Alle weiteren
-  Festlegungen dieser Anforderung und LH-FA-51 gelten für die ausgelieferte Umsetzung; dass zeitgesteuerte Übergänge,
-  die Hintergrundverarbeitung nach freigegebenen Regeln und die Rückführung bei Entzügen keine eigene Erlaubnis der
-  Policy brauchen (g), mit den dort genannten Grenzen), gilt bei jeder Umsetzung.
+  (f), ausgenommen allein die Verwendung einer ausgestellten externen Entscheidung durch den Enforcement Point nach
+  LH-FA-61 b)), die Mandanten bleiben getrennt (i)), eine Identität, die im Mandanten nicht vorhanden oder nicht
+  `ACTIVE` ist oder deren Austritt fällig ist, wird verweigert (d)), und die Bedingung nach LH-FA-06 j) gilt. Alle
+  weiteren Festlegungen dieser Anforderung und LH-FA-51 gelten für die ausgelieferte Umsetzung; dass zeitgesteuerte
+  Übergänge, die Hintergrundverarbeitung nach freigegebenen Regeln, die Rückführung bei Entzügen, das Anwenden des
+  Einschränkungsprotokolls (LH-FA-55 d)), die Schutzoperation (LH-FA-61 k)) und der Notfallentzug (LH-FA-57 h)) keine
+  eigene Erlaubnis der Policy brauchen (g), mit den dort genannten Grenzen), gilt bei jeder Umsetzung. Der Zustand der
+  dynamischen Policy (LH-FA-58 bis LH-FA-61) — Quellenregister, Signalstände, Entscheidungsregister, Abhängigkeitsindex
+  und der Stand der Ereignisverarbeitung — liegt in der Datenhaltung der Installation, die die Anwendung über die
+  Persistenz-Ports bindet, je Mandant getrennt nach LH-FA-36. Die ausgelieferte Umsetzung bleibt auch damit ohne eigenen
+  Dienst und ohne zweiten Datenbestand. Außerhalb der Datenhaltung steht allein der Nachweis für den Wiederanlauf, in
+  der bestehenden Ablage nach LH-FA-02. Das Entscheidungsregister ist kein Rechtespeicher: Es führt ausgestellte
+  Entscheidungen zur Invalidierung und Nachverfolgung; keine Entscheidung wird aus ihm beantwortet, und Rechte entstehen
+  weiter allein nach b). Die generische Zugriffsentscheidung wertet ohne IAM-Fachsemantik aus (LH-FA-58 a)); diese
+  Anforderung, ihre Abfragen und Ausnahmen und ihre Sicherheitszusagen gelten in der IAM-Komposition unverändert.
 - b) Rechte entstehen allein aus:
   1. den Berechtigungen zugewiesener Rollen (LH-FA-38, LH-FA-41); eine Zuweisung zählt nur innerhalb ihrer Gültigkeit,
      auch wenn ein zeitgesteuerter Übergang noch nicht gelaufen ist, und allein auf diesem Weg, nicht als Beziehung;
@@ -4784,9 +5354,9 @@ Beziehungen und Bedingungen entscheidet.
      oder Eigentum an einer übergeordneten Einheit); dazu zählen die Verantwortung für eine Rolle (über die dem
      verantwortlichen Principal zugeordnete Identität, LH-FA-24) und für eine Dienstidentität, das
      Vorgesetztenverhältnis und die Benennung als Prüfender; aus ruhenden Beziehungen (LH-FA-32) folgt keine Erlaubnis;
-  3. Bedingungen über Attribute des Handelnden, des Objekts und des Aufrufs (auch die Zeit und die Berechtigungen des
-     Sicherheitskontexts) in der deklarativen Ausdruckssprache, ohne Skripte (LH-QA-01); für pseudonymisierte Attribute
-     gelten die Grenzen nach LH-FA-33.
+  3. Bedingungen über Attribute des Handelnden, des Objekts und des Aufrufs (auch die Zeit, die Berechtigungen und die
+     verifizierten Merkmale des Sicherheitskontexts nach LH-FA-56 e)) in der deklarativen Ausdruckssprache, ohne Skripte
+     (LH-QA-01); für pseudonymisierte Attribute gelten die Grenzen nach LH-FA-33.
 
   Rechte nach 2. und 3. sind [abgeleitete Rechte](#glossar-abgeleitetes-recht). Welche Aktionen auf welchen Objekten und
   Attributen daraus folgen, legt das Modell fest, auch je geschütztem Attribut, ob es ausgeblendet oder der Abruf
@@ -4799,7 +5369,8 @@ Beziehungen und Bedingungen entscheidet.
 - d) Rechte nach b) 1 und 2 hat der Handelnde nur über die Identität, die ihm das Framework zuordnet (LH-FA-24); ist ihm
   keine zugeordnet, bleiben allein Bedingungen, die keine Identität voraussetzen. Ist die zugeordnete Identität eine,
   die im Mandanten nicht vorhanden oder nicht `ACTIVE` ist oder deren Austritt fällig ist (LH-FA-48 c)), wird
-  verweigert. Berechtigungen aus dem Sicherheitskontext sind nur Eingabe; entschieden wird allein durch das Modell.
+  verweigert. Berechtigungen aus dem Sicherheitskontext sind nur Eingabe; entschieden wird allein durch das Modell. Das
+  gilt ebenso für die Merkmale eines Nachweisprofils (LH-FA-56 e)); kein Nachweisprofil umgeht die Grenzen nach c).
 - e) Das Modell gehört je Mandant zum Regelkatalog (LH-FA-12): Es ist versioniert und simulierbar, und jede Änderung ist
   eine privilegierte Regeländerung, die Ersteller und Freigebender mit zugelassenen Schlüsseln unterschreiben (LH-FA-14,
   LH-FA-06 k)). Es enthält erwartete Entscheidungen als Prüffälle; jeder bringt seine Ausgangslage mit und läuft ohne
@@ -4817,8 +5388,12 @@ Beziehungen und Bedingungen entscheidet.
   knüpfen.
 - f) Eine Änderung an Rolle, Zuweisung, Beziehung, Attribut, Zustand einer Identität oder Modell wirkt auf jede
   Entscheidung, die nach ihrem Wirksamwerden beginnt, in jeder Instanz; keine Zwischenspeicherung verzögert einen
-  Entzug. Für eine Bedingung auf einem berechneten Attribut (LH-FA-03) gilt das erst ab dem Abschluss der Neuberechnung;
-  bis dahin sieht sie den bisherigen Wert.
+  Entzug. Ausgenommen ist allein die Verwendung einer ausgestellten [externen
+  Entscheidung](#glossar-externe-entscheidung) durch den Enforcement Point für einen bereits eröffneten Zugriff, bis die
+  Invalidierung bei ihm wirksam ist, spätestens bis zu ihrer Gültigkeitsgrenze (LH-FA-61 b), c)). Für eine Bedingung auf
+  einem berechneten Attribut (LH-FA-03) gilt das erst ab dem Abschluss der Neuberechnung; bis dahin sieht sie den
+  bisherigen Wert. Für eine externe Entscheidung gilt ein solches Attribut, dessen Neuberechnung aussteht, als veraltet
+  (LH-FA-59 b)).
 - g) Die Auswertung ist durch dokumentierte, versionierte Grenzen für Tiefe und Aufwand begrenzt (LH-QA-14) und endet
   auch bei Zyklen in Beziehungen; ein Zyklus allein erlaubt und verweigert nichts. Die deterministischen Grenzen wirken
   in jeder Komposition gleich (LH-FA-15). Wird eine Grenze überschritten oder ist die Policy nicht auswertbar bzw. nicht
@@ -4863,9 +5438,12 @@ Beziehungen und Bedingungen entscheidet.
   eigene Änderung nicht auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie
   auch dann nicht. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein
   Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
-  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der
-  Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und
-  bleibt auditiert.
+  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung
+  (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das
+  Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es
+  genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61
+  k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden
+  und heben kein Verbot auf.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -5072,6 +5650,9 @@ Rechte werden weder auf Unverträglichkeit geprüft noch für sich rezertifizier
 
 **Beschreibung:** Über seine öffentliche, versionierte API (LH-FA-27), in-process und in jeder weiteren Komposition,
 beantwortet das Framework [Berechtigungsabfragen](#glossar-berechtigungsabfrage) zur ausgelieferten Policy (LH-FA-50).
+Die verifizierten Merkmale des Sicherheitskontexts (LH-FA-56 e)) gehen wie in jede Entscheidung nach LH-FA-50 ein; keine
+Abfrage umgeht die Grenzen der IAM-Module. Die generische Zugriffsentscheidung (LH-FA-58) lässt diese Abfragen und ihre
+Ausnahmen unverändert.
 
 - a) Eine Entscheidung ist erklärbar: welche Rolle, Beziehung oder Regel erlaubt oder verbietet, bzw. dass nichts
   zutrifft, mit der Version des Modells. Bei einer nicht aktiven Identität nennt die Erklärung weder den Grund der
@@ -5134,6 +5715,300 @@ beantwortet das Framework [Berechtigungsabfragen](#glossar-berechtigungsabfrage)
   Fehlschlag.
 
 **Out-of-Scope:** Abfragen über Mandanten; historische Stände („wer durfte am …“); weitere Berichte neben LH-FA-43.
+
+---
+
+#### LH-FA-58 — Fachdomänenunabhängige Zugriffsentscheidung
+
+**Beschreibung:** Das Framework bewertet deklarativ konkrete Zugriffe auf typisierte interne oder externe Ressourcen
+unabhängig von IAM-Fachtypen.
+
+- a) Die Anwendung definiert Subjekt-, Ressourcen- und Aktionstypen sowie fachliche Sicherheitsgrenzen. Die generische
+  Auswertung setzt keine IAM-Identität, Rolle oder einen IAM-Lebenszyklus voraus. IAM-spezifische zwingende Prüfungen
+  bleiben in der IAM-Komposition nicht umgehbar; die bestehenden Policy-Verträge und Ausnahmen werden nicht
+  abgeschwächt.
+- b) Jede Anfrage ist an Mandant, authentisierten Aufrufer, autorisiertes Subjekt, Ressource, Aktion und relevanten
+  Kontext gebunden. Stellvertretende Entscheidungen erfordern eine ausdrücklich autorisierte, nachgewiesene Bindung.
+  Simulationen und Auskünfte über abwesende Subjekte sind keine ausführbaren Erlaubnisse; LH-FA-51 f) und g) bleiben
+  gültig.
+- c) Rollen, Beziehungen und Attribute sowie Aufrufbedingungen werden deklarativ ausgewertet. Fehlende Erlaubnis,
+  zutreffendes Verbot, nicht auswertbare Policy oder überschrittene Auswertungsgrenze führen zu keiner Freigabe.
+  Fachliche zwingende Grenzen können nicht durch Kundenregeln aufgehoben werden. LH-QA-01 gilt auch für neue
+  Kontextbedingungen und Auflagen.
+- d) Eine Entscheidung nennt Ergebnis, eindeutige Kennung, maßgebliche Policy-Version, Zeitpunkt, Gültigkeitsgrenze und
+  nachvollziehbare Gründe. Die Auswertung verwendet einen konsistenten, identifizierbaren Stand der relevanten Eingaben;
+  nicht sicher zusammenführbare Stände erlauben keinen Zugriff. Erklärungen respektieren Leserechte und Datenschutz.
+  Eine Entscheidung ist keine Bestätigung der technischen Durchsetzung.
+- e) Die vorhandenen Regeln zur signierten Freigabe, Simulation, Aktivierung und Mandantenisolation gelten auch für die
+  neuen Policies. Keine parallele unkontrollierte Policy-Verwaltung. Änderungen an sicherheitsrelevanten Attributen,
+  Quellen und Zuordnungen unterliegen autorisierten, auditierten Verfahren; Selbsterhöhung von Rechten bleibt gemäß
+  bestehenden fachlichen Grenzen ausgeschlossen.
+- f) Die generische Entscheidung ist nur eine notwendige Bedingung für fachliche Freigaben. Nicht übersteuerbare
+  Framework-Grenzen (Mandant, authentisierte Bindung) und zwingende Fachprüfungen werden auch bei alternativen
+  Policy-Implementierungen und allen Driving Ports erzwungen. IAM behält insbesondere Lebenszyklus, Vier-Augen-Regeln,
+  Selbstausschluss und die ausdrücklich begrenzten Ausnahmen nach LH-FA-50 g). Keine externe Erlaubnis ersetzt diese
+  Prüfungen.
+- g) Historische Entscheidungen referenzieren unveränderliche Policy- und Konfigurationsversionen, Eingabestände,
+  Evidenzkennungen und Auswertungsgrenzen. Berechtigte können die maßgeblichen Gründe und den damaligen Kenntnisstand
+  nachvollziehen; fehlende oder fristgerecht gelöschte Evidenz wird ausgewiesen, nicht rekonstruiert oder als
+  vollständig behauptet. Keine Speicherung von Secrets oder unnötigen personenbezogenen Rohdaten.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Eine JVM-Anwendung ohne IAM-Abhängigkeit bewertet eine eigene Ressourcenaktion anhand deklarativer
+  Attribute und Beziehungen; Ergebnis und Modellversion sind nachvollziehbar.
+- **Boundary:** Dieselbe Anfrage mit geändertem Kontext oder abgelaufener Zuweisung ergibt die jeweils erwartete
+  Entscheidung; eine Simulation erzeugt keine ausführbare Erlaubnis.
+- **Boundary:** Eine historische Entscheidung, deren Evidenz fristgerecht gelöscht ist, wird abgerufen; die Erklärung
+  weist die Evidenz als gelöscht aus und erscheint nicht als vollständig.
+- **Negative:** Fremder Mandant, nicht autorisierte Stellvertretung, fehlende Erlaubnis, ausdrückliches Verbot oder
+  Auswertungsfehler führen zu keiner Freigabe; IAM-Sperren bleiben auch bei erlaubender generischer Regel wirksam.
+- **Negative:** Zwei Eingaben stammen aus nicht sicher zusammenführbaren Ständen; es entsteht keine Freigabe. Ein
+  Principal ändert ein sicherheitsrelevantes Attribut, eine Quelle oder eine Zuordnung zu eigenen Gunsten; die Änderung
+  wird ohne Zustandsänderung abgewiesen und auditiert.
+
+**Out-of-Scope:** Definition fachlicher Rollen und Ressourcen durch den BLF; Anmeldung von Benutzern; Ersatz bestehender
+IAM-Governance.
+
+---
+
+#### LH-FA-59 — Vertrauenswürdige Sicherheitsinformationen und verpflichtende Auflagen
+
+**Beschreibung:** Entscheidungen berücksichtigen externe Sicherheitsinformationen mit überprüfbarer Herkunft und
+zeitlicher Gültigkeit und können verbindliche Auflagen enthalten.
+
+- a) Quellen werden autorisiert und mandantenbezogen gebunden. Sicherheitsinformationen tragen Typ, Herkunft,
+  Subjekt-/Ressourcenbindung, Beobachtungszeit und Gültigkeitsgrenze. Die Anwendung legt zulässige Quellen und
+  Aktualitätsgrenzen deklarativ fest. Aufruferbehauptungen gelten nicht ohne nachgewiesene Herkunft als
+  vertrauenswürdig. Integrität, Zeitbasis, Wiederholungsschutz und Zuordnung werden geprüft.
+- b) Fehlende, veraltete, nicht vertrauenswürdige, widersprüchliche oder nicht verfügbare Informationen werden
+  unterscheidbar behandelt. Für erforderliche Informationen führt ein solcher Zustand zu keiner Erlaubnis. Die
+  konservative Semantik fehlender Werte nach LH-FA-50 c) bleibt erhalten. Ein alter berechneter Wert darf bei externen
+  Entscheidungen nicht über seine nachgewiesene Aktualitätsgrenze hinaus als gültiger Sicherheitsnachweis dienen; die
+  bestehende interne Semantik nach LH-FA-50 f) wird nicht stillschweigend geändert. Was eine externe Entscheidung ist,
+  bestimmt der Glossareintrag [Externe Entscheidung](#glossar-externe-entscheidung); ob die interne oder die externe
+  Semantik gilt, hängt allein davon ab, nicht von der Policy.
+- c) Auflagen sind typisierte, versionierte, deklarativ bestimmte Anforderungen an die Durchsetzung. Ihre fachliche
+  Bedeutung und zulässige Kombination sind dokumentiert. Unbekannte, widersprüchliche oder nicht nachweislich
+  durchsetzbare verpflichtende Auflagen verhindern die Zugriffsfreigabe. Unverbindliche Hinweise sind eindeutig
+  getrennt. Keine stillschweigende Abschwächung.
+- d) Die Entscheidungsgültigkeit endet spätestens an der frühesten bekannten relevanten Grenze von Authentisierung,
+  Zuweisung, Sicherheitsinformation, Policy-Zeitbedingung und konfigurierter Höchstgültigkeit. Nicht sicher bestimmbare
+  Grenzen erlauben keine längerfristige Freigabe. Abweichende Uhren werden konservativ berücksichtigt. Eine Verlängerung
+  erfordert eine neue vollständige Entscheidung.
+- e) Pflichtauflagen unterscheiden Voraussetzungen vor Beginn, fortlaufende Bedingungen, nachgelagerte Nachweise und
+  Maßnahmen bei Sicherheitsereignissen. Vorbedingungen sind vor Freigabe nachzuweisen; fortlaufende Bedingungen müssen
+  technisch überwacht werden und bei Ausfall die vorgeschriebene Einschränkung oder Beendigung auslösen. Nachgelagerte
+  Nachweise bleiben bis zur Prüfung offen; ihr Ausfall ist eine Verletzung, kein rückwirkender Erfolgsnachweis. Ein
+  bedingtes Ergebnis ist keine ausführbare Erlaubnis, solange Vorbedingungen fehlen. Die Kombination von Auflagen ist
+  deterministisch; unauflösbare Konflikte verweigern.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Ein autorisierter Kontextlieferant liefert einen aktuellen, gebundenen Gerätenachweis; eine passende
+  Policy ergibt eine befristete Erlaubnis mit verpflichtender Aufzeichnung.
+- **Boundary:** Der früheste Ablauf begrenzt die Entscheidung; am Ablaufzeitpunkt ist sie nicht mehr verwendbar.
+  Widersprüchliche Auflagen werden nicht als Erlaubnis ausgegeben.
+- **Boundary:** Eine fortlaufende Bedingung fällt während eines eröffneten Zugriffs aus; die vorgeschriebene
+  Einschränkung oder Beendigung wird ausgelöst. Ein nachgelagerter Nachweis bleibt bis zu seiner Frist aus; er wird als
+  Verletzung geführt, nicht als Erfolg.
+- **Boundary:** Ein berechnetes Attribut, dessen Neuberechnung aussteht, wird in einer externen und in einer internen
+  Entscheidung gelesen; die externe Entscheidung behandelt es als veraltet, die interne sieht den bisherigen Wert.
+- **Negative:** Gefälschter MFA-Status, falsche Bindung, veralteter Nachweis, Ausfall einer erforderlichen Quelle oder
+  nicht unterstützte Pflichtauflage führen zu keiner Zugriffsfreigabe.
+
+**Out-of-Scope:** Eigene Geräteprüfung, Risikoerkennungsprodukte, Festlegung konkreter Sicherheitsprodukte oder
+fachlicher Auflagentypen.
+
+---
+
+#### LH-FA-60 — Generische Trust-Infrastruktur
+
+**Beschreibung:** Das BLF verwaltet vertrauenswürdige Sicherheitsinformationen produktunabhängig als Eingaben der
+dynamischen Policy. Die Verifikation kryptografischer Identitätsnachweise gehört zur Authentisierung nach LH-FA-24; die
+Trust-Infrastruktur übernimmt deren verifizierte Ergebnisse, nicht ungeprüfte Nachweise.
+
+- a) Quellen besitzen eine stabile Kennung, autorisierte Mandanten, Signaltypen, Subjektbereiche, Referenzen auf
+  Vertrauensanker und einen versionierten Konfigurationsstand. Registrierung, Änderung, Sperrung und Schlüsselwechsel
+  sind berechtigt, auditiert und gegen Selbstfreigabe geschützt. Keine Quelle darf ihre eigenen Vertrauensgrenzen
+  erweitern. Globale Quellen benötigen explizite Mandantenbindungen.
+- b) Push- und Pull-Adapter liefern typisierte Aussagen mit Quelle, betroffenem Subjekt bzw. Ressource, Beobachtungs-
+  und Empfangszeit, Gültigkeit und nachvollziehbarer Evidenzreferenz. Authentisierung, Integrität, Bindung und
+  Replay-Schutz werden vor Übernahme geprüft. Empfang oder erneute Abfrage verlängern die Beobachtungsgültigkeit nicht.
+  Verspätete Aussagen überschreiben keine neueren oder widerrufenen Aussagen; nicht vergleichbare Stände werden als
+  Konflikt behandelt.
+- c) Deklarative Regeln bestimmen zulässige Quellen, maximale Signalalter, erforderliche Evidenz und Konfliktauflösung.
+  Fehlende, abgelaufene, widerrufene, widersprüchliche und nicht überprüfbare Pflichtinformationen erlauben keinen
+  Zugriff. Ein aggregierter Risikowert ersetzt keine zwingenden Einzelbedingungen. Sicherheitsrelevante Ableitungen
+  übernehmen die engste Gültigkeitsgrenze ihrer Eingaben.
+- d) Quellenstatus wird gemäß h) bewertet; Vertrauensentzug und erkannte Kompromittierung invalidieren betroffene
+  Aussagen und Entscheidungen. Ausfall darf nicht durch unbegrenzte Nutzung alter Werte verdeckt werden. Periodische
+  Prüfung ergänzt Ereignisse; eine fehlende Aktualisierung wird spätestens an der Gültigkeitsgrenze wirksam.
+  Wiederzulassung erfordert autorisierte Konfiguration und frische Nachweise.
+- e) Nach Neustart oder Restore werden alte Aussagen nicht allein aufgrund lokaler Speicherung erneut vertrauenswürdig.
+  Externe aktuelle Evidenz und wirksame Sperrstände sind vor Freigabe erforderlich. Sperrstände sind hier die eigenen
+  Quellen- und Vertrauenssperren und die invalidierten Entscheidungen des Frameworks; Sicherheitssperren einer Identität
+  folgen LH-FA-32. Rohdaten, Tokens und Secrets werden nicht in Entscheidungsprotokollen gespeichert. Leserechte,
+  Aufbewahrung und Mandantentrennung gelten auch für Evidenzreferenzen.
+- f) Öffentliche versionierte Ports und ein Testkit ermöglichen unabhängige Informationsadapter. Keine konkrete EDR-,
+  MDM-, SIEM- oder Attestierungsimplementierung ist Release-Voraussetzung. Adapter sind Teil der Vertrauensgrenze;
+  behauptete Fähigkeiten allein genügen nicht.
+- g) Kryptografische Vertrauensanker werden ausschließlich in der Vertrauenskonfiguration der Authentisierung nach
+  LH-FA-24 verwaltet; die zugelassenen Freigabeschlüssel nach LH-FA-14 sind davon nicht berührt. Quellenkonfiguration
+  referenziert diese und autorisiert zusätzlich konkrete Aussagen. Änderungen von Prioritäten, Konfliktregeln, Signal-
+  und Subjektbereichen bedürfen geschützter Freigabe; Quellen und ihre Betreiber dürfen sich dadurch nicht selbst
+  zusätzliche Rechte verschaffen. Authentisierung allein autorisiert keine Aussage.
+- h) Bekannte relevante Änderungen einer Eingabe invalidieren sicherheitsrelevante Ableitungen sofort im autoritativen
+  Stand; bis zur sicheren Neuberechnung begründen sie keine neue externe Erlaubnis. Dies erweitert nicht stillschweigend
+  die interne IAM-Semantik nach LH-FA-50 f). Eine vorübergehend unerreichbare Quelle lässt bereits verifizierte Aussagen
+  nur bis zur ursprünglichen Grenze und nur bei ausdrücklich erlaubter Offline-Nutzung gelten; eine erforderliche
+  Live-Prüfung scheitert. Bestätigter Vertrauensentzug invalidiert unabhängig von Restgültigkeit. Wiederzulassung
+  erfordert frische Evidenz und autorisierte Freigabe.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Ein autorisierter Push- und ein Pull-Adapter liefern gebundene aktuelle Signale; eine deklarative
+  Policy kombiniert sie nachvollziehbar und begrenzt die Entscheidung auf die früheste Gültigkeitsgrenze.
+- **Boundary:** Ein Signal trifft verspätet ein oder wird erneut gelesen; seine Gültigkeit verlängert sich nicht. Bei
+  Quellenentzug werden auch laufende Entscheidungen invalidiert. Bei verlorenem Ereignis greift die Fristprüfung.
+- **Boundary:** Eine Quelle ist vorübergehend unerreichbar. Mit ausdrücklich erlaubter Offline-Nutzung gilt die
+  verifizierte Aussage bis zu ihrer ursprünglichen Grenze und danach nicht mehr; verlangt die Regel eine Live-Prüfung,
+  entsteht keine Freigabe.
+- **Boundary:** Ein unabhängiger Informationsadapter besteht die Vertragsfälle des Testkits; ein Adapter, der Bindung
+  oder Replay-Schutz auslässt, besteht sie nicht.
+- **Negative:** Fremder Mandant, nicht autorisierter Signaltyp, manipulierte Bindung, Replay, ungelöster Konflikt oder
+  wiederhergestellte widerrufene Evidenz führen zu keiner Freigabe. Ein günstiger Risikowert hebt eine fehlende
+  Pflichtinformation nicht auf.
+- **Negative:** Eine Quelle oder ihr Betreiber erweitert die eigenen Signaltypen, Subjektbereiche oder Mandanten bzw.
+  gibt die eigene Änderung frei; die Änderung wird ohne Zustandsänderung abgewiesen und auditiert.
+
+**Out-of-Scope:** Eigene Geräteverwaltung, EDR, SIEM, Attestierungsdienst, Risikoakzeptanz- und Ausnahme-Governance als
+eigenständige Fachdomäne.
+
+---
+
+#### LH-FA-61 — Neubewertung und kontrollierte Durchsetzung
+
+**Beschreibung:** Das Framework unterstützt zeitlich begrenzte externe Entscheidungen, deren Invalidierung und
+Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
+
+- a) Für fortdauernde Zugriffe werden Entscheidung, Zugriffskorrelation, relevante Abhängigkeiten, Gültigkeit und
+  zuständiger Enforcement Point nachvollziehbar geführt. Änderungen relevanter Policies, Berechtigungen und
+  Sicherheitsinformationen lösen Invalidierung bzw. Neubewertung aus. Auch neue Verbote und zuvor nicht zutreffende
+  Regeln werden berücksichtigt; eine bloße Liste der ursprünglich erlaubenden Regeln genügt nicht. Bei unvollständiger
+  Abhängigkeitsanalyse wird konservativ ein größerer Bereich invalidiert.
+- b) Ereignisse werden dauerhaft und wiederaufnehmbar verarbeitet. Duplikate, Reihenfolgewechsel, verlorene
+  Benachrichtigungen und Neustarts dürfen keine ältere Erlaubnis reaktivieren. Fristbasierte Neubewertung und begrenzte
+  Gültigkeit sichern gegen ausgebliebene Ereignisse ab. Neue Entscheidungen verwenden den wirksamen Stand gemäß LH-FA-50
+  f); keine Cache-Verlängerung entzogener Rechte. Die Zusage nach LH-FA-50 a) und f), dass keine Zwischenspeicherung
+  einen Entzug verzögert, gilt für jede Entscheidung des Frameworks. Ausgenommen ist allein die Verwendung einer
+  ausgestellten externen Entscheidung durch den Enforcement Point für einen bereits eröffneten Zugriff, bis die
+  Invalidierung bei ihm wirksam ist, spätestens bis zur Gültigkeitsgrenze nach c); die Ausnahme wird in LH-FA-50 a) und
+  f) ausdrücklich genannt.
+- c) Externe Enforcement Points werden authentisiert, autorisiert und an Mandant und Verwaltungsbereich gebunden.
+  Entscheidungen sind gegen Verwechslung, Manipulation und unzulässige Wiederverwendung geschützt und an den
+  vorgesehenen Zugriff gebunden. Der PEP prüft Gültigkeit und Auflagen vor Freigabe und während fortdauernder Zugriffe
+  entsprechend seinem nachgewiesenen Vertrag. Bei Ausfall des PDP oder fehlendem Nachweis gibt es keine neue Freigabe;
+  bestehende Freigaben enden spätestens an ihrer konservativen Gültigkeitsgrenze, sofern der PEP dafür nachweislich
+  geeignet ist.
+- d) Eine Neubewertung, die verweigert oder strengere Auflagen ergibt, löst die fachlich definierte Einschränkung oder
+  Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; die Provisionierung nach LH-FA-05 oder die
+  fachdomänenunabhängige nach LH-FA-62 kann dauerhafte Zieländerungen übernehmen, interaktive Maßnahmen nutzen geeignete
+  Ports. Sicherheitsentzüge werden nicht durch fehlende gewöhnliche Policy-Erlaubnis blockiert, soweit sie ausdrücklich
+  als Schutzmaßnahme nach k) autorisiert sind; technische Grenzen bleiben bestehen.
+- e) Entscheidung, angeforderte Maßnahme, technische Bestätigung und verifizierte Wirkung sind getrennte Zustände.
+  Unbekannte oder teilweise Wirkung, nicht erreichbare PEPs und verbleibende Exposition werden sichtbar und eskaliert.
+  Eine gesendete Nachricht oder API-Bestätigung allein beweist keinen Entzug. Keine Zusage sofortiger globaler
+  Durchsetzung oder systemübergreifender Atomarität. Ein bereits begonnener Zugriff kann bis zur wirksamen Einschränkung
+  fortbestehen; diese Grenze ist dokumentiert.
+- f) Nach Restore werden alte Entscheidungen nicht allein aufgrund wiederhergestellter Daten erneut gültig. Aktuelle
+  autoritative Policy-, Freigabe- und Sicherheitsnachweise sowie ein gegen alte Entscheidungen wirksamer
+  Wiederanlaufmechanismus sind Voraussetzung für neue Freigaben. Die wiederhergestellte Datenhaltung führt auch mit der
+  bei der Initialisierung angewendeten Ablage nach LH-FA-02 nicht die im Verlustfenster entfernten Beziehungen,
+  Attribute, Rollen und Stände eines Modells; dieser Stand ist nicht aktuell. Nach einem Restore, den der Betreiber bei
+  der Initialisierung nach LH-FA-09 angibt, stellt das Framework deshalb in keinem Mandanten eine neue externe
+  Entscheidung mit Erlaubnis aus, bis die Sperre externer Freigaben für den Mandanten freigegeben ist. Freigeben darf
+  allein ein Principal, dem im Mandanten die Systemrolle `security-officer` nach LH-FA-38 g) zugeteilt ist, dem die
+  Policy das ausdrücklich erlaubt (LH-FA-06 i)) und der die Bedingung nach LH-FA-06 j) erfüllt; die Freigabe ist eine
+  entscheidende Handlung, erfolgt im laufenden Betrieb und ist auditiert. Bis dahin werden Anfragen mit Verweigerung
+  beantwortet; Invalidierungen, Entzüge und Schutzoperationen nach k) laufen sofort, und die Authentisierung ist nicht
+  gesperrt. Nach der Freigabe gilt der dann wirksame Stand; eine im Verlustfenster entfernte Beziehung, die bis dahin
+  nicht erneut entfernt ist, trägt danach wieder Erlaubnisse. Ein Restore ohne Angabe ist für das Framework ein
+  Neustart; die Sperre greift dann nicht. Nicht auflösbare Unsicherheit sperrt neue Freigaben; offene Entzüge bleiben
+  sichtbar. LH-QA-08 ist einzubeziehen.
+- g) Öffentliche versionierte Ports ermöglichen lokale Einbettung und externe Driving-/Driven-Adapter. Konkrete
+  PEP-Produkte sind nicht vorgeschrieben. Konformität wird durch Testkit und simulierte externe Zugriffe nachgewiesen;
+  reale Adapter müssen ihre Fähigkeiten im jeweiligen Produkt-, Versions-, Protokoll- und Konfigurationskontext
+  nachweisen. Externer Adaptercode ist eine explizite Vertrauensgrenze.
+- h) Vor Zugriffseröffnung prüft der PEP die Bindung, Frist und den aktuell erreichbaren autoritativen
+  Invalidierungsstand; bei fehlender erforderlicher Prüfung keine neue Freigabe. Bereits bekannte Invalidierungen
+  verhindern jede weitere Verwendung. Konkurrierende Entscheidungen, Bestätigungen und Invalidierungen besitzen eine
+  eindeutige monotone Ordnungssemantik je Zugriff; ältere Nachrichten können weder eine neuere Sperre aufheben noch
+  einen Entzug als Erfolg markieren. Unvermeidbare Laufzeit zwischen Prüfung und Wirkung ist als Expositionsgrenze
+  auszuweisen; keine globale Atomarität.
+- i) Der Lebenszyklus unterscheidet ausgestellt, eröffnet, fortdauernd, verlängert, abgelaufen, invalidiert, Beendigung
+  angefordert, Wirkung unbekannt und verifiziert beendet. Verlängerung erfordert vollständige neue Prüfung.
+  Fehlgeschlagene Schutzmaßnahmen werden dauerhaft verfolgt, begrenzt wiederholt, bei unklarem Ausgang quarantänisiert
+  und nach vereinbarter Frist eskaliert; autorisierte manuelle Entscheidungen sind auditiert. Neue betroffene Freigaben
+  bleiben gesperrt, solange die Sicherheitsgrenze nicht nachgewiesen ist. Eine manuelle Bestätigung ersetzt keinen
+  Wirkungsnachweis.
+- j) Wiederanlauf: Der autoritative Nachweis über wirksame Policy-, Vertrauens- und Sperrstände sowie
+  Entscheidungsgenerationen steht in der bestehenden Ablage außerhalb der wiederherzustellenden Datenhaltung nach
+  LH-FA-02; eine zweite Ablage entsteht nicht. Er verhindert Rollback. Sperrstände sind hier die eigenen Quellen- und
+  Vertrauenssperren und die invalidierten Entscheidungen des Frameworks; Sicherheitssperren einer Identität folgen
+  LH-FA-32. Bestätigt wird der aktuelle Stand bei der Initialisierung mit Restore-Angabe nach LH-FA-09; das braucht
+  keine Authentisierung und keine Entscheidung der Policy, und ist die Ablage nicht lesbar, scheitert die
+  Initialisierung. Die Bestätigung aus der Ablage deckt die eigenen Stände des Frameworks; für die übrigen Daten der
+  Datenhaltung gilt nach einem angegebenen Restore die Sperre externer Freigaben nach f). Ohne nachweislich aktuellen
+  Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen betroffenen Freigaben; gesperrt werden neue
+  Freigaben, nicht Authentisierung und nicht Schutzoperationen nach k). Bereits laufende externe Zugriffe werden separat
+  ermittelt und nachverfolgt; fehlende Erreichbarkeit bleibt Exposition. Die Wiederherstellung setzt keine sofortige
+  externe Wirkung voraus. Das Recovery Time Objective nach LH-QA-08 b) gilt unverändert; der Abgleich mit der Ablage
+  gehört zur bestätigten Konsistenzprüfung, die Ermittlung laufender externer Zugriffe nicht.
+- k) Die Authentisierung und Prüfung von Quellen benötigt keine Entscheidung, die erst deren Ergebnis voraussetzt. Eng
+  begrenzte, separat autorisierte und auditierte Schutzoperationen bleiben bei Ausfall gewöhnlicher Policy möglich; sie
+  dürfen keine Rechte erweitern. Eine Schutzoperation schränkt Rechte, Vertrauen oder Zugriffe allein ein, sperrt oder
+  beendet sie und hebt kein Verbot auf. Autorisiert ist sie, wenn die freigegebene Konfiguration des Mandanten sie als
+  Schutzoperation benennt und ein Principal sie auslöst, dem die Systemrolle `security-officer` nach LH-FA-38 g)
+  zugeteilt ist und der die Bedingung nach LH-FA-06 j) erfüllt; abweichend von LH-FA-06 i) braucht sie keine Erlaubnis
+  der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach LH-FA-06 k) gelten, eine
+  Freigabe durch eine zweite Person ist nicht verlangt. Die Schutzoperation ergänzt die Wege ohne Erlaubnis der Policy
+  nach LH-FA-50 g). Dauerhafte Solländerungen nutzen die Provisionierung nach LH-FA-05 oder die fachdomänenunabhängige
+  nach LH-FA-62; interaktive Sitzungs- und Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte.
+  Unbekannte Wirkung wird vor erneuter nicht idempotenter Ausführung geklärt.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Ein simulierter PEP fordert eine Entscheidung an, erzwingt die Auflagen und meldet den Nachweis. Eine
+  spätere Sperre löst Neubewertung und verifizierten Entzug aus.
+- **Boundary:** Ein neues Verbot betrifft einen laufenden Zugriff, obwohl es in der ursprünglichen Erklärung nicht
+  vorkam; der Zugriff wird invalidiert. Bei verlorener Nachricht endet die Freigabe spätestens an der nachgewiesenen
+  Gültigkeitsgrenze.
+- **Boundary:** Zwei Instanzen verarbeiten Ereignisse in anderer Reihenfolge; eine ältere Erlaubnis ersetzt keine neuere
+  Invalidierung. Bei strengeren Auflagen erfolgt keine unveränderte Fortsetzung.
+- **Boundary:** Eine Schutzmaßnahme scheitert wiederholt; nach der begrenzten Zahl von Versuchen wird sie
+  quarantänisiert und nach der vereinbarten Frist eskaliert, und neue betroffene Freigaben bleiben bis zum
+  Wirkungsnachweis gesperrt.
+- **Negative:** Ein PEP kann Aufzeichnung oder Ablauf nicht erzwingen; keine Freigabe. Ein Entzug scheitert oder bleibt
+  ungewiss; kein verifizierter Erfolg, verbleibende Exposition wird gemeldet.
+- **Negative:** Eine Entscheidung wird für andere Ressource, Aktion, Mandant oder Zugriff wiederverwendet; sie wird
+  abgewiesen. Nach Restore wird eine alte Erlaubnis nicht reaktiviert.
+- **Negative (Restore):** Gegeben: Eine Beziehung, aus der für einen Principal eine Erlaubnis folgt, wird im
+  Verlustfenster entfernt; die Datenhaltung wird mit Restore-Angabe wiederhergestellt. Wenn: ein PEP für diesen und
+  einen anderen Principal eine Entscheidung anfordert, ein Principal ohne die Systemrolle freizugeben versucht und
+  danach der Security Officer freigibt. Dann: stellt das Framework vor der Freigabe keine Erlaubnis aus, sondern
+  Verweigerungen, eine Invalidierung läuft sofort, der Freigabeversuch ohne Systemrolle wird abgewiesen und auditiert,
+  und nach der Freigabe entscheidet das Framework nach dem dann wirksamen Stand; die Freigabe steht im Audit.
+- **Negative:** Ein nicht authentisierter PEP oder ein PEP eines fremden Mandanten bzw. Verwaltungsbereichs fordert eine
+  Entscheidung an oder meldet einen Nachweis; die Anfrage wird abgewiesen und auditiert.
+- **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` eine Schutzoperation aus; eine
+  einschränkende gelingt und ist auditiert, eine, die ein Recht erweitern oder ein Verbot aufheben würde, wird
+  abgewiesen, und ein Principal ohne die Systemrolle löst keine aus.
+- **Negative:** Nach Restore ist der Nachweis in der Ablage nicht lesbar; die Initialisierung scheitert, und es entsteht
+  keine Freigabe.
+
+**Out-of-Scope:** Eigene Gateways, Firewalls, Session-Proxies, globale sofortige Entzugsgarantie, produktspezifische
+Adapterimplementierungen.
 
 ---
 
@@ -5461,8 +6336,9 @@ LH-QA-08 d). Pflichtfälle prüfen die Mandantentrennung der Installation mit me
 Zugriffe über die Mandantengrenze hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant. Die Zugriffe über
 die Mandantengrenze umfassen auch Rollen, Zugriffsanfragen, Ausnahmen, Rezertifizierungskampagnen und
 Berechtigungsberichte mit den Personen im Export (LH-FA-38 bis LH-FA-43 und LH-FA-52), die Abfrage der Zuordnungen von
-Principals (LH-FA-24 j)) sowie führende Quellen mit ihren Berichten, Bestandsaufnahmen und Ausnehmungen,
-Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten (LH-FA-45 bis LH-FA-49).
+Principals (LH-FA-24 j)), die Abfrage zurückgehaltener Aufträge (LH-FA-55 i)) sowie führende Quellen mit ihren
+Berichten, Bestandsaufnahmen und Ausnehmungen, Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten
+(LH-FA-45 bis LH-FA-49).
 
 **Akzeptanzkriterien:**
 
@@ -5498,6 +6374,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Keine vom Kunden eingereichten Skripte, SQL-Fragmente, Binärplugins, dynamische Klassen oder nicht
   freigegebenen Funktionsaufrufe werden ausgeführt; jeder Ausdruck hat Positivliste, Typprüfung und Ressourcenbudget.
+  Das gilt auch für Kontextbedingungen und Auflagen der dynamischen Policy (LH-FA-58 bis LH-FA-61) und für Ableitungen,
+  Abbildungen und Entscheidungen der fachdomänenunabhängigen Provisionierung (LH-FA-62 d)).
 - **Messmethode:** Automatisierte Positiv-/Negativtests mit erlaubten Funktionen sowie Shell-/SQL-/Reflection-Payloads;
   Publish muss unzulässige Konstrukte zurückweisen, ohne sie auszuführen.
 
@@ -5505,17 +6383,23 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Nach bestätigter Objektmutation dürfen Objektzustand, Outbox-Ereignis und fachlicher Audit-Nachweis
   nicht auseinanderfallen; Queue-Aufträge müssen nach Neustart erneut zustellbar sein; Outbox-Ereignisse werden
-  mindestens einmal zugestellt (Grenze bei einem Messaging-Broker: LH-FA-04).
+  mindestens einmal zugestellt (Grenze bei einem Messaging-Broker: LH-FA-04); die Ereignisverarbeitung der Neubewertung
+  ist nach einem Neustart wiederaufnehmbar, und Duplikate und Reihenfolgewechsel reaktivieren keine Erlaubnis (LH-FA-61
+  b)).
 - **Messmethode:** Integrationstest mit erzwungenem Prozessabbruch vor/nach Commit und erneutem Worker-Start;
-  Datenbankzustand, Outbox und Queue gegen erwartete Zustände vergleichen.
+  Datenbankzustand, Outbox und Queue gegen erwartete Zustände vergleichen; dazu ein Fall mit doppelt und in anderer
+  Reihenfolge zugestellten Ereignissen der Neubewertung, nach dem keine ältere Erlaubnis wieder gilt.
 
 #### LH-QA-03 — Observability und Datenschutz
 
-- **Anforderung:** Das Framework exportiert in der Referenzanwendung und in jeder weiteren Komposition Traces,
-  Metriken und Logs über die in LH-RB-03 vorgegebene Telemetrie-Schnittstelle; Telemetrie enthält keine Passwörter,
-  Tokens, vollständigen Attributwerte oder sonstige Geheimnisse.
+- **Anforderung:** Das Framework exportiert in der Referenzanwendung und in jeder weiteren Komposition Traces, Metriken
+  und Logs über die in LH-RB-03 vorgegebene Telemetrie-Schnittstelle; Telemetrie enthält keine Passwörter, Tokens,
+  vollständigen Attributwerte oder sonstige Geheimnisse, auch keine privaten Schlüssel, vollständigen Tokens und
+  Zertifikatsinhalte der Nachweisprofile (LH-FA-57 e)) und keine Evidenzrohdaten der dynamischen Policy (LH-FA-58 bis
+  LH-FA-61).
 - **Messmethode:** End-to-End-Test mit Test-Empfänger der Telemetrie; Korrelation über HTTP, Events und Worker
-  nachweisen; Payload-Scanner mit synthetischen Secrets muss null Treffer ergeben.
+  nachweisen; Payload-Scanner mit synthetischen Secrets, privaten Schlüsseln, Tokens, Zertifikatsinhalten und
+  Evidenzrohdaten muss null Treffer ergeben.
 
 #### LH-QA-04 — Architekturkonformität: Schichtung und Abhängigkeitsrichtung
 
@@ -5576,7 +6460,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Ein nicht autorisierter Akteur darf keine fremden oder geschützten Objekte/Attribute über API,
   Eventpayloads, Fehlermeldungen oder Berechtigungsabfragen (LH-FA-51) auslesen, auch nicht über die Grenze eines
-  Mandanten der Installation hinweg; Deny-by-default gilt für alle Zugriffe (Lesen und Schreiben).
+  Mandanten der Installation hinweg; Deny-by-default gilt für alle Zugriffe (Lesen und Schreiben). Das gilt auch für
+  Quellen-, Signal- und Entscheidungsregister der dynamischen Policy (LH-FA-58 bis LH-FA-61).
 - **Messmethode:** Rollenmatrix-basierte Negativtests für Lesen, Schreiben, Listen, Referenzen und Fehlermeldungen;
   Zugriffe eines Principals eines Mandanten auf Objekte, Listen, Referenzen, Ereignisse und Fehlermeldungen eines
   anderen Mandanten derselben Installation, ebenso auf seine Rollen, Zugriffsanfragen, Rezertifizierungskampagnen und
@@ -5595,9 +6480,10 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   LH-QA-13 nach dem Restore ohne Manipulationsbefund besteht.
   - a) Ein Restore ist ein dokumentiertes, selbst als Audit-Ereignis erfasstes Vorgehen: Der Verlust von
     Audit-Ereignissen bis zum Recovery Point Objective ist zulässig und wird als Lücke ausgewiesen (LH-FA-06, LH-QA-13);
-    eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12). Der Restore
-    betrifft die ganze Installation und ist im Audit jedes Mandanten erfasst (LH-FA-06 f)). Zum Vorgehen gehört die
-    Restore-Angabe bei der Initialisierung (LH-FA-09).
+    eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12), ebenso eine
+    Einschränkung nach dem Stand der Sicherung (LH-FA-55, LH-FA-62 j)). Der Restore betrifft die ganze Installation und
+    ist im Audit jedes Mandanten erfasst (LH-FA-06 f)). Zum Vorgehen gehört die Restore-Angabe bei der Initialisierung
+    (LH-FA-09).
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
     gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank, abgesehen von den Grenzen
     beim Messaging-Broker (LH-FA-04); Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02).
@@ -5629,7 +6515,23 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   fällt der Dienst während laufender Verarbeitung aus und kehrt zurück. Der Test greift außer in Ausfall und Rückkehr
   nicht ein, wartet zustandsbasiert bis zu einem dokumentierten, versionierten Deadline-Budget und vergleicht Zustand,
   Audit, Ereignisse und Wirkungen mit den bestätigten Commands. Gegenprobe: Ein entfernter Fall oder ein verlorenes
-  Ereignis lässt das Gate fehlschlagen.
+  Ereignis lässt das Gate fehlschlagen. Zur Konsistenzprüfung gehört außerdem ein Restore-Fall mit einer
+  Sicherheitssperre, einem Austritt, einer gelösten Zuordnung und einer beendeten Zuweisung im Verlustfenster
+  (LH-FA-55). Nach der Initialisierung ist jede Einschränkung vor der ersten bedienten Anfrage wirksam; kein offener
+  Auftrag aus dem Sicherungsstand aktiviert ein Konto oder ordnet ein Recht zu, das sie entziehen; ein erlaubender
+  Auftrag wartet bis zur Freigabe, ein Entzug läuft sofort, beides durch Lesen im Ziel verifiziert. Gegenproben: Ein
+  fehlender Eintrag im Einschränkungsprotokoll wird als Rückstand gemeldet, eine Freigabe durch einen Principal ohne die
+  Systemrolle wird abgewiesen, und ein abgewiesener Austritt wird bei der Initialisierung nicht vollzogen; ein
+  entfernter Fall lässt das Gate fehlschlagen. Das Anwenden des Einschränkungsprotokolls liegt im vorhandenen Schritt
+  der Initialisierung vor der bestätigten Konsistenzprüfung und zählt zum RTO; die Freigabe (LH-FA-55 h)) folgt im
+  laufenden Betrieb und zählt nicht dazu. Die zusätzliche Dauer einer Einschränkung durch das Schreiben in die Ablage
+  (LH-FA-55 c)) fällt unter die Messung nach LH-QA-05. Dazu ein Restore-Fall mit einem nach der Sicherung entfernten
+  Vertrauensanker und einem gesperrten Nachweis: Nach der Initialisierung mit Restore-Angabe wird keiner von beiden
+  angenommen (LH-FA-57 c), h)). Ebenso ein Restore-Fall der dynamischen Policy: Eine alte externe Entscheidung wird
+  nicht reaktiviert, und bis zur Freigabe der Sperre externer Freigaben entsteht keine neue Erlaubnis (LH-FA-61 f), j)).
+  Ebenso ein Restore-Fall der fachdomänenunabhängigen Provisionierung ohne IAM: Ein im Verlustfenster vollzogener Entzug
+  wird nicht allein aus dem alten Sollzustand wieder eingerichtet, bis die Sperre autorisiert aufgelöst ist (LH-FA-62
+  j)).
 
 #### LH-QA-09 — Betrieb in einem JVM-Prozess ohne verteilte Infrastruktur
 
@@ -5693,24 +6595,32 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - f) Absicherung und Prüfung gelten je Mandant (LH-FA-06 f), g)): Ein Befund nennt den Mandanten, die Absicherung
     eines Mandanten deckt kein Ereignis eines anderen, und ihr Schlüssel gehört genau einem Mandanten. Für das [Audit
     der Installation](#glossar-audit-installation) gelten b) bis e) entsprechend, mit eigenem Schlüssel.
-- **Messmethode:** Manipulations-, Rollenmissbrauchs-, Replay- und Snapshot-Wechseltests; Nachweis eines Audit-Eintrags
-  ohne Secret-Inhalte; Negativtest, der ein bestehendes Audit-Ereignis über den Anwendungspfad zu ändern und zu löschen
-  versucht (Ablehnung und Erfassung des Versuchs prüfen), Prüfung, dass nur das Aufbewahrungsverfahren Ereignisse nach
-  Ablauf der regulatorischen Frist entfernt und die Entfernung wie die Überführung ins Archiv als Ereignis erfasst wird,
-  sowie ein Prüfverfahren am Speicher (Online-Speicher und Archiv), das eine nachträgliche Veränderung, Entfernung oder
-  Einfügung außerhalb des Aufbewahrungsverfahrens und eine gefälschte, fehlende oder lückenhafte Absicherung meldet und
-  nach einem Lauf des Aufbewahrungsverfahrens für die verbleibenden Ereignisse ohne Befund besteht; Fälle: ein Ereignis
-  nach der letzten Absicherung (nicht gemeldet und als nicht erkennbar ausgewiesen), ein Ausfall der Absicherung, und
-  ein Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
-  außerhalb der Lücke wird gemeldet), und zwei Mandanten, von denen nur im Audit des einen ein Ereignis verändert wird
-  (Befund nur für diesen Mandanten), eine mit dem Schlüssel eines anderen Mandanten erzeugte Absicherung (gemeldet) und
-  die Prüfung eines gelöschten Mandanten mit erhaltenem Schlüssel der Absicherung.
+  - g) Für Änderungen der Vertrauenskonfiguration der Identitätsnachweise (LH-FA-57 a)) gelten die Audit-Integrität
+    nach b) und die Privilegientrennung nach a): Erstellung und Freigabe einer Änderung sind getrennt. Ausgenommen von
+    der getrennten Freigabe sind der Notfallentzug nach LH-FA-57 h) und die Schutzoperation nach LH-FA-61 k). Für die
+    Quellen-, Signal- und Entscheidungsregister der dynamischen Policy (LH-FA-58 bis LH-FA-61) gilt die
+    Audit-Integrität nach b); ihre Isolation regelt LH-QA-07.
+- **Messmethode:** Manipulations-, Rollenmissbrauchs-, Replay- und Snapshot-Wechseltests, auch für Änderungen der
+  Vertrauenskonfiguration (g)); Nachweis eines Audit-Eintrags ohne Secret-Inhalte; Negativtest, der ein bestehendes
+  Audit-Ereignis über den Anwendungspfad zu ändern und zu löschen versucht (Ablehnung und Erfassung des Versuchs
+  prüfen), Prüfung, dass nur das Aufbewahrungsverfahren Ereignisse nach Ablauf der regulatorischen Frist entfernt und
+  die Entfernung wie die Überführung ins Archiv als Ereignis erfasst wird, sowie ein Prüfverfahren am Speicher
+  (Online-Speicher und Archiv), das eine nachträgliche Veränderung, Entfernung oder Einfügung außerhalb des
+  Aufbewahrungsverfahrens und eine gefälschte, fehlende oder lückenhafte Absicherung meldet und nach einem Lauf des
+  Aufbewahrungsverfahrens für die verbleibenden Ereignisse ohne Befund besteht; Fälle: ein Ereignis nach der letzten
+  Absicherung (nicht gemeldet und als nicht erkennbar ausgewiesen), ein Ausfall der Absicherung, und ein Restore mit
+  einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung außerhalb der Lücke
+  wird gemeldet), und zwei Mandanten, von denen nur im Audit des einen ein Ereignis verändert wird (Befund nur für
+  diesen Mandanten), eine mit dem Schlüssel eines anderen Mandanten erzeugte Absicherung (gemeldet) und die Prüfung
+  eines gelöschten Mandanten mit erhaltenem Schlüssel der Absicherung.
 
 #### LH-QA-14 — Ressourcengrenzen und sichere Fehler
 
 - **Anforderung:** Die Rule Engine setzt konfigurierbare, testbare Limits für Auswertungsschritte, Laufzeit, Rekursion
   und Datenvolumen (Eingabe, Zwischen- und Ausgabewerte) gegen dokumentierte, versionierte Grenzwerte durch. Bei
-  Grenzverletzung erfolgt ein sicherer Abbruch ohne partielle fachliche Mutation.
+  Grenzverletzung erfolgt ein sicherer Abbruch ohne partielle fachliche Mutation. Die Grenzen gelten auch für
+  Kontextbedingungen und Auflagen der dynamischen Policy (LH-FA-58 bis LH-FA-61); eine Grenzverletzung führt dort zu
+  keiner Freigabe.
 - **Messmethode:** Negativtests mit übergroßen, tief verschachtelten und zyklischen Eingaben; keine Teilmutation und
   strukturierte Fehlercodes. Die Grenzwerte sind dokumentiert und versioniert; ihre Überschreitung ist der
   Prüfgegenstand. Die Prüfung der Grenzen für Schritte, Rekursion und Datenvolumen ist in jeder Komposition mit
@@ -5722,7 +6632,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Öffentliche BLF-Artefakte haben dokumentierte API- und Abhängigkeitsgrenzen; es gibt keine
   Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Micronaut, Kafka, NATS, Kubernetes oder technischen
-  Adaptern ab. Die Adapter jeder Komposition verwenden denselben Engine-Kern.
+  Adaptern ab. Die Adapter jeder Komposition verwenden denselben Engine-Kern. Die Module der Nachweisprofile (LH-FA-56),
+  der dynamischen Policy (LH-FA-58 bis LH-FA-61) und der fachdomänenunabhängigen Provisionierung (LH-FA-62) hängen nicht
+  von IAM-Modulen und nicht von NET- oder PAM-Modulen ab; der BLF-Kern hängt nicht von der Provisionierung ab.
 - **Messmethode:** Abhängigkeitsgraph des Builds, Architekturregel-Tests, Fail-Fixtures mit verbotener Abhängigkeit und
   Conformance-Tests für die Basiskomposition und jede weitere Komposition der Referenzanwendung.
 
@@ -5731,10 +6643,11 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Ein Release enthält ein gültiges Maven BOM mit ausschließlich publizierten BLF-Artefakten,
   vollständige Maven-Metadaten, unveränderliche Versionen und dokumentierte API-Kompatibilitätsentscheidungen.
 - **Messmethode:** Vor der Veröffentlichung: Maven- und Gradle-Consumer-Smoke-Tests in isolierten Projekten gegen ein
-  isoliertes Test-Repository, API-Diff gegen letzte freigegebene Version, POM/BOM- und Artefakt-Repository-Prüfung
-  einschließlich Signatur (LH-FA-19) und Lizenzangabe (LH-RB-15); Release-Gate blockiert bei Fehlern. Nach der
-  Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der Release-Dokumentation und der
-  Dateivergleich nach LH-RB-13 b).
+  isoliertes Test-Repository, auch eines Verbrauchers der fachdomänenunabhängigen Provisionierung ohne IAM-Artefakte
+  (LH-FA-62), API-Diff gegen letzte freigegebene Version, auch der Verträge der Nachweisprofile (LH-FA-21, LH-FA-56),
+  POM/BOM- und Artefakt-Repository-Prüfung einschließlich Signatur (LH-FA-19) und Lizenzangabe (LH-RB-15); Release-Gate
+  blockiert bei Fehlern. Nach der Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der
+  Release-Dokumentation und der Dateivergleich nach LH-RB-13 b).
 
 #### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
 
@@ -5996,12 +6909,12 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
 - **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist in jedem Release je Komposition reproduzierbar
   nachgewiesen: gegen ein Fake-Zielsystem mit Effektjournal und für jedes Ziel gegen dessen Testumgebung (LH-QA-24,
   LH-QA-27 bis LH-QA-30, LH-QA-36, LH-QA-41) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale
-  Wartezeit.
-  Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und ohne
-  Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und nach
-  `SECURITY_HOLD`) und das Wiederaktivieren je Ziel; Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist
-  LH-QA-38 nach. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert
-  das Gate und gilt nie als bestanden.
+  Wartezeit. Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und
+  ohne Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und
+  nach `SECURITY_HOLD`), Sicherheitssperre und Austritt im Verlustfenster mit Wirkung im Ziel nach dem Restore
+  (LH-FA-55) und das Wiederaktivieren je Ziel; Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist LH-QA-38
+  nach. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate
+  und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
   Kriterien aus LH-FA-32; je Ziel Verifikation durch Lesen im Ziel (Deaktivieren, Reaktivieren derselben Konten,
   Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne Deaktivieren; in Active Directory neue
@@ -6089,20 +7002,20 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Scheitern je Grund (LH-FA-39 j)), auch offener Anfragen beim Austritt und beim Löschen der Identität, Vier-Augen-Regel
   und abgewiesene direkte Zuweisung, auch bei Rechten an Identitäten auf Mehrnutzerklassen und mit Service-Account samt
   abgewiesener Freigabe von Abbildung und Rollenänderung und abgewiesener Zuordnung (LH-FA-39 g)) und mit der Erklärung
-  des Betreibers (LH-FA-05 n)), der Verfall einer nicht zugestimmten Vorlage am Fristende,
-  Genehmigung in drei Stufen mit Ablehnung und Entfall, Vertretung samt abgewiesener Entscheidung bei einem Ausschluss,
-  Bestellkatalog in Übereinstimmung mit der Annahme des Antrags mit Suche und Filter, Zugriffe aus Angeboten mit
-  Genehmigung, Frist,
+  des Betreibers (LH-FA-05 n)), der Verfall einer nicht zugestimmten Vorlage am Fristende, Genehmigung in drei Stufen
+  mit Ablehnung und Entfall, Vertretung samt abgewiesener Entscheidung bei einem Ausschluss, Bestellkatalog in
+  Übereinstimmung mit der Annahme des Antrags mit Suche und Filter, Zugriffe aus Angeboten mit Genehmigung, Frist,
   abgewiesenem direktem Anlegen, Austritt und Rezertifizierung, Funktionstrennung je Person an allen sechs Prüfpunkten
   mit Ausnahme, deren Höchstdauer, Trennung von der Genehmigung der Anfrage, abgewiesener Zuweisung durch die
   Genehmigende und Ablauf, die abgewiesene Freigabe offener Änderungen gesperrter oder ausgetretener Vorlegender, das
   Ende der Vertretungen mit der Sperre der Festlegenden, die abgewiesene Entscheidung über Aufträge der eigenen Person,
-  die Freigabe von Zugriffsangeboten durch eine zweite Person und das Scheitern beim Löschen des Zielobjekts, befristete
-  Zuweisung mit Höchstdauer, Beginn, Ende und Verlängerung, Rezertifizierung mit und ohne automatischen Entzug und die
-  Berichte, der Export mit Person und Principals (LH-FA-43 e)), ohne Leserecht auf die Zuordnungen und über die
-  Mandantengrenze, Rezertifizierung und Berichte auch mit pseudonymisierten Attributen. Das ist ein Release-Gate: Ein
-  fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert die
-  Veröffentlichung und gilt nie als bestanden.
+  die abgewiesene Freigabe zurückgehaltener Aufträge nach einem Restore ohne die Systemrolle, ohne Erlaubnis der Policy,
+  über eine Dienstidentität und für die eigene Person (LH-FA-55 h)), die Freigabe von Zugriffsangeboten durch eine
+  zweite Person und das Scheitern beim Löschen des Zielobjekts, befristete Zuweisung mit Höchstdauer, Beginn, Ende und
+  Verlängerung, Rezertifizierung mit und ohne automatischen Entzug und die Berichte, der Export mit Person und
+  Principals (LH-FA-43 e)), ohne Leserecht auf die Zuordnungen und über die Mandantengrenze, Rezertifizierung und
+  Berichte auch mit pseudonymisierten Attributen. Das ist ein Release-Gate: Ein fehlender, nicht ausführbarer, nicht
+  ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert die Veröffentlichung und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions (Fake-Zielsystem mit Effektjournal) je
   Pflichtfall und je Komposition einschließlich der Kriterien aus LH-FA-38 bis LH-FA-43 und LH-FA-52; Wiederholung der
   zeitgesteuerten Übergänge und Nachholen nach einem Ausfall; Payload-Scanner mit synthetischen Personendaten in
@@ -6169,6 +7082,75 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   und manuelle Entscheidung) und die Betreiberanleitung; die Wirkung des Lebenszyklus weist zusätzlich LH-QA-32 nach,
   die Bestandsaufnahme LH-QA-38; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
+#### LH-QA-42 — Nachweis der Identitätsnachweise
+
+- **Anforderung:** Die Funktionen nach LH-FA-56 und LH-FA-57 sind in jedem Release in der Basiskomposition und in jeder
+  weiteren Komposition mit reproduzierbaren kryptografischen Testaufbauten ohne konkretes externes Produkt nachgewiesen.
+  Das ist ein Release-Gate: Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner
+  blockiert die Veröffentlichung und gilt nie als bestanden. Verifikationslatenz und Fehlerrate je Profil, mit und ohne
+  Cache, im Lastprofil von LH-QA-05 werden in jedem Release in jeder Komposition gemessen und im Release-Nachweis
+  ausgewiesen; eine fehlende, nicht ausgeführte oder gescheiterte Messung blockiert die Veröffentlichung. Zielwert
+  des 95. Perzentils und Grenze der Fehlerrate sind noch nicht festgelegt: Bis eine Änderung des Lastenhefts sie setzt,
+  blockiert der gemessene Wert die Veröffentlichung nicht, und die verbindliche Abnahme der Leistung setzt die Werte
+  voraus. Ebenso setzt eine Änderung des Lastenhefts vor der verbindlichen Abnahme Statusalter, Uhrtoleranzen und
+  Rotationsfenster sowie die zulässigen Algorithmen innerhalb der Profile; die Untergrenze der Schlüssellänge nach
+  LH-FA-56 i) gilt unabhängig davon.
+- **Messmethode:**
+  - a) Sicherheit: profilbezogene positive und negative Testvektoren, Mandanten-, Replay-, Proxy- und
+    Schlüsselbindungstests; je Grenze nach LH-FA-15 c) ein Nachweis genau auf der Grenze (angenommen) und einer darüber
+    (abgewiesen).
+  - b) Aktualität: Ablauf-, Uhrabweichungs-, Cache-, Widerrufs- und Rotationsgrenztests.
+  - c) Resilienz: Ausfall von Vertrauensquellen, Neustart, Restore und konkurrierende Konfigurationswechsel; Gegenprobe:
+    ein nach Restore wieder angenommener entfernter Anker oder gesperrter Nachweis lässt den Nachweis fehlschlagen.
+  - d) Leistung: Verifikationslatenz und Fehlerrate je Profil, mit und ohne Cache, im Lastprofil von LH-QA-05;
+    Entscheidungsregel: 95. Perzentil unter dem Zielwert, Fehlerrate unter der Grenze des Auftraggebers, sobald beide
+    festgelegt sind.
+  - e) Kompatibilität: bestehende OIDC-, IAM- und Governance-Regressionstests; unabhängige BLF-Komposition und
+    Adapter-TCK.
+  - f) Datenschutz: Prüfung von Audit, Fehlerantworten und Telemetrie auf unzulässige Nachweisinhalte; ein
+    Payload-Scanner mit synthetischen Schlüsseln, Tokens und Zertifikatsinhalten muss wie bei LH-QA-03 null Treffer
+    ergeben.
+
+  Gegenprobe des Gates: ein entfernter Test bzw. Runner und eine entfernte Messung lassen das Gate fehlschlagen.
+
+#### LH-QA-43 — Nachweis der dynamischen Policy
+
+- **Anforderung:** Die Funktionen nach LH-FA-58 bis LH-FA-61 sind in jedem Release in der Basiskomposition und in jeder
+  weiteren Komposition mit simulierten Quellen und simulierten Enforcement Points ohne konkretes externes Produkt
+  nachgewiesen; ein fehlender, nicht ausgeführter oder fehlgeschlagener Nachweis blockiert die Veröffentlichung.
+  Quantitative Zielwerte, Lastprofile, maximale Gültigkeiten, tolerierte Uhrabweichungen und Eskalationsfristen sind
+  noch nicht festgelegt; die Werte setzt der Auftraggeber mit einer Änderung des Lastenhefts vor der verbindlichen
+  Abnahme. Bis dahin gilt für Entscheidungslatenz und Invalidierung dasselbe wie für die Dauer nach LH-QA-40: In jedem
+  Release wird in jeder Komposition gemessen und im Release-Nachweis ausgewiesen; eine fehlende, nicht ausgeführte oder
+  gescheiterte Messung blockiert die Veröffentlichung, der gemessene Wert (Dauer und Fehlerrate) nicht; gemessen wird
+  bis dahin im Lastprofil von LH-QA-05. Die verbindliche Abnahme von a) und b) setzt den Wert voraus.
+- **Messmethode:**
+  - a) Entscheidungslatenz: 95. Perzentil und Fehlerrate je Komposition im Lastprofil von LH-QA-05 messen; lokale und
+    externe Komposition getrennt; Entscheidungsregel: 95. Perzentil unter dem Zielwert, Fehlerrate unter der Grenze des
+    Auftraggebers.
+  - b) Invalidierung: Zeit von wirksamer Änderung bis Invalidierung sowie bis bestätigter und verifizierter PEP-Wirkung
+    getrennt messen; Ausfälle und verlorene Ereignisse einschließen; Entscheidungsregel: Zeit bis zur Invalidierung
+    im 95. Perzentil unter dem Zielwert, eine Freigabe nach verlorener Benachrichtigung über ihre Gültigkeitsgrenze
+    hinaus lässt den Nachweis fehlschlagen.
+  - c) Aktualität: Grenzwerttests für Zeit, Uhrabweichung, Quellenalter, Cache und Ablauf; keine Freigabe mit ungültigem
+    Pflichtnachweis.
+  - d) Sicherheit: Negativtests für Mandantengrenzen, Stellvertretung, Replay, Auflagen, manipulierte Quellen und
+    Rechteeskalation.
+  - e) Resilienz: Fehler-, Konkurrenz-, Neustart- und Restore-Tests; kein Wiederaufleben alter Erlaubnisse; Gegenprobe:
+    eine nach Neustart, Restore oder Reihenfolgewechsel wieder wirksame Erlaubnis lässt den Nachweis fehlschlagen.
+  - f) Audit: Entscheidung und Wirkung korrelierbar; keine Secrets oder unzulässigen Kontextwerte in Audit, Erklärung
+    oder Telemetrie; bestehende Audit-Schutzregeln gelten; ein Payload-Scanner mit synthetischen Secrets und
+    Kontextwerten muss wie bei LH-QA-03 null Treffer ergeben.
+  - g) Auswertungsgrenzen: Kontextbedingungen und Auflagen unter dokumentierten, versionierten Grenzen für Schritte,
+    Rekursion und Datenvolumen nach LH-QA-14; ein Fall genau auf der Grenze wird ausgewertet, einer darüber ohne
+    Freigabe mit Fehlerkennung abgebrochen, in jeder Komposition gleich.
+  - h) Kompatibilität: Bestehende IAM-Policy- und Governance-Tests unverändert erfolgreich; unabhängige
+    Nicht-IAM-Komposition und Adapter-TCK als Release-Nachweis.
+
+  Zusätzlich werden Quellenentzug, Signalalter, verspätete Updates, Konflikte, Schlüsselwechsel und Restore mit
+  simulierten Quellen getestet. Die Zeit bis zur Invalidierung wird getrennt von der technischen Entzugswirkung
+  gemessen.
+
 ### 4.3 Randbedingungen
 
 Randbedingungen sind Vorgaben des Auftraggebers oder von außen (Standards, Schnittstellen, Recht), die die Umsetzung
@@ -6216,8 +7198,10 @@ bleibt vergeben.
 #### LH-RB-07 — Authentisierung über OIDC
 
 - **Art:** technisch
-- **Vorgabe:** Authentisierung erfolgt über OpenID Connect (OIDC); Keycloak ist kein Pflicht-IdP. Anforderungen:
-  LH-FA-24, LH-FA-25.
+- **Vorgabe:** Authentisierung erfolgt über OpenID Connect (OIDC); Keycloak ist kein Pflicht-IdP. OIDC bleibt
+  Pflichtprofil der Authentisierung; Keycloak bleibt kein Pflicht-IdP. Weitere Nachweisprofile nach LH-FA-24 sind
+  zulässig, solange das Verhalten der OIDC-Authentisierung unverändert bleibt. Anforderungen: LH-FA-24, LH-FA-25,
+  LH-FA-56.
 - **Nachweis:** Tests der Tokenprüfung gemäß LH-FA-24 für die OIDC-Authentisierung; Integrations-E2E gegen eine reale
   Keycloak-Testinstanz (LH-QA-24) für die Keycloak-Anbindung.
 
@@ -6274,9 +7258,12 @@ bleibt vergeben.
   und Kennung (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32). Zuordnungen und diese Vermerke ohne
   Klartext bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt auch die Werte der Identität in
   angehaltenen Läufen und im Bericht der Bestandsaufnahme (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und
-  Ausnehmungen liegen ohne Begründungstexte außerhalb der wiederherzustellenden Datenhaltung. Die Orientierung an der
-  Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche Einordnung nach der
-  Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des Auftraggebers vor.
+  Ausnehmungen liegen ohne Begründungstexte außerhalb der wiederherzustellenden Datenhaltung, ebenso das
+  Einschränkungsprotokoll (LH-FA-55 b)), das nur Kennungen trägt. Audit und Telemetrie der Nachweisprofile (LH-FA-56,
+  LH-FA-57) tragen keine personenbezogenen Zertifikatsinhalte über das Nötige hinaus. Evidenz, Erklärungen, historische
+  Entscheidungen und Register der dynamischen Policy (LH-FA-58 bis LH-FA-61) tragen keine unnötigen personenbezogenen
+  Rohdaten. Die Orientierung an der Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche
+  Einordnung nach der Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des Auftraggebers vor.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
   nach dem Löschen und nach einem Restore mit anschließender Wiederanwendung der Löschung über Objektspeicher,
   Versionshistorie, Ereignisse und Aufträge ohne Treffer (LH-QA-03, LH-QA-23, LH-QA-08); derselbe Scanner findet den
@@ -6317,8 +7304,10 @@ bleibt vergeben.
   Art. 32 Sicherheit der Verarbeitung) und an den Bausteinen ORP.4 Identitäts- und Berechtigungsmanagement, OPS.1.1.5
   Protokollierung und CON.2 Datenschutz des IT-Grundschutz-Kompendiums des BSI sowie an den Technischen Richtlinien BSI
   TR-02102-1 (Kryptographische Verfahren: Empfehlungen und Schlüssellängen) für jedes kryptographische Verfahren des
-  Systems und BSI TR-02102-2 (Verwendung von Transport Layer Security) für jede TLS-Verbindung des Systems. Abweichungen
-  in der Konfiguration der TLS-Verbindungen regelt LH-FA-15.
+  Systems und BSI TR-02102-2 (Verwendung von Transport Layer Security) für jede TLS-Verbindung des Systems. Das gilt
+  auch für die Verfahren und die TLS-Verbindungen der Nachweisprofile (LH-FA-56) und für Evidenz, Erklärungen,
+  historische Entscheidungen und Register der dynamischen Policy (LH-FA-58 bis LH-FA-61). Abweichungen in der
+  Konfiguration der TLS-Verbindungen regelt LH-FA-15.
   - a) Von den Bausteinen sind die Basis-Anforderungen Gegenstand der Abnahme; die Standard-Anforderungen und die
     Anforderungen bei erhöhtem Schutzbedarf sind nicht Gegenstand und im Abgleich als „nicht Gegenstand“ ausgewiesen.
     Es wird keine Konformität und keine Zertifizierung zugesagt (LH-FA-06, Out-of-Scope).
@@ -6364,6 +7353,16 @@ bleibt vergeben.
   Zugriffstoken abgewiesen wird, ohne Transportabsicherung keine Verbindung entsteht und die Konfiguration keine Angabe
   für eine Anmeldung mit Benutzername und Passwort an der Schnittstelle annimmt.
 
+#### LH-RB-18 — Normen der Nachweisprofile
+
+- **Art:** technisch
+- **Vorgabe:** Die Prüfung der Nachweisprofile folgt den normativen Fassungen: RFC 9068 (JWT Access Token, soweit dieses
+  Format verwendet wird), RFC 8725 (JWT BCP), RFC 5280 (X.509-Pfadprüfung), RFC 6960 (OCSP, soweit OCSP verlangt ist),
+  RFC 8446 (TLS 1.3) sowie den SPIFFE-Spezifikationen für X.509-SVID und JWT-SVID in der bei der Abnahme dokumentierten
+  Fassung. Anforderungen: LH-FA-24, LH-FA-36, LH-FA-56.
+- **Nachweis:** Profilbezogene positive und negative Testvektoren je Norm mit reproduzierbaren Testnachweisen ohne
+  konkretes externes Produkt.
+
 ## 5. Globale Out-of-Scope-Punkte
 
 Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte braucht eine Änderung des Lastenhefts.
@@ -6379,9 +7378,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
   Schemas durch das Framework: Eine Änderung der Typen ist ein neues Release und gilt ab der Initialisierung (LH-FA-01,
   LH-FA-34).
 - Keine eigene Anmeldung: Das Framework meldet niemanden an und bietet weder Mehr-Faktor-Anmeldung noch Single Sign-on
-  noch Föderation mit einem externen Identity Provider; Aufrufer authentisiert es über die Tokens eines Identity
-  Providers außerhalb des Frameworks (LH-FA-24). Die Authentisierung der Connectoren an ihren Zielen (LH-FA-30 d)) ist
-  davon nicht berührt.
+  noch Föderation mit einem externen Identity Provider; Aufrufer authentisiert es über verifizierte Identitätsnachweise
+  eines externen Ausstellers außerhalb des Frameworks (LH-FA-24). Das Framework meldet weiter niemanden an und stellt
+  keine Nachweise aus. Die Authentisierung der Connectoren an ihren Zielen (LH-FA-30 d)) ist davon nicht berührt.
 - Kein Privileged Access Management: kein Tresor für Anmeldedaten, keine Passwortrotation und keine
   Sitzungsaufzeichnung. Gegenstand sind allein die auch dort verwendeten Funktionen Genehmigung (LH-FA-39) und
   befristete Zuweisung (LH-FA-41).
@@ -6395,7 +7394,10 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 - Keine Pflicht zur Nutzung von Kubernetes, eines Messaging-Brokers oder Temporal im Monolithen.
 - Kein eigener Autorisierungsserver und kein eigener Rechtespeicher: Die ausgelieferte Policy läuft im Prozess der
   Anwendung ohne zweiten Datenbestand. Keine zur Laufzeit definierten Beziehungstypen, keine wählbaren Konsistenzstufen
-  und keine Rechte über Mandantengrenzen (LH-FA-50).
+  und keine Rechte über Mandantengrenzen (LH-FA-50). Die Register der dynamischen Policy liegen in derselben
+  Datenhaltung und sind kein Rechtespeicher. Das Konsistenzmodell der dynamischen Policy ist fest und nicht wählbar; die
+  ausdrücklich erlaubte Offline-Nutzung einer Quelle (LH-FA-60 h)) ist eine deklarative Regel je Pflichtinformation,
+  keine Konsistenzstufe.
 - Keine Funktionstrennung für Rechte aus Beziehungen oder Bedingungen und keine Rezertifizierung dieser Rechte: Die
   Funktionstrennung erfasst nur Rollenzuweisungen, die Rezertifizierung nur Rollenzuweisungen und Zugriffe aus
   Zugriffsangeboten (LH-FA-40, LH-FA-42, LH-FA-50, LH-FA-52 h)).
@@ -6443,8 +7445,10 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-dieselbe-person"></a>Dieselbe Person | Eine Identität der Art `PERSON`, die Dienstidentitäten, für die sie verantwortlich ist, und alle Principals dieser Identitäten; Maßstab jeder Vier-Augen- und Selbstausschlussregel und der Funktionstrennung (LH-FA-06 k), LH-FA-40) |
 | <a id="glossar-driven-adapter"></a>Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
 | <a id="glossar-driving-adapter"></a>Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
+| <a id="glossar-einschraenkungsprotokoll"></a>Einschränkungsprotokoll | Je Mandant in der Ablage außerhalb der wiederherzustellenden Datenhaltung geführte Aufzeichnung der bestätigten Einschränkungen der Rechte einer Identität (Setzen und Aufheben einer Sicherheitssperre, Austritt, Lösen und Ändern der Zuordnung eines Principals, Beenden einer Zuweisung oder eines Zugriffs aus einem Zugriffsangebot) ohne Personendaten; die Initialisierung wendet sie an, bevor das Framework Anfragen bedient (LH-FA-55) |
 | <a id="glossar-entwickler-integrator"></a>Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
 | <a id="glossar-erstuebernahme"></a>Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal, auf bestätigte Anforderung (LH-FA-46) oder, nur wenn das Ziel die automatische Erstübernahme einschaltet, durch einen Auftrag (LH-FA-05 j), LH-FA-25) |
+| <a id="glossar-externe-entscheidung"></a>Externe Entscheidung | Eine Entscheidung, die ein Enforcement Point außerhalb des Frameworks über den Entscheidungs-Port für einen Zugriff anfordert, den er selbst durchsetzt. Jede andere Entscheidung, auch über die Driving Ports des Frameworks und der IAM-Module, ist intern und folgt LH-FA-50 f). Für eine externe Entscheidung gilt ein berechnetes Attribut, dessen Neuberechnung aussteht, als veraltet (LH-FA-59 b)) |
 | <a id="glossar-externer-identitaetsbereich"></a>Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
 | <a id="glossar-framework"></a>Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Testaufbauten gehören nicht dazu (§1) |
 | <a id="glossar-framework-typ"></a>Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
@@ -6454,7 +7458,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-genehmigung"></a>Genehmigung | Zustimmung zu einer Zugriffsanfrage in den bis zu drei Stufen der Rolle durch Principals, die sie je Stufe bestimmt ([Vorgesetzte](#glossar-vorgesetzte) des Begünstigten, Verantwortliche oder benannte Genehmigende), oder durch deren [Vertretung](#glossar-vertretung), und denen die Policy das Genehmigen ausdrücklich erlaubt; keiner von ihnen ist Antragsteller oder Begünstigter oder [dieselbe Person](#glossar-dieselbe-person) wie sie (LH-FA-39). Davon verschieden ist die Freigabe, etwa eines Regelpakets (LH-FA-14), einer Rollenänderung (LH-FA-38) oder einer Rückführung (LH-FA-33) |
 | <a id="glossar-grund-der-deaktivierung"></a>Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | <a id="glossar-iam"></a>IAM (Identity and Access Management) | Verwaltung von Identitäten und ihrer Zugriffsrechte; im Lastenheft die IAM-Anwendungsfälle, aus dem Access Management darunter Rollenpflege und befristete Zuweisung, dazu die Autorisierung mit Berechtigungsabfragen (LH-FA-50, LH-FA-51); eine Anmeldung gehört nicht dazu (§5) |
-| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmen, Ablehnen und Zurückziehen, Bestätigen ruhender Beziehungen); Lesen der Zuordnungen der Principals (LH-FA-24 j)); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmen, Ablehnen und Zurückziehen, Bestätigen ruhender Beziehungen); Lesen der Zuordnungen der Principals (LH-FA-24 j)); Freigeben und Abfragen zurückgehaltener Aufträge nach einem Restore (LH-FA-55 h), i)); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
 | <a id="glossar-iam-api"></a>IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
 | <a id="glossar-identitaetsart"></a>Identitätsart, Dienstidentität | Unveränderliche Art einer Identität: `PERSON` oder `SERVICE`; eine Dienstidentität (`SERVICE`) hat eine verantwortliche Identität der Art `PERSON`, mit der sie [dieselbe Person](#glossar-dieselbe-person) ist, und ein Principal mit Dienstidentität führt keine entscheidende Handlung aus (LH-FA-06 j), LH-FA-49) |
 | <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `PLANNED` (Eintritt bevorstehend, keine Konten in Zielen), `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
@@ -6513,12 +7517,13 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | <a id="glossar-sap-successfactors"></a>SAP SuccessFactors | Personalsystem von SAP; führende Quelle (LH-FA-53) und Provisionierungsziel (LH-FA-54) über seine OData-Schnittstelle (LH-RB-17) |
-| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
+| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)), entscheidet eskalierte Rezertifizierungen (LH-FA-42) und gibt nach einem Restore zurückgehaltene Aufträge frei (LH-FA-55 h)), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); gibt nach einem Restore die Sperre externer Freigaben frei (LH-FA-61 f)), soweit die Policy es ihm ausdrücklich erlaubt; löst ohne Erlaubnis der Policy eine Schutzoperation (LH-FA-61 k)) und einen Notfallentzug (LH-FA-57 h)) aus; verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, die im Ein-Personen-Betrieb (LH-QA-18 f)) fehlen darf, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-service-account"></a>Service-Account | Benutzer, unter dem ein Client eines Keycloak-Realms selbst Tokens erhält; Client und Service-Account legt der Betrieb an. Rechte erhält er über eine [Dienstidentität](#glossar-identitaetsart) und allein aus genehmigten Anfragen (LH-FA-25, LH-FA-39) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog, den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (LH-FA-38, LH-FA-41) und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll; für eine Identität im Zustand `PLANNED` verlangt er kein Konto |
+| <a id="glossar-sperre-externer-freigaben"></a>Sperre externer Freigaben | Sperre je Mandant, die das Framework bei der Initialisierung mit Restore-Angabe setzt: Bis der [Security Officer](#glossar-security-officer) sie im laufenden Betrieb freigibt, stellt es dort keine externe Entscheidung mit Erlaubnis aus; Invalidierungen, Entzüge und Schutzoperationen laufen sofort, und die Authentisierung ist nicht gesperrt (LH-FA-61 f)) |
 | <a id="glossar-sperrvermerk"></a>Sperrvermerk | Je Mandant gehaltener Vermerk, der nach dem Löschen einer mit einer führenden Quelle verknüpften Identität verhindert, dass ein Lauf sie neu anlegt oder verknüpft; er enthält das Korrelationsmerkmal weder im Klartext noch rückrechenbar ist aufhebbar und liegt außerhalb der wiederherzustellenden Datenhaltung (LH-FA-45) |
 | <a id="glossar-technische-identitaet"></a>Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
 | <a id="glossar-testaufbau"></a>Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
@@ -6533,6 +7538,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-vorgesetzte"></a>Vorgesetzte | Höchstens eine Identität der Art `PERSON` desselben Mandanten, die einer Identität zugeordnet ist und für eine Rolle genehmigen kann; ausgetreten, `DELETED` oder gelöscht ist sie nicht wirksam, nach einer Rückkehr erst wieder mit Bestätigung; bei einer Dienstidentität tritt an ihre Stelle die Vorgesetzte der verantwortlichen Identität (LH-FA-47, LH-FA-49) |
 | <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
 | <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
+| <a id="glossar-wiederanlaufsperre"></a>Wiederanlaufsperre | Nach einem Restore, den der Betreiber bei der Initialisierung angibt, je Mandant geltendes Zurückhalten jedes erlaubenden Provisionierungsauftrags bis zur auditierten Freigabe durch den [Security Officer](#glossar-security-officer) im laufenden Betrieb; Entziehen, Deaktivieren, Löschen und Austritte laufen sofort (LH-FA-55 g), h)) |
 | <a id="glossar-wiedereintrittsdatum"></a>Wiedereintrittsdatum | Künftiger Kalendertag einer ausgetretenen oder gelöschten Identität (`LEFT` oder `DELETED`), zu dessen Beginn sie reaktiviert wird; eine führende Quelle setzt ihn nicht (LH-FA-48) |
 | <a id="glossar-zielzustand"></a>Zielzustand | Tatsächlicher, durch Lesen ermittelter Zustand im Zielsystem |
 | <a id="glossar-zugriffsanfrage"></a>Zugriffsanfrage | Antrag eines Principals auf Zuweisung oder Entzug einer Rolle, oder auf Anlegen bzw. Entfernen eines Zugriffs aus einem Zugriffsangebot, für eine Identität mit Begründung und optionaler Gültigkeit; Zustände beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen, ausgeführt, gescheitert (mit codiertem Grund) (LH-FA-39) |
@@ -6662,3 +7668,8 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.99.0 | 2026-12-04 | Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten: je Aussteller und Zeitfenster bis zu einer festgelegten Zahl einzeln im Audit der Installation, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik (LH-FA-06, LH-FA-36) | — |
 | 0.100.0 | 2026-12-04 | API-Performance: die Fehlerrate je Operationsart liegt im Lastprofil der Messmethode unter 1 %, ab 1 % blockiert die Messung die Veröffentlichung; ein Lauf, in dem jede Anfrage schnell scheitert, lässt das Gate fehlschlagen (LH-QA-05) | — |
 | 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)), eine Identität, die allein als Person oder weitere Identität der Person erscheint, mit keinem Attribut außer ihrer Kennung; berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | Antrag „Personen im Berechtigungsexport“ |
+| 0.102.0 | 2026-12-17 | Einschränkungen überdauern den Restore: Einschränkungsprotokoll in der Ablage mit Sicherheitssperre, Austritt, gelöster und geänderter Zuordnung und beendeter Zuweisung bzw. beendetem Zugriff aus einem Zugriffsangebot, angewendet bei jeder Initialisierung vor Anfragen, Aufträgen, Läufen und zeitgesteuerten Übergängen; Wiederanlaufsperre für erlaubende Provisionierungsaufträge nach einem angegebenen Restore mit Freigabe durch den Security Officer und Abfrage der zurückgehaltenen Aufträge (LH-FA-55); Folgeänderungen in LH-FA-02, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-21, LH-FA-23, LH-FA-24 d), LH-FA-32, LH-FA-37, LH-FA-38, LH-FA-48 e), LH-FA-50, LH-RB-12, LH-QA-08, LH-QA-32, LH-QA-37 und im Glossar | Antrag „Einschränkungen überdauern den Restore“ |
+| 0.103.0 | 2026-12-17 | Providerneutrale kryptografische Identitätsnachweise: Nachweisprofile OIDC-Access-Token (Pflicht), X.509 mit mTLS, SPIFFE X.509-SVID und JWT-SVID mit getrennten Prüfregeln, Besitznachweis, Principal-Namensräumen, Proxy- und Attestierungsbindung und Untergrenze der Schlüssellänge in jedem Profil (LH-FA-56); Vertrauensanker, Widerruf, Rotation, Notfallentzug durch den Security Officer und Bestätigung der Vertrauens- und Sperrstände aus der Ablage nach einem Restore (LH-FA-57); Normen der Nachweisprofile (LH-RB-18); Nachweis mit noch nicht festgelegten Zielwerten der Leistung (LH-QA-42); Folgeänderungen in LH-FA-02, LH-FA-06, LH-FA-09, LH-FA-14, LH-FA-15 c), LH-FA-21, LH-FA-24, LH-FA-27, LH-FA-36 a), LH-FA-38, LH-FA-50, LH-FA-51, LH-RB-07, LH-RB-12, LH-RB-14, LH-QA-03, LH-QA-08, LH-QA-13 g), LH-QA-15, LH-QA-16, §5 und im Glossar | Antrag „Providerneutrale kryptografische Identitätsnachweise“ |
+| 0.104.0 | 2026-12-17 | Fachdomänenunabhängige dynamische Policy-Entscheidungen: generische Zugriffsentscheidung ohne IAM-Fachtypen (LH-FA-58); Sicherheitsinformationen mit Herkunft und Gültigkeit und verpflichtende Auflagen (LH-FA-59); Trust-Infrastruktur für Quellen und Signale (LH-FA-60); Neubewertung, Invalidierung, Durchsetzungsnachweis, Sperre externer Freigaben nach einem Restore und Schutzoperation des Security Officers, mit dem Notfallentzug als Fall davon (LH-FA-61); Nachweis mit noch nicht festgelegten Zielwerten (LH-QA-43); Register in der Datenhaltung der Installation, Ausnahme für ausgestellte externe Entscheidungen und Schutzoperation in LH-FA-50; Folgeänderungen in LH-FA-02, LH-FA-04, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-15 d), LH-FA-21, LH-FA-24, LH-FA-27, LH-FA-33, LH-FA-36 a), LH-FA-38, LH-FA-51, LH-FA-57 h), LH-RB-12, LH-RB-14, LH-QA-01, LH-QA-02, LH-QA-03, LH-QA-07, LH-QA-08, LH-QA-13, LH-QA-14, LH-QA-15, §5 und im Glossar | Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“ |
+| 0.105.0 | 2026-12-17 | Fachdomänenunabhängige Provisionierung als optionale Bibliothek mit eigenen Ressourcentypen, Konflikt- und Schreibsperren, Verifikation durch Lesen, Restore-Sperre je Fachdomäne und unveränderten Zusagen der IAM-Provisionierung, deren Restore-Sperre LH-FA-55 regelt (LH-FA-62); Folgeänderungen in LH-FA-02, LH-FA-05, LH-FA-09, LH-FA-10, LH-FA-16, LH-FA-17, LH-FA-24 d), LH-FA-61 d) und k), LH-QA-01, LH-QA-08, LH-QA-15, LH-QA-16 | Antrag „Fachdomänenunabhängige Provisionierung“ |
+| 0.105.1 | 2026-12-17 | Berichtigung nach Review: LH-QA-13 g) verlangt Audit-Integrität und Privilegientrennung für Änderungen der Vertrauenskonfiguration, ohne getrennte Freigabe für Notfallentzug und Schutzoperation, und für die Register der dynamischen Policy allein Audit-Integrität; Notfallentzug (LH-FA-57 h)) und Schutzoperation (LH-FA-61 k)) stehen nebeneinander, mit je eigener Autorisierung, in LH-FA-06, LH-FA-38, LH-FA-50 und im Glossar; Abgrenzung in LH-FA-05; TLS-Regeln in LH-FA-15 c) auf terminierte Verbindungen begrenzt, Grenzfälle in LH-QA-42; Vertrauensdomäne in LH-FA-36 a); Übergangsregel in LH-QA-43 | Antrag „Providerneutrale kryptografische Identitätsnachweise“, Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“, Antrag „Fachdomänenunabhängige Provisionierung“ |
