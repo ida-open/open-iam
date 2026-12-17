@@ -46,11 +46,11 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Unit-Fälle belegen die Zusagen des PostgreSQL-Adapters zur Outbox, zum Mandantenregister und zur
-Transaktionsklammer sowie zur gebundenen Policy-Lesesicht. Zum Gegenstand gehören das gemeinsame Löschbudget
-für deklarierte Mandantentabellen, der Ablauf des Lesestands bei gemeinsam gehaltenen Rechten und die Schlüssel-
-und Indexableitung des Adapters. §3 betrachtet außerdem die Weitergabe der Versionsherkunft und die
-Wertabbildung des Audit-Kopfs am jeweils bestehenden Zugriff. Die Integration beobachtet die Datenbankwirkung
-der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
+gebundenen Policy-Lesesicht; für Transaktionsklammer und Lesefrist nennt §3 die bestehenden Träger. Zum
+Gegenstand gehören das gemeinsame Löschbudget für deklarierte Mandantentabellen, der Ablauf des Lesestands bei
+gemeinsam gehaltenen Rechten und die Schlüssel- und Indexableitung des Adapters. §3 betrachtet außerdem die
+Weitergabe der Versionsherkunft und die Wertabbildung des Audit-Kopfs am jeweils bestehenden Zugriff. Die Integration
+beobachtet die Datenbankwirkung der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in §1 von
 [slice-347](../done/wave-011-testabdeckung/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)
@@ -104,11 +104,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       bestätigt atomaren Rollback und die Mandanten- und DB-Grenzen.
 - [ ] Mandanten und Transaktion: Die Fallmatrix belegt Port-Geltungsräume, Mandantensatz einschließlich Zeitwerten
       und Sperrintervallen, Versionsvergleich, das Löschbudget über deklarierte Tabellen sowie Abschluss, Rollback
-      und Fehlergrenzen der Arbeitseinheit. Die Integration hält Löschung, Sperrkonkurrenz und Transaktionswirkung.
+      und Fehlergrenzen der Arbeitseinheit über ihre bestehenden Unit- und Integrationsträger. Die Integration hält
+      Löschung, Sperrkonkurrenz und Transaktionswirkung.
 - [ ] Policy-Daten und Schema: Die Fallmatrix belegt gebundenen Scope, Lesestand, Objekte, Lesegrenzen, beide
-      Relationsrichtungen, ruhende Relationen und Restfrist mit Wiederherstellung. Die Schemafälle prüfen die
-      zusammengesetzten Schlüssel und Indizes. Die zusätzlichen Port-Orakel belegen den Versionsbereich, den
-      weitergereichten Herkunftswert und die Werte des Audit-Kopfs. §3 benennt die Träger der Datenbankwirkung.
+      Relationsrichtungen, ruhende Relationen und Restfrist mit Wiederherstellung, diese über ihre bestehenden
+      Träger. Die Schemafälle prüfen die zusammengesetzten Schlüssel und Indizes. Die zusätzlichen Port-Orakel
+      belegen den Versionsbereich, den weitergereichten Herkunftswert und die Werte des Audit-Kopfs. §3
+      benennt die Träger der Datenbankwirkung.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -160,14 +162,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (Outbox, TenantRegistry, UnitOfWork, Policy-Lesesicht und Lesefrist) | neu, update | Vertragsorakel aus der Zustands- und Satztabelle |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (Outbox, TenantRegistry, Policy-Lesesicht, Löschbudget, kleine Klassen) | neu, update | Vertragsorakel aus der Zustands- und Satztabelle |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | bedingt | Fehlendes PostgreSQL-Orakel für einen ausgelagerten Zugriff im Gegenstand |
 | `PostgresOutboxStore.kt` und lokale Naht im Adapterpaket | update | Nach Mandant und Transaktion gebundene Einfüge-, Lese-, Markierungs- und Löschoperationen; rohe Spaltenwerte vom Zugriff trennen |
 | `PostgresStores.kt` an den in §3 benannten Einstiegen und lokale Naht | update | Mandantensatz, Sperranforderung, Zustandsfilter, Relationsfund und Löschbudget |
-| `PostgresUnitOfWork.kt` und lokale Transaktionsnaht | update | Aufruf-/Commit-/Rollback-Klammer, Ergebnisabbildung, Geltungsraum und Lebensdauer des Tokens |
-| `PostgresPolicyDataSource.kt`, `PostgresPolicyBudget.kt` und lokale Nähte | update | Vorhandene Speicherleser, befristete SQL-Lesefrist, Wiederherstellung und Ergebnisabbildung |
+| `PostgresPolicyDataSource.kt` und lokale Nähte | update | Vorhandene Speicherleser und Ergebnisabbildung |
 | `RecordErasure.kt` und lokale Löschnaht, `RecordErasureTest.kt` | update | Eingabe des verbleibenden Löschbudgets und Rückgabe der Löschanzahl pro deklarierter Tabelle |
-| `PostgresCounterStore.kt`, `PostgresUnitOfWorkTest.kt` | update | Gebundene Reihenfolge des Lesestands mit gemeinsam gehaltenen Rechten |
 | `PostgresSchemaTest.kt` | update | Öffentliche Schemaableitung für Modell, Schlüsselreihenfolge und Indexform |
 | `PostgresRegisteredObjectStore.kt` und `PostgresAuditChain.kt` an den Port-Orakeln | bedingt | Übergabe der Versionsherkunft und Abbildung der Werte des Audit-Kopfs |
 | `harness/README.md` §Sensors, `harness/sensors/test.md` | update | Unit-Fallbindung des Moduls im selben Commit mit den neuen Fällen |
@@ -177,7 +177,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und Sensorbeschreibung | bedingt | Erste tatsächliche JDBC-Klassenausnahme |
 | `tools/repo/coverage-check.sh`, `tools/repo/coverage/untergrenzen.txt` (Zeile `ziele:`), `tools/repo/coverage-fixtures.sh` mit Fällen, `harness/sensors/coverage-check.md` | update | Ziel je Modul nach `SPEC-538` und `SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 ([ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md)) |
 | `JdbcRecordSql.kt`, `JdbcObjectDeletionLogWrites.kt`, `JdbcRecalculationStandWrites.kt`, `JdbcCommandBatch.kt`, `JdbcRecalculationAccess.kt` (neu), `PostgresRecordSql.kt`, `PostgresObjectDeletionLog.kt`, `PostgresRecalculationStands.kt`, `PostgresCommandBatch.kt`, `PostgresRecalculationAccess.kt` | neu, update | Die fünf Klassen der Ausnahmen in Dateien nach ihrem Namen, Lesepfade bleiben ([ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) Nr. 2) |
-| `tools/repo/coverage/jdbc-ausnahmen.tsv`, `harness/sensors/coverage-check.md` §JDBC-Klassen | update | Fünf Einträge |
+| `tools/repo/coverage/jdbc-ausnahmen.tsv` | update | Fünf Einträge |
 | `PostgresStores.kt` (`PostgresObjectStore`, `PostgresRecordStore.eraseTenant`), `RecordErasure.kt`, `PostgresOutboxStore.kt`, `PostgresPolicyDataSource.kt` | update | Nähte der Logik-Fälle aus §3 |
 | `spec/specification.md` (`SPEC-538`, `SPEC-537` Anm. 8 Nr. 5, 6 und 9, `SPEC-294` Anm. 3, Historie), `.d-check.yml` | update | Pin der Zeile `ziele:` und Exit 2 für den Wert 80; eigener Commit mit Nachreview |
 | `AdvisoryLockKeys.kt`, `TenantLockText.kt` (neu), `PostgresCounterStore.kt`, `PostgresStores.kt` (`TenantRegistry`, Relationszählung) | update | Sperrschlüssel und Sperrliste des Mandantensatzes als reine Funktionen; Relationszählung über die Satznaht |
@@ -620,13 +620,15 @@ der Integrationsseite.
 - Register: Die Naht erhält den Mandanten, Sperrmodus, die ungekürzten Schreibwerte und die erwartete Version.
   Sie liefert rohe Mandantenzeilen und die Anzahl geänderter Zeilen. Sperrbestand, UTF-8-Ordnung und Filterung
   bleiben am realen DB-Träger. `list` prüft den Installationsraum vor der Naht.
-- Transaktion: Die Naht leiht einen lokalen Transaktionsträger und erlaubt Beginn, Commit, Rollback und Rückgabe.
+- Transaktion (benannt statt gebaut, die Klammer bekam keine Naht): Eine Naht leiht einen lokalen
+  Transaktionsträger und erlaubt Beginn, Commit, Rollback und Rückgabe.
   Verifikation der Scope-Weitergabe, Ablauf, Fallunterscheidung und Fehleridentität bleibt über ihr. Die
   physische Verbindung einschließlich der Snapshot-Modi bleibt an der vorhandenen JDBC-Klammer. Die Poolregeln
   nach `SPEC-441` Nr. 2 h) (1) bis (3) tragen die vorhandenen Fälle, soweit deren Orakel sie beobachten.
 - Policy: Die Lesesicht verwendet die gebundenen Objekt-/Relationsleser und den vorhandenen Restricted-Port.
-  Unit-Fakes beobachten Scope, Richtung und Seitengrenze auf diesem lokalen Vertrag. Die Budgetlogik erhält eine
-  monotone Zeitquelle und eine Naht für Savepoint, Frist, Wiederherstellung und Rückgabe gebundener Leser.
+  Unit-Fakes beobachten Scope, Richtung und Seitengrenze auf diesem lokalen Vertrag. Benannt statt gebaut: eine
+  monotone Zeitquelle und eine Naht der Budgetlogik für Savepoint, Frist, Wiederherstellung und Rückgabe gebundener
+  Leser.
   JDBC-Proxy und Metadatenbindung bleiben als physische Zugriffsgrenze. Bestehende JDBC-Proxy-Tests aus 419
   bleiben Bestandsprüfungen, die neuen Verzweigungsfälle laufen gegen die lokalen Nähte.
 - Mandantenbereinigung: Die lokale Löschnaht erhält deklarierte Tabelle, Mandant und verbleibende Anzahl. Sie
@@ -725,13 +727,13 @@ einer Wegwerfkopie von `5c66dcd2b` (Hauptquellen gleich `890d96e0a`), ausgewerte
 
 | Stelle und Eingangszustände | Unit-Orakel | Reale Probe oder Grenze |
 |---|---|---|
-| `SPEC-026`, `SPEC-094` (lokaler Teil), `SPEC-441` Nr. 2 a/c/e/f), Nr. 5. Rückkehr, Wurf oder fehlende Commit-Bestätigung. | `work` läuft einmal auf dem gebundenen Träger. Ergebnis erst nach Commit; Wurf unverändert, Rollback und Rückgabe. Outbox-Append verwendet genau die übergebene Transaktion mit unveränderten Nachrichtendaten. | `PERS-CT-01` (`UnitOfWorkContract`, `OutboxStoreContract` in `PersistenzVertragsfaelleTest`) beobachtet Rücknahme. Gemeinsamen Zustellablauf tragen Anwendungsfälle. |
-| `SPEC-441` Nr. 2 b/d/g/h), `SPEC-300` Nr. 5 und 6. Passender und fremder Mandant, Installation, laufendes, verschachteltes und beendetes Token. Leihe fehlt, Konflikt, Verbindungsfehler vor bzw. während Commit. | Je Eingang den Scope und den einzigen Träger beobachten. Falsche Mandantenpaarung erzeugt `ScopeViolation` ohne Kennung und ohne Speicherzugriff. `CONFLICT`, `UNAVAILABLE` und `OUTCOME_UNKNOWN` über getrennte Ereignisse ohne Ergebnis prüfen. Leihfehler ruft `work` nicht auf. | `PERS-CT-03` nutzt `CommitFehler` mit PostgreSQL; `PERS-CT-18` der Outbox und des Registers halten die Geltungsräume. Die Gültigkeit im ausführenden Faden ist Vertragsgrenze ohne zugesagten Fehlertyp. Treiber-SQLSTATE und besondere Poolzweige bleiben bei 448 Nr. 17. |
+| `SPEC-026`, `SPEC-094` (lokaler Teil), `SPEC-441` Nr. 2 a/c/e/f), Nr. 5. Rückkehr, Wurf oder fehlende Commit-Bestätigung. | Benannt statt gebaut: kein neuer Unit-Fall, die Transaktionsklammer bekam keine Naht. Der Bestand in `PostgresUnitOfWorkTest` hält Commit und Rollback am selben Träger aus dem Vorrat. | `PERS-CT-01` (`UnitOfWorkContract`, `OutboxStoreContract` in `PersistenzVertragsfaelleTest`) beobachtet Rücknahme. Gemeinsamen Zustellablauf tragen Anwendungsfälle. |
+| `SPEC-441` Nr. 2 b/d/g/h), `SPEC-300` Nr. 5 und 6. Passender und fremder Mandant, Installation, laufendes, verschachteltes und beendetes Token. Leihe fehlt, Konflikt, Verbindungsfehler vor bzw. während Commit. | Benannt statt gebaut für die Arbeitseinheit: `OUTCOME_UNKNOWN` und die `ScopeViolation` der Arbeitseinheit haben keinen Unit-Fall. Der Bestand in `PostgresUnitOfWorkTest` hält `CONFLICT` und `UNAVAILABLE` und dass `work` ohne freie Verbindung nicht läuft. Neu geprüft ist der Geltungsraum an den Speichern: Objektspeicher, Mandantenliste und Audit-Kette weisen vor dem Zugriff ab. | `PERS-CT-03` nutzt `CommitFehler` mit PostgreSQL; `PERS-CT-18` der Outbox und des Registers halten die Geltungsräume. Die Gültigkeit im ausführenden Faden ist Vertragsgrenze ohne zugesagten Fehlertyp. Treiber-SQLSTATE und besondere Poolzweige bleiben bei 448 Nr. 17. |
 | `SPEC-441` Nr. 3 d/e/f), `SPEC-301` Nr. 1 d/e). Fund fehlt oder besteht, drei Sperrmodi, alle vier Zustände und ungefiltert. Version passt, ist alt oder fehlt. Offene und geschlossene Sperrintervalle, optionale Zeit-/Schlüsselwerte fehlen oder sind gesetzt. | Sperrmodus, Filter und Schreibwerte getrennt beobachten. `list` nur in `INSTALLATION`. Versionswert für CAS bleibt getrennt vom zu schreibenden. Bei null Treffern folgt `false`. Kanonischer Mandantensatz behält die optionalen Werte und alle Intervalle. | `TenantRegistryContract` (`PERS-CT-01/11/18`, `ISO-07`) und der Präzisionsfall in `PersistenzVertragsfaelleTest`; Vorrang und Wiedereintritt in `PostgresTenantLockIntegrationTest`. `PersistenzSignaturenIntegrationTest` hält den Zustandsfilter und die UTF-8-Byteordnung. |
 | `SPEC-441` Nr. 5, `SPEC-402` Nr. 3 b/g). Ohne Bearbeitung/Versand, bearbeitet, versandt, unbekannte oder nur in B vorhandene Kennung. Älteres, gleiches und neueres `occurredAt`; gleicher Zeitpunkt mit unterschiedlichen Kennungen und Anker. | `unhandled` liest ohne beide Markierungen, `unsent` akzeptiert bearbeitet und erhält die Bearbeitungszeit. `after` und Limit gehen gemeinsam an den Zugriff. Markierung liefert Ergebnis des ersten CAS. Trace liefert vorhandene Prüfwerte und optional `causes`; fehlende oder ungültige Urheber bleiben in der Trace-Antwort abwesend. | `OutboxStoreContract` (`PERS-CT-05/13/18/23`, `ISO-01/03/06`), `PostgresOutboxStoreIntegrationTest` für genaue Seiten-/Zeitwerte, unveränderte Inhalte bis zur Bestätigung und entfernte Nutzdaten danach. |
 | `SPEC-441` Nr. 5 a/b) und Nr. 4 d). Versandzeit vor, auf und nach Fristgrenze bzw. nicht vorhanden. Limit unter Bestand, Rest oder leer. Gleiche fachliche Schlüssel in A und B. | Zeitgrenze, Mandant und Limit an die zuständige Löschoperation reichen. Rückgabe folgt der Löschanzahl. `trace` und wiederholtes Markieren unterscheiden unbekannte und nur fremd vorhandene Kennungen im Ergebnis nicht. | `PERS-CT-23`, `PostgresOutboxStoreIntegrationTest` (exakte Grenze), `OutboxUndNeuberechnungsspeicherIntegrationTest` (begrenztes `eraseTenant` und Trace). Physische Teilspalten und Legacy-Form als technische Integrationsbelege aus 426. |
 | `SPEC-388` Nr. 7 a) bis d), `SPEC-385` Nr. 10 und 11. Mandant A/B mit gleicher Kennung, ungleicher Scope, Installation, unbekannter Typ oder Datensatz, beide Enden, Seite mit/ohne Quelle ruhender Relationen. | Nur die gebundene Transaktion und ihren Mandanten weiterreichen. Installation liefert leeren Objekt-/Relationsbestand. `count` und `relations` erhalten dieselbe Richtung, Anker und Limit bleiben am Seitenaufruf. Ruhend-Markierung gehört der gelieferten Relation. Abbildung erhält `UndeterminedValue` und die Pseudonymform. | `PDS-CT-01` bis `PDS-CT-05` und `ISO-01` über `PolicyDatenSicht` in `PersistenzVertragsfaelleTest`. Der echte Lesestand bei konkurrierendem Commit ist in `TenantPolicyGraphDurchstichTest` beobachtet. |
-| `SPEC-388` Nr. 7 e), `SPEC-385` Nr. 6. Positive Restfrist bzw. Ablauf, kürzere Aufruferfrist, Katalog/Metadaten und Datenlesung, erfolgreiche und abgebrochene Lesung, Transaktionskonflikt. | Ein Budget auf derselben Transaktion begrenzt jeden der drei Zugriffstypen mit seiner Restfrist. Kürzere vorhandene Frist gilt. Bei Ablauf `POLICY_UNAVAILABLE`; Savepoint und Frist sind danach wiederhergestellt. Das Signal des Transaktionsträgers bleibt bei Konflikt erhalten. | `TenantPolicyGraphDurchstichTest` belegt blockierte Graphlesung, kürzere Frist, wieder nutzbare Transaktion und Konflikt. §3 unten nennt die Grenze der Adapterfälle. Fachliche Aufwandszählung bleibt im Policy-Kern. |
+| `SPEC-388` Nr. 7 e), `SPEC-385` Nr. 6. Positive Restfrist bzw. Ablauf, kürzere Aufruferfrist, Katalog/Metadaten und Datenlesung, erfolgreiche und abgebrochene Lesung, Transaktionskonflikt. | Benannt statt gebaut: Restfrist je Zugriffstyp, kürzere Aufruferfrist und Ablauf haben keinen Unit-Fall, die Budgetlogik bekam keine Naht. Der Bestand in `PostgresPolicyBudgetTest` hält Wiederherstellung und Fehleridentität; neu bricht ein Budget ohne Transaktion des Adapters vor der Arbeit ab. | `TenantPolicyGraphDurchstichTest` belegt blockierte Graphlesung, kürzere Frist, wieder nutzbare Transaktion und Konflikt. §3 unten nennt die Grenze der Adapterfälle. Fachliche Aufwandszählung bleibt im Policy-Kern. |
 | `SPEC-446` Nr. 3 i). Leere und befüllte Tabellen mit Abhängigkeiten, Budget reicht ganz oder teilweise. | `RecordErasureTest` belegt im Bestand Reihenfolge und Zyklusabweisung. Neue Fälle prüfen Restbudget, Summe und Ende bei ausgeschöpftem Budget. | `PERS-CT-10` in `PersistenzVertragsfaelleTest` beobachtet tatsächliche Löschung über verweisende Tabellen. `RecordstoreUndMandantensatzIntegrationTest` belegt das wiederholte Löschen mit Limit und den Erhalt des fremden Bestands. |
 | `SPEC-385` Nr. 10, `SPEC-386` Nr. 6 und `SPEC-441` Nr. 2 a/c/h), Nr. 3 a). Lesestand bei Rückkehr und Aufruferfehler. | `PostgresUnitOfWorkTest` hält Erwerb, Beginn, Aufruf und Freigabe am selben Träger sowie unveränderte Fehlerweitergabe. | `TenantModelPostgresTest` beobachtet Warten und neuen Stand nach Commit. `PostgresCounterStoreIntegrationTest` beobachtet die transaktionsgebundene Zählersperre. `TenantPolicyGraphDurchstichTest` beobachtet die Konsistenz des begonnenen Lesestands. |
 | `SPEC-256` Nr. 3, 4 und 11, `SPEC-470` Nr. 5 b), 6 und 9. `max` ist 1 oder hat einen anderen Wert, die Spaltenfolge des Fremdschlüssels entspricht dem Primärschlüssel oder ist vertauscht. | `PostgresSchemaTest` belegt im Bestand die Folge `[tenant_id, id]` und die Indexform. Neue Fälle prüfen die Eindeutigkeit des Quellindex bei `max` 1 und die Abweisung des ansonsten gültigen Verweises mit vertauschter Folge. | `DdlFixtureTest` vergleicht den neutralen YAML-Stand bytegenau. `PostgresSchemaIntegrationTest` prüft die DB-Schlüssel und den Attributindex. |
@@ -740,9 +742,8 @@ Im Mandantenregister belegen die `list`-Fälle die Byteordnung an Großbuchstabe
 Kennungen nach `SPEC-301` Nr. 1 a) zulässig sind. `PERS-CT-11` prüft zusätzlich die Reihenfolge der gefilterten Liste.
 Die Pflichtfälle `PDS-CT-01` bis `PDS-CT-05` beobachten die Speicherlesung in der PostgreSQL-Integration.
 `PolicyDatenSicht` delegiert die Speicherleser über `PolicyReadView`. Einen Adapterfall für `withinPolicyBudget`
-liefern diese Fälle nicht. Der kompositionsweite Fall beobachtet die Frist der Graphlesung. Für Katalog- und
-Metadatenoperationen prüfen die geplanten Unit-Fälle je Zugriff die Restfrist. Bei einer JDBC-Klassenausnahme
-brauchen diese Zugriffe nach der folgenden Regel ein PostgreSQL-Adapterorakel.
+liefern diese Fälle nicht. Der kompositionsweite Fall `TenantPolicyGraphDurchstichTest` beobachtet die Frist der
+Graphlesung; die Restfrist je Katalog- und Metadatenzugriff ist benannt statt gebaut und hat keinen Unit-Fall.
 
 **Gezielte Gegenproben vor dem Review.** Die Zustands- und Satztabelle ordnet jeder testbaren Zusage den passenden
 regulären Unit- oder Integrationsfall zu. Zu jeder Fehlerklasse nennt sie eine gezielte Gegenprobe, die den
