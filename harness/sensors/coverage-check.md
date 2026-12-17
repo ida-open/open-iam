@@ -49,9 +49,10 @@ Das Ziel jedes Moduls ist 80 %; die Zeile `ziele:` der Konfiguration nennt jedes
 nach Modul, je Eintrag Modul und ganze Zahl von 0 bis 100 außer 80. Das Gate prüft das Ziel nicht, es nennt je Modul
 den Abstand dazu in Prozentpunkten: in der Ausgabe als `Abstand zum Ziel <Ziel> %: <Abstand>`, im JSON-Bericht in
 `ziel` und `abstandZiel` je Befund. Ein Modul mit `testkit` hat kein Ziel (`ohne Ziel`, im Bericht `null`). Exit 2:
-zwei Zeilen `ziele:`, ein Eintrag ohne Modul mit Hauptcode, an einem Modul mit `testkit`, mit einem Wert über 100 oder
-gleich 80, außer Ordnung oder doppelt. Die Zeile der Konfiguration und der Code-Span in `SPEC-538` hält der Pin
-`coverage-line-target` des Moduls `pinsync` von `make docs-check` gleich.
+zwei Zeilen `ziele:`, eine Zeile ohne Eintrag oder mit leerem Eintrag, ein Eintrag in anderer Form, ohne Modul mit
+Hauptcode, an einem Modul mit `testkit`, mit einem Wert über 100 oder gleich 80, außer Ordnung oder doppelt. Eine Zeile
+`untergrenzen:` ohne Eintrag oder mit leerem Eintrag endet ebenso mit Exit 2. Die Zeile der Konfiguration und der
+Code-Span in `SPEC-538` hält der Pin `coverage-line-target` des Moduls `pinsync` von `make docs-check` gleich.
 
 ## JDBC-Klassen
 
@@ -68,7 +69,8 @@ Modulzugehörigkeit oder einen JaCoCo-Zweig. Der reguläre Integrationslauf häl
 `tools/repo/coverage/fixtures/quelle/` werden übersetzt, mit dem Agent gefahren und umgewandelt; dann fährt das Gate
 mit gestellter Herkunft und Konfiguration. Die JDBC-Beispiele halten auch die Auflösung von gleichnamigen Klassen
 in verschiedenen Paketen und die Ablehnung eines Zweigs, eines falschen Moduls und einer fehlenden Klasse. Die Beispiele
-der Zeile `ziele:` halten das eigene Ziel mit seinem Abstand in Ausgabe und Bericht und je Abweisung einen Fall.
+der Zeile `ziele:` halten das eigene Ziel mit seinem Abstand in Ausgabe und Bericht und je Abweisung einen Fall; die
+Zeile `untergrenzen:` hat je einen Fall ohne Eintrag und mit leerem letzten Eintrag.
 Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird übernommen.
 
 ## Grenze

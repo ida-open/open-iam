@@ -15,7 +15,7 @@
 # je Eintrag `<modul> <ganze Zahl 0 bis 100>` oder `<modul> testkit`, aufsteigend nach Modul in Byte-Ordnung;
 # testkit tragen allein blf-testing und open-iam-testing (TESTKITS). Hoechstens eine Zeile `ziele: <eintrag>, ...`, je
 # Eintrag `<modul> <ganze Zahl 0 bis 100 ausser 80>`, aufsteigend nach Modul, nennt ein Modul mit eigenem Ziel; jedes
-# andere Modul ausser testkit hat das Ziel 80.
+# andere Modul ausser testkit hat das Ziel 80. Jede der beiden Zeilen hat mindestens einen Eintrag und keinen leeren.
 # Gezaehlt sind die Zeilen und Zweige des Quellsatzes main je Modul nach JaCoCo ueber alle Messdateien der Herkunft;
 # Hauptcode hat ein Modul mit mindestens einer Zeile.
 # Zusage: Exit 0, wenn jedes Modul ausser testkit seine Untergrenze haelt (gedeckt * 100 >= Untergrenze * gesamt);
@@ -94,6 +94,8 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 		[ "$ziele_gesehen" -eq 0 ] || die "$konfiguration: mehr als eine Zeile ziele"
 		ziele_gesehen=1
 		vorher=""
+		[ -n "${zeile#ziele: }" ] && [[ "$zeile" != *, ]] ||
+			die "$konfiguration: Zeile ziele ohne Eintrag oder mit leerem Eintrag"
 		IFS=',' read -r -a eintraege <<<"${zeile#ziele: }"
 		for eintrag in "${eintraege[@]}"; do
 			eintrag="${eintrag# }"
@@ -113,6 +115,8 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 	zeile_gesehen=1
 	vorher=""
 	rest="${zeile#untergrenzen: }"
+	[ -n "$rest" ] && [[ "$rest" != *, ]] ||
+		die "$konfiguration: Zeile untergrenzen ohne Eintrag oder mit leerem Eintrag"
 	IFS=',' read -r -a eintraege <<<"$rest"
 	for eintrag in "${eintraege[@]}"; do
 		eintrag="${eintrag# }"

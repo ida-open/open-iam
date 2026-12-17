@@ -77,11 +77,11 @@ fi
 # fall <name> <exit> <zeile> <untergrenzen> [<herkunft>]: ein Lauf von coverage-check mit den Beispielen; ohne
 # <herkunft> die Einheit mit ihrer Messdatei, eine leere <herkunft> bleibt leer. MODULE nennt die Liste der Module, IN
 # das Verzeichnis, in dem coverage-check laeuft (sonst das aktuelle). JDBC_AUSNAHMEN nennt die Ausnahmeliste, ZIELZEILE
-# die Eintraege einer Zeile ziele.
+# die Eintraege einer Zeile ziele, auch keine (gesetzt und leer); ungesetzt steht keine Zeile ziele.
 fall() {
 	local name="$1" soll="$2" zeile="$3" rc=0
 	printf '# Fall %s\nuntergrenzen: %s\n' "$name" "$4" >"$arbeit/konfiguration"
-	[ -z "${ZIELZEILE:-}" ] || printf 'ziele: %s\n' "$ZIELZEILE" >>"$arbeit/konfiguration"
+	[ -z "${ZIELZEILE+x}" ] || printf 'ziele: %s\n' "$ZIELZEILE" >>"$arbeit/konfiguration"
 	printf '%s' "${5-$kennung	gelaufen	$hash	PASS	$messdatei
 }" >"$arbeit/herkunft"
 	(cd "${IN:-.}" && bash "$pruefer" --herkunft "$arbeit/herkunft" --module "${MODULE:-$arbeit/module}" \
@@ -180,6 +180,11 @@ ZIELZEILE="beta 60, alpha 70" fall ziel-ordnung 2 "Ziel von alpha steht nicht au
 	"alpha 100, beta 50"
 ZIELZEILE="beta 60, beta 70" fall ziel-doppelt 2 "Ziel von beta steht doppelt" "alpha 100, beta 50"
 ZIELZEILE=$'beta 60\nziele: beta 60' fall ziel-zwei-zeilen 2 "mehr als eine Zeile ziele" "alpha 100, beta 50"
+ZIELZEILE="" fall ziel-leer 2 "Zeile ziele ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50"
+ZIELZEILE="beta 60," fall ziel-komma 2 "Zeile ziele ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50"
+ZIELZEILE="beta sechzig" fall ziel-form 2 "Ziel 'beta sechzig'" "alpha 100, beta 50"
+fall untergrenzen-leer 2 "Zeile untergrenzen ohne Eintrag oder mit leerem Eintrag" ""
+fall untergrenzen-komma 2 "Zeile untergrenzen ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50,"
 fall ohne-messdatei 2 "test-fehlt-jdk21: Messdatei" "alpha 100, beta 50" \
 	"$kennung	gelaufen	$hash	PASS	$messdatei
 test-fehlt-jdk21	uebernommen	$hash	PASS	$arbeit/fehlt.abdeckung
@@ -256,6 +261,7 @@ if [ "$fehler" -eq 0 ]; then
 	echo "coverage-fixtures: JDBC-Ausnahme mit gleichnamiger Klasse im anderen Paket Exit 0." \
 		"Zweig, fehlende Klasse, fehlende Quelle, falscher Projektpfad sowie falsches und unzulaessiges Modul je Exit 2."
 	echo "coverage-fixtures: Zeile ziele mit eigenem Ziel und Abstand dazu in Ausgabe und Bericht Exit 0; Ziel ohne" \
-		"Modul mit Hauptcode, an testkit, ueber 100, gleich 80, ausser Ordnung, doppelt und in zwei Zeilen je Exit 2."
+		"Modul mit Hauptcode, an testkit, ueber 100, gleich 80, ausser Ordnung, doppelt, in zwei Zeilen," \
+		"ohne oder mit leerem Eintrag und in falscher Form je Exit 2; untergrenzen ohne oder mit leerem Eintrag Exit 2."
 fi
 exit "$fehler"
