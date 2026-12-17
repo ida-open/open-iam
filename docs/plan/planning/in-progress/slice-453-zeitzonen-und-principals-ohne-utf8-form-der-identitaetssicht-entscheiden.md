@@ -63,7 +63,7 @@ eines Principals ohne UTF-8-Form und nicht die Sätze von `SPEC-339` Nr. 2.
      Tag, und ein Fall belegt, ob `isDormant` ohne Ruheeintrag `ACCESS_DENIED` oder `false` liefert.
    - Lesart B: Der Ausgang bleibt der Auflösung vorbehalten; die übrigen Operationen enden anders (etwa
      `IllegalArgumentException` als Vorbedingung), und der Code ändert sich dafür.
-   - Beide Lesarten sind Fragen an den Architect; dieser Plan entscheidet keine.
+   - Beide Lesarten waren Fragen an den Architect; er hat Lesart A gewählt (§3 Nr. 2).
 
 **Hinweis, kein Liefer-Punkt:** Die überlebenden Mutationen `source_id` und `columns` in `RecordSourceAttributes.led`
 sind durch Daten nicht erreichbar (beide Spalten `NOT NULL` im Schema); neu zu entscheiden ist es nur, wenn das Schema
@@ -82,13 +82,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
-      `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), gegebenenfalls `SPEC-340` Nr. 3) mit Zeile in
-      der Historie, ohne ADR und Slice im Text.
-- [ ] Angleichung: Der Fall zu Nr. 2 in `IdentityViewGapsTest` trägt `@spec` der gewählten Stelle (bei Lesart B
-      zusätzlich eine Änderung am Hauptcode von `open-iam-identity`); je Operation (`isDormant` mit und ohne
-      Ruheeintrag, `samePerson`, `belongsTo`, `identitiesOfActors`) belegt ein Fall den Ausgang; jede Mutation
-      „Prüfung entfällt“ wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
+- [x] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
+      `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`) mit Zeile in der
+      Historie, ohne ADR und Slice im Text (§3 Nr. 1 und Nr. 2).
+- [ ] Angleichung: Die Fälle zu Nr. 2 in `IdentityViewGapsTest` tragen `@spec SPEC-346 Nr. 3 g)` und belegen je
+      Operation den Ausgang nach §3 Nr. 2 (F1 bis F7), ohne Änderung am Hauptcode; jede Mutation „Prüfung entfällt“
+      (M1, M2) wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -99,16 +98,97 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Historie) | update | Fassung der zwei Sätze zur Zeitzone; je Lesart der Geltungsbereich des Ausgangs ohne UTF-8-Form |
-| `iam/application/open-iam-identity/src/main/` (`PrincipalRecords`, `RecordDormancy`) | update (bedingt) | nur wo die Entscheidung das Ist ändert (Lesart B) |
-| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Tag des Falls `ohne Festlegung ist der Ausgang …`; Fälle je Operation, `isDormant` mit und ohne Ruheeintrag |
+| `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`, Historie) | update (Architect, schon eingetragen) | Fassungen Nr. 1 und Nr. 2 |
+| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Fall `ohne Festlegung ist der Ausgang …` umbenennen und taggen; Fälle F1 bis F7 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben (Fälle und Mutationen je
-  Operation).
-- Nr. 1 ändert allein die Spezifikation; der Fall zu E2 aus slice-413 (`IdentityViewGapsTest`) bleibt.
+Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen, Nr. 2).
+
+**Nr. 1 — Fassung zur unbekannten Zeitzone (Architect, eingetragen).** Beide Sätze nennen jetzt ihren Gegenstand:
+
+- Satz zur Zeile: „Fehlt die Zeile des Mandanten in `iam_tenant_time_zone` oder nennt diese Zeile eine Zeitzone, die
+  die Laufzeit nicht kennt, endet die Operation, die sie liest, mit `PERSISTENCE_UNAVAILABLE`; …“
+- Satz zur Konfiguration: „Nennt die Konfiguration (`LIFECYCLE_TIME_ZONE`) eine unbekannte Zeitzone, wird sie mit
+  `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen, und die je Mandant erfasste Zeitzone bleibt.“
+- Begründung am Wortlaut: [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)
+  §Zeitzone und das Kriterium „Boundary (Zeitzone)“ nennen allein die Zeitzone der Installation und weisen sie „bei
+  der Konfiguration“ ab; die Zeile je Mandant ist eine Ablage, die das Lastenheft nicht nennt. Die Fassung folgt dem
+  Wortlaut und ist keine Lesart.
+- Menge „unbekannte Zeitzone“ gegen den Bestand: `SPEC-231`, die Zeile `LIFECYCLE_CONFIGURATION_INVALID` der
+  Fehlercodes und `LC-E2E-012` nennen schon die Konfiguration; `IDN-E2E-012` nannte „unbekannte Zeitzone“ ohne
+  Gegenstand und heißt jetzt „unbekannte Zeitzone in der Konfiguration“. Weitere Stellen gibt es nicht
+  (`grep` nach „unbekannte Zeitzone“ in `spec/`).
+- Code: `RecordIdentityDirectory.zone` endet bei fehlender Zeile und bei `DateTimeException` mit
+  `PERSISTENCE_UNAVAILABLE`; das entspricht dem ersten Satz. Keine Änderung, kein neuer Fall; der Fall
+  `eine fehlende oder unbekannte Zeitzone des Mandanten ergibt PERSISTENCE_UNAVAILABLE` behält `@spec SPEC-339 Nr. 2`.
+
+**Nr. 2 — Principal ohne UTF-8-Form: Lesart A (Architect, eingetragen in `SPEC-346` Nr. 3 g)).**
+
+- Fassung: Personenvergleich (`SPEC-348` Nr. 7) und Ruhenssicht einer Stellung (`SPEC-340` Nr. 3 c)) weisen einen
+  solchen Principal mit `ACCESS_DENIED` ab, sobald sie für ihn eine Zeile suchen oder einen Suchschlüssel bilden,
+  ohne `mac` zu fragen. Die Ruhenssicht bildet einen Suchschlüssel, wenn zu Art und `ref` ein Ruheeintrag gleich
+  welchen Principals besteht, und prüft vorher die Schlüssel nach `SPEC-346` Nr. 2 b). Brauchen sie weder Zeile noch
+  Suchschlüssel, enden sie wie für jeden Principal: Ruhenssicht ohne solchen Eintrag `false`, Vergleich mit sich
+  selbst dieselbe Person, und ein Principal, dessen Zuordnung die Änderung nennt, wird nach der Änderung gelesen.
+- Begründung: Das Lastenheft nennt die Kodierung eines Principals nicht
+  ([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bis i),
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) alle
+  Absätze gelesen). Am nächsten bleibt der Ausgang, der nichts gewährt: `ACCESS_DENIED` folgt Deny-by-default
+  ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)).
+  Lesart B (etwa `IllegalArgumentException` als Vorbedingung) gewährt ebenfalls nichts, ändert aber Hauptcode und
+  Stempel ohne Gewinn an Zusage; sie ist verworfen.
+- `false` ohne Ruheeintrag ist richtig und gewährt nichts: Ein solcher Principal hat nie eine Zeile, also nie einen
+  Ruheeintrag (`SPEC-340` Nr. 2 trägt allein `principalKey`); „ruht nicht“ ist der wahre Stand. Die Stellung wirkt
+  trotzdem nicht, weil jeder Weg zu ihr den Principal vorher auflöst: In der Komposition (`Basiskomposition`,
+  `RoleOwnerSource`) ruft `assignedIdentity` vor `isDormant` und endet schon dort mit `ACCESS_DENIED`; die übrigen
+  Aufrufer (`AssignmentPeople.linked`, `ModelRightsChangeGuard`) reichen `ActorRecord` weiter, die aus einer Auflösung
+  stammen. Geprüft an den Aufrufern im Hauptcode am Stand `e4e002443`.
+- Menge der Operationen von `open-iam-identity` mit Principal oder Akteur, je mit Ausgang (am selben Stand):
+  `resolve`, `actorRecord`, `resolveActor`, `requireDecisive`, `assignedIdentity` über `PrincipalRecords.find`:
+  `ACCESS_DENIED` (schon belegt und getaggt); `samePerson`, `belongsTo`, `identitiesOfActors` über
+  `PrincipalMembership.people` → `find`: `ACCESS_DENIED`, außer `samePerson` mit sich selbst (`true`, vor jedem Lesen)
+  und einem Principal, den `change.principalLinks` nennt (Overlay, kein `find`); `isDormant` über `PrincipalKeys.key`:
+  `ACCESS_DENIED` nur mit Ruheeintrag zu Art und `ref`, sonst `false`. Keine weitere Operation bildet einen
+  Suchschlüssel (`PrincipalKeys.key` rufen allein `PrincipalRecords.detached` hinter der Prüfung von `find` und
+  `isDormant`).
+- **Lesart für den Menschen** (Schritt 18 „seit slice-091“; nicht blockierend): Der Ausgang ohne Zeile und
+  Suchschlüssel (`isDormant` ohne Ruheeintrag `false`, `samePerson` mit sich selbst `true`) ist eine Lesart, weil das
+  Lastenheft die Kodierung nicht nennt. Gegenlesart: `ACCESS_DENIED` vor jedem Lesen in allen vier Operationen. Ihre
+  Folge, nachgerechnet am Code: Die Prüfung rückt in `RecordDormancy.isDormant` vor das Lesen der Einträge, in
+  `RecordPrincipalIdentity.samePerson` vor den Vergleich des Paars und in `PrincipalMembership.people` vor das
+  Overlay; das ist Hauptcode von `open-iam-identity`, und es fahren die Stempel der Einheit und der Einheiten, die sie
+  im Klassenpfad nennen, neu (§6). Im Verhalten nach außen ändert sie nach dem Absatz oben nichts. Die Closure-Notiz
+  nennt die Lesart und stellt die Frage; ein Change Request entsteht nur bei abweichender Antwort.
+- **Fälle** (`IdentityViewGapsTest`, je mit beiden Principals aus `unencodable`, `@spec SPEC-346 Nr. 3 g)`; der Fall
+  `ohne Festlegung ist der Ausgang …` geht in F1 bis F5 auf und verliert „ohne Festlegung“ im Namen und im KDoc):
+  - F1 `isDormant` mit Ruheeintrag eines anderen Principals zu Art und `ref`: `ACCESS_DENIED`, `readableKeyIds`
+    gefragt, `mac` nicht.
+  - F2 `isDormant` ohne Ruheeintrag zu Art und `ref`: `false`, kein Aufruf des Ports.
+  - F3 `samePerson` mit einem anderen Principal, in beiden Reihenfolgen: `ACCESS_DENIED`, `mac` nicht gefragt.
+  - F4 `samePerson` des Principals mit sich selbst: `true`.
+  - F5 `belongsTo`: `ACCESS_DENIED`.
+  - F6 `identitiesOfActors`, der Principal nicht in `change.principalLinks`: `ACCESS_DENIED`.
+  - F7 `identitiesOfActors`, der Principal in `change.principalLinks` mit `beforeIdentityId` und `afterIdentityId` auf
+    zwei Identitäten verschiedener Personen: keine Abweisung; vorher die Person der ersten, nachher die der zweiten.
+- **Mutationen** (eigener Arbeitsbaum, `AGENTS.md` §6): M1 die Prüfung in `PrincipalRecords.find` entfällt → F3, F5,
+  F6 und der Fall zu `resolve` werden rot (die Fälle führen keine Zeile ohne Aussteller und Kennung, sonst fängt die
+  Prüfung in `PrincipalKeys.key` sie auf); M2 die Prüfung in `PrincipalKeys.key` entfällt → F1 wird rot (`mac`
+  gefragt oder anderer Ausgang).
+- **Akzeptiertes Negativ:** `PrincipalLinkPort` (Eingabe eines solchen Principals bei `LINK` und Anforderung) hat im
+  Hauptcode keine Umsetzung; `SPEC-346` Nr. 3 g) regelt die Lesesichten, nicht die Eingaben nach Nr. 4 a). Kein Pfad
+  reicht heute einen solchen Principal dorthin; der Slice, der den Port umsetzt, liest Nr. 3 g) und Nr. 4 a) für seine
+  Eingaben. Keine eigene Folgepflicht.
+- Keine ADR: Die Fassungen präzisieren die Spezifikation ohne Architektur-Wirkung und weichen von keiner `Accepted`-ADR
+  ab.
 
 ## 4. Trigger
 
@@ -141,7 +221,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Lesart B ändert den Code von `open-iam-identity`; dann ändern sich die Stempel der Einheit und jeder Einheit, die
-  sie im Klassenpfad nennt, und die Fälle von slice-413 zu E4 prüft der Slice gegen die neue Ordnung.
+  sie im Klassenpfad nennt, und die Fälle von slice-413 zu E4 prüft der Slice gegen die neue Ordnung. Der Architect hat
+  Lesart A gewählt (§3 Nr. 2); das Risiko tritt nur ein, wenn die Antwort auf die Lesart die Gegenlesart wählt.
 
 ## 7. Closure-Notiz
 
