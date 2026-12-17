@@ -159,6 +159,7 @@ vergessen wird.
 | [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) | Zeitzone der Installation lesen und bei der Initialisierung erfassen | SPEC-339, SPEC-231, SPEC-428 |
 | [slice-454](done/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
 | [slice-488](open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) | Budgets unter eins als Installationsfehler abweisen | SPEC-445, `CO-008` R-46 |
+| [slice-548](open/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 
 ### Anschlussbedingungen aus der Roadmap
 
