@@ -214,7 +214,7 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-17 | Proposed | [Slice 485](../planning/in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) |
+| 2026-12-17 | Proposed | [Slice 485](../planning/done/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) |
 | 2026-12-17 | Accepted | Architect; kein Gate über rotem Bestand, keine Lockerung (Nr. 6) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
