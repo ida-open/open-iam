@@ -35,7 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Stelle der Spezifikation von `SPEC-001` bis `SPEC-199` unter „Ohne Nachweis“ der
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger; am Planstand `0fef4057d`
 sind es 148. Die Klassen der Träger legt die Entscheidung von
-[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; mindestens sind es ein
+[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; mindestens sind
+es ein
 Test-Slice (Fall auf gebautem Code), ein Produkt-Slice einer offenen oder geplanten Welle (der Fall kommt mit dem
 Bau), eine Spec-Lücke (ein Slice an den Architect) und ein Gate. Ein bestehender Slice ist Träger erst, wenn seine
 Datei die Stelle annimmt; fehlt ein Träger, entsteht er per `cp` aus der Vorlage als Datei in `open/`. Die Form und

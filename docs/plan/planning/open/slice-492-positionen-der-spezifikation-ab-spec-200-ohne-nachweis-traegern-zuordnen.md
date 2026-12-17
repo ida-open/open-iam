@@ -35,7 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Stelle der Spezifikation ab `SPEC-200` unter „Ohne Nachweis“ der
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger; am Planstand `0fef4057d`
 sind es 155. Die Klassen legt die Entscheidung von
-[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; Form und Regeln sind
+[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; Form und Regeln
+sind
 dieselben wie in [slice-490](slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
 [slice-491](slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
 Lerneinträge hier gelten. Als letzter der drei Slices gleicht er die ganze Liste „Ohne Nachweis“ seines

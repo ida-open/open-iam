@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die [Ergebnisnotiz von wave-011-testabdeckung](../done/wave-011-testabdeckung-results.md): 71,6 % (2.319/3.240) bei
 Untergrenze 70, bis 80 % fehlen 273 Zeilen; fünf JDBC-Klassen sind nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 ausgenommen, die größte mit 29 Zeilen.
-[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen Zuschnitt,
+[slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen
+Zuschnitt,
 der die Lücke rechnerisch schließt; seine §3 hält die Versuche fest. Abzuwägen sind drei Wege:
 
 - (a) Weitere Trennung der JDBC-Bindung wie in
@@ -63,7 +64,8 @@ schließt, und der Zuschnitt in slice-350 oder einem Folge-Slice.
   entscheidet, baut nicht.
 - Keine Ziele oder Untergrenzen anderer Module — sie erreichen das Ziel nach der Ergebnisnotiz der Welle 011.
 - Keine Entscheidung zur Klassen-Kennung der Messdatei bei inkrementeller Übersetzung — das trägt
-  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md) ohne Welle.
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md) ohne
+  Welle.
 
 ## 2. Definition of Done
 
@@ -81,7 +83,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
       mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
       Entscheidung sie ändert.
-- [ ] [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in §3 und
+- [ ] [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
+  §3 und
       §4 den Zuschnitt aus der Entscheidung, oder ein Folge-Slice in `open/` trägt ihn; jeder Folge-Slice nennt den
       Teil, den er übernimmt.
 
@@ -211,7 +214,8 @@ gesichtet. Treffer:
 - `BEO-ALL/zahl-in-zwei-rundungen` (offen, 1×) und `BEO-ALL/ursache-vor-gleicher-messbasis-genannt` (offen, 1×) — die
   Messwerte stehen in der Rundung des Berichts; Vergleiche nur auf gleicher Messbasis.
 - `BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums` (geplant,
-  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md)) — gemessen
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md)) —
+  gemessen
   wird in einem frischen Arbeitsbaum des committeten Stands.
 
 Alle berührten Sub-Areas GF.
