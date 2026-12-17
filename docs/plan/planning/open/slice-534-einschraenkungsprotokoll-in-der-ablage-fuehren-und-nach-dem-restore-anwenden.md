@@ -21,7 +21,8 @@ prüfbarem Auslöser der Sicherheitssperre“): b) zum Schlüsselwechsel und e) 
 Lastenheft 0.109.0 (Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“): e) zur
 Unterscheidung von ungültiger Angabe, endgültig fehlendem und zeitweise nicht erreichbarem Schlüssel, „Negative
 (Schlüssel zeitweise nicht erreichbar)“, „Boundary (Schlüssel wieder erreichbar)“, „Negative (Auslöser nicht prüfbar)“
-und „Boundary (gemeinsames Aufheben)“ in der Fassung von 0.109.0 · Folgeänderungen aus Lastenheft 0.102.0:
+und „Boundary (gemeinsames Aufheben)“ in der Fassung von 0.109.0, aus Lastenheft 0.109.1 „Negative (Ausfall ohne
+Frist)“ und „Boundary (gemeinsames Aufheben)“ mit einem Lauf je Fall · Folgeänderungen aus Lastenheft 0.102.0:
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (Port der Ablage),
@@ -47,7 +48,10 @@ und Orakel von `GOV-E2E-019` in `SPEC-317` · `SPEC-315` Nr. 7 · `SPEC-424` Nr.
 a) · `SPEC-382` Nr. 5 h) (Ausnahme von der Frage an die Policy) · `SPEC-203` (Wiederherstellungsmessung) · `SPEC-085`
 (`E2E-025`) · Rückverfolgbarkeitstabelle · `ARC-097` c) und Ablauf R1 bis R9 — geändert allein in Liefer-Punkt 1 durch
 den Architect. Die Spezifikation trägt die Öffnungen schon (Historie-Zeilen vom 2026-12-17 zu Lastenheft 0.105.1,
-0.108.0 und 0.109.0): Das Anwenden und den Port „legt diese Spezifikation noch nicht fest“.
+0.108.0 und 0.109.0): Das Anwenden und den Port „legt diese Spezifikation noch nicht fest“. Schon festgelegt ist der
+Fall der Angabe zum Auslöser (Historie-Zeile zu Lastenheft 0.109.1): `SPEC-224` Nr. 3 a) bis e), Zweck `HOLD_TRIGGER`
+in `SPEC-346` Nr. 2, `SPEC-546`, `HOLD_TRIGGER_KEY_UNAVAILABLE` in `SPEC-120` und `SPEC-129`, Verwahrung nach `SPEC-202`
+Nr. 6.
 
 **Verantwortlich:** —
 
@@ -142,10 +146,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            der Pseudonymisierung, die
            [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) über
            ihren Port auch vorher vernichten lässt; vernichtet wird er allein mit den Einträgen beim Löschen des
-           Mandanten. Die Schlüsselverwaltung dieser Klasse und ihre Antworten (Lastenheft 0.109.0, `SPEC-224`
-           Nr. 3): Schlüssel geliefert, Fehlen bestätigt (endgültig fehlend) oder nicht erreichbar, auch bei
-           Zeitgrenze und jeder Antwort, die weder den Schlüssel liefert noch sein Fehlen bestätigt; wie ein Fehlen
-           bestätigt wird, sodass ein Ausfall es nicht vortäuschen kann. Der PostgreSQL-Adapter.
+           Mandanten. Schlüsselverwaltung, Antworten und Zeitgrenze stehen schon in `SPEC-224` Nr. 3 a) bis d)
+           (`LookupKeyProvider`, Zweck `HOLD_TRIGGER`, `SPEC-546`); hier bleibt die übrige Form der Angabe. Der
+           PostgreSQL-Adapter.
       - b) **Schreiben:** Eintrag nach dem Abschluss der Transaktion, „enthalten“-Vermerk in der Datenhaltung in der
            Transaktion der Einschränkung und in der des Anwendens, Nachholen und Meldung des Rückstands, Zeitpunkt der
            Bestätigung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c)).
@@ -167,9 +170,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            Personen, auch durch den Wechsel nach `LEFT`, bei nicht erreichbarer Schlüsselverwaltung wiederholbare
            Abweisung jedes Aufhebens und jeder Zustimmung ohne Zustandsänderung
            ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)):
-           Befehle, Zustimmungen, Dauer einer offenen ersten Zustimmung und ihr Umgang, wenn sich der Fall vor der
-           zweiten ändert, Fehlerkennung, Kennung der wiederholbaren Abweisung und ihre Abbildung nach `SPEC-129`,
-           Audit (`SPEC-224` Nr. 3 und Nr. 4, `SPEC-227` Nr. 1, `SPEC-348` Nr. 1 und Nr. 8), mit der Form von
+           Befehle, Zustimmungen, Dauer einer offenen ersten Zustimmung, die übrigen Fehlerkennungen und das
+           Audit; Fall, `HOLD_TRIGGER_KEY_UNAVAILABLE` und die erste Zustimmung bei geändertem Fall stehen schon in
+           `SPEC-224` Nr. 3 (`SPEC-224` Nr. 3 und Nr. 4, `SPEC-227` Nr. 1, `SPEC-348` Nr. 1 und Nr. 8), mit der Form von
            `holdTriggeredBy` in `SPEC-224` Nr. 3.
       - e) **Zuordnungen und Vertretungen:** Folge-ADR zu
            [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md) Nr. 6 (gelöste und
@@ -191,7 +194,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Boundary-Kriterien von [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
       außer der Wiederanlaufsperre, Audit je Anwenden, kein erneutes Anwenden eines enthaltenen Eintrags; die Kriterien
       zum Auslöser der Sperre aus Lastenheft 0.106.0, 0.107.1, 0.108.0 und 0.109.0 (Bezug); die Restore-Fälle nach
-      Festlegung f) in dem Target, das die Festlegung nennt.
+      Festlegung f) in dem Target, das die Festlegung nennt. Dazu die Fälle zu `SPEC-224` Nr. 3: je mehrdeutige
+      Antwort nach d) (Ausnahme von `readableKeyIds`, von `activeKeyId` und von `mac`, Aufruf über
+      `HOLD_TRIGGER_KEY_TIMEOUT`, leerer Bestand, Bestand ohne den aktiven Schlüssel, `mac` ohne 32 Bytes)
+      `HOLD_TRIGGER_KEY_UNAVAILABLE` ohne Ausweg; ungültige Form bei nicht erreichbarer Schlüsselverwaltung mit dem
+      Ausweg nach a); erste Zustimmung bei geändertem Fall nach e), einmal von c) nach d) (zweite abgewiesen, erste
+      erfasst, endet der Ausfall bei weiter fehlendem Schlüssel, vollendet die zweite) und einmal von c) nach b) (zweite
+      `LIFECYCLE_TRANSITION_INVALID`, die erste vollendet nie, ein Security Officer hebt allein nach Nr. 4 auf).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -203,7 +212,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Anwendens, Anwenden nach dem ersten bedienten Aufruf, früherer Schlüssel beim Wechsel aufgegeben, zweite
       Zustimmung allein gegen den Principal statt gegen die Person geprüft, zeitweiser Ausfall der
       Schlüsselverwaltung als endgültig fehlender Schlüssel behandelt (rot wird „Negative (Schlüssel zeitweise nicht
-      erreichbar)“); je mit dem Fall, der rot wird, in §3.
+      erreichbar)“), Ausfall nach einer Frist oder einer Zahl gescheiterter Aufrufe als endgültig behandelt (rot wird
+      „Negative (Ausfall ohne Frist)“), mehrdeutige Antwort als nicht geführter Schlüssel behandelt, etwa eine
+      gefangene Ausnahme als leerer Bestand (rot wird der Fall der mehrdeutigen Antwort), zweite Zustimmung ohne
+      erneute Feststellung des Falls (rot wird der Fall von c) nach b)); je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
