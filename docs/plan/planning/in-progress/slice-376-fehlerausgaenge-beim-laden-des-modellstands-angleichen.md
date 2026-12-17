@@ -286,6 +286,30 @@ nicht an einer Veränderung. Das bleibt `FAILED` mit `POLICY_UNAVAILABLE` ohne `
    bleibt trotzdem, und sie zu schließen kostet eine Bedingung. Hält der Planner sie draußen, ist sie mit diesem Grund
    ein akzeptiertes Negativ und steht so in §7.
 
+**Umsetzung der Nacharbeit (Implementer, 2026-12-17):** `checkedActive` fängt die `PackageFormatException` aus
+`checkedEnvelope` und wirft `RejectedModelLoad` mit dem Stand; `checkCandidate` und `reader.read` sind unverändert.
+Fälle je Zelle:
+
+- L2 bis L5: `TenantModelPolicyTest` „Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet“, je Zelle
+  `decide`, `decideForAuthorization` und `mutationModel`; L5 mit „kein Objekt“ und `formatVersion`.
+- L6: `TenantModelPolicyTest` „Inhalt mit fehlendem Typ besteht die Pruefung beim Laden und wird nicht ausgewertet“.
+- G1: `RightsChangeGuardTest` „Grenz- und Vorteilscode aus Sicht oder Rollen ist POLICY_UNAVAILABLE“.
+- P1: `ProcessKernelTest` „ein Stand mit anderem Paket oder anderer Version als sein Inhalt wird beim Laden
+  abgewiesen“.
+
+Gesehen rot, je Mutation am committeten Stand in einer Wegwerfkopie, jede rot:
+
+- `checkedActive` wirft die `PackageFormatException` weiter → L1, L1b und L2 bis L5.
+- Abgleich von `packageId` fehlt → L2. Abgleich von `version` fehlt → L3. Abgleich der Form fehlt → L4.
+- Scheitern von `reader.read` mit Stand → L6.
+- `outcome` nach dem Code der `BlfException` statt nach dem Typ → G1.
+- Fang von `PolicyLimitExceeded` fehlt → W8 und drei Fälle von `GuardPreviewTest`.
+- Fang von `OwnAdvantageRejected` fehlt → W1 und sechs weitere Fälle des Vorteils.
+- Vorschau mit `LimitExceeded` wirft allgemeine `BlfException` → `GuardPreviewTest` „LimitExceeded der Vorschau ist
+  POLICY_LIMIT_EXCEEDED“.
+- Aufwand des Guards wirft allgemeine `BlfException` → W8 und zwei Fälle von `GuardPreviewTest`.
+- In `ProcessKernel.definitions` fehlt der Abgleich von `packageId` bzw. von `version` → P1, je für sich.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
