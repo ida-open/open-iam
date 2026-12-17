@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.104.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.105.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -244,7 +244,8 @@ Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
 Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
-Entscheidungsgenerationen (LH-FA-57 h), LH-FA-61 j)) schreibt das Framework über Ports an einen Ablageort außerhalb der
+Entscheidungsgenerationen (LH-FA-57 h), LH-FA-61 j)) und die Einträge einer Fachdomäne zu ihren Einschränkungen in der
+fachdomänenunabhängigen Provisionierung (LH-FA-62 j)) schreibt das Framework über Ports an einen Ablageort außerhalb der
 wiederherzustellenden Datenhaltung. Es liefert dafür einen Adapter, der in eine eigene, von der Datenhaltung getrennte
 PostgreSQL-Datenbank schreibt, nur anhängend außer beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt
 dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage scheitert die Initialisierung (LH-FA-09), außer die Ablage ist
@@ -619,7 +620,9 @@ Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verl
 #### LH-FA-05 — Provisionierung
 
 **Beschreibung:** Zielsysteme werden über austauschbare Connectoren mit einem berechneten Sollzustand abgeglichen;
-Fehler und Wiederholungen sind kontrolliert.
+Fehler und Wiederholungen sind kontrolliert. Diese Anforderung regelt die Provisionierung der IAM-Module; die
+fachdomänenunabhängige Provisionierung regelt LH-FA-62. Die IAM-Provisionierung nutzt deren gemeinsame Mechanismen, und
+jede Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
 
 - a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
   Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44 und LH-FA-54 fest; was dort nicht genannt ist, ist nicht
@@ -1027,6 +1030,184 @@ Zielsystem durch das System selbst.
 
 ---
 
+#### LH-FA-62 — Fachdomänenunabhängige Provisionierung
+
+**Beschreibung:** Das Framework stellt eine eigenständig nutzbare, fachdomänenunabhängige Provisionierung bereit, die
+deklarativ bestimmte Sollzustände fachlicher Ressourcen über austauschbare Connectoren mit externen Zielsystemen
+abgleicht.
+
+- a) Die generische Provisionierung ist ohne IAM-spezifische Module, Typen, Regeln und Lebenszyklen nutzbar.
+- b) Fachdomänen können eigene Quellobjekttypen, Zielobjektklassen, Sollzustände, Lebenszyklen und zulässige
+  Zieloperationen definieren. Ein IAM-Kontolebenszyklus wird nicht vorausgesetzt. Löschung bedarf einer ausdrücklichen
+  autorisierten Vorgabe und einer freigegebenen Zieloperation.
+- c) Ein Quellobjekt kann mehrere Zielressourcen in einem oder mehreren Zielen benötigen; eine Zielressource kann
+  mehreren Quellobjekten dienen. Ressourcen sind innerhalb ihrer Mandanten- und Zielbindung eindeutig unterscheidbar.
+  Verwaltungsbereiche sind auch über Zielbindungen, Mandanten und Fachdomänen hinweg eindeutig abgegrenzt oder
+  nachweislich koordiniert. Nicht sicher abgrenzbare oder koordinierbare Bereiche werden nicht zum Schreiben
+  freigegeben. Bei unabhängigen Installationen ist die nachweisbare Abgrenzung eine Betreiberpflicht; eine globale
+  Erkennung unbekannter Bindungen wird nicht zugesagt. Der Wegfall eines Bedarfs darf verbleibende berechtigte Bedarfe
+  nicht beeinträchtigen. Erst der Wegfall des letzten Bedarfs kann eine fachlich autorisierte Entfernung auslösen; er
+  allein ist keine Löschfreigabe.
+- d) Die fachliche Ableitung und Zusammenführung des Sollzustands liegt in der jeweiligen Fachdomäne. Kundenspezifische
+  Ableitungen, Abbildungen und Entscheidungen unterliegen LH-QA-01. Implementierungen von Fachdomänen und Connectoren
+  über veröffentlichte Ports sind davon zu unterscheiden; beliebiger ausführbarer Kundencode wird nicht zugelassen.
+  Connectoren enthalten keine fachliche Entscheidungslogik.
+- e) Je verwalteter Ressource liegt höchstens ein zur Ausführung freigegebener Sollzustand vor. Nicht aufgelöste
+  Konflikte sperren betroffene Änderungen und werden gemeldet. Eine Ausnahme ist allein eine eindeutige, deklarativ
+  priorisierte und fachlich autorisierte Schutzmaßnahme, deren sichere Ausführung nachgewiesen ist; die Engine
+  entscheidet keine fachlichen Konflikte. Vor jedem Schreibaufruf werden Aktualität des Auftrags, gültige fachliche
+  Freigabe und technische Ausführungsberechtigung einschließlich Zielbindung und Verwaltungsumfang geprüft. Erkennbar
+  überholte oder nicht mehr freigegebene Aufträge beginnen keinen weiteren Schreibaufruf. Bereits abgesendete Aufrufe
+  können nachträglich wirksam werden; bei unbekanntem Ausgang bleibt die betroffene Ressource für weitere
+  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Eine Schutzmaßnahme hebt diese technische
+  Sperre nicht auf; nicht ausführbare Schutzmaßnahmen werden als Sicherheitsproblem gemeldet.
+- f) Auftragsverarbeitung, Wiederholungen, Verifikation durch Lesen, Behandlung unbekannter Ausgänge, Quarantäne,
+  Eigentumsnachweis, Mandantentrennung und Audit sind fachdomänenunabhängig nutzbar. Eine Schreibbestätigung allein gilt
+  nicht als Verifikation. Teilweise ausgeführte Änderungen werden erfasst; Erfolg setzt die vollständige Verifikation
+  des freigegebenen Sollzustands voraus. Kompensation ist nur bei eigener fachlicher Autorisierung und nachgewiesener
+  technischer Sicherheit zulässig. Systemübergreifende Atomarität wird nicht zugesagt. Wiederholungen dürfen nur
+  erfolgen, wenn eine doppelte fachliche Wirkung durch nachgewiesene Zielsystemfähigkeiten ausgeschlossen werden kann;
+  andernfalls bleibt der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer
+  Aufruf noch verspätet wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert
+  behandelt; manuelle Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen.
+- g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
+  gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
+  dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
+  zurückgerollte Änderung darf keinen ausführbaren Auftrag erzeugen.
+- h) Bestandsaufnahme, Erkennung von Soll-Ist-Abweichungen und kontrollierte Wiederherstellung des Sollzustands sind
+  fachdomänenunabhängig nutzbar. Die Fachdomäne entscheidet über die Behandlung von Abweichungen. Unvollständige
+  Bestandsaufnahme gilt nicht als Nachweis der Abwesenheit einer Ressource. Fremdbestand bleibt unverändert, solange
+  keine zulässige Übernahme erfolgt ist.
+- i) Die Fachdomäne verantwortet die fachliche Autorisierung und Freigabe. Die generische Provisionierung erzwingt
+  Mandanten- und Zielbindung, freigegebene Verwaltungsgrenzen, Eigentumsnachweis und Ausführungsberechtigung. Der
+  Connector erzwingt die zielsystemspezifischen technischen Schutzgrenzen, Transportabsicherung und zulässigen
+  Operationen. Unzulässige oder nicht sicher bestimmbare Änderungen werden abgewiesen. Eigentumsnachweis und
+  freigegebener Verwaltungsumfang sind getrennt zu prüfen: Eigentum an einer Ressource berechtigt nicht automatisch zur
+  Änderung aller Attribute oder Zuordnungen. Lesender Fremdbestand, verwaltete Teilbereiche und vollständig verwaltete
+  Ressourcen sind zu unterscheiden. Die unterstützten Operationen und Garantien eines Connectors (einschließlich
+  Verifikation, Sichtbarkeit, Bestandsumfang, Eigentumsnachweis und Konkurrenzkontrolle) sind dokumentiert und
+  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Ein
+  allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Zugangsdaten und geschützte Werte werden gemäß den bestehenden
+  Sicherheits- und Datenschutzanforderungen behandelt; sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose
+  erscheinen.
+- j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore, den der
+  Betreiber bei der Initialisierung nach LH-FA-09 angibt, darf nicht als gewöhnlicher Neustart behandelt werden. Bis zur
+  sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise werden Änderungen gesperrt, die veraltete
+  Berechtigungen wiederherstellen, Ressourcen unzulässig entfernen oder andere Sicherheitsgrenzen verletzen könnten. Die
+  maßgebliche Grundlage muss nachweislich gültig sein; weder der externe Istzustand noch die wiederhergestellte
+  Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Die bestehende Ablage außerhalb der
+  wiederherzustellenden Datenhaltung und die Restore-Zusagen nach LH-FA-02, LH-FA-09 und LH-QA-08 sind einzubeziehen.
+  Fehlt die gültige Grundlage, bleibt die Sperre bestehen. Fachliche Freigaben verbleiben in der Fachdomäne. Führt eine
+  Fachdomäne Einträge zu ihren Einschränkungen in der Ablage nach LH-FA-02, gilt nach dem Anwenden bei der
+  Initialisierung als festgestellt, was diese Einträge enthalten. Gesperrt sind allein Änderungen, die eine Berechtigung
+  oder einen Zugang herstellen oder erweitern, für jede Vorgabe ohne solchen Eintrag und in einer Fachdomäne ohne solche
+  Einträge für alle; ein Entzug, ein Deaktivieren und ein Löschen einer Ressource, deren Eigentum nachgewiesen ist,
+  laufen sofort. Das Entfernen einer Ressource ohne Eigentumsnachweis ist kein Entzug und wird abgewiesen, nicht
+  zurückgehalten. Aufgelöst wird die Sperre durch eine berechtigte, auditierte Freigabe im laufenden Betrieb; wer mit
+  welcher Berechtigung freigibt, legt die Fachdomäne fest. Ohne Restore-Angabe gilt der Restore als Neustart, und die
+  Sperre greift nicht.
+- k) Die generische Provisionierung wird als optional einbindbare, versionierte Bibliothek mit dokumentierten
+  öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
+- l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
+  Die generische Erweiterbarkeit begründet keine zusätzlichen zulässigen Operationen für ausgelieferte IAM-Connectoren.
+  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung. Welche Aufträge dort gesperrt sind und wer die Sperre
+  wie auflöst, regelt LH-FA-55 mit ihrer Wiederanlaufsperre und deren Freigabe, auch für Aufträge zu einer Identität der
+  Person des Freigebenden. Eine Zuordnung eines Principals nach LH-FA-24 d), die allein die wiederhergestellte
+  Datenhaltung führt, ist keine gültige Grundlage für einen gesperrten Auftrag.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Anwendung ohne IAM-Abhängigkeiten definiert einen eigenen
+  Ressourcentyp, deklarative Ableitung und einen Connector. Wenn: Eine autorisierte Änderung verarbeitet wird. Dann:
+  Wird der Sollzustand umgesetzt, durch Lesen verifiziert und auditiert.
+- **Boundary (Lebenszyklus):** Gegeben: Ein Ziel kennt nur Vorhandensein und Abwesenheit. Wenn: Eine autorisierte Anlage
+  bzw. ausdrücklich freigegebene Entfernung verlangt wird. Dann: Wird der jeweilige Zustand ohne IAM-Kontolebenszyklus
+  verifiziert.
+- **Boundary (mehrere Ressourcen):** Gegeben: Ein Quellobjekt benötigt zwei Ressourcen im selben Ziel. Wenn: Eine
+  geändert wird. Dann: Bleibt die andere unverändert.
+- **Boundary (gemeinsame Ressource):** Gegeben: Zwei gültige Bedarfe verlangen dieselbe Ressource. Wenn: Einer entfällt.
+  Dann: Bleibt der andere wirksam. Entfällt der letzte, erfolgt eine Entfernung nur bei ausdrücklicher zulässiger
+  Vorgabe.
+- **Boundary (Konkurrenz):** Gegeben: Zwei Worker und aufeinanderfolgende Sollversionen derselben Ressource. Wenn:
+  Aufträge überlappen. Dann: Wird nach Erkennen der neueren Vorgabe kein weiterer alter Schreibaufruf begonnen; ein
+  ungewisser Aufruf sperrt weitere Schreibzugriffe bis zum Nachweis sicherer Fortsetzung. Danach wird der aktuelle
+  Sollzustand verifiziert.
+- **Boundary (unbekannter Ausgang):** Gegeben: Ein Schreibaufruf wurde im Ziel ausgeführt, seine Antwort ging verloren.
+  Wenn: Der Auftrag wiederaufgenommen wird. Dann: Erfolgt vor erneutem Schreiben ein Abgleich; Wiederholung erfolgt nur
+  bei nachgewiesener Sicherheit, sonst bleibt der Auftrag gesperrt.
+- **Boundary (Drift):** Gegeben: Eine verwaltete Ressource weicht vom bestätigten Soll ab. Wenn: Der Abgleich erfolgt.
+  Dann: Wird die Abweichung erkannt und gemäß autorisierter fachlicher Entscheidung behandelt.
+- **Boundary (Restore):** Gegeben: Ein Restore stellt einen Sollzustand vor einem bereits vollzogenen Entzug wieder her.
+  Wenn: Die Verarbeitung startet. Dann: Wird der entzogene Zugriff nicht allein aufgrund des alten Sollzustands wieder
+  eingerichtet; die Sperre und ihre autorisierte Auflösung sind nachvollziehbar.
+- **Boundary (Restore ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in
+  der Ablage führt, und ein im Verlustfenster vollzogener Entzug. Wenn: Nach dem Restore die Verarbeitung startet. Dann:
+  Bleibt die Änderung, die den Zugriff wieder einrichten würde, bis zur autorisierten Auflösung der Sperre gesperrt.
+- **Boundary (Zuordnung nach Restore):** Gegeben: Eine Zuordnung eines Principals, die im Verlustfenster gelöst wurde
+  und die die wiederhergestellte Datenhaltung führt, und ein offener Auftrag des Sicherungsstands, der eine andere
+  Zuordnung im Ziel entzieht. Wenn: Nach dem Restore mit Restore-Angabe ein Auftrag aus der ersten Zuordnung ein Recht
+  im Ziel herstellen würde und danach der Security Officer freigibt. Dann: Läuft der Entzug sofort; der erste Auftrag
+  bleibt bis zur Freigabe gesperrt und läuft danach mit dem dann geltenden Sollzustand.
+- **Boundary (Entzug ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in der
+  Ablage führt, und ein offener Auftrag des Sicherungsstands, der einen Zugriff auf eine Ressource mit nachgewiesenem
+  Eigentum entzieht. Wenn: Nach dem Restore mit Restore-Angabe die Verarbeitung startet. Dann: Läuft der Entzug sofort,
+  und ein Auftrag, der eine Ressource ohne Eigentumsnachweis entfernen würde, wird abgewiesen.
+- **Boundary (Restore ohne Angabe):** Gegeben: Ein Restore, den der Betreiber bei der Initialisierung nicht angibt.
+  Wenn: Die Verarbeitung startet. Dann: Gilt er als Neustart, und kein Auftrag wird nach j) gesperrt.
+- **Negative (Transaktion):** Gegeben: Eine fachliche Änderung wird zurückgerollt. Wenn: Worker laufen. Dann: Wird kein
+  daraus abgeleiteter Zielschreibzugriff ausgeführt. Bei Commit und anschließendem Prozessabbruch bleibt die Absicht
+  wiederaufnehmbar.
+- **Negative (Konflikt):** Gegeben: Widersprüchliche Vorgaben ohne fachliche Auflösung oder eindeutig autorisierte
+  Schutzmaßnahme. Wenn: Die betroffene Ressource verarbeitet wird. Dann: Erfolgt kein Schreibzugriff auf sie; der
+  Konflikt wird erfasst.
+- **Negative (Verwaltungsgrenze):** Gegeben: Fremdbestand, fehlender Eigentumsnachweis oder nicht freigegebene
+  Operation. Wenn: Ein Auftrag eine unzulässige Änderung verlangt. Dann: Erfolgt kein Zielschreibzugriff; die Abweisung
+  wird erfasst.
+- **Negative (Mandantengrenze):** Gegeben: Ein Auftrag verweist auf eine fremde Mandantenbindung. Wenn: Er verarbeitet
+  wird. Dann: Erfolgt kein Zugriff auf deren Ziel oder Zugangsdaten; die Abweisung wird auditiert.
+- **Negative (Bestandsaufnahme):** Gegeben: Eine Bestandsseite kann nicht gelesen werden. Wenn: Der Abgleich erfolgt.
+  Dann: Wird die fehlende Seite nicht als Abwesenheit interpretiert; keine darauf gestützte Entfernung erfolgt.
+- **Negative (Kundenlogik):** Gegeben: Eine kundenspezifische Abbildung verlangt nicht zulässigen ausführbaren Code.
+  Wenn: Sie validiert wird. Dann: Wird sie abgewiesen.
+- **Boundary (verspätete Wirkung):** Gegeben: Ein Schreibaufruf endet mit Timeout und kann noch wirksam werden. Wenn:
+  Ein neuer Sollzustand vorliegt und ein erstes Lesen keine Änderung zeigt. Dann: Bleibt weiteres Schreiben gesperrt,
+  bis sichere Fortsetzung nachgewiesen ist; ohne Nachweis erfolgt kein weiterer Schreibaufruf.
+- **Boundary (Teilausführung):** Gegeben: Eine von mehreren Zieloperationen gelingt, eine weitere scheitert dauerhaft.
+  Wenn: Der Auftrag ausgewertet wird. Dann: Wird die Teilwirkung erfasst, kein vollständiger Erfolg gemeldet und keine
+  nicht autorisierte Kompensation ausgeführt.
+- **Boundary (Schutzmaßnahme):** Gegeben: Ein Sollkonflikt und ein eindeutig autorisierter, sicher ausführbarer
+  Sicherheitsentzug. Wenn: Die Ressource verarbeitet wird. Dann: Kann der Entzug gemäß fachlicher Priorisierung
+  ausgeführt werden, ohne andere Konfliktänderungen freizugeben. Bei technisch ungewissem Ausgang bleibt die
+  Schreibsperre bestehen und der blockierte Entzug wird gemeldet.
+- **Negative (überlappende Bindungen):** Gegeben: Zwei Bindungen beanspruchen dieselbe externe Ressource ohne
+  nachgewiesene Koordination. Wenn: Die Schreibfreigabe geprüft wird. Dann: Wird die unkoordinierte Verwaltung
+  abgewiesen, auch bei unterschiedlichen Mandanten oder Fachdomänen.
+- **Negative (entzogene Freigabe):** Gegeben: Eine fachliche Freigabe oder technische Ausführungsberechtigung entfällt
+  zwischen zwei Schreibaufrufen. Wenn: Der nächste Aufruf ansteht. Dann: Wird er nicht begonnen und die Abweisung
+  erfasst.
+- **Negative (Capability):** Gegeben: Eine Operation verlangt eine nicht nachgewiesene Zielfähigkeit. Wenn: Die Freigabe
+  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf.
+- **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
+  Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
+  abgewiesen.
+- **Negative (Fehler und Quarantäne):** Gegeben: Ein dauerhafter Fehler beziehungsweise ausgeschöpfte Wiederholungen.
+  Wenn: Die Verarbeitung endet. Dann: Wird der Fehler nachvollziehbar erfasst beziehungsweise der Auftrag
+  quarantänisiert; kein weiterer automatischer Schreibversuch erfolgt ohne zulässige Wiederaufnahme.
+- **Negative (Redaction):** Gegeben: Eine Zielantwort enthält Zugangsdaten und geschützte Werte. Wenn: Fehler, Audit und
+  Diagnose erzeugt werden. Dann: Enthalten sie keine unzulässig offengelegten Werte.
+- **Boundary (manuelle Entscheidung):** Gegeben: Ein quarantänisierter Auftrag. Wenn: Eine unberechtigte und
+  anschließend eine berechtigte Person die Wiederaufnahme beantragt. Dann: Wird die erste Entscheidung abgewiesen und
+  die zweite nur bei weiterhin erfüllten Schutzgrenzen ausgeführt; beide Entscheidungen werden auditiert.
+- **Negative (Restore-Grundlage):** Gegeben: Nach Restore sind externe Sicherungsnachweise nicht verfügbar und der
+  Istzustand ist lesbar. Wenn: Eine alte Freigabe erneut wirksam werden könnte. Dann: Bleibt die Änderung gesperrt; das
+  Lesen allein hebt die Sperre nicht auf.
+
+**Out-of-Scope:** Eine bestimmte weitere Fachdomäne und ihre Connectoren, allgemeine Infrastrukturverwaltung,
+zusätzliche Operationen bestehender IAM-Connectoren, Änderungen an IAM-Lebenszyklen, ein verpflichtender Server und die
+Auslagerung des Frameworks in ein eigenes Repository.
+
+---
+
 #### LH-FA-06 — Governance, Autorisierung und Audit
 
 **Beschreibung:** Alle Zugriffe (Lesen und Schreiben) auf Objekte und Attribute unterliegen einer standardmäßig
@@ -1346,7 +1527,9 @@ Form festlegt.
 Regeln, Abhängigkeitsanalyse und fachliche Entscheidungen über stabile In-Process-Ports bereit. IAM-spezifische Regeln
 und Integrationen sind getrennte Module. Der Kern darf weder ein Kubernetes-Cluster noch einen Netzwerkdienst
 voraussetzen. Die Authentisierung mit verifizierten Identitätsnachweisen (LH-FA-56) und die dynamische Policy (LH-FA-58
-bis LH-FA-61) sind auch in einer Komposition ohne IAM-Module und ohne verpflichtenden Netzwerkdienst nutzbar.
+bis LH-FA-61) sind auch in einer Komposition ohne IAM-Module und ohne verpflichtenden Netzwerkdienst nutzbar, ebenso die
+fachdomänenunabhängige Provisionierung (LH-FA-62) für einen unabhängigen Verbraucher; sie ist optional einbindbar, und
+der Kern bleibt ohne sie und ohne Netzwerk nutzbar.
 
 Initialisierung: Das Framework besteht aus Bibliotheken und startet nicht selbst. Die Komposition ruft genau eine
 Initialisierung auf. Sie prüft die angebundenen Ports und wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung
@@ -1362,7 +1545,7 @@ Start von Rezertifizierungskampagnen verfallen (LH-FA-42 h)), nimmt den bestehen
 (LH-FA-42 i)), bestätigt die Vertrauenskonfiguration einschließlich der Sperrstände und die Policy-, Vertrauens- und
 Sperrstände und Entscheidungsgenerationen der dynamischen Policy aus der Ablage (LH-FA-57 c), LH-FA-61 j)), setzt die
 Sperre externer Freigaben (LH-FA-61 f)) und setzt die Wiederanlaufsperre, die erlaubende Aufträge bis zur Freigabe
-zurückhält (LH-FA-55 g)).
+zurückhält (LH-FA-55 g)), und sperrt in der fachdomänenunabhängigen Provisionierung die Änderungen nach LH-FA-62 j).
 
 **Akzeptanzkriterien:**
 
@@ -1400,7 +1583,8 @@ Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht die Transa
 (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein Transaktionsadapter angebunden, scheitert die
 Initialisierung (LH-FA-09, fail-closed). Ist kein Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge
 mit lokalen Workern aus einer persistenten Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter
-gebunden, legt das Framework Aufträge aus den Ereignissen an und dedupliziert sie.
+gebunden, legt das Framework Aufträge aus den Ereignissen an und dedupliziert sie. Dasselbe gilt für Initialisierung,
+dauerhafte Absicht, Worker und Transaktionsgrenzen der fachdomänenunabhängigen Provisionierung (LH-FA-62 g)).
 
 Zustellung ohne Messaging-Adapter: Ohne Messaging-Adapter stellt das Framework Ereignisse nach dem Commit im Prozess
 zu, an vor der Initialisierung angemeldete Verbraucher und an wartende Prozessinstanzen, mit derselben Hülle wie über
@@ -1708,16 +1892,16 @@ Kafka, NATS, Spring, Micronaut oder Netzwerk nutzbar; eine Komposition liefert d
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
   (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka und NATS) und Prozess (Temporal), die Integrationen für Spring
-  Boot und Micronaut, die Adapter der führenden Quellen (CSV-Datei, LH-FA-45; SAP SuccessFactors, LH-FA-53), den
-  Adapter der Ablage außerhalb der
-  wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)),
-  die Umsetzung der Policy (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils
-  (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder
-  Adapter, jeder Connector und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
-- b) Adapter, Connectoren, die Umsetzung der Policy und das Testkit sind für den Anwender optionale Abhängigkeiten:
-  Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns, und keiner ist bevorzugt: Die Ports sind produktneutral,
-  das Framework ist auch ohne jede Integration nutzbar (LH-FA-09), und weitere Adapter und Integrationen können
-  hinzukommen.
+  Boot und Micronaut, die Adapter der führenden Quellen (CSV-Datei, LH-FA-45; SAP SuccessFactors, LH-FA-53), den Adapter
+  der Ablage außerhalb der wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller
+  Provisionierungsziele (LH-FA-05 f)), die fachdomänenunabhängige Provisionierung (LH-FA-62), die Umsetzung der Policy
+  (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM, LH-FA-17)
+  verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter, jeder Connector
+  und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
+- b) Adapter, Connectoren, die fachdomänenunabhängige Provisionierung, die Umsetzung der Policy und das Testkit sind für
+  den Anwender optionale Abhängigkeiten: Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns, und keiner ist
+  bevorzugt: Die Ports sind produktneutral, das Framework ist auch ohne jede Integration nutzbar (LH-FA-09), und weitere
+  Adapter und Integrationen können hinzukommen.
 - c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
   schreibt keine Anzahl vor. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
 
@@ -1749,7 +1933,9 @@ einheitlicher Framework-Version veröffentlicht. Kompatibilitätsprüfungen erke
 Verbraucherprojekte validieren Maven- und Gradle-Integration. Veröffentlichte Versionen werden nicht nachträglich
 überschrieben. Die Versionierung folgt SemVer 2.0: Vor 1.0 dürfen Minor-Versionen brechende Änderungen enthalten, sofern
 sie dokumentiert sind; ab 1.0 blockiert das API-Diff-Gate jeden Bruch in einer Minor- oder Patch-Version. BLF und IAM
-werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionsspanne.
+werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionsspanne. Die fachdomänenunabhängige
+Provisionierung (LH-FA-62) gehört zum BLF; die Kompatibilität der IAM-Provisionierung zu ihr und die Migration ihrer API
+fallen unter diese Prüfungen.
 
 **Akzeptanzkriterien:**
 
@@ -1928,7 +2114,9 @@ LH-FA-61 c), und Authentisierung allein autorisiert keine Aussage (LH-FA-60 g)).
   Eine offene Anforderung nach f), die diese Identität betrifft, entfällt als Ganzes. Nach einem Restore (LH-QA-08)
   gelten die Zuordnungen des Sicherungsstands mit den danach gelösten und geänderten aus dem Einschränkungsprotokoll:
   Eine gelöste bleibt gelöst, eine geänderte ist von der bisherigen Identität gelöst; eine danach neu entstandene
-  Zuordnung und das Ziel einer Änderung gehen verloren.
+  Zuordnung und das Ziel einer Änderung gehen verloren. Eine wiederhergestellte Zuordnung trägt nach einem Restore keine
+  Änderung, die ein Recht herstellt, vor der autorisierten Auflösung der Sperre nach LH-FA-62 j), in den IAM-Modulen der
+  Wiederanlaufsperre nach LH-FA-55 (LH-FA-62 l)).
 - e) Eine Zuordnung, die keine Zustimmung braucht (g), h)), verlangt keine Identität des Zuordnenden. In einem neuen
   Mandanten kann ein Principal ohne Identität, dem die Policy das erlaubt (bei der ausgelieferten über eine Berechtigung
   seines Sicherheitskontexts, LH-FA-50 e)), die ersten Identitäten anlegen und ihnen andere Principals zuordnen. Die
@@ -5722,10 +5910,10 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   bestehende Freigaben enden spätestens an ihrer konservativen Gültigkeitsgrenze, sofern der PEP dafür nachweislich
   geeignet ist.
 - d) Eine Neubewertung, die verweigert oder strengere Auflagen ergibt, löst die fachlich definierte Einschränkung oder
-  Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; die Provisionierung nach LH-FA-05 kann dauerhafte
-  Zieländerungen übernehmen, interaktive Maßnahmen nutzen geeignete Ports. Sicherheitsentzüge werden nicht durch
-  fehlende gewöhnliche Policy-Erlaubnis blockiert, soweit sie ausdrücklich als Schutzmaßnahme nach k) autorisiert sind;
-  technische Grenzen bleiben bestehen.
+  Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; die Provisionierung nach LH-FA-05 oder die
+  fachdomänenunabhängige nach LH-FA-62 kann dauerhafte Zieländerungen übernehmen, interaktive Maßnahmen nutzen geeignete
+  Ports. Sicherheitsentzüge werden nicht durch fehlende gewöhnliche Policy-Erlaubnis blockiert, soweit sie ausdrücklich
+  als Schutzmaßnahme nach k) autorisiert sind; technische Grenzen bleiben bestehen.
 - e) Entscheidung, angeforderte Maßnahme, technische Bestätigung und verifizierte Wirkung sind getrennte Zustände.
   Unbekannte oder teilweise Wirkung, nicht erreichbare PEPs und verbleibende Exposition werden sichtbar und eskaliert.
   Eine gesendete Nachricht oder API-Bestätigung allein beweist keinen Entzug. Keine Zusage sofortiger globaler
@@ -5783,9 +5971,9 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   zugeteilt ist und der die Bedingung nach LH-FA-06 j) erfüllt; abweichend von LH-FA-06 i) braucht sie keine Erlaubnis
   der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach LH-FA-06 k) gelten, eine
   Freigabe durch eine zweite Person ist nicht verlangt. Die Schutzoperation ergänzt die Wege ohne Erlaubnis der Policy
-  nach LH-FA-50 g). Dauerhafte Solländerungen nutzen die Provisionierung nach LH-FA-05; interaktive Sitzungs- und
-  Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte. Unbekannte Wirkung wird vor erneuter nicht
-  idempotenter Ausführung geklärt.
+  nach LH-FA-50 g). Dauerhafte Solländerungen nutzen die Provisionierung nach LH-FA-05 oder die fachdomänenunabhängige
+  nach LH-FA-62; interaktive Sitzungs- und Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte.
+  Unbekannte Wirkung wird vor erneuter nicht idempotenter Ausführung geklärt.
 
 **Akzeptanzkriterien:**
 
@@ -6184,7 +6372,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Keine vom Kunden eingereichten Skripte, SQL-Fragmente, Binärplugins, dynamische Klassen oder nicht
   freigegebenen Funktionsaufrufe werden ausgeführt; jeder Ausdruck hat Positivliste, Typprüfung und Ressourcenbudget.
-  Das gilt auch für Kontextbedingungen und Auflagen der dynamischen Policy (LH-FA-58 bis LH-FA-61).
+  Das gilt auch für Kontextbedingungen und Auflagen der dynamischen Policy (LH-FA-58 bis LH-FA-61) und für Ableitungen,
+  Abbildungen und Entscheidungen der fachdomänenunabhängigen Provisionierung (LH-FA-62 d)).
 - **Messmethode:** Automatisierte Positiv-/Negativtests mit erlaubten Funktionen sowie Shell-/SQL-/Reflection-Payloads;
   Publish muss unzulässige Konstrukte zurückweisen, ohne sie auszuführen.
 
@@ -6290,8 +6479,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - a) Ein Restore ist ein dokumentiertes, selbst als Audit-Ereignis erfasstes Vorgehen: Der Verlust von
     Audit-Ereignissen bis zum Recovery Point Objective ist zulässig und wird als Lücke ausgewiesen (LH-FA-06, LH-QA-13);
     eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12), ebenso eine
-    Einschränkung nach dem Stand der Sicherung (LH-FA-55). Der Restore betrifft die ganze Installation und ist im Audit
-    jedes Mandanten erfasst (LH-FA-06 f)). Zum Vorgehen gehört die Restore-Angabe bei der Initialisierung (LH-FA-09).
+    Einschränkung nach dem Stand der Sicherung (LH-FA-55, LH-FA-62 j)). Der Restore betrifft die ganze Installation und
+    ist im Audit jedes Mandanten erfasst (LH-FA-06 f)). Zum Vorgehen gehört die Restore-Angabe bei der Initialisierung
+    (LH-FA-09).
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
     gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank, abgesehen von den Grenzen
     beim Messaging-Broker (LH-FA-04); Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02).
@@ -6337,6 +6527,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   Vertrauensanker und einem gesperrten Nachweis: Nach der Initialisierung mit Restore-Angabe wird keiner von beiden
   angenommen (LH-FA-57 c), h)). Ebenso ein Restore-Fall der dynamischen Policy: Eine alte externe Entscheidung wird
   nicht reaktiviert, und bis zur Freigabe der Sperre externer Freigaben entsteht keine neue Erlaubnis (LH-FA-61 f), j)).
+  Ebenso ein Restore-Fall der fachdomänenunabhängigen Provisionierung ohne IAM: Ein im Verlustfenster vollzogener Entzug
+  wird nicht allein aus dem alten Sollzustand wieder eingerichtet, bis die Sperre autorisiert aufgelöst ist (LH-FA-62
+  j)).
 
 #### LH-QA-09 — Betrieb in einem JVM-Prozess ohne verteilte Infrastruktur
 
@@ -6436,9 +6629,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Öffentliche BLF-Artefakte haben dokumentierte API- und Abhängigkeitsgrenzen; es gibt keine
   Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Micronaut, Kafka, NATS, Kubernetes oder technischen
-  Adaptern ab. Die Adapter jeder Komposition verwenden denselben Engine-Kern. Die Module der Nachweisprofile (LH-FA-56)
-  und der dynamischen Policy (LH-FA-58 bis LH-FA-61) hängen nicht von IAM-Modulen und nicht von NET- oder PAM-Modulen
-  ab.
+  Adaptern ab. Die Adapter jeder Komposition verwenden denselben Engine-Kern. Die Module der Nachweisprofile (LH-FA-56),
+  der dynamischen Policy (LH-FA-58 bis LH-FA-61) und der fachdomänenunabhängigen Provisionierung (LH-FA-62) hängen nicht
+  von IAM-Modulen und nicht von NET- oder PAM-Modulen ab; der BLF-Kern hängt nicht von der Provisionierung ab.
 - **Messmethode:** Abhängigkeitsgraph des Builds, Architekturregel-Tests, Fail-Fixtures mit verbotener Abhängigkeit und
   Conformance-Tests für die Basiskomposition und jede weitere Komposition der Referenzanwendung.
 
@@ -6447,10 +6640,11 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Ein Release enthält ein gültiges Maven BOM mit ausschließlich publizierten BLF-Artefakten,
   vollständige Maven-Metadaten, unveränderliche Versionen und dokumentierte API-Kompatibilitätsentscheidungen.
 - **Messmethode:** Vor der Veröffentlichung: Maven- und Gradle-Consumer-Smoke-Tests in isolierten Projekten gegen ein
-  isoliertes Test-Repository, API-Diff gegen letzte freigegebene Version, auch der Verträge der Nachweisprofile
-  (LH-FA-21, LH-FA-56), POM/BOM- und Artefakt-Repository-Prüfung einschließlich Signatur (LH-FA-19) und Lizenzangabe
-  (LH-RB-15); Release-Gate blockiert bei Fehlern. Nach der Veröffentlichung: dieselben Consumer-Smoke-Tests über die
-  Repository-Adresse der Release-Dokumentation und der Dateivergleich nach LH-RB-13 b).
+  isoliertes Test-Repository, auch eines Verbrauchers der fachdomänenunabhängigen Provisionierung ohne IAM-Artefakte
+  (LH-FA-62), API-Diff gegen letzte freigegebene Version, auch der Verträge der Nachweisprofile (LH-FA-21, LH-FA-56),
+  POM/BOM- und Artefakt-Repository-Prüfung einschließlich Signatur (LH-FA-19) und Lizenzangabe (LH-RB-15); Release-Gate
+  blockiert bei Fehlern. Nach der Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der
+  Release-Dokumentation und der Dateivergleich nach LH-RB-13 b).
 
 #### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
 
@@ -7473,3 +7667,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.102.0 | 2026-12-17 | Einschränkungen überdauern den Restore: Einschränkungsprotokoll in der Ablage mit Sicherheitssperre, Austritt, gelöster und geänderter Zuordnung und beendeter Zuweisung bzw. beendetem Zugriff aus einem Zugriffsangebot, angewendet bei jeder Initialisierung vor Anfragen, Aufträgen, Läufen und zeitgesteuerten Übergängen; Wiederanlaufsperre für erlaubende Provisionierungsaufträge nach einem angegebenen Restore mit Freigabe durch den Security Officer und Abfrage der zurückgehaltenen Aufträge (LH-FA-55); Folgeänderungen in LH-FA-02, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-21, LH-FA-23, LH-FA-24 d), LH-FA-32, LH-FA-37, LH-FA-38, LH-FA-48 e), LH-FA-50, LH-RB-12, LH-QA-08, LH-QA-32, LH-QA-37 und im Glossar | Antrag „Einschränkungen überdauern den Restore“ |
 | 0.103.0 | 2026-12-17 | Providerneutrale kryptografische Identitätsnachweise: Nachweisprofile OIDC-Access-Token (Pflicht), X.509 mit mTLS, SPIFFE X.509-SVID und JWT-SVID mit getrennten Prüfregeln, Besitznachweis, Principal-Namensräumen, Proxy- und Attestierungsbindung und Untergrenze der Schlüssellänge in jedem Profil (LH-FA-56); Vertrauensanker, Widerruf, Rotation, Notfallentzug durch den Security Officer und Bestätigung der Vertrauens- und Sperrstände aus der Ablage nach einem Restore (LH-FA-57); Normen der Nachweisprofile (LH-RB-18); Nachweis mit noch nicht festgelegten Zielwerten der Leistung (LH-QA-42); Folgeänderungen in LH-FA-02, LH-FA-06, LH-FA-09, LH-FA-14, LH-FA-15 c), LH-FA-21, LH-FA-24, LH-FA-27, LH-FA-36 a), LH-FA-38, LH-FA-50, LH-FA-51, LH-RB-07, LH-RB-12, LH-RB-14, LH-QA-03, LH-QA-08, LH-QA-13 g), LH-QA-15, LH-QA-16, §5 und im Glossar | Antrag „Providerneutrale kryptografische Identitätsnachweise“ |
 | 0.104.0 | 2026-12-17 | Fachdomänenunabhängige dynamische Policy-Entscheidungen: generische Zugriffsentscheidung ohne IAM-Fachtypen (LH-FA-58); Sicherheitsinformationen mit Herkunft und Gültigkeit und verpflichtende Auflagen (LH-FA-59); Trust-Infrastruktur für Quellen und Signale (LH-FA-60); Neubewertung, Invalidierung, Durchsetzungsnachweis, Sperre externer Freigaben nach einem Restore und Schutzoperation des Security Officers, mit dem Notfallentzug als Fall davon (LH-FA-61); Nachweis mit noch nicht festgelegten Zielwerten (LH-QA-43); Register in der Datenhaltung der Installation, Ausnahme für ausgestellte externe Entscheidungen und Schutzoperation in LH-FA-50; Folgeänderungen in LH-FA-02, LH-FA-04, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-15 d), LH-FA-21, LH-FA-24, LH-FA-27, LH-FA-33, LH-FA-36 a), LH-FA-38, LH-FA-51, LH-FA-57 h), LH-RB-12, LH-RB-14, LH-QA-01, LH-QA-02, LH-QA-03, LH-QA-07, LH-QA-08, LH-QA-13, LH-QA-14, LH-QA-15, §5 und im Glossar | Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“ |
+| 0.105.0 | 2026-12-17 | Fachdomänenunabhängige Provisionierung als optionale Bibliothek mit eigenen Ressourcentypen, Konflikt- und Schreibsperren, Verifikation durch Lesen, Restore-Sperre je Fachdomäne und unveränderten Zusagen der IAM-Provisionierung, deren Restore-Sperre LH-FA-55 regelt (LH-FA-62); Folgeänderungen in LH-FA-02, LH-FA-05, LH-FA-09, LH-FA-10, LH-FA-16, LH-FA-17, LH-FA-24 d), LH-FA-61 d) und k), LH-QA-01, LH-QA-08, LH-QA-15, LH-QA-16 | Antrag „Fachdomänenunabhängige Provisionierung“ |
