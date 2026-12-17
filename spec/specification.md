@@ -12971,7 +12971,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-011 | T | Objektänderung außerhalb der autoritativen UnitOfWork bei DF-05; A-01/05 | Beide | Hoch | DB-Rollen, alleiniger Writer, Audit/Outbox-Transaktion | SEC-11 |
 | THR-012 | I | Unbefugtes Lesen oder Ändern der Daten eines anderen Mandanten in der gemeinsamen Datenhaltung der Installation, auch durch fehlenden, widersprüchlichen oder gefälschten Mandantenkontext bei DF-01/02 und DF-05; A-01 | Beide | Kritisch | Mandantenkontext an jedem Port, `tenantId` in jeder Abfrage und Mutation des Persistenzadapters, Primärschlüssel und Indizes je Mandant, Isolationsfälle der Port-Contract-Fixtures, Autorisierung im Mandanten, Bindung eines nicht aus einem Claim genommenen Mandanten an die Authentisierung, Bindung jedes Ausstellers an seine Mandanten (SPEC-300, SPEC-304, SPEC-480) | SEC-12, SEC-74, SEC-80 |
 | THR-024 | S/T/D | Manipulierte, umgeleitete oder überlastende Discovery-/JWKS-Antwort (abweichender `issuer`, `jwks_uri` auf fremden Server, Abruf-Flut durch unbekannte `kid`) bei DF-17; A-07 | Beide | Hoch | Issuer und Endpunkte fest konfiguriert, `issuer` und Server der `jwks_uri` geprüft, TLS, keine Weiterleitung auf andere Server, ratenbegrenzter Abruf (SPEC-091 Nr. 4) | SEC-19, SEC-30 |
-| THR-025 | E | Aufheben einer Sicherheitssperre durch den Principal, der sie ausgelöst hat, oder durch einen Principal ohne die Rolle Security Officer, auch über die normale Reaktivierung oder den Wechsel nach `LEFT`, bei DF-01/02; A-01 | Beide | Hoch | Eigene Berechtigung `identity.lifecycle.release-hold` nur für Security Officer und Vertretung (SPEC-202 Nr. 8), Vier-Augen-Regel gegen `holdTriggeredBy`, nach einem Restore gegen den Auslöser aus dem Einschränkungsprotokoll, bei nicht prüfbarer Angabe Ablehnung eines Security Officers allein und gemeinsames Aufheben durch zwei Security Officer verschiedener Personen (SPEC-224 Nr. 3), dieselbe Regel für Aufheben, Reaktivieren und Wechsel nach `LEFT`, Audit auch der Ablehnung (SPEC-224 Nr. 4, SPEC-227). Nicht verhindert: Zwei Identitäten eines Menschen, die das Framework nicht als dieselbe Person führt, lösen aus und heben auf (SPEC-348 Nr. 13); bei nicht prüfbarer Angabe ist einer der beiden gemeinsam Aufhebenden der Auslöser ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)) | SEC-20 |
+| THR-025 | E | Aufheben einer Sicherheitssperre durch den Principal, der sie ausgelöst hat, oder durch einen Principal ohne die Rolle Security Officer, auch über die normale Reaktivierung oder den Wechsel nach `LEFT`, bei DF-01/02; A-01 | Beide | Hoch | Eigene Berechtigung `identity.lifecycle.release-hold` nur für Security Officer und Vertretung (SPEC-202 Nr. 8), Vier-Augen-Regel gegen `holdTriggeredBy`, nach einem Restore gegen den Auslöser aus dem Einschränkungsprotokoll, bei ungültiger Angabe oder endgültig fehlendem Schlüssel Ablehnung eines Security Officers allein und gemeinsames Aufheben durch zwei Security Officer verschiedener Personen, bei nicht erreichbarer Schlüsselverwaltung wiederholbare Ablehnung jedes Aufhebens und jeder Zustimmung ohne diesen Ausweg (SPEC-224 Nr. 3), dieselbe Regel für Aufheben, Reaktivieren und Wechsel nach `LEFT`, Audit auch der Ablehnung (SPEC-224 Nr. 4, SPEC-227). Nicht verhindert: Zwei Identitäten eines Menschen, die das Framework nicht als dieselbe Person führt, lösen aus und heben auf (SPEC-348 Nr. 13); bei ungültiger Angabe oder endgültig fehlendem Schlüssel ist einer der beiden gemeinsam Aufhebenden der Auslöser ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)) | SEC-20 |
 | THR-026 | I | Offenlegung des Grundes der Deaktivierung (Beurlaubung, Elternzeit, Sicherheitssperre) gegenüber Zielsystemen oder in Logs, Telemetrie, Berichten und Fehlermeldungen bei DF-05, DF-07/DF-11; A-01/A-05 | Beide | Hoch | Der Connector-Vertrag trägt keinen Grund (SPEC-225 Nr. 5); der Grund steht nur im Datensatz und codiert im Audit, nicht in Auftrag, Outbox-Ereignis, Log, Trace, Metrik und Fehlerantwort; geschütztes Attribut beim Lesen (SPEC-227 Nr. 2) | SEC-21 |
 | THR-027 | T/D | Vorzeitiges oder unbeabsichtigtes Löschen verwalteter Konten durch falsche Fristberechnung, abweichende Uhr, doppelte oder parallele Ausführung der Zeitsteuerung, einen falsch gesetzten Grund oder einen Restore, der eine Reaktivierung zurücknimmt, bei DF-05, DF-11; A-01/A-04 | Beide | Hoch | Fälligkeit nur aus dem beim Übergang gespeicherten `deletionDueAt`, Löschen nur beim Grund `LEFT`, Compare-and-Set je Übergang, Aufschub nach einem Restore, Löschen nur mit Gegenstand und `allowDelete` und durch Lesen verifiziert (SPEC-225, SPEC-226). Nicht verhindert: Wer `identity.lifecycle.deactivate` hat, löst mit `LEFT` allein die Löschung aus; bis `deletionDueAt` macht `REACTIVATE` sie rückgängig (SPEC-226 Nr. 8) | SEC-22 |
 | THR-028 | I | Offenlegung des Klartexts pseudonymisierter Attribute durch Wörterbuch- oder Korrelationsangriff auf stabile Pseudonyme bei kleinem Wertebereich, durch Auswertung eines Datenbank-Abzugs samt Tresor oder durch Klartext in Log, Ereignis, Auftrag oder Export bei DF-05, DF-18; A-01/A-09/A-10 | Beide | Hoch | Schlüsselabhängiger MAC mit Attributkontext und Mandantenkennung, je Mandant eigener Schlüsselsatz (kein ungesalzener Hash, SPEC-237), Schlüssel außerhalb der Datenhaltung hinter dem Port `PseudonymKeyProvider`, Tresor gesiegelt und in eigenem Schema mit eigener Rolle, Klartext nur im Speicher (SPEC-235 Nr. 5). Die Gleichheitsauswahl über pseudonymisierte Attribute braucht `pseudonym.query` und ist auditiert (SPEC-238 Nr. 3 e)) | SEC-23, SEC-73 |
@@ -16475,28 +16475,39 @@ die Governance nicht.
    Beim Austritt ist `deletionDueAt` der Zeitpunkt des Eintrags plus `LIFECYCLE_DELETION_PERIOD`, als Lesart nach dem
    Wortlaut von e) („seine Löschfrist beginnt mit dem Zeitpunkt des Eintrags“). Bei einer angewendeten Sicherheitssperre
    prüft die Vier-Augen-Regel nach Nr. 4 den Principal und die Person aus dem Eintrag, die er in nicht rückrechenbarer
-   Form trägt; lässt sich diese Angabe nicht prüfen, wird das Aufheben durch einen Security Officer allein abgelehnt,
-   und die Sperre heben zwei Security Officer verschiedener Personen (SPEC-348 Nr. 5) gemeinsam auf, auch durch
-   `CHANGE_REASON` nach `LEFT` ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e)).
-   Ein Wechsel des Schlüssels macht die Angabe nicht unprüfbar. Bezeichnung des Übergangs, `since`, die Form dieser
-   Angabe, wie `holdTriggeredBy` sie führt, wie ein früherer Schlüssel erhalten bleibt und mit dem Mandanten vernichtet
-   wird, und Befehle, Zustimmungen, Fehlerkennung und Audit des gemeinsamen Aufhebens legt diese Spezifikation noch
-   nicht fest.
+   Form trägt. Ist die Form dieser Angabe ungültig oder fehlt ihr Schlüssel endgültig, wird das Aufheben durch einen
+   Security Officer allein abgelehnt, und die Sperre heben zwei Security Officer verschiedener Personen (SPEC-348 Nr. 5)
+   gemeinsam auf, auch durch `CHANGE_REASON` nach `LEFT`
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e)). Endgültig fehlt der
+   Schlüssel, wenn die Schlüsselverwaltung antwortet und ihn nicht führt. Ist sie nicht erreichbar, wird jeder Übergang,
+   der die Sperre beendet, und jede Zustimmung zum gemeinsamen Aufheben abgelehnt, ohne Zustandsänderung und ohne
+   erfasste Zustimmung, mit einer Fehlerkennung, nach der der Aufruf wiederholt werden darf und die von
+   `LIFECYCLE_HOLD_RELEASE_REJECTED` verschieden ist, und nach SPEC-227 Nr. 1 erfasst; der Ausweg mit zwei Security
+   Officern gilt dann nicht. Eine Antwort, die weder den Schlüssel liefert noch sein Fehlen bestätigt, zählt als nicht
+   erreichbar. Den Fall stellt jeder Befehl und jede Zustimmung zu ihrem Zeitpunkt fest; ist die Schlüsselverwaltung
+   wieder erreichbar und führt den Schlüssel, gilt Nr. 4 gegen den Auslöser aus dem Eintrag. Ein Wechsel des Schlüssels
+   macht die Angabe nicht unprüfbar. Bezeichnung des Übergangs, `since`, die Form dieser Angabe, wie `holdTriggeredBy`
+   sie führt, wie ein früherer Schlüssel erhalten bleibt und mit dem Mandanten vernichtet wird, wie das Framework die
+   Erreichbarkeit der Schlüsselverwaltung und das Fehlen eines Schlüssels feststellt (Port, Antworten, Zeitgrenze einer
+   Anfrage), die Kennung der wiederholbaren Abweisung, was mit einer erfassten ersten Zustimmung geschieht, wenn sich
+   der Fall vor der zweiten ändert, und Befehle, Zustimmungen, Fehlerkennung und Audit des gemeinsamen Aufhebens legt
+   diese Spezifikation noch nicht fest.
 4. **Prüfreihenfolge und Vier-Augen-Regel:** Zuerst der Befehl: Ein `transition`, der kein Befehl des Ports ist
    (`RETURN_DUE`, `ENTRY_DUE`, `EXIT_DUE`, `REJOIN_DUE`, `DELETE_DUE` oder ein unbekannter Wert, SPEC-228 Anm. 1), ist
    `LIFECYCLE_TRANSITION_INVALID` ohne Berechtigungsprüfung. Danach Berechtigung (SPEC-126, Deny-by-default), erwartete
    Version (`OBJECT_VERSION_CONFLICT`), Zulässigkeit des Übergangs bzw. Zustands, Argumente (`LIFECYCLE_REASON_INVALID`,
-   `LIFECYCLE_RETURN_DATE_INVALID`, `LIFECYCLE_DATE_INVALID`), Selbstausschluss der Datumsbefehle (SPEC-339 Nr. 3),
-   bei einem Übergang, der eine Sperre beendet, die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2) und
-   Vier-Augen-Regel. Die Berechtigung `identity.lifecycle.release-hold` teilt die Policy des Mandanten ausschließlich
-   dem Security Officer und seiner benannten Vertretung zu (SPEC-202 Nr. 8). Die Vier-Augen-Regel gilt für jeden
-   Übergang, der eine Sicherheitssperre beendet (das Aufheben und `CHANGE_REASON` nach `LEFT`) und ist eine
-   entscheidende Handlung: Er wird mit `LIFECYCLE_HOLD_RELEASE_REJECTED` abgelehnt, wenn der Befehlende derselbe
-   Principal oder dieselbe Person ist wie `holdTriggeredBy` oder die gesperrte Identität zu seiner Person gehört, auch
-   über eine verantwortete Dienstidentität; verglichen werden die Stände beim Auslösen der Sperre und beim Befehl
-   (SPEC-348 Nr. 5 und Nr. 6). Eine Ablehnung wegen fehlender Berechtigung, der Bedingung entscheidender Handlungen
-   oder der Vier-Augen-Regel bei einer Identität mit `SECURITY_HOLD` wird als `LIFECYCLE_CHANGE` mit `REJECTED`
-   erfasst (SPEC-227).
+   `LIFECYCLE_RETURN_DATE_INVALID`, `LIFECYCLE_DATE_INVALID`), Selbstausschluss der Datumsbefehle (SPEC-339 Nr. 3), bei
+   einem Übergang, der eine Sperre beendet, die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2), bei einer
+   angewendeten Sicherheitssperre die Erreichbarkeit der Schlüsselverwaltung nach Nr. 3 und Vier-Augen-Regel. Die
+   Berechtigung `identity.lifecycle.release-hold` teilt die Policy des Mandanten ausschließlich dem Security Officer und
+   seiner benannten Vertretung zu (SPEC-202 Nr. 8). Die Vier-Augen-Regel gilt für jeden Übergang, der eine
+   Sicherheitssperre beendet (das Aufheben und `CHANGE_REASON` nach `LEFT`) und ist eine entscheidende Handlung: Er wird
+   mit `LIFECYCLE_HOLD_RELEASE_REJECTED` abgelehnt, wenn der Befehlende derselbe Principal oder dieselbe Person ist wie
+   `holdTriggeredBy` oder die gesperrte Identität zu seiner Person gehört, auch über eine verantwortete Dienstidentität;
+   verglichen werden die Stände beim Auslösen der Sperre und beim Befehl (SPEC-348 Nr. 5 und Nr. 6). Eine Ablehnung
+   wegen fehlender Berechtigung, der Bedingung entscheidender Handlungen, der nicht erreichbaren Schlüsselverwaltung
+   oder der Vier-Augen-Regel bei einer Identität mit `SECURITY_HOLD` wird als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst
+   (SPEC-227).
 5. **Wirkung im System:** Ein Übergang ist ein Command mit stabiler `commandId` und `expectedVersion`; eine Wiederholung
    mit derselben `commandId` liefert das Ergebnis des ersten Aufrufs ohne zweite Wirkung. In einer Transaktion werden
    gespeichert: der Datensatz mit der neuen `version`, das Ereignis `LIFECYCLE_CHANGE` (SPEC-227), das Outbox-Ereignis
@@ -16762,7 +16773,8 @@ Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32-
    Zielkennungen (SPEC-121 Nr. 5), in denen das Konto nicht gelöscht wurde (SPEC-225 Nr. 4). Abgewiesen und erfasst
    (`outcome = REJECTED`, Fehlercode in `reasonCode`, Datensatz unverändert) werden: abgelehnte Übergänge einer
    Identität mit `SECURITY_HOLD` (fehlende Berechtigung zum Aufheben, `IDENTITY_CONTEXT_MISSING`,
-   `LIFECYCLE_HOLD_RELEASE_REJECTED`) und jede Ablehnung mit `ACCESS_DENIED` oder `FOUR_EYES_VIOLATION` eines Befehls,
+   `LIFECYCLE_HOLD_RELEASE_REJECTED`, die wiederholbare Abweisung bei nicht erreichbarer Schlüsselverwaltung nach
+   SPEC-224 Nr. 3) und jede Ablehnung mit `ACCESS_DENIED` oder `FOUR_EYES_VIOLATION` eines Befehls,
    der ein Datum setzt, ändert oder entfernt, auch `SET_RETURN_DATE` und eines `DEACTIVATE` mit `returnDate`. Übrige
    Ablehnungen protokolliert das Log ohne Grund und ohne Personendaten (SPEC-128). Das Ereignis trägt nur Kennungen, die
    codierten Werte und die Daten des Lebenszyklus, keine Klartext-Personendaten.
@@ -19735,7 +19747,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Ausnahme der Funktionstrennung genehmigen | SPEC-311 Nr. 4 a) |
    | angehaltenen Lauf einer führenden Quelle freigeben; Änderung ihrer Konfiguration freigeben und ablehnen | SPEC-356 Nr. 4, SPEC-360 Nr. 7 |
    | Sicherheitssperre aufheben, auch durch den Wechsel nach `LEFT` | SPEC-224 Nr. 4 |
-   | dem gemeinsamen Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser zustimmen, auch dem Wechsel nach `LEFT` | noch nicht festgelegt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)) |
+   | dem gemeinsamen Aufheben einer Sicherheitssperre bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel zustimmen, auch dem Wechsel nach `LEFT` | noch nicht festgelegt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)) |
    | fälliges Austrittsdatum ändern oder entfernen | SPEC-339 Nr. 3 a) |
    | ruhende Beziehung oder Stellung bestätigen, auch als Benennung eines Paars mit Ruheeintrag | SPEC-340 Nr. 5, SPEC-338 Nr. 4 |
    | Konto in der Bestandsaufnahme zuordnen oder ausnehmen | SPEC-364 Nr. 4 und Nr. 5 |
@@ -19813,8 +19825,8 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Rezertifizierung (SPEC-312 Nr. 3) | Prüfender mit Identität der Position | `subjectPersonId` | `FOUR_EYES_VIOLATION` |
    | Kampagnenstart (SPEC-312 Nr. 7) | Zustimmender mit Anlegendem und Vorlegendem | `createdBy`, `startedBy` | `FOUR_EYES_VIOLATION` |
    | Entscheidung in Vertretung (SPEC-412 Nr. 6 d)) | Festlegende mit Antragsteller, Urhebern und Begünstigtem bzw. Identität der Position; mit den Personen anderer Zustimmungen | `appointedBy`, `requester`, `beneficiaryPersonId`, `subjectPersonId` | `FOUR_EYES_VIOLATION` |
-   | Sicherheitssperre (SPEC-224 Nr. 4) | Aufhebender mit Auslösendem und gesperrter Identität | `holdTriggeredBy`, `holdSubjectPersonId` | `LIFECYCLE_HOLD_RELEASE_REJECTED` |
-   | Gemeinsames Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser (SPEC-224 Nr. 3) | zweiter Zustimmender mit erstem Zustimmendem; jeder Zustimmende mit gesperrter Identität | noch nicht festgelegt | noch nicht festgelegt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)) |
+   | Sicherheitssperre (SPEC-224 Nr. 4) | Aufhebender mit Auslösendem und gesperrter Identität | `holdTriggeredBy`, `holdSubjectPersonId` | `LIFECYCLE_HOLD_RELEASE_REJECTED`; bei einer angewendeten Sperre und nicht erreichbarer Schlüsselverwaltung vor dem Vergleich die wiederholbare Abweisung nach SPEC-224 Nr. 3 |
+   | Gemeinsames Aufheben einer Sicherheitssperre bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel (SPEC-224 Nr. 3) | zweiter Zustimmender mit erstem Zustimmendem; jeder Zustimmende mit gesperrter Identität | noch nicht festgelegt | noch nicht festgelegt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)); bei nicht erreichbarer Schlüsselverwaltung die wiederholbare Abweisung nach SPEC-224 Nr. 3 |
    | Vorgesetzte und Daten (SPEC-337 Nr. 3, SPEC-339 Nr. 3 b)) | Handelnder mit betroffener Identität | — | `FOUR_EYES_VIOLATION` |
    | Bestätigen (SPEC-340 Nr. 5 b)) | Bestätigender mit beiden Beteiligten | `partyPersonIds` | `FOUR_EYES_VIOLATION` |
    | Principal-Zuordnung (SPEC-346 Nr. 4 b), Nr. 5) | Anfordernder, Zustimmender, betroffene Identitäten | `requestedBy`, `affected` | `FOUR_EYES_VIOLATION` |
@@ -24228,3 +24240,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Lastenheft 0.108.1: Die Vergleichsstelle des gemeinsamen Aufhebens einer Sicherheitssperre, zweiter mit erstem Zustimmendem und jeder Zustimmende mit der gesperrten Identität, steht in der Tabelle mit früherem Stand und Abweisung als noch nicht festgelegt (SPEC-348 Nr. 8); `THR-025` nennt die gemeinsam Aufhebenden als Security Officer; betroffene Anforderungen: [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | 2026-12-17 | Bedrohung `THR-100` im Register der Provisionierungsziele: Missbrauch der Zugangsdaten einer technischen Identität außerhalb der Aufträge, Schadensradius je Ziel als Bereich der Pflichtkonfiguration, nicht verhindert ist, was „Grenzen je Ziel“ als nicht begrenzt nennt (SPEC-156, SPEC-212); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) |
 | 2026-12-17 | `THR-100` geschärft: Gegenmaßnahme gegen entwendete Zugangsdaten allein der Widerruf im Ziel, Folge nach Ursachencode des Ziels bzw. `RETRYABLE` bei scheiterndem `resolve` (SPEC-095 f) (2)); Schadensradius je Ziel gleich der Spalte „Nicht begrenzt“ von SPEC-212; erfasst auch das Konto für Verweise bei LDAP und die Quelle SAP SuccessFactors. Boundary `TB-19` und Fluss `DF-30` zur Secret-Verwaltung (SPEC-112); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) |
+| 2026-12-17 | Lastenheft 0.109.0: Der Ausweg mit zwei Security Officern verschiedener Personen gilt allein bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel, endgültig fehlend, wenn die Schlüsselverwaltung antwortet und ihn nicht führt; ist sie nicht erreichbar, auch bei einer Antwort, die weder den Schlüssel liefert noch sein Fehlen bestätigt, werden jedes Aufheben und jede Zustimmung ohne Zustandsänderung, ohne erfasste Zustimmung und mit einer wiederholbaren, von `LIFECYCLE_HOLD_RELEASE_REJECTED` verschiedenen Fehlerkennung abgelehnt und erfasst; jeder Befehl und jede Zustimmung stellt den Fall zu ihrem Zeitpunkt fest (SPEC-224 Nr. 3 und Nr. 4, Prüfreihenfolge und erfasste Ablehnungen auch in SPEC-227 Nr. 1, Vergleichsstellen in SPEC-348 Nr. 1 und Nr. 8). Feststellung von Erreichbarkeit und Fehlen, Kennung der Abweisung und der Umgang mit einer erfassten ersten Zustimmung bei geändertem Fall noch nicht festgelegt; `THR-025` nennt Minderung und Grenze; betroffene Anforderungen: [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) |
