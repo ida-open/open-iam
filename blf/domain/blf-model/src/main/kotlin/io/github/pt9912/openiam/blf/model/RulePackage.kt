@@ -267,7 +267,6 @@ object RulePackageReader {
         throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
     }
 
-    /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
     /**
      * Wahr, wenn unter `rules` oder `processes` von [root] ein Knoten eine Operation (`op`) außer `literal`, `attr` und
      * [OPERATIONS] nennt, gleich ob das Lesen ihn erreicht (SPEC-041 d)). Den Wert eines Literals liest sie nicht.
@@ -291,6 +290,7 @@ object RulePackageReader {
         else -> false
     }
 
+    /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
     fun readPolicyExpression(json: JsonValue, path: String): Expr = expr(json, path, POLICY_OPERATIONS)
 
     /**

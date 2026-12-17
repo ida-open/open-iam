@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
@@ -354,7 +355,8 @@ class FreigabenachweisTest {
     /**
      * SPEC-041 i): Den Stand trägt allein eine Abweisung der Prüfung beim Laden. Wirft das Lesen der Schlüssel eine
      * `BlfException` oder eine `RejectedRulePackageLoad` eines anderen Stands, erreicht ihr Code den Aufrufer von
-     * `standContent` ohne Stand, und die Aktivierung des Nachfolgers erfasst keinen Ladevorgang.
+     * `standContent` ohne Stand, und die Aktivierung des Nachfolgers erfasst keinen Ladevorgang. Eine
+     * `IllegalArgumentException` beim Lesen der Schlüssel erreicht den Aufrufer unverändert, ebenfalls ohne Stand.
      *
      * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
      */
@@ -375,6 +377,13 @@ class FreigabenachweisTest {
             assertNull(fixture.audit.drop(before).firstNotNullOfOrNull { it.ruleApproval }, "${failure.code}")
             fixture.keysFailure = null
         }
+        val unreadable = IllegalArgumentException("Allowlist unlesbar")
+        fixture.keysFailure = unreadable
+        assertSame(unreadable, assertThrows<IllegalArgumentException> { load(first) })
+        val before = fixture.audit.size
+        assertThrows<RuntimeException> { activate(next) }
+        assertNull(fixture.audit.drop(before).firstNotNullOfOrNull { it.ruleApproval }, "IllegalArgumentException")
+        fixture.keysFailure = null
         assertEquals(listOf(first), active())
     }
 

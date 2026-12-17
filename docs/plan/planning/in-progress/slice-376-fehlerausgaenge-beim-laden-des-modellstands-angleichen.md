@@ -231,10 +231,13 @@ ebenso.
   würde oder ohne Stand abgewiesen.
 - Negative, „enthält einen nicht zugelassenen Operator“ beim Laden: (O) an den vier Stellen.
 - Negative, „nicht freigegeben“ beim Laden, und das Negative bei der Veröffentlichung: Unterschriften und Hash der
-  gespeicherten Bytes prüft `PackageContentReader.canonical`; dieser Slice ändert dort nichts (§1).
+  gespeicherten Bytes prüft `PackageContentReader.canonical`. Code und Ergebnis dieser Prüfung bleiben, der Slice
+  ändert dort allein den Typ der Abweisung zu `LoadCheckFailed` (Nachschau N-3).
 - Happy Path, Boundary, Boundary (Freigabeschlüssel), Negative (Freigabeschlüssel), Negative (Unterschriften),
   Negative (früherer Stand) und Negative (anderer Mandant): Sie betreffen Entgegennahme, Aktivierung und die Liste der
-  Schlüssel, nicht das Laden eines gespeicherten Stands. Dieser Slice ändert diese Wege nicht (§1); es gibt keinen Fall.
+  Schlüssel, nicht das Laden eines gespeicherten Stands. Code und Ergebnis dieser Wege bleiben; geändert sind allein
+  der Typ der Abweisung beim Laden (`LoadCheckFailed`) und das Lesen der Schlüssel (`keys`, Nachschau N-3). Es gibt
+  keinen Fall dazu.
 
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (sicherer Fehler statt Erlaubnis): S1 bis S5
 je ein Fall, rot, wenn der Code nicht `POLICY_UNAVAILABLE` ist.
@@ -417,7 +420,7 @@ einen fachlichen Code oder einen Stand in das Ergebnis bringt:
 |---|---|---|
 | `TenantModelPolicy.attempt` (`decide`, `decideForAuthorization`, `evaluate`) | Sicht, `withinPolicyBudget` | `RejectedModelLoad` verlässt `attempt` allein aus `checkedActive`, verpackt in `decideFromActive`. Aus Sicht und Budget ist sie `POLICY_UNAVAILABLE` ohne Stand (`SPEC-382` Nr. 1 b)). Den Code `POLICY_LIMIT_EXCEEDED` behält allein `PolicyLimitExceeded` |
 | `ModelRightsChangeGuard.open` | `lockAssignments`, `PolicyDataSource.view` | jede Ausnahme ist `POLICY_UNAVAILABLE` (`SPEC-388` Nr. 1 a)); `TransactionFailed` und `ScopeViolation` bleiben (Nachschau N-3) |
-| `RulePackageCatalog.checkedLoad` und `activeModel` | `RecordStore`, Schlüssel aus Allowlist oder Anwendung | den Stand trägt allein `LoadCheckFailed`, die Abweisung der Prüfung beim Laden (Digest, Bindung, Unterschriften, Nachweis, Inhalt vorhanden, `PackageLoad`); jede andere `BlfException` bleibt ohne Stand, eine fremde Ladeabweisung verliert ihn (Nachschau N-3) |
+| `RulePackageCatalog.checkedLoad` und `activeModel` | `RecordStore`, Schlüssel aus Allowlist oder Anwendung | den Stand trägt allein `LoadCheckFailed`, die Abweisung der Prüfung beim Laden (Digest, Bindung, Unterschriften, Nachweis, Inhalt vorhanden, `PackageLoad`); jede andere Ausnahme bleibt ohne Stand, auch `IllegalArgumentException`; eine fremde `RejectedRulePackageLoad` oder `RejectedModelLoad` verliert ihn (Nachschau N-3, NV-3) |
 | `PackageApprovals` (Lesen der Schlüssel) | Allowlist, `legacyKeys` | eine Ladeabweisung daraus ist `BlfException` mit ihrem Code ohne Stand; sonst erfasste `Rejection.unless` sie bei der Aktivierung als Ladevorgang eines fremden Stands (Nachschau N-3) |
 | `ModelRightsChangeGuard.check` und `outcome` | Sicht, Rollen, Vorschau, vorgemerkte Beziehungen | nach Typ, schon gebaut (G1) |
 | `ProcessKernel.step` und `finishStepFailure` | Datensätze, Ledger, Zähler, Mandanten, Audit | Ladeabweisung, Abweisungsereignis und Code allein aus Definition, Auswertung und Befehl (`stepSource`). Eine Ausnahme eines anderen Vertrags zählt als Versuch ohne Code und ohne Stand |
@@ -480,8 +483,10 @@ nicht. `PackageLoad` weist mit Stand ab, wenn das Kennzeichen gesetzt ist oder d
 `checkedActive` wertet sie neben dem Kennzeichen aus.
 
 **N-3.** `checkedLoad` und `activeModel` geben den Stand allein `LoadCheckFailed` mit, dem internen Typ der Prüfung
-beim Laden. Jede andere `BlfException` bleibt ohne Stand, auch aus `RecordStore`. Eine fremde Ladeabweisung verliert
-ihn. `ScopeViolation` bleibt unverändert. Das Lesen der Schlüssel in `PackageApprovals` macht eine Ladeabweisung zur
+beim Laden, über dieselbe Hilfsfunktion `checked`. Jede andere Ausnahme bleibt ohne Stand, auch eine
+`IllegalArgumentException` aus `RecordStore` oder der Allowlist (Nachverifikation NV-3). Eine fremde
+`RejectedRulePackageLoad` oder `RejectedModelLoad` verliert an beiden Stellen ihren Stand und behält ihren Code.
+`ScopeViolation` bleibt unverändert. Das Lesen der Schlüssel in `PackageApprovals` macht eine Ladeabweisung zur
 `BlfException` mit ihrem Code. `ModelRightsChangeGuard.open` macht jede Ausnahme aus `lockAssignments` und `view` zu
 `POLICY_UNAVAILABLE`, außer `TransactionFailed` und `ScopeViolation`.
 
@@ -498,8 +503,9 @@ anderen Verstoß vor der Operation ab, bei „danach“ steht die Operation zuer
 - N-1, Modell: Bei „davor“ hat das Ziel einer Regel ohne Relationsfrage die Bedingung `dateAdd`. Bei „danach“ steht die
   Regel mit `dateAdd` vor einer Regel mit nicht registriertem Typ. Fall `TenantModelPolicyTest` „nicht zugelassene
   Operation neben anderem Verstoss wird mit Stand abgewiesen“, mit `decide` und `mutationModel`.
-- N-3, Katalog: Das Lesen der Schlüssel wirft `PERSISTENCE_UNAVAILABLE` oder eine Ladeabweisung eines fremden Stands.
-  `standContent` meldet dann den Code ohne Stand, und die Aktivierung des Nachfolgers erfasst keinen Ladevorgang. Fall
+- N-3 und NV-3, Katalog: Das Lesen der Schlüssel wirft `PERSISTENCE_UNAVAILABLE`, eine Ladeabweisung eines fremden
+  Stands oder eine `IllegalArgumentException`. `standContent` meldet dann den Code bzw. die Ausnahme ohne Stand, und
+  die Aktivierung des Nachfolgers erfasst keinen Ladevorgang. Fall
   `FreigabenachweisTest` „Ausnahme eines anderen Vertrags beim Laden traegt keinen Stand“.
 - N-3, Guard: `lockAssignments` und `view` werfen je `RejectedModelLoad`, `OWN_ADVANTAGE_REJECTED` und
   `IllegalStateException`, dazu `TransactionFailed` und `ScopeViolation`. Fall `RightsChangeGuardTest` „Ausnahme beim
@@ -605,7 +611,7 @@ dasteht.
   `AuditWriter` und `TenantAllowlist.ordered`. Keiner von ihnen lädt einen Stand, und kein Adapter im Bestand erzeugt
   die beiden Typen. Die Fänger derselben Typen in `blf-engine` und `blf-security` (`ObjectTransactions`,
   `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `DefaultAuthorizationStep`) liegen außerhalb der
-  Ladestellen dieses Slices. Ausgang: weiter offen. Der Träger ist an den Coordinator gemeldet.
+  Ladestellen dieses Slices. Ausgang: weiter offen, Träger slice-531; die Closure legt ihn für dieses Fangmuster an.
 
 ## 7. Closure-Notiz
 
