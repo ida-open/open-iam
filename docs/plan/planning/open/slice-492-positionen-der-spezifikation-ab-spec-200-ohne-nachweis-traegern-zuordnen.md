@@ -39,7 +39,7 @@ sind es 155. Die Klassen und ihre Trägerform legt
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 fest; Form und Regeln sind
 dieselben wie
 in [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
-[slice-491](../next/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
+[slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
 Lerneinträge hier gelten. Als letzter der drei Slices gleicht er die ganze Liste „Ohne Nachweis“ seines
 Closure-Stands mit allen drei Zuordnungstabellen ab und ordnet Positionen zu, die nach den Startmessungen der beiden
 Vorgänger hinzukamen.
@@ -129,7 +129,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-491](../next/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) liegt in `done/`.
+[slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

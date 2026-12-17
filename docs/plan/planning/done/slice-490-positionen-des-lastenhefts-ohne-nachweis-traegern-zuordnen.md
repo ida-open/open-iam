@@ -49,7 +49,7 @@ nennt die Tabelle mit Kennung; sie müssen bestehen.
 - Keine Änderung an Lastenheft oder Spezifikation — eine Spec-Lücke bekommt einen Träger, der Wortlaut ändert sich
   erst dort, beim Lastenheft nur per Change Request.
 - Keine Positionen der Spezifikation — sie tragen
-  [slice-491](../next/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) und
+  [slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) und
   [slice-492](../open/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md).
 - Keine Änderung der Matrix von Hand — `make spec-abdeckung` erzeugt sie; eine Position verlässt „Ohne Nachweis“
   erst mit einem getaggten Fall.
