@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0002](../../adr/0002-code-first-objektmodell.md),
 [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 · Träger der Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative
-nach [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Test
-nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
+nach [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Test nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** `SPEC-076` · `SPEC-253` — Träger von `SPEC-076` nach slice-491 (Klasse Test; der Test zu d)
 wird zuletzt fertig).

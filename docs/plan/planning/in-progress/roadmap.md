@@ -17,7 +17,6 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-004-kern](../wave-004-kern.md)
-- [wave-015-restabdeckung](../wave-015-restabdeckung.md)
 
 
 ## Nächste Wellen

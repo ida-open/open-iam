@@ -8,4 +8,4 @@
   vollständige Lesung je Kriteriums-Variante stufte weitere sieben Positionen um, darunter
   [LH-FA-51](../../../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) (`PolicyQueryPort`
   nur im Testkit). Behoben im Slice: Test 33 → 19.
-**Quelle:** [Review](../../../../../../reviews/2026-12-17-slice-490-review.md) F-1 und Nachschau.
+**Quelle:** [Review](../../../../done/wave-015-restabdeckung/archive.zip) F-1 und Nachschau.

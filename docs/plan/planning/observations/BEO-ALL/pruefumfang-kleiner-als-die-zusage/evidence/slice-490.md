@@ -6,5 +6,5 @@
   [LH-QA-15](../../../../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
   [LH-QA-31](../../../../../../../spec/lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen)
   (`make usability-check` besteht nicht) (F-2, F-3, MEDIUM). Behoben im Slice: Produkt bei slice-512 und slice-513.
-**Quelle:** [Review](../../../../../../reviews/2026-12-17-slice-490-review.md) F-2, F-3 ·
-[Verifikation](../../../../../../reviews/2026-12-17-slice-490-verifikation.md) F-1.
+**Quelle:** [Review](../../../../done/wave-015-restabdeckung/archive.zip) F-2, F-3 ·
+[Verifikation](../../../../done/wave-015-restabdeckung/archive.zip) F-1.

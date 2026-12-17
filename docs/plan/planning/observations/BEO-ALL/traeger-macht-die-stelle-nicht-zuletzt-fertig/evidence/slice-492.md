@@ -3,4 +3,4 @@
   `245`, `246` bei Slices, die die Stelle nicht zuletzt vollständig machen; gleich lautende Gründe gingen an
   verschiedene Träger (F-1, MEDIUM). Behoben im Slice: neun E2E-Stellen an slice-512, neue Träger slice-523 und
   slice-524.
-**Quelle:** [Review](../../../../../../reviews/2026-12-17-slice-492-review.md) F-1.
+**Quelle:** [Review](../../../../done/wave-015-restabdeckung/archive.zip) F-1.

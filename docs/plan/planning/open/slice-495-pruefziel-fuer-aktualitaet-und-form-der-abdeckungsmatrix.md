@@ -104,8 +104,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-485](../done/wave-015-restabdeckung/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) liegt in `done/`,
-und kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh` oder `SPEC-545`.
+[slice-485](../done/wave-015-restabdeckung/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) liegt
+in `done/`, und kein Slice in `in-progress/` ändert `tools/repo/spec-abdeckung.sh` oder `SPEC-545`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

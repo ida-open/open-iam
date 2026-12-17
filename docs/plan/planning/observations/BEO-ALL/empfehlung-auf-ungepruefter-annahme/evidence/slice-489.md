@@ -3,4 +3,4 @@
 Menschen „173 Logik-Zeilen, Obergrenze“ als Reichweite der Unit-Fälle; rund
   25 davon erfüllten das JDBC-Kriterium der eigenen Einteilung (F-1, MEDIUM). Das Review fand es vor der Wahl; nach
   der Korrektur sind es 165, die Mindestzahl unter B stieg von 125 auf 135. Die Richtung der Empfehlung blieb.
-**Quelle:** [Review](../../../../../../reviews/2026-12-17-slice-489-review.md) F-1.
+**Quelle:** [Review](../../../../done/wave-015-restabdeckung/archive.zip) F-1.

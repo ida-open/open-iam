@@ -4,4 +4,4 @@
   die Bezug-Spalte der Welle nannten nur
   [ADR-0111](../../../../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (V-1, LOW). Behoben in
   der Closure.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-17-slice-485-verifikation.md) V-1.
+**Quelle:** [Verifikation](../../../../done/wave-015-restabdeckung/archive.zip) V-1.
