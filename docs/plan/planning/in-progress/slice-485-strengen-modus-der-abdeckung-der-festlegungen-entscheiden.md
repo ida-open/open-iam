@@ -44,18 +44,18 @@ erreichte in der Welle 33 Belege, und die Prosa-Regel allein hielt die Klasse ni
 
 ## 2. Definition of Done
 
-- [ ] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
+- [x] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
       [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
       ist `Accepted` und beantwortet die drei
       Fragen aus §1 mit Alternativen und Fitness Function.
-- [ ] Die Spezifikation (SPEC-545) zieht nach, soweit die Entscheidung sie ändert; ein Bau-Slice liegt als Datei vor,
+- [x] Die Spezifikation (SPEC-545) zieht nach, soweit die Entscheidung sie ändert; ein Bau-Slice liegt als Datei vor,
       falls ein Gate entsteht.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] `make gates` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -101,12 +101,12 @@ Die ADR ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt den Lern
 
 ## 6. Risiken und offene Punkte
 
-- Ein Gate über dem Bestand mit 488 Positionen ohne Nachweis wäre sofort rot. — **Ausgang:** siehe §7. Die
+- Ein Gate über dem Bestand mit 488 Positionen ohne Nachweis wäre sofort rot. — **Ausgang:** in §7. Die
   Entscheidung macht *Ohne Nachweis* zu keinem Befund (Nr. 3 von
   [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)); das Prüfziel ist auf dem
   gemessenen Bestand grün.
 - Die Messung gilt für `3744d2605`. Bis zum Bau des Prüfziels kann ein Merge die Matrix veralten oder einen
-  Formbefund bringen. — **Ausgang:** siehe §7. Nr. 6 der ADR und §2 von slice-495 verlangen die Messung erneut vor
+  Formbefund bringen. — **Ausgang:** in §7. Nr. 6 der ADR und §2 von slice-495 verlangen die Messung erneut vor
   dem Einhängen.
 - Die Klassen nach Nr. 4 der ADR passen nicht zu den Zuordnungs-Slices, die mindestens Test, Produkt, Spec-Lücke und
   Gate erwarten; Verfahren kommt hinzu. — **Ausgang:** eingetreten im Review (F-1): Die Slices kannten nur Slices
@@ -114,14 +114,51 @@ Die ADR ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt den Lern
   diesem Slice: Nr. 4 der ADR führt die Klasse Zurückgezogen und je Klasse die Trägerform; §1 und DoD von
   slice-490 bis slice-492 sind nachgezogen.
 - Der parallele Architect-Lauf von slice-489 legt eine ADR mit der Nummer davor an; Index und Nummern können beim
-  Merge kollidieren. — **Ausgang:** siehe §7.
+  Merge kollidieren. — **Ausgang:** in §7.
 - Das Prüfziel verlangt von jedem Slice, der Tags, Lastenheft oder Spezifikation ändert, die Neuerzeugung der Matrix;
   das kann als Reibung wieder in Frage stehen. Die ADR nimmt es als Negativ an und nennt den Trigger zur Laufzeit.
-  — **Ausgang:** siehe §7.
+  — **Ausgang:** in §7.
 
 ## 7. Closure-Notiz
 
-Entsteht bei der Closure.
+**Ergebnis:** [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) ist `Accepted` und
+löst [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 4,
+[ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) Nr. 4 (letzter Satz) und
+[ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) Nr. 4 teils ab. Ein Prüfziel hält die
+eingecheckte Matrix byte-gleich zum Erzeuger und weist Formbefunde ab; „Ohne Nachweis“ bleibt Hinweis, einen strengen
+Modus über den 488 Positionen gibt es nicht. Sechs Klassen mit Trägerform ordnen die Positionen; Mutationsproben als
+Beleg der Tags (F3) sind verworfen. Den Bau trägt
+[slice-495](../open/slice-495-pruefziel-fuer-aktualitaet-und-form-der-abdeckungsmatrix.md), die Zuordnung tragen
+slice-490 bis slice-492.
+
+**Belege:** [Review mit Nachschau](../../../reviews/2026-12-17-slice-485-review.md) (Nachschau auf `a2b296ff8`:
+0 HIGH, 0 MEDIUM offen) · [Verifikation](../../../reviews/2026-12-17-slice-485-verifikation.md) auf `c66e50d71`
+(nicht blockierend; V-1 in der Closure behoben) · `make gates` auf dem Stand für `main`, Commit in der Closure-Meldung.
+Der Diff ändert nur Dokumente unter `docs/`, also keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7; E2E-Läufe entfallen.
+`bash tools/repo/stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+
+**Risiken:**
+
+- Gate über rotem Bestand — **entfallen:** Nr. 3 der ADR macht „Ohne Nachweis“ zu keinem Befund; der Bestand auf
+  `3744d2605` ist grün (2.383 Fälle, 488 ohne Nachweis, 0 Befunde).
+- Messung veraltet bis zum Bau — **eingetreten als Folgepflicht:** Träger
+  [slice-495](../open/slice-495-pruefziel-fuer-aktualitaet-und-form-der-abdeckungsmatrix.md) §2 misst vor dem
+  Einhängen neu.
+- Klassen passen nicht zu den Zuordnungs-Slices — **eingetreten**, im Slice behoben (siehe §6).
+- Nummernkollision mit slice-489 — **entfallen:** slice-489 führt
+  [ADR-0116](../../adr/README.md), diese ADR ist 0117; die Index-Zeilen stehen in Nummernfolge.
+- Reibung durch Neuerzeugung der Matrix — **weiter offen:** Die ADR nimmt sie als Negativ an; der Trigger zur
+  Laufzeit von `make gates` in der ADR ist ihr Wächter. Kein Registereintrag, weil der Trigger der Träger ist.
+
+**Steering-Loop:** Neuer Sensor, benannt und noch nicht gebaut: das Prüfziel für Aktualität und Form der Matrix
+(Träger slice-495). Es schließt die Klasse `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` (6×), die keine
+Prosa-Regel hielt. Mutationsproben als Wächter der Tags sind verworfen, weil eine Mutation keine Kennung trägt; die
+Klasse `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` bleibt beim Review, und der Trigger „Tag-Befund nach der Closure
+des setzenden Slice“ in der ADR entscheidet neu.
+
+**Register:** neue Belege in `BEO-ALL/abschliessende-liste-unvollstaendig` (F-1),
+`BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-1) und `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing` (F-4, V-2);
+alle drei sind schon verkörpert, kein neuer Eintrag über der Schwelle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
