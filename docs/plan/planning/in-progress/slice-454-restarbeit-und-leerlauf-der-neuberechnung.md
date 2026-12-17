@@ -137,35 +137,41 @@ und unverändert“, Lesart zu
   Auftrag in `IN_PROGRESS` mit abgelaufener Lease, dessen `expireFailure` `null` liefert (`POLICY_UNAVAILABLE`,
   `POLICY_LIMIT_EXCEEDED`) — heute `deferred`; (2) ein Auftrag, dessen `jobs.update` der Übernahme `false` liefert —
   unter der Sperre aus `due` nicht erwartet, er gehört dennoch in dieselbe Menge. Übernommene und von
-  `recoverExhausted` geschriebene Aufträge sind danach nicht mehr fällig und gehören nicht hinein.
+  `recoverExhausted` geschriebene Aufträge sind geändert: Sie zählen zur Gruppe, sind danach nicht mehr fällig und
+  gehören nicht in die Menge.
 - **Code:** `claimJobs` liest in derselben Transaktion in Runden. Die erste Runde liest `due(limit = claimSize)`; jede
-  weitere liest `due(limit = unverändert.size + (claimSize - claimed.size))` und bearbeitet allein Aufträge, deren
-  `jobId` noch keine Runde gesehen hat. Sie endet, wenn die Gruppe voll ist oder eine Runde keinen neuen Auftrag
-  liefert. `ClaimBatch.deferred` führt die ganze Menge; die Restprobe bleibt `due(limit = deferred.size + 1)` ohne
-  diese Menge. Kein Schema, kein Port und kein Worker ändert sich.
+  weitere liest `due(limit = unverändert.size + claimSize - claimed.size - geschrieben)` und bearbeitet allein
+  Aufträge, deren `jobId` noch keine Runde gesehen hat. Sie endet bei `claimed.size + geschrieben >= claimSize` oder
+  wenn eine Runde keinen neuen Auftrag liefert. `geschrieben` zählt die von `recoverExhausted` geschriebenen Aufträge.
+  `ClaimBatch.deferred` führt die ganze Menge; die Restprobe bleibt `due(limit = deferred.size + 1)` ohne diese Menge.
+  Kein Schema, kein Port und kein Worker ändert sich. Die Runden setzen voraus, dass `due` einen in derselben
+  Transaktion geänderten Auftrag nur liefert, wenn er danach fällig ist (`SPEC-441` Nr. 6, Absatz zu `due`).
 - **Fälle** in `RecalculationLoadAuditTest.kt`, Grenze 1, Policy der Rechtequelle nicht verfügbar:
   - Der bestehende Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger ab` erwartet
     ohne Nachfolger weiter `WorkResult(0, false)`. Mit fälligem Nachfolger erwartet er `WorkResult(1, false)`, den
-    zurückgestellten Auftrag unverändert und den Nachfolger nicht mehr im gespeicherten fälligen Zustand; der Fall legt
-    dessen Ausgang genau fest (`COMPLETED`, oder `PENDING` mit `attempts` 0 und `nextRunAt` nach `now`, je nachdem, ob
-    die Vorbereitung die Rechtequelle fragt). Ein sofortiger zweiter Aufruf liefert `WorkResult(0, false)`. Unter dem
+    zurückgestellten Auftrag unverändert und den Nachfolger in `PENDING` mit `attempts` 0, `leaseVersion` 1 und
+    `nextRunAt` im Backoff des ersten Versuchs; die Vorbereitung fragt die Rechtequelle, `POLICY_UNAVAILABLE` zählt
+    keinen Versuch. Ist die Policy wieder da, schreibt die nächste Übernahme die Lease nach `QUARANTINED` und meldet
+    den Nachfolger als Rest; der Aufruf danach schließt ihn ab. Ein sofortiger zweiter Aufruf liefert
+    `WorkResult(0, false)`. Unter dem
     alten Verhalten liefert der Aufruf mit Nachfolger `WorkResult(0, true)` und lässt ihn unverändert: rot.
   - Neuer Fall: zwei zurückgestellte letzte Leases vor zwei fälligen Nachfolgern. Erwartet `WorkResult(1, true)`, dann
     `WorkResult(1, false)`, die zurückgestellten unverändert. Unter dem alten Verhalten `WorkResult(0, true)`: rot.
 - **Mutationen**, je auf einer Wegwerfkopie, jede rot: (a) eine einzige Runde mit `limit = claimSize` (altes
   Verhalten); (b) höchstens eine weitere Runde; (c) weitere Runden ohne Grenze der Gruppe (übernimmt zwei bei Grenze
-  1); (d) unverändert gelassene Aufträge zählen zur Gruppe; (e) die Restprobe ohne Ausschluss der Menge.
+  1); (d) unverändert gelassene Aufträge zählen zur Gruppe; (e) die Restprobe ohne Ausschluss der Menge; (f)
+  geschriebene Aufträge zählen nicht zur Gruppe — rot im Fall `Uebersprungener Kandidat verkuerzt die Gruppe und der
+  dritte Auftrag bleibt faellig` (`WorkResult(2, false)` statt `WorkResult(1, true)`).
+- **Vertragsfall von `due`** in `RecalculationStoreContract.kt`, neben `dueSelectsTheDueJobs`, für Testkit-Double und
+  PostgreSQL: In einer Transaktion liefert `due(limit = 2)` zwei Aufträge; die Transaktion setzt den ersten per
+  `update` auf `IN_PROGRESS` mit Lease nach `now`. Ein zweites `due` in derselben Transaktion liefert den zweiten und
+  den nächsten fälligen, den ersten nicht. Ob der Fall unter dem Double vor seiner Änderung rot wird, ist nicht
+  geprüft; §3 nennt die Mutation, unter der er rot wird. Nicht als Fall gebaut: der Commit einer fremden Transaktion
+  zwischen Lesen und Sperre. Er liegt im Fenster zwischen Lesen und Sperre in `due` selbst, das der Port nicht
+  anhalten lässt; das Double liest dafür denselben Zustand nach der Sperre wie PostgreSQL nach `FOR UPDATE`.
 
-**Verfeinerung beim Bau** (Implementer, 2026-12-17): Von `recoverExhausted` geschriebene Aufträge zählen zur Gruppe.
-`SPEC-004` j) nimmt nur Aufträge aus, die die Übernahme „weder übernimmt noch ändert“; die Grenze weiterer Runden ist
-deshalb `unverändert.size + claimSize - claimed.size - geschrieben`. Der Fall `Uebersprungener Kandidat verkuerzt die
-Gruppe und der dritte Auftrag bleibt faellig` hält das; unter der Formel ohne `geschrieben` liefert er
-`WorkResult(2, false)`. Mutation (f): geschriebene zählen nicht zur Gruppe. Zur Sperre der Restprobe: Der Fall
-`Restprobe sperrt den Rechtezaehler vor dem Lesen des Mandanten` hält die Folge Sperre, Lesen am Ende des Aufrufs.
-Ausgang des Nachfolgers in V-1, nachgerechnet: Die Vorbereitung fragt die Rechtequelle, `POLICY_UNAVAILABLE` zählt
-keinen Versuch. Der Nachfolger steht danach in `PENDING` mit `attempts` 0, `leaseVersion` 1 und `nextRunAt` im Backoff
-des ersten Versuchs (2 s ± 20 %). Ist die Policy wieder da, schreibt die nächste Übernahme die Lease nach
-`QUARANTINED`, meldet den Nachfolger als Rest, und der Aufruf danach schließt ihn ab.
+**Sperre der Restprobe** (Implementer, 2026-12-17): Der Fall `Restprobe sperrt den Rechtezaehler vor dem Lesen des
+Mandanten` hält die Folge Sperre, Lesen am Ende des Aufrufs.
 
 ## 4. Trigger
 

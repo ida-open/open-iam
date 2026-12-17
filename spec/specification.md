@@ -1340,7 +1340,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `due` liefert fällige Aufträge in `PENDING` und solche in `IN_PROGRESS` mit abgelaufener Lease; übernommen ist ein
    Auftrag erst mit gelungenem `update` auf seine `leaseVersion` (SPEC-004, SPEC-213); `due` ordnet aufsteigend nach
    `nextRunAt`, bei Gleichstand nach `jobId` (Ordnung der Kennung nach Nr. 4 e)), und `limit` nennt die ersten dieser
-   Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Wer einen Auftrag ändert, liest
+   Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Geliefert wird der Auftrag im
+   Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist; ein
+   Auftrag, den die Transaktion schon übernommen oder nach `QUARANTINED` gesetzt hat, fehlt in einem zweiten `due`;
+   einen unverändert gelassenen liefert es wieder. Wer einen Auftrag ändert, liest
    ihn zuvor in derselben Transaktion mit `forUpdate`, sodass vereinigte Urheber nicht verloren gehen. `attachJobs` und
    `completeJob` wirken nach SPEC-386 Nr. 8 e). `ActivationJob` ist je `(tenantId, packageId, sequence, typeId)` einmal
    vorhanden; `insertActivation` legt je betroffenem Typ einen an ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4),
@@ -24043,3 +24046,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
 | 2026-12-17 | Übernahme der Neuberechnung: Ein fälliger Auftrag, den sie liest, aber weder übernimmt noch ändert, zählt nicht zur Gruppe und nicht als Rest; sie liest hinter ihm weiter (SPEC-004 j), SPEC-486 Nr. 1), als Lesart gekennzeichnet; betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| 2026-12-17 | `due` liefert den Auftrag im Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist (SPEC-441 Nr. 6); betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
