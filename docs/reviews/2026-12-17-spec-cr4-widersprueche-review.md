@@ -181,3 +181,98 @@ Bericht. F-6 liegt außerhalb des Commits und geht an den Verfasser des Lastenhe
 
 **Übergabe:** F-1 und F-2 gehen mit der verlangten Abdeckung der Klasse an den Verfasser der Spezifikation. Danach folgt
 eine Nachschau, die allein die Korrekturen prüft. Dieser Report ersetzt keine Verifikation.
+
+---
+
+## Nachschau
+
+**Gegenstand:** `git diff 87090270c..7583ff75f` auf dem Zweig `spec-cr4-widersprueche`, ein Commit: `7583ff75f`
+(`spec/specification.md`: `SPEC-042`, `SPEC-092`, `SPEC-119` Nr. 3, `SPEC-224` Nr. 3, `SPEC-226` Nr. 5 und 6, `SPEC-315`
+Nr. 7, `SPEC-346` Nr. 8, `SPEC-348` Nr. 1, `SPEC-382` Nr. 1 d) und Nr. 5 h), `SPEC-383`, `SPEC-384` Nr. 2 d), `SPEC-411`
+Nr. 8, `SPEC-428` Nr. 3 d), f), h) und Nr. 6, Orakel von `GOV-E2E-019`, Historie-Zeile; `spec/architecture.md`:
+Zustandsdiagramm und Absatz von `ARC-043`, `ARC-097` c), Ablauf mit R4b, R7 und R9). Der Commit liegt bisher nur auf dem
+Zweig.
+
+**Lauf:** einzige Nachschau nach Skill §Spec-Review, Budget und Ende Nr. 4; geprüft sind die Korrekturen zu F-1 bis F-10
+und die ganze Klasse „Geschlossene Liste schließt aus, was das neue Lastenheft zusagt“. Danach wird nicht mehr
+korrigiert.
+
+**Skill:** `.harness/skills/reviewer.md` @ Version 12 · **Modell:** claude-opus-5-5 · **Datum:** 2026-12-17
+
+### Ausgang je Befund
+
+| ID | Geschlossen | Stelle |
+|---|---|---|
+| F-1 | ja | `SPEC-119` Nr. 3 · „`DISCARDED` und *zurückgehalten*“, mit „Ihn übernimmt kein Worker“, ohne Quarantäne und Versuch, gemischter Auftrag, Freigabe; `PENDING → IN_PROGRESS` „wenn er nicht zurückgehalten ist“; `SPEC-428` Nr. 3 d) „Von da an hält das Framework …“, h) „außer den zurückgehaltenen“, Nr. 6 „hält keinen Auftrag zurück“; Sicht: Diagramm, Absatz darunter, R4b, R9. Zum Wortlaut siehe N-1 und N-2. |
+| F-2 | ja | `SPEC-042` · „Die Feldliste ist insoweit nicht abschließend“ mit den Merkmalen nach [LH-FA-56](../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) e) und der Bearer-Kennzeichnung; `SPEC-382` Nr. 1 d) („Ebenso trägt `call` die verifizierten Merkmale“); `SPEC-384` Nr. 2 d) (Quellen von Bedingungen); `SPEC-092` auf das Profil OIDC begrenzt. |
+| F-3 | ja | `SPEC-226` Nr. 5 · „beginnt sie mit dem Zeitpunkt des Eintrags, nicht mit dem des Anwendens“; `SPEC-224` Nr. 3 mit `deletionDueAt` aus dem Zeitpunkt des Eintrags, als Lesart ausgewiesen. Rest siehe N-3. |
+| F-4 | ja | `SPEC-411` Nr. 8, `SPEC-428` Nr. 3 f), `SPEC-226` Nr. 6, `SPEC-315` Nr. 7 nennen das Einschränkungsprotokoll; `ARC-097` c) und R7 ebenso. |
+| F-5 | ja | `SPEC-226` Nr. 6 d) · „Maßgeblich ist der letzte Eintrag zu der Identität“; deckt H und J aus „Boundary (Aufheben einer Sperre)“. |
+| F-6 | nein, außerhalb des Gegenstands | `SPEC-224` Nr. 3 weist `holdTriggeredBy` einer angewendeten Sperre als „noch nicht fest“ aus. Die Lücke liegt im Lastenheft ([LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b)) und geht als Change Request nach MR-006 an dessen Verfasser. |
+| F-7 | ja | `SPEC-346` Nr. 8 · „jeweils wenn ihr Eintrag in der Ablage steht“. |
+| F-8 | ja | `ARC-097` c) nennt alle fünf Arten des Protokolls. |
+| F-9 | ja, Lesart ausgewiesen | `GOV-E2E-019` · „Lesart nach dem Wortlaut von [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d)“; zur Begründung siehe N-4. |
+| F-10 | ja | `SPEC-226` Nr. 6 und `SPEC-315` Nr. 7 nennen das Anwenden der Ablage einschließlich des Einschränkungsprotokolls als Vorbedingung. |
+
+### Antworten auf die Prüffragen
+
+1. **Befunde und Klasse.** F-1 bis F-5 und F-7 bis F-10 sind geschlossen; F-6 liegt im Lastenheft. Die Klasse ist
+   vollständig abgedeckt. Gelesen wurden die Zustandsmenge der Aufträge (`SPEC-119` Nr. 3), der Ablauf der
+   Initialisierung (`SPEC-428` Nr. 3 und Nr. 6, Sicht R1 bis R9), die Feldlisten von Sicherheitskontext, `Call` und
+   Bedingungsquellen (`SPEC-042`, `SPEC-382` Nr. 1, `SPEC-384` Nr. 2), die Ausnahmen von der Frage an die Policy
+   (`SPEC-382` Nr. 5), die Menge der Aktionen (`SPEC-383`), die Liste der entscheidenden Handlungen (`SPEC-348` Nr. 1)
+   und die Wege der Löschfrist (`SPEC-226` Nr. 5). Jede trägt jetzt die neue Zusage oder den Vermerk „noch nicht
+   festgelegt“. Eine weitere geschlossene Menge, die das neue Lastenheft ausschließt, habe ich nicht gefunden.
+2. **Neue Technik ohne Lastenheft.** Die Öffnungen legen bis auf zwei Stellen nur fest, was
+   [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) und
+   [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h) wörtlich sagen.
+   Kennung, Felder, Übergänge und Port bleiben offen. Zwei Sätze in `SPEC-119` Nr. 3 gehen darüber hinaus bzw. sind
+   doppeldeutig: „Ihn übernimmt kein Worker“ gegen den gemischten Auftrag (N-1) und „allein die Freigabe löst ihn“
+   (N-2). Die übrigen Öffnungen erweitern nichts: Die Merkmale in `SPEC-042` sind die Liste aus
+   [LH-FA-56](../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) e), `Call` und die
+   Bedingungsquellen folgen [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3. und
+   [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), die neuen Aktionen und Handlungen folgen
+   [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i) und j) und
+   [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c) und g), `SPEC-382` Nr. 5 h) folgt
+   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und g).
+3. **Neue Widersprüche, Sicht.** Kein neuer Widerspruch zum Lastenheft. Die Sicht folgt der Spezifikation: Der Absatz
+   unter dem Zustandsdiagramm von `ARC-043` nennt den zurückgehaltenen Zustand und sagt, warum das Diagramm ihn nicht
+   zeigt; R4b steht nach R4 wie `SPEC-428` Nr. 3 d) („Von da an“); R7 und `ARC-097` c) nennen das
+   Einschränkungsprotokoll; R9 hält erlaubende Aufträge bis zur Freigabe. N-1 betrifft auch den Satz der Sicht „Einen
+   zurückgehaltenen Auftrag übernimmt kein Worker“. Innerhalb der Spezifikation bleibt eine Spannung zur
+   Feldbeschreibung von `deletionDueAt` (N-3) und eine unzutreffende Begründung im Orakel (N-4).
+4. **Decken-Regel und Historie.** In den hinzugefügten Zeilen von Spezifikation und Sicht steht keine ADR, kein Slice,
+   keine Welle und kein Commit. Die neue Historie-Zeile nennt jede geänderte Stelle, die Lastenheft-Version und die
+   betroffenen Anforderungen; sie ist eine eigene Zeile, die vorige bleibt unverändert. Das Kopf-Datum der Sicht ist
+   2026-12-17.
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | „Zurückgehalten ist ein erlaubender Auftrag … Ihn übernimmt kein Worker“, und ein gemischter Auftrag ist nach [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) erlaubend. Der nächste Satz verlangt, dass seine einschränkenden Operationen „ausgeführt“ werden, und das kann nur ein Worker. Wann er zurückgehalten wird (nach den einschränkenden Operationen), sagt die Stelle nicht; die Sicht wiederholt den Satz. Folge: Wer der ersten Lesart folgt, hält den ganzen gemischten Auftrag zurück, und der Entzug wartet bis zur Freigabe; das bräche „Entziehen … laufen sofort“ und „Boundary (gemischter Auftrag und Felder)“. Der besondere Satz trägt die richtige Lesart, nicht blockierend. | [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) | `spec/specification.md` · „Ihn übernimmt kein Worker,“; `spec/architecture.md` · „Einen zurückgehaltenen Auftrag übernimmt kein“ | nein | Zwei Lesarten eines neuen Zustands |
+| N-2 | MEDIUM | „allein die Freigabe löst ihn“ legt mehr fest, als [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) und [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) h) sagen, und lässt offen, ob ein zurückgehaltener Auftrag verworfen wird, wenn seine Identität gelöscht wird ([LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang)“: offene Aufträge mit ihren Werten werden verworfen), wenn der Mandant gelöscht wird ([LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c)) oder wenn sein Ziel entfernt wird. Folge: Liest eine Umsetzung „allein“ wörtlich, bleiben Attributwerte einer gelöschten Identität in einem zurückgehaltenen Auftrag stehen. | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) h) | `spec/specification.md` · „und allein die Freigabe löst“ | nein | Ausschließlichkeit ohne Lastenheft-Grundlage |
+| N-3 | LOW | `SPEC-224` Nr. 3 setzt bei angewendetem Austritt `deletionDueAt` auf den Zeitpunkt des Eintrags plus Frist und lässt `since` offen. Die Feldbeschreibung in `SPEC-224` sagt weiter „`since` plus `LIFECYCLE_DELETION_PERIOD` … berechnet beim Übergang“. Mit `since` gleich dem Zeitpunkt des Anwendens widersprechen sich die beiden Stellen; mit `since` gleich dem Zeitpunkt des Eintrags nicht. | [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) | `spec/specification.md` · „ist nur bei `DISABLED` mit `LEFT` gesetzt: `since` plus `LIFECYCLE_DELETION_PERIOD`“ | nein | Feldbeschreibung nach Lesart nicht nachgezogen |
+| N-4 | LOW | Die Lesart in `GOV-E2E-019` begründet den gleichen Ausgang damit, dass „die Zeile nach SPEC-346 Nr. 7 keinen Principal mehr nennt“. Die Zeile bleibt aber über den Schlüssel des Ports `LookupKeyProvider` erkennbar (`SPEC-346` Nr. 2); dasselbe Orakel erwartet für den Principal `IDENTITY_CONTEXT_REJECTED`. Tritt der Eintrag zurück, bleibt die Zeile und der Principal wird abgewiesen; wird er angewendet, ist der Principal ohne Identität. Die Ausgänge sind verschieden; die Lesart selbst folgt dem Wortlaut von [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d). | [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), [LH-FA-55](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) | `spec/specification.md` · „ist der Ausgang derselbe, weil die Zeile nach SPEC-346 Nr. 7 keinen Principal mehr nennt“ | nein | Begründung einer Lesart trägt nicht |
+
+### Negativbefunde der Nachschau
+
+| Bereich | Ergebnis |
+|---|---|
+| `spec/specification.md` `SPEC-119` Nr. 3 | geprüft; Befunde N-1, N-2 |
+| `spec/specification.md` `SPEC-042`, `SPEC-092`, `SPEC-382` Nr. 1 d) und Nr. 5 h), `SPEC-383`, `SPEC-384` Nr. 2 d), `SPEC-348` Nr. 1 | geprüft, ohne Befund |
+| `spec/specification.md` `SPEC-428` Nr. 3 d), f), h), Nr. 6, `SPEC-411` Nr. 8 | geprüft, ohne Befund |
+| `spec/specification.md` `SPEC-224` Nr. 3, `SPEC-226` Nr. 5 und 6 | geprüft; Befund N-3 |
+| `spec/specification.md` `SPEC-315` Nr. 7, `SPEC-346` Nr. 8 | geprüft, ohne Befund |
+| `spec/specification.md` `GOV-E2E-019` | geprüft; Befund N-4 |
+| `spec/specification.md` Historie-Zeile | geprüft, ohne Befund (Decken-Regel eingehalten) |
+| `spec/architecture.md` `ARC-043` (Diagramm und Absatz), `ARC-097` c), R4b, R7, R9 | geprüft; Befund N-1 (Satz der Sicht) |
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** nein. F-1 und F-2 sind geschlossen, ebenso alle übrigen Befunde des Commits; F-6 liegt im
+Lastenheft und geht als Change Request nach MR-006 an dessen Verfasser. Es gibt keinen Widerspruch zum Lastenheft oder
+zu einer ADR, keinen Verstoß gegen die Decken-Regel und keine Zusage ohne Prüfform; kein HIGH ist offen, ein Slice in
+`open/` ist daher nicht nötig. N-1 und N-2 gehen an den Slice, der den zurückgehaltenen Zustand festlegt; N-3 und N-4
+bleiben im Bericht. Code, der den geöffneten Mengen noch nicht folgt, stellt die Spezifikation nicht falsch dar; ihn
+tragen die umsetzenden Slices. Nach dieser Nachschau wird nicht mehr korrigiert.
