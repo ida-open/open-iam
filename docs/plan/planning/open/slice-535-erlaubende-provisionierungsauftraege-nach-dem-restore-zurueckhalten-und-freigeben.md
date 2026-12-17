@@ -20,16 +20,19 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g),
 [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) (Freigabe für die eigene Person) ·
-[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) (mit der Folge-ADR aus
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md)),
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), teilweise abgelöst
+durch [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 (Zustand *zurückgehalten*: Kennung, Übergänge, Port) · `SPEC-428` Nr. 3 d)
-und h), Nr. 6 · `SPEC-383` (Aktion der Freigabe, „noch nicht festgelegt“) · `SPEC-348` Nr. 1 (entscheidende Handlung) ·
-`SPEC-382` Nr. 5 · `SPEC-532` (Signaturstand) · `ARC-043` (Diagramm und Absatz) · Ablauf R4b und R9 — geändert allein in
-Liefer-Punkt 1 durch den Architect.
+**Berührte Spec-Stellen:** festgelegt vor dem Code (Historie-Zeile vom 2026-12-17 zu Lastenheft 0.109.1), hier
+gelesen, nicht geändert: `SPEC-988` (Wiederanlaufsperre, `HELD`, erlaubende Operationen, Grenze) · `SPEC-989` (Abfrage
+und Freigabe) · `SPEC-990` · `SPEC-991` · `SPEC-119` Nr. 3 · `SPEC-428` Nr. 3 d) und h), Nr. 6 · `SPEC-383` · `SPEC-348`
+Nr. 1 und Nr. 8 · `SPEC-123` · `SPEC-137` Nr. 11 · `SPEC-301` Nr. 5 b) · `SPEC-451` Nr. 7 · `SPEC-455` · `SPEC-483` ·
+`SPEC-532` (Signaturstand) · `SPEC-234` (`LC-E2E-017`) · `SPEC-317` (`GOV-E2E-064`) · `SEC-528` · `SPEC-674` Nr. 2
+und Nr. 3 d) (`RestoreHold`) · `SPEC-677` Nr. 2 f) · `SPEC-680` Nr. 4 · `ARC-524`, `ARC-043` (Diagramm und Absatz),
+`ARC-222` (Kante zu `ARC-524`) · Ablauf R4b und R9.
 
 **Verantwortlich:** —
 
@@ -46,15 +49,17 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nach einem Restore mit Restore-Angabe hält das Framework in jedem Mandanten jeden erlaubenden
 Provisionierungsauftrag zurück, führt einschränkende Operationen sofort aus, meldet die zurückgehaltenen Aufträge, macht
-sie berechtigt abfragbar und gibt sie auf die Freigabe des Security Officers frei; vorher legt der Architect den Zustand
-und die Freigabe fest.
+sie berechtigt abfragbar und gibt sie auf die Freigabe des Security Officers frei. Zustand und Freigabe stehen in
+`SPEC-988`, `SPEC-989` und `ARC-524`, die Entscheidung in
+[ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 6.
 
 **Herkunft:** Lastenheft 0.102.0, angenommener Antrag [CR — Einschränkungen überdauern den
 Restore](../../cr/CR-einschraenkungen-ueberdauern-den-restore.md); zweiter Teil nach
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md). Die
 Spezifikation hat die geschlossene Zustandsmenge geöffnet (Historie-Zeile vom 2026-12-17: „zurückgehaltener Auftrag als
-eigener Zustand ohne Worker, Versuch und Quarantäne, gelöst allein durch die Freigabe“); Kennung, Übergänge und Port
-legt sie noch nicht fest. Die Nachschau des Spec-Reviews vom 2026-12-17 übergibt diesem Slice N-1 und N-2.
+eigener Zustand ohne Worker, Versuch und Quarantäne, gelöst allein durch die Freigabe“); Kennung `HELD`, Übergänge
+und Port stehen jetzt in `SPEC-119` Nr. 3 und `SPEC-988`. N-1 (gemischter Auftrag) schließt `SPEC-988` Nr. 4, N-2
+(Verwerfen) `SPEC-119` Nr. 3 mit `HELD → DISCARDED` und `SPEC-301` Nr. 5 b).
 
 Bestand am Basis-Commit `6fbf9d408`: `ProvisioningOrderState` in `ProvisioningOrders.kt` (`open-iam-api`) und
 `OrderState` in `ProvisioningOrder.kt` (`open-iam-provisioning`) kennen den Zustand nicht; ein neuer Wert ändert den
@@ -63,14 +68,16 @@ Signaturstand nach `SPEC-532`.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Einschränkungsprotokoll und sein Anwenden —
-  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); die Stelle der
-  Sperre in der Initialisierung legt dessen Folge-ADR zu
-  [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) fest.
+  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md). Das Setzen
+  der Sperre in `SPEC-428` Nr. 3 d) baut dieser Slice; es hängt nicht am Einschränkungsprotokoll.
 - Die Sperre der fachdomänenunabhängigen Provisionierung je Fachdomäne
   ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l)) —
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); die IAM-Provisionierung behält
   nach [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) die Sperre dieses
-  Slice.
+  Slice. Die Naht dazwischen, den Vertrag `RestoreHold` nach `SPEC-674` Nr. 3 d) mit der Prüfung nach `SPEC-677` Nr. 2
+  f), baut dieser Slice (Liefer-Punkt „Zurückhalten“); slice-541 verschiebt Vertrag und Aufrufer mit der
+  Zustandsmaschine, und seine Pflicht, die bestehenden Fälle unverändert grün zu halten, trägt den Fall des gemischten
+  Auftrags mit.
 - Die Sperre externer Freigaben
   ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f)) und die
   Bestätigung der Vertrauensstände
@@ -96,45 +103,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile, mit ADR und `Schärft:`, wo
-      eine Entscheidung Architektur-Wirkung hat. Jede Frage hat eine Antwort:
-      - a) **Zustand:** Kennung in `SPEC-119` Nr. 3, Übergänge hinein (bei Restore-Angabe, bei Entstehen bis zur
-           Freigabe) und hinaus (Freigabe, Verwerfen), Port und Lease; der gemischte Auftrag: einschränkende Operationen
-           laufen, die erlaubenden warten, Erfolg erst nach ihnen (Nachschau N-1, auch der Satz der Sicht „Einen
-           zurückgehaltenen Auftrag übernimmt kein Worker“).
-      - b) **Verwerfen:** ob und wie ein zurückgehaltener Auftrag beim Löschen seiner Identität
-           ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary
-           (Löschumfang)“), seines Mandanten ([LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)
-           c)) oder seines Ziels verworfen wird, statt „allein die Freigabe löst ihn“ (Nachschau N-2).
-      - c) **Erlaubend:** Merkmal je Operation nach
-           [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g), auch für
-           Felder nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e), und wo der
-           Connector-Vertrag ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) es trägt.
-      - d) **Freigabe und Abfrage:** Aktion in `SPEC-383`, entscheidende Handlung in `SPEC-348` Nr. 1, Ausnahme für
-           Aufträge zur Person des Freigebenden
-           ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)), Audit der
-           Freigabe und der abgewiesenen Freigabe, Meldung je Mandant, Abfrage mit Ziel, Identität, Operationen und
-           Zeitpunkt, nur Daten des Mandanten.
-      - e) **Fälle:** Szenarien zu den Kriterien in Bezug und zu
-           [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), Zeilen der
-           Rückverfolgbarkeitstabelle; Sicht `ARC-043` und R9.
-- [ ] **Zurückhalten:** neuer Zustand in `ProvisioningOrderState` und `OrderState`, Signaturstand, `OrderProcessor` hält
-      erlaubende Operationen nach Festlegung a) und c) zurück, führt einschränkende aus, verbraucht keine Wiederholung
-      und quarantäniert nicht; Fälle in `make test` und im Vertrag des Testkits (`ProvisioningOrderContract`), dazu
-      „Boundary (Neustart ohne Restore)“ und „Boundary (Restore ohne Angabe)“.
-- [ ] **Freigabe und Abfrage:** Freigabe durch den Security Officer mit Policy und Bedingung nach
-      [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j), die Ausnahme für die
-      eigene Person, Audit, Abfrage berechtigt und mandantengetrennt; Fälle zu „Boundary (Wiederanlaufsperre und
-      Freigabe)“ und „Negative (Freigabe)“.
+- [ ] **Wiederanlaufsperre setzen:** `RestartHold` in `iam_restart_hold` (`SPEC-988` Nr. 1 und Nr. 2), gesetzt in
+      `SPEC-428` Nr. 3 d) einmal je `restoreId` und Mandant, auch bei gesperrtem Mandanten, ohne Ablage; entfernt im
+      Löschlauf des Mandanten (`SPEC-301` Nr. 5 b)); Metrik `iam.provisioning.held` und Logeintrag (`SPEC-988` Nr. 6,
+      `SPEC-990`, `SPEC-455`); Fälle „Boundary (Neustart ohne Restore)“ und „Boundary (Restore ohne Angabe)“, eine
+      zweite Initialisierung mit derselben `restoreId`.
+- [ ] **Zurückhalten:** `HELD` in `ProvisioningOrderState` und `OrderState`, Signaturstand; Vertrag `RestoreHold` in
+      der Form nach `SPEC-674` Nr. 3 d), umgesetzt in `open-iam-provisioning`, und die Prüfung nach `SPEC-677` Nr. 2 f)
+      im `OrderProcessor`, die nach slice-541 mit ihm in die Bibliothek zieht: `split` erkennt
+      erlaubende Operationen nach `SPEC-988` Nr. 3, der Versuch führt Entzüge aus und geht nach `HELD` bzw. bei
+      beendeter Sperre nach `PENDING` (`SPEC-988` Nr. 4, `SPEC-119` Nr. 3), verbraucht keine Wiederholung und
+      quarantäniert nicht; `HELD → DISCARDED` bei überholtem Auftrag, gelöschtem Quellobjekt und entferntem Ziel. Fälle
+      in `make test` und im Vertrag des Testkits (`ProvisioningOrderContract`) zu „Boundary (offener Auftrag)“ und
+      „Boundary (gemischter Auftrag und Felder)“, darunter gemischter Auftrag nach dem Restore: Entzug gesendet und
+      verifiziert, erlaubender Teil `HELD`, gleichzeitiges Ende der Sperre und Compare-and-Set, `LC-E2E-017`
+      (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, `SEC-528` (c).
+- [ ] **Freigabe und Abfrage:** `listHeld` und `releaseHeld` am `ProvisioningOrderPort` nach `SPEC-989` und `SPEC-483`,
+      Aktionen in `SPEC-383` und der Policy (`SPEC-989` Nr. 4), entscheidende Handlung nach `SPEC-348` Nr. 1 und Nr. 8,
+      die Ausnahme für die eigene Person mit `TargetPair.retainedHold` (`SPEC-988` Nr. 1, Nr. 4 und Nr. 5, `SPEC-989`
+      Nr. 3 c) bis e), `SPEC-451` Nr. 7) für jeden nicht abgeschlossenen Auftrag der eigenen Person samt überholendem
+      Auftrag und Folge zur Freigabe (`SPEC-988` Nr. 4 e)), Audit `PROVISIONING_HOLD_RELEASE` und
+      `PROVISIONING_DECISION` (`SPEC-123`), Abfrage berechtigt und mandantengetrennt; Fälle zu „Boundary
+      (Wiederanlaufsperre und Freigabe)“ und „Negative (Freigabe)“, `GOV-E2E-064` (`SPEC-317`) in `make e2e-embedded`,
+      solange das Makefile kein eigenes Target dafür führt, `SEC-528` (d).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+- [ ] Zustands- und Satztabelle: §3 nennt nach dem Spec-Review und vor dem ersten Code-Commit die Matrix und
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Zurückhalten entfernt, gemischter Auftrag ganz
-      zurückgehalten, Wiederholungszähler beim Zurückhalten erhöht, Freigabe ohne Prüfung der Systemrolle, Ausnahme für
-      die eigene Person entfernt, Mandantenfilter der Abfrage entfernt; je mit dem Fall, der rot wird, in §3.
+      zurückgehalten, Prüfung f) als Abweisung vor dem Schreibaufruf (Entzug des gemischten Auftrags fehlt),
+      Wiederholungszähler beim Zurückhalten erhöht, Freigabe ohne Prüfung der Systemrolle, Ausnahme für die eigene
+      Person entfernt, Mandantenfilter der Abfrage entfernt; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -150,9 +151,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
-      dem Code; unabhängige Verifikation belegt die DoD.
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen nach
+      **Berührte Spec-Stellen** bekommen ein Spec-Review nach
+      [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor dem Code; unabhängige Verifikation belegt die
+      DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
@@ -165,25 +167,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) als eigener Commit mit Spec-Review, dann Matrix und Satztabelle
-hier, dann Code. Die Tabelle nennt die Dateien nach dem Stand vor der Festlegung; streicht oder ergänzt sie Zeilen, ist
-das eine Planänderung vor dem Code.
+Reihenfolge: Die Festlegungen liegen (**Berührte Spec-Stellen**,
+[ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)); erst das Spec-Review,
+dann
+Matrix und Satztabelle hier, dann Code. Streicht oder ergänzt der Lauf Zeilen der Tabelle, ist das eine Planänderung
+vor dem Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Stellen nach **Berührte Spec-Stellen**, Historie-Zeile |
-| `docs/plan/adr/` und ADR-Index | neu, falls nötig | ADR mit `Schärft:` für Zustand und Port der Freigabe |
-| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Wert von `ProvisioningOrderState`, Abfrage und Freigabe (Festlegung a) und d)) |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | `HELD`, `listHeld`, `releaseHeld` und ihre Typen (`SPEC-988`, `SPEC-989`) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt` | update | `OrderState` und Übergänge |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` | update | Zurückhalten und Teilausführung |
-| `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update, falls der Zustand gespeichert wird | Spalte bzw. Wert des Zustands |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` | update | Zurückhalten und Teilausführung (`SPEC-988` Nr. 4) |
+| Initialisierungsteilnehmer von `open-iam-provisioning` | update | `RestartHold` setzen (`SPEC-428` Nr. 3 d)) |
+| `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | `iam_restart_hold`, Feld `held` des Auftrags (`SPEC-451` Nr. 7) |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertragsfälle des Zustands |
 | Testdateien in `open-iam-provisioning` und `open-iam-testing` | neu / update | Kriterien in **Bezug** |
 | `iam/ports/open-iam-api/src/test/java/…/JavaCallersTest.java` (`JAV-01`) | update | Java-Aufruf neuer Operationen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-**Zustandsraum (vorläufig):**
+**Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**
 
 | Achse | Stände |
 |---|---|
@@ -193,6 +196,7 @@ das eine Planänderung vor dem Code.
 | Freigebender | Security Officer · ohne Systemrolle · ohne Erlaubnis der Policy · Person des Auftrags |
 | Gegenstand | Identität, Mandant, Ziel vorhanden · gelöscht bzw. entfernt |
 | Ablage | erreichbar · nicht erreichbar (Sperre gilt auch ohne Ablage) |
+| Sperre beim Compare-and-Set | aktiv · zwischen Lesen und Schreiben beendet |
 
 Paare mit Rangfolge: gemischter Auftrag × Zurückhalten (Entzug zuerst); Freigebender × Person des Auftrags (bleibt
 zurückgehalten); Initialisierung × Herkunft.
@@ -206,18 +210,19 @@ iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/i
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
-einen Treffer auf `main`), und die Folge-ADR zu
-[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) steht auf
-`Accepted` (ADR-Index). Kein Slice in `in-progress/` nennt in seiner §3 `OrderProcessor.kt` (`grep -l OrderProcessor.kt
+einen Treffer auf `main`), und
+[ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
+(ADR-Index). Kein Slice in `in-progress/` nennt in seiner §3 `OrderProcessor.kt` (`grep -l OrderProcessor.kt
 docs/plan/planning/in-progress/*.md` ohne Treffer).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung c) verlangt eine Änderung am Connector-Vertrag nach
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Erkennung nach `SPEC-988` Nr. 3 verlangt eine Änderung am
+  Connector-Vertrag nach
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), die jeder Connector umsetzen muss; dann trägt
   ein eigener Slice die Connectoren.
-- `in-progress` → `open` (blockiert): Festlegung b) braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag nach
+- `in-progress` → `open` (blockiert): Das Verwerfen nach `SPEC-119` Nr. 3 braucht eine Zusage, die das Lastenheft nicht
+  trägt; ein Antrag nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
   nicht angenommen.
 
@@ -240,7 +245,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) startet deshalb erst nach diesem
   Slice.
 - Ob ein Connector ein Feld als erlaubend erkennt, hängt an der Abbildung je Ziel; ein falsch eingestuftes Feld öffnet
-  eine Anmeldung vor der Freigabe. Festlegung c) nennt den Träger der Einstufung.
+  eine Anmeldung vor der Freigabe. Träger der Einstufung ist die Abbildung (`SPEC-988` Nr. 3 und Nr. 7); ein nicht als
+  Feld geführtes Attribut bleibt eine hingenommene Grenze
+  ([ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md), `THR-508`).
 
 ## 7. Closure-Notiz
 
@@ -271,8 +278,9 @@ Spezifikation, `open-iam-api`, `open-iam-provisioning`, die Persistenz und `open
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
 gesichtet. Treffer: `BEO-ALL/praezisierung-laesst-lesart-offen` (offen, zwei Belege) — N-1 und N-2 sind diese Klasse,
-Festlegung a) und b) schließen sie; `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, zwei Belege) — die Matrix der
+`SPEC-988` Nr. 4 und `SPEC-119` Nr. 3 schließen sie; `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, zwei Belege) —
+die Matrix der
 Abfrage führt das Paar Recht × Eingabe; `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) —
-Liefer-Punkt 1 vor dem Code. Beim Start erneut zu sichten.
+Festlegungen vor dem Code. Beim Start erneut zu sichten.
 
 Alle berührten Sub-Areas GF.
