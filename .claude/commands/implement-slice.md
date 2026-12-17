@@ -145,6 +145,17 @@ emittierten Durchsetzungsschicht):
     entsteht der Code an dieser Stelle nach ihrer Annahme; bis dahin hält der Lauf dort an und legt die Abweichung dem
     Menschen vor. Lässt der Mensch den Code vorher zu, steht das in §6 des Plans mit dem Ausgang bei abweichender
     Annahme. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
+    Sagt ein Plan, eine Zuordnung oder eine Closure-Notiz, eine Festlegung sei gebaut oder der Code folge ihr (in einer
+    Zuordnung nach [ADR-0117](../../docs/plan/adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 die
+    Klasse Test), steht das erst nach der Lesung der Stelle in `src/main`: je Satz der Festlegung und je Variante eines
+    Kriteriums, mit jedem Code und Feld, das sie nennt; der Text nennt Datei und Symbol. Eine Probe über Modul-, Klassen-
+    oder Testnamen ist keine Lesung. Trägt der Code nur einen Teil, nennt der Text den Rest mit Träger.
+    · seit wave-015-restabdeckung — Durchsetzung: Review und Verifikation; permanent.
+    Ein Punkt steht in Plan, Zuordnung oder Closure-Notiz als Spec-Lücke erst, wenn Spezifikation und Lastenheft nach
+    seiner Kennung und seinem Gegenstand durchsucht sind und kein Satz ihn so festlegt, dass ein Fall ihn prüfen kann;
+    der Text nennt die gelesenen Stellen. Legt eine Stelle ihn fest, ist er eine Abweichung des Codes mit Träger, ein
+    fehlender Fall oder ein fehlender Prüfer, keine Lücke. · seit wave-015-restabdeckung — Durchsetzung: Review;
+    permanent.
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
