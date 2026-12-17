@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -71,23 +72,50 @@ class EventTriggerTest {
     }
 
     /**
-     * Die Ereignisversion kommt aus `aggregateVersion` des Umschlags allein bei `ObjectChanged.v2`; ohne sie und bei
-     * einem anderen Typ fehlt sie.
+     * Die Ereignisversion kommt aus `aggregateVersion` des Umschlags allein bei `ObjectChanged.v2`; bei einem anderen
+     * Typ fehlt sie.
      *
      * @spec SPEC-124
+     * @spec SPEC-465 Nr. 1
      */
     @Test
     fun `die Ereignisversion ist aggregateVersion eines ObjectChanged v2`() {
         val changed = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at, aggregateVersion = 9)
+        val first = Events.objectChanged(objectId, "identity", "CREATED", "corr", at, aggregateVersion = 1)
         val other = Events.entry(
             "RoleAssignmentChanged.v1", assignmentId, mapOf("identityId" to objectId.toString()), "corr", at,
             aggregateVersion = 9,
         )
-        val body = String(changed.body, Charsets.UTF_8).replace("\"aggregateVersion\":9,", "")
 
         assertEquals(9L, EventTrigger.of(changed).objectVersion)
+        assertEquals(1L, EventTrigger.of(first).objectVersion)
         assertNull(EventTrigger.of(other).objectVersion)
-        assertNull(EventTrigger.read(changed.eventId, changed.type, body.toByteArray(), at, Events.CAUSES, objectId)
-            .objectVersion)
+    }
+
+    /**
+     * Ein Umschlag von `ObjectChanged.v2` ohne `aggregateVersion`, mit einem Wert unter 1 oder mit einem Wert, der keine
+     * Ganzzahl ist, ist ein Fehler des Schreibers.
+     *
+     * @spec SPEC-465 Nr. 1
+     */
+    @Test
+    fun `ObjectChanged v2 ohne aggregateVersion ab 1 ist ein Fehler des Schreibers`() {
+        val changed = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at, aggregateVersion = 9)
+        val text = String(changed.body, Charsets.UTF_8)
+        fun read(body: String) =
+            EventTrigger.read(changed.eventId, changed.type, body.toByteArray(), at, Events.CAUSES, objectId)
+        val bodies = mapOf(
+            "fehlt" to text.replace("\"aggregateVersion\":9,", ""),
+            "null" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":0"),
+            "negativ" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":-1"),
+            "Text" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":\"9\""),
+            "Bruch" to text.replace("\"aggregateVersion\":9", "\"aggregateVersion\":9.5"),
+        )
+
+        assertEquals(9L, read(text).objectVersion)
+        for ((name, body) in bodies) {
+            assertNotEquals(text, body, name)
+            assertThrows<IllegalArgumentException>(name) { read(body) }
+        }
     }
 }

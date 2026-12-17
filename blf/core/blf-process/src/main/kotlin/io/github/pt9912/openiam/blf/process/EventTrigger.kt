@@ -9,8 +9,8 @@ import java.util.UUID
 /**
  * Was ein Ereignis der Outbox für Prozesse bedeutet (SPEC-465 Nr. 4, SPEC-462 Nr. 2): Typ, `typeId` und `change` des
  * Auslösers und das auslösende Objekt; [subjectId] fehlt bei einem Ereignis ohne Objekt. [objectVersion] ist die
- * `aggregateVersion` des Umschlags eines `ObjectChanged.v2`; sie fehlt bei jedem anderen Typ und bei einem Umschlag
- * ohne ganzzahlige `aggregateVersion`.
+ * `aggregateVersion` des Umschlags eines `ObjectChanged.v2`, eine Ganzzahl ab 1 (SPEC-465 Nr. 1); sie fehlt bei jedem
+ * anderen Typ.
  */
 internal data class EventTrigger(
     val eventId: UUID,
@@ -33,7 +33,8 @@ internal data class EventTrigger(
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
          * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer
-         * Typ hat kein Objekt. Ein Inhalt ohne die Felder des Typs ist ein Fehler des Schreibers.
+         * Typ hat kein Objekt. Ein Inhalt ohne die Felder des Typs ist ein Fehler des Schreibers, bei
+         * `ObjectChanged.v2` auch ein Umschlag ohne `aggregateVersion` ab 1.
          */
         fun of(entry: OutboxEntry): EventTrigger = read(
             entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
@@ -52,7 +53,8 @@ internal data class EventTrigger(
                 OBJECT_CHANGED -> trigger(
                     payload["typeId"] as String, payload["change"] as String,
                     aggregateId ?: UUID.fromString(envelope["aggregateId"] as String),
-                    envelope["aggregateVersion"] as? Long,
+                    (envelope["aggregateVersion"] as? Long)?.takeIf { it >= 1 }
+                        ?: throw IllegalArgumentException("aggregateVersion ist eine Ganzzahl ab 1"),
                 )
                 ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, UUID.fromString(payload["identityId"] as String))
                 "RelationChanged.v2" -> trigger(null, payload["change"] as String, null)

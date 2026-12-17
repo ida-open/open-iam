@@ -136,6 +136,7 @@ internal class ProcessWorld {
 
     private fun event(subject: UUID, correlation: String, change: String): OutboxEntry {
         val body = CanonicalJson.bytes(mapOf(
+            "aggregateVersion" to 1L,
             "correlationId" to correlation,
             "payload" to mapOf("typeId" to "identity", "change" to change),
         ))
