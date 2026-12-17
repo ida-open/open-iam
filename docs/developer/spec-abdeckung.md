@@ -591,7 +591,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 30 | 0 | 0 | 1 |
 | [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 32 | 0 | 0 | 0 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
-| [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 41 | 0 | 0 | 2 |
+| [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 42 | 0 | 0 | 2 |
 | [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 19 | 0 | 0 | 1 |
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |

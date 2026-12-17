@@ -233,14 +233,14 @@ Nr. 3 a) und Nr. 4 a); im Hauptcode `PrincipalRecords.find`, `PrincipalKeys.key`
 | M4 Gegenlesart: Prüfung vor dem Lesen der Einträge | `RecordDormancy.isDormant` | F2 (und F1) |
 | M5 Overlay der Änderung entfällt | `ActorMembershipView.link` | F7 |
 
-**Nachprobe zu Review F-1 und Verifikation F-1** am Commit der Fälle F3 (neu) und F8, ebenso, je allein
-`IdentityViewGapsTest` (12 Fälle); erwartet:
+**Nachprobe zu Review F-1 und Verifikation F-1** am Commit `6d969d432`, ebenso, je allein
+`IdentityViewGapsTest` (12 Fälle), beobachtet:
 
-| Mutation | Ort | erwartet |
+| Mutation | Ort | Ergebnis |
 |---|---|---|
-| M6 `principal in links` wird `links[principal] != null` | `ActorMembershipView.link` | F8 rot |
-| G1 Gegenprobe: Lesefolge getauscht (`people(second)` vor `people(first)`) | `RecordPrincipalIdentity.samePerson` | grün |
-| M3 wie oben | `RecordPrincipalIdentity.samePerson` | F4 rot; F3 grün, denn M3 ändert allein, ob der gewöhnliche Principal vor der Abweisung gelesen wird, und das legt g) nicht fest |
+| M6 `principal in links` wird `links[principal] != null` | `ActorMembershipView.link` | Exit 1, allein F8 rot |
+| G1 Gegenprobe: Lesefolge getauscht (`people(second)` vor `people(first)`) | `RecordPrincipalIdentity.samePerson` | Exit 0, alle grün |
+| M3 wie oben | `RecordPrincipalIdentity.samePerson` | Exit 1, allein F4 rot; F3 grün, denn M3 ändert allein, ob der gewöhnliche Principal vor der Abweisung gelesen wird, und das legt g) nicht fest |
 
 ### Fall → Ziel
 
