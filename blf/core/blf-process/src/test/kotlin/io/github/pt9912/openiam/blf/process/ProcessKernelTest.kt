@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -8,6 +9,9 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
@@ -56,6 +60,8 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -68,6 +74,9 @@ class ProcessKernelTest {
     private val expectedEvents = mutableMapOf<UUID, Record>()
     private val commands = mutableMapOf<CommandKey, CommandReplay>()
     private val lockOrder = mutableListOf<String>()
+
+    /** Sperrmodus je `get` einer Instanz; `lockOrder` führt daneben jede Instanzsperre `EXCLUSIVE` als `instance`. */
+    private val instanceLocks = mutableListOf<LockMode>()
     private val completedTransactions = mutableListOf<Transaction>()
     private val cleanupTransactions = mutableListOf<Transaction>()
     private val conflictsAt = ArrayDeque<CounterMode>()
@@ -148,7 +157,11 @@ class ProcessKernelTest {
     /** Instanzen und erwartete Ereignisse der Testtransaktion. */
     private val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
-            if (table == ProcessKernel.TABLE) rows[(key.single() as RecordValue.Uuid).value.toString()] else null
+            if (table == ProcessKernel.TABLE) {
+                instanceLocks += lock
+                if (lock == LockMode.EXCLUSIVE) lockOrder += "instance"
+                rows[(key.single() as RecordValue.Uuid).value.toString()]
+            } else null
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
@@ -838,4 +851,200 @@ class ProcessKernelTest {
             assertEquals(TypedValue.Integer(1), row["step_attempts"], "ein einziger Versuch: $code")
         }
     }
+
+    /**
+     * Die Anlage aus `ObjectChanged.v2` schreibt die Ereignisgrundlage, den gewöhnlichen Startschlüssel und die
+     * Anfangswerte von Wegwechselzahl und Rückwechseln; eine Folgeanlage gibt es dabei nicht.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die Anlage aus ObjectChanged bindet Ereignisgrundlage, Startschluessel und Anfangswerte`() {
+        val entry =
+            Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "grundlage", now, aggregateVersion = 7)
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        val fields = rows.values.single().fields
+        assertEquals(TypedValue.Integer(7), fields["trigger_object_version"])
+        assertEquals(TypedValue.Text(CauseSetCodec.write(Events.CAUSES)), fields["trigger_causes"])
+        assertEquals(TypedValue.Integer(0), fields["path_changes"])
+        assertEquals(RecordValue.Json("[]"), fields["branch_returns"])
+        assertEquals(TypedValue.Text("""["ordinary","d","${entry.eventId}"]"""), fields["start_key"])
+        assertFalse("follow_up_of" in fields)
+        val instance = decode(rows.values.single())
+        assertEquals(7L, instance.triggerObjectVersion)
+        assertEquals(Events.CAUSES, instance.triggerCauses)
+        assertEquals(0L, instance.pathChanges)
+        assertEquals(emptyList<ProcessInstance.BranchReturn>(), instance.branchReturns)
+        assertNull(instance.followUpOf)
+    }
+
+    /** @spec SPEC-124 */
+    @Test
+    fun `eine erneut zugestellte Ausloesung legt keine zweite Instanz an und laesst die erste unveraendert`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "doppelt", now, aggregateVersion = 2)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        rows[id] = Record(rows.getValue(id).fields + ("step_attempts" to TypedValue.Integer(3)))
+        val first = rows.getValue(id)
+        expectedEvents.clear()
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        assertEquals(mapOf(id to first), rows)
+    }
+
+    /**
+     * Ein verbrauchtes Ereignis mit einem weiteren Urheber erweitert `causes`; Ereignisversion und ursprüngliche
+     * Urheber bleiben.
+     *
+     * @spec SPEC-124
+     */
+    @Test
+    fun `die Ereignisgrundlage bleibt beim Verbrauch eines Ereignisses mit weiteren Urhebern fest`() {
+        val other = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "y")))
+        val trigger = Events.objectChanged(UUID.randomUUID(), "awaits", "CREATED", "fest", now, aggregateVersion = 4)
+        val awaited = Events.objectChanged(
+            UUID.randomUUID(), "identity", "UPDATED", "fest", now.plusSeconds(1), causes = other,
+        )
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, awaited)
+            kernel.start(tx, tenant, trigger)
+        }
+        val ref = ref("awaits")
+
+        assertEquals(ProcessNext.CONTINUE, kernel.advance(ref).next)
+
+        val instance = decode(rows.getValue(ref.instanceId.toString()))
+        assertEquals("second", instance.currentStep)
+        assertEquals(setOf(ActorRecord("test", "x"), ActorRecord("test", "y")), instance.causes.actors)
+        assertEquals(Events.CAUSES, instance.triggerCauses)
+        assertEquals(4L, instance.triggerObjectVersion)
+    }
+
+    /**
+     * Nach einer abgelaufenen Lease setzt die neue Übernahme mit gespeicherter Entscheidungsgrundlage, Wegwechselzahl
+     * und Rückwechseln fort; der Schritt hängt sein Ergebnis an und lässt sie unverändert.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-456 Nr. 5 a)
+     */
+    @Test
+    fun `Entscheidungsgrundlage, Wegwechsel und Rueckwechsel ueberstehen Schritt und neue Uebernahme`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "absturz", now, aggregateVersion = 5)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        val basis = ProcessDecisionBasis(
+            ProcessDecisionBasis.Candidate.N, 5, listOf(ProcessDecisionBasis.OwnOverlay(6, listOf("name"))), 7,
+        )
+        val earlier = ProcessInstance.StepResult("vorher", true, UUID(0, 9), basis)
+        val returns = listOf(ProcessInstance.BranchReturn("b", "n", 6))
+        rows[id] = Record(rows.getValue(id).fields + mapOf(
+            "results" to ProcessInstances.encodeResults(listOf(earlier)),
+            "path_changes" to TypedValue.Integer(2),
+            "branch_returns" to ProcessInstances.encodeBranchReturns(returns),
+        ))
+        val stale = kernel.claim(tenant).single()
+        now = now.plus(Duration.ofSeconds(301))
+        val current = kernel.claim(tenant).single()
+
+        assertEquals(StepOutcome.DISCARDED, kernel.step(stale))
+        assertEquals(StepOutcome.STEPPED, kernel.step(current))
+
+        val instance = decode(rows.getValue(id))
+        assertEquals("COMPLETED", instance.status)
+        assertEquals(listOf("vorher", "check"), instance.results.map { it.stepId })
+        assertEquals(earlier, instance.results.first())
+        assertNull(instance.results.last().processBasis)
+        assertEquals(2L, instance.pathChanges)
+        assertEquals(returns, instance.branchReturns)
+        assertEquals(5L, instance.triggerObjectVersion)
+    }
+
+    /**
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `die regulaere Uebernahme sperrt die Instanz EXCLUSIVE nach Rechtezaehler und Mandant`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "lease", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        instanceLocks.clear()
+        lockOrder.clear()
+
+        assertEquals(1, kernel.claim(tenant).size)
+
+        assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
+        assertEquals(listOf("SHARED", "tenant", "instance"), lockOrder)
+    }
+
+    /**
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `die Uebernahme einer erschoepften Instanz sperrt sie EXCLUSIVE vor FAILED`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "erschoepft", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        val exhausted = TypedValue.Integer(ProcessKernel.MAX_ATTEMPTS.toLong())
+        rows[id] = Record(rows.getValue(id).fields + ("step_attempts" to exhausted))
+        instanceLocks.clear()
+        lockOrder.clear()
+
+        assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
+
+        assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
+        assertEquals(listOf("SHARED", "tenant", "instance"), lockOrder)
+        assertEquals(TypedValue.Text("FAILED"), rows.getValue(id).fields["status"])
+    }
+
+    /**
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `die Uebernahme eines Warteschritts sperrt die Instanz EXCLUSIVE`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "timer", "CREATED", "warten", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        instanceLocks.clear()
+        lockOrder.clear()
+
+        assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
+
+        assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
+        assertEquals(listOf("SHARED", "tenant", "instance"), lockOrder)
+    }
+
+    /**
+     * Am Ende des Versuchsbudgets mit abgelaufener Lease weist die Leseprobe den Stand ab; die Folge-Transaktion
+     * sperrt die Instanz `EXCLUSIVE`, bevor sie sie beendet.
+     *
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `eine erschoepfte Instanz mit abgelaufener Lease und abgewiesenem Stand endet unter EXCLUSIVE`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "abgelaufen", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        rows[id] = Record(rows.getValue(id).fields + mapOf(
+            "step_attempts" to TypedValue.Integer(ProcessKernel.MAX_ATTEMPTS.toLong()),
+            "lease_until" to RecordValue.DateTime(now.minusSeconds(1)),
+        ))
+        evaluationFailure = RejectedRulePackageLoad(
+            RejectedStand("p", "1", read.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+        )
+        instanceLocks.clear()
+
+        assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
+
+        assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
+        assertEquals(TypedValue.Text("FAILED"), rows.getValue(id).fields["status"])
+        assertEquals(1, appended.size)
+    }
+
+    private fun decode(row: Record) = ProcessInstances(records).decode(tenant, row)
 }

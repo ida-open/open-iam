@@ -28,8 +28,10 @@ import java.util.Enumeration
  * Berechnungsstands der Referenzanwendung; `DurchstichAltformTest` hält die Kopien unter
  * `ddl/schemaableitung/module/` und `ddl/auftrag-historisch/quelle/` gegen die Ressourcen des Durchstichs.
  * `satztabellen` trägt die Tabellen des Vertrags `record-store` ([RECORD_MODUL]); sie gehören keinem Modul des Core.
- * `upgrade-vorher` trägt die früheren Tabellen von vier Modulen ([UPGRADE_MODULE]); ihre Ressourcen liegen allein
- * dort. Die Migrationspaare führen je eines davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über.
+ * `upgrade-vorher` trägt die früheren Tabellen der Module aus [UPGRADE_MODULE], die kein Paar als Ziel nennt
+ * ([upgradeAusgaenge]); die Ressourcen aller früheren Module liegen allein dort. Die Migrationspaare führen je eines
+ * davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über, oder in das Ausgangsmodul des nächsten
+ * Paars.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -46,12 +48,16 @@ object DdlFixtureQuellen {
     /** Artefakt der Modulressource mit den Mandantentabellen der Satzwerte unter `ddl/schemaableitung/module/`. */
     const val WERTE_RECORD_MODUL = "durchstich-record-values"
 
-    /** Je früherem Modul unter `ddl/upgrade-vorher/module/` das Modul, in das sein Migrationspaar überführt. */
+    /**
+     * Je früherem Modul unter `ddl/upgrade-vorher/module/` das Modul, in das sein Migrationspaar überführt: ein Modul
+     * unter `ddl/referenzschema/module/` oder ein anderes früheres Modul, das selbst ein Schlüssel ist.
+     */
     val UPGRADE_MODULE = mapOf(
         "access-read-upgrade-before" to "open-iam-access",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
-        "process-waiting-upgrade-before" to "blf-process",
+        "process-start-key-upgrade-before" to "blf-process",
+        "process-waiting-upgrade-before" to "process-start-key-upgrade-before",
     )
 
     /** Je DDL-Verzeichnis die Ableitung seines neutralen Schemas. */
@@ -78,9 +84,12 @@ object DdlFixtureQuellen {
                 .toByteArray()
         },
         "upgrade-vorher" to {
-            PostgresSchema.derive(registryStoreTypes, modulKopien("upgrade-vorher"), UPGRADE_MODULE.keys).toByteArray()
+            PostgresSchema.derive(registryStoreTypes, modulKopien("upgrade-vorher"), upgradeAusgaenge).toByteArray()
         },
     )
+
+    /** Die früheren Module, die kein Migrationspaar als Ziel nennt; sie bilden zusammen `upgrade-vorher`. */
+    val upgradeAusgaenge: List<String> get() = (UPGRADE_MODULE.keys - UPGRADE_MODULE.values.toSet()).toList()
 
     /** Ausgangs- und Zielschema eines Migrationspaars (`before.yaml`, `after.yaml`). */
     class Migration(val vorher: () -> ByteArray, val nachher: () -> ByteArray)
@@ -94,7 +103,10 @@ object DdlFixtureQuellen {
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
             { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
-            { PostgresSchema.deriveExtension(modulKopien("referenzschema"), listOf(modul), emptySet()).toByteArray() },
+            {
+                val ziel = if (modul in UPGRADE_MODULE) "upgrade-vorher" else "referenzschema"
+                PostgresSchema.deriveExtension(modulKopien(ziel), listOf(modul), emptySet()).toByteArray()
+            },
         )
     } + mapOf(
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),

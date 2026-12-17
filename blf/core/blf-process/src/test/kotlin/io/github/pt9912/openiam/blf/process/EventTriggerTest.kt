@@ -69,4 +69,25 @@ class EventTriggerTest {
 
         assertThrows<RuntimeException> { EventTrigger.of(entry) }
     }
+
+    /**
+     * Die Ereignisversion kommt aus `aggregateVersion` des Umschlags allein bei `ObjectChanged.v2`; ohne sie und bei
+     * einem anderen Typ fehlt sie.
+     *
+     * @spec SPEC-124
+     */
+    @Test
+    fun `die Ereignisversion ist aggregateVersion eines ObjectChanged v2`() {
+        val changed = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at, aggregateVersion = 9)
+        val other = Events.entry(
+            "RoleAssignmentChanged.v1", assignmentId, mapOf("identityId" to objectId.toString()), "corr", at,
+            aggregateVersion = 9,
+        )
+        val body = String(changed.body, Charsets.UTF_8).replace("\"aggregateVersion\":9,", "")
+
+        assertEquals(9L, EventTrigger.of(changed).objectVersion)
+        assertNull(EventTrigger.of(other).objectVersion)
+        assertNull(EventTrigger.read(changed.eventId, changed.type, body.toByteArray(), at, Events.CAUSES, objectId)
+            .objectVersion)
+    }
 }

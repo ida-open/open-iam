@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
@@ -260,9 +261,13 @@ internal class ProcessInstanceQueriesTest {
     ) {
         val event = UUID(1, number)
         val fields = template.fields + changes
+        val definition = (fields.getValue("definition_id") as TypedValue.Text).value
         val copy = Record(fields + mapOf(
             "instance_id" to RecordValue.Uuid(UUID(0, number)),
             "trigger_event_id" to RecordValue.Uuid(event),
+            "start_key" to TypedValue.Text(
+                CanonicalJson.write(listOf("ordinary", definition, "$event")),
+            ),
         ))
         test.satz.records.insert(tx, tenant, ProcessKernel.TABLE, copy)
     }

@@ -233,6 +233,7 @@ CREATE TABLE "blf_process_correlation" (
 
 CREATE TABLE "blf_process_instance" (
     "awaited" JSONB,
+    "branch_returns" JSONB,
     "causes" TEXT NOT NULL,
     "correlation_id" VARCHAR(128) NOT NULL,
     "current_step" TEXT NOT NULL,
@@ -242,18 +243,23 @@ CREATE TABLE "blf_process_instance" (
     "execution_generation" UUID,
     "execution_pending" TEXT,
     "execution_retry_at" TIMESTAMP WITH TIME ZONE,
+    "follow_up_of" JSONB,
     "instance_id" UUID NOT NULL,
     "lease_until" TIMESTAMP WITH TIME ZONE,
     "lease_version" BIGINT NOT NULL,
     "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
     "package_digest" TEXT NOT NULL,
     "package_id" TEXT NOT NULL,
+    "path_changes" BIGINT,
     "results" JSONB NOT NULL,
+    "start_key" TEXT,
     "status" TEXT NOT NULL,
     "step_attempts" BIGINT NOT NULL,
     "subject_id" UUID,
     "tenant_id" VARCHAR(64) NOT NULL,
+    "trigger_causes" TEXT,
     "trigger_event_id" UUID NOT NULL,
+    "trigger_object_version" BIGINT,
     "trigger_occurred_at" TIMESTAMP WITH TIME ZONE NOT NULL,
     "wait_until" TIMESTAMP WITH TIME ZONE,
     PRIMARY KEY ("tenant_id", "instance_id")
@@ -704,7 +710,7 @@ CREATE INDEX "blf_process_instance_due" ON "blf_process_instance" ("tenant_id", 
 
 CREATE INDEX "blf_process_instance_pending" ON "blf_process_instance" ("tenant_id", "execution_pending", "execution_retry_at");
 
-CREATE UNIQUE INDEX "blf_process_instance_trigger" ON "blf_process_instance" ("tenant_id", "definition_id", "trigger_event_id");
+CREATE UNIQUE INDEX "blf_process_instance_start" ON "blf_process_instance" ("tenant_id", "start_key");
 
 CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id", "status", "next_run_at");
 

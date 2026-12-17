@@ -27,8 +27,8 @@ aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung`
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
 `satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
-`auftrag-upgrade`, `identity-revision-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`). Keines der drei
-steht in `make gates`.
+`auftrag-upgrade`, `identity-revision-upgrade`, `process-start-key-upgrade`, `process-waiting-upgrade`,
+`pseudonym-state-upgrade`). Keines der drei steht in `make gates`.
 
 ## Ablauf
 
@@ -128,11 +128,16 @@ Principal-Paare in `iam_principal_link`: exakt gespeichert, über den Suchschlü
 JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie Text-, Ganzzahl- und Dezimallisten in
 Objektspalte und Historie als exakte JSON-Strings und die Abweisung nichtkanonischer Werte. Auf `upgrade-vorher`
 installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
-liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`.
+liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`
+oder, bei `process-waiting-upgrade`, das Ausgangsschema von `process-start-key-upgrade`. Nach beiden Prozess-Hinwegen
+und dem Nachschritt `postgresql-process-start-key.sql` trägt eine Bestandsinstanz ihren gewöhnlichen Startschlüssel
+ohne Ereignisversion und Urheber; eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
+Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index.
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
-`postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach den Hinweg von
-`process-waiting-upgrade`; die Prozesstabellen gleichen danach denen von `referenzschema`, die Audit-Tabellen ihrer
-Altform bis auf `correlation_id`. Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
+`postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
+`process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach
+denen von `referenzschema`, die Audit-Tabellen ihrer Altform bis auf `correlation_id`.
+Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
 Relationstabellen, Datensatztypen vor dem Vorschritt, Audit-Tabellen, Neuberechnung) liegen unter `altformen/` bei den

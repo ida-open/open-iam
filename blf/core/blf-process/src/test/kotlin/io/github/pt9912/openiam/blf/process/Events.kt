@@ -22,6 +22,8 @@ internal object Events {
         eventId: UUID = UUID.randomUUID(),
         envelopeOccurredAt: Instant = occurredAt,
         key: String = aggregateId.toString(),
+        aggregateVersion: Long = 1,
+        causes: CauseSet = CAUSES,
     ): OutboxEntry {
         val body = CanonicalJson.bytes(
             mapOf(
@@ -29,7 +31,7 @@ internal object Events {
                 "eventId" to eventId.toString(),
                 "type" to type,
                 "aggregateId" to aggregateId.toString(),
-                "aggregateVersion" to 1,
+                "aggregateVersion" to aggregateVersion,
                 "occurredAt" to envelopeOccurredAt.toString(),
                 "correlationId" to correlationId,
                 "payload" to payload,
@@ -37,10 +39,15 @@ internal object Events {
         )
         return OutboxEntry(
             eventId, aggregateId, occurredAt, type, key, emptyMap(), null, body, Sha256.hex(body),
-            CAUSES,
+            causes,
         )
     }
 
-    fun objectChanged(objectId: UUID, typeId: String, change: String, correlationId: String, occurredAt: Instant) =
-        entry("ObjectChanged.v2", objectId, mapOf("typeId" to typeId, "change" to change), correlationId, occurredAt)
+    fun objectChanged(
+        objectId: UUID, typeId: String, change: String, correlationId: String, occurredAt: Instant,
+        aggregateVersion: Long = 1, causes: CauseSet = CAUSES,
+    ) = entry(
+        "ObjectChanged.v2", objectId, mapOf("typeId" to typeId, "change" to change), correlationId, occurredAt,
+        aggregateVersion = aggregateVersion, causes = causes,
+    )
 }

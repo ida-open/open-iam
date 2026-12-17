@@ -139,8 +139,10 @@ die Historie des bestätigten Zielschemas gebunden.
 
 Halten Sie die alte Referenzanwendung und alle Worker an und sichern Sie die Datenbank.
 Für einen Bestand mit nativen Datensatztypen verwenden Sie das neutrale
-[Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-waiting-upgrade-before.yaml)
-und die aktuelle neutrale
+[Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-waiting-upgrade-before.yaml).
+Hat der Bestand die Wartezeiten bereits, aber noch keinen Startschlüssel, verwenden Sie stattdessen das
+[Ausgangsschema ohne Startschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-start-key-upgrade-before.yaml).
+Zielschema ist in beiden Fällen die aktuelle neutrale
 [Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml).
 Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuerst den
 [PostgreSQL-Vorschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-record-types.sql)
@@ -154,9 +156,16 @@ d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
   --source=after.yaml --target=file:before.yaml --output=up.sql
 ```
 
-Spielen Sie das Vorwärtsskript bei angehaltener Anwendung in einer Transaktion ein. `make e2e-embedded`
+Spielen Sie das Vorwärtsskript bei angehaltener Anwendung in einer Transaktion ein und führen Sie in derselben
+Transaktion danach den
+[PostgreSQL-Nachschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-start-key.sql)
+aus. Er gibt jeder Bestandsinstanz ihren gewöhnlichen Startschlüssel aus Definition und Auslöseereignis; erst danach
+ist die Eindeutigkeit des Starts für den Bestand wirksam. `make e2e-embedded`
 belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalten bleiben und
-die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Der resultierende Katalog
+die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Ereignisversion, ursprüngliche Urheber,
+Wegwechsel, Rückwechsel und Folgeanlage einer Bestandsinstanz bleiben SQL-NULL; die Wegwechselzahl gilt dann als 0.
+`make integration-test-blf-persistence-postgresql` belegt den Startschlüssel des Bestands und die Eindeutigkeit.
+Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
 die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.
 

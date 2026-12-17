@@ -182,6 +182,15 @@ durch den Kern schreibt sie. Den Bestand bindet der Nachschritt des Adapters in 
 des Vorschritts `postgresql-record-types.sql`; ohne Nachschritt bliebe eine Bestandszeile ohne Schlüssel und die
 gewöhnliche Eindeutigkeit für sie offen.
 
+**Lesart zur Ereignisversion:** Ein Umschlag von `ObjectChanged.v2` ohne ganzzahlige `aggregateVersion` legt die
+Instanz ohne `triggerObjectVersion` an, statt die Anlage abzuweisen. Das Feld ist nach SPEC-124 optional. Mehrere
+Testumschläge und Durchstiche bauen Umschläge ohne das Feld; die Folge einer fehlenden Grundlage trägt slice-543.
+`triggerCauses` hängt allein am Typ `ObjectChanged.v2`.
+
+**Nachgezogen im Lauf:** `ProcessInstanceQueriesTest` (blf-testing) kopiert eine Instanzzeile mit neuer
+Triggerkennung und gibt der Kopie ihren eigenen gewöhnlichen Startschlüssel; `Events.kt` nimmt Ereignisversion und
+Urheber als Parameter; `EventTriggerTest` und `NeutralesUpgradeIntegrationTest` tragen je einen neuen Fall.
+
 **Rest zu „Wer die Instanz ändert, liest sie unter `EXCLUSIVE`“:** Die Schrittausführung (`held` vor `applyStep`
 und `fail`), `enqueueCancellation` und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben weiter per
 Compare-and-Set ohne vorherige Sperre. Im Schritt sperren Befehle Objektzeilen, die nach SPEC-386 Nr. 6 vor den

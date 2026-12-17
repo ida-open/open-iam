@@ -8,7 +8,9 @@ import java.util.UUID
 
 /**
  * Was ein Ereignis der Outbox für Prozesse bedeutet (SPEC-465 Nr. 4, SPEC-462 Nr. 2): Typ, `typeId` und `change` des
- * Auslösers und das auslösende Objekt; [subjectId] fehlt bei einem Ereignis ohne Objekt.
+ * Auslösers und das auslösende Objekt; [subjectId] fehlt bei einem Ereignis ohne Objekt. [objectVersion] ist die
+ * `aggregateVersion` des Umschlags eines `ObjectChanged.v2`; sie fehlt bei jedem anderen Typ und bei einem Umschlag
+ * ohne ganzzahlige `aggregateVersion`.
  */
 internal data class EventTrigger(
     val eventId: UUID,
@@ -19,6 +21,7 @@ internal data class EventTrigger(
     val occurredAt: Instant,
     val correlationId: String,
     val causes: CauseSet,
+    val objectVersion: Long? = null,
 ) {
     companion object {
         const val OBJECT_CHANGED = "ObjectChanged.v2"
@@ -41,13 +44,15 @@ internal data class EventTrigger(
         ): EventTrigger {
             val envelope = JsonReader.read(String(body, Charsets.UTF_8)) as Map<*, *>
             val payload = envelope["payload"] as Map<*, *>
-            fun trigger(typeId: String?, change: String?, subjectId: UUID?) = EventTrigger(
+            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) = EventTrigger(
                 eventId, type, typeId, change, subjectId, occurredAt, envelope["correlationId"] as String, causes,
+                version,
             )
             return when (type) {
                 OBJECT_CHANGED -> trigger(
                     payload["typeId"] as String, payload["change"] as String,
                     aggregateId ?: UUID.fromString(envelope["aggregateId"] as String),
+                    envelope["aggregateVersion"] as? Long,
                 )
                 ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, UUID.fromString(payload["identityId"] as String))
                 "RelationChanged.v2" -> trigger(null, payload["change"] as String, null)
