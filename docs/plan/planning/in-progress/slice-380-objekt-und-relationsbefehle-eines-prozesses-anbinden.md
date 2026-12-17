@@ -243,8 +243,9 @@ Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 
 | v1 | Komposition ohne `commandModes` | „der Prozesskern bindet die Relationsbefehle mit ihrer Sperrwahl“ |
 | v2 | Komposition ohne die Relationshandler | wie v1 |
 
-Gesehen: m1 bis m9 auf `ca689f3a7`; m10 bis m20, v1 und v2 auf dem Commit dieser Planänderung, Ergebnis in der
-Closure-Notiz.
+Gesehen: m1 bis m9 rot auf `ca689f3a7`; m10 bis m20, v1 und v2 rot auf `f050b34c8`, je mit dem genannten Fall (m10 für
+den Fall in `blf-testing` in einem eigenen Lauf, weil der rote `:blf-engine:test` den folgenden Task anhielt; m13
+zusätzlich mit den Verletzungsfällen der Vertragsprüfung in `blf-testing`).
 
 **Gelesen wurden:** SPEC-401 Nr. 1 bis 3; SPEC-382 Nr. 5 f) und Nr. 7; SPEC-386 Nr. 2 bis 6 und Nr. 8 c), d), Nr. 9
 b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a) und b); SPEC-365 Nr. 4
