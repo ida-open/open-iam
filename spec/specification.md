@@ -17586,11 +17586,11 @@ die Governance nicht.
    `sourceExitDue` steht als kanonisches JSON in einer Spalte `json`. Es lesen und schreiben allein: SPEC-339 Nr. 3 a)
    (fälliger Austritt, Entfernen und Ersetzen), SPEC-359 Nr. 5 i) (setzt `SOURCE`), SPEC-984 Nr. 3 c) (setzt
    `RESTRICTION_LOG`), das Aufheben der Sperre nach Nr. 3 und SPEC-986 Nr. 4 (Übergang nach `LEFT`) und SPEC-227
-   Nr. 2 (Datenschutz). Führt das Aufheben wegen `RESTRICTION_LOG` nach `LEFT`, ist `deletionDueAt` `sourceExitDue.since` plus
-   `LIFECYCLE_DELETION_PERIOD`, nicht `now` plus die Frist; liegt es nicht nach `now`, ist die Löschung sofort fällig
-   (SPEC-226) und folgt mit dem nächsten Schritt der Zeitsteuerung. `lastRestrictionAt` ist das `occurredAt` des
-   letzten Eintrags der Identität zu `SECURITY_HOLD`, `HOLD_RELEASE` oder `LEFT` (SPEC-983 Nr. 2). `version` zählt jeden
-   Übergang, jede Datumsänderung und jede Änderung von `responsibility`.
+   Nr. 2 (Datenschutz). Führt das Aufheben wegen `RESTRICTION_LOG` nach `LEFT`, ist `deletionDueAt`
+   `sourceExitDue.since` plus `LIFECYCLE_DELETION_PERIOD`, nicht `now` plus die Frist; liegt es nicht nach `now`, ist
+   die Löschung sofort fällig (SPEC-226) und folgt mit dem nächsten Schritt der Zeitsteuerung. `lastRestrictionAt` ist
+   das `occurredAt` des letzten Eintrags der Identität zu `SECURITY_HOLD`, `HOLD_RELEASE` oder `LEFT` (SPEC-983 Nr. 2).
+   `version` zählt jeden Übergang, jede Datumsänderung und jede Änderung von `responsibility`.
 2. **Besitz und Zugriff:** Den Datensatz besitzt je Identität genau einmal das Modul `open-iam-identity`; er entsteht
    mit der Anlage der Identität in derselben Transaktion mit `version` 1, im Zustand `ACTIVE` bzw. `PLANNED` (SPEC-339
    Nr. 6) und mit der Art `PERSON`, wenn die Anlage nichts anderes nennt (SPEC-338 Nr. 2). Autoritativer Writer sind
