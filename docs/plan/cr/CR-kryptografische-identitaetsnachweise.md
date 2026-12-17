@@ -118,9 +118,13 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   aus der Ablage nach h); das braucht keine Authentisierung, und ist die Ablage nicht lesbar, scheitert die
   Initialisierung. Ein Nachweis, dessen Vertrauensanker oder Sperrstand danach nicht bestätigt ist, wird nicht
   angenommen; gesperrt sind damit neue Freigaben im betroffenen Bereich, nicht die Bestätigung und nicht der
-  Notfallentzug nach h). Das Recovery Time Objective nach
+  Notfallentzug nach h). Abweisungen und Widerrufe laufen sofort. Eine Freigabe durch eine Person verlangt diese
+  Sperre nicht: Sie endet für einen Nachweis, sobald sein Vertrauensanker und sein Sperrstand aus der Ablage bestätigt
+  sind. Ohne Restore-Angabe gilt der Restore als Neustart, und die Bestätigung nach Restore entfällt. Das Recovery
+  Time Objective nach
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert; der Abgleich
-  mit der Ablage gehört zur bestätigten Konsistenzprüfung. (Vorschlag, offen für den Auftraggeber)
+  mit der Ablage gehört zur bestätigten Konsistenzprüfung. (Vorschlag, offen für den Auftraggeber, für die Sätze ab
+  „Bestätigt wird sie bei der Initialisierung“)
 - d) Änderungen des Vertrauensstatus werden als gebundene Sicherheitsereignisse an die dynamische Policy übergeben.
   Diese übernimmt Entscheidungsgültigkeit, Invalidierung und Neubewertung nach den Anforderungen an die Policy
   ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)). Diese Anforderung verspricht keinen
@@ -273,9 +277,13 @@ Anforderungen, darunter [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governa
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); der Antrag
 [CR — Fachdomänenunabhängige Provisionierung](CR-fachdomaenenunabhaengige-provisionierung.md) ändert
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
-zuerst dieser Antrag, danach der zur dynamischen Policy; der später angenommene Antrag führt die Änderungen derselben
-Anforderung im selben Commit zusammen. Die Bindung von Ausstellern und Quellen an Mandanten nach
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls, ebenso der Antrag
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md). Angenommen wird zuerst
+der Antrag zu den Einschränkungen nach dem Restore, danach der zur Provisionierung, danach dieser, danach der zur
+dynamischen Policy; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen.
+Die Stelle des Antrags zur Provisionierung ist ein Vorschlag, offen für den Auftraggeber. Der Antrag
+[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
+Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Der Notfallentzug nach Widerruf h) ist ein Fall der Schutzoperation, die der Antrag zur dynamischen Policy
 führt; wird dieser Antrag zuerst angenommen, steht der Notfallentzug bis dahin allein in
