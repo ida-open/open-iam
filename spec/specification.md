@@ -5845,7 +5845,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-533` | `ISSUER_REJECTION_LIMIT` | 100 (ganze Zahl, mindestens 1), konfigurierbar | Zahl der Abweisungen je Aussteller und Zeitfenster, die einzeln im Audit der Installation stehen; die weiteren gehen in das Sammelereignis ein (SPEC-352 Nr. 7); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze 1 ist eine Lesart der Spezifikation, eine Obergrenze gibt es nicht (SPEC-352 Nr. 7 k)) |
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
-| `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`, gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
+| `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul, `blf-persistence-postgresql` 75 % | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`; ein Modul mit anderem Ziel als 80 % steht in der Zeile `ziele:` der Konfiguration (SPEC-537 Anm. 8 Nr. 5), gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
 | `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 70, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
@@ -8470,7 +8470,10 @@ Anm. 8: Abdeckung der Hauptquellen.
    Zeile `untergrenzen: <Eintrag>, <Eintrag>, …`, aufsteigend nach Projekt in Byte-Ordnung, je Eintrag
    `<Projekt> <ganze Zahl von 0 bis 100>` oder `<Projekt> testkit`. `testkit` tragen allein `blf-testing` und
    `open-iam-testing`, deren `src/main` Testcode ist; das Gate prüft für sie keine Untergrenze und berichtet ihre Werte.
-   Ein Projekt ohne Hauptcode steht nicht in der Konfiguration.
+   Ein Projekt ohne Hauptcode steht nicht in der Konfiguration. Höchstens eine Zeile
+   `ziele: <Eintrag>, <Eintrag>, …`, aufsteigend nach Projekt in Byte-Ordnung, je Eintrag
+   `<Projekt> <ganze Zahl von 0 bis 100>`, nennt jedes Projekt, dessen Ziel nach SPEC-538 nicht 80 % ist; jedes andere
+   Projekt außer `testkit` hat das Ziel 80 %.
    - a) **JDBC-Klassen.** `tools/repo/coverage/jdbc-ausnahmen.tsv` führt je Eintrag Projekt, repo-relativen
      Pfad der Hauptquelldatei und den Grund `trägt der Durchstich`, getrennt durch Tabulator. Leerzeilen und Zeilen
      mit `#` zählen nicht. Zulässige Projekte sind `blf-archive-postgresql`, `blf-persistence-postgresql` und
@@ -8492,17 +8495,19 @@ Anm. 8: Abdeckung der Hauptquellen.
    Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
    Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
-   kein Projekt mit Hauptcode; die Ausnahmeliste fehlt oder ist unlesbar. Eine fehlerhafte Ausnahmeliste, eine
+   kein Projekt mit Hauptcode; ein Eintrag der Zeile `ziele:` nennt kein Projekt mit Hauptcode oder eines mit
+   `testkit`; die Ausnahmeliste fehlt oder ist unlesbar. Eine fehlerhafte Ausnahmeliste, eine
    fehlende übersetzte Klasse, eine fehlende Datei, ein abweichender Quell- oder Projektpfad, ein falsches oder
    unzulässiges Projekt, eine doppelte Klasse in der Ausnahmeliste oder ein JaCoCo-Zweig in der genannten Klasse
    endet ebenfalls mit Exit 2.
    Dasselbe gilt, wenn die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
-   Ziel nach SPEC-538 und `befunde[]`, je Projekt `ruleId` `COVERAGE_LINE_FLOOR`, `modul`, `ergebnis`, `exceptionId`
-   (`null`), `ausnahme` (`testkit` oder `null`), Zeilen und Zweige je gedeckt und gesamt, `untergrenze`,
-   `abstandZiel` in Prozentpunkten und `regelUntergrenze`, dazu `einheiten[]` mit Kennung, Herkunft, Hash und Ergebnis;
+   Ziel 80 % nach SPEC-538 und `befunde[]`, je Projekt `ruleId` `COVERAGE_LINE_FLOOR`, `modul`, `ergebnis`,
+   `exceptionId` (`null`), `ausnahme` (`testkit` oder `null`), Zeilen und Zweige je gedeckt und gesamt,
+   `untergrenze`, `ziel` des Projekts nach Nr. 5, `abstandZiel` zu diesem Ziel in Prozentpunkten und
+   `regelUntergrenze`, dazu `einheiten[]` mit Kennung, Herkunft, Hash und Ergebnis;
    `coverage-check.xml` als JUnit XML mit einem Fall je Projekt. Die Ausgabe nennt je Projekt eine Zeile mit Zeilen,
-   Zweigen, Untergrenze, Abstand zum Ziel und Ergebnis. Der JSON-Bericht nennt in `klassenausnahmen[]`
+   Zweigen, Untergrenze, Abstand zum Ziel des Projekts und Ergebnis. Der JSON-Bericht nennt in `klassenausnahmen[]`
    je ausgenommener JDBC-Klasse Modul, Quelle, Grund sowie gedeckte und gesamte Zeilen und Zweige. Die Ausgabe und
    `roh.txt` nennen diese Werte in einer separaten Zeile je Klasse.
 8. **Hinweis:** Ergibt die Regel nach SPEC-539 für ein Projekt eine höhere Untergrenze als die geltende, nennt die
@@ -8526,6 +8531,9 @@ Anm. 8: Abdeckung der Hauptquellen.
    zählt die gleichnamige Klasse in einem anderen Paket weiter und berichtet die ausgenommene Klasse separat.
    Je Exit 2 stehen eine Klasse mit Zweig, eine fehlende übersetzte Klasse, eine fehlende Quelle, eine
    gleichnamige Quelle in einem anderen Projektverzeichnis und ein falsches oder unzulässiges Projekt.
+   Zur Zeile `ziele:` stehen je Exit 0 ein Projekt mit eigenem Ziel der Abdeckung, dessen Abstand zu diesem Ziel
+   Ausgabe und Bericht nennen, und je Exit 2 ein Eintrag ohne Projekt mit Hauptcode, ein Eintrag an einem Projekt
+   mit `testkit` und ein Wert über 100.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsätze `durchstich` und `integration`) zählen im Gate nicht, ihre Abdeckung berichtet
     `make durchstich-abdeckung` ohne Schwelle (Anm. 9); für die Adapter mit Tests mit Testumgebung hält das Gate die
@@ -24016,3 +24024,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `referenzanwendung` 75 (SPEC-539) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `referenzanwendung` 80 (SPEC-539) |
 | 2026-12-16 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 70 (SPEC-539) |
+| 2026-12-17 | Ziel der Zeilenabdeckung für `blf-persistence-postgresql` 75 %, alle übrigen Module 80 %; Zeile `ziele:` der Konfiguration, Ziel je Projekt in Ausgabe und Bericht, Exit 2 und Beispiele dazu (SPEC-538, SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9) |

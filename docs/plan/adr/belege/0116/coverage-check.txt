@@ -1,0 +1,28 @@
+blf-api: Zeilen 97.4 % (2258/2316), Zweige 87.8 % (1126/1282), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+blf-archive-postgresql: Zeilen 80.8 % (300/371), Zweige 84.7 % (150/177), Untergrenze 80 %, Abstand zum Ziel 0.0 PASS
+blf-catalog: Zeilen 96.0 % (1296/1350), Zweige 87.6 % (919/1048), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+blf-engine: Zeilen 94.9 % (3030/3191), Zweige 81.9 % (2082/2540), Untergrenze 90 %, Abstand zum Ziel 0.0 PASS
+blf-model: Zeilen 91.3 % (1401/1534), Zweige 83.0 % (1113/1340), Untergrenze 90 %, Abstand zum Ziel 0.0 PASS
+blf-persistence-postgresql: Zeilen 71.5 % (2319/3240), Zweige 71.0 % (1413/1988), Untergrenze 70 %, Abstand zum Ziel 8.5 PASS
+blf-policy: Zeilen 97.4 % (1488/1527), Zweige 89.0 % (1736/1950), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+blf-process: Zeilen 87.9 % (814/926), Zweige 63.4 % (430/678), Untergrenze 85 %, Abstand zum Ziel 0.0 PASS
+blf-rules: Zeilen 90.0 % (163/181), Zweige 75.6 % (140/185), Untergrenze 90 %, Abstand zum Ziel 0.0 PASS
+blf-security: Zeilen 97.7 % (994/1017), Zweige 89.6 % (873/974), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+blf-testing: Zeilen 94.9 % (14322/15090), Zweige 73.6 % (3676/4994), Ausnahme testkit, Abstand zum Ziel 0.0 PASS
+open-iam-access: Zeilen 96.1 % (300/312), Zweige 87.5 % (140/160), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-access-types: Zeilen 100.0 % (23/23), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-api: Zeilen 82.9 % (702/846), Zweige 100.0 % (16/16), Untergrenze 80 %, Abstand zum Ziel 0.0 PASS
+open-iam-connector-keycloak: Zeilen 97.7 % (390/399), Zweige 79.6 % (321/403), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-domain: Zeilen 100.0 % (38/38), Zweige 96.1 % (50/52), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-identity: Zeilen 99.7 % (394/395), Zweige 92.2 % (343/372), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-identity-types: Zeilen 100.0 % (5/5), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-provisioning: Zeilen 98.7 % (1023/1036), Zweige 89.2 % (563/631), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-provisioning-types: Zeilen 100.0 % (11/11), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 0.0 PASS
+open-iam-testing: Zeilen 93.8 % (6730/7173), Zweige 71.7 % (2192/3054), Ausnahme testkit, Abstand zum Ziel 0.0 PASS
+referenzanwendung: Zeilen 80.6 % (982/1218), Zweige 62.7 % (470/749), Untergrenze 80 %, Abstand zum Ziel 0.0 PASS
+coverage-check: JDBC-Ausnahme blf-archive-postgresql blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt (trägt der Durchstich), Zeilen 0/29, Zweige 0/0
+coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcAuditRow.kt (trägt der Durchstich), Zeilen 0/6, Zweige 0/0
+coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCounterErasure.kt (trägt der Durchstich), Zeilen 0/15, Zweige 0/0
+coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess.kt (trägt der Durchstich), Zeilen 0/22, Zweige 0/0
+coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess.kt (trägt der Durchstich), Zeilen 0/21, Zweige 0/0
+coverage-check: 22 Module, davon 0 unter der Untergrenze; 22 Messdateien; Bericht unter build/reports/coverage-check

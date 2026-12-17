@@ -55,8 +55,9 @@ der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lese
 nennt den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
 Nach [slice-340](../done/wave-011-testabdeckung/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md)
 erfasst er in §3 den Modulwert,
-die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel von 80 % misst allein `make test`
-nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md). Die Untergrenze folgt der Empfehlung aus
+die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel des Moduls misst allein `make test`
+nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md);
+sein Wert ist der aus §2. Die Untergrenze folgt der Empfehlung aus
 `make coverage-check` gemäß [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
 Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tatsächlichen Portzusagen.
 
@@ -111,11 +112,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [ ] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
       oder die begründete Grenze. Die Erwartungen folgen Lastenheft und Spezifikation.
-- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand mindestens 80 % Unit-Zeilenabdeckung für
-      `blf-persistence-postgresql`. §7 nennt den Messwert. `SPEC-539` und `tools/repo/coverage/untergrenzen.txt`
-      führen dieselbe bestätigte Untergrenze. Sie folgt der Sperrklinke gemäß
-      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7. Eine Erhöhung
-      hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
+- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand für `blf-persistence-postgresql` mindestens
+      75 % Unit-Zeilenabdeckung, das Ziel des Moduls nach
+      [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md). §7 nennt Messwert und Ziel.
+      `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` führen dieselbe bestätigte Untergrenze.
+      Sie folgt der Sperrklinke gemäß
+      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+      Eine Erhöhung hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
+- [ ] Ziel je Modul im Gate: `make coverage-check` liest die Zeile `ziele:` aus `tools/repo/coverage/untergrenzen.txt`
+      mit `blf-persistence-postgresql 75` und nennt Ziel und Abstand je Projekt nach `SPEC-537` Anm. 8 Nr. 5, 6, 7
+      und 9;
+      `make coverage-fixtures` trägt die Beispiele, die Sensor-Beschreibung nennt das Ziel je Modul, und der Pin
+      oder die benannte Grenze nach Zuschnitt Nr. 4 und die Festlegung zum Wert 80 nach Nr. 5 liegen vor.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
 - [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md). Jede testbare Zusage aus §3
@@ -165,19 +173,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `tools/repo/coverage/untergrenzen.txt`, `spec/specification.md` (`SPEC-539`, Historie) | update | Gleiche Untergrenzen aus der Messung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Messdateien aus den beobachteten Läufen |
 | `tools/repo/coverage/`, `spec/specification.md` (`SPEC-537`, `SPEC-539`), Sensor-Zeile und Sensorbeschreibung | bedingt | Erste tatsächliche JDBC-Klassenausnahme |
+| `tools/repo/coverage-check.sh`, `tools/repo/coverage/untergrenzen.txt` (Zeile `ziele:`), `tools/repo/coverage-fixtures.sh` mit Fällen, `harness/sensors/coverage-check.md` | update | Ziel je Modul nach `SPEC-538` und `SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 ([ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md)) |
 
 **Startabgleich.** Auf dem Hauptzweigstand nach dem Merge von slice-340 hält §3 den Commit, gedeckte und gemessene
 Modulzeilen, Untergrenze und Abstand zum Ziel aus `make coverage-check` fest. Der Bericht weist Modulwerte aus.
 Die ungedeckten Zeilen im Schnitt ermittelt der Lauf aus denselben JaCoCo-Messdateien und übersetzten Klassen
 des Modulstands. Die betrachteten Teile von `PostgresStores.kt` sind das Mandantenregister, der Relationsfund
 per Kennung und der öffentliche Einstieg für das gemeinsame Löschbudget.
-Aus den Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,8 × gemessene Zeilen) − gedeckte Zeilen`,
-mindestens 0. Der Lauf gleicht sie mit den **vertraglich belegbaren** ungedeckten Zeilen im Schnitt ab. Änderungen der
-Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der Abschlussbericht mit Zielabstand 0.
-Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der Planner §4 vor dem ersten Fall.
+Aus den Modulwerten folgt bei unverändertem Nenner die Lücke `ceil(0,75 × gemessene Zeilen) − gedeckte Zeilen`,
+mindestens 0, mit dem Ziel aus §2. Der Lauf gleicht die Lücke mit den **vertraglich belegbaren** ungedeckten Zeilen
+im Schnitt ab. Änderungen der Klassen und zulässige Ausnahmen können den Nenner ändern. Das Ziel belegt der
+Abschlussbericht mit Zielabstand 0. Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der
+Planner §4 vor dem ersten Fall. Die datierten Abschnitte von „Erweiterung vor dem Start“ bis „Pfadabgleich mit
+Slice 474“ rechnen gegen 80 %: Das ist der Stand vor der Annahme der
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); ihre Zahlen sind Messungen, kein Ziel.
 
 **Erweiterung vor dem Start.** Der Operator hat am 2026-12-16 zusätzliche fachliche Persistenzpfade bei
-weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt. `make coverage-check` misst im
+weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt (Stand vor der
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); die Pfade bleiben, das Ziel ist 75 %).
+`make coverage-check` misst im
 Liefergate von [Slice
 353](../done/wave-011-testabdeckung/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 auf `99446054f` 2.137 von 3.230 Zeilen bei Untergrenze 65 %. Bei unverändertem Nenner braucht das Ziel
@@ -220,7 +234,7 @@ und null JaCoCo-Zweigen ermittelt. Die vorhandenen PostgreSQL-Fälle halten dere
 Die Voraussetzung eines auflösbaren gleichnamigen Quelldateipfads der bestehenden Auswertung fehlt.
 Die Startmessung enthält diese Zeilen. Selbst mit deren Ausschluss und 331 zusätzlich gedeckten Unit-Zeilen
 ergäben sich 2.468 von 3.174 Zeilen (77,8 %), 72 gedeckte Zeilen unter dem Ziel. Der Start bleibt an einen
-belastbaren fachlichen Zuschnitt für 80 % gebunden.
+belastbaren fachlichen Zuschnitt für das Ziel aus §2 gebunden.
 
 **Abgleich möglicher weiterer Portorakel.** Die archivierten JaCoCo-Daten aus dem Liefergate von Slice 353 weisen
 in den vier Bereichen unten je eine offene Quellzeile aus. Ihre Klassen und Funktionen liegen außerhalb der für
@@ -237,7 +251,7 @@ geplanten Abfragen und Eingaben.
 Die vier Zeilen sind Kandidaten aus den bereits von Slices 338, 348 und 349 getragenen Speicherfamilien.
 Mit allen vier und den übrigen Annahmen ergäben sich 2.472 von 3.230 Zeilen; bis zum Ziel fehlten 112.
 Mit den hypothetischen 56 JDBC-Ausnahmezeilen ergäben sich 2.472 von 3.174 Zeilen (77,9 %); bis zum Ziel
-fehlten mindestens 68. Die Portorakel und die 80-%-Startbedingung bleiben für den fachlichen Neuschnitt maßgeblich.
+fehlten mindestens 68. Die Portorakel und die Startbedingung aus §4 bleiben für den fachlichen Neuschnitt maßgeblich.
 
 **Methodenabgleich der nativen Zugriffe.** Für denselben veröffentlichten Modulwert und dieselben
 PASS-Messdateien wurden weitere Zugriffsgruppen anhand ihrer JaCoCo-Methoden und PostgreSQL-Fälle geprüft.
@@ -287,7 +301,7 @@ Der Löschbudget-Fall folgt `SPEC-446` Nr. 3 i) und `SPEC-301` Nr. 5 b). Reihenf
 im `RecordErasure`-Orakel. Die Herkunfts- und Audit-Orakel folgen
 `SPEC-441` Nr. 4 f) und Nr. 7. Der Abgleich zieht bereits erreichte Zeilen vor der Erweiterung ab. Der unveränderte
 Nenner enthält die betrachteten JDBC-Klassen. Eine Umsetzung der benannten Kandidaten ist noch zu messen und der
-Startabgleich muss die rechnerische Erreichbarkeit von 80 % nach §4 belegen.
+Startabgleich muss die rechnerische Erreichbarkeit des Ziels aus §2 nach §4 belegen.
 
 ### Isolierter Machbarkeitsnachweis der JDBC-Klassen
 
@@ -316,7 +330,7 @@ Die fünf zugeordneten Integrationssuiten enthalten zusammen 33 bestandene Tests
 
 Im veröffentlichten Stand fehlen 419 Zeilen. Der Versuch mit den 31 Klassenausnahmezeilen braucht für 80 %
 mindestens 2.560 gedeckte Zeilen und hat einen Rest von 395. Die Versuchskonfiguration bleibt in der Messkopie.
-Der Startabgleich nach §4 verlangt weiterhin eine belegbare Unit-Reichweite bis 80 %.
+Der Startabgleich nach §4 verlangt weiterhin eine belegbare Unit-Reichweite bis zum Ziel aus §2.
 
 ### Fachliche Reichweite der offenen Quellpositionen
 
@@ -382,7 +396,7 @@ Der Audit-Gap-Fall liest die vorgegebenen Sequenz- und Zeitgrenzen als Werte aus
 Die vier zusätzlich gedeckten Originalzeilen ändern den Nenner gegenüber dem Outbox-Versuch abgesehen
 von den Klassenausnahmen nicht. Die signierte Projektion und der Schreibvorgang in PostgreSQL haben
 weiter ihre nativen Träger. Die Versuchskonfiguration, ihre Messung und der technische Startabgleich
-bleiben getrennt vom veröffentlichten Messstand. Die Abschlussbedingung von 80 % gilt weiter.
+bleiben getrennt vom veröffentlichten Messstand. Die Abschlussbedingung aus §2 gilt weiter.
 
 ### Gemessener Zusatz der Tresor-Rohzeilenprojektion
 
@@ -429,7 +443,7 @@ PostgreSQL-Verbindung. Auswahl der Kette, fachliches Konfliktergebnis, Limits un
 Die optionale Konfiguration mit den ersten beiden zusätzlichen Klassen wurde am 16.12.2026 um 14:36:23 MEZ
 mit Exit 0 gemessen. Sie ergibt 2.204 von 3.186 Zeilen (69,1 %) bei 65 % Untergrenze. Das Ziel von 80 %
 entspricht 2.549 gedeckten Zeilen. Der Rest in der Messkopie beträgt 345 Zeilen. Im veröffentlichten Stand
-fehlen 419 Zeilen. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+fehlen 419 Zeilen. Der Starttrigger in §4 und das Abschlussziel aus §2 gelten weiter.
 
 Auf diesem kombinierten Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Fälle. Der native
 Lauf endete um 14:39:59 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:40:28 MEZ die gültigen
@@ -449,7 +463,7 @@ bezog sich hier auf die Messung mit 2.165 von 3.230 Zeilen und 419 Zeilen Rest.
 
 Auf diesem Stand bestanden 558 Vertrags- und 143 PostgreSQL-Fälle. Der native Lauf endete um
 14:50:09 MEZ mit Exit 0. `make stempel-check` bestätigte um 14:50:48 MEZ gültige Stempel und Selbstprobe.
-Der Starttrigger in §4 und das Abschlussziel von 80 % bleiben verbindlich.
+Der Starttrigger in §4 und das Abschlussziel aus §2 bleiben verbindlich.
 
 ### Gemessener Zusatz zur Objekthistorie
 
@@ -468,7 +482,7 @@ misst 2.166 von 3.230 Zeilen (67,0 %). Bis zu den erforderlichen 2.584 Zeilen fe
 
 Der kombinierte Versuchsstand trägt 558 Vertrags- und 143 native PostgreSQL-Fälle. Der native
 Lauf endete um 15:10:53 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:11:34 MEZ die gültigen
-Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel aus §2 gelten weiter.
 
 ### Gemessener Zusatz zum Audit-Kopf
 
@@ -485,7 +499,7 @@ im getrennten JDBC-Zähler ergibt 2.223 von 3.184 Zeilen (69,8 %) und 1.335 von 
 
 Auf diesem Versuchsstand bestanden 558 Vertragsfälle und 143 PostgreSQL-Fälle. Der native Lauf endete um
 15:19:43 MEZ mit Exit 0. `make stempel-check` bestätigte um 15:20:30 MEZ gültige Stempel und Selbstprobe.
-Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+Der Starttrigger in §4 und das Abschlussziel aus §2 gelten weiter.
 
 ### Gemessener Zusatz zum Mandantenregister, Schema und zur Policy-Lesesicht
 
@@ -510,7 +524,7 @@ JDBC-Klassen mit zusammen 92 Zeilen im getrennten Zähler. Im veröffentlichten 
 
 Die Vertragsberichte liefern 558 PASS. Der neue PostgreSQL-Lauf belegt 143 Fälle ohne Auslassungen
 oder Fehler und endete um 16:11:22 MEZ mit Exit 0. `make stempel-check` bestätigte um 16:11:48 MEZ die
-gültigen Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel von 80 % gelten weiter.
+gültigen Stempel und die Selbstprobe. Der Starttrigger in §4 und das Abschlussziel aus §2 gelten weiter.
 
 ### Gemessener Zusatz zum Relationsfund und zu Datensatzsperren
 
@@ -530,7 +544,7 @@ mit Exit 0.
 
 [Slice 474](../done/wave-011-testabdeckung/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md)
 besitzt `unsent`, `unhandled` und `trace` mit ihrer Lesenaht und den Pilot-Tests. Der offene Persistenz-Zuschnitt
-trägt die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der Messlauf gleicht die
+trägt die verbleibenden fachlichen Orakel und die Abnahme nach §2. Der Messlauf gleicht die
 archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
 ihrer jeweiligen belegten Messbasis.
 
@@ -554,6 +568,38 @@ abgedeckt (71,3 %). Bis 80 % fehlen 279 gedeckte Zeilen.
 [Slice 483](../done/wave-011-testabdeckung/slice-483-grenzen-von-indizes-und-constraints-der-schemaableitung-belegen.md)
 belegt weitere Index- und Constraint-Grenzen der Schemaableitung. Die Lieferung erreicht
 2.319 von 3.240 Unit-Zeilen (71,5 %). Bis 80 % fehlen 273 gedeckte Zeilen.
+
+### Zuschnitt nach ADR-0116
+
+[slice-489](../done/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) misst auf `3744d2605`
+2319 von 3240 Zeilen (71.5 %) und teilt die 921 ungedeckten Zeilen in 165 Logik, 50 Messung über JFR und 706 JDBC
+([Messbericht](../../adr/belege/0116/messbericht-startmessung.md)). Die Versuche und Entscheidungen oben bleiben
+Beleg der Messung. Ihre Rechnungen gegen 80 % und die Vorgabe des Operators vom 2026-12-16 zu 80 % sind Stand vor
+der Entscheidung und kein Ziel mehr; es gilt 75 %.
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist `Accepted` mit Option C; dieser Zuschnitt gilt:
+
+- **Option C (Ziel 75 %).** Das Ziel in §2 ist 75 %.
+  1. Ausnahmen nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 für höchstens fünf
+     weitere verzweigungsfreie Klassen, zusammen höchstens zehn: `JdbcRecordSql` (19 Zeilen, eigene Datei),
+     Schreibteil von `JdbcObjectDeletionLogAccess` (18), Schreibteil von `JdbcRecalculationStandAccess` (15),
+     `JdbcCommandBatch` (14, Datei nach dem Klassennamen), `JdbcRecalculationAccess` (11, eigene Datei); Ersatz
+     `JdbcCounterSession` (10), `JdbcRecordMetadata` (6), `JdbcRegisteredObjectAccess` (4). §3 nennt vor Code je
+     Operation den Fall der Integrationseinheit; die Bedingte JDBC-Ausnahme unten gilt unverändert.
+  2. Unit-Fälle für Logik, zuerst die Gruppen mit bestehender oder kleiner Naht: Policy-Lesesicht (12 Zeilen),
+     Weitergabe und Anlage der Outbox (12), nicht umgesetzte Operationen des Objektspeichers und Löschbudget in
+     `PostgresStores.kt` (10), Fehler- und Standardzweige kleiner Klassen (16); danach Transaktionsklammer (16),
+     Mandantenregister (8) und Audit-Kette (13). Mit den fünf Klassen fehlen bis 75 % 54 Zeilen, ein Drittel der 165
+     Zeilen Logik, ohne sie 111.
+  3. Gate: `make coverage-check` liest die Zeile `ziele:` aus `tools/repo/coverage/untergrenzen.txt` mit dem Eintrag
+     `blf-persistence-postgresql 75` und nennt den Abstand zum Ziel des Moduls, mit den Fällen in
+     `make coverage-fixtures` und der Sensor-Beschreibung (eigene Zeile der Dateitabelle für Skript, Konfiguration,
+     Fixtures und Sensor-Beschreibung). `SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 und `SPEC-538` legen das
+     schon fest; das Gate folgt ihnen. Bis dahin nennt es auch für dieses Modul den Abstand zu 80 %.
+  4. Pin: Ein Pin in `.d-check.yml` nach dem Vorbild von `coverage-line-floor` hält die Zeile `ziele:` gleich zum Wert
+     in `SPEC-538`; ohne Pin nennt die Sensor-Beschreibung die Grenze, und das Review hält beide gleich.
+  5. Ein Eintrag mit dem Wert 80: Ob `ziele:` ihn zulässt oder als Exit 2 abweist, legt dieser Slice fest. Ändert er
+     dafür die Spezifikation, bekommt der Spec-Commit ein eigenes Nachreview.
+- **Option B entfällt** nach Wahl des Menschen vom 2026-12-17.
 
 **Testnähte.** Die öffentlichen Aufrufer behalten dieselben Konstruktoren und Ports. Fakes der Modulnähte liefern
 Daten und beobachtbare Zugriffe unabhängig von JDBC. Vergleiche am Unit-Orakel gelten den fachlichen Argumenten,
@@ -634,10 +680,9 @@ nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
 in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
-belegbare Zuschnitt die in §2 geforderten 80 % rechnerisch erreichen kann.
-[slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`; entscheidet
-er per
-ADR ein anderes Ziel, gilt dessen Wert statt der 80 %.
+belegbare Zuschnitt das in §2 geforderte Ziel rechnerisch erreichen kann.
+[slice-489](../done/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`. Das Ziel
+in §2 ist 75 % nach [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); ihr Zuschnitt in §3 gilt.
 
 **Rückführungen vorab:**
 
@@ -654,7 +699,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die DoD ist erfüllt, `make gates` ist auf `main` grün und `make coverage-check` bestätigt für
-`blf-persistence-postgresql` mindestens 80 % Unit-Zeilenabdeckung. Die Closure-Notiz verankert Review und
+`blf-persistence-postgresql` mindestens 75 % Unit-Zeilenabdeckung. Die Closure-Notiz verankert Review und
 Verifikation.
 
 ## 6. Risiken und offene Punkte
