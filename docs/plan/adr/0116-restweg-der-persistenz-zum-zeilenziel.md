@@ -138,8 +138,8 @@ Erneut prüfen, wenn
   erreicht;
 - `make coverage-check` für ein anderes Modul unter 80 % meldet und dessen ungedeckte Zeilen überwiegend JDBC sind
   (Ort: derselbe Bericht und die Closure-Notiz des Slice, der es feststellt);
-- eine andere ADR als diese [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) in Nr. 1, 7 oder 8 ablöst oder
-  ADR-0101 `Deprecated` wird.
+- eine andere ADR als ADR-0116 die [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) in Nr. 1, 7 oder 8 ablöst,
+  oder ADR-0101 `Deprecated` wird.
 
 ## Belege
 
