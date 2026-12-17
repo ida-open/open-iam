@@ -1,7 +1,13 @@
 # CR — Providerneutrale kryptografische Identitätsnachweise
 
 **Projekt:** ida-open/open-iam  
-**Status:** Entschieden, Annahme in der Reihenfolge nach §5 ausstehend (2026-12-17)  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.103.0  
+**Vergebene Kennungen:** „Providerneutrale Verifikation und Principal-Bindung“
+[LH-FA-56](../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung),
+„Vertrauensanker, Widerruf und Wiederanlauf“
+[LH-FA-57](../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf), neue Randbedingung
+[LH-RB-18](../../../spec/lastenheft.md#lh-rb-18--normen-der-nachweisprofile), Abschnitt 4
+[LH-QA-42](../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
 Annahme in §5, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §6 sind nicht entschieden; wer sie
 entscheidet, sagt §6.  
