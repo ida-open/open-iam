@@ -37,7 +37,7 @@ Closure von
 9 aus
 [slice-407](../done/wave-011-testabdeckung/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md); die
 Nummer 10 aus der Closure von
-[slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)).
+[slice-153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)).
 **Datum:** 2026-12-13; fortgeschrieben 2026-12-14 und 2026-12-17.
 
 ---
