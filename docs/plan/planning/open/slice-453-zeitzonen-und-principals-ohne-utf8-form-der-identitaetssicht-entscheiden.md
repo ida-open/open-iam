@@ -24,7 +24,7 @@ UTF-8-Form).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-413](../done/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md);
+[slice-413](../done/wave-011-testabdeckung/slice-413-geloeschte-identitaet-und-luecken-der-identitaetssicht.md);
 Review F-1, F-2 und F-5,
 Verifikation „Folgepunkte beim Planner“). **Datum:** 2026-12-14.
 
@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Für zwei Stellen der Identitätssicht, die slice-413 aufgedeckt hat, steht danach eine Entscheidung des
 Architects. Kein offener Slice trägt sie:
-[slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) führt
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) führt
 `RecordAssignmentRevision`, Teilnehmer und Wächter (G1 bis G13), nicht die Ruhenssicht oder den Personenvergleich
 eines Principals ohne UTF-8-Form und nicht die Sätze von `SPEC-339` Nr. 2.
 

@@ -64,7 +64,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Was der Abgleich beim ersten Erfassen eines Schlüssels festhält, auch ob ein erster Datensatz `activatedAt`
       zugleich mit `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt` trägt, steht vor dem Code als Satz in
       `SPEC-236` Nr. 4 b), mit Fall (offen aus
-      [slice-409](../done/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
+      [slice-409](../done/wave-011-testabdeckung/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
       Der erfasste Bestand prüft nicht, was der Abgleich nach `SPEC-236` Nr. 4 c) und Nr. 7 d) selbst hält: das
       Ereignis `PSEUDONYM_KEY_CHANGE` je Änderung, den Wechsel der Zeile allein auf den aktiven Schlüssel seiner Sicht,
       die Läufe `REKEY_VAULT` in derselben Transaktion und keinen ersten Datensatz mit anderem Zweck als `VAULT` für
@@ -76,7 +76,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../done/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten

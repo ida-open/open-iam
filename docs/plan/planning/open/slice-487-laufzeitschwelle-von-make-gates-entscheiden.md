@@ -28,7 +28,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), dass `make gates` mit gültigen Stempeln im
 Mittel einer Welle länger als 60 s braucht. Der Trigger trat an der Closure von `wave-012-teststufen` ein (132 s bis
 147 s) und blieb in `wave-011-testabdeckung` eingetreten: Die Vergleichsläufe in §1 von
-[slice-464](../done/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) dauerten 405 s und 438 s. Zu
+[slice-464](../done/wave-011-testabdeckung/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) dauerten 405 s und 438 s. Zu
 entscheiden ist eine neue Schwelle oder eine andere Messgröße, und ob die Messung nach
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Anteil hat.
 

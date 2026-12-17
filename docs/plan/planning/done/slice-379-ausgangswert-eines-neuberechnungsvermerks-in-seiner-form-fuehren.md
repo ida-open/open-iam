@@ -66,7 +66,7 @@ Eine ADR nur, wenn der Weg Modulgrenzen oder Schichtung ändert.
   ../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md).
 - Kein `toString` der Listenwerte — `BEO-ALL/fehlermeldung-ohne-werte`, ohne Träger unter der Schwelle.
 - Keine Fälle am Guard über die Vorschau —
-  [slice-331](../done/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+  [slice-331](../done/wave-011-testabdeckung/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 
 ## 2. Definition of Done
 

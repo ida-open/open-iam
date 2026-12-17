@@ -21,7 +21,7 @@ Nr. 1 · `SPEC-453` Nr. 2 · `SPEC-301` Nr. 6 a).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, aus der Closure von
-[slice-408](../done/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) §6). **Datum:** 2026-12-13.
+[slice-408](../done/wave-011-testabdeckung/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) §6). **Datum:** 2026-12-13.
 
 ---
 
@@ -61,7 +61,7 @@ selbst ändert keinen Code.
 - `TargetRemovalParticipant` (E7 a) aus slice-408) — Träger ist CO-008 R-45 mit der Zeile `wave-005-iam` der
   Roadmap.
 - Der Weg von „keine Bindung“ zum vorübergehenden Fehler in `BetreibergebundenesZiel` — Träger ist
-  [slice-352](../done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
+  [slice-352](../done/wave-011-testabdeckung/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md).
 - Eine Änderung des Lastenhefts — beide Fragen betreffen die Spezifikation.
 
 ## 2. Definition of Done

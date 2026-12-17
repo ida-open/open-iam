@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Festlegung das Ist ändert,
 den Hauptcode wie die übrigen Träger der Welle. Die Ausgangsfälle stammen aus
-[slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), die später hinzugekommenen
+[slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), die später hinzugekommenen
 bezeichnet §1 an der jeweiligen Stelle.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -107,7 +107,7 @@ slice-439.
     `ObjectMutationRightsTest` (slice-438); beide lassen die Form offen und legen sich nach der Festlegung auf sie fest.
     Aufgenommen mit der Closure von slice-438 (Planänderung 2026-12-14, Planner).
 18. **Vergleichsinformation am `MutationGuard`** (N-4 aus
-    [slice-439](../done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
+    [slice-439](../done/wave-011-testabdeckung/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
     §1 Nr. 3, Architect, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung,
     jeweils nach Berechtigung und Versionsprüfung in der Transaktion. `SPEC-356` Nr. 7 bestimmt den Quellschutz und
     hält einen pseudonymisierten Wert für unverändert, wenn eine Gleichheitsform die gespeicherte Form ist.
@@ -172,9 +172,9 @@ Identitätswächters bestimmt der Plan vor dem Code anhand des Orakels und der v
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`): [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+**Start** (`open` → `next`): [slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/`; die Stellen, die
-[slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
+[slice-437](../done/wave-011-testabdeckung/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 dem Architect mit Ausgang `slice-434` übergibt, sind als weitere Nummern in §1 eingetragen.
 
 ## 5. Closure-Trigger

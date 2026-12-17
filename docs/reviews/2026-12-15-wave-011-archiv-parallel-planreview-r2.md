@@ -24,7 +24,7 @@
 **Eingangs-Kontext**
 
 - [Erstbericht](2026-12-15-wave-011-archiv-parallel-planreview.md) F-1.
-- [Welle 011 §5](../plan/planning/done/wave-011-testabdeckung.md#5-abhängigkeiten), `slice-339`, `slice-348`,
+- [Welle 011 §5](../plan/planning/done/wave-011-testabdeckung/wave-011-testabdeckung.md#5-abhängigkeiten), `slice-339`, `slice-348`,
   `slice-349` und `slice-350`.
 - Spezifikation `SPEC-537`, `SPEC-539`, [ADR-0101](../plan/adr/0101-abdeckungsziel-allein-an-make-test.md)
   Nr. 7 und 8, [ADR-0099](../plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)

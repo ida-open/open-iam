@@ -38,14 +38,14 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die atomare Abweisung und die Wiederaufnahme nach Prozessabbruch sowie den Vorrang bei der Rückschreibung.
 
 Ausgang in §3 von
-[slice-455](../done/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
+[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
 und in §7 von
-[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung).
+[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Der Worker-Vertrag und seine Unit-Gegenproben liegen in
-  [slice-346](../done/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md). Abweichungen zu Restarbeit
+  [slice-346](../done/wave-011-testabdeckung/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md). Abweichungen zu Restarbeit
   und Leerlauf trägt [slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md).
 - Die Prüfung des Schema-Upgrades für historische Aufträge bleibt im vorhandenen Upgrade-Fall. `E2E-053` misst den
   fachlichen Ablauf nach Aktivierung.
@@ -195,6 +195,6 @@ mit E2E-Fixtures für Aktivierung, Auftragsverarbeitung und persistierte Ergebni
 
 **Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-14 gesichtet.
 `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` führt den Auslöser in
-[slice-429](../done/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fachliche-übergabe-und-steering-loop). Die Orakel stehen in §2.
+[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fachliche-übergabe-und-steering-loop). Die Orakel stehen in §2.
 
 Alle berührten Sub-Areas GF.

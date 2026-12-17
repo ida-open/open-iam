@@ -41,7 +41,7 @@ Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Ar
 - Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: `DENY` oder `FAILED`, mit welcher
   Kennung.
 
-Herkunft: [slice-330](../done/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
+Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) §6 (Verifikation
 r6, Auflage A-2), drei Lücken. Der Code ergibt in allen drei Fällen `DENY`. Die Mutationen E07 (unbekannte Identität wie
 eine fehlende nach `SPEC-385` Nr. 3) und E35 (`explicit` wirkt wie bei einer Relation) bleiben grün, und der Fall zur
 Relationsfrage lässt `DENY` und `FAILED` zu.
@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../done/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach

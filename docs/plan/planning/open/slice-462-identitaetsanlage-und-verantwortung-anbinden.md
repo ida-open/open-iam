@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Identität, ihren zulässigen Organisationsbezügen und der wirksam benannten Verantwortlichen.
 
 **Übernimmt:** Aus
-[slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
 produktiven Teil von G3 für Identitätsanlage und Benennung einer Verantwortlichen,
 aus [slice-321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) F-3 den ersten
 produktiven `IdentityPort.create` mit Sperrwahl, Modellstand und `RightsChangeGuard`.
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
-[slice-416](../done/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
 ist abgeschlossen und
 die autoritative Objektanlage, das IAM-Relationsmodell und die für
 Verantwortung geltende SoD-Prüfung stehen für eine Bindung in der IAM-Komposition bereit. Dieser Slice trägt
