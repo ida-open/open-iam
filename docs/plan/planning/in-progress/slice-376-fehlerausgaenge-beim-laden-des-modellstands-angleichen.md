@@ -504,8 +504,9 @@ dasteht.
   ist in den Worktrees von slice-380 und slice-454 bytegleich. Träger der Ursache:
   [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
   Stand nach dem Merge von `main` (`64eaa31d3`, Commit `b9313fe50`): Stempel und Messdatei von
-  `test-blf-persistence-postgresql-jdk21` sind die von `main`, der Zweig ändert sie nicht (`git diff main` über beide
-  Dateien ist leer). Ausgang: entfallen.
+  `test-blf-persistence-postgresql-jdk21` waren die von `main`. Die Nacharbeit 4 ändert `blf-model` und damit den
+  Eingang der Einheit; `make gates` auf `4bc474b50` fuhr sie mit `PASS` und schrieb Stempel und Messdatei (Commit
+  `7acaa8783`), `make coverage-check` ohne `fremde-kennung`. Ausgang: entfallen.
 - Festlegung (Architect, 2026-12-17): Die Zellen L2 bis L5 gehören zur Prüfung beim Laden und tragen `rejectedStand`.
   Begründung und Nacharbeit stehen in §3 unter „Festlegung des Architects“. Die beiden Punkte darüber, Audit-Lücke und
   wartende Zellen, haben damit ihren Weg. Ihren Ausgang bekommen sie an der Closure.
