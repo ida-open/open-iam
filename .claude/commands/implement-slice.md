@@ -306,6 +306,12 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Zustände, Schranken und Rechtewirkung ebenso wie das Diagramm. · seit wave-002-ports
     Solange die Betreiberentscheidung aussteht, nennt der betroffene Spec-Satz die Lesart als solche und verweist
     auf den maßgeblichen Buchstaben oder Absatz des Lastenhefts. · seit wave-002-ports
+    Ein `@spec`-Tag nennt allein die Teile einer Festlegung, die der Rumpf des Falls prüft; was der Rumpf überspringt
+    oder als Ist festschreibt, steht im KDoc mit Träger. Ein Klassen-Tag gilt nur, wenn jeder Fall der Klasse ihn
+    prüft. Jeder neu gesetzte oder nach einem Befund geänderte Tag wird vor dem Commit Satz für Satz gegen den Rumpf
+    gelesen, ebenso die übrigen Tags desselben Falls und die Klassen-Tags der Datei. Eine Kennung aus der ersten
+    Spalte einer Tabelle der Spezifikation ist definiert und wird als Tag geführt, nicht nur im Namen oder Kommentar.
+    · seit wave-011-testabdeckung — Durchsetzung: Review und Verifikation; permanent.
 19. **Zu jedem neuen oder geänderten Wächter die rot färbende Mutation benennen**
     (`AGENTS.md` §3.6). Ein grüner Gate-Lauf belegt nur, dass nichts *bricht* — nicht, dass
     der Wächter greift. Pro Zusage also: *welche Änderung am geprüften Code müsste diesen

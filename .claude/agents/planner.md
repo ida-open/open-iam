@@ -64,3 +64,7 @@ nennt; nennt es eine, fährt sie `make integration-test` und committet die Stemp
 Ein Start- oder Rückführungs-Trigger wird gegen die Pflichtteile der Vorlage und den Bestand gelesen: Eine Bedingung,
 die jeder Plan durch die Vorlage schon erfüllt oder die nie eintreten kann, ist kein Trigger; nennt er eine Messgröße,
 nennt er den Ort, an dem sie festgehalten wird. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
+
+Eine DoD-Zeile zu einem Pflichtlauf nennt die Stelle der Spezifikation, die ihn auslöst (etwa `SPEC-542` Anm. 10
+Nr. 7), statt die Pflicht in eigener, älterer Form zu wiederholen. · seit wave-011-testabdeckung — Durchsetzung:
+Review und Verifikation; permanent.

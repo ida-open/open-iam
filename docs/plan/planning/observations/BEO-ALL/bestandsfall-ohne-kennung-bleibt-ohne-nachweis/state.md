@@ -1,4 +1,6 @@
-**Stand:** offen
+**Stand:** gestrichen — Der Bestand ohne Kennung ist mit slice-445, slice-447, slice-449 und slice-459
+abgearbeitet; die Fälle, die das Ist festschreiben, tragen slice-446 und slice-448. Ein neuer Fall trägt seinen Tag im
+Slice, der ihn schreibt (Welle 011 §5), und ein weiteres Nachtaggen ist nicht geplant.
 
 **Träger:** slice-445 taggt die Bestandsfälle ohne Kennung von `blf-rules`, `blf-catalog`, `blf-process` und
 `blf-security`.
