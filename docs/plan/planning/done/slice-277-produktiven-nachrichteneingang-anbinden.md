@@ -31,7 +31,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Ziel:** `blf-engine` verarbeitet Brokerzustellungen über `MessageIntakePort` mit geprüftem Mandanten,
 Prüfwert und Urhebern und quittiert gegenüber dem Adapter zum spezifizierten Zeitpunkt.
 
-**Abgrenzung:** [slice-153](../next/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
+**Abgrenzung:** [slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
 `MSG-CT-15` mit dem Mittel für eine ausstehende Verarbeitung und
 bindet den Fall an die Kernumsetzung. Dieser Slice liefert den transaktionalen Rollenanschluss für
 `recalculation`. [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
@@ -150,7 +150,7 @@ dem Produktport geprüft.
 
 Port und Produktionsbindung liegen auf dem Hauptzweig. Zustellentscheid und Persistenzwirkung sind dort
 unabhängig geprüft, die Gates sind grün und §7 enthält den Lerneintrag. Der Produktivport steht
-[slice-153](../next/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+[slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
 für `MSG-CT-15` zur Verfügung.
 
 ## 6. Risiken und offene Punkte
@@ -179,7 +179,7 @@ für `MSG-CT-15` zur Verfügung.
   [Schlussnachschau](../../../reviews/2026-12-09-slice-277-code-r3.md).
 - **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-277-verifikation.md).
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-277.md).
-- **Folge-Slices:** [Slice 153](../next/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md),
+- **Folge-Slices:** [Slice 153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md),
   Slice 278 und Slice 288 für die fachlichen Handler. Der produktive Brokeradapter folgt in seiner Adapterwelle.
 
 
