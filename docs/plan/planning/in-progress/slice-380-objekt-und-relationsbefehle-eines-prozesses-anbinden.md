@@ -1,4 +1,4 @@
-# Slice slice-380: Objekt- und Relationsbefehle eines Prozesses anbinden
+# Slice slice-380: Relationsbefehle eines Prozesses anbinden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-401 Nr. 1 bis 3 b) und e) · SPEC-386 Nr. 4 d) · SPEC-402 · SPEC-440 Nr. 2 e) ·
-SPEC-388 Nr. 1 a)
+**Berührte Spec-Stellen:** SPEC-401 Nr. 1 bis 3 b) und e) · SPEC-386 Nr. 4 d) und Nr. 6 · SPEC-402 Nr. 8 und Nr. 9 e),
+g) · SPEC-440 Nr. 2 e) · SPEC-388 Nr. 1 a) und b)
 
 **Verantwortlich:** Claude · Zweig `slice-380`
 
@@ -34,8 +34,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Prozess führt die Relationsbefehle aus SPEC-401 Nr. 1 aus; die Objektbefehle gehen nach der
-Planänderung vom 2026-12-17 (§3) in einen eigenen Slice. SPEC-401 Nr. 3 b) sagt: „Die
+**Ziel:** Ein Prozess führt die Relationsbefehle aus SPEC-401 Nr. 1 aus; die Objektbefehle trägt nach der
+Planänderung vom 2026-12-17 (§3)
+[slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md). SPEC-401 Nr. 3 b) sagt: „Die
 Objektkomponente stellt die Objekt- und Relationsbefehle“; angebunden sind heute allein `ASSIGN_ROLE` und
 `END_ASSIGNMENT` der Zuweisungsschranke. Ein Regelpaket mit `CREATE_RELATION` weist schon das Lesen ab („kein Befehl
 dieses Wegs“, `RulePackage.commandStep`). Damit hält der Slice den Teil von
@@ -65,8 +66,8 @@ sie heraus.
   [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
 - `CREATE_OBJECT` und `UPDATE_OBJECT` — Rückführung „zu groß“ nach §4, angewandt beim Abgleich vor dem Code (§3
   „Planänderung 2026-12-17“): Das Feld `properties` braucht eine Form der Deklaration und Auswertung, die
-  SPEC-401 Nr. 3 nicht festlegt. Die Objektbefehle gehen in einen eigenen Slice; Anlage durch den Planner vor der
-  Closure dieses Slice.
+  SPEC-401 Nr. 3 nicht festlegt. Träger:
+  [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f), SPEC-365 Nr. 4 c) und e)) — kein
   Hauptquelltext schützt heute ein Abgleichs- oder Korrelationsmerkmal, auch nicht am Port eines Principals; die
   Abbildungen der Quellen und Ziele baut die Zeile `wave-005-iam` der
@@ -84,6 +85,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       aktiviert. Fälle in `make test` je Befehl: Wirkung, `NO_EFFECT` nach der Spalte der Tabelle in Nr. 1, verwaltete
       Relation (`MANAGED_TYPE_WRITE_REJECTED`); `REPLACE_RELATION` mit und ohne bisherige Relation. Der Prozesskern
       nimmt den Rechtezähler für einen Relationsbefehl im Modus, den die Relationsart verlangt (SPEC-386 Nr. 6).
+      `CREATE_OBJECT` und `UPDATE_OBJECT` trägt
+      [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - [ ] Die Handler prüfen nach SPEC-401 Nr. 2 mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)). Zustandsraum je
       Relationsbefehl: Begünstigter ist die Person eines auslösenden Urhebers oder eine andere Person. Im ersten Stand
       endet der Befehl mit `OWN_ADVANTAGE_REJECTED`, die Instanz geht ohne Wiederholung nach `FAILED` (SPEC-401 Nr. 3
@@ -119,14 +122,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine` `ObjectComponent`, neu `ObjectProcessRelationCommands` (Handler der Relationsbefehle) | update, neu | Liefer-Punkte 1 und 2 (SPEC-401) |
+| `blf-engine` `ObjectComponent`, neu `ObjectProcessRelationCommands` (Handler der Relationsbefehle, `ActorPersons`) | update, neu | Liefer-Punkte 1 und 2 (SPEC-401); auslösende Einträge nach SPEC-402 Nr. 9 e), g), Planänderung Review F-3 |
+| `blf-engine` `ObjectMutationRights` (`check` mit Kontext und ohne auslösenden Eintrag) | update | Kontext `PROCESSING` an den Guard (SPEC-388 Nr. 1 b)); ohne auslösenden Eintrag bleiben die `causes` des Schreibens |
+| `referenzanwendung` `Freigabe` (Vorgabe der Deklarationen: `PROZESS_DEKLARATIONEN`) | update | Freigabe eines Pakets mit den Relationsbefehlen im Durchstich (Liefer-Punkt 3) |
 | `blf-engine` `ObjectTransactions` (`ObjectRejectionTarget`), `EngineObjectWriter` (`ObjectWriteEffects`) | update | Handelnder `system`/`process` im Audit (SPEC-348 Nr. 11) |
-| `blf-process` `ProcessKernel` | update | Modus des Rechtezählers je Befehl (SPEC-386 Nr. 6), Liefer-Punkt 1 |
+| `blf-process` `ProcessKernel` | update | Modus des Rechtezählers je Befehl (SPEC-386 Nr. 6), Liefer-Punkt 1; `declarations` und `commandModes` lesbar für den Kompositionsfall, Planänderung Review F-2 |
 | `blf-policy` `ModelRightsChangeGuard` | update | Kontext `PROCESSING` mit Objekt- und Beziehungsdelta (SPEC-388 Nr. 1 b)), Liefer-Punkt 2; Form der Änderung vor dem Datenzugriff (SPEC-388 Nr. 1 a)), Planänderung Review F-1 |
 | `blf-engine` `ObjectRelationWriter` (`plan`) | update | Wechsel auf dasselbe Ziel ohne Wirkung (SPEC-401 Nr. 1 d), SPEC-440 Nr. 2 e)), Planänderung Review F-1 |
 | `blf-testing` `RightsChangeGuardContract`, `MemoryRightsGuard` | update | Vertragsfall zur Form der Änderung (SPEC-388 Nr. 1 a)), Planänderung Review F-1 |
-| `referenzanwendung` `Basiskomposition` | update | Bindung der Handler, der Sperrwahl und der Deklarationen (SPEC-401 Nr. 3 b)) |
-| Tests in `blf-engine` und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 |
+| `referenzanwendung` `Basiskomposition` | update | Bindung der Handler mit dem Personenvergleich der Identitäten, der Sperrwahl und der Deklarationen (SPEC-401 Nr. 3 b)) |
+| `referenzanwendung` neu `ProzessBefehleKompositionTest` | neu | Bindung von Handlern und Sperrwahl im Prozesskern der Komposition, Planänderung Review F-2 |
+| Tests in `blf-engine` (`ObjectProcessRelationCommandsTest`), `blf-testing` (`ObjectPortMutationBoundaryTest`) und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 und der Planänderung Review |
+| `blf-policy` `RightsChangeGuardTest` | update | Fall im Kontext `PROCESSING` mit Beziehungsdelta (SPEC-388 Nr. 1 b)); Tag nach Review V-3 |
+| `docs/user/regelpakete.md` | update | Befehle ohne Handler in der Referenzkomposition gekennzeichnet, Beispiel mit `CREATE_RELATION` (Review F-5) |
 | `MutationRightsModel`, `MutationRightsFixture`, `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 3 (Boundary) |
 | `harness/sensors/durchstich.md` | update | Fall und §Grenze (heute: fehlender Relationsbefehl) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -184,10 +192,63 @@ Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 
     schließt die Klasse für künftige Erzeuger, und ihr Verstoß endet im Prozess nach `retryPolicy`, nie in der
     Wiederholung ohne Höchstzahl.
 
+- **Planänderung 2026-12-17** (Implementer, Code-Review und Verifikation auf `567bd3cb4`, Berichte unter
+  `docs/reviews/2026-12-17-slice-380-*.md`): Nacharbeit im selben Slice, kein neuer Liefer-Punkt.
+  - F-1 wie in der Planänderung des Architects darüber.
+  - F-2/V-2: `ProcessKernel` macht `declarations` und `commandModes` lesbar; `ProzessBefehleKompositionTest` in
+    `:referenzanwendung:test` baut die Basiskomposition ohne Datenbankzugriff und prüft, dass der Prozesskern die drei
+    Deklarationen kennt und für eine Relationsart außerhalb der Form `SHARED` wählt.
+  - F-3: Die Handler wählen die auslösenden Einträge nach SPEC-402 Nr. 9 e) und g) (Weg 6). Den Vergleich der
+    Personen bindet die Komposition über `ActorPersons` an `PrincipalIdentity.samePerson`; ohne Identity-Profil fehlt
+    er, und jeder Eintrag mit `ACTIVATION` oder `TARGET_CHANGE` zählt. Ohne auslösenden Eintrag erhält der Guard eine
+    leere Liste, und `ObjectMutationRights.check` behält die `causes` des Schreibens. Heute setzt kein Hauptquelltext
+    `onlyBy`; die Fälle prüfen den Handler direkt. Die Seite der Zuweisungsschranke tragen
+    [slice-356](../open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) und
+    [slice-325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md).
+  - V-1, V-5: `MANAGED_TYPE_WRITE_REJECTED` auch für `REPLACE_RELATION`; die Fälle zu eigenen Gunsten für
+    `DELETE_RELATION` und `REPLACE_RELATION` prüfen das Ereignis `REJECTED`.
+  - V-3: Tags nennen nur, was der Rumpf prüft; der Rest von SPEC-402 Nr. 8 (entziehender Befehl bei einem Verbot)
+    steht im KDoc mit [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md)
+    als Träger.
+  - V-4: ein Fall zu Enden in einem anderen Mandanten; Zeilen in „Gegen die Kriterien im Bezug“.
+  - F-4, F-5: Titel und Abschnitte dieses Plans nach der Rückführung, Träger der Objektbefehle slice-528; die Welle
+    zieht `main` nach. Kennzeichnung in
+    `docs/user/regelpakete.md`.
+
+**Mutationen** (je auf committetem Stand in einer Wegwerfkopie; erwartet rot):
+
+| # | Änderung am geprüften Code | Fall, der rot werden muss |
+|---|---|---|
+| m1 | `unknown` lässt jeden Befehl ausführen | „mit unknown wirkt allein DELETE_RELATION“ |
+| m2 | Kontext `COMMAND` statt `PROCESSING` | „CREATE_RELATION wirkt …“, „… zu eigenen Gunsten …“ |
+| m3 | Rechtevergleich übersprungen | Fälle zu eigenen Gunsten je Befehl |
+| m4 | Handelnder `system`/`process` nicht gesetzt | „CREATE_RELATION wirkt …“, „DELETE_RELATION entfernt …“ |
+| m5 | alle Urhebereinträge auslösend | „CREATE_RELATION wirkt …“, „ein MutationGuard weist mit seinem Code ab“ |
+| m6 | Entfernen nicht geplant | `DELETE_RELATION`, `REPLACE_RELATION`, `unknown` |
+| m7 | Sperrwahl immer `SHARED` | „die Sperrwahl folgt der Relationsart“ |
+| m8 | Kern schaltet den Modus nicht um | „ein Befehl mit verlangtem ADVANCE beginnt erhoehend neu und laeuft einmal“ |
+| m9 | Guard vergleicht im Kontext `PROCESSING` kein Beziehungsdelta | „im Kontext PROCESSING vergleicht der Guard eine neue Beziehung wie einen Befehl“ |
+| m10 | `ObjectRelationWriter.plan` ohne Verrechnung des Ziels | „REPLACE_RELATION auf dasselbe Ziel …“, „update mit derselben Relation …“ |
+| m11 | Formprüfung in `validateScope` entfernt | Vertragsfall `isolation` von `RightsChangeGuardContract` am `ModelRightsChangeGuard` |
+| m12 | Formprüfung nach `handle.model` verschoben | wie m11 (Phase „ohne aktives Modell“) |
+| m13 | Formprüfung in `MemoryRightsGuard` entfernt | Vertragsfall am Speicher-Double |
+| m14 | `OWN_ASSIGNMENT` zählt | „ein Eintrag mit OWN_ASSIGNMENT ist nicht ausloesend“ |
+| m15 | `ACTIVATION` immer ausgenommen | „Eintraege mit ACTIVATION …“ |
+| m16 | `TARGET_CHANGE` nie ausgenommen | „Eintraege mit TARGET_CHANGE …“ |
+| m17 | Personenvergleich übergangen (Gruppe ab zwei immer ausgenommen) | „Eintraege mit ACTIVATION …“, „Eintraege mit TARGET_CHANGE …“ |
+| m18 | `ObjectMutationRights.check` baut die `causes` auch ohne auslösenden Eintrag neu | „ein Eintrag mit OWN_ASSIGNMENT ist nicht ausloesend“ |
+| m19 | verwaltete Prüfung bei `REPLACE_RELATION` übersprungen | „verwaltete Relation und verwalteter Quelltyp …“ |
+| m20 | Typprüfung der Ziele entfernt | „ein Ende in einem anderen Mandanten verschafft keine Beziehung“ |
+| v1 | Komposition ohne `commandModes` | „der Prozesskern bindet die Relationsbefehle mit ihrer Sperrwahl“ |
+| v2 | Komposition ohne die Relationshandler | wie v1 |
+
+Gesehen: m1 bis m9 auf `ca689f3a7`; m10 bis m20, v1 und v2 auf dem Commit dieser Planänderung, Ergebnis in der
+Closure-Notiz.
+
 **Gelesen wurden:** SPEC-401 Nr. 1 bis 3; SPEC-382 Nr. 5 f) und Nr. 7; SPEC-386 Nr. 2 bis 6 und Nr. 8 c), d), Nr. 9
-b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a); SPEC-365 Nr. 4 c);
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“; §3 von
-[slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) und §1 von
+b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a) und b); SPEC-365 Nr. 4
+c); [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“;
+§3 von [slice-323](../done/slice-323-hintergrundverarbeitung-zu-eigenen-gunsten-belegen.md) und §1 von
 [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md). Code: `ObjectComponent`
 (`createRelation`, `deleteRelation`), `ObjectRelationWriter`, `ObjectMutationRights`, `ObjectWriteEffects`,
 `AssignmentGate`, `ProcessKernel` (`applyWithRights`, `executeCommand`, `finishStepFailure`), `Basiskomposition`.
@@ -224,9 +285,10 @@ b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC
    auf das Beenden von Zuweisungen, jedes andere Delta ist `POLICY_UNAVAILABLE`. SPEC-388 Nr. 1 b): „`context`
    unterscheidet den unmittelbaren Befehl, die Verarbeitung, …“ und „Der Guard wendet den jeweils einschlägigen Zweig
    aus SPEC-402 Nr. 9 an.“ Der Guard vergleicht im Kontext `PROCESSING` ein Objekt- und Beziehungsdelta wie einen
-   Befehl; die Auswahl der für jede Identität auslösenden Einträge (SPEC-402 Nr. 9 e), g)) trifft der Handler wie
-   `AssignmentGate`. Rollen, Datensätze und Zuweisungen außer dem Beenden bleiben in diesem Kontext
-   `POLICY_UNAVAILABLE`.
+   Befehl; die Auswahl der auslösenden Einträge (SPEC-402 Nr. 9 e), g)) trifft der Handler: `OWN_ASSIGNMENT` zählt
+   nicht; `ACTIVATION` und `TARGET_CHANGE` zählen nicht, wenn mindestens zwei Einträge denselben Bezug tragen und nach
+   `ActorPersons` keine zwei davon dieselbe Person sind, sonst zählen sie (Planänderung Review F-3). Rollen,
+   Datensätze und Zuweisungen außer dem Beenden bleiben in diesem Kontext `POLICY_UNAVAILABLE`.
 
 **Matrix der Stände** (Liefer-Punkt 2; Erwartung je Zelle mit Spec-Stelle; Begünstigter ist, wer nach der Änderung
 über den geänderten Weg eine Erlaubnis erhält):
@@ -252,7 +314,8 @@ Rückschreiben (Schritt 1) startet den Prozess, die Relation `Z` → `O` entsteh
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
-- `CREATE_OBJECT` und `UPDATE_OBJECT` — Planänderung 2026-12-17, Träger der eigene Slice nach §1.
+- `CREATE_OBJECT` und `UPDATE_OBJECT` — Planänderung 2026-12-17, Träger
+  [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Frage an den Port bei geschützten Merkmalen (SPEC-382 Nr. 5 f)) — §1, Träger `wave-005-iam`.
 - Vorteil durch Konto oder Zuordnung in einem Ziel (SPEC-404) — die Referenzkomposition bindet `DerivedEffectGuard`
   nicht; Träger wie in [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md)
@@ -264,7 +327,13 @@ Rückschreiben (Schritt 1) startet den Prozess, die Relation `Z` → `O` entsteh
 „Boundary (Hintergrundverarbeitung)“: Prozess, der eine Beziehung anlegt, aktives Modell ohne Erlaubnis dafür,
 auslösende Person; zugunsten einer anderen wirkt er, zugunsten der auslösenden wird er abgewiesen und auditiert, zwei
 Verarbeitungsschritte dazwischen — Durchstich Fälle 1 und 2; Unit-Fälle je Befehl zu Folge und Audit. Negative:
-`CREATE_RELATION` mit `unknown` wirkt nicht (`CAUSES_MISSING`, Unit-Fall).
+`CREATE_RELATION` mit `unknown` wirkt nicht (`CAUSES_MISSING`, Unit-Fall). „Boundary (Wechsel durch Prozess)“, Teil
+Beziehung: Eine Relation mit höchstens einem Ziel wechselt mit `REPLACE_RELATION` in einer Transaktion, ein Wechsel auf
+das bestehende Ziel lässt sie unverändert (Unit-Fälle „REPLACE_RELATION wechselt …“, „… auf dasselbe Ziel …“); der
+Teil Rolle und Zuweisungen gehört zu `ASSIGN_ROLE` und `END_ASSIGNMENT` der Zuweisungsschranke, nicht zu diesem Slice.
+„Negative (Mandant)“: Ein Ende nur in einem anderen Mandanten verhält sich wie ein nicht vorhandenes, keine Beziehung
+entsteht (Unit-Fall „ein Ende in einem anderen Mandanten …“); die Auswertung von Rechten über Mandanten hält der
+Bestand der Policy.
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse): ein Befehl außerhalb der
 gebundenen Handler bleibt beim Lesen abgewiesen (Bestand); die drei Relationsbefehle werden gelesen und aktiviert
 (Unit-Fall über `RulePackageReader` mit den Deklarationen).
@@ -321,7 +390,7 @@ dasteht.
   Lesen der übrigen Verträge, etwa eine fehlerhafte Umsetzung von `identitiesOfActors`, bleiben nach SPEC-388 Nr. 1
   a) `POLICY_UNAVAILABLE` und wiederholen sich ohne Höchstzahl; sie hängen am Adapter und enden mit seiner Behebung,
   nicht an einer Eingabe des Befehls. Nacharbeit: §3, Planänderung Review F-1.
-- Offene Frage für den Folge-Slice der Objektbefehle (`CREATE_OBJECT`, `UPDATE_OBJECT`, Rückführung „zu groß“, §1),
+- Offene Frage für slice-528, die Objektbefehle (`CREATE_OBJECT`, `UPDATE_OBJECT`, Rückführung „zu groß“, §1),
   hier nicht entschieden. Festgelegt sind: `typeId` ist ein Literal `TEXT`, `properties` ein Objekt von `attributeId`
   zu Ausdruck, ein fehlender Wert ist `EVALUATION_ERROR` (SPEC-462 Nr. 4); die Auswertung liefert die Attribute als
   `properties.<attributeId>` (SPEC-457 Nr. 1); die Übergabe prüft, dass `properties` allein Attribute von `typeId`
@@ -347,8 +416,9 @@ dasteht.
     Nr. 4 verlangt es unter `properties`.
   Betroffen: SPEC-401 Nr. 1 und Nr. 3, SPEC-457 Nr. 1, Nr. 3 und Nr. 5, SPEC-460, SPEC-462 Nr. 4, SPEC-440 Nr. 2 c),
   d), g), SPEC-253, E2E-055; im Code `FieldDeclaration`, `AttributeType`, `TypedValue`, `RulePackage.commandStep`,
-  `RuleChecker`, `StepInputs`. Träger: der Folge-Slice nach §1 mit einer Architect-Entscheidung vor dem Code. Ausgang
-  bei der Closure dieses Slice: weiter offen, mit dem Folge-Slice als Träger.
+  `RuleChecker`, `StepInputs`. Träger: [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) mit
+  einer Architect-Entscheidung vor dem Code. Ausgang bei der Closure dieses Slice: weiter offen, mit slice-528 als
+  Träger.
 
 ## 7. Closure-Notiz
 

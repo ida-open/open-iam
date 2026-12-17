@@ -56,6 +56,7 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
@@ -390,7 +391,8 @@ class Basiskomposition(
     val processes: ProcessKernel by lazy {
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
-            listOf(access.assign, access.end) + objects.processRelations.handlers,
+            listOf(access.assign, access.end) +
+                objects.processRelations.handlers(identity?.let { ActorPersons(it.principals::samePerson) }),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,

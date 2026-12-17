@@ -159,7 +159,8 @@ class ObjectMutationRights(
                 if (index in decision.evaluatedActorIndexes) actor.copy(checked = true) else actor
             }
         }
-        val causes = CauseSet.of(write.causes.origins, checked.toSet(), write.causes.unknown)
+        val causes = if (checked.isEmpty()) write.causes else
+            CauseSet.of(write.causes.origins, checked.toSet(), write.causes.unknown)
         return Checked(write.copy(causes = causes, actors = checked), relevant)
     }
 

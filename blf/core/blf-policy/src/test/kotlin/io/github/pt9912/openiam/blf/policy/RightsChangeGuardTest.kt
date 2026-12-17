@@ -417,7 +417,7 @@ class RightsChangeGuardTest {
      * als Urheber besteht dieselbe Beziehung mit seiner Position.
      *
      * @spec SPEC-388 Nr. 1 b) Kontext der Verarbeitung mit Beziehungsdelta
-     * @spec SPEC-386 Nr. 4 d) und Nr. 8 c)
+     * @spec SPEC-386 Nr. 4 d) neue Beziehung zu einer Identität des Urhebers
      */
     @Test
     fun `im Kontext PROCESSING vergleicht der Guard eine neue Beziehung wie einen Befehl`() {

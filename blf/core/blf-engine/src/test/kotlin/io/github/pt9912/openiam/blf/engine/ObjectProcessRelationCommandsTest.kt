@@ -58,9 +58,10 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processRelations] in der Transaktion eines Schritts. Die
- * Instanz trägt die Urheber [TRIGGER] und [ACTIVATOR]; dieser hat `onlyBy` `ACTIVATION`. `link` führt von `note` zu
- * `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab
- * und hält Änderung und Handelnde fest.
+ * Instanz trägt die Urheber [TRIGGER], [CREATOR] und [APPROVER]; die beiden letzten haben `onlyBy` `ACTIVATION`
+ * desselben Pakets und sind verschiedene Personen. [persons] vergleicht Personen über `personId`. `link` führt von
+ * `note` zu `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit
+ * [advantage] ab und hält Änderung und Handelnde fest.
  */
 internal class ObjectProcessRelationCommandsTest {
     private val tenant = TenantId("t")
@@ -201,7 +202,10 @@ internal class ObjectProcessRelationCommandsTest {
     private fun relation(type: String, source: UUID, target: UUID, id: UUID) =
         RelationInstance(tenant, id, type, source, target, 1).also { relationRows[id] = it }
 
-    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER, ACTIVATOR))
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER, CREATOR, APPROVER))
+    private var persons: ActorPersons? = ActorPersons { _, _, first, second ->
+        first.personId != null && first.personId == second.personId
+    }
     private val decision = UUID(0, 99)
 
     private fun context(with: CauseSet = causes) = ProcessCommandContext(
@@ -220,7 +224,8 @@ internal class ObjectProcessRelationCommandsTest {
         commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
         with: CauseSet = causes,
     ): CommandResult = unitOfWork.execute(scope) { tx ->
-        port.processRelations.handlers.single { it.commandType == commandType }.execute(tx, context(with), fields)
+        val handler = port.processRelations.handlers(persons).single { it.commandType == commandType }
+        handler.execute(tx, context(with), fields)
     }
 
     private fun rejected(
@@ -246,15 +251,15 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
-     * `CREATE_RELATION` legt die Relation an, prüft die Vorteile im Kontext `PROCESSING` mit den für jede Identität
-     * auslösenden Urhebern und schreibt Audit und Ereignis: Handelnder ist der Prozess, das Ereignis trägt die `causes`
-     * der Instanz. Besteht sie schon, ist es `NO_EFFECT` ohne Prüfung und Audit.
+     * `CREATE_RELATION` legt die Relation an, übergibt dem Rechtevergleich die Beziehung im Kontext `PROCESSING` mit
+     * dem auslösenden Urheber und schreibt Audit und Ereignis: Handelnder ist der Prozess, das Ereignis trägt die
+     * `causes` der Instanz. Besteht sie schon, ist es `NO_EFFECT` ohne Prüfung und Audit.
      *
      * @spec SPEC-401 Nr. 1 CREATE_RELATION
-     * @spec SPEC-401 Nr. 2
+     * @spec SPEC-401 Nr. 2 MutationGuard und Prüfung auf Vorteile ohne Frage an den Port
      * @spec SPEC-348 Nr. 11
-     * @spec SPEC-402 Nr. 9 e) und g)
-     * @spec SPEC-386 Nr. 4 d) und Nr. 8 c), d)
+     * @spec SPEC-388 Nr. 1 b) Kontext PROCESSING
+     * @spec SPEC-386 Nr. 8 d) Ereignis eines Prozessbefehls mit den Ursachen der Instanz
      */
     @Test
     fun `CREATE_RELATION wirkt mit den Urhebern der Instanz und ist bei bestehender Relation NO_EFFECT`() {
@@ -281,11 +286,11 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
-     * Zu eigenen Gunsten weist `CREATE_RELATION` mit `OWN_ADVANTAGE_REJECTED` und einem Ereignis `REJECTED` ab; die
-     * Relation entsteht nicht.
+     * Weist der Rechtevergleich mit `OWN_ADVANTAGE_REJECTED` ab, endet `CREATE_RELATION` mit diesem Code und einem
+     * Ereignis `REJECTED`; die Relation entsteht nicht. `FAILED` ohne Wiederholung hält der Prozesskern, die Auswertung
+     * des Vorteils der Durchstich.
      *
-     * @spec SPEC-401 Nr. 3 e) (3)
-     * @spec SPEC-386 Nr. 9 b)
+     * @spec SPEC-401 Nr. 3 e) Abweisung mit Ereignis
      */
     @Test
     fun `CREATE_RELATION zu eigenen Gunsten ist OWN_ADVANTAGE_REJECTED mit Ereignis`() {
@@ -300,18 +305,19 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
-     * `DELETE_RELATION` entfernt die Relation zum genannten Ziel und prüft den Wegfall; ohne sie ist es `NO_EFFECT`. Zu
-     * eigenen Gunsten bleibt die Relation.
+     * `DELETE_RELATION` entfernt die Relation zum genannten Ziel und übergibt den Wegfall dem Rechtevergleich; ohne sie
+     * ist es `NO_EFFECT`. Weist der Rechtevergleich ab, bleibt die Relation, mit Ereignis `REJECTED`.
      *
      * @spec SPEC-401 Nr. 1 DELETE_RELATION
-     * @spec SPEC-401 Nr. 3 e) (3)
-     * @spec SPEC-386 Nr. 4 d)
+     * @spec SPEC-401 Nr. 3 e) Abweisung mit Ereignis
      */
     @Test
     fun `DELETE_RELATION entfernt, ist ohne Relation NO_EFFECT und bleibt zu eigenen Gunsten`() {
         val existing = relation(LINK, n.id, p.id, UUID(0, 11))
         advantage = true
-        assertEquals("OWN_ADVANTAGE_REJECTED", rejected(DELETE, fields(LINK, n.id, p.id)).reasonCode)
+        val own = rejected(DELETE, fields(LINK, n.id, p.id))
+        assertEquals("OWN_ADVANTAGE_REJECTED", own.reasonCode)
+        assertProcessEvent(own.event, "RELATION_DELETE", "REJECTED", "OWN_ADVANTAGE_REJECTED")
 
         advantage = false
         val result = run(DELETE, fields(LINK, n.id, p.id))
@@ -327,18 +333,21 @@ internal class ObjectProcessRelationCommandsTest {
 
     /**
      * `REPLACE_RELATION` entfernt die Relation zum bisherigen Ziel und legt die zum neuen in einer Transaktion an, auch
-     * bei `max` 1; ohne bisherige legt es allein an. Besteht die neue und die bisherige nicht, ist es `NO_EFFECT`. Zu
-     * eigenen Gunsten bleiben beide unverändert.
+     * bei `max` 1; ohne bisherige legt es allein an. Besteht die neue und die bisherige nicht, ist es `NO_EFFECT`.
+     * Weist der Rechtevergleich ab, bleiben beide unverändert, mit Ereignis `REJECTED`.
      *
      * @spec SPEC-401 Nr. 1 REPLACE_RELATION
      * @spec SPEC-401 Nr. 1 c)
      * @spec SPEC-401 Nr. 2 ganz oder gar nicht
+     * @spec SPEC-401 Nr. 3 e) Abweisung mit Ereignis
      */
     @Test
     fun `REPLACE_RELATION wechselt, legt ohne bisherige an und ist ohne Wechsel NO_EFFECT`() {
         val previous = relation(OWNER, n.id, p.id, UUID(0, 11))
         advantage = true
-        assertEquals("OWN_ADVANTAGE_REJECTED", rejected(REPLACE, fields(OWNER, n.id, q.id, p.id)).reasonCode)
+        val own = rejected(REPLACE, fields(OWNER, n.id, q.id, p.id))
+        assertEquals("OWN_ADVANTAGE_REJECTED", own.reasonCode)
+        assertProcessEvent(own.event, "RELATION_CREATE", "REJECTED", "OWN_ADVANTAGE_REJECTED")
 
         advantage = false
         val replaced = run(REPLACE, fields(OWNER, n.id, q.id, p.id))
@@ -347,7 +356,9 @@ internal class ObjectProcessRelationCommandsTest {
         assertEquals(CommandResult(CommandResult.Outcome.APPLIED, current.relationId), replaced)
         assertEquals(q.id, current.targetId)
         assertTrue(previous.relationId !in relationRows)
-        assertEquals(listOf("RELATION_DELETE", "RELATION_CREATE"), state.audit.map { it.action })
+        assertProcessEvent(state.audit[0], "RELATION_DELETE", "EXECUTED")
+        assertProcessEvent(state.audit[1], "RELATION_CREATE", "EXECUTED")
+        assertEquals(2, state.audit.size)
         assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, current.relationId),
             run(REPLACE, fields(OWNER, n.id, q.id, p.id)))
 
@@ -360,8 +371,35 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
-     * Eine verwaltete Relation und eine Relation eines verwalteten Quelltyps sind `MANAGED_TYPE_WRITE_REJECTED` mit
-     * Ereignis, das die Teilnehmer ergänzen; der Rechtevergleich läuft nicht.
+     * `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` lässt eine bestehende Relation mit Kennung und
+     * Version stehen und endet mit `NO_EFFECT` und ihrer Kennung, ohne Rechtevergleich, Ereignis und Audit, auch bei
+     * einer Relationsart auf einem Weg des Modells. Ohne sie legt es genau eine an.
+     *
+     * @spec SPEC-401 Nr. 1 d)
+     */
+    @Test
+    fun `REPLACE_RELATION auf dasselbe Ziel ist bei bestehender Relation NO_EFFECT`() {
+        val existing = relation(LINK, n.id, p.id, UUID(0, 11))
+
+        val kept = run(REPLACE, fields(LINK, n.id, p.id, p.id))
+
+        assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, existing.relationId), kept)
+        assertEquals(mapOf(existing.relationId to existing), relationRows)
+        assertEquals(emptyList<Any>(), checked)
+        assertEquals(emptyList<Any>(), state.audit)
+        assertEquals(emptyList<Any>(), state.outbox)
+
+        relationRows.clear()
+        val created = run(REPLACE, fields(LINK, n.id, p.id, p.id))
+        val single = relationRows.values.single()
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, single.relationId), created)
+        val planned = checked.single().first.planned.relations
+        assertEquals(listOf(RelationRef(LINK, n.id, p.id)), planned.map { it.relation })
+    }
+
+    /**
+     * Eine verwaltete Relation und eine Relation eines verwalteten Quelltyps sind bei jedem der drei Befehle
+     * `MANAGED_TYPE_WRITE_REJECTED` mit Ereignis, das die Teilnehmer ergänzen; der Rechtevergleich läuft nicht.
      *
      * @spec SPEC-401 Nr. 1 Ausschluss der vom Framework geführten Relationen
      * @spec SPEC-401 Nr. 2 verwaltete Typen und Relationen
@@ -370,10 +408,10 @@ internal class ObjectProcessRelationCommandsTest {
     @Test
     fun `verwaltete Relation und verwalteter Quelltyp sind MANAGED_TYPE_WRITE_REJECTED`() {
         for (port in listOf(component(managedRelation = LINK), component(managedType = "note"))) {
-            for (command in listOf(CREATE, DELETE)) {
-                val rejection = rejected(command, fields(LINK, n.id, p.id), port)
+            for (command in listOf(CREATE, DELETE, REPLACE)) {
+                val rejection = rejected(command, fields(LINK, n.id, p.id, q.id), port)
                 assertEquals("MANAGED_TYPE_WRITE_REJECTED", rejection.reasonCode)
-                val action = if (command == CREATE) "RELATION_CREATE" else "RELATION_DELETE"
+                val action = if (command == DELETE) "RELATION_DELETE" else "RELATION_CREATE"
                 assertProcessEvent(rejection.event, "MANAGED_$action", "REJECTED", "MANAGED_TYPE_WRITE_REJECTED")
             }
         }
@@ -381,9 +419,10 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
-     * Mit `unknown` führt allein `DELETE_RELATION` aus; die anderen Befehle sind `CAUSES_MISSING` mit Ereignis.
+     * Mit `unknown` führt allein `DELETE_RELATION` aus; die anderen Befehle sind `CAUSES_MISSING` mit Ereignis. Dass
+     * ein entziehender Befehl bei einem Verbot unterbleibt, prüft dieser Fall nicht; Träger ist slice-354.
      *
-     * @spec SPEC-402 Nr. 8
+     * @spec SPEC-402 Nr. 8 CAUSES_MISSING außer bei DELETE_RELATION
      */
     @Test
     fun `mit unknown wirkt allein DELETE_RELATION`() {
@@ -465,6 +504,87 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /**
+     * Ein Ende in einem anderen Mandanten verhält sich wie ein nicht vorhandenes: Eine Quelle nur im Mandanten `b` ist
+     * `OBJECT_NOT_FOUND` mit Ereignis, ein Ziel nur dort `RELATION_INVALID` ohne; keine Relation entsteht, und der
+     * Rechtevergleich läuft nicht.
+     *
+     * @spec SPEC-401 Nr. 2 Enden im Mandanten der Instanz
+     */
+    @Test
+    fun `ein Ende in einem anderen Mandanten verschafft keine Beziehung`() {
+        val other = TenantId("b")
+        val foreignNote = ObjectInstance(other, UUID(0, 31), "note", "", 1, emptyMap())
+        val foreignPerson = ObjectInstance(other, UUID(0, 32), "person", "", 1, emptyMap())
+        for (foreign in listOf(foreignNote, foreignPerson)) {
+            state.objects[Triple(other, foreign.typeId, foreign.id)] = foreign
+        }
+
+        val source = rejected(CREATE, fields(LINK, foreignNote.id, p.id))
+        assertEquals("OBJECT_NOT_FOUND", source.reasonCode)
+        assertProcessEvent(source.event, "RELATION_CREATE", "REJECTED", "OBJECT_NOT_FOUND")
+        val target = rejected(CREATE, fields(LINK, n.id, foreignPerson.id))
+        assertEquals("RELATION_INVALID" to null, target.reasonCode to target.event)
+        assertEquals(emptyList<Any>(), checked)
+    }
+
+    /**
+     * Ein Eintrag mit `OWN_ASSIGNMENT` zählt nicht als auslösend; ein Eintrag ohne `onlyBy` derselben Person zählt
+     * weiter.
+     *
+     * @spec SPEC-402 Nr. 9 e) OWN_ASSIGNMENT
+     * @spec SPEC-402 Nr. 9 g) anderer Eintrag derselben Person hebt die Ausnahme auf
+     */
+    @Test
+    fun `ein Eintrag mit OWN_ASSIGNMENT ist nicht ausloesend`() {
+        val requester = TRIGGER.copy(principalId = "antragstellend", onlyBy = OnlyBy.OwnAssignment("anfrage"))
+        assertEquals(listOf(TRIGGER), triggeringFor(requester, TRIGGER))
+        assertEquals(emptyList<ActorRecord>(), triggeringFor(requester))
+    }
+
+    /**
+     * Einträge mit `ACTIVATION` desselben Pakets zählen nicht, solange keine zwei von ihnen dieselbe Person sind; sind
+     * es zwei, zählen alle. Ein einzelner Eintrag und ein Aufbau ohne Personenvergleich zählen.
+     *
+     * @spec SPEC-402 Nr. 9 e) ACTIVATION
+     */
+    @Test
+    fun `Eintraege mit ACTIVATION zaehlen nur bei verschiedenen Personen nicht`() {
+        assertBond { id -> OnlyBy.Activation(id) }
+    }
+
+    /**
+     * Einträge mit `TARGET_CHANGE` derselben Zieländerung zählen nicht, solange keine zwei von ihnen dieselbe Person
+     * sind; sind es zwei, zählen alle. Ein einzelner Eintrag und ein Aufbau ohne Personenvergleich zählen.
+     *
+     * @spec SPEC-402 Nr. 9 e) TARGET_CHANGE
+     */
+    @Test
+    fun `Eintraege mit TARGET_CHANGE zaehlen nur bei verschiedenen Personen nicht`() {
+        assertBond { id -> OnlyBy.TargetChange(id) }
+    }
+
+    private fun assertBond(bond: (String) -> OnlyBy) {
+        val presenting = CREATOR.copy(onlyBy = bond("b"))
+        val approving = APPROVER.copy(onlyBy = bond("b"))
+        assertEquals(listOf(TRIGGER), triggeringFor(TRIGGER, presenting, approving))
+        val samePerson = approving.copy(personId = presenting.personId)
+        assertEquals(listOf(TRIGGER, presenting, samePerson), triggeringFor(TRIGGER, presenting, samePerson))
+        assertEquals(listOf(TRIGGER, presenting), triggeringFor(TRIGGER, presenting))
+        persons = null
+        assertEquals(listOf(TRIGGER, presenting, approving), triggeringFor(TRIGGER, presenting, approving))
+    }
+
+    /** Die Handelnden, die `MutationGuard` und Rechtevergleich für `CREATE_RELATION` mit [actors] erhalten. */
+    private fun triggeringFor(vararg actors: ActorRecord): List<ActorRecord> {
+        relationRows.clear()
+        checked.clear()
+        guarded.clear()
+        run(CREATE, fields(LINK, n.id, p.id), with = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
+        assertEquals(guarded.single().first, checked.single().second)
+        return checked.single().second
+    }
+
+    /**
      * Die Sperrwahl eines Relationsbefehls folgt der Relationsart: `ADVANCE` auf einem Weg des Modells, sonst `SHARED`;
      * eine andere Befehlsart nennt keine.
      *
@@ -519,6 +639,11 @@ internal class ObjectProcessRelationCommandsTest {
         const val LINK = "link"
         const val OWNER = "owner"
         val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
-        val ACTIVATOR = ActorRecord("https://idp.example", "aktivierend", onlyBy = OnlyBy.Activation("paket"))
+        val CREATOR = ActorRecord(
+            "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104), onlyBy = OnlyBy.Activation("paket"),
+        )
+        val APPROVER = ActorRecord(
+            "https://idp.example", "freigebend", UUID(0, 5), UUID(0, 105), onlyBy = OnlyBy.Activation("paket"),
+        )
     }
 }

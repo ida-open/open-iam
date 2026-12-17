@@ -310,14 +310,14 @@ wahlfreies Feld.
 
 | `commandType` | `fields` | Wirkung | Ohne Wirkung, wenn |
 |---|---|---|---|
-| `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen | – |
-| `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern | die Werte den gespeicherten gleichen |
+| `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen; noch nicht verfügbar in der Referenzkomposition | – |
+| `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern; noch nicht verfügbar in der Referenzkomposition | die Werte den gespeicherten gleichen |
 | `CREATE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation anlegen | sie besteht |
 | `DELETE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation entfernen | sie nicht besteht |
 | `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht |
 | `ASSIGN_ROLE` | `identityId`, `roleId`, `validFrom?`, `validTo?` | Rolle direkt zuweisen | eine nicht beendete Zuweisung der Rolle besteht |
 | `END_ASSIGNMENT` | `identityId`, `roleId` | die Zuweisung beenden, die ein Prozess desselben Regelpakets unmittelbar angelegt hat | es keine solche gibt |
-| `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |
+| `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen; noch nicht verfügbar in der Referenzkomposition | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |
 
 - `typeId` und `relationTypeId` sind Literale vom Typ `TEXT`. `properties` ist ein Objekt von `attributeId` zu
   Ausdruck. Jedes andere Feld ist ein Ausdruck: die Kennungen vom Typ `UUID`, `validFrom` und `validTo` `DATETIME`,
@@ -337,10 +337,10 @@ wahlfreies Feld.
 Beispiel eines Schritts:
 
 ```json
-{"stepId": "move", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-  "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-  "objectId": {"op": "attr", "source": "resource", "name": "$id"},
-  "properties": {"x_department": {"op": "literal", "type": "TEXT", "value": "finance"}}
+{"stepId": "link", "type": "APPLY_COMMAND", "commandType": "CREATE_RELATION", "fields": {
+  "relationTypeId": {"op": "literal", "type": "TEXT", "value": "x_mentor"},
+  "sourceId": {"op": "attr", "source": "resource", "name": "$id"},
+  "targetId": {"op": "attr", "source": "resource", "name": "x_mentor_id"}
 }}
 ```
 

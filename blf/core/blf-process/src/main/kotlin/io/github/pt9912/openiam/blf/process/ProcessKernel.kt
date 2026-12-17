@@ -119,12 +119,13 @@ class ProcessKernel(
     eventTypes: List<EventTypeDeclaration> = emptyList(),
     private val execution: ProcessExecution? = null,
     eventRetention: Duration = Duration.ofDays(30),
-    private val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+    val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
 ) : ProcessStarter, BackgroundWorkPort, ProcessStepPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
-    private val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
+    /** Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. */
+    val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
     private val claims = ProcessClaimPlanner(::definition, evaluation)

@@ -240,6 +240,11 @@ class ModelRightsChangeGuard(
         }
     }
 
+    /**
+     * Form der Änderung vor dem Datenzugriff, auch ohne aktives Modell (SPEC-388 Nr. 1 a) und b)): Objekte im eigenen
+     * Mandanten, jeder Eintrag mit einer Seite, jede Kennung höchstens einmal; sonst `ScopeViolation` bzw.
+     * `IllegalArgumentException` ohne Kennungen.
+     */
     private fun validateScope(change: RightsChange, tenantId: TenantId) {
         if (change.planned.objects.any { entry ->
                 listOfNotNull(entry.before, entry.after).any { it.tenantId != tenantId }
@@ -248,6 +253,18 @@ class ModelRightsChangeGuard(
             val first = entry.before ?: entry.after ?: throw IllegalArgumentException("Leeres Objektdelta")
             require(entry.after?.let { it.id == first.id && it.typeId == first.typeId } != false)
         }
+        val sides = change.planned.relations.map { it.before to it.after } +
+            change.roles.map { it.before to it.after } + change.assignments.map { it.before to it.after } +
+            change.records.map { it.before to it.after }
+        require(sides.none { (before, after) -> before == null && after == null }) { "Eintrag ohne Seite" }
+        val keys = listOf(
+            change.planned.objects.map { (it.before ?: it.after)?.id },
+            change.planned.relations.map { it.relation },
+            change.roles.map { it.roleId },
+            change.assignments.map { it.assignmentId },
+            change.records.map { it.kind to it.recordId },
+        )
+        require(keys.all { it.size == it.toSet().size }) { "Kennung mehrfach in der Änderung" }
     }
 
     /**

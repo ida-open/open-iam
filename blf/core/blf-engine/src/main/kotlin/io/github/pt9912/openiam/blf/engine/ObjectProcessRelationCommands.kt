@@ -62,7 +62,11 @@ class ObjectProcessRelationCommands internal constructor(
     private val clock: Clock,
     private val effectIds: () -> UUID,
 ) {
-    val handlers: List<ProcessCommandHandler> = DECLARATIONS.map(::Handler)
+    /**
+     * Die Handler der drei Befehle; [persons] vergleicht die Personen der Einträge mit `ACTIVATION` und `TARGET_CHANGE`
+     * nach dem Stand der Prüfung (SPEC-402 Nr. 9 e)), ohne sie zählen diese Einträge.
+     */
+    fun handlers(persons: ActorPersons?): List<ProcessCommandHandler> = DECLARATIONS.map { Handler(it, persons) }
 
     /**
      * Sperrart des Rechtezählers für einen Relationsbefehl (SPEC-386 Nr. 6): `ADVANCE`, wenn die Relationsart auf einem
@@ -76,7 +80,9 @@ class ObjectProcessRelationCommands internal constructor(
         return writer.prepareRelation(tx, tenantId, relationTypeId)?.mode ?: CounterMode.SHARED
     }
 
-    private inner class Handler(declaration: CommandDeclaration) : ProcessCommandHandler {
+    private inner class Handler(
+        declaration: CommandDeclaration, private val persons: ActorPersons?,
+    ) : ProcessCommandHandler {
         override val commandType = declaration.commandType
         override val fields = declaration.fields
 
@@ -85,7 +91,7 @@ class ObjectProcessRelationCommands internal constructor(
         ): CommandResult {
             val command = RelationCommand.of(commandType, fields)
             return try {
-                execute(tx, context, command)
+                execute(tx, context, command, persons)
             } catch (rejection: AuditedRejection) {
                 val event = mutations.rejectionEvent(tx, context.tenantId, rejection.event)
                 throw CommandRejected(rejection.code.name, event)
@@ -96,7 +102,9 @@ class ObjectProcessRelationCommands internal constructor(
         }
     }
 
-    private fun execute(tx: Transaction, context: ProcessCommandContext, command: RelationCommand): CommandResult {
+    private fun execute(
+        tx: Transaction, context: ProcessCommandContext, command: RelationCommand, persons: ActorPersons?,
+    ): CommandResult {
         val tenantId = context.tenantId
         val relationTypeId = command.relationTypeId
         if (!IDENTIFIER.matches(relationTypeId)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -120,8 +128,8 @@ class ObjectProcessRelationCommands internal constructor(
         val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), additions,
             listOfNotNull(current))
         val write = WriteContext(
-            tenantId, context.causes, triggering(context), context.correlationId, WritePath.OBJECT_COMMAND,
-            WriteValidations.APPLY,
+            tenantId, context.causes, triggering(tx, context, persons), context.correlationId,
+            WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
         mutations.rejection(tx, write) { plan.mutation(stored.id) }?.let { throw rejection.of(it) }
         if (!plan.changes) {
@@ -212,11 +220,35 @@ class ObjectProcessRelationCommands internal constructor(
     )
 
     /**
-     * Die für jede Identität auslösenden Urhebereinträge: ohne `onlyBy` `ACTIVATION` oder `TARGET_CHANGE` (SPEC-402
-     * Nr. 9 e) und g)).
+     * Die auslösenden Urhebereinträge (SPEC-402 Nr. 9 e) und g)). Ein Eintrag mit `OWN_ASSIGNMENT` zählt nicht. Ein
+     * Eintrag mit `ACTIVATION` oder `TARGET_CHANGE` zählt nicht, wenn mindestens ein zweiter Eintrag denselben Bezug
+     * trägt und nach [persons] keine zwei Einträge dieses Bezugs dieselbe Person sind; sonst zählt er. Jeder Eintrag
+     * ohne `onlyBy` zählt.
+     *
+     * Grenze: Die Einträge nennen ihre Rolle nicht; verglichen wird jedes Paar mit demselben Bezug, auch mit einem
+     * Aktivierenden. Ob die zählenden Zustimmenden einer Anfrage nach dem Stand der Prüfung dieselbe Person wie der
+     * Antragsteller sind, prüft der Handler nicht.
      */
-    private fun triggering(context: ProcessCommandContext): List<ActorRecord> =
-        context.causes.actors.filter { it.onlyBy !is OnlyBy.Activation && it.onlyBy !is OnlyBy.TargetChange }
+    private fun triggering(
+        tx: Transaction, context: ProcessCommandContext, persons: ActorPersons?,
+    ): List<ActorRecord> {
+        val actors = context.causes.actors.toList()
+        return actors.filterNot { actor ->
+            when (val bond = actor.onlyBy) {
+                null -> false
+                is OnlyBy.OwnAssignment -> true
+                is OnlyBy.Activation, is OnlyBy.TargetChange -> persons != null &&
+                    distinctPersons(tx, context.tenantId, actors.filter { it.onlyBy == bond }, persons)
+            }
+        }
+    }
+
+    /** Mindestens zwei Einträge, von denen nach [persons] keine zwei dieselbe Person sind. */
+    private fun distinctPersons(
+        tx: Transaction, tenantId: TenantId, group: List<ActorRecord>, persons: ActorPersons,
+    ): Boolean = group.size >= 2 && group.withIndex().none { (index, first) ->
+        group.drop(index + 1).any { persons.samePerson(tx, tenantId, first, it) }
+    }
 
     private enum class Kind { CREATE, DELETE, REPLACE }
 
@@ -278,4 +310,9 @@ class ObjectProcessRelationCommands internal constructor(
 
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     }
+}
+
+/** Ob zwei Urhebereinträge nach dem Stand in der Transaktion dieselbe Person sind (SPEC-402 Nr. 9 e)). */
+fun interface ActorPersons {
+    fun samePerson(tx: Transaction, tenantId: TenantId, first: ActorRecord, second: ActorRecord): Boolean
 }

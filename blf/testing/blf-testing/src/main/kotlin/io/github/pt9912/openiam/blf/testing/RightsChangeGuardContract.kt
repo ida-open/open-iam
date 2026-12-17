@@ -47,7 +47,7 @@ class RightsChangeGuardSubject(
     val accesses: ModuleContractAccess,
 )
 
-/** Isolationsfall des RightsChangeGuard aus SPEC-304 Nr. 1. */
+/** Isolationsfall des RightsChangeGuard aus SPEC-304 Nr. 1, mit der Form der Änderung nach SPEC-388 Nr. 1 a). */
 object RightsChangeGuardContract {
     const val PORT_ID = "rights-change-guard"
     private val A = ContractTenants.A
@@ -102,9 +102,11 @@ object RightsChangeGuardContract {
         }
         models.addObject(B, onlyInB)
         val owner = change(OWNER)
+        rejectDuplicate(A, owner, "ohne aktives Modell")
         models.allowReadVia(A, REVIEWER)
         expect(B, owner, RightsCheck.Allow(emptySet()))
         models.allowReadVia(B, OWNER)
+        rejectDuplicate(B, owner, "mit aktivem Modell")
         val evaluated = RightsCheck.Allow(setOf(1))
         val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         expect(A, owner, evaluated)
@@ -149,6 +151,20 @@ object RightsChangeGuardContract {
             }
         }
     }
+
+    /** Dieselbe Beziehung zweimal in einer Änderung ist ein Programmfehler vor dem Datenzugriff (SPEC-388 Nr. 1 a)). */
+    private fun RightsChangeGuardSubject.rejectDuplicate(tenantId: TenantId, delta: RightsChange, phase: String) {
+        val relations = delta.planned.relations
+        val twice = delta.copy(planned = delta.planned.copy(relations = relations + relations))
+        unitOfWork.inTenant(tenantId) { tx ->
+            locks.acquire(tx, tenantId)
+            val handle = guard.open(tx, tenantId)
+            accesses.expectHandleRejection("check mit doppelter Beziehung $phase", *identifiers) {
+                guard.check(tx, handle, twice, actors)
+            }
+        }
+    }
+
     private fun foreignChange(id: UUID, before: Boolean): PlannedObjectChange {
         val foreign = ObjectInstance(B, id, OBJECT_TYPE, OBJECT_SCHEMA, 1, emptyMap())
         return if (before) PlannedObjectChange(foreign, null) else PlannedObjectChange(null, foreign)

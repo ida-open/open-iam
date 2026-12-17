@@ -65,6 +65,9 @@ internal class MemoryRightsGuard(
         if (instances.any { it.tenantId != tenantId }) {
             accesses.rejectScope("guard.checkObject")
         }
+        val relations = change.planned.relations
+        require(relations.none { it.before == null && it.after == null }) { "Eintrag ohne Seite" }
+        require(relations.map { it.relation }.toSet().size == relations.size) { "Kennung mehrfach in der Änderung" }
         handle.consumed = true
         accesses.touch()
         return compare(tenantId, change.planned.relations, actors)
