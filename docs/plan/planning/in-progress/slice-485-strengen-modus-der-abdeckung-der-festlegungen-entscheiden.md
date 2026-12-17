@@ -62,8 +62,29 @@ erreichte in der Welle 33 Belege, und die Prosa-Regel allein hielt die Klasse ni
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` | neu | Folge-ADR zum strengen Modus |
-| [Spezifikation](../../../../spec/specification.md) | update | SPEC-545, falls die Entscheidung den Werkzeugvertrag ändert |
+| [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) | neu | Folge-ADR zum strengen Modus, `Accepted` |
+| [ADR-Index](../../adr/README.md) | update | Zeile der neuen ADR; [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) und [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) teils abgelöst |
+| [slice-495](../open/slice-495-pruefziel-fuer-aktualitaet-und-form-der-abdeckungsmatrix.md) | neu | Bau-Slice des Prüfziels |
+| Register `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` | update | Stand zeigt auf den Bau-Slice |
+| [Spezifikation](../../../../spec/specification.md) | keine Änderung | Siehe unten |
+
+**Abgleich vor dem Text — Spezifikation.** Die Entscheidung ändert `SPEC-545` erst mit dem Prüfziel. Gelesen gegen
+den Wortlaut von Anm. 12: Nr. 4 („einen strengen Modus gibt es nicht“) bleibt wahr (Nr. 3 der ADR); Nr. 4 bekommt
+den Befund `matrix-veraltet` und das Target, Nr. 5 die Beispiele des Prüfmodus, Nr. 6 verliert „kein Gate hält sie
+gleich mit dem Quelltext“, die Tabelle in §7 bekommt das Target. Jede dieser Stellen nennt das Target, das es vor dem
+Bau nicht gibt (`AGENTS.md` §4). Der Nachzug steht deshalb in der DoD von slice-495, im selben Commit wie das Target.
+Die Klassen nach Nr. 4 der ADR führt die Matrix nicht; sie berühren den Werkzeugvertrag nicht.
+
+**Abgleich vor dem Text — Klassen.** Nr. 4 der ADR legt eine geschlossene Menge fest. Gehalten gegen eine
+Stichprobe aus *Ohne Nachweis* (von jeder sechsten `SPEC`-Kennung die 25 mit eigener Überschrift): Begriffe
+mit gebautem Code (`SPEC-003`) sind Test,
+Abnahme und Abgrenzung (`SPEC-058`, `SPEC-090`) und der Abgleich mit einer Norm (`SPEC-251`) sind Verfahren,
+Szenarien der Adapter-E2E ohne gebauten Adapter (`SPEC-322`) sind Produkt, Prüfungen eines Gates (`SPEC-076`) sind
+Gate. Keine Position der Stichprobe fiel aus der Menge; die vollständige Zuordnung tragen die Zuordnungs-Slices.
+
+**Bestandsmessung** (Stand `3744d2605`, eigener Arbeitsbaum): `make test` Exit 0; danach
+`bash tools/repo/spec-abdeckung.sh` Exit 0 in rund 6 s, „2383 Faelle mit Kennung, 488 Festlegungen ohne Nachweis,
+0 Befunde“, kein Hinweis, die eingecheckte Matrix byte-gleich (`git status` ohne Änderung).
 
 ## 4. Trigger
 
@@ -78,7 +99,20 @@ Die ADR ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt den Lern
 
 ## 6. Risiken und offene Punkte
 
-- Ein Gate über dem Bestand mit 488 Positionen ohne Nachweis wäre sofort rot. **Ausgang** · siehe §7.
+- Ein Gate über dem Bestand mit 488 Positionen ohne Nachweis wäre sofort rot. — **Ausgang:** siehe §7. Die
+  Entscheidung macht *Ohne Nachweis* zu keinem Befund (Nr. 3 von
+  [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)); das Prüfziel ist auf dem
+  gemessenen Bestand grün.
+- Die Messung gilt für `3744d2605`. Bis zum Bau des Prüfziels kann ein Merge die Matrix veralten oder einen
+  Formbefund bringen. — **Ausgang:** siehe §7. Nr. 6 der ADR und §2 von slice-495 verlangen die Messung erneut vor
+  dem Einhängen.
+- Die Klassen nach Nr. 4 der ADR passen nicht zu den Zuordnungs-Slices, die mindestens Test, Produkt, Spec-Lücke und
+  Gate erwarten; Verfahren kommt hinzu. — **Ausgang:** siehe §7.
+- Der parallele Architect-Lauf von slice-489 legt eine ADR mit der Nummer davor an; Index und Nummern können beim
+  Merge kollidieren. — **Ausgang:** siehe §7.
+- Das Prüfziel verlangt von jedem Slice, der Tags, Lastenheft oder Spezifikation ändert, die Neuerzeugung der Matrix;
+  das kann als Reibung wieder in Frage stehen. Die ADR nimmt es als Negativ an und nennt den Trigger zur Laufzeit.
+  — **Ausgang:** siehe §7.
 
 ## 7. Closure-Notiz
 
