@@ -99,14 +99,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 ### Liefer-Punkte
 
-- [ ] Ausgang: Die Fallmatrix in §3 belegt unveränderte Nachricht/Urheber/Prüfwert, Leseauswahl und Seitenschlüssel,
+- [x] Ausgang: Die Fallmatrix in §3 belegt unveränderte Nachricht/Urheber/Prüfwert, Leseauswahl und Seitenschlüssel,
       Markierung mit definiertem Ergebnis, Trace und begrenzte Aufbewahrung bzw. Löschung. Die reale Integration
       bestätigt atomaren Rollback und die Mandanten- und DB-Grenzen.
-- [ ] Mandanten und Transaktion: Die Fallmatrix belegt Port-Geltungsräume, Mandantensatz einschließlich Zeitwerten
+- [x] Mandanten und Transaktion: Die Fallmatrix belegt Port-Geltungsräume, Mandantensatz einschließlich Zeitwerten
       und Sperrintervallen, Versionsvergleich, das Löschbudget über deklarierte Tabellen sowie Abschluss, Rollback
       und Fehlergrenzen der Arbeitseinheit über ihre bestehenden Unit- und Integrationsträger. Die Integration hält
       Löschung, Sperrkonkurrenz und Transaktionswirkung.
-- [ ] Policy-Daten und Schema: Die Fallmatrix belegt gebundenen Scope, Lesestand, Objekte, Lesegrenzen, beide
+- [x] Policy-Daten und Schema: Die Fallmatrix belegt gebundenen Scope, Lesestand, Objekte, Lesegrenzen, beide
       Relationsrichtungen, ruhende Relationen und Restfrist mit Wiederherstellung, diese über ihre bestehenden
       Träger. Die Schemafälle prüfen die zusammengesetzten Schlüssel und Indizes. Die zusätzlichen Port-Orakel
       belegen den Versionsbereich, den weitergereichten Herkunftswert und die Werte des Audit-Kopfs. §3
@@ -114,45 +114,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
+- [x] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
       oder die begründete Grenze. Die Erwartungen folgen Lastenheft und Spezifikation.
-- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand für `blf-persistence-postgresql` mindestens
+- [x] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand für `blf-persistence-postgresql` mindestens
       75 % Unit-Zeilenabdeckung, das Ziel des Moduls nach
       [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md). §7 nennt Messwert und Ziel.
       `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` führen dieselbe bestätigte Untergrenze.
       Sie folgt der Sperrklinke gemäß
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
       Eine Erhöhung hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
-- [ ] Ziel je Modul im Gate: `make coverage-check` liest die Zeile `ziele:` aus `tools/repo/coverage/untergrenzen.txt`
+- [x] Ziel je Modul im Gate: `make coverage-check` liest die Zeile `ziele:` aus `tools/repo/coverage/untergrenzen.txt`
       mit `blf-persistence-postgresql 75` und nennt Ziel und Abstand je Projekt nach `SPEC-537` Anm. 8 Nr. 5, 6, 7
       und 9;
       `make coverage-fixtures` trägt die Beispiele, die Sensor-Beschreibung nennt das Ziel je Modul, und der Pin
       oder die benannte Grenze nach Zuschnitt Nr. 4 und die Festlegung zum Wert 80 nach Nr. 5 liegen vor.
-- [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
+- [x] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
-- [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
-- [ ] Scope-Diff in §7: Testquellen, geplante Modulnähte, Messkonfiguration und zugehörige Dokumente, Matrix
+- [x] Scope-Diff in §7: Testquellen, geplante Modulnähte, Messkonfiguration und zugehörige Dokumente, Matrix
       sowie die im Lauf geschriebenen Stempel folgen der Dateitabelle. Ports und öffentliche Konstruktoren behalten
       den Vertrag; eine erste JDBC-Ausnahme hat den bedingten Dokumentations- und Gate-Diff aus §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, deren Aussage sein Orakel prüft
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, deren Aussage sein Orakel prüft
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und 5).
       `make spec-abdeckung` endet ohne Formbefund; die Matrix ist nach dem letzten Merge von `main` erzeugt und
       committet. Den Unit-Bestand hat
       [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) abgeglichen.
-- [ ] `make gates` ist grün; `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einer
+- [x] `make gates` ist grün; `make stempel-check` meldet gültige Integrations- und Generatorstempel. Bei einer
       ungültigen Einheit laufen `make contract-test` und `make integration-test`; der Lauf committet die erzeugten
       Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -828,7 +828,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Ergebnis:** `make coverage-check` meldet auf dem Closure-Stand für `blf-persistence-postgresql` 2396 von 3175 Zeilen
+(75,4 %), Untergrenze und Ziel 75 nach [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); Start
+waren 2319 von 3240 (71,5 %). Neue Unit-Fälle hinter internen Nähten (Policy-Lesesicht, Objektspeicher, Outbox,
+Löschbudget, Sperrschlüssel und Sperrliste); fünf weitere JDBC-Klassen in `tools/repo/coverage/jdbc-ausnahmen.tsv`
+mit je 0 Zweigen und Integrationsträger je Operation in §3, zusammen zehn, die Grenze aus Nr. 2 der ADR. Das Gate liest
+die Zeile `ziele:` mit Exit 2 für jede Fehlform, auch leere Einträge, und je einem roten Beispiel.
+
+**Belege:** [Review](../../../reviews/2026-12-17-slice-350-review.md) mit Nachreview der Spec-Commits `25627ac22`,
+`5c66dcd2b` und `0c8373fc7` (ohne Befund) und Nachschau auf `94693cd8b` (nicht blockierend; N-1 bis N-3 geschlossen in
+`a6aea24a0`) · [Verifikation](../../../reviews/2026-12-17-slice-350-verifikation.md) auf `edc46612c`, F-1 bis F-4
+geschlossen. Mutationen je neuem Fall und je neuer Gate-Prüfung einmal rot gesehen (Bericht des Implementers in
+Review und Plan §3). `make gates` grün auf `ddda35107` und auf dem Stand für `main`; `make
+integration-test-blf-persistence-postgresql` PASS, Stempel committet. Der Diff ändert keinen Auslöser nach `SPEC-542`
+Anm. 10 Nr. 7 (Verifikation Punkt 8); E2E-Läufe entfallen.
+
+**Risiken:** Reichweite des Schnitts — **entfallen**, das Ziel ist erreicht. Datenbankabfrage ohne realen Beleg —
+**entfallen**, jede ausgenommene Operation hat ihren Integrationsfall, der Agentenlauf deckte jede Zeile. Abweichung
+gegen eine Zusage (Outbox-Format, SQLSTATE- und Pooldetails) — **weiter offen** beim Abgleich in slice-448 Nr. 8 und
+17. Neu: Das Ziel ist mit Abstand 0,0 erreicht; eine weitere ungedeckte Zeile senkt den Wert unter 75, die
+Untergrenze 75 hält das Gate.
+
+**Steering-Loop:** Ein Tag nennt nur, was der Rumpf des Falls ausführt; eine Zusage über eine Methode, die der Fall
+nicht ruft, steht im KDoc mit dem Fall, der sie hält. Die Regel steht schon in
+`.claude/commands/implement-slice.md` Schritt 18; der Fund bestätigt sie.
+
+**Register:** neue Belege in `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (F-1, Verifikation F-2) und
+`BEO-ALL/plan-tabelle-neben-dem-code` (Verifikation F-1, N-1). Verifikation F-5: Die Konsequenz von
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) sagt „kein Fall prüft SQL-Text“; die Fälle der
+Policy-Lesesicht prüfen über `RecordSqlProbe` den SQL-Text wie über hundert Fälle des Bestands. Die Entscheidung (Ziel
+75 %, Grenze zehn Klassen) berührt das nicht; die Konsequenz prüft der Trigger-Audit der Closure von
+[wave-015-restabdeckung](../wave-015-restabdeckung.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
