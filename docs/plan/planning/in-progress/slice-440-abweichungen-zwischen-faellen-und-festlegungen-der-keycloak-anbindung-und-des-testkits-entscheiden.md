@@ -20,11 +20,20 @@ trägt
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
+[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) und l) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5.
 
-**Berührte Spec-Stellen:** `SPEC-450` Nr. 5 und Nr. 10 · `SPEC-220` Nr. 1 a), Nr. 3, Nr. 6 a) und Nr. 9 c)
-· `SPEC-365` Nr. 3 c) ·
-`SPEC-138` Nr. 7 · `SPEC-452` Nr. 2 e) · `SPEC-299` Nr. 2 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 10 b) · `SPEC-104`.
+**Abgleich mit dem Lastenheft 0.105.1** (Architect, 2026-12-17): LH-FA-25 ist seit der Planung unverändert. LH-FA-62 ist
+neu und berührt die Liste an zwei Stellen: i) verlangt, dass der Connector nicht unterstützte oder nicht sicher
+ausführbare Operationen vor dem Schreiben abweist und seine Garantien nachgewiesen sind (trägt Nr. 3, Nr. 4 und Nr. 6),
+l) lässt die Zusagen der IAM-Provisionierung unverändert und gibt den Connectoren keine weitere Operation. LH-FA-05 ist
+in c) nur im Wortlaut der Transportabsicherung geändert, LH-FA-16 a) nennt die Contract-Tests jedes Connectors (Nr. 6).
+LH-FA-24, LH-FA-55 bis LH-FA-61 und LH-RB-07 („Keycloak kein Pflicht-IdP“) betreffen Authentisierung, Restore und
+Policy, nicht den Connector als Provisionierungsziel; keine Nummer ändert sich dadurch.
+
+**Berührte Spec-Stellen:** `SPEC-220` Nr. 1, Nr. 4 und Nr. 6 · `SPEC-138` Nr. 7 · `SPEC-441` Nr. 10 · `SPEC-104` ·
+Historie. Gelesen und unverändert: `SPEC-450` Nr. 5 und Nr. 10 · `SPEC-365` Nr. 3 · `SPEC-452` Nr. 2 e) und l) ·
+`SPEC-299` Nr. 2 · `SPEC-366` Nr. 10.
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-440`
 
@@ -157,18 +166,38 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-450`, `SPEC-220`, `SPEC-365`, `SPEC-138`, `SPEC-452`, `SPEC-299`, `SPEC-366`, `SPEC-104`, Historie) | update | Reaktionen und Lesarten der Nummern 1 bis 9, soweit der Architect sie festlegt |
+| `spec/specification.md` (`SPEC-220`, `SPEC-138`, `SPEC-441`, `SPEC-104`, Historie) | update | Reaktionen und Lesarten der Nummern 1 bis 9, soweit der Architect sie festlegt (Tabelle unten) |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetTest`, `KeycloakTargetVerbotTest`, `KeycloakTargetOwnershipTest`, `KeycloakTargetVergleichTest`, `KeycloakTargetKindsTest`) | update | Fälle und Tags nach der Entscheidung |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` | update (bedingt) | wo die Entscheidung das Ist des Connectors ändert (Nr. 1 bis 4) |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`) | update (bedingt) | Nr. 4 und 6, Laufzeitpfade und Vertragsbericht nach der Entscheidung |
-| `iam/testing/open-iam-testing/src/test/` (`ContractGateTest`, Katalog des Doubles) | update (bedingt) | Nr. 6, wenn der Katalog wächst |
-| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Tag der Nr. 7 und, nach Nr. 8, der Verträge |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`, `Grants`) | update | Nr. 1 und Nr. 5 ändern das Ist des Connectors; Nr. 2 bis 4 lassen es |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`) | update | Nr. 4: Tag auf `SPEC-220` Nr. 1 a); Nr. 6: Kommentar des Vertragsberichts nennt die Träger der fehlenden Teile |
+| `iam/testing/open-iam-testing/src/test/` (`ContractGateTest`) | update | Nr. 6: Der Katalog wächst in diesem Slice nicht; der Kommentar von `expectedFixtures` nennt Teilmenge und Träger |
+| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Tag der Nr. 7; nach Nr. 8 ein Fall über jedes öffentliche Interface von `open-iam-api` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 **Vor dem ersten Eingriff** (Reihenfolge): (1) Der Implementer liest je Nummer Wortlaut der Stelle und Rumpf des
 Falls und schreibt Zustandsraum und Satztabelle. (2) Der Architect wählt je Nummer die Lesart und beantwortet Nr. 8.
 (3) Erst dann entstehen Änderungen. Eine Nummer ohne Lesart ist ein Befund, kein Fall.
+
+**Entscheidungen des Architects** (2026-12-17, gegen Lastenheft 0.105.1). Je Nummer die Wahl, der tragende Wortlaut,
+was die Spezifikation danach sagt und was der Implementer ändert. Keine Wahl ist eine Lesart des Lastenhefts; eine
+Frage an den Operator entsteht nicht.
+
+| Nr. | Wahl | Wortlaut, der sie trägt | Spezifikation | Fälle und Code |
+|---|---|---|---|---|
+| 1 | Lesart A: `SPEC-450` Nr. 5 gilt für jeden Connector, auch für `keycloak` | `SPEC-450` Nr. 5 „nie als `failure`“; `SPEC-220` Nr. 4 nennt den Ausgang des Auftrags, den das Framework aus der Zahl der Treffer bildet; LH-FA-25 Negative und LH-FA-05 d) verlangen Quarantäne ohne Anlage und Änderung, das Framework hält das für beide Formen | `SPEC-220` Nr. 4, letzter Satz: `readState` liefert alle Treffer ohne `failure` | `find` liefert jeden Treffer vollständig gelesen statt `AMBIGUOUS`; der Fall „zwei Benutzer … mehrdeutig“ prüft zwei Treffer ohne `failure`, Tag `SPEC-450` Nr. 5 und `SPEC-220` Nr. 4; Zustandsraum 0 · 1 · 2 · mehr als 2 Treffer |
+| 2 | Lesart A, präzisiert: `PRIVILEGE_EXCEEDED` ist der Ausgang des Auftrags, den das Framework vor dem Aufruf bildet; der Connector antwortet auf die Standard-Rolle in `assignments` immer mit `MAPPING_VIOLATION` | `SPEC-137` Nr. 8 (vor dem Aufruf, auch nicht zum Lesen); `SPEC-450` Nr. 2 c) (die Zielvorgabe führt allein Zuordnungen der Positivliste) | `SPEC-220` Nr. 6 a) trennt Auftrag und Connector | kein Code; der zweite Fall in `KeycloakTargetVerbotTest` trägt `SPEC-220` Nr. 6 a) ohne Abweichung; den Zweig „außerhalb“ am Auftrag trägt `StandardRolleAusserhalbPositivlisteTest` |
+| 3 | Lesart A mit zweiter Abwehr: `checkMapping` weist die Abbildung ab (`SPEC-365` Nr. 3); erreicht sie den Connector dennoch, legt `apply` nichts an | `SPEC-365` Nr. 3 (der Nachweis ist Pflicht der Abbildung); LH-FA-62 i) (vor dem Schreiben abweisen) | `SPEC-220` Nr. 1 b) neu | kein Code; Tag des Falls `SPEC-220` Nr. 1 b); Pfad `checkMapping`: Ausnahme, der Port führt die Operation im Code nicht, Träger [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) |
+| 4 | wie Nr. 3: `checkMapping`, Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`; `readState`, `apply` und `listAccounts` dauerhaft `MAPPING_VIOLATION` ohne Verbindung und ohne Token | LH-FA-25 a) und Negative (Verwaltungs-Realm: kein Aufruf am Ziel); LH-FA-62 i) | `SPEC-220` Nr. 1 a) ergänzt | kein Code; Tags von `KeycloakTargetTest` und `KeycloakIntegrationTest` auf `SPEC-220` Nr. 1 a) statt Nr. 9 c); `checkMapping`, Vorlegen und Freigeben: Träger slice-247; `listAccounts`: Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| 5 | Rollennamen beider Arten, `clientId` und Gruppenpfad gelten genau, mit Groß-/Kleinschreibung | `SPEC-138` Nr. 7 überlässt es dem Ziel, `SPEC-220` nannte es nicht; LH-FA-05 „Boundary (Fremdbestand)“ und e): Ein Vergleich ohne Schreibweise kann eine fremde Rolle `Viewer` als `viewer` der Positivliste lesen und entziehen; der genaue Vergleich scheitert schlimmstenfalls mit `TARGET_DEFINITION_MISSING` | `SPEC-220` Nr. 6 b) neu; `SPEC-138` Nr. 7 verweist darauf | `UserGrants.key` und die Auflösung über die zuweisbaren Rollen vergleichen genau; der Fall „Rollennamen gelten ohne Groß-Kleinschreibung“ kehrt sich um; ein Fall belegt, dass eine fremde Rolle in anderer Schreibweise weder als gehalten zählt noch entzogen wird |
+| 6 | Lesart A: Der Katalog ist `TGT-CT-01` bis `TGT-CT-15` für Double und jeden Connector; die Spezifikation bleibt | `SPEC-299` Nr. 2 („mit der dort vorgeschriebenen Fallmenge“), `SPEC-450` Nr. 10; LH-FA-21, LH-QA-20, LH-FA-16 a), LH-FA-62 i) | unverändert | kein neuer Fall: Jeder fehlende Fall prüft eine Operation oder ein Feld, das der Port im Code noch nicht führt (`allowedChanges`, `checkMapping`, `listAccounts`, `lockShared`, `runDate`, `STABLE_ID`, `PRESELECTED_ID`, Attribute). Er kommt mit der Angleichung von `ProvisioningTarget` an `SPEC-450`, die `wave-005-iam` und `wave-006-adapter` tragen (Roadmap, Drift-Log 2026-12-03 und 2026-12-04), in Katalog, Double und Keycloak zugleich; `TGT-CT-07` mit [slice-250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md), `TGT-CT-08` mit slice-247. Die Teilfälle `TGT-CT-11`, `-12` und `-14` bleiben `teil` nach `SPEC-299` Nr. 2 c) |
+| 7 | Lesart B: `SPEC-441` Nr. 10 gilt für jeden Port, dessen Block seine Teile nennt | Die Spezifikation stützt sich schon so darauf: `SPEC-181`, Begriff „Port“ (`SPEC-279`), `SPEC-299` Nr. 2 d) (1), `SPEC-366` Nr. 10; Bestand: `ObjectStore` (Nr. 4), der Port nach Nr. 6, `SourcePort` | `SPEC-441` Nr. 10 Einleitung, a), b) und c) | Tag des Falls `sourcePortBestehtAusDreiTeilenOhneEigeneOperation`: `SPEC-441` Nr. 10 b) und `SPEC-366` Nr. 10 |
+| 8 | „Vertrag“ in `SPEC-104` ist jedes öffentliche Interface von `open-iam-api`, das kein Port ist | Wortlaut „eines Ports oder eines Vertrags“ ohne Einschränkung; LH-FA-21 (eigener Adapter ohne internes Paket), LH-QA-25 (Java-Consumer) | `SPEC-104` nennt die Menge; kein neuer Pflichtfall neben `JAV-01` | ein Fall in `JavaCallersTest` prüft jedes öffentliche Interface von `open-iam-api`, Ports und Verträge, den Bestand über Reflection statt über eine Liste: kein Parameter- oder Rückgabetyp ist eine `@JvmInline` Value Class, keine Operation ist `suspend`; Gegenprobe je Merkmal. Die fünf Fälle der Verträge bleiben mit Tag `SPEC-104` |
+| 9 | Lesart A: `keycloak` führt `emailVerified` als freischaltbares Feld; die Spezifikation bleibt | `SPEC-452` Nr. 2 l) (Tabelle, Spalte freischaltbar); LH-FA-05 e) und „Happy Path (Freischaltung)“ | unverändert | kein Code in diesem Slice: Der Connector schreibt keine Attribute der Abbildung (Grenze in `KeycloakTarget`). Der Tag des zweiten Falls nennt allein den geprüften Teil, der Kommentar „Feld ungeschrieben“ als Grenze. Träger: die Zeile `wave-006-adapter`, die `TGT-CT-12` Fall 1 mit Stammdatum trägt; sie nennt Fall 2 mit `emailVerified` noch nicht, der Planner zieht sie nach |
+
+Zustandsraum der Nr. 4: `readState` prüft `master` in drei Schreibweisen, `apply` in einer. Die Pfade `checkMapping`,
+Vorlegen und Freigeben rufen im Code den Connector nicht; sie sind Ausnahme mit Träger slice-247, keine Zeile „Fall
+ändert sich“.
 
 **Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Je Entscheidung eine Mutation im Wegwerfbaum des
 committeten Stands neben dem Repo (`AGENTS.md` §6): Nr. 1 Treffer in `failure` statt `matches`; Nr. 2 Code vertauscht;
@@ -208,8 +237,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Entscheidung ändert das Ist des Connectors (Nr. 1 bis 4); dann ändern sich Fälle der Integrationseinheit
+- Eine Entscheidung ändert das Ist des Connectors (Nr. 1 und Nr. 5); dann ändern sich Fälle der Integrationseinheit
   `integration-open-iam-connector-keycloak-jdk21`, und die Closure fährt `make integration-test`.
+- Der Fall nach Nr. 8 findet ein öffentliches Interface von `open-iam-api` mit `@JvmInline`-Typ oder `suspend`; dann
+  ändert sich die öffentliche API, und der Signaturstand (`make port-signaturen-check`) zieht nach.
 - Eine Lesart widerspräche dem Lastenheft
   ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), Lastenheft sticht);
   sie wird eine benannte Grenze mit Träger, keine Festlegung.
