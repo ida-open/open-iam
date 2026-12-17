@@ -98,6 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
+| wave-015-restabdeckung | 2026-12-17 | [Closure-Notiz](../done/wave-015-restabdeckung-results.md) |
 | wave-011-testabdeckung | 2026-12-17 | [Closure-Notiz](../done/wave-011-testabdeckung-results.md) |
 | wave-012-teststufen | 2026-12-13 | [Closure-Notiz](../done/wave-012-teststufen-results.md) |
 | wave-003-persistenz | 2026-12-09 | [Closure-Notiz](../done/wave-003-persistenz-results.md) |

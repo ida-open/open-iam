@@ -242,4 +242,10 @@ Anker (Hash, Lauf, Zahl).
   Modul mit Ziel 80 % mit Abstand 0,0. Der Lauf auf dem Stand des Self-Close-Commits steht im Gate-Nachweis des Repos.
 - Gesamtabgleich der Positionen „Ohne Nachweis“ gegen die drei Zuordnungstabellen am Closure-Stand nach dem Merge
   `167ccedd4`: 488 zu 488, `comm -3` 0, `uniq -d` 0 (§7 von `slice-492`).
-- E2E-PLATZHALTER
+- Auf `69a700f04` (frischer Worktree, nacheinander, Speicherdeckel): `make e2e-embedded` Exit 0 (381 s),
+  `make keycloak-e2e-embedded` Exit 0 (146 s), `make integration-test` Exit 0 (61 s mit vorausgehendem
+  `make contract-test`; fünf Einheiten `PASS`, davon eine als Stichprobe), `make spec-abdeckung` Exit 0 (2.404 Fälle
+  mit Kennung, 488 Festlegungen ohne Nachweis, 0 Befunde; die eingecheckte Matrix blieb unverändert). Die E2E-Targets
+  liefen zusammen unter 20 Minuten.
+- `make e2e-report` endet mit Exit 1: 53 Anforderungen, davon 41 ohne bestandenes Szenario; 226 Befunde, die
+  E2E-Fälle ohne Szenario-Kennung. Das ist der Stand der Release-Abnahme nach `SPEC-283` Nr. 4, kein Gate.
