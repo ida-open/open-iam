@@ -34,7 +34,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: Zerlegung von [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
+Herkunft: Zerlegung von [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
 Startabgleich in §3 (Rückführung „blockiert“: der Positionsbeleg der Eigenwirkung entsteht erst mit dem Objektbefehl);
 dieser Slice trägt dort Teil d). Die Bedrohung steht im Wortlaut in
 [slice-543](slice-543-standwahl-ohne-eigenaenderungen.md); dieser Slice schließt den Weg über eine eigene Feldkopie

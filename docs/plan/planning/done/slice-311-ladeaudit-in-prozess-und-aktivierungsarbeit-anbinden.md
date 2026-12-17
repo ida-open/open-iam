@@ -171,7 +171,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-311.md).
 - **Folge-Slices:** [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt
   den Audit-Nachweis am Runtime-Einstieg für Abhängigkeiten. Die produktive Standwahl liegt bei
-  [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

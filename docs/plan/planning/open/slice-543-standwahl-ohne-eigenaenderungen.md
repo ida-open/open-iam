@@ -35,7 +35,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: Zerlegung von [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
+Herkunft: Zerlegung von [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
 Startabgleich in §3 (Rückführung „zu groß“); dieser Slice trägt dort Teil b).
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004` mit `ARC-087`; Eigenschaft, die sie verletzt: die Prüfung auf Vorteile
@@ -65,7 +65,7 @@ deshalb erst nach der Objektsperre vor der Wahl.
 
 - Felder der Instanz nach `SPEC-124`, `start_key` mit Upgrade und der Instanzlesezugriff unter `EXCLUSIVE` bei
   Übernahme, Abschluss nach abgelaufener Lease und Vormerkung des Abbruchs —
-  [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
+  [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
   dieser Slice schreibt in die Felder, er legt sie nicht an.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
   Gegenfall K-1 — [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom gelaufenen
@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) liegt in `done/`.
+[slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

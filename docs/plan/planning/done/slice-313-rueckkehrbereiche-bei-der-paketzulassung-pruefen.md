@@ -40,7 +40,7 @@ Ein in diesem Bereich unzulässiger Ablauf wird vor der Aktivierung abgewiesen.
   Kataloglesesicht und ihren Abhängigkeitsgraph zugänglich; die Behandlung laufender Instanzen folgt
   der akzeptierten ADR und dem Prozesspfad.
 - Die produktive Standwahl und die K-Fälle bleiben in
-  [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
   Die neue Katalogprüfung ändert den Vertrag von `StepEvaluation` nicht.
 
 ## 2. Definition of Done
@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
   Entwurf und aktiven Stand und erfasst die Abweisung. Eine vorhandene aktive Fassung bleibt lesbar.
 
 **Benannt statt gebaut:** Standwahl, Befehlswirkung und Behandlung offener Altinstanzen bleiben
-bei [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+bei [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 
 ## 4. Trigger
@@ -147,7 +147,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   eines gespeicherten Entwurfs und Lesen eines bereits aktiven Stands erwarten jeweils ihre eigene Wirkung.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-313.md).
-- **Folge-Slice:** [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) bindet
+- **Folge-Slice:** [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) bindet
   die produktive Standwahl. Die Katalogprüfung verändert weder den öffentlichen Port noch dessen Signatur.
 - **Risiken aus §6:** Der produktive Katalogfall belegt die zulässige frühere Anlage, die Abweisung des
   gespeicherten Entwurfs und die weiter verwendbare Lesesicht des bisherigen aktiven Stands.
