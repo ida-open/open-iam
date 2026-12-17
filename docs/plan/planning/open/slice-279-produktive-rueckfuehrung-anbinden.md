@@ -22,6 +22,10 @@ Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix
 
 **Berührte Spec-Stellen:** `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
 `SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
@@ -74,6 +78,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Happy tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der
       ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] Die Stelle `SPEC-247` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
+      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
+      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten

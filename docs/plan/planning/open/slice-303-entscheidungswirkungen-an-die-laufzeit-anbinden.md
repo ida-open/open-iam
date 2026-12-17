@@ -27,6 +27,10 @@ Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-rege
 
 **Berührte Spec-Stellen:** SPEC-025 · SPEC-029 · SPEC-033 · SPEC-041 · SPEC-456 · SPEC-457 · SPEC-460 · SPEC-461 ·
 SPEC-462 — Träger von `SPEC-025`, `SPEC-029` und `SPEC-033` nach slice-491 (Klasse Produkt).
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-456`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -85,7 +89,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Happy,
   [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
       Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) sowie die Stellen
-      `SPEC-025`, `SPEC-029` und `SPEC-033` tragen je mindestens
+      `SPEC-025`, `SPEC-029`, `SPEC-033` und `SPEC-456` tragen je mindestens
       einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
       mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
       mehr unter „Ohne Nachweis“.

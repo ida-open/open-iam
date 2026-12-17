@@ -21,7 +21,11 @@ Boundary ·
 [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-311` · `SPEC-312` · `SPEC-313` · `SPEC-316` · `SPEC-317` · `SPEC-318` · `SPEC-324` ·
+`SPEC-325` · `SPEC-326` · `SPEC-333` — gelesen, nicht geändert; Träger dieser Stellen nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
+Änderung ist ein eigener Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -68,8 +72,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       sie.
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 

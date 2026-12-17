@@ -26,7 +26,10 @@ archivierten Plan von `wave-011-testabdeckung` und gelten nach §5 der neuen Wel
 `SPEC-301` Nr. 1 d) und e) · `SPEC-402` Nr. 3 · `SPEC-441` Nr. 2, Nr. 3 d) bis f), Nr. 4 d) und Nr. 5 ·
 `SPEC-385` Nr. 6, 10 und 11 · `SPEC-386` Nr. 6 · `SPEC-388` Nr. 7 · `SPEC-441` Nr. 3 a) · `SPEC-446` Nr. 3 i) ·
 `SPEC-256` Nr. 3, 4 und 11 · `SPEC-441` Nr. 4 f) und Nr. 7 · `SPEC-470` Nr. 5 b), 6 und 9 ·
-`SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
+`SPEC-537` (bedingt) · `SPEC-538` (Ziel je Modul) · `SPEC-539` (Untergrenzen).
+Träger von `SPEC-538` nach
+[slice-492](slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Verantwortlich:** Claude · Zweig `slice-350`
 
@@ -121,7 +124,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       Eine Erhöhung hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Ziel je Modul im Gate: `make coverage-check` liest die Zeile `ziele:` aus `tools/repo/coverage/untergrenzen.txt`
       mit `blf-persistence-postgresql 75` und nennt Ziel und Abstand je Projekt nach `SPEC-537` Anm. 8 Nr. 5, 6, 7
-      und 9;
+      und 9, sodass das Gate `SPEC-538` ganz hält und §7 es so nennt;
       `make coverage-fixtures` trägt die Beispiele, die Sensor-Beschreibung nennt das Ziel je Modul, und der Pin
       oder die benannte Grenze nach Zuschnitt Nr. 4 und die Festlegung zum Wert 80 nach Nr. 5 liegen vor.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,

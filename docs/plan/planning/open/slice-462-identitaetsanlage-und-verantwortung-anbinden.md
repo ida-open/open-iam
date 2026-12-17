@@ -24,6 +24,10 @@ Boundary, Negative nach
 **Berührte Spec-Stellen:** `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-338` Nr. 2 und Nr. 4 ·
 `SPEC-341` Nr. 1 c), Nr. 9 und Nr. 11 b) ·
 `SPEC-346` Nr. 10 · `SPEC-386` Nr. 2 und Nr. 6.
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-343`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -89,6 +93,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Negative tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und
       der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] Die Stelle `SPEC-343` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
+      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
+      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

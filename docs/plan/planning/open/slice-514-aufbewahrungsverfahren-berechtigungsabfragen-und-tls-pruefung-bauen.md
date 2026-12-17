@@ -21,6 +21,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-191` · `SPEC-192` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects.
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
+· `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` · `SPEC-399` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 

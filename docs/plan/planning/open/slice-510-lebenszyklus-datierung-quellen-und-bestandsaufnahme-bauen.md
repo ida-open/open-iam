@@ -32,6 +32,12 @@ Boundary, Negative ·
 **Berührte Spec-Stellen:** `SPEC-093` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt
 nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
 eigener Schritt des Architects.
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-226`
+· `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` · `SPEC-233` · `SPEC-234` · `SPEC-305` · `SPEC-306` · `SPEC-344` ·
+`SPEC-361` · `SPEC-363` · `SPEC-364` · `SPEC-367` · `SPEC-369` · `SPEC-370` · `SPEC-371` · `SPEC-372` · `SPEC-373` ·
+`SPEC-374` · `SPEC-375` · `SPEC-376` · `SPEC-377` · `SPEC-378` · `SPEC-379` · `SPEC-381` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 

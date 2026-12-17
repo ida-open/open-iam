@@ -21,6 +21,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 
 **Berührte Spec-Stellen:** `SPEC-082` · `SPEC-076` · `SPEC-454`
+Träger nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-279`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -68,6 +72,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die der Bestand verletzt, steht mit Befund und Ausgang in §6, nicht als stille Ausnahme.
 - [ ] Die Zeilen von SPEC-082 für `-11`, `-19`/`-20` und der Skill nennen die Regeln als geprüft; die Zeile im
       Reviewer-Skill „Regel, die kein Gate hält“ verliert die Regeln, die jetzt ein Gate hält.
+- [ ] `SPEC-279` ist mit der Regel ARCH-NEG-20 ganz gehalten: §7 nennt je Regel der Stelle die Prüfung (Gate,
+      Vertragsfall oder Review), die sie hält.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

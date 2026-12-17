@@ -17,8 +17,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [SPEC-136](../../../../spec/specification.md#spec-136--zielbild-der-gates) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 c)
 
-**Berührte Spec-Stellen:** `SPEC-021` · `SPEC-046` · `SPEC-075` · `SPEC-136` — der Architect ergänzt den fehlenden
-Satz oder führt die Stelle als zurückgezogen.
+**Berührte Spec-Stellen:** `SPEC-021` · `SPEC-046` · `SPEC-075` · `SPEC-136` · `SPEC-280` — der Architect ergänzt
+den fehlenden Satz oder führt die Stelle als zurückgezogen. `SPEC-280` trägt dieser Slice nach
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Spec-Lücke nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Verantwortlich:** —
 
@@ -35,7 +37,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Architect entscheidet für vier Stellen, denen ein prüfbarer Satz fehlt, ob die Spezifikation ihn
+**Ziel:** Der Architect entscheidet für fünf Stellen, denen ein prüfbarer Satz fehlt, ob die Spezifikation ihn
 ergänzt oder die Stelle zurückzieht:
 
 - `SPEC-021` führt `RecalculateObject.v1` als internen Command und sonst nichts. Kein Hauptcode führt ihn; die
@@ -49,17 +51,22 @@ ergänzt oder die Stelle zurückzieht:
 - `SPEC-136` beschreibt die Lesart der Spezifikation (Soll-Zustand der Gates; welche Targets bestehen, sagt
   `make help`). Es fehlt der Satz, was ein Fall, ein Gate oder ein Review an ihr prüft, oder ihre Führung als
   Festlegung eines Werkzeugs.
+- `SPEC-280` legt fest, dass jede Kennung des Lastenhefts genau einmal in der Tabelle steht und einen Nachweis nennt.
+  Es fehlt der Satz, wer das hält: Kein Gate prüft die Tabelle, und der Reviewer-Skill nutzt sie nur als
+  Gebietszuordnung.
 
 **Herkunft:**
 [slice-491](../done/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Spec-Lücke nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
+[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+ordnet ihm `SPEC-280` zu, in derselben Klasse.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Produktcode und keine Fälle — ergänzt der Architect einen Satz, baut ihn ein eigener Slice, den die Closure
   nennt.
-- Keine anderen Stellen — die Zuordnung in slice-491 §3 nennt deren Träger.
+- Keine anderen Stellen — die Zuordnungen in slice-491 §3 und slice-492 §3 nennen deren Träger.
 
 ## 2. Definition of Done
 
@@ -70,8 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Für `SPEC-021`, `SPEC-046`, `SPEC-075` und `SPEC-136` steht je eine Entscheidung des Architects in der
-      Spezifikation: ein ergänzter Satz, den ein Fall, ein Gate oder ein Review prüfen kann, oder der Status
+- [ ] Für `SPEC-021`, `SPEC-046`, `SPEC-075`, `SPEC-136` und `SPEC-280` steht je eine Entscheidung des Architects
+      in der Spezifikation: ein ergänzter Satz, den ein Fall, ein Gate oder ein Review prüfen kann, oder der Status
       zurückgezogen mit Verweis auf die maßgebliche Stelle.
 - [ ] Für jeden ergänzten Satz nennt §7 den Slice, der ihn baut und belegt; er nimmt die Stelle in **Berührte
       Spec-Stellen** und in seiner DoD an. Für eine zurückgezogene Stelle nennt §7 den Satz der Spezifikation, der
@@ -103,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Satz zu den vier Stellen ergänzt oder Stelle als zurückgezogen geführt, mit Historie |
+| `spec/specification.md` | update | Satz zu den fünf Stellen ergänzt oder Stelle als zurückgezogen geführt, mit Historie |
 | `docs/plan/adr/` | neu, bedingt | Eine Entscheidung mit Architektur-Wirkung (etwa die Ablage der Regel-Records) |
 
 ## 4. Trigger
