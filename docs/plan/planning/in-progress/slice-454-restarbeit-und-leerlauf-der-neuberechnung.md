@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [SPEC-486](../../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 und 1 a) ·
 `SPEC-510` · `SPEC-512` · [ARC-008](../../../../spec/architecture.md#arc-008).
 
-**Verantwortlich:** Codex · Zweig `slice-454`
+**Verantwortlich:** Claude · Zweig `slice-454-claude` (übernommen von Codex, Zweig `slice-454`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-14.
 
