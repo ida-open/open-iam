@@ -3885,8 +3885,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        für diese Antworten; eine Ausnahme, mit der der Guard eine Verletzung seiner Vorbedingungen abweist (SPEC-388
        Nr. 1 a)), ist keine Abweisung, erfasst kein Ereignis und ist ein gescheiterter Versuch nach `retryPolicy`. Jede
        andere Abweisung ist ein gescheiterter Versuch nach `retryPolicy` (SPEC-462 Nr. 7); mit erschöpften Versuchen
-       geht die Instanz nach `FAILED`. Jeder Versuch erfasst sein Ereignis. Gelingt das Schreiben nicht, gilt SPEC-442
-       Nr. 3; die Folge ist dann die Wiederholung der Verarbeitung ohne Aufrufer.
+       geht die Instanz nach `FAILED`. Jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht
+       fehlt. Gelingt das Schreiben nicht, gilt SPEC-442 Nr. 3; die Folge ist dann die Wiederholung der Verarbeitung
+       ohne Aufrufer.
 
 4. **Standwahl bei `APPLY_COMMAND`:** Für `ObjectChanged.v2` und die am auslösenden Objekt direkt gelesenen Werte
    bildet ein fälliger Schritt mit frischem Befehl unter der Objektsperre nach SPEC-386 Nr. 6 zwei Kandidaten.
@@ -24067,3 +24068,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
 | 2026-12-17 | Wechsel einer Relation auf dasselbe Ziel: `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` lässt eine bestehende Relation unverändert und endet mit `NO_EFFECT`, `update` mit derselben Relation in `removeRelations` und `addRelations` ebenso; der Guard weist eine Änderung mit doppelter Kennung oder einem Eintrag ohne Seite vor dem Datenzugriff als Programmfehler ab, nie mit `POLICY_UNAVAILABLE`, und im Prozess ist diese Ausnahme ein gescheiterter Versuch, keine Wiederholung ohne Höchstzahl (SPEC-401 Nr. 1 d) und Nr. 3 e) (3), SPEC-440 Nr. 2 e), SPEC-388 Nr. 1 a)) |
 | 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
+| 2026-12-17 | Ereignis einer Abweisung im Prozess: jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht fehlt; die Ausnahme des Guards ist keine Abweisung und erfasst keines (SPEC-401 Nr. 3 e) (3)) |
