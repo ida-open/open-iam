@@ -586,9 +586,10 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
-  - **Gelesen und unverändert (Lesart der Spezifikation):** Einen fälligen Auftrag, den die Übernahme liest, aber weder
-    übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm weiter, bis die Gruppe voll ist oder kein
-    weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
+  - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
+    Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter
+    ihm weiter, bis die Gruppe voll ist oder kein weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein
+    Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
     erreicht hat und dessen Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE`
     oder `POLICY_LIMIT_EXCEEDED` endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein
     solche Aufträge fällig, meldet der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das
@@ -4358,7 +4359,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    - g) die Auflösung pseudonymer Werte, die ein Entzug in einem Ziel braucht (SPEC-137 Nr. 11, SPEC-239 Nr. 2 a)),
    - h) das Anwenden des Einschränkungsprotokolls bei der Initialisierung, eine Schutzoperation und ein Notfallentzug
      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)); ihre Ausführung legt diese Spezifikation noch nicht
-     fest.
+     fest, ebenso die Grenze beider auf den Mandanten des Security Officers und den Eingang des Betreibers für einen
+     Notfallentzug in mehreren Mandanten
+     ([LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h),
+     [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) k)), der in der Aufzählung von
+     SPEC-300 Nr. 3 f) noch fehlt.
 
    Die Fälle b), c), f) mit der Frage zu den Merkmalen, g) und h) gelten bei jeder Umsetzung des Ports; was ohne Frage
    wirkt, wirkt auch ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy. Was andere Anforderungen verlangen,
@@ -16460,8 +16465,11 @@ die Governance nicht.
    `DISABLED` mit `LEFT` bzw. `SECURITY_HOLD` mit allen Wirkungen dieser Tabelle; die Bedingungen des ursprünglichen
    Übergangs gelten als erfüllt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d) und e)).
    Beim Austritt ist `deletionDueAt` der Zeitpunkt des Eintrags plus `LIFECYCLE_DELETION_PERIOD`, als Lesart nach dem
-   Wortlaut von e) („seine Löschfrist beginnt mit dem Zeitpunkt des Eintrags“). Bezeichnung des Übergangs, `since` und
-   `holdTriggeredBy` legt diese Spezifikation noch nicht fest.
+   Wortlaut von e) („seine Löschfrist beginnt mit dem Zeitpunkt des Eintrags“). Bei einer angewendeten Sicherheitssperre
+   prüft die Vier-Augen-Regel nach Nr. 4 den Principal und die Person aus dem Eintrag, die er in nicht rückrechenbarer
+   Form trägt; lässt sich diese Angabe nicht prüfen, wird das Aufheben abgelehnt
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e)). Bezeichnung des Übergangs,
+   `since`, die Form dieser Angabe und wie `holdTriggeredBy` sie führt, legt diese Spezifikation noch nicht fest.
 4. **Prüfreihenfolge und Vier-Augen-Regel:** Zuerst der Befehl: Ein `transition`, der kein Befehl des Ports ist
    (`RETURN_DUE`, `ENTRY_DUE`, `EXIT_DUE`, `REJOIN_DUE`, `DELETE_DUE` oder ein unbekannter Wert, SPEC-228 Anm. 1), ist
    `LIFECYCLE_TRANSITION_INVALID` ohne Berechtigungsprüfung. Danach Berechtigung (SPEC-126, Deny-by-default), erwartete
@@ -24199,3 +24207,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Lastenheft 0.101.0, Personen im Berechtigungsexport: `access.report.read` für Bericht und Export am Objekt des Filters, je weitere Identität der Person nach [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) e) zusätzlich (SPEC-383, SPEC-313 Nr. 1); leerer Bericht als Lesart zu „Boundary (leer)“ und e) mit offener Frage an den Operator (SPEC-313 Nr. 1, `GOV-E2E-012`); `identityAttributes` einer weiteren Identität der Person leer (SPEC-313 Nr. 3), Attribute der Position ohne Verweis darauf (SPEC-312 Nr. 6); Export des ganzen Mandanten als Exporte nach jeder Identität, Rolle und jedem Angebot, Nachweis mit Leserecht auf die Zuordnungen (SPEC-313 Nr. 5); die Berechtigungsberichte nennen bei Dienstidentitäten die Person, als Lesart (SPEC-338 Nr. 8); Lesart zur leeren Seite von `assignments` nachgezogen (SPEC-314 Nr. 2); betroffene Anforderungen: [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
 | 2026-12-17 | Lastenheft 0.105.1, Widersprüche zu den neuen Einschränkungen nach einem Restore und den Nachweisprofilen bereinigt: Sicherheitssperre und Austritt im Verlustfenster gelten mit Eintrag in der Ablage, ein Aufheben dort setzt keine Sperre (SPEC-226 Nr. 6 d)); eine nach der Sicherung gelöste oder geänderte Zuordnung lebt nicht wieder auf (SPEC-346 Nr. 8, `GOV-E2E-019`); beendete Zuweisungen und Zugriffe bleiben beendet (SPEC-315 Nr. 7, SPEC-424 Nr. 7); Sperre und Austritt aus der Ablage wirken auf Vertretungen wie sonst (SPEC-412 Nr. 8); im gesperrten Mandanten ändert allein das Anwenden der Ablage Aufträge und Fristen (SPEC-301 Nr. 6 a)); das Verbot anderer Nachweise auf das Nachweisprofil OIDC eingegrenzt (SPEC-091); das Anwenden und die übrigen Profile legt diese Spezifikation noch nicht fest; betroffene Anforderungen: [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
 | 2026-12-17 | Lastenheft 0.105.1, geschlossene Mengen und Abläufe, die neue Zusagen ausschlossen, geöffnet; was sie technisch tragen, legt diese Spezifikation noch nicht fest: zurückgehaltener Auftrag als eigener Zustand ohne Worker, Versuch und Quarantäne, gelöst allein durch die Freigabe (SPEC-119 Nr. 3), Wiederanlaufsperre und Einschränkungsprotokoll in der Initialisierung (SPEC-428 Nr. 3 d), f), h) und Nr. 6, SPEC-411 Nr. 8, SPEC-226 Nr. 6, SPEC-315 Nr. 7); verifizierte Merkmale im Sicherheitskontext, in `Call` und als Quellen von Bedingungen (SPEC-042, SPEC-382 Nr. 1 d), SPEC-384 Nr. 2 d)), Adapterangaben allein für das Nachweisprofil OIDC (SPEC-092); neue Aktionen, entscheidende Handlungen und Ausnahmen von der Frage an die Policy (SPEC-383, SPEC-348 Nr. 1, SPEC-382 Nr. 5 h)); angewendeter Austritt und angewendete Sperre als Übergang mit Löschfrist ab dem Zeitpunkt des Eintrags, als Lesart (SPEC-224 Nr. 3, SPEC-226 Nr. 5); der letzte Eintrag entscheidet über das Aufheben einer Sperre (SPEC-226 Nr. 6 d)); Bedingung des Eintrags für gelöste und geänderte Zuordnung (SPEC-346 Nr. 8), Orakel von `GOV-E2E-019` als Lesart; betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
+| 2026-12-17 | Übernahme der Neuberechnung: Die Lesart „Gelesen und unverändert“ ist vom Operator bestätigt (SPEC-004 j)); betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| 2026-12-17 | Lastenheft 0.106.0 und 0.107.0: Die Vier-Augen-Regel einer angewendeten Sicherheitssperre prüft den Auslöser aus dem Eintrag des Einschränkungsprotokolls, eine nicht prüfbare Angabe lehnt das Aufheben ab; Form und Führung in `holdTriggeredBy` noch nicht festgelegt (SPEC-224 Nr. 3). Grenze von Notfallentzug und Schutzoperation auf den Mandanten und Eingang des Betreibers für einen Notfallentzug in mehreren Mandanten als noch nicht festgelegt ausgewiesen (SPEC-382 Nr. 5 h)); betroffene Anforderungen: [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) |
