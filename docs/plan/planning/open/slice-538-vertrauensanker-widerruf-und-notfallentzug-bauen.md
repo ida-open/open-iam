@@ -6,11 +6,16 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
-Aufnahme entscheidet der Mensch.
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
 **Bezug:** [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) a) bis h),
-Happy, Boundary, Negative ·
+Happy, Boundary, Negative · aus Lastenheft 0.107.0 (Antrag „Reichweite des Notfallentzugs“): h) Reichweite je Mandant
+und Notfallentzug des Betreibers in mehreren Mandanten, „Happy Path (Reichweite)“, „Boundary (Reichweite)“, „Negative
+(Reichweite)“, aus Lastenheft 0.107.1 „Negative (Reichweite des Betreibers)“, dazu
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)
+(Übergabe des Betreibers) und
+[LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
+(Mandantengrenze) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
 (Audit-Integrität und Privilegientrennung für die Vertrauenskonfiguration, ohne getrennte Freigabe des Notfallentzugs) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i) und j),
@@ -27,8 +32,9 @@ sind keine Vertrauensanker) · [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-0
 Nachweisprofile aus [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md)
 
 **Berührte Spec-Stellen:** `SPEC-383` (Aktion „Notfallentzug auslösen“, „noch nicht festgelegt“) · `SPEC-348` Nr. 1 ·
-`SPEC-382` Nr. 5 h) · `SPEC-411` (Ablage der Vertrauens- und Sperrstände) · `SPEC-428` Nr. 3 (Bestätigung nach dem
-Restore) · `SPEC-222` · neue Stellen der Vertrauenskonfiguration, angelegt in Liefer-Punkt 1 durch den Architect.
+`SPEC-382` Nr. 5 h) · `SPEC-300` Nr. 3 f) (Eingang des Betreibers) · `SPEC-411` (Ablage der Vertrauens- und
+Sperrstände) · `SPEC-428` Nr. 3 (Bestätigung nach dem Restore) · `SPEC-222` · neue Stellen der
+Vertrauenskonfiguration, angelegt in Liefer-Punkt 1 durch den Architect.
 
 **Verantwortlich:** —
 
@@ -53,8 +59,9 @@ der Architect das fest.
 Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); dritter Slice nach
 [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) und
 [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md). Die Nachschau des Annahme-Reviews vom 2026-12-17
-lässt M1 teilweise offen: die Reichweite eines Notfallentzugs über die Mandanten des Security Officers hinaus. Sie geht
-als Frage an den Operator und dann an die Spezifikation.
+ließ M1 teilweise offen: die Reichweite eines Notfallentzugs über die Mandanten des Security Officers hinaus. Der
+Operator hat sie am 2026-12-17 entschieden; Lastenheft 0.107.0 trägt sie (angenommener Antrag [CR — Reichweite des
+Notfallentzugs](../../cr/CR-reichweite-des-notfallentzugs.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -95,7 +102,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       - b) **Widerruf und Zeit:** CRL, OCSP und andere Statusnachweise je Profil, Ausgang bei unbekanntem Status,
            konservative Uhrtoleranz, Caches ohne Wiederannahme.
       - c) **Notfallentzug:** Aktion in `SPEC-383`, entscheidende Handlung in `SPEC-348` Nr. 1, Ausnahme von der Frage
-           an die Policy (`SPEC-382` Nr. 5 h)), Audit, Reichweite über Mandanten nach der Antwort des Operators (§6).
+           an die Policy (`SPEC-382` Nr. 5 h)), Audit, Reichweite je Mandant und Eingang des Betreibers für mehrere
+           Mandanten nach [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf)
+           h), mit der Aufzählung in `SPEC-300` Nr. 3 f).
       - d) **Restore:** Ablage der Vertrauens- und Sperrstände nach
            [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h),
            Bestätigung bei der Initialisierung ohne Authentisierung an der Stelle, die die Folge-ADR zu
@@ -107,7 +116,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g)); Fälle in
       `make test` und im Testkit.
 - [ ] **Notfallentzug und Bestätigung nach dem Restore:** Notfallentzug durch den Security Officer, auch bei nicht
-      auswertbarer Policy, Ablage der Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
+      auswertbarer Policy, Reichweite allein im Mandanten des Security Officers, Eingang des Betreibers für einen
+      Notfallentzug in mehreren Mandanten mit Audit in jedem betroffenen Mandanten, Fälle „Happy Path (Reichweite)“,
+      „Boundary (Reichweite)“, „Negative (Reichweite)“ und „Negative (Reichweite des Betreibers)“ zu
+      [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), Ablage der
+      Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) c): ein nach dem Restore
       wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen.
 
@@ -184,15 +197,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 `done/`, die Folge-ADR zu
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) steht auf
-`Accepted`, und die Antwort des Operators zur Reichweite des Notfallentzugs steht in §6 dieses Slice.
+`Accepted`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung a) verlangt ein eigenes Modul der
   Vertrauenskonfiguration mit eigener Persistenz; dann trägt ein eigener Slice die Verwaltung, und dieser behält
   Widerruf, Notfallentzug und Restore.
-- `in-progress` → `open` (blockiert): Die Antwort des Operators verlangt eine Reichweite, die das Lastenheft nicht
-  trägt; ein Antrag nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter
+- `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
+  nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter
   `docs/plan/cr/` und ist nicht angenommen.
 
 ## 5. Closure-Trigger
@@ -208,8 +221,10 @@ Spec-Review, Code-Review und Verifikation.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- **Frage an den Operator (offen):** Reicht ein Notfallentzug des Security Officers über seine Mandanten hinaus, etwa
-  für einen Vertrauensanker, den mehrere Mandanten teilen? Antwort des Operators: noch keine.
+- Frage an den Operator zur Reichweite des Notfallentzugs über die Mandanten des Security Officers hinaus: *entfallen*.
+  Entschieden am 2026-12-17 und ab Lastenheft 0.107.0 in
+  [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h): allein im
+  Mandanten des Security Officers; in mehreren Mandanten allein durch den Betreiber der Installation.
 - Die Bestätigung nach dem Restore verlängert die Initialisierung; das Recovery Time Objective von
   [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert.
 
