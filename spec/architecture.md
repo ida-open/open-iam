@@ -2058,7 +2058,7 @@ Zielfamilien gleichermaßen.
 stateDiagram-v2
   state " " as BGBOX {
     [*] --> PENDING : Auftrag angelegt
-    PENDING --> IN_PROGRESS : Worker übernimmt den Auftrag mit Lease
+    PENDING --> IN_PROGRESS : Worker übernimmt den nicht zurückgehaltenen Auftrag mit Lease
     IN_PROGRESS --> VERIFIED : Istzustand entspricht dem Sollzustand, keine nötige Auflösung offen
     IN_PROGRESS --> RETRYABLE : temporärer Fehler, Zielwirkung allein ausgeführter Entzüge
     IN_PROGRESS --> RECONCILING : Ausgang unbekannt, Istzustand weicht ab oder Lease abgelaufen
@@ -2081,6 +2081,11 @@ stateDiagram-v2
     DISCARDED --> [*]
   }
 ```
+
+Nach einem Restore mit Angabe hält die Komponente jeden erlaubenden Auftrag bis zur Freigabe durch den Security Officer
+zurück ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h)); das Diagramm zeigt
+diesen Zustand nicht, weil seine Übergänge noch nicht festgelegt sind. Einen zurückgehaltenen Auftrag übernimmt kein
+Worker, er verbraucht keinen Versuch und wird nicht `QUARANTINED`.
 
 Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den Auftrag mit einer Lease der Dauer
 `ORDER_LEASE_DURATION`; Zustand, Versuchszähler und Ergebnis schreibt er allein per Compare-and-Set auf die
@@ -3626,13 +3631,15 @@ nicht auf die Ablage und scheitert nicht an ihr.
   Vermerke bleiben als ausstehende Einträge in der Datenhaltung und werden nach dem Wiedereinschalten geschrieben.
   Während der Abschaltung übersteht nichts davon sicher einen Restore
   ([SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) Nr. 10).
-- c) **Anwenden.** Jede Initialisierung ([`ARC-103`](#arc-103)) wendet je Mandant erst das Löschprotokoll, dann die
-  Vermerke an, auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht, den der Stand noch führt,
-  sperrt das Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf ([`ARC-073`](#arc-073)); die
-  übrigen werden bedient. Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine
-  Audit-Lücke, kein Verwerfen offener Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster
-  gesetzte Sicherheitssperre und ein dort liegender Austritt gelten nach dem Restore, wenn ihr Eintrag in der Ablage
-  steht ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)).
+- c) **Anwenden.** Jede Initialisierung ([`ARC-103`](#arc-103)) wendet je Mandant erst das Löschprotokoll, dann das
+  Einschränkungsprotokoll und die Vermerke an, auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht,
+  den der Stand noch führt, sperrt das Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf
+  ([`ARC-073`](#arc-073)); die übrigen werden bedient. Dass ein Restore stattfand, nennt der Betreiber; ohne diese
+  Angabe entstehen keine Audit-Lücke, kein Verwerfen offener Vorgänge, kein Aufschub zeitgesteuerter Übergänge und keine
+  Wiederanlaufsperre. Die Einschränkungen des Protokolls aus dem Verlustfenster (Sicherheitssperre, Austritt, gelöste
+  und geänderte Zuordnung, beendete Zuweisung und beendeter Zugriff) gelten nach dem Restore, wenn ihr Eintrag in der
+  Ablage steht; mit Restore-Angabe hält die Provisioning-Komponente ([`ARC-043`](#arc-043)) jeden erlaubenden Auftrag
+  bis zur Freigabe zurück ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)).
 - d) **Die Löschung gewinnt.** Beziehungen und Zuweisungen, die der wiederhergestellte Stand noch auf ein gelöschtes
   Objekt oder von ihm führt, entfernt bzw. beendet das Anwenden auditiert
   ([SPEC-125](specification.md#spec-125--relationen-und-löschen) g)). Ein im Verlustfenster entferntes Ziel entfernt der
@@ -3652,11 +3659,12 @@ flowchart TD
     R1["Datenhaltung wiederhergestellt, Initialisierung mit Restore-Angabe (ARC-103)"] --> R2["ARC-056 Restore je Mandant im Audit erfassen, neuer Prüfpunkt, danach Kette der Installation"]
     R2 --> R3["offene Anforderungen der Zuordnung entfallen, Öffnungen schließen (ARC-089)"]
     R3 --> R4["Läufe, Zuordnungen, Zieländerungen, Kampagnenstarts, Bindung verwerfen, Erstübernahme, Auto-Entzug aus"]
-    R4 --> R5["Einstellungen der Installation erfassen"]
+    R4 --> R4b["Wiederanlaufsperre: erlaubende Aufträge zurückhalten (ARC-043)"]
+    R4b --> R5["Einstellungen der Installation erfassen"]
     R5 --> R6["Löschprotokoll anwenden (ARC-097), wiedergekehrte gelöschte Mandanten sperren (ARC-073)"]
-    R6 --> R7["dauerhafte Vermerke anwenden (ARC-097)"]
+    R6 --> R7["Einschränkungsprotokoll und dauerhafte Vermerke anwenden (ARC-097)"]
     R7 --> R8["Prüfoperation der Audit-Ketten"]
-    R8 --> R9["READY; Bindungen gelten erst nach erneuter Übergabe (ARC-090)"]
+    R8 --> R9["READY; Bindungen gelten erst nach erneuter Übergabe (ARC-090), erlaubende Aufträge erst nach Freigabe"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```

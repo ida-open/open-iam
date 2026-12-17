@@ -2202,7 +2202,12 @@ Freigeber-Schlüssel (SPEC-185).
 ### SPEC-042 — Security Context
 `SecurityContext { principalId, principalType, issuer, tenantId?, identityId?, permissions, authenticatedAt,
 correlationId }`. Das
-ist die einzige Definition des Sicherheitskontexts (SPEC-092 verweist darauf).
+ist die einzige Definition des Sicherheitskontexts (SPEC-092 verweist darauf). Er trägt außerdem die verifizierten
+Merkmale nach [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) e):
+Nachweisprofil, Aussteller bzw. Vertrauensdomäne, Prüfzeitpunkt, Gültigkeitsgrenze und nachgewiesene Bindungs- bzw.
+Assurance-Merkmale; ein Bearer-Nachweis ist als solcher gekennzeichnet, und ein nicht belegtes Merkmal fehlt. Die
+Feldliste ist insoweit nicht abschließend; Typen, Felder und ihre Belegung je Profil legt diese Spezifikation noch
+nicht fest.
 
 - a) `issuer` ist der Aussteller des Principals; `issuer` und `principalId` identifizieren den externen Principal
   gemeinsam. `permissions` sind die normalisierten Berechtigungen (SPEC-092); sie sind allein Eingabe der Policy
@@ -3703,11 +3708,13 @@ dauerhaften Vermerke (SPEC-362).
 8. **Anwenden und Restore:** Bei jeder Initialisierung, also auch nach jedem Zurücksetzen allein der Datenhaltung,
    liest das Framework je Mandant die Ablage ab Beginn, seitenweise mit `ARCHIVE_PAGE_SIZE` (SPEC-435), und wendet
    Löschungen (SPEC-125 g)) und Vermerke (SPEC-362 Nr. 6) an, bevor es Anfragen bedient oder ein Lauf stattfindet
-   (SPEC-428 Nr. 3 f)). Ohne Rücksetzen ändert das nichts. Scheitert ein Lesen, scheitert die Initialisierung mit
-   `ARCHIVE_UNAVAILABLE`, und die Instanz bedient nichts, bis eine für jeden Mandanten gelungen ist; die Wiederholung
-   ist idempotent. Ein beim Verlust der Datenhaltung noch ausstehender Eintrag fehlt in der Ablage. Die Dauer wächst mit
-   dem Löschprotokoll. Jede Seite ist eine eigene Anweisung unter `ARCHIVE_STATEMENT_TIMEOUT` (SPEC-417), sodass das
-   Wachstum die Initialisierung nicht scheitern lässt.
+   (SPEC-428 Nr. 3 f)). Ebenso wendet es nach dem Löschprotokoll das Einschränkungsprotokoll an
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d)); Port, Form der Einträge und
+   Stellung zu den Vermerken legt diese Spezifikation noch nicht fest. Ohne Rücksetzen ändert das nichts. Scheitert ein
+   Lesen, scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`, und die Instanz bedient nichts, bis eine für jeden
+   Mandanten gelungen ist; die Wiederholung ist idempotent. Ein beim Verlust der Datenhaltung noch ausstehender Eintrag
+   fehlt in der Ablage. Die Dauer wächst mit dem Löschprotokoll. Jede Seite ist eine eigene Anweisung unter
+   `ARCHIVE_STATEMENT_TIMEOUT` (SPEC-417), sodass das Wachstum die Initialisierung nicht scheitern lässt.
 9. **Mandant:** Jede Anweisung des Adapters führt `tenant_id`; die Isolationsfälle (SPEC-304 Nr. 1) und die
    Port-Contract-Fixtures (SPEC-078) beider Ports, auch zu Idempotenz, Seitenbildung, `purge` und nicht lesbarer Ablage,
    liegen im Testkit, und der Adapter besteht sie in jedem Release.
@@ -4255,6 +4262,10 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      Entscheidung enthält, gleich ob ein zeitgesteuerter Übergang gelaufen ist, mit den freigegebenen Berechtigungen der
      Rolle (Vertrag `EffectiveRoleSource`, SPEC-388). Zuweisungen stehen nur dort, nie als Beziehung.
    - d) `permissions` des Sicherheitskontexts stehen allein in `call`; sie sind Eingabe und erlauben selbst nichts.
+     Ebenso trägt `call` die verifizierten Merkmale des Sicherheitskontexts (SPEC-042), die Bedingungen lesen und die
+     in jede Entscheidung eingehen ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3.,
+     [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen)); auch sie erlauben selbst nichts. Ihre Felder in `Call`
+     legt diese Spezifikation noch nicht fest.
    - e) `call` und `principalType` fehlen für einen abwesenden Principal (SPEC-312 Nr. 2 c)).
    - f) `assumed` nennt vorgesehene Beziehungen, die mitzählen, allein `{ kind: REVIEWER, campaignId, identityId }`
      beim Anlegen einer Kampagne.
@@ -4344,9 +4355,12 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      (`ACCESS_DENIED`, bei `FAILED` nach Nr. 7). Das Zurückschreiben berechneter Werte braucht auch dafür keine
      Erlaubnis. Die Personen, deren Handlungen die Verarbeitung ausgelöst haben, gelten für das Bewirkte als Handelnde,
      soweit sie dafür auslösend sind (SPEC-348 Nr. 11, SPEC-402 Nr. 9),
-   - g) die Auflösung pseudonymer Werte, die ein Entzug in einem Ziel braucht (SPEC-137 Nr. 11, SPEC-239 Nr. 2 a)).
+   - g) die Auflösung pseudonymer Werte, die ein Entzug in einem Ziel braucht (SPEC-137 Nr. 11, SPEC-239 Nr. 2 a)),
+   - h) das Anwenden des Einschränkungsprotokolls bei der Initialisierung, eine Schutzoperation und ein Notfallentzug
+     ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)); ihre Ausführung legt diese Spezifikation noch nicht
+     fest.
 
-   Die Fälle b), c), f) mit der Frage zu den Merkmalen und g) gelten bei jeder Umsetzung des Ports; was ohne Frage
+   Die Fälle b), c), f) mit der Frage zu den Merkmalen, g) und h) gelten bei jeder Umsetzung des Ports; was ohne Frage
    wirkt, wirkt auch ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy. Was andere Anforderungen verlangen,
    gilt weiter; für c) gilt SPEC-361, für f) die Prüfung auf Vorteile mit den für die Wirkung auslösenden Urhebern
    (SPEC-386 Nr. 8, SPEC-402 Nr. 9).
@@ -4403,6 +4417,14 @@ jede Berechtigung dieser Spezifikation ist eine dieser Aktionen. Ressource: `O` 
 für eine nicht vorhandene Kennung `ALL_OF_TYPE`, als Vorbedingung einer Auswahl `ANY_OF_TYPE`), `R(art)` ein Datensatz
 (`RECORD`), `T` mandantenweit (`TENANT`). Kennzeichen: `E` entscheidende Handlung (SPEC-348 Nr. 1), `S` der Systemrolle
 `security-officer` vorbehalten.
+
+Zur Menge gehören auch die Aktionen, die
+[LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i) und
+[LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c) und g) neu zusagen: Freigabe zurückgehaltener
+Aufträge nach einem Restore (`E`, `S`) und deren Abfrage, Freigabe der Sperre externer Freigaben nach einem Restore
+(`E`, `S`), Verwalten von Vertrauensankern, Ausstellern und Vertrauensdomänen sowie Registrieren, Ändern, Sperren und
+Schlüsselwechsel einer Quelle von Sicherheitsinformationen. Ihre Namen und Ressourcen legt diese Spezifikation noch
+nicht fest.
 
 | Aktion | Anwendungsfall | Ressource |
 |---|---|---|
@@ -4517,9 +4539,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    - d) `condition`: ein Ausdruck (SPEC-460) mit boolschem Ergebnis aus den Operatoren und Funktionen nach SPEC-186 Nr.
      2 und Nr. 3 über `subject.<attributeId>` (Attribute der Identität des Handelnden), `resource.<attributeId>` bzw.
      `resource.<field>` (Attribute des Objekts bzw. Felder des Datensatzes), `principal.issuer`,
-     `principal.principalId`, `principal.principalType`, `principal.systemRoles`, `call.time` und `call.permissions`.
-     `attr` liest dort keine Pfade; Beziehungen trägt allein `path`. Pseudonymisierte Attribute unterliegen SPEC-186 Nr.
-     5; Daten des Lebenszyklus sind keine Attribute und nicht lesbar.
+     `principal.principalId`, `principal.principalType`, `principal.systemRoles`, `call.time` und `call.permissions`,
+     dazu die verifizierten Merkmale des Sicherheitskontexts
+     ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3.), deren Pfade und Typen diese Spezifikation noch
+     nicht festlegt. `attr` liest dort keine Pfade; Beziehungen trägt allein `path`. Pseudonymisierte Attribute
+     unterliegen SPEC-186 Nr. 5; Daten des Lebenszyklus sind keine Attribute und nicht lesbar.
    - e) `attributes` steht nur bei Regeln für `attribute.*`, `calculated.value.*` und `pseudonym.query`, `relationTypes`
      und `target` nur bei Regeln für `relation.*`; ohne `attributes` bzw. `relationTypes` gilt die Regel für jedes
      Attribut bzw. jede Relationsart. Mehrere Alternativen sind mehrere Regeln.
@@ -11693,14 +11717,17 @@ Tokenprüfung führt SPEC-096, die Keycloak-Anbindung SPEC-117.
 
 ### SPEC-092 — Providerneutraler SecurityContext
 
-Der Adapter liefert den `SecurityContext` nach SPEC-042; `permissions` stammen allein aus dem konfigurierten Claim
-(SPEC-480), `issuer` und `sub` identifizieren den externen Principal, und `tenantId` setzt der Adapter nur aus dem
-Mandantenclaim seiner Konfiguration (SPEC-042, SPEC-300 Nr. 2 c)); fehlt er, folgt `TENANT_CONTEXT_MISSING`.
-`identityId` setzt er höchstens als Angabe (SPEC-042 g)) und nur aus dem Identitätsclaim, den seine Konfiguration nennt,
-und nur, wenn er auch `tenantId` setzt; fehlt der Claim oder ist keiner konfiguriert, bleibt das Feld leer. Trägt der
-Claim mehr als einen Wert, weist er den Aufruf mit `IDENTITY_CONTEXT_MISMATCH` ab. Welche Identität der Principal ist,
-bestimmt allein die Zuordnung des Frameworks (SPEC-346). IAM-Fachautorisierung erfolgt über die Policy-Ports (SPEC-126)
-und wird nicht aus Keycloak-Adminrollen implizit abgeleitet. Token und Secrets werden nicht persistiert oder geloggt.
+Im Nachweisprofil OIDC liefert der Adapter den `SecurityContext` nach SPEC-042; `permissions` stammen allein aus dem
+konfigurierten Claim (SPEC-480), `issuer` und `sub` identifizieren den externen Principal, und `tenantId` setzt der
+Adapter nur aus dem Mandantenclaim seiner Konfiguration (SPEC-042, SPEC-300 Nr. 2 c)); fehlt er, folgt
+`TENANT_CONTEXT_MISSING`. `identityId` setzt er höchstens als Angabe (SPEC-042 g)) und nur aus dem Identitätsclaim, den
+seine Konfiguration nennt, und nur, wenn er auch `tenantId` setzt; fehlt der Claim oder ist keiner konfiguriert, bleibt
+das Feld leer. Trägt der Claim mehr als einen Wert, weist er den Aufruf mit `IDENTITY_CONTEXT_MISMATCH` ab. Welche
+Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks (SPEC-346). IAM-Fachautorisierung erfolgt über
+die Policy-Ports (SPEC-126) und wird nicht aus Keycloak-Adminrollen implizit abgeleitet. Token und Secrets werden nicht
+persistiert oder geloggt. Für die übrigen Nachweisprofile nach
+[LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) legt diese Spezifikation die
+Herkunft der Angaben noch nicht fest.
 
 ### SPEC-480 — OIDC-Adapter: Konfiguration und Sicherheitskontext
 Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) und
@@ -12353,12 +12380,18 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       `AUDIT_RESTORE` steht: Lücke und Prüfpunkt der Audit-Ketten (SPEC-222 Nr. 5), Entfall offener Anforderungen der
       Principal-Zuordnung (SPEC-346 Nr. 8), Schließen offener Öffnungen (SPEC-347 Nr. 6), Verwerfen von Läufen, offenen
       Zuordnungen und Bindungen (SPEC-366 Nr. 8), Verfall vorgelegter Kampagnenstarts (SPEC-312 Nr. 7 e)) und Sperren
-      des automatischen Entzugs bestehender Kampagnen (SPEC-312 Nr. 8 b)).
+      des automatischen Entzugs bestehender Kampagnen (SPEC-312 Nr. 8 b)). Von da an hält das Framework in jedem
+      Mandanten jeden erlaubenden Provisionierungsauftrag bis zur Freigabe zurück (SPEC-119 Nr. 3,
+      [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)); wie es diese Wiederanlaufsperre
+      festhält, legt diese Spezifikation noch nicht fest.
     - e) **Einstellungen der Installation erfassen:** Zeitzone je Mandant (SPEC-339 Nr. 2), Abweichungen der
       Transportabsicherung (SPEC-267 Nr. 11 f)), abweichende Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b)),
       abgeschaltete bzw. wieder eingeschaltete Ablage (SPEC-411 Nr. 10 b)
       und e)) und die Abweichung der Dauerhaftigkeit im Broker (SPEC-429 Nr. 13 c)).
-    - f) **Ablage anwenden,** bei jeder Initialisierung, außer sie ist abgeschaltet (SPEC-411 Nr. 8).
+    - f) **Ablage anwenden,** bei jeder Initialisierung, außer sie ist abgeschaltet (SPEC-411 Nr. 8), nach dem
+      Löschprotokoll auch das Einschränkungsprotokoll
+      ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d)); seinen Port und seine Stellung zu
+      den Vermerken legt diese Spezifikation noch nicht fest.
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
       `auditVerification` (SPEC-482 Nr. 5).
     - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers als letzter Schritt,
@@ -12368,10 +12401,10 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       (SPEC-492 Nr. 7 e)). Dann wird `state` `READY`; dann starten Worker, die Zustellung ohne Messaging-Adapter
       (SPEC-492), Outbox-Versand, Consumer (beide erst nach bestandener Prüfung nach SPEC-429 Nr. 9) und das Schreiben
       in die Ablage und nehmen die offene Arbeit wieder auf: Aufträge der Neuberechnung und Aktivierung samt Nachholen,
-      das Entfernen abgelaufener erwarteter Ereignisse, Prozessinstanzen und ihr Abbruch, Provisionierungsaufträge und
-      Neuableitungen, nicht versandte Ereignisse, ausstehende Einträge der Ablage, Läufe der Quellen, der
-      Bestandsaufnahme und der Pseudonymisierung, Löschläufe und fällige Übergänge. `initialize` kehrt nach ihrem Start
-      zurück, nicht nach ihrem Abschluss.
+      das Entfernen abgelaufener erwarteter Ereignisse, Prozessinstanzen und ihr Abbruch, Provisionierungsaufträge
+      außer den zurückgehaltenen (SPEC-119 Nr. 3) und Neuableitungen, nicht versandte Ereignisse, ausstehende Einträge
+      der Ablage, Läufe der Quellen, der Bestandsaufnahme und der Pseudonymisierung, Löschläufe und fällige Übergänge.
+      `initialize` kehrt nach ihrem Start zurück, nicht nach ihrem Abschluss.
 4. **Fehler:** `InitializationFailed` nennt Code und Gegenstand der Ursache, ohne Secrets und Werte. `state` ist wieder
    `CREATED`, nichts wird bedient und kein Worker läuft. Festgeschriebene Schritte bleiben; jeder ist idempotent. Das
    Merkmal des Brokers entsteht mit Nr. 3 h), mit `RestoreNotice` schon mit Nr. 3 d); eine gescheiterte
@@ -12394,7 +12427,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    je `restoreId` einmal. Jede Instanz erhält dieselbe Angabe und wird erst `READY`,
    wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die Initialisierung die Ablage dennoch an, erfasst
    aber keine Lücke des Audits und verwirft weder Öffnungen noch Anforderungen, Läufe, Bindungen und vorgelegte
-   Kampagnenstarts, sperrt keinen automatischen Entzug und schiebt keine zeitgesteuerten Übergänge auf (SPEC-226 Nr. 6);
+   Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen Auftrag zurück
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine zeitgesteuerten
+   Übergänge auf (SPEC-226 Nr. 6);
    eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere diese Schritte beendet hat.
    Ohne die Angabe entsteht das Merkmal des Brokers erst mit Nr. 3 h), und was ein Prozess ohne Messaging-Adapter bis
    dahin im Prozess zustellt, geht nicht an den Broker (SPEC-492 Nr. 7 d)).
@@ -13301,16 +13336,22 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
 3. **Provisionierungszustand:** Die Zustandsmaschine liegt im IAM-Modul `open-iam-provisioning`, der Port in
    `open-iam-api` (SPEC-110,
    SPEC-093). Ein Auftrag trägt genau einen Zustand aus der geschlossenen Menge `PENDING`, `IN_PROGRESS`, `RETRYABLE`,
-   `RECONCILING`, `VERIFIED`, `QUARANTINED`, `DISCARDED`. `IN_PROGRESS` beginnt mit der Übernahme durch einen Worker und
-   umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält den Auftrag mit einer Lease der Dauer
-   `ORDER_LEASE_DURATION` (SPEC-164) und verlängert sie während der Bearbeitung. Ein Fehler **vor** dem ersten
-   schreibenden Aufruf (Vorprüfung, lesender Aufruf, Vorab-Abgleich) hat keine Zielwirkung: Er ist temporär
-   (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`; führt der Versuch trotz eines nicht
-   verfügbaren Tresors Entzüge aus, gilt SPEC-239 Nr. 2 c). Nach `RECONCILING` führen nur der
+   `RECONCILING`, `VERIFIED`, `QUARANTINED`, `DISCARDED` und *zurückgehalten*. Zurückgehalten ist ein erlaubender
+   Auftrag nach einem Restore mit `RestoreNotice` bis zur Freigabe ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung),
+   [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h)): Ihn übernimmt kein Worker,
+   er ist weder `QUARANTINED` noch dauerhaft fehlgeschlagen, verbraucht keinen Versuch, und allein die Freigabe löst
+   ihn; danach läuft er mit dem dann geltenden Sollzustand. Verlangt ein Auftrag auch einschränkende Operationen, werden
+   diese ausgeführt und allein die erlaubenden zurückgehalten; `VERIFIED` wird er erst nach ihnen. Kennung, Felder,
+   Übergänge im Einzelnen und Port dieses Zustands legt diese Spezifikation noch nicht fest. `IN_PROGRESS` beginnt mit
+   der Übernahme durch einen Worker und umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält
+   den Auftrag mit einer Lease der Dauer `ORDER_LEASE_DURATION` (SPEC-164) und verlängert sie während der Bearbeitung.
+   Ein Fehler **vor** dem ersten schreibenden Aufruf (Vorprüfung, lesender Aufruf, Vorab-Abgleich) hat keine
+   Zielwirkung: Er ist temporär (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`; führt der
+   Versuch trotz eines nicht verfügbaren Tresors Entzüge aus, gilt SPEC-239 Nr. 2 c). Nach `RECONCILING` führen nur der
    unbekannte Ausgang eines schreibenden Aufrufs, ein abweichender Istzustand, eine abgelaufene Lease und die
    Wiederaufnahme aus `QUARANTINED` durch eine manuelle Entscheidung. Übergänge:
    - `PENDING → IN_PROGRESS`: Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`, SPEC-279 Nr. 2 b))
-     übernimmt den Auftrag.
+     übernimmt den Auftrag, wenn er nicht zurückgehalten ist.
    - `IN_PROGRESS → VERIFIED`: Der gelesene Istzustand entspricht dem Sollzustand (SPEC-094), und keine für den Auftrag
      nötige Auflösung ist offen, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)).
    - `IN_PROGRESS → RETRYABLE`: Temporärer Fehler ohne Zielwirkung (etwa 429 oder ein Fehler eines lesenden Aufrufs,
@@ -16414,6 +16455,13 @@ die Governance nicht.
    mit `LIFECYCLE_TRANSITION_INVALID` abgewiesen. `DEACTIVATE` und `CHANGE_REASON` mit `SECURITY_HOLD` oder `LEFT`
    bleiben zulässig; unter der Sperre bleibt der Austritt fällig und unvollzogen wie nach
    [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c).
+
+   Das Anwenden eines Eintrags des Einschränkungsprotokolls bei der Initialisierung bewirkt den Übergang nach
+   `DISABLED` mit `LEFT` bzw. `SECURITY_HOLD` mit allen Wirkungen dieser Tabelle; die Bedingungen des ursprünglichen
+   Übergangs gelten als erfüllt ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d) und e)).
+   Beim Austritt ist `deletionDueAt` der Zeitpunkt des Eintrags plus `LIFECYCLE_DELETION_PERIOD`, als Lesart nach dem
+   Wortlaut von e) („seine Löschfrist beginnt mit dem Zeitpunkt des Eintrags“). Bezeichnung des Übergangs, `since` und
+   `holdTriggeredBy` legt diese Spezifikation noch nicht fest.
 4. **Prüfreihenfolge und Vier-Augen-Regel:** Zuerst der Befehl: Ein `transition`, der kein Befehl des Ports ist
    (`RETURN_DUE`, `ENTRY_DUE`, `EXIT_DUE`, `REJOIN_DUE`, `DELETE_DUE` oder ein unbekannter Wert, SPEC-228 Anm. 1), ist
    `LIFECYCLE_TRANSITION_INVALID` ohne Berechtigungsprüfung. Danach Berechtigung (SPEC-126, Deny-by-default), erwartete
@@ -16643,9 +16691,12 @@ Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32-
    mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen, und die bisherige Konfiguration bleibt wirksam. Die Frist beginnt
    mit `since` des Übergangs nach `DISABLED` mit `LEFT` (`DEACTIVATE`, `CHANGE_REASON`, `EXIT_DUE` oder das Aufheben
    einer Sperre bei fälligem Austritt); `REACTIVATE` und `REJOIN_DUE` brechen sie ab, ein erneuter Übergang nach `LEFT`
-   beginnt eine neue. Ein `rejoinDate` ändert die Frist nicht.
+   beginnt eine neue. Ein `rejoinDate` ändert die Frist nicht. Bei einem aus dem Einschränkungsprotokoll angewendeten
+   Austritt beginnt sie mit dem Zeitpunkt des Eintrags, nicht mit dem des Anwendens (SPEC-224 Nr. 3, Lesart nach dem
+   Wortlaut von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)).
 6. **Nach einem Restore** ([LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) e)): Nach
-   `AuditRecovery.recordRestore` und der Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5, SPEC-125) führt die
+   `AuditRecovery.recordRestore` und dem Anwenden der Ablage einschließlich des Einschränkungsprotokolls (SPEC-222
+   Nr. 5, SPEC-125, SPEC-428 Nr. 3 f)) führt die
    Zeitsteuerung je Mandant `EXIT_DUE` sofort aus, `RETURN_DUE`, `ENTRY_DUE`, `REJOIN_DUE` und `DELETE_DUE` erst, wenn
    `LIFECYCLE_POST_RESTORE_DELAY` (SPEC-233) ab dem im Audit erfassten Abschluss des Restore verstrichen ist, gleich ob
    sie vorher oder in der Frist fällig wurden. Ein Neustart beginnt die Frist nicht neu. Ohne `RestoreNotice` (SPEC-428
@@ -16658,10 +16709,11 @@ Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32-
    - c) Wird eine im Verlustfenster verlorene Änderung nicht innerhalb der Frist wiederholt, wird der alte Stand
      vollzogen.
    - d) Eine im Verlustfenster gesetzte Sicherheitssperre und ein dort liegender Austritt gelten nach dem Restore,
-     wenn ihr Eintrag in der Ablage steht; ein Aufheben im Verlustfenster setzt keine Sperre und hebt eine im Stand
-     der Sicherung bestehende nicht auf ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) `LEFT` und
-     `SECURITY_HOLD`, [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a) und e)). Wie
-     das Framework sie anwendet, legt diese Spezifikation noch nicht fest. Der Aufschub nach b) und
+     wenn ihr Eintrag in der Ablage steht. Maßgeblich ist der letzte Eintrag zu der Identität: Ist er das Aufheben
+     einer Sicherheitssperre, setzt das Protokoll keine Sperre, und eine Sperre, die der Stand der Sicherung führt,
+     bleibt, bis der Security Officer sie erneut aufhebt ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)
+     `LEFT` und `SECURITY_HOLD`, [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a) und e)).
+     Wie das Framework sie anwendet, legt diese Spezifikation noch nicht fest. Der Aufschub nach b) und
      `LIFECYCLE_POST_RESTORE_DELAY` betrifft allein zeitgesteuerte Übergänge.
 7. **Beobachtung:** Die Metrik `iam.lifecycle.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht
    ausgeführten Übergangs nach Nr. 1, ohne Attribute; SPEC-130) zeigt den Rückstand; Alarmschwelle ist das Überschreiten
@@ -18541,13 +18593,14 @@ Technische Ausführung von [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisu
    besteht bis zum Lauf (SPEC-424 Nr. 4). Eine Anfrage `REQUESTED` mit `dueAt` ≤ `now` wird nicht mehr entschieden
    (SPEC-310 Nr. 4), auch bevor der Lauf sie auf `EXPIRED` setzt; offen bleibt sie bis dahin.
 7. **Uhr und Restore:** Die Worker nutzen den Port `Clock` (SPEC-226 Nr. 4), den die Tests setzen; kein Übergang
-   geschieht vor seiner Fälligkeit. Nach einem Restore (SPEC-222 Nr. 5) und der Wiederanwendung des Löschprotokolls
-   werden fällige Übergänge sofort ausgeführt. Eine im Verlustfenster beendete Zuweisung, auch durch Entzug,
-   Fristende oder Rezertifizierung, und ein dort beendeter Zugriff bleiben beendet, wenn ihr Eintrag in der Ablage
-   steht ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a)); übrige im Verlustfenster
-   verlorene Entzüge und Entscheidungen wiederholt der Betreiber. Vorgelegte, nicht zugestimmte Kampagnenstarts
-   verfallen (SPEC-312 Nr. 7 e)). Allein mit `RestoreNotice` verlieren bestehende Kampagnen mit `autoRevoke` den
-   automatischen Entzug und eskalieren am Fristende nur (SPEC-312 Nr. 8 b)).
+   geschieht vor seiner Fälligkeit. Nach einem Restore (SPEC-222 Nr. 5) und dem Anwenden der Ablage einschließlich
+   des Einschränkungsprotokolls (SPEC-428 Nr. 3 f)) werden fällige Übergänge sofort ausgeführt. Eine im Verlustfenster
+   beendete Zuweisung, auch durch Entzug, Fristende oder Rezertifizierung, und ein dort beendeter Zugriff bleiben
+   beendet, wenn ihr Eintrag in der Ablage steht
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a)); übrige im Verlustfenster verlorene
+   Entzüge und Entscheidungen wiederholt der Betreiber. Vorgelegte, nicht zugestimmte Kampagnenstarts verfallen
+   (SPEC-312 Nr. 7 e)). Allein mit `RestoreNotice` verlieren bestehende Kampagnen mit `autoRevoke` den automatischen
+   Entzug und eskalieren am Fristende nur (SPEC-312 Nr. 8 b)).
 8. **Beobachtung:** Die Metrik `iam.access.due.age` (SPEC-334) zeigt den Rückstand; Alarmschwelle ist das Doppelte von
    `GOVERNANCE_DUE_CHECK_INTERVAL`.
 
@@ -18617,7 +18670,7 @@ SPEC-344, SPEC-367 und SPEC-399. Jedes Szenario prüft Zustände, Audit, Ereigni
 | GOV-E2E-016 | Zuordnung und Startzustand: neuer Mandant mit aktiviertem erstem Modell, ein Principal ohne Identität legt zwei Identitäten an und ordnet zwei Principals zu, ordnen mit Zustimmung eine dritte Identität mit Principal zu, schlagen eine Rolle mit diesem als Verantwortlichem vor, geben sie frei und konfigurieren, geben frei und starten den ersten Lauf einer führenden Quelle (QUE-E2E-018); in einem zweiten Mandanten mit einer Person mit Principal wird der ersten Identität direkt ein Principal zugeordnet, danach der zweiten, auch nachdem eine der beiden Personen ausgetreten, ihre Identität gelöscht oder ihre Zuordnung gelöst ist; in einem dritten Mandanten entstehen die zwei Personen erst durch den Wechsel der Verantwortlichen einer Dienstidentität mit Principal, danach Wechsel zurück und direkte Zuordnung; in einem vierten Mandanten nacheinander: ein Principal wird einer Identität zugeordnet und gelöst, danach einer anderen und dann ein dritter, einmal wird die erste Identität dazwischen gelöscht bzw. tritt aus; zwei gleichzeitige Zuordnungen verschiedener Personen nach der ersten; je ein Aufruf eines Principals mit zugeordneter Identität, dessen Token sie nicht nennt, und eines Dienstes ohne Zuordnung; eigener Principal, Identität der eigenen Person, zweite Identität für einen Principal, Identität eines anderen Mandanten, ohne Berechtigung, abweichende Angabe mit und ohne Zuordnung; ein in A zugeordneter Principal ruft in B auf | Jeder Schritt gelingt ohne weiteren Startweg; erste direkte Zuordnung wirkt, die zweite ist `PRINCIPAL_APPROVAL_REQUIRED`, im dritten Mandanten ebenso nach dem Wechsel zurück; im vierten wirken die ersten beiden ohne Zustimmung, die dritte ist `PRINCIPAL_APPROVAL_REQUIRED`, von den gleichzeitigen gelingt eine; der Sicherheitskontext nennt die zugeordnete bzw. keine Identität, in B keine; `FOUR_EYES_VIOLATION`, `PRINCIPAL_LINK_CONFLICT`, `PRINCIPAL_LINK_INVALID`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISMATCH` ohne Änderung, jede auditiert |
 | GOV-E2E-017 | Zweite Person: zwei zugeordnete Personen und weitere; ein berechtigter Principal mit zweitem, nicht zugeordnetem Konto ordnet dieses einer neu angelegten Identität, einer mit Rechten aus Beziehungen oder Bedingungen und einer fremden aktiven Person zu, einzeln und als Liste, und ändert und löst Zuordnungen; Zustimmung durch ihn selbst, über einen zweiten Principal, durch die betroffene Identität, durch den Inhaber des zuzuordnenden Principals, durch einen Principal ohne aktive Personenidentität, auch bei einer Liste mit nur einem solchen Eintrag; Liste, die keine der beiden Personen betrifft; Liste mit einem unzulässigen Eintrag, mit genau 100 und mit 101 Einträgen; Änderung der Zuordnung eines Principals der Anforderung zwischen Anforderung und Zustimmung, einmal direkt in einer Öffnung (SPEC-347), einmal durch die Zustimmung zu einer anderen Anforderung mit demselben Principal, dazu als Gegenprobe die Änderung der Zuordnung eines anderen Principals; gleichzeitige Zustimmung und Umhängen der Zustimmenden | Bis zur Zustimmung keine Änderung; jede unzulässige Zustimmung `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` und auditiert; die zulässige Liste wirkt ganz, jede Zuordnung mit eigenem Ereignis für Anforderung und Wirkung; die unzulässigen Listen ändern nichts; die betroffene Anforderung ist `LAPSED`, Zustimmung `PRINCIPAL_REQUEST_STATE_INVALID`; die Anforderung eines anderen Principals bleibt offen |
 | GOV-E2E-018 | Wiederöffnen: zwei Identitäten mit Rollenzuweisung und Principals eines nicht mehr verwendeten Ausstellers, Modell mit Zuordnen aus Berechtigung des Sicherheitskontexts; ein Principal des neuen Ausstellers ohne Identität ordnet vor der Öffnung, während ihr (auch in einer zweiten Instanz und nach Neustart), nach `close` ohne Neustart (auch in einer anderen Instanz und nach einem Neustart), nach erneutem `open` derselben `openingId`, nach ihrem Ende und nach Restore auf einen Stand mit offener, inzwischen geschlossener Öffnung zu, einmal mit und einmal ohne `RestoreNotice`; gleichzeitig `close` und eine direkte Änderung; Mandanten A (geöffnet) und B (nicht), beide mit zwei zugeordneten Personen, Zuordnen in B ohne Zustimmung; Zuordnung zur eigenen Person in A; `open` mit Ende mehr als 24 h nach dem Aufruf und in der Vergangenheit, mit unbekanntem und gesperrtem Mandanten, mit derselben `openingId` und anderem Ende, gescheiterte Audit-Erfassung; ein Principal sucht eine Operation zum Öffnen an Ports und Schnittstellen; Mandantenkonfiguration und Regelpaket mit einem solchen Eintrag | Zuordnung nur während der Öffnung, sonst `PRINCIPAL_APPROVAL_REQUIRED` ohne Änderung, nach dem Commit von `close` keine; `PRINCIPAL_BOOTSTRAP_OPENING` mit `OPENED`, `CLOSED` (auch durch den Restore mit Angabe; ohne Angabe wirkt die Öffnung des Stands bis `until`, SPEC-428 Nr. 6) und Ende, je Zuordnung `reopened = true`; B unberührt; die unzulässigen Aufrufe `PRINCIPAL_OPENING_INVALID`, `TENANT_UNKNOWN` bzw. `TENANT_SUSPENDED` ohne Wirkung; ohne Erfassung keine Öffnung; kein Principal, keine Policy und keine Konfiguration öffnet (`OPERATION_UNKNOWN`) |
-| GOV-E2E-019 | Gelöschte Identität: Principal mit Berechtigungen im Sicherheitskontext, an die das Modell Rechte knüpft, dessen Identität gelöscht wird, mit offener Anforderung zu ihr; Lesen und Ändern; Lösen mit und ohne Zustimmung; `LookupKeyProvider` nicht verfügbar; Sicherung vor dem Löschen und vor einer weiteren Anforderung, Restore mit erneut angewendeter Löschung | Zuordnung ohne Aussteller und Kennung (Scanner über die Zeilen, die Einträge der Anforderungen und die Vermerke ruhender Stellungen), Anforderung `LAPSED`; jeder Aufruf `ACCESS_DENIED` mit `IDENTITY_CONTEXT_REJECTED`; Lösen nur mit Zustimmung; bei nicht verfügbarem Schlüssel `PRINCIPAL_KEY_UNAVAILABLE`; nach dem Restore ebenso, offene Anforderungen `LAPSED`, eine danach gelöste Zuordnung bleibt gelöst (SPEC-346 Nr. 8) |
+| GOV-E2E-019 | Gelöschte Identität: Principal mit Berechtigungen im Sicherheitskontext, an die das Modell Rechte knüpft, dessen Identität gelöscht wird, mit offener Anforderung zu ihr; Lesen und Ändern; Lösen mit und ohne Zustimmung; `LookupKeyProvider` nicht verfügbar; Sicherung vor dem Löschen und vor einer weiteren Anforderung, Restore mit erneut angewendeter Löschung | Zuordnung ohne Aussteller und Kennung (Scanner über die Zeilen, die Einträge der Anforderungen und die Vermerke ruhender Stellungen), Anforderung `LAPSED`; jeder Aufruf `ACCESS_DENIED` mit `IDENTITY_CONTEXT_REJECTED`; Lösen nur mit Zustimmung; bei nicht verfügbarem Schlüssel `PRINCIPAL_KEY_UNAVAILABLE`; nach dem Restore ebenso, offene Anforderungen `LAPSED`, eine danach gelöste Zuordnung bleibt gelöst (SPEC-346 Nr. 8; Lesart nach dem Wortlaut von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d): Tritt der Eintrag hinter die erneut angewendete Löschung zurück ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)), ist der Ausgang derselbe, weil die Zeile nach SPEC-346 Nr. 7 keinen Principal mehr nennt) |
 | GOV-E2E-020 | Entscheidende Handlungen ohne aktive Personenidentität: je eine offene Handlung (Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben und ablehnen, Ausnahme genehmigen, Sperre aufheben und `CHANGE_REASON` nach `LEFT`, fälliges Austrittsdatum ändern, Ruheeintrag bestätigen, Zuordnung anfordern, zustimmen und ablehnen, quarantänierten und dauerhaft fehlgeschlagenen Auftrag entscheiden, Rückführung freigeben, angehaltenen Lauf freigeben, Quellenkonfiguration freigeben und ablehnen, Konto zuordnen und ausnehmen, Änderung der Abbildung und Einschalten der Erstübernahme freigeben und ablehnen, dem Start einer Kampagne mit `autoRevoke` zustimmen und ihn ablehnen) und Principals mit allen Erlaubnissen, denen keine oder eine gelöschte Identität zugeordnet ist oder eine in `PLANNED`, `DISABLED`, `DELETED`, mit fälligem Austritt oder eine Dienstidentität; dazu Mandantenverwaltung ohne Identität und Aktivierung eines unterschriebenen Pakets | Jede Handlung `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne Zustandsänderung und auditiert; Mandantenverwaltung und Paketaktivierung folgen allein SPEC-301 bzw. SPEC-041 |
 | GOV-E2E-021 | Dieselbe Person: Person P mit zwei Principals und Dienstidentität D mit eigenem Principal, für die sie verantwortlich ist, die Policy erlaubt allen alles; eigene Anfrage und Anfrage für D genehmigen, Ausnahme für D, Änderung einer von D getragenen Rolle freigeben, die eigene Vorgesetzte über den Principal von D setzen, selbst ausgelöste Sperre aufheben, D rezertifizieren, selbst angeforderte Rückführung und Zuordnung freigeben, ein Paket mit zwei Schlüsseln von P unterschreiben, D ein Konto zuordnen, einen selbst angeforderten Lauf und eine selbst geänderte Quellenkonfiguration über den zweiten Principal freigeben, dem Start einer selbst vorgelegten Kampagne zustimmen; zwischen den beiden Handlungen den ersten Principal umhängen bzw. die Verantwortung für D wechseln, in beiden Richtungen | Jede zweite Handlung `FOUR_EYES_VIOLATION`, `LIFECYCLE_HOLD_RELEASE_REJECTED`, `REIDENTIFICATION_DENIED` bzw. `RULE_PACKAGE_NOT_APPROVED` ohne Änderung und auditiert, auch nach dem Umhängen oder Wechsel (Stand beider Handlungen und der Prüfung) |
 | GOV-E2E-022 | Kein anderer Weg: ein Principal mit allen Schreibrechten der Objektverwaltung versucht, über Objekt- und Relationsports, Befehle eines Prozesses und Regelpaket eine Sicherheitssperre aufzuheben, Art, Verantwortliche, Vorgesetzte, Daten, eine Zuordnung eines Principals, den Zustand einer Anfrage, eine Ausnahme, eine Vertretung, eine Quellenkonfiguration, einen Lauf, eine Verknüpfung, einen Sperrvermerk oder eine Ausnehmung zu ändern (unbekanntes Attribut, unbekannter Typ, verwaltete Relation, Kennung eines Datensatzes) | Jeder Versuch ohne Änderung abgewiesen und auditiert (`SCHEMA_VALIDATION_FAILED`, `MANAGED_TYPE_WRITE_REJECTED`, `OBJECT_NOT_FOUND`, `RULE_PACKAGE_REJECTED`, `PROCESS_DEFINITION_INVALID`) |
@@ -19576,12 +19629,12 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
    `ActorRecord` anderer Handlungen tragen die Kennungen unverändert.
 8. **Restore:** Es gelten die Zeilen und der Startzustand des Sicherungsstands. Die erneut angewendete Löschung
    (SPEC-125 g)) wirkt wie Nr. 7. Vor der Annahme von Schreibzugriffen setzt das Framework jede offene Anforderung auf
-   `LAPSED`. Abweichend davon bleibt eine nach der Sicherung gelöste Zuordnung gelöst, und eine geänderte ist von der
-   bisherigen Identität gelöst, wenn ihr Eintrag in der Ablage steht; eine danach neu entstandene Zuordnung und das
-   Ziel einer Änderung gehen verloren ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d),
+   `LAPSED`. Abweichend davon bleibt eine nach der Sicherung gelöste Zuordnung gelöst und ist eine geänderte von der
+   bisherigen Identität gelöst, jeweils wenn ihr Eintrag in der Ablage steht; eine danach neu entstandene Zuordnung und
+   das Ziel einer Änderung gehen verloren ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d),
    [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a) und e)). Wie das Framework das
-   anwendet, legt diese Spezifikation noch nicht fest. Ein Restore auf einen Stand vor dem Ende des Startzustands
-   stellt ihn wieder her.
+   anwendet, legt diese Spezifikation noch nicht fest. Ein Restore auf einen Stand vor dem Ende des Startzustands stellt
+   ihn wieder her.
 9. **Ruhende Stellungen:** Ordnet `LINK` oder `RELINK` einen Principal einer Identität in `DISABLED` mit `LEFT` oder in
    `DELETED` zu, meldet `open-iam-identity` den Anlass über `IdentityLifecycleParticipant`; `open-iam-access` und
    `open-iam-governance` schreiben über `DormancyRecorder` in derselben Transaktion die Einträge `ROLE_OWNER`,
@@ -19670,6 +19723,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Ziele ohne bestätigtes Konto zum Löschen einer Identität freigeben | SPEC-483 Nr. 9 |
    | Rückführung freigeben (Identitäten eingebunden) | SPEC-239 Nr. 3 |
    | Änderung der Abbildung oder das Einschalten der Erstübernahme eines Ziels freigeben und ablehnen (Identitäten eingebunden) | SPEC-408 Nr. 6 |
+   | zurückgehaltene Aufträge nach einem Restore freigeben, Sperre externer Freigaben nach einem Restore freigeben, Schutzoperation und Notfallentzug auslösen | noch nicht festgelegt ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j)) |
 
 2. **Bedingung:** Nach der Berechtigung und in der Transaktion der Handlung ist dem Principal eine Identität zugeordnet
    (SPEC-346), die im Mandanten vorhanden, `ACTIVE`, ohne fälligen Austritt (SPEC-339 Nr. 3 a)) und von der Art
@@ -24144,3 +24198,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Ereignis einer Abweisung im Prozess: jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht fehlt; die Ausnahme des Guards ist keine Abweisung und erfasst keines (SPEC-401 Nr. 3 e) (3)) |
 | 2026-12-17 | Lastenheft 0.101.0, Personen im Berechtigungsexport: `access.report.read` für Bericht und Export am Objekt des Filters, je weitere Identität der Person nach [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) e) zusätzlich (SPEC-383, SPEC-313 Nr. 1); leerer Bericht als Lesart zu „Boundary (leer)“ und e) mit offener Frage an den Operator (SPEC-313 Nr. 1, `GOV-E2E-012`); `identityAttributes` einer weiteren Identität der Person leer (SPEC-313 Nr. 3), Attribute der Position ohne Verweis darauf (SPEC-312 Nr. 6); Export des ganzen Mandanten als Exporte nach jeder Identität, Rolle und jedem Angebot, Nachweis mit Leserecht auf die Zuordnungen (SPEC-313 Nr. 5); die Berechtigungsberichte nennen bei Dienstidentitäten die Person, als Lesart (SPEC-338 Nr. 8); Lesart zur leeren Seite von `assignments` nachgezogen (SPEC-314 Nr. 2); betroffene Anforderungen: [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
 | 2026-12-17 | Lastenheft 0.105.1, Widersprüche zu den neuen Einschränkungen nach einem Restore und den Nachweisprofilen bereinigt: Sicherheitssperre und Austritt im Verlustfenster gelten mit Eintrag in der Ablage, ein Aufheben dort setzt keine Sperre (SPEC-226 Nr. 6 d)); eine nach der Sicherung gelöste oder geänderte Zuordnung lebt nicht wieder auf (SPEC-346 Nr. 8, `GOV-E2E-019`); beendete Zuweisungen und Zugriffe bleiben beendet (SPEC-315 Nr. 7, SPEC-424 Nr. 7); Sperre und Austritt aus der Ablage wirken auf Vertretungen wie sonst (SPEC-412 Nr. 8); im gesperrten Mandanten ändert allein das Anwenden der Ablage Aufträge und Fristen (SPEC-301 Nr. 6 a)); das Verbot anderer Nachweise auf das Nachweisprofil OIDC eingegrenzt (SPEC-091); das Anwenden und die übrigen Profile legt diese Spezifikation noch nicht fest; betroffene Anforderungen: [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
+| 2026-12-17 | Lastenheft 0.105.1, geschlossene Mengen und Abläufe, die neue Zusagen ausschlossen, geöffnet; was sie technisch tragen, legt diese Spezifikation noch nicht fest: zurückgehaltener Auftrag als eigener Zustand ohne Worker, Versuch und Quarantäne, gelöst allein durch die Freigabe (SPEC-119 Nr. 3), Wiederanlaufsperre und Einschränkungsprotokoll in der Initialisierung (SPEC-428 Nr. 3 d), f), h) und Nr. 6, SPEC-411 Nr. 8, SPEC-226 Nr. 6, SPEC-315 Nr. 7); verifizierte Merkmale im Sicherheitskontext, in `Call` und als Quellen von Bedingungen (SPEC-042, SPEC-382 Nr. 1 d), SPEC-384 Nr. 2 d)), Adapterangaben allein für das Nachweisprofil OIDC (SPEC-092); neue Aktionen, entscheidende Handlungen und Ausnahmen von der Frage an die Policy (SPEC-383, SPEC-348 Nr. 1, SPEC-382 Nr. 5 h)); angewendeter Austritt und angewendete Sperre als Übergang mit Löschfrist ab dem Zeitpunkt des Eintrags, als Lesart (SPEC-224 Nr. 3, SPEC-226 Nr. 5); der letzte Eintrag entscheidet über das Aufheben einer Sperre (SPEC-226 Nr. 6 d)); Bedingung des Eintrags für gelöste und geänderte Zuordnung (SPEC-346 Nr. 8), Orakel von `GOV-E2E-019` als Lesart; betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) |
