@@ -65,31 +65,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Die Zuordnungstabelle in §3 führt je Position der Startmessung genau eine Zeile: Position, Klasse nach Nr. 4 der
+- [x] Die Zuordnungstabelle in §3 führt je Position der Startmessung genau eine Zeile: Position, Klasse nach Nr. 4 der
       ADR, Träger als Link oder Kennung und Grund. Der Mengenvergleich der Positionsliste aus dem
       Messbefehl mit der ersten Spalte der Tabelle ist in beide Richtungen leer; §7 nennt Befehl und Ergebnis.
-- [ ] Jeder Slice als Träger nimmt seine Positionen an: Ein bestehender Slice nennt sie in **Bezug** oder **Berührte
+- [x] Jeder Slice als Träger nimmt seine Positionen an: Ein bestehender Slice nennt sie in **Bezug** oder **Berührte
       Spec-Stellen** und in seiner DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf
       eine offene Welle oder eine Zeile unter „Nächste Wellen“.
       Ein Target (Gate) und eine vorschreibende Stelle (Verfahren) stehen mit Kennung in der Tabelle und bestehen;
       eine zurückgezogene Position nennt den Status statt eines Trägers.
-- [ ] Eine Position der Klasse Spec-Lücke nennt den fehlenden Satz; trägt ein Satz des Lastenhefts oder der
+- [x] Eine Position der Klasse Spec-Lücke nennt den fehlenden Satz; trägt ein Satz des Lastenhefts oder der
       Spezifikation sie schon, steht sie in einer anderen Klasse.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -347,7 +347,7 @@ dasteht.
 
 - Ein Kriterium einer `LH-FA` hängt an Produktpfaden mehrerer Wellen; ein einziger Träger deckt es nicht. Der Lauf
   wählt den Slice, dessen Bau das Kriterium zuletzt vollständig macht, und nennt die übrigen im Grund.
-  — **Ausgang:** siehe §7.
+  — **Ausgang:** eingetreten, in §7.
 
 ## 7. Closure-Notiz
 
@@ -383,7 +383,29 @@ Test-Position je Kriteriums-Variante gegen die Umsetzungen in `src/main` hielt; 
 Position steht als Spec-Lücke: Für jede trägt ein Satz des Lastenhefts das Kriterium so, dass ein Fall es prüfen kann
 (`BEO-ALL/zusage-als-spec-luecke-gefuehrt`, kein drittes Auftreten).
 
-Die übrige Closure-Notiz entsteht bei der Closure.
+**Ergebnis:** Jede der 185 Positionen des Lastenhefts unter „Ohne Nachweis“ hat genau eine Klasse nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 und einen Träger: Test 19
+(slice-500, slice-075), Produkt 160, Gate 4, Verfahren 2. 15 neue Träger liegen in `open/` (slice-500 bis
+slice-514), zehn bestehende nehmen ihre Positionen in Bezug und DoD an. slice-503, slice-510, slice-512, slice-513
+und slice-514 werden vor dem Start zerlegt; ihre Teile übernehmen die Positionen, und die Tabelle hier zieht nach.
+
+**Belege:** [Review](../../../reviews/2026-12-17-slice-490-review.md) mit Nachschau auf `eca040093` (F-1 an zwei
+Positionen offen, danach behoben) · [Verifikation](../../../reviews/2026-12-17-slice-490-verifikation.md) auf
+`77579e6d7` (F-1 behoben). Die Umstufung nach der Nachschau (`9d340b565`) prüfte die Closure selbst: das Prüfskript
+des Verifiers über alle Träger ohne Befund, Mengenvergleich leer, `PolicyQueryPort` und `AuditRetention` ohne
+Umsetzung in `src/main` außer im Testkit. `make gates` auf dem Stand für `main`, Commit in der Closure-Meldung. Der Diff
+ändert nur Planungsdokumente, keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7; E2E-Läufe entfallen.
+
+**Risiken:** Kriterium über mehrere Wellen — **eingetreten**, gehalten wie vorgesehen: Träger ist der Slice, der es
+zuletzt vollständig macht, die übrigen stehen im Grund.
+
+**Steering-Loop:** Die Klasse Test verlangt einen gelesenen Produktpfad je Kriteriums-Variante, nicht eine Probe über
+Modul- und Testnamen. Mit diesem Slice erreicht `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` drei Belege und geht
+in die Steering-Loop-Einträge der Closure von [wave-015-restabdeckung](../wave-015-restabdeckung.md); slice-491 und
+slice-492 lesen die Regel schon vorher als Risiko.
+
+**Register:** neue Belege in `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (3×, F-1) und
+`BEO-ALL/pruefumfang-kleiner-als-die-zusage` (F-2, F-3, Verifikation F-1).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
