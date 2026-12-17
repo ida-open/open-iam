@@ -39,37 +39,58 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
 
 **Beschreibung:** Neuer Punkt e) in [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte):
 
-- e) Person und Principals: Der Export nach b) nennt je Identität ihre Person nach dem Glossareintrag „Dieselbe Person“
-  und die ihr zugeordneten Principals mit Aussteller und Kennung
-  ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a)). Die Person einer Identität
-  der Art `PERSON` ist sie selbst; die einer Dienstidentität ist die als Verantwortliche benannte Identität
-  ([LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)), auch während diese Verantwortung
-  nicht wirksam ist ([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Eine
-  Dienstidentität ohne Verantwortliche steht ohne Person und ist so ausgewiesen. Ein Export nach Identität enthält alle
-  Identitäten ihrer Person, zusammengefasst unter der Person, mit ihren Zuweisungen, Zugriffen aus Zugriffsangeboten und
-  Principals, auch eine Identität ohne Zuweisung; ein Export nach Rolle nennt je Zuweisung die Person. (Vorschlag, offen
-  für den Auftraggeber) Aussteller und Kennung eines Principals stehen nur im Export eines Principals, der auch die
-  Zuordnungen lesen darf ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); sonst
-  nennt der Export die Person ohne Principals und weist das aus. Der Export fügt einer Identität kein Attribut außer
-  ihrer Kennung hinzu; pseudonymisierte Attribute erscheinen nach c) als Pseudonym
-  ([LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)). Eine Zuordnung zu
-  einer gelöschten Identität ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d))
-  erscheint nicht. Ist die Kennung eines Principals selbst ein Personendatum, etwa eine E-Mail-Adresse, steht sie im
-  Export; die Einordnung nach [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
-  schließt das ein. (Vorschlag, offen für den Auftraggeber)
+- e) Person und Principals: Abruf und Export nach b) nennen je Identität ihre Person nach dem Glossareintrag „Dieselbe
+  Person“ und die ihr zugeordneten Principals mit Aussteller und Kennung
+  ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a)); ein Bericht nach Identität
+  enthält die Identitäten ihrer Person, zusammengefasst unter der Person, und ein Bericht nach Rolle nennt je Zuweisung
+  die Person.
+
+Die Person einer Identität der Art `PERSON` ist sie selbst; die einer Dienstidentität ist die als Verantwortliche
+benannte Identität ([LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)), auch während
+diese Verantwortung nicht wirksam ist
+([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Fällt die
+Verantwortliche nach [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) weg, steht die
+Dienstidentität ohne Person und ist als ohne Verantwortliche
+ausgewiesen. Eine weitere Identität der Person erscheint mit ihren Zuweisungen, Zugriffen aus Zugriffsangeboten und
+Principals, auch ohne Zuweisung, nur, wenn der Aufrufende den Bericht auch zu ihr abrufen darf; sonst erscheint sie
+nicht, und der Bericht weist nicht aus, dass etwas fehlt. Die Person benennt er mit der Kennung ihrer Identität der
+Art `PERSON`, wie a) die verantwortliche Identität nennt. Vollständig ist die Zusammenfassung damit nur für einen
+Principal, der den Bericht zu jeder Identität der Person abrufen darf. (Vorschlag, offen für den Auftraggeber)
+
+Aussteller und Kennung eines Principals stehen nur im Bericht eines Principals, der auch die Zuordnungen lesen darf
+([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); sonst nennt der Bericht die
+Person ohne Principals und weist das aus. Der Bericht fügt einer Identität
+kein Attribut außer ihrer Kennung hinzu; pseudonymisierte Attribute erscheinen nach c) als Pseudonym
+([LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)). Eine
+Zuordnung zu einer gelöschten Identität
+([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d)) erscheint nicht, weil sie keine
+Identität und keine Person hat;
+die Abfrage nach [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j) weist sie aus,
+damit sie gelöst werden kann. Ist die Kennung eines Principals selbst ein
+Personendatum, etwa eine E-Mail-Adresse, steht sie im Bericht; die Einordnung nach
+[LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) schließt das ein.
+(Vorschlag, offen für den Auftraggeber)
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Im Mandanten A eine Person mit zwei Identitäten, der Identität I1 der Art `PERSON` mit den
   Principals P1 und P2 und der von I1 verantworteten Dienstidentität I2 mit dem Principal P3, je mit einer Zuweisung,
-  und ein Principal, der Bericht und Zuordnungen lesen darf. Wenn: er nach I2 und nach I1 exportiert. Dann: enthalten
-  beide Exporte I1 und I2 geschlossen unter einer Person mit der Kennung von I1, je mit ihrer Zuweisung, P1 und P2 bei
-  I1 und P3 bei I2 mit Aussteller und Kennung.
+  und ein Principal, der Bericht und Zuordnungen lesen darf. Wenn: er den Bericht nach I2 und nach I1 abruft und
+  exportiert. Dann: enthalten beide Exporte und die beiden Abrufe übereinstimmend I1 und I2 geschlossen unter einer
+  Person mit der Kennung von I1, je mit ihrer Zuweisung, P1 und P2 bei I1 und P3 bei I2 mit Aussteller und Kennung.
 - **Boundary (Rolle):** Gegeben: Der Fall des Happy Path, I1 und I2 tragen dieselbe Rolle. Wenn: nach dieser Rolle
   exportiert wird. Dann: nennt der Export bei beiden Zuweisungen dieselbe Person.
 - **Boundary (Verantwortung):** Gegeben: Der Fall des Happy Path. Wenn: I1 unter `SECURITY_HOLD` steht, danach die
   Verantwortung für I2 auf I3 wechselt und danach I3 gelöscht wird. Dann: steht I2 zuerst unter der Person von I1, dann
   unter der von I3 und nicht mehr unter der von I1, und zuletzt ohne Person, so ausgewiesen.
+- **Boundary (Austritt der Verantwortlichen):** Gegeben: Der Fall des Happy Path. Wenn: I1 austritt und danach nach I1
+  und nach I2 exportiert wird. Dann: steht I2 ohne Person, als ohne Verantwortliche ausgewiesen, und der Export nach I1
+  enthält I2 nicht.
+- **Boundary (Leserecht je Identität):** Gegeben: Der Fall des Happy Path und ein Principal, der den Bericht zu I2 und
+  die Zuordnungen, aber nicht den Bericht zu I1 abrufen darf. Wenn: er nach I2 exportiert und nach I1 exportiert. Dann:
+  enthält der erste Export I2 unter der Person mit der Kennung von I1, ohne Zuweisungen, Zugriffe und Principals von I1
+  und ohne Hinweis, dass etwas fehlt; der zweite wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung
+  abgewiesen.
 - **Boundary (ohne Leserecht auf Zuordnungen):** Gegeben: Ein Principal, der den Bericht, aber nicht die Zuordnungen
   lesen darf. Wenn: er nach I1 exportiert. Dann: enthält der Export I1 und I2 unter einer Person, keinen Aussteller und
   keine Kennung eines Principals, und er weist das aus.
@@ -87,8 +108,9 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
   Wenn: der ganze Mandant exportiert und der Export mit einem Payload-Scanner geprüft wird. Dann: findet der Scanner
   weder Aussteller noch Kennung dieser Zuordnung.
 
-**Out-of-Scope:** Personen über Mandantengrenzen; ein Abgleich, ob die Kennung eines Principals ein Personendatum ist;
-Principals ohne Zuordnung.
+**Out-of-Scope:** Personen über Mandantengrenzen; die Verbindung mehrerer Identitäten der Art `PERSON` desselben
+Menschen, die das Modell als verschiedene Personen führt; ein Abgleich, ob die Kennung eines Principals ein
+Personendatum ist; Principals ohne Zuordnung.
 
 ### Ergänzung der Authentisierung: Abfrage der Zuordnungen
 
@@ -110,12 +132,16 @@ Principals ohne Zuordnung.
   Zuordnungen von I1 und der zweite die eines Principals im Mandanten B liest. Dann: wird der erste mit einer
   eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen, der zweite verhält sich wie bei einem Principal ohne
   Zuordnung; es werden keine Daten von B offengelegt.
+- **Boundary (gelöschte Identität):** Gegeben: Eine gelöschte Identität mit fortbestehender Zuordnung zum Principal P4
+  ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d)). Wenn: ein berechtigter
+  Principal die Zuordnungen des Mandanten liest. Dann: erscheint die Zuordnung ohne Aussteller und Kennung als Verweis
+  auf eine nicht vorhandene Identität und kann gelöst werden.
 
 ## 4. Folgeänderungen
 
 | Referenz | Änderungsauftrag |
 | --- | --- |
-| [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) | Neuer Punkt e); in b) den Export um Person und Principals nach e) ergänzen; Kriterien nach Abschnitt 3 |
+| [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) | Neuer Punkt e); in b) Abruf und Export um Person und Principals nach e) ergänzen; Kriterien nach Abschnitt 3; Out-of-Scope „Auswertungen und Kennzahlen über die Zuweisungen hinaus“ ergänzen um „Person und Principals nach e) zählen nicht dazu“ |
 | [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Neuer Punkt j) Abfrage der Zuordnungen; Beschreibung „führt das Framework selbst (a) bis h))“ um j) ergänzen |
 | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Lesen der Zuordnungen als eigene Berechtigung |
 | [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) f) | „Die Berichte nennen Art und Verantwortliche“ um die Person nach [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) ergänzen |
@@ -132,7 +158,15 @@ die neuen Angaben; ein Änderungsauftrag entsteht daraus nicht.
 
 **Verhältnis zu anderen Anträgen** (Verfahren, kein Text für das Lastenheft): Dieser Antrag ist von den übrigen Anträgen
 unabhängig und kann vor oder nach ihnen angenommen werden; berührt ein später angenommener Antrag dieselbe Anforderung,
-führt er die Änderungen im selben Commit zusammen.
+führt er die Änderungen im selben Commit zusammen. Der Antrag [CR — Einschränkungen überdauern den
+Restore](CR-einschraenkungen-ueberdauern-den-restore.md) ändert
+[LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+[LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
+[LH-QA-37](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
+[LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und das Glossar ebenfalls, an
+anderen Stellen: Er ersetzt den letzten Satz von
+[LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), dieser Antrag ergänzt j); die
+übrigen Stellen bekommen je einen weiteren Eintrag.
 
 ## 6. Offene Entscheidungen
 
