@@ -66,7 +66,7 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
+| [slice-057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
 | [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und weitere Auslöser | SPEC-402, SPEC-459 |
 | [slice-062](done/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
@@ -159,6 +159,9 @@ vergessen wird.
 | [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) | Zeitzone der Installation lesen und bei der Initialisierung erfassen | SPEC-339, SPEC-231, SPEC-428 |
 | [slice-454](done/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) | Restarbeit und Leerlauf der Neuberechnung | SPEC-486 Nr. 1 und 1 a), SPEC-512 |
 | [slice-488](open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) | Budgets unter eins als Installationsfehler abweisen | SPEC-445, `CO-008` R-46 |
+| [slice-543](open/slice-543-standwahl-ohne-eigenaenderungen.md) | Standwahl ohne Eigenänderungen | SPEC-401, SPEC-457, SPEC-386, `CO-008` R-16 |
+| [slice-544](open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | Wegwechsel mit Rückwechselgrenze | SPEC-401, SPEC-124 |
+| [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
 | [slice-548](open/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 
 ### Anschlussbedingungen aus der Roadmap
@@ -183,8 +186,9 @@ vergessen wird.
   um Relationen und frühere Regelergebnisse als Werte.
 - [Slice 313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
-  Die produktive Standwahl liegt bei
-  [Slice 057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  Die produktive Standwahl liegt bei [slice-543](open/slice-543-standwahl-ohne-eigenaenderungen.md),
+  [slice-544](open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+  [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - [Slice 314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 305.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
@@ -371,8 +375,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der für `wave-005-iam` vorgesehene
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.
-- Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
-  Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
+- Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefern slice-543 bis slice-545 die
+  produktive Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
+- Die Standwahl ist aus slice-057 zerlegt und läuft in Folge: slice-057 (Felder der Instanz, `start_key`, R-15) →
+  slice-543 (Standwahl ohne Eigenänderungen, R-16) → slice-544 (Wegwechsel, K-1) → slice-545 (Eigenänderungen, K-2).
+  slice-545 startet zusätzlich erst nach slice-528, dessen Frage d) zu `fieldDependencies` er als Eingang nimmt.
+  Landet slice-528 vor slice-545, endet ein späterer Befehl derselben Instanz nach einer eigenen Schreibung am
+  auslösenden Objekt bis dahin nach SPEC-401 Nr. 4 g).
 - [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und
   bindet
   die Relationsbefehle eines Prozesses an die Objektkomponente.
@@ -399,8 +408,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   slice-377, der die Relationsauswertung in `blf-policy` ändert, und slice-073, der den Rollenweg über die Policy führt.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
-- Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Die K-Fälle aus Slice 057 nutzen den
-  Schritt- und Warteereignispfad aus Slice 278. Slice 057 liefert den Ereignisstand für Slice 061.
+- Slice 295 liefert den Versionsherkunftsvertrag für slice-543 und slice-545. Die K-Fälle aus slice-544 und
+  slice-545 nutzen den Schritt- und Warteereignispfad aus Slice 278. slice-545 schließt die Standwahl am auslösenden
+  Objekt ab; danach startet Slice 061.
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.

@@ -158,8 +158,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
 Referenzkomposition bindbar. Slice 284 und der für E2E-042 verwendete Prozesspfad sind produktiv gebunden.
 Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
-aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, ist auch dessen in Slice 057
-nachgewiesener Kandidatenweg aufrufbar.
+aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, liegt
+[slice-543](slice-543-standwahl-ohne-eigenaenderungen.md) mit dem Kandidatenweg in `done/`; führt das Profil über
+einen `BRANCH`, auch [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md), und schreibt es mit einem
+Objektbefehl am auslösenden Objekt, auch [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

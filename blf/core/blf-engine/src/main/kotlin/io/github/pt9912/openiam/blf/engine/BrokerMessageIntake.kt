@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import java.util.UUID
 
 /** Nachrichteneingang nach SPEC-429 Nr. 6 und SPEC-402 Nr. 3. */
@@ -65,7 +66,7 @@ class BrokerMessageIntake(
             val checked = unitOfWork.execute(TransactionScope.Tenant(delivery.tenantId)) { tx ->
                 if (role is IntakeRoleBinding.Kernel) role.handler.beforeTrace(tx, delivery.tenantId)
                 val event = verify(tx, delivery)
-                if (role is IntakeRoleBinding.Kernel && role.handler.receive(tx, event) != IntakeResult.ACKNOWLEDGE) {
+                if (role is IntakeRoleBinding.Kernel && kernel(role.handler, tx, event) != IntakeResult.ACKNOWLEDGE) {
                     throw RetryDelivery()
                 }
                 event
@@ -79,6 +80,13 @@ class BrokerMessageIntake(
         } catch (failure: RuntimeException) {
             IntakeResult.RETRY
         }
+    }
+
+    /** Nicht lesbarer Inhalt aus dem Handler ist eine endgültige Abweisung als `unreadable` (SPEC-429 Nr. 6). */
+    private fun kernel(handler: BrokerRoleHandler, tx: Transaction, event: VerifiedBrokerEvent): IntakeResult = try {
+        handler.receive(tx, event)
+    } catch (unreadable: UnreadableEvent) {
+        reject(IntakeRejection.UNREADABLE)
     }
 
     private fun verify(tx: Transaction, delivery: BrokerDelivery): VerifiedBrokerEvent {

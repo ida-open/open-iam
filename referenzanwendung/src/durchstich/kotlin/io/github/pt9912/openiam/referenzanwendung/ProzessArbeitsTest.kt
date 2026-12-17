@@ -221,6 +221,7 @@ class ProzessArbeitsTest {
     private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
         val eventId = UUID.randomUUID()
         val body = CanonicalJson.bytes(mapOf(
+            "aggregateVersion" to 1L,
             "correlationId" to correlation,
             "payload" to mapOf("typeId" to "identity", "change" to change),
         ))

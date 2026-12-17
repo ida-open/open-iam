@@ -229,6 +229,7 @@ tables:
   blf_process_instance:
     columns:
       awaited: { type: json }
+      branch_returns: { type: json }
       causes: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
       current_step: { required: true, type: text }
@@ -238,25 +239,30 @@ tables:
       execution_generation: { type: uuid }
       execution_pending: { type: text }
       execution_retry_at: { timezone: true, type: datetime }
+      follow_up_of: { type: json }
       instance_id: { required: true, type: uuid }
       lease_until: { timezone: true, type: datetime }
       lease_version: { required: true, type: biginteger }
       next_run_at: { required: true, timezone: true, type: datetime }
       package_digest: { required: true, type: text }
       package_id: { required: true, type: text }
+      path_changes: { type: biginteger }
       results: { required: true, type: json }
+      start_key: { type: text }
       status: { required: true, type: text }
       step_attempts: { required: true, type: biginteger }
       subject_id: { type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }
+      trigger_causes: { type: text }
       trigger_event_id: { required: true, type: uuid }
+      trigger_object_version: { type: biginteger }
       trigger_occurred_at: { required: true, timezone: true, type: datetime }
       wait_until: { timezone: true, type: datetime }
     indices:
       - { columns: [tenant_id, correlation_id, status], name: blf_process_instance_correlation }
       - { columns: [tenant_id, status, next_run_at], name: blf_process_instance_due }
       - { columns: [tenant_id, execution_pending, execution_retry_at], name: blf_process_instance_pending }
-      - { columns: [tenant_id, definition_id, trigger_event_id], name: blf_process_instance_trigger, unique: true }
+      - { columns: [tenant_id, start_key], name: blf_process_instance_start, unique: true }
     primary_key: [tenant_id, instance_id]
   blf_pseudonym_key:
     columns:

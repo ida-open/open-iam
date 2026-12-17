@@ -52,9 +52,10 @@ internal class CalculationEvent private constructor(val change: CalculationChang
         ): CalculationChange {
             val relationType = payload["relationTypeId"] as? String ?: reject(IntakeRejection.UNREADABLE)
             val type = stands.relation(relationType)?.sourceTypeId ?: reject(IntakeRejection.UNREADABLE)
-            if (uuid(payload["relationId"]) != id || payload["version"] != version ||
-                payload["change"] !in setOf("CREATED", "DELETED")
-            ) reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
+            if (payload["change"] !in setOf("CREATED", "DELETED")) reject(IntakeRejection.UNREADABLE)
+            if (uuid(payload["relationId"]) != id || payload["version"] != version) {
+                reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
+            }
             return CalculationChange(
                 event.tenantId, id, version, ReadObject(type, uuid(payload["sourceId"])), causes,
                 RelationInput(relationType, uuid(payload["targetId"])),
@@ -65,7 +66,7 @@ internal class CalculationEvent private constructor(val change: CalculationChang
             event: VerifiedBrokerEvent, payload: Map<*, *>, id: UUID, version: Long, causes: CauseSet,
         ): CalculationChange {
             val type = payload["typeId"] as? String ?: reject(IntakeRejection.UNREADABLE)
-            if (payload["change"] !in setOf("CREATED", "UPDATED")) reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
+            if (payload["change"] !in setOf("CREATED", "UPDATED")) reject(IntakeRejection.UNREADABLE)
             return CalculationChange(event.tenantId, id, version, ReadObject(type, id), causes)
         }
 

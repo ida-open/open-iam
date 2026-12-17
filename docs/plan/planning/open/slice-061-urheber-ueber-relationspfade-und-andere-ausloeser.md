@@ -49,7 +49,10 @@ Entscheidung über das auslösende Objekt; bis dahin ist der Ausgang dieser Bedr
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Das auslösende Objekt selbst — der Slice zur Entscheidung auf dem Stand des Ereignisses (`slice-057`).
+- Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
+  Instanz), [slice-543](slice-543-standwahl-ohne-eigenaenderungen.md),
+  [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -107,7 +110,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-057` liegt in `done/`.
+**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`.
+Die Folge-Entscheidung erweitert die Standwahl am auslösenden Objekt samt Eigenänderungen und Positionsbelegen; erst
+mit slice-545 ist sie vollständig.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

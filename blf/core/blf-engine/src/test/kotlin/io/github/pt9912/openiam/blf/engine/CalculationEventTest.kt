@@ -151,9 +151,11 @@ internal class CalculationEventTest {
 
     /**
      * Der Typ, die Mandantenkennung und die Ereigniskennung in der Hülle müssen den bestätigten Angaben entsprechen.
-     * Beim Relationsereignis müssen Kennung und Version aus Umschlag und Nutzlast übereinstimmen.
+     * Beim Relationsereignis müssen Kennung und Version aus Umschlag und Nutzlast übereinstimmen. Eine Änderungsart
+     * außerhalb des Katalogs ihres Typs ist nicht lesbar, wie am Prozesskern.
      *
      * @spec SPEC-465 Nr. 2 Umschlagabgleich und Nr. 4 Katalog der Änderungen
+     * @spec SPEC-429 Nr. 6
      */
     @Test
     fun `Widerspruechliche Huelle oder Relationsreferenz weist das Lesen ab`() {
@@ -166,12 +168,19 @@ internal class CalculationEventTest {
             "type" to valid + ("type" to "ObjectChanged.v2"),
             "relationId" to valid + ("payload" to (payload + ("relationId" to UUID(1, 50).toString()))),
             "version" to valid + ("payload" to (payload + ("version" to 2L))),
-            "change" to valid + ("payload" to (payload + ("change" to "UPDATED"))),
         )
         mismatches.forEach { (field, fields) ->
-            assertThrows<RejectedDelivery>(field) { read(event, fields) }
+            val rejected = assertThrows<RejectedDelivery>(field) { read(event, fields) }
+            assertEquals(IntakeRejection.EVENT_MESSAGE_MISMATCH, rejected.reason, field)
         }
-        assertThrows<RejectedDelivery> { read(objectEnvelope("RENAMED", 2)) }
+        val unreadable = mapOf(
+            "Relation UPDATED" to { read(event, valid + ("payload" to (payload + ("change" to "UPDATED")))) },
+            "Relation ohne change" to { read(event, valid + ("payload" to (payload - "change"))) },
+            "Objekt RENAMED" to { read(objectEnvelope("RENAMED", 2)) },
+        )
+        unreadable.forEach { (cell, reading) ->
+            assertEquals(IntakeRejection.UNREADABLE, assertThrows<RejectedDelivery>(cell) { reading() }.reason, cell)
+        }
     }
 
     /**
@@ -192,10 +201,12 @@ internal class CalculationEventTest {
             "UUID fehlt" to valid - "aggregateId",
             "UUID ist kein Text" to valid + ("aggregateId" to 1L),
             "UUID-Form" to valid + ("aggregateId" to "keine-uuid"),
+            "UUID-Schreibweise" to valid + ("aggregateId" to source.toString().uppercase()),
             "Objekttyp fehlt" to valid + ("payload" to mapOf("change" to "CREATED")),
         )
         malformed.forEach { (field, fields) ->
-            assertThrows<RejectedDelivery>(field) { read(event, fields) }
+            val rejected = assertThrows<RejectedDelivery>(field) { read(event, fields) }
+            assertEquals(IntakeRejection.UNREADABLE, rejected.reason, field)
         }
 
         val body = CanonicalJson.bytes(valid)

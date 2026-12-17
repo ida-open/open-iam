@@ -24,8 +24,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 
 /**
  * Der Vorschritt `postgresql-record-types.sql` des Adapters konvertiert die alten Referenzspalten der Altform
- * `record-types-legacy.sql` auf einer leeren Datenbank; der Hinweg des Migrationspaars `process-waiting-upgrade`
- * ergänzt danach das Prozessschema, und der Katalog gleicht dem einer Kopie von `referenzschema`.
+ * `record-types-legacy.sql` auf einer leeren Datenbank; die Hinwege der Migrationspaare `process-waiting-upgrade` und
+ * `process-start-key-upgrade` mit dem Nachschritt `postgresql-process-start-key.sql` ergänzen danach das
+ * Prozessschema, und der Katalog gleicht dem einer Kopie von `referenzschema`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
@@ -119,17 +120,27 @@ class PostgresRecordMigrationIntegrationTest {
         }
     }
 
+    /**
+     * Vorschritt, beide Prozess-Hinwege und der Nachschritt ergeben den Katalog einer Neuinstallation. Die
+     * Bestandsinstanz bekommt ihren gewöhnlichen Startschlüssel; Ereignisversion, Urheber und die übrigen neuen Spalten
+     * bleiben SQL-NULL.
+     *
+     * @spec SPEC-454 Nr. 11
+     */
     @Test
     fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`() {
-        val upgrade = PersistenzTestumgebung.hinweg("process-waiting-upgrade")
+        val pairs = listOf("process-waiting-upgrade", "process-start-key-upgrade")
+        val upgrade = pairs.map(PersistenzTestumgebung::hinweg) +
+            checkNotNull(javaClass.getResource("/META-INF/open-iam/postgresql-process-start-key.sql")).readText()
         legacy().use { installed ->
             val previousAudit = catalog(installed, AUDIT_TABLES)
             applyMigration(installed)
             val previousProcess = processRow(installed)
             installed.autoCommit = false
-            installed.createStatement().use { it.execute(upgrade) }
+            installed.createStatement().use { statement -> upgrade.forEach(statement::execute) }
             val migratedProcess = processRow(installed)
-            assertEquals(previousProcess, migratedProcess.filterKeys { it !in PROCESS_UPGRADE_COLUMNS })
+            assertEquals(previousProcess, migratedProcess.filterKeys { it !in PROCESS_UPGRADE_COLUMNS + "start_key" })
+            assertEquals("""["ordinary","test","$TRIGGER"]""", migratedProcess["start_key"])
             for (column in PROCESS_UPGRADE_COLUMNS) {
                 assertTrue(migratedProcess.containsKey(column), column)
                 assertNull(migratedProcess[column], column)
@@ -265,7 +276,7 @@ class PostgresRecordMigrationIntegrationTest {
             listOf("blf_process_instance", "blf_audit", "blf_installation_audit_event", "iam_provisioning_order")
         val PROCESS_UPGRADE_COLUMNS = setOf(
             "awaited", "execution_pending", "execution_generation", "execution_retry_at", "execution_attempts",
-            "wait_until",
+            "wait_until", "trigger_object_version", "trigger_causes", "path_changes", "branch_returns", "follow_up_of",
         )
         val AUDIT_TABLES = listOf("blf_audit", "blf_installation_audit_event")
         val CATALOG_TABLES = CORRELATION_TABLES - AUDIT_TABLES +

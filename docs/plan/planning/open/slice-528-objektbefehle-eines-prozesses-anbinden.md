@@ -58,10 +58,13 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   zu b) legt die Übergabeform für Activities mit fest, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird
   hier allein `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
-  [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) baut sie.
-  Dieser Slice entscheidet nach d)
-  nur, ob ein Attribut ein eigenes Feld ist, und deklariert `fieldDependencies` danach; bis slice-057 nutzt der Kern
-  `execute`.
+  [slice-543](slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
+  Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
+  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
+  nach diesem Slice startet. Dieser Slice entscheidet nach d) nur, ob ein Attribut ein eigenes Feld ist, und
+  deklariert `fieldDependencies` danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
+  die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
+  Instanz nach einer eigenen Schreibung am auslösenden Objekt endet bis slice-545 nach SPEC-401 Nr. 4 g).
 - Pseudonymisierte Attribute produktiv schreiben —
   [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier fällt nur die
   Entscheidung nach c), wie ein Objektbefehl mit einem pseudonymisierten Attribut endet, und ihr Fall am Port-Double.

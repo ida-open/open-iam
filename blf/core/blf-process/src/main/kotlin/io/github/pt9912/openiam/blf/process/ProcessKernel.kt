@@ -175,6 +175,12 @@ class ProcessKernel(
                         "trigger_occurred_at" to RecordValue.DateTime(event.occurredAt),
                         "subject_id" to RecordValue.Uuid(subjectId),
                         "causes" to text(CauseSetCodec.write(event.causes)),
+                        "trigger_object_version" to event.objectVersion?.let(TypedValue::Integer),
+                        "trigger_causes" to text(CauseSetCodec.write(event.causes))
+                            .takeIf { event.type == EventTrigger.OBJECT_CHANGED },
+                        "path_changes" to TypedValue.Integer(0),
+                        "branch_returns" to ProcessInstances.encodeBranchReturns(emptyList()),
+                        "start_key" to text(StartKey.ordinary(definition.id, event.eventId)),
                         "awaited" to AwaitedEvent.encode(
                             awaiting.forNewInstance(tx, tenantId, event, definition.steps),
                         ),
@@ -317,13 +323,15 @@ class ProcessKernel(
         DUE_INDEX, listOf(text(RUNNING)), to = Bound(RecordValue.DateTime(now), inclusive = true), limit = limit,
     )
 
+    /**
+     * Sperrt die Instanz `EXCLUSIVE` (SPEC-454 Nr. 11), bevor einer der drei Wege schreibt; weicht der gesperrte Stand
+     * vom gelesenen ab, ist das ein Konflikt.
+     */
     private fun claimOne(tx: Transaction, plan: ProcessClaimPlan, now: Instant): ProcessInstance? {
         val current = plan.current
+        instances.lockUnchanged(tx, current)
         if (plan.waitChanges != null) {
-            val locked = records.get(tx, current.tenantId, TABLE,
-                listOf(RecordValue.Uuid(current.instanceId)), LockMode.EXCLUSIVE)
-                ?.let { instances.decode(current.tenantId, it) }
-            if (locked != current || !instances.write(tx, current, plan.waitChanges)) {
+            if (!instances.write(tx, current, plan.waitChanges)) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }
             return null
@@ -380,8 +388,8 @@ class ProcessKernel(
     private data class AdvanceRead(val claimed: ProcessInstance?, val response: ProcessAdvance?)
 
     private fun find(tx: Transaction, ref: ProcessExecutionRef): ProcessInstance? =
-        records.get(tx, ref.tenantId, TABLE, listOf(RecordValue.Uuid(ref.instanceId)), LockMode.NONE)
-            ?.let { instances.decode(ref.tenantId, it) }?.takeIf { it.correlationId == ref.correlationId }
+        instances.read(tx, ref.tenantId, ref.instanceId, LockMode.NONE)
+            ?.takeIf { it.correlationId == ref.correlationId }
 
     private fun status(current: ProcessInstance, now: Instant): ProcessAdvance = when {
         current.status != RUNNING -> DONE
@@ -401,10 +409,14 @@ class ProcessKernel(
     /** Merkt beim Initialisieren den offenen Adapteraufruf für jede laufende Instanz vor. */
     fun restoreExecutions() = persistence { dispatcher?.restore() }
 
-    /** Der Aktivierungs-Teilnehmer schreibt die Abbruchentscheidung und diese Vormerkung in demselben Commit. */
+    /**
+     * Der Aktivierungs-Teilnehmer schreibt die Abbruchentscheidung und diese Vormerkung in demselben Commit; die
+     * Instanz liest sie unter `EXCLUSIVE` (SPEC-454 Nr. 11), die Sperren davor nimmt der Aufrufer.
+     */
     fun enqueueCancellation(tx: Transaction, execution: ProcessExecutionRef) {
         if (dispatcher == null) return
-        val current = find(tx, execution)?.takeIf { it.status == "ABORTED" } ?: return
+        val current = instances.read(tx, execution.tenantId, execution.instanceId, LockMode.EXCLUSIVE)
+            ?.takeIf { it.correlationId == execution.correlationId && it.status == "ABORTED" } ?: return
         if (!instances.write(tx, current, dispatchFields(ProcessDispatch.CANCEL, clock.now()))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
@@ -524,17 +536,7 @@ class ProcessKernel(
         val changes = mapOf(
             "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
             "current_step" to text(following),
-            "results" to RecordValue.Json(
-                CanonicalJson.write(
-                    results.map {
-                        mapOf(
-                            "stepId" to it.stepId,
-                            "matched" to it.matched,
-                            "decisionId" to it.decisionId.toString(),
-                        )
-                    },
-                ),
-            ),
+            "results" to ProcessInstances.encodeResults(results),
             "step_attempts" to TypedValue.Integer(0),
             "lease_until" to null,
             "wait_until" to waitingDeadline(definition, following, now),
@@ -648,15 +650,20 @@ class ProcessKernel(
         }
     }
 
+    /**
+     * Liest die Instanz ohne Sperre, entfernt ihre Befehlsschlüssel und sperrt sie danach `EXCLUSIVE` (Folge nach
+     * SPEC-386 Nr. 6); weicht der gesperrte Stand vom gelesenen ab, ist das ein Konflikt.
+     */
     private fun finishExpiredLease(tx: Transaction, expired: ProcessInstance): Boolean {
         if (!active(tx, expired.tenantId)) return false
-        val current = find(tx, ProcessExecutionRef(expired.tenantId, expired.instanceId, expired.correlationId))
-            ?: return false
+        val current = instances.read(tx, expired.tenantId, expired.instanceId, LockMode.NONE)
+            ?.takeIf { it.correlationId == expired.correlationId } ?: return false
         val deadline = current.leaseUntil ?: return false
         if (current.status != RUNNING || current.leaseVersion != expired.leaseVersion ||
             current.currentStep != expired.currentStep || deadline != expired.leaseUntil || clock.now() < deadline
         ) return false
         clearCommands(tx, current)
+        instances.lockUnchanged(tx, current)
         if (!instances.write(tx, current, mapOf("status" to text(FAILED), "lease_until" to null))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
@@ -665,8 +672,7 @@ class ProcessKernel(
 
     /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
     private fun held(tx: Transaction, claimed: ProcessInstance): ProcessInstance? =
-        records.get(tx, claimed.tenantId, TABLE, listOf(RecordValue.Uuid(claimed.instanceId)), LockMode.NONE)
-            ?.let { instances.decode(claimed.tenantId, it) }
+        instances.read(tx, claimed.tenantId, claimed.instanceId, LockMode.NONE)
             ?.takeIf {
                 it.status == RUNNING && it.leaseVersion == claimed.leaseVersion &&
                     it.currentStep == claimed.currentStep &&

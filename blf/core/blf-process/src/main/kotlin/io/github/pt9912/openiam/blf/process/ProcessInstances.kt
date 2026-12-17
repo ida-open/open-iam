@@ -2,18 +2,26 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.time.Instant
 import java.util.UUID
 
-/** Instanz (SPEC-124) in der Teilmenge des Wegs; `results` in der Reihenfolge der Ausführung. */
+/**
+ * Instanz (SPEC-124) in der Teilmenge des Wegs; `results` in der Reihenfolge der Ausführung.
+ *
+ * [triggerObjectVersion] und [triggerCauses] sind die Ereignisgrundlage eines Auslösers `ObjectChanged.v2`; bei einem
+ * anderen Auslöser und bei einer Bestandsinstanz ohne Grundlage fehlen sie. [pathChanges] ist 0, wo die Spalte fehlt.
+ */
 data class ProcessInstance(
     val tenantId: TenantId,
     val instanceId: UUID,
@@ -35,17 +43,71 @@ data class ProcessInstance(
     val triggerEventId: UUID? = null,
     val triggerOccurredAt: Instant = Instant.EPOCH,
     val awaited: List<AwaitedEvent> = emptyList(),
+    val triggerObjectVersion: Long? = null,
+    val triggerCauses: CauseSet? = null,
+    val pathChanges: Long = 0,
+    val branchReturns: List<BranchReturn> = emptyList(),
+    val followUpOf: FollowUpOf? = null,
 ) {
-    data class StepResult(val stepId: String, val matched: Boolean, val decisionId: UUID)
+    data class StepResult(
+        val stepId: String,
+        val matched: Boolean,
+        val decisionId: UUID,
+        val processBasis: ProcessDecisionBasis? = null,
+    )
+
+    /** Je Branch das verlassene N-Ziel und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-124). */
+    data class BranchReturn(val branchId: String, val fromTarget: String, val throughObjectVersion: Long)
+
+    /** Elterninstanz und Schritt einer Folgeanlage (SPEC-124). */
+    data class FollowUpOf(val instanceId: UUID, val stepId: String)
 
     fun matched(): Map<String, Boolean> = results.associate { it.stepId to it.matched }
+}
+
+/** Entscheidungsgrundlage eines Regelergebnisses der Kandidatenwahl (SPEC-456 Nr. 5 a)), ohne Attributwerte. */
+data class ProcessDecisionBasis(
+    val candidate: Candidate,
+    val inputObjectVersion: Long,
+    val ownOverlays: List<OwnOverlay>,
+    val lockedObjectVersion: Long,
+) {
+    enum class Candidate { O, N }
+
+    data class OwnOverlay(val version: Long, val attributeIds: List<String>)
 }
 
 internal fun ProcessInstance.stepRef(stepId: String) =
     StepRef(packageId, definitionVersion, packageDigest, definitionId, stepId)
 
+/**
+ * Schlüssel der Anlage (`start_key`, SPEC-454 Nr. 11): die kanonische JSON-Textform eines Arrays, für die gewöhnliche
+ * Anlage `["ordinary", definitionId, triggerEventId]`, für eine Folgeanlage `["followUp", parentInstanceId,
+ * sourceStepId]`. Die UUIDs `triggerEventId` und `parentInstanceId` stehen in Kleinschreibung; `definitionId` und
+ * `sourceStepId` unverändert.
+ */
+internal object StartKey {
+    fun ordinary(definitionId: String, triggerEventId: UUID): String =
+        CanonicalJson.write(listOf("ordinary", definitionId, triggerEventId.toString()))
+
+    fun followUp(parentInstanceId: UUID, sourceStepId: String): String =
+        CanonicalJson.write(listOf("followUp", parentInstanceId.toString(), sourceStepId))
+}
+
 /** Persistenter Instanzstand und Compare-and-Set für seinen aktiven Schritt. */
 internal class ProcessInstances(private val records: RecordStore) {
+    /** Liest die Instanz mit [lock]. */
+    fun read(tx: Transaction, tenantId: TenantId, instanceId: UUID, lock: LockMode): ProcessInstance? =
+        records.get(tx, tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(instanceId)), lock)
+            ?.let { decode(tenantId, it) }
+
+    /** Sperrt [current] `EXCLUSIVE` (SPEC-454 Nr. 11); weicht der gesperrte Stand ab, ist das ein Konflikt. */
+    fun lockUnchanged(tx: Transaction, current: ProcessInstance) {
+        if (read(tx, current.tenantId, current.instanceId, LockMode.EXCLUSIVE) != current) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+    }
+
     /** Schreibt [changes] per Compare-and-Set auf die `leaseVersion` von [current]. */
     fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, RecordValue?>): Boolean =
         records.update(
@@ -64,14 +126,8 @@ internal class ProcessInstances(private val records: RecordStore) {
     fun decode(tenantId: TenantId, record: Record): ProcessInstance {
         fun str(column: String) = (record.fields[column] as TypedValue.Text).value
         fun long(column: String) = (record.fields[column] as TypedValue.Integer).value
-        val results = (JsonReader.read((record.fields["results"] as RecordValue.Json).value) as List<*>).map {
-            val result = it as Map<*, *>
-            ProcessInstance.StepResult(
-                result["stepId"] as String,
-                result["matched"] as Boolean,
-                UUID.fromString(result["decisionId"] as String),
-            )
-        }
+        fun json(column: String) = (record.fields[column] as? RecordValue.Json)?.value?.let(JsonReader::read)
+        val results = (json("results") as List<*>).map { decodeResult(it as Map<*, *>) }
         return ProcessInstance(
             tenantId = tenantId,
             instanceId = (record.fields["instance_id"] as RecordValue.Uuid).value,
@@ -93,7 +149,74 @@ internal class ProcessInstances(private val records: RecordStore) {
             results = results,
             stepAttempts = long("step_attempts"),
             leaseVersion = long("lease_version"),
+            triggerObjectVersion = (record.fields["trigger_object_version"] as? TypedValue.Integer)?.value,
+            triggerCauses = (record.fields["trigger_causes"] as? TypedValue.Text)?.value?.let(CauseSetCodec::read),
+            pathChanges = (record.fields["path_changes"] as? TypedValue.Integer)?.value ?: 0,
+            branchReturns = (json("branch_returns") as List<*>?).orEmpty().map {
+                val entry = it as Map<*, *>
+                ProcessInstance.BranchReturn(
+                    entry["branchId"] as String, entry["fromTarget"] as String, entry["throughObjectVersion"] as Long,
+                )
+            },
+            followUpOf = (json("follow_up_of") as Map<*, *>?)?.let {
+                ProcessInstance.FollowUpOf(UUID.fromString(it["instanceId"] as String), it["stepId"] as String)
+            },
         )
     }
 
+    private fun decodeResult(result: Map<*, *>) = ProcessInstance.StepResult(
+        result["stepId"] as String,
+        result["matched"] as Boolean,
+        UUID.fromString(result["decisionId"] as String),
+        (result["processBasis"] as Map<*, *>?)?.let { basis ->
+            ProcessDecisionBasis(
+                ProcessDecisionBasis.Candidate.valueOf(basis["candidate"] as String),
+                basis["inputObjectVersion"] as Long,
+                (basis["ownOverlays"] as List<*>).map { overlay ->
+                    val fields = overlay as Map<*, *>
+                    ProcessDecisionBasis.OwnOverlay(
+                        fields["version"] as Long, (fields["attributeIds"] as List<*>).map { it as String },
+                    )
+                },
+                basis["lockedObjectVersion"] as Long,
+            )
+        },
+    )
+
+    companion object {
+        /** `results` als JSON; `processBasis` steht allein bei einem Ergebnis, das eine trägt. */
+        fun encodeResults(results: List<ProcessInstance.StepResult>): RecordValue.Json =
+            RecordValue.Json(CanonicalJson.write(results.map { result ->
+                mapOf(
+                    "stepId" to result.stepId,
+                    "matched" to result.matched,
+                    "decisionId" to result.decisionId.toString(),
+                ) + listOfNotNull(result.processBasis?.let { "processBasis" to encodeBasis(it) })
+            }))
+
+        /** `branch_returns` als JSON-Liste in der gegebenen Reihenfolge. */
+        fun encodeBranchReturns(returns: List<ProcessInstance.BranchReturn>): RecordValue.Json =
+            RecordValue.Json(CanonicalJson.write(returns.map {
+                mapOf(
+                    "branchId" to it.branchId,
+                    "fromTarget" to it.fromTarget,
+                    "throughObjectVersion" to it.throughObjectVersion,
+                )
+            }))
+
+        /** `follow_up_of` als JSON-Objekt. */
+        fun encodeFollowUpOf(followUpOf: ProcessInstance.FollowUpOf): RecordValue.Json =
+            RecordValue.Json(CanonicalJson.write(
+                mapOf("instanceId" to followUpOf.instanceId.toString(), "stepId" to followUpOf.stepId),
+            ))
+
+        private fun encodeBasis(basis: ProcessDecisionBasis): Map<String, Any> = mapOf(
+            "candidate" to basis.candidate.name,
+            "inputObjectVersion" to basis.inputObjectVersion,
+            "ownOverlays" to basis.ownOverlays.map {
+                mapOf("version" to it.version, "attributeIds" to it.attributeIds)
+            },
+            "lockedObjectVersion" to basis.lockedObjectVersion,
+        )
+    }
 }
