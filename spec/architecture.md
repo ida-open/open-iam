@@ -2256,7 +2256,7 @@ Engine trägt kein Keycloak-SDK als transitive Pflichtabhängigkeit
 
 Die Provisioning-Komponente ([`ARC-005`](#arc-005)) führt Zustände, Übergänge und persistierte Felder nach
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 für alle
-Zielfamilien gleichermaßen.
+Zielfamilien gleichermaßen; die Zustandsmaschine kommt aus der Provisionierungsbibliothek ([`ARC-222`](#arc-222)).
 
 
 ```mermaid

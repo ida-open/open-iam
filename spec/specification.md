@@ -13541,9 +13541,10 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    den Stand aus, an den sie gebunden ist (SPEC-005 Nr. 3), auch `RETIRED`: Ein Replikat lädt ihn dafür aus dem Katalog,
    der jeden Stand hält, an den eine Instanz in `RUNNING` gebunden ist. Fehlt der Snapshot, bricht die Auswertung nach
    SPEC-027 ab.
-3. **Provisionierungszustand:** Die Zustandsmaschine liegt im IAM-Modul `open-iam-provisioning`, der Port in
-   `open-iam-api` (SPEC-110,
-   SPEC-093). Ein Auftrag trägt genau einen Zustand aus der geschlossenen Menge `PENDING`, `IN_PROGRESS`, `RETRYABLE`,
+3. **Provisionierungszustand:** Die Zustandsmaschine setzt die Provisionierungsbibliothek `blf-provisioning` um
+   (SPEC-674 Nr. 2); das IAM-Modul `open-iam-provisioning` führt sie als Fachdomäne `iam`, der Port liegt in
+   `open-iam-api` (SPEC-110, SPEC-093). Ein Auftrag trägt genau einen Zustand aus der geschlossenen Menge
+   `PENDING`, `IN_PROGRESS`, `RETRYABLE`,
    `RECONCILING`, `VERIFIED`, `QUARANTINED`, `DISCARDED` und *zurückgehalten*. Zurückgehalten ist ein erlaubender
    Auftrag nach einem Restore mit `RestoreNotice` bis zur Freigabe ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung),
    [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h)): Ihn übernimmt kein Worker,
