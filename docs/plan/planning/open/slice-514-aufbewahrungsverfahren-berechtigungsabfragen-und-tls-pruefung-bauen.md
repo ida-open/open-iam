@@ -18,7 +18,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-191` · `SPEC-192` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
+Änderung ist ein eigener Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -71,8 +73,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
       laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
       ohne Begründung mit eindeutiger Fehlerkennung ab.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 

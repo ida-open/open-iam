@@ -18,7 +18,10 @@ Negative ·
 [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-091` · `SPEC-092` · `SPEC-096` · `SPEC-134` · `SPEC-157` · `SPEC-158` · `SPEC-159` ·
+`SPEC-171` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein eigener
+Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -62,8 +65,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `blf-security-oidc` hat Hauptcode nach dem Vertrag der Aussteller-Ports; Tokenvalidierung, Mandant des Ausstellers
       und Abweisung ohne fachliche Mutation sind mit Fällen belegt.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 

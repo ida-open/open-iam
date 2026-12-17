@@ -23,7 +23,8 @@ und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-si
 [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-047 · SPEC-127 · SPEC-173 · SPEC-186 · SPEC-456
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-047 · SPEC-127 · SPEC-173 · SPEC-186 · SPEC-456 —
+Träger von `SPEC-047` und `SPEC-173` nach slice-491 (Klasse Produkt).
 
 **Verantwortlich:** —
 
@@ -69,7 +70,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] Die Positionen
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
-      Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) tragen je
+      Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) sowie
+      die Stellen `SPEC-047` und `SPEC-173` tragen je
       mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
       sie nicht mehr unter „Ohne Nachweis“.

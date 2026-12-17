@@ -40,7 +40,16 @@ Negative ·
 [LH-QA-26](../../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
+**Berührte Spec-Stellen:** `SPEC-039` · `SPEC-040` · `SPEC-048` · `SPEC-049` · `SPEC-054` · `SPEC-056` · `SPEC-058` ·
+`SPEC-059` · `SPEC-060` · `SPEC-062` · `SPEC-063` · `SPEC-064` · `SPEC-065` · `SPEC-066` · `SPEC-067` · `SPEC-068` ·
+`SPEC-069` · `SPEC-070` · `SPEC-071` · `SPEC-072` · `SPEC-073` · `SPEC-074` · `SPEC-079` · `SPEC-082` · `SPEC-088` ·
+`SPEC-090` · `SPEC-099` · `SPEC-100` · `SPEC-101` · `SPEC-103` · `SPEC-105` · `SPEC-106` · `SPEC-107` · `SPEC-108` ·
+`SPEC-109` · `SPEC-110` · `SPEC-111` · `SPEC-112` · `SPEC-113` · `SPEC-114` · `SPEC-115` · `SPEC-116` · `SPEC-118` ·
+`SPEC-121` · `SPEC-122` · `SPEC-127` · `SPEC-150` · `SPEC-156` · `SPEC-167` · `SPEC-168` · `SPEC-169` · `SPEC-188` ·
+`SPEC-189` · `SPEC-190` · `SPEC-194` · `SPEC-195` · `SPEC-196` · `SPEC-197` · `SPEC-198` — gelesen, nicht geändert;
+Träger dieser Stellen nach slice-491 (Klasse Produkt nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein eigener
+Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -88,8 +97,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Release-Gate mit API-/ABI-Diff (`make api-compatibility-check` nach `SPEC-081`), Security-Review (`SPEC-049`),
       Supply-Chain-Prüfung, Lastmessung, Fehlercode-Register mit Gegenprobe (`make usability-check` nach `SPEC-204`
       Nr. 2), Protokollen der Quickstart-Läufe nach `SPEC-204` Nr. 1 und Laufnachweisen.
-- [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
+- [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
+      Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 
