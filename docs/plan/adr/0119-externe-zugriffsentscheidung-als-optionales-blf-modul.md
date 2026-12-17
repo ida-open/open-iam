@@ -13,12 +13,16 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-43`](../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy);
 Rahmen: [ADR-0044](0044-vertrag-des-policy-ports.md) (Policy-Port der internen Entscheidung),
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) (Ablage und Restore),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md) und
 [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) (Fitness Functions)
 
 **Schärft:** [`SPEC-646`](../../../spec/specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten) bis
 [`SPEC-657`](../../../spec/specification.md#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy),
 [`SPEC-659`](../../../spec/specification.md#spec-659--vertragsfälle-der-dynamischen-policy),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis) (Aktionen und Block `decision`),
+[`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
+(Kategorien der dynamischen Policy),
 [`LH-FA-58.a`](../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung) bis
 [`LH-FA-61.a`](../../../spec/specification.md#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), die Zeile
 `blf-decision` in [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
@@ -41,6 +45,12 @@ Enforcement Points noch Zugriffe, die über die Entscheidung hinaus laufen. Drei
    damit sie nicht für etwas anderes verwendet werden kann.
 3. **Rückfall nach einem Restore:** woran die Initialisierung einen älteren Stand erkennt, auch ohne Angabe des
    Restores, und wo dieser Nachweis steht. Das Lastenheft verlangt die bestehende Ablage, keine zweite.
+
+Die neuen Kategorien der Ablage sind weiterer Zustand, der einen Restore überstehen muss; damit ist ein
+Re-Evaluierungs-Trigger von [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
+eingetreten. Geprüft: Die Ablage, ihre Pflicht-Ports, die Reihenfolge des Restores und die Betreiber-Eingänge tragen
+die Kategorien ohne Änderung; neu sind allein Einträge der geschlossenen Liste der Vermerke. Die Entscheidung von
+ADR-0052 bleibt bestätigt, eine Folge-ADR entsteht nicht.
 
 Annahmen: Jede Komposition, die externe Entscheidungen anbietet, bindet `RecordStore` und die Ablage; Enforcement
 Points erreichen das Framework bei jeder Eröffnung synchron. Kippt eine davon, kippt die Entscheidung.
@@ -67,6 +77,18 @@ Ablage**.
    Einschränkungsprotokolls der IAM-Module.
 4. **Schutzoperation.** Eine geschlossene Menge einschränkender Arten, deklariert im Modell des Mandanten, ohne Frage
    an die Policy, mit Wirkung allein im Mandanten des Aufrufs.
+5. **Invalidierung im Anlass.** Jede Änderung, die eine Entscheidung tragen kann, invalidiert in ihrer eigenen
+   Transaktion vor dem Commit: Objekte und Relationen über `MutationParticipant`, Lebenszyklus, Zuweisungen und
+   Zugriffe der IAM-Komposition über den Vertrag `DecisionInvalidation`. Eine Sperre je Schlüssel des
+   Abhängigkeitsstands ordnet Entscheidung und Änderung. Ein Verbraucher der Outbox wäre ein Weg nach dem Commit, in
+   dem ein `open` noch gelänge.
+6. **Audit je Entscheidung.** Entscheidungen, Invalidierung, Auflagen und Durchsetzungsnachweise sind Ereignisse der
+   Audit-Kette des Mandanten in der Transaktion ihrer Wirkung; ohne geschriebenes Ereignis wirkt nichts. Der
+   Entscheidungssatz trägt zusätzlich Eingaben und Erklärung.
+7. **Eigene Vorteile.** `blf-decision` prüft als `MutationGuard` Änderungen der Werte, die das aktive Modell liest,
+   dreiwertig auf eigene Gunst, ohne `blf-policy` vorauszusetzen.
+8. **Aussagen nach einem Restore.** Jede Aussage trägt die Epoche ihrer Übernahme; nach einer Erhöhung gilt eine
+   ältere nicht mehr, und ein Widerruf steht als Vermerk in der Ablage.
 
 ## Verglichene Alternativen
 
@@ -84,12 +106,15 @@ Ablage**.
   über einen schmalen Vertrag ein; ein Restore öffnet keine entzogene Erlaubnis.
 - Negativ: Die Eröffnung eines Zugriffs hängt an der Verfügbarkeit des Frameworks; ist es nicht erreichbar, eröffnet
   der Enforcement Point nicht. Die Ablage ist mit `blf-decision` nicht abschaltbar.
+- Negativ: Das Audit je Entscheidung bindet die Last der Kette an die Entscheidungsrate; die Messung nach
+  [`LH-QA-43`](../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) läuft mit ihm.
+- Negativ: Eine Änderung, die eine Entscheidung trägt, scheitert, wenn ihre Invalidierung scheitert.
 - Negativ: Bis der Auftraggeber die Werte nach
   [`LH-QA-43`](../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) setzt, sind Höchstgültigkeit,
   Uhrabweichung und Eskalationsfrist technische Defaults.
 - Folgepflicht: Fitness Functions nach dem Abschnitt unten; Fälle `DEC-CT`, `SIG-CT`, `PEP-CT` im Testkit und
   `DPOL-E2E` mit Messung nach `SPEC-660`; die Lesarten der Spezifikation (Zugriffsverweigerung der Schutzoperation,
-  Audit über den Entscheidungssatz, Sperre je bestehendem Mandanten) legt der Architect dem Operator vor.
+  Sperre je bestehendem Mandanten) legt der Architect dem Operator vor.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -97,7 +122,7 @@ Ablage**.
 |---|---|---|
 | a-check | `ARCH-NEG-36`: Import aus `io.github.pt9912.openiam.iam` oder `io.github.pt9912.openiam.blf.policy` in den Hauptquellen von `blf-decision` und jede Projektkante seiner Build-Datei außer `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | `make architecture-check` |
 | a-check | `ARCH-NEG-37`: Projektkante auf `blf-decision` aus einem Modul außer der Referenzanwendung und `blf-testing` | `make architecture-check` |
-| Testkit | `DEC-CT-01` bis `DEC-CT-11`, `SIG-CT-01` bis `SIG-CT-06`, `PEP-CT-01` bis `PEP-CT-06` | `make test` |
+| Testkit | `DEC-CT-01` bis `DEC-CT-16`, `SIG-CT-01` bis `SIG-CT-07`, `PEP-CT-01` bis `PEP-CT-07` | `make test` |
 
 Die Beispiele der beiden Regeln entstehen mit dem Modul (`make architecture-fixtures`); bis dahin hält das Review die
 Grenze.

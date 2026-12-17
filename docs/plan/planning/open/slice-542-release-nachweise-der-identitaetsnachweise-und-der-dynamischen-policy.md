@@ -81,7 +81,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance), Ausweis im Release-Nachweis, die vorläufige
       Regel (Messung Pflicht, Wert nicht blockierend), Payload-Scanner nach f), Gegenproben. Für
       [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) stehen sie schon: Szenarien
-      `DPOL-E2E-001` bis `DPOL-E2E-021`, Targets, Messung `dynamicPolicyDuration`, vorläufige Regel und Gegenproben in
+      `DPOL-E2E-001` bis `DPOL-E2E-022`, Targets, Messung `dynamicPolicyDuration`, vorläufige Regel und Gegenproben in
       `SPEC-660`; die Zielwerte bleiben bis zum Change Request offen (`SPEC-660` e)).
 - [ ] **Gate der Identitätsnachweise:** Nachweise nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) a) bis c), e) und f) je

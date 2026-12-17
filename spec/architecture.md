@@ -114,13 +114,17 @@ flowchart TB
     SIQ -->|"SignalIntakePort, SignalSource"| DEC
     DEC -->|"EnforcementPointNotifier"| PEP
     DEC -->|"DecisionSubjectGuard"| LCY
-    DEC -->|"RevocationHandler"| PRV
-    DEC --> AUD
+    UC -->|"MutationGuard, MutationParticipant"| DEC
+    LCY -->|"DecisionInvalidation"| DEC
+    ACC -->|"DecisionInvalidation"| DEC
+    OFF -->|"DecisionInvalidation"| DEC
+    DEC -->|"Audit je Entscheidung, Invalidierung, Nachweis"| AUD
     DEC -->|"Epoche, Modellstand, Sperren"| MRK
     DEC --> DP
     INI -->|"Sperre externer Freigaben, Epoche"| DEC
     PRV -->|"Fachdomäne iam"| PLB
-    PLB -->|"setzt um"| PLP
+    PLB -->|"hängt ab"| PLP
+    PRV -->|"IamTargetConnector, ReleaseCheck, OrderStore"| PLP
     PLB -->|"TargetConnector"| EXT
     PLB --> AUD
     PLB --> DP
@@ -286,15 +290,15 @@ flowchart TB
 | <a id="arc-112"></a>`ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, den Basen aus der Betreiberbindung und Audit; Driven Port `TargetReferences` (`open-iam-api`), den der LDAP-Connector ([`ARC-052`](#arc-052)) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig ([SPEC-501](specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)) |
 | <a id="arc-113"></a>`ARC-113` | Quell-Adapter SAP SuccessFactors | Driven Adapter `open-iam-source-successfactors` zum Driven Port `IdentitySource`, nur lesend über die OData-Schnittstelle, Einbindung optional ([SPEC-505](specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](specification.md#spec-506--quell-adapter-für-sap-successfactors)) |
 | <a id="arc-114"></a>`ARC-114` | SuccessFactors-Connector | Connector für SAP SuccessFactors (Driven Adapter), ändert allein Angaben vorhandener Personen und Benutzer, Einbindung optional ([SPEC-507](specification.md#spec-507--connector-für-sap-successfactors)) |
-| <a id="arc-215"></a>`ARC-215` | Entscheidungskomponente | Optionales Modul `blf-decision` des BLF-Kerns ohne IAM-Typen: Driving Port `AccessDecisionPort` für die externe Entscheidung, Simulation und Erklärung; das Entscheidungsmodell steht im signierten Regelpaket ([`ARC-019`](#arc-019)); Grenzen vor Verboten vor Erlaubnissen; die Prüfungen der IAM-Komposition kommen über den Vertrag `DecisionSubjectGuard`; jede Entscheidung ist an Enforcement Point, Zugriff, Subjekt, Ressource und Aktion gebunden und steht mit Modellstand und Eingaben im Entscheidungssatz ([SPEC-646](specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten), [SPEC-647](specification.md#spec-647--entscheidungsanfrage-und-entscheidung), [SPEC-648](specification.md#spec-648--entscheidungsmodell-und-auswertung), [SPEC-656](specification.md#spec-656--entscheidungssatz-erklärung-und-datenschutz)) |
+| <a id="arc-215"></a>`ARC-215` | Entscheidungskomponente | Optionales Modul `blf-decision` des BLF-Kerns ohne IAM-Typen: Driving Port `AccessDecisionPort` für die externe Entscheidung, Simulation und Erklärung; das Entscheidungsmodell steht im signierten Regelpaket ([`ARC-019`](#arc-019)); Grenzen vor Verboten vor Erlaubnissen; die Prüfungen der IAM-Komposition kommen über den Vertrag `DecisionSubjectGuard`; jede Entscheidung ist an Enforcement Point, Zugriff, Subjekt, Ressource und Aktion gebunden, steht als Ereignis in der Audit-Kette des Mandanten ([`ARC-056`](#arc-056)) und zusätzlich mit Modellstand und Eingaben im Entscheidungssatz; eine eigene Auswertung ersetzt allein die Regelauswertung über `DecisionEvaluator`; der `MutationGuard` des Moduls weist Änderungen entscheidungsrelevanter Werte zu eigenen Gunsten ab ([SPEC-646](specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten), [SPEC-647](specification.md#spec-647--entscheidungsanfrage-und-entscheidung), [SPEC-648](specification.md#spec-648--entscheidungsmodell-und-auswertung), [SPEC-656](specification.md#spec-656--entscheidungssatz-erklärung-und-datenschutz)) |
 | <a id="arc-216"></a>`ARC-216` | Sicherheitsinformationen und Quellenbindungen | In `blf-decision`: Driving Ports `SignalIntakePort` (Push) und `SecuritySourcePort`, Abruf über den Driven Port `SignalSource` (Pull); eine Quelle gilt je Mandant über eine von einer anderen Person freigegebene Bindung; jede Aussage wird vor der Übernahme auf Bindung, Integrität, Zeit, Wiederholung und Reihenfolge geprüft ([SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen)) |
 | <a id="arc-217"></a>`ARC-217` | Durchsetzung | In `blf-decision`: Driving Ports `EnforcementPort` (Eröffnung, Nachweise, Wirkungen, Bestand) und `EnforcementPointPort` (Register der Enforcement Points mit Bereich und nachgewiesenen Fähigkeiten); Auflagen mit Phase; Lebenszyklus eines Zugriffs mit monotoner `sequence` ([SPEC-650](specification.md#spec-650--auflagen), [SPEC-651](specification.md#spec-651--gültigkeitsgrenze), [SPEC-652](specification.md#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs)) |
-| <a id="arc-218"></a>`ARC-218` | Invalidierung und Neubewertung | In `blf-decision`: Abhängigkeitsindex, Verbraucher der Outbox, dauerhafte Mitteilungen über den Driven Port `EnforcementPointNotifier`, Maßnahmen über den Driven Port `RevocationHandler`, Fristprüfung; ein Worker im Paket `adapter.driving` ([SPEC-653](specification.md#spec-653--invalidierung-neubewertung-und-maßnahmen)) |
-| <a id="arc-219"></a>`ARC-219` | Schutzoperation und Wiederanlaufschutz | In `blf-decision`: Driving Port `DecisionAdminPort` für Schutzoperation, Freigabe der Sperre externer Freigaben und Entscheidung über Maßnahmen; Vermerke der Epoche, des Modellstands und der Sperren in der Ablage ([`ARC-097`](#arc-097)); Teilnehmer der Initialisierung ([`ARC-103`](#arc-103)) ([SPEC-654](specification.md#spec-654--schutzoperation), [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben)) |
+| <a id="arc-218"></a>`ARC-218` | Invalidierung und Neubewertung | In `blf-decision`: Abhängigkeitsindex mit Sperre je Schlüssel, Invalidierung in der Transaktion des Anlasses über `MutationParticipant` und den Vertrag `DecisionInvalidation`, den Lebenszyklus, Zuweisungen und Zugriffe der IAM-Komposition rufen; dauerhafte Mitteilungen über den Driven Port `EnforcementPointNotifier`, Maßnahmen über den Driven Port `RevocationHandler`, Fristprüfung; ein Worker im Paket `adapter.driving` ([SPEC-653](specification.md#spec-653--invalidierung-neubewertung-und-maßnahmen)) |
+| <a id="arc-219"></a>`ARC-219` | Schutzoperation und Wiederanlaufschutz | In `blf-decision`: Driving Port `DecisionAdminPort` für Schutzoperation, Freigabe der Sperre externer Freigaben und Entscheidung über Maßnahmen; Vermerke der Epoche, des Modellstands, der Sperren und der Widerrufe von Aussagen in der Ablage ([`ARC-097`](#arc-097)); Aussagen einer älteren Epoche gelten nicht; Teilnehmer der Initialisierung ([`ARC-103`](#arc-103)) ([SPEC-654](specification.md#spec-654--schutzoperation), [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben)) |
 | <a id="arc-220"></a>`ARC-220` | Enforcement Point | Komponente der Anwendung außerhalb des Frameworks: fragt an, setzt Erlaubnis und Auflagen durch, meldet Nachweise und Wirkungen, beendet Zugriffe; im Mandanten registriert, mit eigenem Principal ([SPEC-652](specification.md#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs) Nr. 1) |
 | <a id="arc-221"></a>`ARC-221` | Quelle von Sicherheitsinformationen | Fremdes System außerhalb des Frameworks, etwa Geräteverwaltung oder Risikodienst; liefert Aussagen mit Herkunft und Gültigkeit, nur über eine freigegebene Bindung ([SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen) Nr. 1) |
 | <a id="arc-222"></a>`ARC-222` | Provisionierungsbibliothek | Optionales Modul `blf-provisioning` des BLF-Kerns ohne IAM-Typen: Ressourcen und Bedarfe einer Fachdomäne, Sollzustand, Konflikt- und Schreibsperre, Prüfungen vor jedem Schreibaufruf, Verifikation durch Lesen, Bestandsaufnahme, Restore-Sperre je Fachdomäne; die IAM-Provisionierung ([`ARC-005`](#arc-005)) ist die Fachdomäne `iam` ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-679](specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](specification.md#spec-680--restore-sperre-je-fachdomäne)) |
-| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit Beschreibung der Garantien, Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `DesiredStateRecorder`; Connectoren einer Fachdomäne hängen allein davon ab ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
+| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit Beschreibung der Garantien, Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `DesiredStateRecorder`, `DriftHandler`, `ProvisioningAuthority`, Driving Ports `DomainProvisioningPort`, `DomainInventoryPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort`; Zielbindungen aller Fachdomänen, auch `iam`, in einem Bestand; Connectoren einer Fachdomäne hängen allein davon ab ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
 
 [`ARC-041`](#arc-041) bis [`ARC-044`](#arc-044) sind in „OIDC- und Keycloak-Integrationsarchitektur“,
 [`ARC-045`](#arc-045) bis [`ARC-048`](#arc-048) in „Open IAM Library-First“ und [`ARC-069`](#arc-069) in
@@ -1520,6 +1524,7 @@ sequenceDiagram
   participant SIG as ARC-216 Sicherheitsinformationen
   participant ENF as ARC-217 Durchsetzung
   participant DB as ARC-013 Persistenz
+  participant AU as ARC-056 Audit-Komponente
   PEP->>DEC: decide(DecisionRequest)
   DEC->>DEC: Mandant, Enforcement Point, Bereich, Stellvertretung prüfen
   DEC->>DEC: Sperre externer Freigaben, Rückfall des Modellstands, aktives Modell prüfen
@@ -1528,31 +1533,39 @@ sequenceDiagram
   DEC->>SIG: Zustand der verlangten Informationen
   SIG-->>DEC: VALID oder anderer Zustand
   DEC->>DEC: Grenzen, Verbote, Erlaubnisse, Auflagen, Gültigkeit
-  DEC->>DB: Entscheidungssatz und Abhängigkeiten im Lesestand
-  DEC-->>PEP: Decision mit Auflagen und bindingDigest
+  DEC->>DB: Entscheidungssatz und Abhängigkeiten im Lesestand, Köpfe geteilt gesperrt
+  DEC->>AU: ACCESS_DECISION in derselben Transaktion
+  DEC-->>PEP: Decision mit Auflagen und bindingDigest, ohne Audit PERSISTENCE_UNAVAILABLE
   PEP->>ENF: open(decisionId, accessId, bindingDigest)
   ENF->>DB: Bindung, Gültigkeit, Epoche, Zustand prüfen
+  ENF->>AU: ENFORCEMENT_EVIDENCE in derselben Transaktion
   ENF-->>PEP: ALLOWED mit sequence oder REFUSED
 ```
 
 ### [ARC-218](#arc-218) — Invalidierung, Neubewertung und Beendigung
 
-Eine Änderung invalidiert in ihrer Transaktion; die Mitteilung an den Enforcement Point und die Maßnahme laufen danach
-dauerhaft und wiederholt ([SPEC-653](specification.md#spec-653--invalidierung-neubewertung-und-maßnahmen)).
+Eine Änderung invalidiert in ihrer Transaktion vor dem Commit; einen Weg nach dem Commit gibt es nicht. Die Mitteilung
+an den Enforcement Point und die Maßnahme laufen danach dauerhaft und wiederholt; ein `open` vor der Zustellung ist
+schon abgewiesen ([SPEC-653](specification.md#spec-653--invalidierung-neubewertung-und-maßnahmen)).
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant SRC as Anlass: Objekt, Information, Modell, Guard
+  participant SRC as Anlass: Objektkomponente, Lebenszyklus, Zuweisung, Information, Modell
   participant INV as ARC-218 Invalidierung
   participant DB as ARC-013 Persistenz
+  participant AU as ARC-056 Audit-Komponente
   participant W as ARC-218 Worker
   participant N as EnforcementPointNotifier
   participant PEP as ARC-220 Enforcement Point
   participant RH as RevocationHandler
   participant ENF as ARC-217 Durchsetzung
-  SRC->>INV: Änderung in der Transaktion
-  INV->>DB: Zugriffe nach INVALIDATED, sequence erhöhen, Mitteilung schreiben
+  SRC->>INV: MutationParticipant.apply bzw. DecisionInvalidation in der Transaktion des Anlasses
+  INV->>DB: Köpfe exklusiv sperren, Zugriffe nach INVALIDATED, sequence erhöhen, Mitteilung schreiben
+  INV->>AU: ACCESS_INVALIDATION in derselben Transaktion
+  SRC->>DB: Commit, ohne Invalidierung kein Commit
+  PEP->>ENF: open vor Zustellung
+  ENF-->>PEP: REFUSED DECISION_INVALIDATED
   W->>DB: offene Mitteilungen und Zugriffe lesen
   W->>N: notify(Invalidierung mit sequence)
   N->>PEP: Invalidierung zustellen
@@ -1582,8 +1595,10 @@ sequenceDiagram
   INI->>DEC: applyRestore: Sperre externer Freigaben je Mandant
   INI->>AB: Vermerke lesen
   AB-->>INI: Epoche, Modellstand, Sperren
-  INI->>DEC: Sperren setzen, Epoche erhöhen
+  INI->>DEC: Sperren und Widerrufe von Aussagen setzen, Epoche erhöhen
+  DEC->>DEC: Aussagen älterer Epoche UNTRUSTED
   INI-->>OP: READY
+  DEC->>DEC: Pull-Quellen sofort abrufen
   DEC->>AB: Epoche schreiben
   DEC->>PEP: requestInventory
   PEP->>DEC: decide

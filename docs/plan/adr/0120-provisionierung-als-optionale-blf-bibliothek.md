@@ -24,6 +24,7 @@ Rahmen: [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 **Schärft:** [`SPEC-674`](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 bis [`SPEC-680`](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne),
 [`SPEC-682`](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis) (Aktion `DOMAIN_PROVISIONING`),
 [`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
 Nr. 3 erster Satz,
 [`LH-FA-62.a`](../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), die Zeilen
@@ -64,6 +65,8 @@ Connectoren über einen Adapter an den generischen Vertrag**.
 4. Garantien eines Connectors (Wiederholbarkeit, verspätete Wirkung, Lesen nach dem Schreiben, Bestand, Eigentum)
    gelten erst mit bestandenen Vertragsfällen; ohne Garantie sperrt ein unbekannter Ausgang die Ressource bis zur
    manuellen Entscheidung.
+5. Alle Zielbindungen der Installation, auch die Ziele der Fachdomäne `iam`, stehen in einem Bestand; nur so greift
+   die Prüfung auf überschneidende Verwaltungsbereiche über alle Fachdomänen.
 
 ## Verglichene Alternativen
 
@@ -89,7 +92,7 @@ Connectoren über einen Adapter an den generischen Vertrag**.
 |---|---|---|
 | a-check | `ARCH-NEG-38`: Import aus `io.github.pt9912.openiam.iam` in Haupt- oder Build-Quellen von `blf-provisioning-api` oder `blf-provisioning`, oder eine Projektkante außerhalb der Matrix | `make architecture-check` |
 | a-check | `ARCH-NEG-39`: Projektkante eines Kern-Moduls (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, `blf-decision`) auf eines der beiden | `make architecture-check` |
-| Testkit | `PRV-CT-01` bis `PRV-CT-25`, `PTC-CT-01` bis `PTC-CT-05` | `make test` |
+| Testkit | `PRV-CT-01` bis `PRV-CT-26`, `PTC-CT-01` bis `PTC-CT-05` | `make test` |
 | Signaturstand | Textstand von `blf-provisioning-api`; `open-iam-api` unverändert | `make port-signaturen-check` |
 
 Die Beispiele der beiden Regeln entstehen mit den Modulen (`make architecture-fixtures`); bis dahin hält das Review
