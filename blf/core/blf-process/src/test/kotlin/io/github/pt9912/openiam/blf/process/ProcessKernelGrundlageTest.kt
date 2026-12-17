@@ -325,7 +325,6 @@ class ProcessKernelGrundlageTest {
      * und Rückwechseln fort; der Schritt hängt sein Ergebnis an und lässt sie unverändert.
      *
      * @spec SPEC-124
-     * @spec SPEC-456 Nr. 5 a)
      */
     @Test
     fun `Entscheidungsgrundlage, Wegwechsel und Rueckwechsel ueberstehen Schritt und neue Uebernahme`() {

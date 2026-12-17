@@ -39,7 +39,8 @@ internal data class EventTrigger(
          * [UnreadableEvent]: kein UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei
          * `ObjectChanged.v2` `aggregateId` keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text,
          * `change` außerhalb von `CREATED`, `UPDATED`, `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine
-         * UUID; bei `RelationChanged.v2` `change` außerhalb von `CREATED`, `DELETED`.
+         * UUID; bei `RelationChanged.v2` `change` außerhalb von `CREATED`, `DELETED`. Eine UUID gilt allein in ihrer
+         * kanonischen Schreibweise.
          */
         fun of(entry: OutboxEntry): EventTrigger = read(
             entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
@@ -90,7 +91,7 @@ internal data class EventTrigger(
             } catch (failure: IllegalArgumentException) {
                 throw UnreadableEvent(field)
             }
-            if (!id.toString().equals(text, ignoreCase = true)) throw UnreadableEvent(field)
+            if (id.toString() != text) throw UnreadableEvent(field)
             return id
         }
     }

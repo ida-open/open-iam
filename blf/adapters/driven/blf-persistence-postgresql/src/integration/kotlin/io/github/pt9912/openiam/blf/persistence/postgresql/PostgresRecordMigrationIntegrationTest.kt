@@ -120,6 +120,13 @@ class PostgresRecordMigrationIntegrationTest {
         }
     }
 
+    /**
+     * Vorschritt, beide Prozess-Hinwege und der Nachschritt ergeben den Katalog einer Neuinstallation. Die
+     * Bestandsinstanz bekommt ihren gewöhnlichen Startschlüssel; Ereignisversion, Urheber und die übrigen neuen Spalten
+     * bleiben SQL-NULL.
+     *
+     * @spec SPEC-454 Nr. 11
+     */
     @Test
     fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`() {
         val pairs = listOf("process-waiting-upgrade", "process-start-key-upgrade")

@@ -95,7 +95,8 @@ class EventTriggerTest {
 
     /**
      * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, ist der Inhalt nicht lesbar; die Ausnahme nennt
-     * das Feld. Gelesen wird wie auf dem Brokerweg, ohne Objekt aus der Zeile.
+     * das Feld. Eine UUID gilt allein in ihrer kanonischen Schreibweise. Gelesen wird wie auf dem Brokerweg, ohne
+     * Objekt aus der Zeile.
      *
      * @spec SPEC-465 Nr. 1
      * @spec SPEC-465 Nr. 4
@@ -124,6 +125,7 @@ class EventTriggerTest {
             Triple(OBJECT, json(objectChanged + ("payload" to "x")), "payload"),
             Triple(OBJECT, json(objectChanged + ("aggregateId" to null)), "aggregateId"),
             Triple(OBJECT, json(objectChanged + ("aggregateId" to "1-0-0-0-1")), "aggregateId"),
+            Triple(OBJECT, json(objectChanged + ("aggregateId" to objectId.toString().uppercase())), "aggregateId"),
             Triple(OBJECT, json(objectChanged + ("aggregateVersion" to null)), "aggregateVersion"),
             Triple(OBJECT, json(objectChanged + ("aggregateVersion" to 0L)), "aggregateVersion"),
             Triple(OBJECT, json(objectChanged + ("aggregateVersion" to -1L)), "aggregateVersion"),
@@ -136,6 +138,7 @@ class EventTriggerTest {
             Triple(OBJECT, json(payload(objectChanged, mapOf("change" to "MOVED"))), "change"),
             Triple(ROLE, json(payload(role, mapOf("identityId" to null))), "identityId"),
             Triple(ROLE, json(payload(role, mapOf("identityId" to "nicht-uuid"))), "identityId"),
+            Triple(ROLE, json(payload(role, mapOf("identityId" to objectId.toString().uppercase()))), "identityId"),
             Triple(RELATION, json(payload(relation, mapOf("change" to "UPDATED"))), "change"),
             Triple(RELATION, json(payload(relation, mapOf("change" to null))), "change"),
         )
