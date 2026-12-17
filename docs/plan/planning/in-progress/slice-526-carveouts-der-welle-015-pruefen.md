@@ -49,14 +49,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jeder aktive Carveout ist gegen den veröffentlichten Prüfstand, seinen Auflösungs-Trigger und seinen
+- [x] Jeder aktive Carveout ist gegen den veröffentlichten Prüfstand, seinen Auflösungs-Trigger und seinen
       verbleibenden Folge-Träger geprüft. Die Akten und ihr Index führen dasselbe Prüfdatum.
-- [ ] Der Statusausgang ist je Akte ausdrücklich bestätigt. Der Auditblock in §7 trägt den Beleg für die
+- [x] Der Statusausgang ist je Akte ausdrücklich bestätigt. Der Auditblock in §7 trägt den Beleg für die
       Ergebnisnotiz zur Wellen-Closure.
-- [ ] Die Ergebnisnotiz der Welle enthält den Auditblock vor dem reinen Wellen-Move.
-- [ ] `make gates` und `make stempel-check` sind auf dem exakten Lieferstand grün. Getrennte Review- und
+- [x] Die Ergebnisnotiz der Welle enthält den Auditblock vor dem reinen Wellen-Move.
+- [x] `make gates` und `make stempel-check` sind auf dem exakten Lieferstand grün. Getrennte Review- und
       Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] Closure-Notiz mit Risikoausgang, Registersichtung und Steering-Loop-Eintrag.
+- [x] Closure-Notiz mit Risikoausgang, Registersichtung und Steering-Loop-Eintrag.
 - [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -134,7 +134,7 @@ Belege und Werkzeuge der Abdeckung. Die folgenden Ausgänge bestätigen den weit
 | Carveout | Ausgang | Verbleibender Nachweis |
 |---|---|---|
 | [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Weiter aktiv. Der Diff der Welle berührt den Keycloak-Connector nicht; Slice 249 belegt Orte und Zugangsdaten je Mandant, die Bedingungen 1 und 2 tragen Slices 048 und 058. | [Slice 250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) in `open/` trägt Gegenstellenbindung und Tokenabruf aus Trigger 3. |
-| [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv. Das Register führt 49 Kennungen. In `blf-persistence-postgresql` nennt die Tabelle allein R-7, aufgelöst mit Slice 059. | Kein Folge-Slice eines offenen Punkts liegt neu in `done/`; die Träger stehen in `open/` und [Slice 454](slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in `in-progress/`. Den Auflösungsbeleg zu R-46 trägt [slice-488](../open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md). |
+| [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv. Das Register führt 49 Kennungen. In `blf-persistence-postgresql` nennt die Tabelle allein R-7, aufgelöst mit Slice 059. | Kein Folge-Slice eines offenen Punkts liegt neu in `done/`. Die Slice-Träger offener Punkte stehen in `open/` und [Slice 454](slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) in `in-progress/`; R-6b, R-34b und R-41b führen ausdrücklich keinen Slice, R-19, R-37, R-39, R-40, R-44 und R-45 eine Zeile der Roadmap oder die Anschlussbedingungen der Kernwelle, deren Trigger nicht eingetreten sind. Den Auflösungsbeleg zu R-46 trägt [slice-488](../open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md). |
 
 Die Zuordnungs-Slices 491 und 492 gaben Slice 247 und Slice 297, beide Träger in CO-008, weitere Stellen der
 Spezifikation in Bezug und DoD; ihr Gegenstand als Folge-Träger ist unverändert. Slice 454 liegt seit dem letzten
@@ -146,7 +146,19 @@ Index tragen das Prüfdatum 2026-12-17. Keine Akte nimmt ein Gate aus.
 **Risikoausgang.** Entfallen: Der Beginn von Slice 454 ist im Audit als eingetretener Starttrigger erfasst, nicht als
 Auflösung; die Auflösung von R-46 trägt erst der Produktnachweis von slice-488.
 
-**Belege, Steering-Loop und Lerneintrag** entstehen mit Review und Verifikation an der Closure dieses Slice.
+**Belege.** [Review](../../../reviews/2026-12-17-slice-526-carveouts-der-welle-015-pruefen-review.md) ohne HIGH
+und MEDIUM; F-1 (LOW, Satz über die Träger von CO-008 weiter als die Akte) ist in der Tabelle oben behoben, F-2 bis
+F-5 sind INFO ohne Änderung am Ausgang.
+[Verifikation](../../../reviews/2026-12-17-slice-526-carveouts-der-welle-015-pruefen-verifikation.md): alle drei
+Liefer-Punkte bestätigt; 49 Kennungen, Code allein in `blf-persistence-postgresql`, Lage von Slice 250, 454 und 488
+und das Prüfdatum nachgerechnet; derselbe F-1 als LOW, F-2 (R-14 und R-31b) älter als die Welle. `make stempel-check`
+Exit 0 ohne Einheit ohne gültigen Stempel; `make gates` Exit 0 auf `3d53d788d` und auf dem Stand dieser Closure im
+Gate-Nachweis des Repos. E2E entfällt, der Slice ändert allein Dokumente.
+
+**Steering-Loop.** Keine neue Regel: Der einzige Befund war ein Satz, den Review und Verifikation gleich fanden und
+der vor der Closure behoben ist.
+
+**Register.** Keine Beobachtung angefallen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
