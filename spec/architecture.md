@@ -291,7 +291,7 @@ flowchart TB
 | <a id="arc-116"></a>`ARC-116` | Vertrauenskonfiguration und Sperren | In `blf-security`: Driving Ports `TrustConfigurationPort` (Vorschlag und Freigabe je Mandant) und `TrustStatePort` (Einträge, Sperren, Bestätigung und Replay-Schutz für die Adapter und die Prüfung jedes Kontexts mit `proof`), Übernahme der Konfiguration der Installation, Sperren je Ebene, Abgleich mit der Ablage ([SPEC-554](specification.md#spec-554--vertrauenskonfiguration), [SPEC-555](specification.md#spec-555--widerruf-status-und-zeitgrenzen), [SPEC-557](specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore)) |
 | <a id="arc-117"></a>`ARC-117` | Notfallentzug | In `blf-security`: `EmergencyRevocationPort` für den Security Officer im eigenen Mandanten und `OperatorEmergencyRevocationPort` für den Betreiber über die Mandanten eines Eintrags der Installation, beide ohne Policy ([SPEC-556](specification.md#spec-556--notfallentzug)) |
 | <a id="arc-523"></a>`ARC-523` | Einschränkungsprotokoll | Driven Port `RestrictionLogArchive` (`blf-api`) der Ablage ([`ARC-097`](#arc-097)) und Vertrag `RestrictionLedger` (`open-iam-api`, Umsetzung `open-iam-identity`, Aufrufer auch `open-iam-access`): Einträge zu Sicherheitssperre, ihrem Aufheben, Austritt, gelöster und geänderter Zuordnung, beendeter Zuweisung und beendetem Zugriff in der Transaktion der Einschränkung, Markierung in der Datenhaltung, Anwenden bei jeder Initialisierung; Angabe zum Auslöser über `LookupKeyProvider` mit dem Zweck `HOLD_TRIGGER` und gemeinsames Aufheben einer angewendeten Sperre ([SPEC-982](specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) bis [SPEC-986](specification.md#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre); [`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)) |
-| <a id="arc-524"></a>`ARC-524` | Wiederanlaufsperre | `open-iam-provisioning`: hält nach einem Restore mit Angabe je Mandant jeden erlaubenden Auftrag in `HELD`, bis der Security Officer einer anderen Person über `ProvisioningOrderPort` freigibt; Entzüge laufen sofort ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge)) |
+| <a id="arc-524"></a>`ARC-524` | Wiederanlaufsperre | `open-iam-provisioning`: hält nach einem Restore mit Angabe je Mandant jeden erlaubenden Auftrag in `HELD`, bis der Security Officer einer anderen Person über `ProvisioningOrderPort` freigibt, für das Paar einer Person des Freigebenden über das Ende der Sperre hinaus; Entzüge laufen sofort ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge)) |
 
 [`ARC-041`](#arc-041) bis [`ARC-044`](#arc-044) sind in „OIDC- und Keycloak-Integrationsarchitektur“,
 [`ARC-045`](#arc-045) bis [`ARC-048`](#arc-048) in „Open IAM Library-First“ und [`ARC-069`](#arc-069) in
@@ -1556,8 +1556,14 @@ sequenceDiagram
     L-)B: c) verbinden, nicht erreichbar ist kein Fehler
     L->>D: d) nur mit Restore-Angabe: zuerst Merkmal des Brokers (mit Adapter), dann die Schritte des Restores
     L->>D: e) Einstellungen der Installation erfassen
-    A->>T: f) je Mandant Löschprotokoll, Einschränkungsprotokoll und Vermerke lesen
-    T->>D: f) in dieser Reihenfolge anwenden, ohne Policy
+    A->>L: f) Einträge ohne Mandant, dann je Mandant das Löschprotokoll lesen
+    L->>D: f) Löschungen anwenden
+    L->>T: f) je Mandant das Einschränkungsprotokoll anwenden lassen
+    T->>A: f) Einschränkungsprotokoll lesen
+    T->>D: f) in Zeitordnung anwenden, ohne Policy
+    A->>L: f) Vermerke lesen
+    L->>D: f) Vermerke anwenden
+    T->>D: f) Vertrauensstände abgleichen (Teilnehmer von blf-security)
     L->>D: g) nur mit Restore-Angabe: Prüfoperation der Audit-Ketten
     L->>D: h) Merkmal des Brokers anlegen (mit Restore-Angabe: wenn es fehlt) oder bei der Rückkehr entfernen
     alt Fehler in a) bis h)
@@ -2125,8 +2131,8 @@ stateDiagram-v2
     RETRYABLE --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
     IN_PROGRESS --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
     RECONCILING --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
-    IN_PROGRESS --> HELD : Wiederanlaufsperre aktiv, erlaubende Operation, kein Entzug offen
-    IN_PROGRESS --> PENDING : Wiederanlaufsperre vor dem Compare-and-Set beendet
+    IN_PROGRESS --> HELD : Wiederanlaufsperre aktiv oder Paar zurückbehalten, erlaubende Operation, kein Entzug offen
+    IN_PROGRESS --> PENDING : Wiederanlaufsperre vor dem Compare-and-Set beendet, Paar nicht zurückbehalten
     HELD --> PENDING : Freigabe durch den Security Officer
     HELD --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
     VERIFIED --> [*]
@@ -2137,8 +2143,10 @@ stateDiagram-v2
 Nach einem Restore mit Angabe hält die Wiederanlaufsperre ([`ARC-524`](#arc-524)) jeden erlaubenden Auftrag in `HELD`
 bis zur Freigabe durch den Security Officer einer anderen Person
 ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h));
-die Entzüge eines gemischten Auftrags laufen vorher. Einen Auftrag in `HELD` übernimmt kein Worker, er verbraucht keinen
-Versuch und wird nicht `QUARANTINED` ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held)).
+die Entzüge eines gemischten Auftrags laufen vorher. Ein Paar einer Person des Freigebenden bleibt über das Ende
+der Sperre hinaus zurückbehalten, auch für einen Auftrag, der den zurückgehaltenen überholt. Einen Auftrag in `HELD`
+übernimmt kein Worker, er verbraucht keinen Versuch und wird nicht `QUARANTINED`
+([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held)).
 
 Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den Auftrag mit einer Lease der Dauer
 `ORDER_LEASE_DURATION`; Zustand, Versuchszähler und Ergebnis schreibt er allein per Compare-and-Set auf die
@@ -3971,14 +3979,14 @@ sequenceDiagram
     W->>T: Vorab-Abgleich und Istzustand lesen
     alt keine erlaubende Operation
       W->>T: apply wie sonst
-    else erlaubende Operation, Sperre aktiv
+    else erlaubende Operation, Sperre aktiv oder Paar zurückbehalten
       W->>T: allein die Entzüge, durch Lesen verifiziert
       W->>H: Compare-and-Set nach HELD, liest die Sperre
     end
     S->>H: listHeld
     S->>H: releaseHeld
-    H->>H: Berechtigung, Bedingung, Aufträge der eigenen Person bleiben HELD
-    H->>W: Sperre beendet, übrige Aufträge von HELD nach PENDING
+    H->>H: Berechtigung, Bedingung, Aufträge der eigenen Person bleiben HELD, ihr Paar zurückbehalten
+    H->>W: Sperre beendet, übrige Aufträge von HELD nach PENDING, übrige Paare frei
   end
 ```
 

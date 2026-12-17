@@ -102,8 +102,9 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   externer Freigaben ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)
   f)) — [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) und
   [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md).
-  [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 3
-  ordnet ihre Schritte nach den Vermerken und vor der Prüfoperation ein; ihre Ablage bauen sie selbst.
+  Der Abgleich der Vertrauensstände liegt im selben Schritt der Ablage wie das Protokoll
+  ([ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 3, `SPEC-428`
+  Nr. 3 f)); ihre Ablage bauen sie selbst.
 - Bindung der Wiederanwendung von Löschprotokoll und Vermerken in der Initialisierung —
   [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
   voraus und fügt den Schritt des Protokolls an.
@@ -161,15 +162,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`SPEC-982`, `SPEC-411`), `RestrictionLedger` in `open-iam-api` mit Umsetzung in `open-iam-identity`, Eintrag in
       der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
       mit der Angabe zum Auslöser, Rückstand bei nicht erreichbarer Ablage oder Schlüsselverwaltung und Bestätigen nach
-      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)); `RLA-CT-01` bis
-      `RLA-CT-03` im Testkit (`blf-testing`) gegen Double und Adapter; Fälle in `make test` und in der
-      Integrationseinheit von `blf-archive-postgresql`, darunter „Boundary (Ablage nicht erreichbar)“ und „Negative
-      (gescheiterte Transaktion)“ samt Gegenprobe.
+      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), steigende Zeitpunkte
+      je Identität (`SPEC-983` Nr. 2), Tabelle und Umstellung bestehender Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und
+      Nr. 9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`) gegen Double und Adapter; Fälle in `make test` und
+      in der Integrationseinheit von `blf-archive-postgresql`, darunter „Boundary (Ablage nicht erreichbar)“ und
+      „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
 - [ ] **Anwenden in der Initialisierung:** `applyRestrictionLog` je Teilnehmer nach `SPEC-984` und `SPEC-428` Nr. 1
       und Nr. 3 f) mit den Fällen „Happy Path“ und allen Boundary-Kriterien von
       [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
       außer der Wiederanlaufsperre, Audit je Anwenden (`RESTRICTION_APPLIED`), kein erneutes Anwenden eines enthaltenen
-      Eintrags, unbekannter Eintrag fail-closed (`SPEC-984` Nr. 2); die Kriterien zum Auslöser der Sperre aus
+      Eintrags, unbekannte Art, unbekannter `reasonCode` und ungültige Nutzlast fail-closed (`SPEC-984` Nr. 2), Austritt
+      unter einer Sperre des Stands (`SPEC-984` Nr. 3 c)); die Kriterien zum Auslöser der Sperre aus
       Lastenheft 0.106.0, 0.107.1, 0.108.0, 0.109.0 und 0.109.1 (Bezug), darunter „Negative (Ausfall ohne Frist)“ mit
       mindestens 100 Versuchen über mindestens 400 Tage gesteuerter Uhr; die Restore-Fälle `LC-E2E-015` und
       `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, der

@@ -47,6 +47,8 @@ oder einen Austritt mit Eintrag in der Ablage endete. Alles Übrige dieser drei 
 [`SPEC-988`](../../../spec/specification.md#spec-988--wiederanlaufsperre-und-zustand-held),
 [`SPEC-989`](../../../spec/specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge),
 [`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[`SPEC-224`](../../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
+[`SPEC-451`](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
 [`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter),
 [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)
 
@@ -87,13 +89,17 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
    der Einschränkung Markierung und ausstehenden Eintrag; `open-iam-access` ruft ihn für Zuweisungen und Zugriffe auf,
    ohne Kante zu `open-iam-identity`. Nach dem Commit gelangt der Eintrag in die Ablage; der Befehl antwortet nach
    einem Versuch oder dem gemeldeten Rückstand und scheitert an keinem der beiden (`SPEC-983`).
-3. **Reihenfolge der Initialisierung.** Je Mandant: Löschprotokoll, Einschränkungsprotokoll, Vermerke, dann die
-   Prüfoperation; bei Restore-Angabe vor allem die Schritte nach
-   [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) Nr. 5, dazu das Setzen der
-   Wiederanlaufsperre und das Entfallen offener Zustimmungen. Jeder Teilnehmer wendet seine Arten in der Zeitordnung
-   an, ohne Policy, in einer Transaktion je Eintrag; ein unbekannter Eintrag beendet die Initialisierung (`SPEC-984`,
-   `SPEC-428`). Spätere Schritte nach dem Restore, etwa zu Vertrauensankern oder externen Freigaben, ordnen sich nach
-   den Vermerken und vor der Prüfoperation ein.
+3. **Reihenfolge der Initialisierung.** Im Schritt der Ablage zuerst die Einträge ohne Mandant, dann je Mandant
+   Löschprotokoll, Einschränkungsprotokoll und Vermerke; im selben Schritt gleicht der Teilnehmer von `blf-security`
+   die Vertrauensstände ab. Danach die Prüfoperation. Bei Restore-Angabe gehen dem die Schritte nach
+   [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) Nr. 5 voraus, dazu das
+   Setzen der Wiederanlaufsperre und das Entfallen offener Zustimmungen (`SPEC-411` Nr. 8, `SPEC-428` Nr. 3). Das
+   Löschprotokoll wendet das Framework selbst an; das Einschränkungsprotokoll wendet jeder Teilnehmer für seine Arten
+   in der Ordnung der Ablage an, ohne Policy, in einer Transaktion je Eintrag; ein unbekannter Eintrag beendet die
+   Initialisierung (`SPEC-984`). Die Ordnung ist der Zeitpunkt; die Einträge einer Identität zu Sperre, Aufheben und
+   Austritt haben steigende Zeitpunkte, sodass die Kennung des Eintrags nur zwischen Einträgen entscheidet, deren
+   Wirkung nicht von der Reihenfolge abhängt (`SPEC-982` Nr. 4, `SPEC-983` Nr. 2). Ein angewendeter Austritt hebt
+   eine Sperre des Stands nicht auf; er bleibt fällig, bis die Sperre aufgehoben ist (`SPEC-984` Nr. 3 c)).
 4. **Angabe zum Auslöser.** MAC über Principal und Person des Auslösers unter dem Zweck `HOLD_TRIGGER` des
    `LookupKeyProvider`, gebildet beim Schreiben in die Ablage aus dem ausstehenden Eintrag; scheitert die Bildung,
    bleibt der Eintrag ausstehend. Die Sperre selbst scheitert nie an der Schlüsselverwaltung (`SPEC-985`).
@@ -103,7 +109,8 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
 6. **Wiederanlaufsperre.** `open-iam-provisioning` hält je Mandant einen Datensatz der Sperre; ein Auftrag mit
    erlaubender Operation führt unter der Sperre allein seine Entzüge aus und geht nach `HELD`, ohne Versuch und ohne
    Quarantäne. Die Freigabe durch den Security Officer einer anderen Person beendet die Sperre und stellt die Aufträge
-   nach `PENDING`, Aufträge zu seiner Person bleiben `HELD` (`SPEC-988`, `SPEC-989`, `SPEC-119`).
+   nach `PENDING`, Aufträge zu seiner Person bleiben `HELD`, und ihr Paar bleibt zurückbehalten, sodass auch ein
+   überholender Auftrag auf eine andere Person wartet (`SPEC-988`, `SPEC-989`, `SPEC-119`).
 
 ## Verglichene Alternativen
 
