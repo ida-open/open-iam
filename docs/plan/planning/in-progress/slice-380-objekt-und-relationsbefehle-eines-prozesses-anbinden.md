@@ -80,36 +80,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Objektkomponente stellt Handler für `CREATE_RELATION`, `DELETE_RELATION` und `REPLACE_RELATION` (SPEC-401
+- [x] Die Objektkomponente stellt Handler für `CREATE_RELATION`, `DELETE_RELATION` und `REPLACE_RELATION` (SPEC-401
       Nr. 1, Nr. 3 b)), die Referenzkomposition bindet sie, und ein Regelpaket mit diesen Befehlen wird gelesen und
       aktiviert. Fälle in `make test` je Befehl: Wirkung, `NO_EFFECT` nach der Spalte der Tabelle in Nr. 1, verwaltete
       Relation (`MANAGED_TYPE_WRITE_REJECTED`); `REPLACE_RELATION` mit und ohne bisherige Relation. Der Prozesskern
       nimmt den Rechtezähler für einen Relationsbefehl im Modus, den die Relationsart verlangt (SPEC-386 Nr. 6).
       `CREATE_OBJECT` und `UPDATE_OBJECT` trägt
       [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
-- [ ] Die Handler prüfen nach SPEC-401 Nr. 2 mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)). Zustandsraum je
+- [x] Die Handler prüfen nach SPEC-401 Nr. 2 mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)). Zustandsraum je
       Relationsbefehl: Begünstigter ist die Person eines auslösenden Urhebers oder eine andere Person. Im ersten Stand
       endet der Befehl mit `OWN_ADVANTAGE_REJECTED`, die Instanz geht ohne Wiederholung nach `FAILED` (SPEC-401 Nr. 3
       e) (3)), Audit `REJECTED`, keine Relation; im zweiten wirkt er mit Audit `EXECUTED`.
-- [ ] Ein Fall im PostgreSQL-Durchstich hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
+- [x] Ein Fall im PostgreSQL-Durchstich hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
       „Boundary (Hintergrundverarbeitung)“ für einen Prozess, der eine Beziehung des Objektmodells anlegt: zugunsten
       einer anderen Person wirkt er, zugunsten der auslösenden wird er abgewiesen und auditiert, mit mindestens zwei
       Verarbeitungsschritten zwischen Auslöser und Wirkung. Der Fall nutzt den Aufbau von
       `MutationRightsBackgroundPostgresTest` ohne eigene Datenbank.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -460,6 +460,90 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-17-slice-380-review.md) in `cb2c84d92` (ein HIGH, drei
+MEDIUM, merge-blockierend), Nachschau in `2090eb825` (nicht blockierend; N-1 verlangt einen Träger, N-2 eine Nacharbeit
+im Slice), Nachreview des Spec-Commits `9f276816e` in `31953acb8` (nicht blockierend, N-4 geschlossen).
+Verifikation: [Bericht](../../../reviews/2026-12-17-slice-380-verifikation.md) in `d5d6fa8db` (Liefer-Punkt 1 und Tags
+nicht bestätigt, Liefer-Punkt 2 teilweise); die Nachschau bestätigt V-1 bis V-11 als geschlossen. Spec-Commits des
+Architects: `908952bd9` (Wechsel auf dasselbe Ziel ohne Wirkung, `SPEC-401` Nr. 1 d), `SPEC-440` Nr. 2 e); Form der
+Änderung am Guard, `SPEC-388` Nr. 1 a)), reviewt in der Nachschau; `9f276816e` (Ereignis je Versuch, `SPEC-401` Nr. 3
+e) (3)), reviewt im Nachreview. Nacharbeit bis `8bd516fe7`: F-1, F-2, F-4, F-5, V-1 bis V-11, N-2, N-3 und N-5
+geschlossen, Mutationen m10 bis m20, v1, v2 und n1 bis n10 rot (§3); Matrix der Festlegungen in `8bd516fe7` nach dem
+letzten Merge von `main` (`80af9ba44`). Offen ist allein N-1 (Rest von F-3), mit Träger (Risiken unten).
+
+**DoD.** Liefer-Punkte 1 und 2 und der Haken „Tags“ stützen sich auf die Verifikation mit den in der Nachschau
+geschlossenen V-1 bis V-5 und V-10, Liefer-Punkt 3 auf `make e2e-embedded` unten. `make gates` endete auf `31953acb8`
+mit Exit 0 und läuft auf dem Commit dieser Notiz erneut (`.harness/state/gates-passed.head`). Offen bleibt allein die
+Prüfung der Paarungen durch die Wellen-Closure.
+
+**Integration.** `make stempel-check` nannte auf `31953acb8` die Stempel von `integration-blf-archive-postgresql`,
+`integration-blf-persistence-postgresql` und `integration-open-iam-connector-keycloak` ungültig. `make
+integration-test` lief dort mit Exit 0 (fünf Einheiten `PASS`, drei gelaufen); die Stempel stehen in `ca00f0b61`.
+Danach nennt `make stempel-check` keine Einheit ohne gültigen Stempel.
+
+**E2E.** Der Diff gegen `main` ändert Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Dateien unter `referenzanwendung/`:
+Komposition, Freigabe, Quellsatz des Durchstichs). Gefahren auf `535fcbe57`, nach dem letzten Merge von `main`
+(`80af9ba44`, `main` seitdem unverändert) und nach `make gates` mit Exit 0, nacheinander, je einmal:
+`make e2e-embedded` Exit 0 (278 s; `durchstichTest` 176 Fälle ohne Fehler, `MutationRightsBackgroundPostgresTest`
+vier Fälle in 12,0 s), `make keycloak-e2e-embedded` Exit 0 (145 s). Was danach bis zum Merge nach `main` hinzukommt,
+liegt unter `docs/` (Ausnahme nach Nr. 6).
+
+**Ausgang der Risiken aus §6.**
+
+- Dauer der Durchstiche: *eingetreten*. `MutationRightsBackgroundPostgresTest` braucht mit den beiden neuen Fällen
+  12,0 s statt 7,99 s; der Plan nannte die Dauer des Falls entgegen §6 nicht mit Stand. Träger der Abwägung gegen T3
+  von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md): die Closure von
+  [wave-004-kern](../wave-004-kern.md), die `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` mit dem dritten
+  Beleg liest.
+- `DesiredStateRecorder` der Komposition: *entfallen*. Kein Fall dieses Slice verbindet Zuweisung und Beziehung; die
+  Ursache trägt weiter [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md).
+- Code-Review F-1: *eingetreten*, in diesem Slice geschlossen (slice-380): Spec-Commit `908952bd9`, Nacharbeit
+  `f9a9b97fb` und `f050b34c8`, Nachschau „F-1 ja“.
+- Nachschau N-1 (a) und (b): *weiter offen*, Träger
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) (Handler und
+  `AssignmentGate`, alle drei Arten von `onlyBy`, dazu N-2 der Nachschau von slice-376). Unerreichbar, solange kein
+  Hauptquelltext `onlyBy` setzt; der Start von slice-530 hängt am ersten Schreiber.
+- Offene Frage zu den Objektbefehlen (a) bis e)): *weiter offen*, Träger
+  [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+
+**Feststellungen ohne Aktion (INFO).** N-6: `ProcessKernel.declarations` und `commandModes` sind öffentlich;
+`blf-process` ist kein Port-Modul, `make port-signaturen-check` Exit 0, die Erweiterung ist additiv. N-7: Die
+Prüfung von Kennung und `expectedVersion` eines Entfernens bei bleibender Relation (`SPEC-440` Nr. 2 e)) hält der
+Code vor `plan`; ein Fall mit veralteter Version fehlt. N-8: `fail` endet bei nicht aktivem Mandanten mit
+`RESTING` und bei verlorener Lease mit `DISCARDED`, ohne das Ereignis zu schreiben; `SPEC-454` Nr. 3 a) und die
+Lease-Regeln decken beides. N-9: Kein Fall zeigt, dass ein zweiter Versuch derselben Abweisung sein Ereignis erneut
+erfasst; `fail` ist je Aufruf zustandslos.
+
+**Lerneintrag.**
+
+- *Benannte Spec-Lücke, geschlossen:* Was ein Wechsel einer Relation auf dasselbe Ziel bewirkt und wie der Guard eine
+  Verletzung der Form der Änderung abweist, legte die Spezifikation nicht fest (Code-Review F-1, HIGH: Wiederholung
+  ohne Höchstzahl). Der Architect hat es in `908952bd9` festgelegt; die Lesart zu
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) steht in §6.
+- *Benannte Spec-Lücke mit Träger:* Die Rolle eines Urhebereintrags zum Bezug von `onlyBy` (Ersteller, Freigebender,
+  Aktivierender, Antragsteller, Zustimmende) kennt weder `ActorRecord` noch die Spezifikation als Quelle einer Auswahl;
+  ohne sie kann keine Auswahl SPEC-402 Nr. 9 e) halten. Träger:
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md), Architect vor dem Code.
+- *Wiederkehr, gezählt:* `BEO-ALL/auslassung-ohne-benennung` in der Form „Ausnahme der Spezifikation im zweiten Pfad
+  ohne Träger“, an derselben Auswahl wie bei slice-300. Ein Träger je Pfad (slice-356 für die Zuweisungsschranke)
+  ließ die Art `OWN_ASSIGNMENT` und den zweiten Pfad offen; slice-530 trägt die Auswahl als eine Stelle für beide.
+- *Schwelle erreicht:* `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` hat mit diesem Slice drei Belege und
+  geht an die Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md).
+
+**Beobachtungs-Register.** `evidence/slice-380.md` angelegt in `BEO-ALL/tragende-stelle-ohne-fall` (F-2, V-1, V-2,
+V-5, N-2), `BEO-ALL/auslassung-ohne-benennung` (F-3, N-1, V-4),
+`BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (F-4, N-3),
+`BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-5, N-5), `BEO-ALL/praezisierung-laesst-lesart-offen` (N-4),
+`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (V-3), `BEO-ALL/plan-tabelle-neben-dem-code` (V-6),
+`BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-7), `BEO-ALL/spec-luecke-ohne-traeger` (V-8) und
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (Risiko 1). Keine neue Klasse. Mit diesem Slice erreicht allein
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` 3×; `BEO-ALL/praezisierung-laesst-lesart-offen` steht bei
+zwei. Ohne Eintrag: F-1 (Spec-Lücke, oben), V-9 (Belege der Mutationen jetzt in §3).
+
+**Folge-Slice:**
+[slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md), eingetragen in
+[wave-004-kern](../wave-004-kern.md) §4 und §5.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
