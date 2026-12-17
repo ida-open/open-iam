@@ -246,6 +246,7 @@ class ProcessKernelTest {
         attempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
         loaded: RuleStand = stand,
         stored: String = read.canonical,
+        modes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
     ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -296,6 +297,7 @@ class ProcessKernelTest {
         ledger = ledger,
         counters = counters,
         transactionAttempts = attempts,
+        commandModes = modes,
     )
 
     /** @spec SPEC-454 Nr. 3 c) und Nr. 11 */
@@ -713,6 +715,46 @@ class ProcessKernelTest {
     private fun reopenApply(first: ProcessInstance) {
         val id = first.instanceId.toString()
         rows[id] = Record(rows.getValue(id).fields + ("current_step" to TypedValue.Text("apply")))
+    }
+
+    /**
+     * Verlangt die Sperrwahl für einen Befehl mit seinen ausgewerteten Feldern `ADVANCE`, beginnt der Schritt nach der
+     * geteilten Sperre neu und erhöht den Rechtezähler als erste Anweisung; der Handler läuft einmal. Die Wiederholung
+     * mit Aufzeichnung wertet nichts aus und sperrt geteilt.
+     *
+     * @spec SPEC-386 Nr. 6
+     * @spec SPEC-401 Nr. 3 c)
+     */
+    @Test
+    fun `ein Befehl mit verlangtem ADVANCE beginnt erhoehend neu und laeuft einmal`() {
+        thrown = null
+        val asked = mutableListOf<Pair<String, Map<String, TypedValue>>>()
+        val advancing = kernel(modes = { _, tenantId, commandType, fields ->
+            assertEquals(tenant, tenantId)
+            asked += commandType to fields
+            if (commandType == "ASSIGN_ROLE") CounterMode.ADVANCE else null
+        })
+        val event = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> advancing.start(tx, tenant, event) }
+        val first = advancing.claim(tenant).single()
+        lockOrder.clear()
+
+        assertEquals(StepOutcome.STEPPED, advancing.step(first))
+
+        assertEquals(listOf("SHARED", "tenant", "ledger", "ADVANCE", "tenant", "ledger"), lockOrder)
+        assertEquals(1L, revision)
+        assertEquals(1, handlerCalls)
+        val fields = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
+            "roleId" to TypedValue.Text(UUID(0, 2).toString()))
+        assertEquals(listOf("ASSIGN_ROLE" to fields, "ASSIGN_ROLE" to fields), asked)
+
+        reopenApply(first)
+        val retry = advancing.claim(tenant).single()
+        lockOrder.clear()
+        assertEquals(StepOutcome.STEPPED, advancing.step(retry))
+        assertEquals(listOf("SHARED", "tenant", "ledger"), lockOrder)
+        assertEquals(1L, revision)
+        assertEquals(1, handlerCalls)
     }
 
     /**

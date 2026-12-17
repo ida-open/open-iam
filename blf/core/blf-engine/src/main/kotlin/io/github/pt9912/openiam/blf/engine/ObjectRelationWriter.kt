@@ -90,15 +90,21 @@ internal class ObjectRelationWriter(
     fun managed(declaration: RegisteredRelation): Boolean =
         markings(declaration.sourceTypeId, declaration.definition.relationId)?.managed == true
 
+    /**
+     * Unterschied zwischen dem Stand vor und nach der Änderung je Relationsart (SPEC-440 Nr. 2 e), SPEC-401 Nr. 1 d)):
+     * Eine Relation in [removals], deren Ziel [additions] derselben Art nennt, bleibt bestehen und paart sich mit der
+     * Anfrage; Kardinalität und `changes` sehen allein den Unterschied.
+     */
     fun plan(
         tx: Transaction, tenantId: TenantId, sourceId: UUID?, definitions: List<RelationDefinition>,
         additions: List<RelationAddition>, removals: List<RelationInstance>,
     ): RelationPlan {
         val changes = definitions.map { definition ->
             val current = if (sourceId == null) emptyList() else bySource(tx, tenantId, definition.relationId, sourceId)
-            val removing = removals.filter { it.relationTypeId == definition.relationId }
-            val remaining = current.filterNot { it in removing }.associateBy { it.targetId }
             val requested = additions.filter { it.relationTypeId == definition.relationId }.distinct()
+            val kept = requested.map { it.targetId }.toSet()
+            val removing = removals.filter { it.relationTypeId == definition.relationId && it.targetId !in kept }
+            val remaining = current.filterNot { it in removing }.associateBy { it.targetId }
             val count = remaining.size + requested.count { it.targetId !in remaining }
             if (count < definition.min || definition.max?.let { count > it } == true) {
                 throw BlfException(ErrorCode.RELATION_INVALID)

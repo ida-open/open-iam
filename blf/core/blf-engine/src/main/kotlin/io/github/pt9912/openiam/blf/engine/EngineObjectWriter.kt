@@ -377,8 +377,10 @@ internal class ObjectWriteEffects(
         recalculation?.relationChanged(tx, relation, relation.version + 1, eventId, write.causes, deletedObject)
     }
 
+    /** [actor] nennt den Handelnden des Audits; ohne ihn ist es der einzige Eintrag in `write.actors`. */
     fun relation(
         tx: Transaction, relation: RelationInstance, write: WriteContext, deletionEvent: UUID? = null,
+        actor: Actor? = null,
     ): AuditEventDraft {
         val deleted = deletionEvent != null
         val version = if (deleted) relation.version + 1 else relation.version
@@ -397,15 +399,16 @@ internal class ObjectWriteEffects(
         ))
         if (!deleted) recalculation?.relationChanged(tx, relation, version, eventId, write.causes)
         val action = if (deleted) "RELATION_DELETE" else "RELATION_CREATE"
-        return draft(write, action, relation.relationTypeId, relation.relationId, version, now)
+        return draft(write, action, relation.relationTypeId, relation.relationId, version, now, actor)
     }
 
     private fun draft(
         write: WriteContext, action: String, typeId: String, id: UUID, version: Long, now: java.time.Instant,
+        actor: Actor? = null,
     ): AuditEventDraft {
-        val actor = write.actors.single()
+        val audited = actor ?: write.actors.single().let { Actor(it.issuer, it.principalId) }
         return AuditEventDraft(
-            tenantId = write.tenantId, auditId = ids(), actor = Actor(actor.issuer, actor.principalId), action = action,
+            tenantId = write.tenantId, auditId = ids(), actor = audited, action = action,
             objectRef = ObjectRef("OBJECT", typeId, id.toString(), version), occurredAt = now,
             correlationId = write.correlationId, outcome = "EXECUTED", evaluations = write.evaluations,
         )

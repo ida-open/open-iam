@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.memory.Key
 import io.github.pt9912.openiam.blf.testing.memory.memory
@@ -279,6 +280,30 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.objects, state.objects)
         assertEquals(before.relations, state.relations)
         assertEquals(before.commands, state.commands)
+    }
+
+    /**
+     * Nennt `update` dieselbe Relation in `removeRelations` und `addRelations`, bleibt sie mit Kennung und Version
+     * bestehen; das Ergebnis nennt sie, und es entsteht weder `RELATION_DELETE` noch `RELATION_CREATE`.
+     *
+     * @spec SPEC-440 Nr. 2 e) dieselbe Relation in removeRelations und addRelations
+     */
+    @Test
+    fun `update mit derselben Relation zum Entfernen und Anlegen laesst sie bestehen`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val relation = component.createRelation(admin, RelationCreation("link", "link", source, target))
+        val kept = state.relations.values.single()
+        val actions = state.audit.size
+
+        val result = component.update(admin, ObjectUpdate("same", "item", source, 1, emptyMap(),
+            addRelations = listOf(RelationAddition("link", target)),
+            removeRelations = listOf(RelationToRemove("link", relation.relationId, 1))))
+
+        assertEquals(listOf(WrittenRelation("link", relation.relationId, target)), result.relations)
+        assertEquals(kept, state.relations.values.single())
+        val written = state.audit.drop(actions).map { it.action }
+        assertTrue("RELATION_DELETE" !in written && "RELATION_CREATE" !in written, written.toString())
     }
 
     /**

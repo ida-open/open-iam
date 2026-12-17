@@ -65,6 +65,14 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
+/**
+ * Sperrart des Rechtezählers für einen Befehl mit seinen ausgewerteten Feldern (SPEC-386 Nr. 6), bestimmt in der
+ * Transaktion des Schritts nach der Sperre; `null` ist `SHARED`.
+ */
+fun interface ProcessCommandModes {
+    fun mode(tx: Transaction, tenantId: TenantId, commandType: String, fields: Map<String, TypedValue>): CounterMode?
+}
+
 /** Ausgang eines Schritts; `RESTING`: Der Mandant ist nicht `ACTIVE`, die Instanz bleibt unverändert. */
 enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
 
@@ -83,6 +91,10 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
  * alles zurück; eine eigene Transaktion erfasst dann das Ereignis einer [CommandRejected] und setzt das Backoff bzw.
  * `FAILED`. Ein Absturz zählt als Versuch: Die Lease läuft ab, und die nächste Übernahme setzt am offenen Schritt fort.
  * In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
+ *
+ * Den Rechtezähler nimmt der Schritt als erste Anweisung (SPEC-386 Nr. 6): erhöhend für `END_ASSIGNMENT` und für einen
+ * Befehl, für den [commandModes] `ADVANCE` nennt, sonst geteilt. Verlangt der Befehl nach der Auswertung seiner Felder
+ * einen anderen Modus als den gehaltenen, beginnt der Schritt nach dem Rollback mit diesem neu.
  *
  * Warteschritte halten ihre Frist und den Ereignisverbrauch ohne Lease. Die Anlage und Vormerkung teilen die
  * Schlüssel-Sperre der Korrelation. Ein gebundener Adapter erhält offene Aufrufe nach Commit.
@@ -106,11 +118,13 @@ class ProcessKernel(
     eventTypes: List<EventTypeDeclaration> = emptyList(),
     private val execution: ProcessExecution? = null,
     eventRetention: Duration = Duration.ofDays(30),
+    val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
 ) : ProcessStarter, BackgroundWorkPort, ProcessStepPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
-    private val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
+    /** Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. */
+    val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
     private val claims = ProcessClaimPlanner(::definition, evaluation)
@@ -469,7 +483,7 @@ class ProcessKernel(
                             throw ChangeRightsMode(CounterMode.ADVANCE)
                     }
                     audit.afterStep(tx) {
-                        applyStep(tx, current, definition, step, key, replay)
+                        applyStep(tx, current, definition, step, key, replay, mode)
                     }
                 }
             } catch (change: ChangeRightsMode) {
@@ -487,6 +501,7 @@ class ProcessKernel(
         step: Step,
         commandKey: CommandKey?,
         replay: CommandReplay?,
+        held: CounterMode,
     ): StepOutcome {
         val ref = current.stepRef(step.stepId)
         var results = current.results
@@ -498,7 +513,7 @@ class ProcessKernel(
                 step.next ?: definition.following(step)
             }
             is Step.ApplyCommand -> {
-                executeCommand(tx, current, step, ref, checkNotNull(commandKey), replay)
+                executeCommand(tx, current, step, ref, checkNotNull(commandKey), replay, held)
                 step.next ?: definition.following(step)
             }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
@@ -537,6 +552,7 @@ class ProcessKernel(
         ref: StepRef,
         key: CommandKey,
         replay: CommandReplay?,
+        held: CounterMode,
     ): CommandResult {
         if (replay != null) {
             val saved = JsonReader.read(replay.result) as Map<*, *>
@@ -546,6 +562,11 @@ class ProcessKernel(
         val inputs = stepSource { evaluate(tx, current, ref) }
         val handler = handlers[step.commandType]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
+        if (step.commandType != END_ASSIGNMENT) {
+            val required = commandModes.mode(tx, current.tenantId, step.commandType, inputs.values)
+                ?: CounterMode.SHARED
+            if (required != held) throw ChangeRightsMode(required)
+        }
         val result = stepSource { handler.execute(tx, context(current, step), inputs.values) }
         val stored = CanonicalJson.write(buildMap {
             put("outcome", result.outcome.name)

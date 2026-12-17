@@ -21,7 +21,8 @@ import org.junit.jupiter.api.io.TempDir
  * Schritt schreibt deren `x_display_name` zurück; aus dem Ereignis dieses Rückschreibens startet der Prozess, der die
  * Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das auf die Identität zeigt. Die
  * Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die Instanz aus dem Ereignis des
- * Befehls vor dem ersten Rückschreiben endet.
+ * Befehls vor dem ersten Rückschreiben endet. Zwei Fälle mit dem Regelpaket [MutationRightsModel.backgroundLinkRules]
+ * legen statt der Zuweisung eine Beziehung an.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MutationRightsBackgroundPostgresTest {
@@ -125,6 +126,60 @@ class MutationRightsBackgroundPostgresTest {
             assertEquals(List(3) { "EXECUTED" to null } + ("REJECTED" to "OWN_ADVANTAGE_REJECTED"),
                 test.audit("OBJECT_UPDATE").sortedBy { it.first })
             assertTrue((afterSecond.jobs - beforeSecond.jobs).isEmpty())
+        }
+    }
+
+    /**
+     * Ein Prozess legt eine Beziehung an, das aktive Modell erlaubt sie niemandem. Der Handelnde setzt `x_department`
+     * der zweiten Identität; das Rückschreiben ihres `x_display_name` ist der erste Schritt, aus seinem Ereignis legt der
+     * Prozess im zweiten [MutationRightsModel.LINK] vom Prüfobjekt zur zweiten Identität an. Die Beziehung gibt der
+     * zweiten Identität das Leserecht, dem Handelnden keines: Sie entsteht, mit Audit `EXECUTED`.
+     *
+     * @spec SPEC-401 Nr. 3 b) Relationsbefehl in der Referenzkomposition
+     * @spec SPEC-386 Nr. 4 d) Beziehung zugunsten einer anderen Person
+     */
+    @Test
+    fun `ein Prozess legt nach zwei Schritten eine Beziehung zugunsten einer anderen Person an`() {
+        fixture("background-link-other").use { test ->
+            val probe = test.prepareLinkBackground()
+            val other = test.otherIdentity
+            test.updateIdentity(other, "x_department", TEAM_VALUE, "abteilung-fremd", test.context)
+            test.drainProcesses()
+            assertEquals(listOf("COMPLETED"), test.linkInstances(other))
+
+            assertEquals(mapOf(other to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", other, "x_display_name"))
+            test.drainProcesses()
+
+            assertEquals(listOf(other), test.probeLinks(probe))
+            assertEquals(listOf("EXECUTED" to null), test.audit("RELATION_CREATE"))
+            assertEquals(listOf("COMPLETED", "COMPLETED"), test.linkInstances(other))
+        }
+    }
+
+    /**
+     * Wie zuvor, mit dem eigenen `x_department` des Handelnden: Die Beziehung zu seiner Identität gäbe ihm mit der Rolle
+     * `team` und dem berechneten `summary` das Leserecht am Prüfobjekt. Der Prozessschritt wird mit den Urhebern der
+     * Instanz abgewiesen: Instanz `FAILED` ohne weiteren Versuch, Audit `REJECTED`, keine Beziehung.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-386 Nr. 9 b)
+     */
+    @Test
+    fun `ein Prozess legt nach zwei Schritten keine Beziehung zugunsten der ausloesenden Person an`() {
+        fixture("background-link-own").use { test ->
+            val probe = test.prepareLinkBackground()
+            val own = test.actorIdentity
+            test.updateIdentity(own, "x_department", TEAM_VALUE, "abteilung-eigen", test.context)
+            test.drainProcesses()
+
+            assertEquals(mapOf(own to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", own, "x_display_name"))
+            test.drainProcesses()
+
+            assertEquals(emptyList<UUID>(), test.probeLinks(probe))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.audit("RELATION_CREATE"))
+            assertEquals(listOf("COMPLETED", "FAILED"), test.linkInstances(own))
         }
     }
 

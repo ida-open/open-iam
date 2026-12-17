@@ -1,18 +1,26 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AssignmentState
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRecordChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PlannedRoleChange
+import io.github.pt9912.openiam.blf.api.RecordKind
+import io.github.pt9912.openiam.blf.api.RecordLinks
+import io.github.pt9912.openiam.blf.api.RecordState
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RoleState
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -47,7 +55,7 @@ class RightsChangeGuardSubject(
     val accesses: ModuleContractAccess,
 )
 
-/** Isolationsfall des RightsChangeGuard aus SPEC-304 Nr. 1. */
+/** Isolationsfall des RightsChangeGuard aus SPEC-304 Nr. 1, mit der Form der Änderung nach SPEC-388 Nr. 1 a). */
 object RightsChangeGuardContract {
     const val PORT_ID = "rights-change-guard"
     private val A = ContractTenants.A
@@ -102,9 +110,11 @@ object RightsChangeGuardContract {
         }
         models.addObject(B, onlyInB)
         val owner = change(OWNER)
+        rejectMalformed(A, owner, "ohne aktives Modell")
         models.allowReadVia(A, REVIEWER)
         expect(B, owner, RightsCheck.Allow(emptySet()))
         models.allowReadVia(B, OWNER)
+        rejectMalformed(B, owner, "mit aktivem Modell")
         val evaluated = RightsCheck.Allow(setOf(1))
         val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         expect(A, owner, evaluated)
@@ -149,6 +159,48 @@ object RightsChangeGuardContract {
             }
         }
     }
+
+    /**
+     * Eine Kennung zweimal in einer Art des Deltas oder ein Eintrag ohne Seite ist ein Programmfehler vor dem
+     * Datenzugriff (SPEC-388 Nr. 1 a)), je Art: Objekte, Beziehungen, Rollen, Zuweisungen und Vermerke.
+     */
+    private fun RightsChangeGuardSubject.rejectMalformed(tenantId: TenantId, delta: RightsChange, phase: String) {
+        for ((name, malformed) in malformed(tenantId, delta)) {
+            unitOfWork.inTenant(tenantId) { tx ->
+                locks.acquire(tx, tenantId)
+                val handle = guard.open(tx, tenantId)
+                accesses.expectHandleRejection("check mit $name $phase", *identifiers) {
+                    guard.check(tx, handle, malformed, actors)
+                }
+            }
+        }
+    }
+
+    private fun malformed(tenantId: TenantId, delta: RightsChange): List<Pair<String, RightsChange>> {
+        val instance = ObjectInstance(tenantId, UUID(0, 0x5150), OBJECT_TYPE, OBJECT_SCHEMA, 1, emptyMap())
+        val created = PlannedObjectChange(null, instance)
+        val sideless = PlannedObjectChange(null, null)
+        val relation = delta.planned.relations.first()
+        val role = PlannedRoleChange("rolle", null, RoleState(emptySet(), emptyList()))
+        val assignment = PlannedAssignmentChange("zuweisung", null,
+            AssignmentState(UUID(0, 0x5151), "rolle", delta.at, null, ended = false))
+        val record = PlannedRecordChange(RecordKind.ASSIGNMENT, "vermerk", null, RecordState(emptyMap(), RecordLinks()))
+        fun relations(vararg entries: PlannedRelationChange) =
+            delta.copy(planned = delta.planned.copy(relations = entries.toList()))
+        return listOf(
+            "doppeltem Objekt" to delta.copy(planned = delta.planned.copy(objects = listOf(created, created))),
+            "Objekt ohne Seite" to delta.copy(planned = delta.planned.copy(objects = listOf(sideless))),
+            "doppelter Beziehung" to relations(relation, relation),
+            "Beziehung ohne Seite" to relations(relation.copy(before = null, after = null)),
+            "doppelter Rolle" to delta.copy(roles = listOf(role, role)),
+            "Rolle ohne Seite" to delta.copy(roles = listOf(role.copy(after = null))),
+            "doppelter Zuweisung" to delta.copy(assignments = listOf(assignment, assignment)),
+            "Zuweisung ohne Seite" to delta.copy(assignments = listOf(assignment.copy(after = null))),
+            "doppeltem Vermerk" to delta.copy(records = listOf(record, record)),
+            "Vermerk ohne Seite" to delta.copy(records = listOf(record.copy(after = null))),
+        )
+    }
+
     private fun foreignChange(id: UUID, before: Boolean): PlannedObjectChange {
         val foreign = ObjectInstance(B, id, OBJECT_TYPE, OBJECT_SCHEMA, 1, emptyMap())
         return if (before) PlannedObjectChange(foreign, null) else PlannedObjectChange(null, foreign)
