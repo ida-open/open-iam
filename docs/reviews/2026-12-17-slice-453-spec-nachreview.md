@@ -162,3 +162,43 @@ Verifikation; F-5 an den Planner.
 **Übergabe:** Findings gehen an den Implementer bzw. Architect; die **Finding-Klassen** gehen zusätzlich
 in die Slice-Closure §7 und von dort in den Zähler. Dieser Report ist ein **Lauf-Beleg** für den geprüften Commit
 `87e03d197`; er ersetzt keine Verifikation.
+
+## Nachschau
+
+**Gegenstand:** Commit `0c9aeeaac` auf Zweig `slice-453` (`SPEC-346` Nr. 3 g), Plan §2, §3 Nr. 2, §6). Einzige
+Nachschau; geprüft sind allein F-1 bis F-4 und der neue Spec-Text.
+
+**Ausgang je Finding:**
+
+- **F-1 · geschlossen.** Der Satz nennt den Ausgang ohne Zeile und Suchschlüssel ausdrücklich „Lesart der
+  Spezifikation“ und verweist auf [LH-FA-24](../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a)
+  und den Absatz „Ruhende Beziehungen“ von
+  [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität). Beide tragen sie: a) bestimmt einen
+  Principal allein durch Aussteller und Kennung, ohne Kodierung (Vergleich mit sich selbst, Ausgang wie für jeden
+  Principal); der Absatz lässt Stellungen „über die ihr zugeordneten Principals“ ruhen, und ein Principal ohne
+  UTF-8-Form war nie zugeordnet („ruht nicht“). Plan §3 Nr. 2 nennt den Vermerk ebenso.
+- **F-2 · geschlossen.** „ohne für ihn `mac` zu fragen“ und „für einen anderen Principal desselben Vergleichs gilt
+  Nr. 3 a) unverändert, auch über den Suchschlüssel“ entsprechen `samePerson` über `PrincipalRecords.detached`; F3
+  im Plan ist angeglichen.
+- **F-3 · geschlossen.** Die Aufzählung nennt „die heutige Zuordnung eines Principals für seine Stellungen“; das ist
+  `assignedIdentity`, das über `PrincipalRecords.find` sucht und mit `ACCESS_DENIED` endet. Plan §3 führt sie ebenso.
+- **F-4 · geschlossen.** Das Kästchen „Entscheidung“ ist wieder offen.
+- F-5 (INFO) führt Plan §6 jetzt als offenen Punkt; nicht Gegenstand der Nachschau.
+
+**Neue Befunde** (nicht blockierend, an den Architect; die Nachschau korrigiert nichts mehr):
+
+- **N-1 · LOW** · quelle: [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende
+  Beziehungen“ · pfad: `spec/specification.md` · „ruhen Stellungen nur über die einer Identität“ · befund: Die
+  Paraphrase nennt keinen Zeitpunkt der Zuordnung; ohne ihn liest sie sich, als ruhe eine Stellung nur, solange der
+  Principal zugeordnet ist, während `SPEC-340` Nr. 3 c) und der Absatz selbst das Ruhen auch nach `UNLINK` und dem
+  Löschen der Identität zusagen. Kein Verhalten ändert sich; der Satz begründet nur die Lesart. · verifizierbar: nein
+  · klasse: Paraphrase des Lastenhefts ohne Zeitbezug
+- **N-2 · LOW** · quelle: Maintainability (Historie der Spezifikation) · pfad: `spec/specification.md` · „Principal
+  ohne UTF-8-Form: `ACCESS_DENIED` auch in Personenvergleich und Ruhenssicht“ · befund: Die Historie-Zeile vom
+  2026-12-17 nennt die Zuordnung für Stellungen und den Lesart-Vermerk nicht, die `0c9aeeaac` in g) aufnimmt; eine
+  neue Zeile kam nicht hinzu. · verifizierbar: nein · klasse: Historie-Zeile hinter der Änderung
+
+**Ohne Befund geprüft:** Decken-Regel (der Satz verweist allein auf das Lastenheft, keine ADR, kein Slice, kein
+Commit); kein Widerspruch zu `SPEC-340` Nr. 3 c), `SPEC-348` Nr. 7 und 7 a) und `SPEC-346` Nr. 3 a) und 4 a).
+
+**Verdikt der Nachschau:** F-1 bis F-4 geschlossen; nicht blockierend.
