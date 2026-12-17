@@ -157,9 +157,11 @@ deren verifizierte Ergebnisse, nicht ungeprüfte Nachweise.
   Prüfung ergänzt Ereignisse; eine fehlende Aktualisierung wird spätestens an der Gültigkeitsgrenze wirksam.
   Wiederzulassung erfordert autorisierte Konfiguration und frische Nachweise.
 - e) Nach Neustart oder Restore werden alte Aussagen nicht allein aufgrund lokaler Speicherung erneut vertrauenswürdig.
-  Externe aktuelle Evidenz und wirksame Sperrstände sind vor Freigabe erforderlich. Rohdaten, Tokens und Secrets werden
-  nicht in Entscheidungsprotokollen gespeichert. Leserechte, Aufbewahrung und Mandantentrennung gelten auch für
-  Evidenzreferenzen.
+  Externe aktuelle Evidenz und wirksame Sperrstände sind vor Freigabe erforderlich. Sperrstände sind hier die eigenen
+  Quellen- und Vertrauenssperren und die invalidierten Entscheidungen des Frameworks; Sicherheitssperren einer Identität
+  folgen [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität). (Vorschlag, offen für den
+  Auftraggeber) Rohdaten, Tokens und Secrets werden nicht in Entscheidungsprotokollen gespeichert. Leserechte,
+  Aufbewahrung und Mandantentrennung gelten auch für Evidenzreferenzen.
 - f) Öffentliche versionierte Ports und ein Testkit ermöglichen unabhängige Informationsadapter. Keine konkrete EDR-,
   MDM-, SIEM- oder Attestierungsimplementierung ist Release-Voraussetzung. Adapter sind Teil der Vertrauensgrenze;
   behauptete Fähigkeiten allein genügen nicht.
@@ -235,8 +237,12 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   fortbestehen; diese Grenze ist dokumentiert.
 - f) Nach Restore werden alte Entscheidungen nicht allein aufgrund wiederhergestellter Daten erneut gültig. Aktuelle
   autoritative Policy-, Freigabe- und Sicherheitsnachweise sowie ein gegen alte Entscheidungen wirksamer
-  Wiederanlaufmechanismus sind Voraussetzung für neue Freigaben. Nicht auflösbare Unsicherheit sperrt neue Freigaben;
-  offene Entzüge bleiben sichtbar. [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
+  Wiederanlaufmechanismus sind Voraussetzung für neue Freigaben. Aktuell ist nach einem Restore der Stand der
+  wiederhergestellten Datenhaltung mit der bei der Initialisierung angewendeten Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); nicht auflösbar ist eine
+  Unsicherheit nur, wenn dieser Stand nicht feststellbar ist. (Vorschlag, offen für den Auftraggeber) Nicht auflösbare
+  Unsicherheit sperrt neue Freigaben; offene Entzüge bleiben sichtbar.
+  [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
   ist einzubeziehen.
 - g) Öffentliche versionierte Ports ermöglichen lokale Einbettung und externe Driving-/Driven-Adapter. Konkrete
   PEP-Produkte sind nicht vorgeschrieben. Konformität wird durch Testkit und simulierte externe Zugriffe nachgewiesen;
@@ -258,10 +264,16 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
 - j) Wiederanlauf: Der autoritative Nachweis über wirksame Policy-, Vertrauens- und Sperrstände sowie
   Entscheidungsgenerationen steht in der bestehenden Ablage außerhalb der wiederherzustellenden Datenhaltung nach
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); eine zweite Ablage entsteht nicht.
-  Er verhindert Rollback. Bestätigt wird der aktuelle Stand bei der Initialisierung mit Restore-Angabe nach
+  Er verhindert Rollback. Sperrstände sind hier die eigenen Quellen- und Vertrauenssperren und die invalidierten
+  Entscheidungen des Frameworks; Sicherheitssperren einer Identität folgen
+  [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität). Bestätigt wird der aktuelle Stand bei
+  der Initialisierung mit Restore-Angabe nach
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework);
   das braucht keine Authentisierung und keine Entscheidung der Policy, und ist die Ablage nicht lesbar, scheitert die
-  Initialisierung. Ohne nachweislich aktuellen Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen
+  Initialisierung. Die Bestätigung aus der Ablage deckt die eigenen Stände des Frameworks; für die IAM-Daten gilt die
+  Wiederanlaufsperre nach
+  [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework).
+  Ohne nachweislich aktuellen Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen
   betroffenen Freigaben; gesperrt werden neue Freigaben, nicht Authentisierung und nicht Schutzoperationen nach k).
   Bereits laufende externe Zugriffe werden separat ermittelt und nachverfolgt; fehlende Erreichbarkeit bleibt
   Exposition. Die Wiederherstellung setzt keine sofortige externe Wirkung voraus. Das Recovery Time Objective nach
@@ -350,7 +362,7 @@ eines eigenen Rechtespeichers und führt einen Begriff ein.
 | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Die Ablage außerhalb der Datenhaltung führt auch den Nachweis über Policy-, Vertrauens- und Sperrstände und Entscheidungsgenerationen |
 | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | Dauerhafte, wiederaufnehmbare Ereignisverarbeitung der Neubewertung; Duplikate und Reihenfolgewechsel reaktivieren keine Erlaubnis |
 | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Entscheidung, Invalidierung, Auflagen und Durchsetzungsnachweis; Datenschutz und Ausfallsemantik erhalten; Schutzoperation als Ausnahme zu i) und ihr Auslösen als entscheidende Handlung nach j) |
-| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen; Initialisierung mit Restore-Angabe bestätigt den Stand aus der Ablage |
+| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen; Initialisierung mit Restore-Angabe bestätigt den Stand aus der Ablage; für die IAM-Daten gilt nach einem Restore die Wiederanlaufsperre dort, Neubewertung j) nennt sie |
 | [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Kontextbedingungen, Auflagen, Simulation und Freigabe in bestehendem Katalog führen |
 | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Deterministische Grenzen auch für Kontextbedingungen, Auflagen, Pull-Adapter und Zeitgrenzen, in jeder Komposition gleich |
 | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | Generische Policy-, Kontext- und Enforcement-Verträge ergänzen; bestehende Konformität erhalten |
@@ -422,9 +434,15 @@ teilweise dieselben Anforderungen, darunter
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); der Antrag
 [CR — Fachdomänenunabhängige Provisionierung](CR-fachdomaenenunabhaengige-provisionierung.md) ändert
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
-zuerst der Antrag zu den Identitätsnachweisen, danach dieser; der später angenommene Antrag führt die Änderungen
-derselben Anforderung im selben Commit zusammen. Die Bindung von Ausstellern und Quellen an Mandanten nach
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls, ebenso der Antrag
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der die
+Wiederanlaufsperre nach
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+einführt, auf die sich Neubewertung j) stützt. Angenommen wird zuerst der Antrag zu den Einschränkungen nach dem
+Restore, danach der zu den Identitätsnachweisen, danach dieser; der später angenommene Antrag führt die Änderungen
+derselben Anforderung im selben Commit zusammen. Der Antrag
+[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
+Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Die Schutzoperation nach Neubewertung k) führt dieser Antrag; der Notfallentzug von Vertrauensankern und
 Schlüsseln ist ein Fall davon. (Vorschlag, offen für den Auftraggeber)
