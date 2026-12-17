@@ -82,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [x] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
+- [ ] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
       `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`) mit Zeile in der
       Historie, ohne ADR und Slice im Text (§3 Nr. 1 und Nr. 2).
 - [ ] Angleichung: Die Fälle zu Nr. 2 in `IdentityViewGapsTest` tragen `@spec SPEC-346 Nr. 3 g)` und belegen je
@@ -133,12 +133,16 @@ Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen
 
 **Nr. 2 — Principal ohne UTF-8-Form: Lesart A (Architect, eingetragen in `SPEC-346` Nr. 3 g)).**
 
-- Fassung: Personenvergleich (`SPEC-348` Nr. 7) und Ruhenssicht einer Stellung (`SPEC-340` Nr. 3 c)) weisen einen
-  solchen Principal mit `ACCESS_DENIED` ab, sobald sie für ihn eine Zeile suchen oder einen Suchschlüssel bilden,
-  ohne `mac` zu fragen. Die Ruhenssicht bildet einen Suchschlüssel, wenn zu Art und `ref` ein Ruheeintrag gleich
-  welchen Principals besteht, und prüft vorher die Schlüssel nach `SPEC-346` Nr. 2 b). Brauchen sie weder Zeile noch
-  Suchschlüssel, enden sie wie für jeden Principal: Ruhenssicht ohne solchen Eintrag `false`, Vergleich mit sich
-  selbst dieselbe Person, und ein Principal, dessen Zuordnung die Änderung nennt, wird nach der Änderung gelesen.
+- Fassung: Zuordnung für Stellungen (`assignedIdentity`), Personenvergleich (`SPEC-348` Nr. 7) und Ruhenssicht
+  einer Stellung (`SPEC-340` Nr. 3 c)) weisen einen solchen Principal mit `ACCESS_DENIED` ab, sobald sie für ihn eine
+  Zeile suchen oder einen Suchschlüssel bilden, ohne für ihn `mac` zu fragen. Den Ausgang ohne Zeile und Schlüssel
+  nennt der Spec-Satz als Lesart der Spezifikation mit Verweis auf
+  [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“.
+  Die Ruhenssicht bildet einen Suchschlüssel, wenn zu Art und `ref` ein Ruheeintrag gleich welchen Principals
+  besteht, und prüft vorher die Schlüssel nach `SPEC-346` Nr. 2 b). Brauchen sie weder Zeile noch Suchschlüssel,
+  enden sie wie für jeden Principal: Ruhenssicht ohne solchen Eintrag `false`, Vergleich mit sich selbst dieselbe
+  Person, und ein Principal, dessen Zuordnung die Änderung nennt, wird nach der Änderung gelesen.
 - Begründung: Das Lastenheft nennt die Kodierung eines Principals nicht
   ([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bis i),
   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) alle
@@ -173,7 +177,9 @@ Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen
   - F1 `isDormant` mit Ruheeintrag eines anderen Principals zu Art und `ref`: `ACCESS_DENIED`, `readableKeyIds`
     gefragt, `mac` nicht.
   - F2 `isDormant` ohne Ruheeintrag zu Art und `ref`: `false`, kein Aufruf des Ports.
-  - F3 `samePerson` mit einem anderen Principal, in beiden Reihenfolgen: `ACCESS_DENIED`, `mac` nicht gefragt.
+  - F3 `samePerson` mit einem anderen Principal, in beiden Reihenfolgen: `ACCESS_DENIED`, `mac` für ihn nicht
+    gefragt; führt der Mandant eine Zeile ohne Aussteller und Kennung, fragt die Reihenfolge (gewöhnlich, ohne
+    UTF-8-Form) `mac` allein für den gewöhnlichen Principal.
   - F4 `samePerson` des Principals mit sich selbst: `true`.
   - F5 `belongsTo`: `ACCESS_DENIED`.
   - F6 `identitiesOfActors`, der Principal nicht in `change.principalLinks`: `ACCESS_DENIED`.
@@ -223,6 +229,9 @@ dasteht.
 - Lesart B ändert den Code von `open-iam-identity`; dann ändern sich die Stempel der Einheit und jeder Einheit, die
   sie im Klassenpfad nennt, und die Fälle von slice-413 zu E4 prüft der Slice gegen die neue Ordnung. Der Architect hat
   Lesart A gewählt (§3 Nr. 2); das Risiko tritt nur ein, wenn die Antwort auf die Lesart die Gegenlesart wählt.
+- Offener Punkt: Den Weg über die Konfiguration (`LIFECYCLE_TIME_ZONE` lesen, `LIFECYCLE_CONFIGURATION_INVALID`,
+  Anpassung von `iam_tenant_time_zone` bei der Initialisierung, Szenario `IDN-E2E-012`) setzt der Hauptcode noch nicht
+  um, und kein Slice trägt ihn; dieser Slice ändert daran nichts (§3 Nr. 1). Träger legt die Closure an.
 
 ## 7. Closure-Notiz
 

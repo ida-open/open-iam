@@ -19368,14 +19368,20 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
      Identität ist `IDENTITY_CONTEXT_MISMATCH`.
    - g) Ein Principal, dessen `issuer` oder `principalId` sich nicht in UTF-8 darstellen lässt (ein einzelnes
      UTF-16-Surrogat), hat nie eine Zeile und keinen Suchschlüssel; die Auflösung weist ihn vor a) mit `ACCESS_DENIED`
-     ab, ohne den Port nach Nr. 2 zu fragen. Ebenso weisen ihn der Personenvergleich (SPEC-348 Nr. 7) und die
-     Ruhenssicht einer Stellung (SPEC-340 Nr. 3 c)) mit `ACCESS_DENIED` ab, sobald sie für ihn eine Zeile suchen oder
-     einen Suchschlüssel bilden, ohne `mac` zu fragen; einen Suchschlüssel bildet die Ruhenssicht, wenn zu Art und
-     `ref` der Stellung ein Ruheeintrag gleich welchen Principals besteht, und sie prüft vorher die Schlüssel nach
-     Nr. 2 b). Brauchen sie weder Zeile noch Suchschlüssel, enden sie wie für jeden Principal: Die Ruhenssicht einer
-     Stellung ohne solchen Ruheeintrag ergibt „ruht nicht“, der Vergleich eines Principals mit sich selbst ergibt
-     dieselbe Person, und für einen Principal, dessen Zuordnung die Änderung nach SPEC-348 Nr. 7 a) nennt, gilt in
-     jeder Sicht die Zuordnung, die die Änderung für sie nennt.
+     ab, ohne den Port nach Nr. 2 zu fragen. Ebenso weisen ihn die heutige Zuordnung eines Principals für seine
+     Stellungen (SPEC-340 Nr. 3 c)), der Personenvergleich (SPEC-348 Nr. 7) und die Ruhenssicht einer Stellung
+     (SPEC-340 Nr. 3 c)) mit `ACCESS_DENIED` ab, sobald sie für ihn eine Zeile suchen oder einen Suchschlüssel bilden,
+     ohne für ihn `mac` zu fragen; für einen anderen Principal desselben Vergleichs gilt Nr. 3 a) unverändert, auch
+     über den Suchschlüssel. Einen Suchschlüssel bildet die Ruhenssicht, wenn zu Art und `ref` der Stellung ein
+     Ruheeintrag gleich welchen Principals besteht, und sie prüft vorher die Schlüssel nach Nr. 2 b). Brauchen sie
+     weder Zeile noch Suchschlüssel, enden sie wie für jeden Principal (Lesart der Spezifikation:
+     [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bestimmt einen Principal durch Aussteller
+     und Kennung und nennt keine Kodierung, und nach dem Absatz „Ruhende Beziehungen“ von
+     [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ruhen Stellungen nur über die einer Identität
+     zugeordneten Principals): Die
+     Ruhenssicht einer Stellung ohne solchen Ruheeintrag ergibt „ruht nicht“, der Vergleich eines Principals mit sich
+     selbst ergibt dieselbe Person, und für einen Principal, dessen Zuordnung die Änderung nach SPEC-348 Nr. 7 a)
+     nennt, gilt in jeder Sicht die Zuordnung, die die Änderung für sie nennt.
 4. **Einträge und direkte Änderung:** `PrincipalLinkPort.change(commandId, entry)` ändert ohne Zustimmung und ist nur
    im Startzustand (Nr. 6) oder während einer Öffnung (SPEC-347) zulässig. Ein Eintrag ist:
 
