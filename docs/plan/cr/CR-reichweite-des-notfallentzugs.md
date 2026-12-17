@@ -1,7 +1,7 @@
 # CR — Reichweite des Notfallentzugs
 
 **Projekt:** ida-open/open-iam  
-**Status:** Angenommen (2026-12-17), Lastenheft 0.107.0  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.107.0; Nachtrag der Prüfform nach Review in 0.107.1 (§7)  
 **Geänderte Anforderungen:**
 [LH-FA-57](../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h),
 [LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) k); keine neue Kennung  
@@ -127,3 +127,23 @@ Zuständig über die Mandanten ist der Betreiber der Installation
 handelt über eine Übergabe nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a), wie beim Wiederöffnen des
 Startzustands.
+
+## 7. Nachtrag nach Review (Lastenheft 0.107.1)
+
+Das Review fand zwei Randfälle ohne Kriterium. Der Nachtrag ergänzt die Prüfform; die Zusagen und die Entscheidung
+bleiben unverändert. Neu unter den Akzeptanzkriterien von
+[LH-FA-57](../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf):
+
+> - **Negative (Reichweite des Betreibers):** Gegeben: Der Fall von „Happy Path (Reichweite)“ und ein Mandant C, für
+>   den V nicht gilt, mit einem gültigen Nachweis mit einem Vertrauensanker W. Wenn: der Betreiber der Installation
+>   einen Notfallentzug von V auslöst. Dann: wird der Nachweis mit W in C weiter angenommen, und der Entzug steht nicht
+>   im Audit von C.
+
+Neu unter den Akzeptanzkriterien von
+[LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung):
+
+> - **Boundary (Reichweite eines Vertrauensankers):** Gegeben: Ein Vertrauensanker V, der nach
+>   [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Mandanten A
+>   und B gilt, und je ein gültiger Nachweis mit V in A und in B. Wenn: der Security Officer von A eine
+>   Schutzoperation auslöst, die das Vertrauen in V sperrt. Dann: wird der Nachweis mit V in A nicht mehr angenommen
+>   und der in B weiter angenommen, und die Schutzoperation steht allein im Audit von A.

@@ -1,7 +1,7 @@
 # CR — Auslöser der Sicherheitssperre im Einschränkungsprotokoll
 
 **Projekt:** ida-open/open-iam  
-**Status:** Angenommen (2026-12-17), Lastenheft 0.106.0  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.106.0; Nachtrag der Prüfform nach Review in 0.107.1 (§7)  
 **Geänderte Anforderungen:**
 [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e),
 [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität); keine neue Kennung  
@@ -100,3 +100,24 @@ Notfallentzugs](CR-reichweite-des-notfallentzugs.md) ist davon unabhängig und w
 Der Auftraggeber hat am 2026-12-17 entschieden: Der Auslöser steht im Eintrag in nicht rückrechenbarer Form, etwa als
 Hash mit einem Schlüssel des Mandanten, und das Aufheben ist dem auslösenden Principal und seiner Person auch nach einem
 Restore verwehrt. Die Form legt die Spezifikation fest.
+
+## 7. Nachtrag nach Review (Lastenheft 0.107.1)
+
+Das Review fand für den Satz „Lässt sich die Angabe nicht prüfen, wird das Aufheben abgewiesen“ in
+[LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) keine Prüfform. Der
+Nachtrag ergänzt sie; die Zusagen und die Entscheidung bleiben unverändert. Neu unter den Akzeptanzkriterien von
+[LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore):
+
+> - **Negative (Auslöser nicht prüfbar):** Gegeben: Der Fall von „Happy Path (Auslöser der Sperre)“; die Angabe zum
+>   Auslöser im Eintrag lässt sich nach dem Restore nicht prüfen, weil ihre Form ungültig oder ihr Schlüssel nicht
+>   verfügbar ist. Wenn: B die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann:
+>   wird das Aufheben abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe:
+>   Eine Umsetzung, die eine nicht prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis
+>   fehlschlagen.
+
+Im Pflichtfall von [LH-QA-32](../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) wird „dabei
+das abgewiesene Aufheben der Sperre durch ihren Auslöser“ zu „dabei das abgewiesene Aufheben der Sperre durch
+ihren Auslöser und bei nicht prüfbarer Angabe zum Auslöser“.
+
+Ob eine Sperre mit nicht prüfbarer Angabe auf einem anderen Weg aufhebbar sein soll, entscheidet dieser Nachtrag nicht;
+die Frage liegt beim Operator.
