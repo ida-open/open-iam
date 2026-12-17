@@ -66,14 +66,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 - Alle Slices aus §4 liegen in `done/`.
-- Jedes Modul aus §1 erreicht das Zeilenziel nach `SPEC-538` allein mit den Unit-Tests aus `make test`, ausgenommen
-  Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
+- Jedes Modul aus §1 außer `blf-persistence-postgresql` erreicht das Zeilenziel nach `SPEC-538` allein mit den
+  Unit-Tests aus `make test`, ausgenommen Module mit benannter Spec-Lücke; das Ziel der Persistenz trägt
+  [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) in
+  `wave-015-restabdeckung` ([Drift-Log](in-progress/roadmap.md#historische-trigger-verschiebungen), 2026-12-17).
+  Jede Untergrenze in `SPEC-539` ist nach
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
   angehoben. Die Referenzanwendung erreicht 982 von 1.218 Unit-Zeilen (80,6 %) bei 80 % Untergrenze.
   [Slice 469 §7](done/slice-469-rollenbindung-neuberechnung-und-messmodelle-belegen.md#7-closure-notiz)
   hält den Laufbeleg fest.
-- Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
-  bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
+- Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt. Die Positionen unter „Ohne Nachweis“
+  trägt `wave-015-restabdeckung`; die Zuordnungen in den Tabellen unten sind gegen den Closure-Stand geprüft.
 - `make gates` ist auf `main` grün; die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 laufen auf dem Stand grün,
   der die letzte Untergrenze anhebt.
 - Trigger-Audit mit gemessenen Werten: [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (`make gates` im
@@ -273,7 +276,6 @@ vergessen wird.
 | [slice-349](done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md) | Aufträge der Neuberechnung in der PostgreSQL-Persistenz abdecken | `blf-persistence-postgresql` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0038](../adr/0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
 | [slice-339](done/slice-339-neuberechnung-und-zaehler-der-postgresql-persistenz-abdecken.md) | Neuberechnung und Zähler der PostgreSQL-Persistenz abdecken | `blf-persistence-postgresql` | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [ADR-0038](../adr/0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) |
 | [slice-340](done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) | Audit und Tresor der PostgreSQL-Persistenz abdecken | `blf-persistence-postgresql` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0027](../adr/0027-pseudonymisierung-im-framework.md) |
-| [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | Ausgang, Policy-Daten und Mandanten der PostgreSQL-Persistenz abdecken | `blf-persistence-postgresql` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0038](../adr/0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) |
 | [slice-341](done/slice-341-postgresql-archiv-abdecken.md) | PostgreSQL-Archiv abdecken | `blf-archive-postgresql` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [ADR-0052](../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) |
 | [slice-351](done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) | Basiskomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) |
 | [slice-352](done/slice-352-ziele-freigabe-und-modellkomposition-der-referenzanwendung-abdecken.md) | Ziele, Freigabe und Modellkomposition der Referenzanwendung abdecken | `referenzanwendung` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0050](../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) |
@@ -682,6 +684,10 @@ der Closure-Trigger unerreichbar wird.
   [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 — beides braucht eine ADR (`AGENTS.md` §3.6,
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 8).
 - Keine Module, die erst entstehen — sie bekommen ihre Untergrenze mit dem Slice, der sie anlegt.
+- Kein Zeilenziel für `blf-persistence-postgresql` und keine Zuordnung der Positionen unter „Ohne Nachweis“ — beides
+  trägt `wave-015-restabdeckung` mit
+  [slice-350](open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) (Drift-Log der
+  Roadmap, 2026-12-17).
 
 ## 7. Closure-Notiz
 

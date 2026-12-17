@@ -40,6 +40,7 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 | `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074` | L |
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | `slice-075`, `slice-078` | S |
 | `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
+| `wave-015-restabdeckung` | `wave-011-testabdeckung` liegt in `done/`; für [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) zusätzlich sein Start-Trigger in §4 | `slice-350` | L |
 
 ## Meilensteine
 
@@ -77,6 +78,7 @@ flowchart LR
     W10 --> W2
     W11[wave-011 Testabdeckung]
     W12[wave-012 Teststufen] --> W7
+    W11 --> W15[wave-015 Restabdeckung]
 ```
 
 Parallele Sessions:
@@ -289,3 +291,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-16 | Nach Veröffentlichung von Slice 470 folgt [slice-471](../done/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md) zur Matrix. | Vorhandene Unit- und PostgreSQL-Fälle tragen die beiden präzisierten Versionsorakel. |
 | 2026-12-16 | Nach Veröffentlichung von Slice 471 folgt [slice-472](../done/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md) zur Matrix. | Engine-Unit-Fälle tragen die Byte-, Default- und Lease-Nachweise im gemeinsamen Testquellsatz. |
 | 2026-12-16 | Nach Veröffentlichung von Slice 472 folgt [slice-473](../done/slice-473-schemasummen-und-pseudonymformate-belegen.md) am freien Schema-Testpfad. | Bestehende Schemasummen erhalten die Fallzuordnung. Die Formspalten und die längste reguläre `D1`-Form haben eigene Orakel. |
+| 2026-12-17 | `wave-011-testabdeckung` gibt [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), das Zeilenziel von `blf-persistence-postgresql` und die Positionen der [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) ohne Nachweis an die neue Zeile `wave-015-restabdeckung` ab. | Entscheidung des Operators. Die Persistenz steht bei 71,5 % Unit-Zeilen, bis 80 % fehlen 273 Zeilen; slice-350 startet erst, wenn sein Zuschnitt sie rechnerisch erreicht. Die Matrix führt 488 Positionen ohne Nachweis. Die Ziele in `SPEC-538` und die Untergrenzen in `make coverage-check` bleiben unverändert. |
