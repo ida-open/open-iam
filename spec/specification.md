@@ -19377,11 +19377,11 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
      weder Zeile noch Suchschlüssel, enden sie wie für jeden Principal (Lesart der Spezifikation:
      [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bestimmt einen Principal durch Aussteller
      und Kennung und nennt keine Kodierung, und nach dem Absatz „Ruhende Beziehungen“ von
-     [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ruhen Stellungen nur über die einer Identität
-     zugeordneten Principals): Die
-     Ruhenssicht einer Stellung ohne solchen Ruheeintrag ergibt „ruht nicht“, der Vergleich eines Principals mit sich
-     selbst ergibt dieselbe Person, und für einen Principal, dessen Zuordnung die Änderung nach SPEC-348 Nr. 7 a)
-     nennt, gilt in jeder Sicht die Zuordnung, die die Änderung für sie nennt.
+     [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ruhen Stellungen nur über Principals, die einer
+     Identität zugeordnet sind oder waren, und das auch nach `UNLINK` und dem Löschen der Identität, wie in SPEC-340
+     Nr. 3 c)): Die Ruhenssicht einer Stellung ohne solchen Ruheeintrag ergibt „ruht nicht“, der Vergleich eines
+     Principals mit sich selbst ergibt dieselbe Person, und für einen Principal, dessen Zuordnung die Änderung nach
+     SPEC-348 Nr. 7 a) nennt, gilt in jeder Sicht die Zuordnung, die die Änderung für sie nennt.
 4. **Einträge und direkte Änderung:** `PrincipalLinkPort.change(commandId, entry)` ändert ohne Zustimmung und ist nur
    im Startzustand (Nr. 6) oder während einer Öffnung (SPEC-347) zulässig. Ein Eintrag ist:
 
@@ -24047,4 +24047,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
-| 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in Personenvergleich und Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal (SPEC-346 Nr. 3 g)) |
+| 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
