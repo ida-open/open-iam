@@ -50,7 +50,8 @@ nach Modul, je Eintrag Modul und ganze Zahl von 0 bis 100 außer 80. Das Gate pr
 den Abstand dazu in Prozentpunkten: in der Ausgabe als `Abstand zum Ziel <Ziel> %: <Abstand>`, im JSON-Bericht in
 `ziel` und `abstandZiel` je Befund. Ein Modul mit `testkit` hat kein Ziel (`ohne Ziel`, im Bericht `null`). Exit 2:
 zwei Zeilen `ziele:`, ein Eintrag ohne Modul mit Hauptcode, an einem Modul mit `testkit`, mit einem Wert über 100 oder
-gleich 80, außer Ordnung oder doppelt.
+gleich 80, außer Ordnung oder doppelt. Die Zeile der Konfiguration und der Code-Span in `SPEC-538` hält der Pin
+`coverage-line-target` des Moduls `pinsync` von `make docs-check` gleich.
 
 ## JDBC-Klassen
 
