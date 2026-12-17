@@ -270,6 +270,13 @@ dasteht.
 - Offener Punkt: Den Weg über die Konfiguration (`LIFECYCLE_TIME_ZONE` lesen, `LIFECYCLE_CONFIGURATION_INVALID`,
   Anpassung von `iam_tenant_time_zone` bei der Initialisierung, Szenario `IDN-E2E-012`) setzt der Hauptcode noch nicht
   um, und kein Slice trägt ihn; dieser Slice ändert daran nichts (§3 Nr. 1). Träger legt die Closure an.
+- `make gates` endete auf `3a75f89e1` zweimal in `make coverage-check` mit `fremde-kennung` für `PostgresOutboxStore`
+  (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des Build-Verzeichnisses
+  von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse ist im Worktree von
+  slice-376 bytegleich, dort trat derselbe Befund auf. Träger der Ursache:
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im
+  Zweig sind die beiden Dateien des Stempels `test-blf-persistence-postgresql-jdk21` entfernt, damit `make gates` die
+  Einheit fährt und Stempel und Messdatei aus dem Lauf schreibt (`AGENTS.md` §3.8), wie in slice-376.
 
 ## 7. Closure-Notiz
 
