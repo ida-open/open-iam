@@ -571,7 +571,7 @@ belegt weitere Index- und Constraint-Grenzen der Schemaableitung. Die Lieferung 
 
 ### Zuschnitt nach ADR-0116
 
-[slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) misst auf `3744d2605`
+[slice-489](../done/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) misst auf `3744d2605`
 2319 von 3240 Zeilen (71.5 %) und teilt die 921 ungedeckten Zeilen in 165 Logik, 50 Messung über JFR und 706 JDBC
 ([Messbericht](../../adr/belege/0116/messbericht-startmessung.md)). Die Versuche und Entscheidungen oben bleiben
 Beleg der Messung. Ihre Rechnungen gegen 80 % und die Vorgabe des Operators vom 2026-12-16 zu 80 % sind Stand vor
@@ -681,7 +681,7 @@ nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
 in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
 belegbare Zuschnitt das in §2 geforderte Ziel rechnerisch erreichen kann.
-[slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`. Das Ziel
+[slice-489](../done/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`. Das Ziel
 in §2 ist 75 % nach [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md); ihr Zuschnitt in §3 gilt.
 
 **Rückführungen vorab:**
