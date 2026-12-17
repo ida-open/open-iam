@@ -111,6 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-041` d) oder `SPEC-382` Nr. 1 b), Historie) | update | Festlegung des Architects |
 | `blf/core/blf-policy/src/main/` (`TenantModelPolicy`) | update | `rejectedStand` und Kennung beim Ausfall der Sicht |
+| `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `ModelPath`, `ExpressionValues`) | update | Ausnahme der Grenze |
 | `blf/core/blf-policy/src/test/` (`TenantModelPolicyTest`) | update | Fälle je Zelle der Matrix |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -122,6 +123,74 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+
+### Messung vor dem Code (Implementer, 2026-12-17)
+
+Gelesen wurden: `SPEC-041` a) bis i), `SPEC-382` Nr. 1 a), b) und Nr. 3, `SPEC-385` Nr. 2, 5, 6 und 10, `SPEC-388`
+Nr. 1, `SPEC-463` Nr. 1 bis 7, der Vertrag `CatalogView.activeModel` und `RuleStandContent` in `blf-api`
+(`Catalog.kt`: „der Leser prüft den Digest“), `RulePackageCatalog.activeModel` in `blf-catalog`,
+`PostgresPolicyDataSource.View`, [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) und §6 von slice-330 (Archiv der
+Welle `wave-011-testabdeckung`).
+
+Stand des Codes in `TenantModelPolicy`:
+
+- `checkedActive` prüft `packageId`, `version`, `digest` und kanonische Form in einer Bedingung (`checkedEnvelope`) und
+  wirft für jede eine `PackageFormatException`. `attempt` macht daraus `FAILED` mit `POLICY_UNAVAILABLE` ohne
+  `rejectedStand`. `checkedActive` dient auch `activeReadReferences` (Neuberechnung) und `mutationModel` (Mutation);
+  ihre Aufrufer in `blf-engine` fangen `RejectedModelLoad` und auditieren nach `SPEC-041` i).
+- `attempt` übernimmt von jeder `BlfException` den Code `POLICY_LIMIT_EXCEEDED`, gleich ob die Auswertung ihn wirft
+  (`ModelEvaluation.step`, `ModelPath` Tiefe, `ExpressionValues.checkValueBytes`) oder die Sicht, ihr Budget-Aufruf
+  `withinPolicyBudget` oder der Katalog.
+
+**Weg.** (1) In `checkedActive` wird vor den übrigen Abgleichen der Digest des gelesenen Inhalts gegen den `digest` des
+Stands geprüft; weicht er ab, wirft der Weg `RejectedModelLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`
+(`SPEC-041` e)). Das gilt damit für `decide`, `activeReadReferences` und `mutationModel` gleich (`SPEC-041` i) nennt
+Entscheidung, Neuberechnung und Mutation). `checkCandidate` bleibt unverändert (§1, slice-360). (2) Die drei Grenzen der
+Auswertung werfen die interne Ausnahme `PolicyLimitExceeded` (Code `POLICY_LIMIT_EXCEEDED`); `attempt` behält den Code
+allein für sie, jede andere `BlfException` ist `POLICY_UNAVAILABLE`. Eine Grenze außerhalb der Auswertung kennt
+`SPEC-382` Nr. 1 b) nicht: Sicht, Budget-Aufruf und Katalog sind „Ausfall beim Bilden der Lesesicht oder beim Lesen
+durch diese“ bzw. „nicht auswertbar“. Die Code-Prüfung von `ModelRightsChangeGuard` (`SPEC-388` Nr. 1 a)) bleibt
+unverändert; dort trägt auch die Vorschau `POLICY_LIMIT_EXCEEDED` (`SPEC-388` Nr. 1 d)).
+
+**Matrix der Stände** (Zelle: Stand → Erwartung, Spec-Stelle; „passt“ ist die Kontrolle):
+
+- L0: Inhalt passt in allen vier Abgleichen → Auswertung, `model` gesetzt, kein `rejectedStand`; `SPEC-041` d),
+  `SPEC-382` Nr. 1.
+- L1: `digest` des Stands passt nicht zum Inhalt → `FAILED`, `POLICY_UNAVAILABLE`, `rejectedStand` mit `packageId`,
+  `version` und `digest` des Stands; `decideForAuthorization` wirft `RejectedModelLoad` mit
+  `RULE_PACKAGE_INTEGRITY_FAILED`; `SPEC-041` d), e), i), `SPEC-382` Nr. 1 b).
+- L1a: Inhalt eines anderen Stands (anderes `packageId`, damit anderer Digest) → wie L1.
+- L1b: wie L1 über `mutationModel` und `activeReadReferences` → `RejectedModelLoad` mit
+  `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand; `SPEC-041` i).
+- L2: `packageId` passt nicht, `digest` passt → `FAILED`, `POLICY_UNAVAILABLE`; `rejectedStand` **offen** (DoD
+  Festlegung); `SPEC-041` d), `SPEC-382` Nr. 1 b).
+- L3: `version` passt nicht, `digest` passt → wie L2.
+- L4: gespeicherte Form nicht kanonisch, Digest der kanonischen Form passt → wie L2; `SPEC-463` Nr. 3 und 4.
+- L5: gespeicherter Inhalt nicht lesbar (kein Objekt, `formatVersion`) → wie L2, der Digest lässt sich nicht bilden;
+  `SPEC-463` Nr. 1 und 4.
+- S1: Sicht wirft beim Lesen eines Objekts `BlfException` mit `POLICY_UNAVAILABLE` → `FAILED`, `POLICY_UNAVAILABLE`;
+  `SPEC-382` Nr. 1 b).
+- S2: wie S1 mit `POLICY_LIMIT_EXCEEDED` → `FAILED`, `POLICY_UNAVAILABLE` (Probe aus slice-330 §6).
+- S3: wie S1 mit `EVALUATION_ERROR` und mit `IllegalStateException` → `FAILED`, `POLICY_UNAVAILABLE`.
+- S4: Sicht wirft `POLICY_LIMIT_EXCEEDED` beim Zählen und beim Lesen von Beziehungen eines Wegs → `FAILED`,
+  `POLICY_UNAVAILABLE`; `SPEC-382` Nr. 1 b), `SPEC-385` Nr. 5.
+- S5: Budget-Aufruf der Sicht wirft `POLICY_LIMIT_EXCEEDED` → `FAILED`, `POLICY_UNAVAILABLE`; `SPEC-382` Nr. 1 b)
+  („beim Bilden der Lesesicht“).
+- S0: Grenze der Auswertung (Aufwand, Tiefe, Wertgröße) → `FAILED`, `POLICY_LIMIT_EXCEEDED`; bestehende Fälle in
+  `ModelPathDecisionTest` und `MutationConditionMatrixTest`; `SPEC-385` Nr. 5 und 6.
+
+**Offen bis zur Festlegung (DoD Punkt 1):** L2 bis L5 tragen `rejectedStand` erst nach der Entscheidung des Architects;
+bis dahin bleibt der Code dort, wie er ist, und die Fälle prüfen `FAILED` mit `POLICY_UNAVAILABLE` ohne Aussage über
+`rejectedStand`. L5 ist eine Zelle, die §1 nicht nennt; sie gehört zur selben Frage (Form).
+
+**Benannt statt gebaut:** `rejectedStand` für L2 bis L5 (wartet auf die Festlegung) · die Code-Prüfung in
+`ModelRightsChangeGuard` bei einer Sicht, die `POLICY_LIMIT_EXCEEDED` wirft (`SPEC-388` Nr. 1 a), außerhalb von §1).
+
+**Boundary und Negative der Bezüge:**
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+(ein manipulierter Stand wird nicht ausgewertet): L1 bis L5 je ein Fall, rot, wenn der Stand ausgewertet würde.
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (sicherer Fehler statt Erlaubnis): S1 bis S5
+je ein Fall, rot, wenn der Code nicht `POLICY_UNAVAILABLE` ist.
 
 ## 4. Trigger
 
@@ -155,6 +224,10 @@ dasteht.
 
 - Zählt die Festlegung `packageId`, `version` und Form nicht zur Prüfung beim Laden, bleibt ein solcher Stand ohne
   Audit-Ereignis; die Entscheidung nennt das ausdrücklich, statt es dem Code zu überlassen.
+- Der Implementer-Lauf vom 2026-12-17 fand die Festlegung nicht vor (`SPEC-041` d) nennt weiterhin `digest`,
+  `installationId`, `scope` und die Unterschriften). Gebaut sind die Zellen, die der Wortlaut trägt (L1, S1 bis S5);
+  L2 bis L5 warten auf den Architect. Fällt die Festlegung für „zählt dazu“, baut der Weg in `checkedActive` dort
+  ebenfalls `RejectedModelLoad`; die Fälle L2 bis L5 prüfen dann `rejectedStand`.
 
 ## 7. Closure-Notiz
 
