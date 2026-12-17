@@ -16,8 +16,11 @@ der ADR-0018 gelten fort.
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
-[`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung);
+[`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung),
+[`LH-FA-55`](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) (Restore-Sperre der
+Fachdomäne `iam`);
 Rahmen: [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0121](0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) (Wiederanlaufsperre),
 [ADR-0067](0067-port-module-und-domain-modelle.md) (Port-Module),
 [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) (Fitness Functions)
 
@@ -63,8 +66,11 @@ Connectoren über einen Adapter an den generischen Vertrag**.
    zwischen Bibliothek und Fachdomäne. Connectoren einer Fachdomäne hängen allein davon ab.
 2. `blf-provisioning` hängt von `blf-api`, `blf-model`, `blf-rules`, `blf-engine` und `blf-provisioning-api` ab, nicht
    von IAM-Modulen, Adaptern, Netzwerk- und Client-Bibliotheken. Kein Modul des Kerns hängt von einem der beiden ab.
-3. `open-iam-api` bleibt quellen- und binärkompatibel; `ProvisioningTarget` und `ProvisioningOrderPort` ändern sich
-   nicht. Die Aufträge der Fachdomäne `iam` bleiben in ihren Datensätzen.
+3. Durch die Bibliothek bleibt `open-iam-api` quellen- und binärkompatibel; `ProvisioningTarget` und
+   `ProvisioningOrderPort` ändern sich durch sie nicht. Die Aufträge der Fachdomäne `iam` bleiben in ihren
+   Datensätzen. Die Restore-Sperre der Fachdomäne `iam` und ihre Erweiterung von `open-iam-api` um `HELD` und die
+   Freigabe trägt [ADR-0121](0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
+   (`SPEC-680` Nr. 4).
 4. Garantien eines Connectors (Wiederholbarkeit, verspätete Wirkung, Lesen nach dem Schreiben, Bestand, Eigentum)
    gelten erst mit bestandenen Vertragsfällen; ohne Garantie sperrt ein unbekannter Ausgang die Ressource bis zur
    manuellen Entscheidung.
@@ -101,7 +107,7 @@ Connectoren über einen Adapter an den generischen Vertrag**.
 | a-check | `ARCH-NEG-38`: Import aus `io.github.pt9912.openiam.iam` in Haupt- oder Build-Quellen von `blf-provisioning-api` oder `blf-provisioning`, oder eine Projektkante außerhalb der Matrix | `make architecture-check` |
 | a-check | `ARCH-NEG-39`: Projektkante eines Kern-Moduls (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, `blf-decision`) auf eines der beiden | `make architecture-check` |
 | Testkit | `PRV-CT-01` bis `PRV-CT-27`, `PTC-CT-01` bis `PTC-CT-05` | `make test` |
-| Signaturstand | Textstand von `blf-provisioning-api`; `open-iam-api` unverändert | `make port-signaturen-check` |
+| Signaturstand | Textstand von `blf-provisioning-api`; `open-iam-api` durch die Bibliothek unverändert | `make port-signaturen-check` |
 
 Die Beispiele der beiden Regeln entstehen mit den Modulen (`make architecture-fixtures`); bis dahin hält das Review
 die Grenze.
