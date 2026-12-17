@@ -3670,7 +3670,8 @@ dauerhaften Vermerke (SPEC-362).
    ```
 
    `MarkEntry` steht in SPEC-362 Nr. 1; `tenantId` fehlt allein in den Kategorien `TRUST_CONFIGURATION` und
-   `TRUST_BLOCK` für die Installation (SPEC-557 Nr. 1 a)), und `list` ohne `tenantId` liest allein diese. `markId` ist
+   `TRUST_BLOCK` für die Installation (SPEC-557 Nr. 1 a)), und `list` ohne `tenantId` liest allein diese; `append`
+   ohne `tenantId` in einer anderen Kategorie ist eine Ausnahme ohne Fehlercode und ohne Wirkung. `markId` ist
    ein Text, `payload` das kanonische JSON (RFC 8785) der Nutzlast als
    Text, `cursor` ein für den Aufrufer undurchsichtiger Text, `limit` eine ganze Zahl von mindestens 1, `since` und
    `deletedAt` sind Zeitpunkte und `objectId` ist eine UUID. `append` ist erst mit dem Commit in der Ablage erfolgreich.
@@ -3688,6 +3689,13 @@ dauerhaften Vermerke (SPEC-362).
    Logeintrag je Wiederholung ohne Inhalte. Mehrere Instanzen dürfen denselben Eintrag schreiben; die Idempotenz des
    Ports macht das wirkungslos. Wird die Datenhaltung zurückgesetzt oder geht sie verloren, bevor ein Eintrag in der
    Ablage steht, wird er nach dem Restore nicht angewendet.
+   - a) **Vertrauensstände:** Abweichend davon schreibt `blf-security` die Kategorien `TRUST_CONFIGURATION` und
+     `TRUST_BLOCK` vor der Transaktion ihres Anlasses in die Ablage (SPEC-557 Nr. 1 b)). Eine Fassung wird ohne
+     bestätigten `append` nicht gespeichert (SPEC-554 Nr. 4 c)) und hat nie einen ausstehenden Eintrag. Scheitert der
+     `append` einer Sperre, wird sie trotzdem wirksam, und die Sperre mit leerem `archivedAt` (SPEC-555 Nr. 3) ist ihr
+     ausstehender Eintrag: Er wird wie oben wiederholt, und erst der bestätigte `append` setzt `archivedAt`. Ein
+     Eintrag, der in der Ablage steht, während die Transaktion seines Anlasses scheitert, wird bei der nächsten
+     Initialisierung mit Audit übernommen (SPEC-557 Nr. 2).
 3. **Datenbank:** Der Adapter schreibt in eine eigene PostgreSQL-Datenbank, die nicht die Datenhaltung der
    Installation ist. Bei der Initialisierung prüft er über den Systemkatalog, dass sie keine Tabelle `blf_tenant` des
    Grundschemas (SPEC-256 Nr. 11 a)) führt, und sonst scheitert sie mit `ARCHIVE_CONFIGURATION_INVALID`. Ob die
@@ -3696,29 +3704,40 @@ dauerhaften Vermerke (SPEC-362).
 4. **Schemadatei:** Das Framework führt auch hier kein DDL aus und liest die Struktur nicht zurück. Der Adapter führt
    sein Schema als versionierte Ressource im Schemaformat `1.0` (SPEC-470, `name` `open-iam-archive`) und gibt sie über
    eine öffentliche Funktion in der kanonischen Schreibweise aus; anlegen und aktuell halten muss es, wer die Datenbank
-   betreibt. Beide Tabellen sind
-   mandantengebunden, `tenant_id` steht im Primärschlüssel an erster Stelle.
+   betreibt. `blf_archive_deletion` und `blf_archive_mark` sind mandantengebunden, `tenant_id` steht im
+   Primärschlüssel an erster Stelle. Die Einträge ohne `tenantId` (Nr. 1) stehen allein in
+   `blf_archive_installation_mark`, die keine Spalte für den Mandanten führt.
 
    | Tabelle | Spalten | Primärschlüssel |
    |---|---|---|
    | `blf_archive_deletion` | `tenant_id`, `entry_key` (Kennung des Objekts, leer beim Eintrag des Mandanten), `object_id?`, `deleted_at`, `recorded_at` | `[tenant_id, entry_key]` |
    | `blf_archive_mark` | `tenant_id`, `category`, `mark_id`, `op`, `payload_digest`, `payload?`, `recorded_at` | `[tenant_id, category, mark_id, op, payload_digest]` |
+   | `blf_archive_installation_mark` | `category`, `mark_id`, `op`, `payload_digest`, `payload?`, `recorded_at` | `[category, mark_id, op, payload_digest]` |
+
+   - a) **Umstellung:** Eine bestehende Ablage ohne `blf_archive_installation_mark` stellt der Betreiber um, indem er
+     die Tabelle nach der Schemadatei anlegt und der schreibenden Rolle die Rechte nach Nr. 6 gibt; vorhandene Zeilen
+     bleiben unverändert. Bis dahin scheitert die Initialisierung mit `ARCHIVE_CONFIGURATION_INVALID` (Nr. 7). `version`
+     der Schemadatei bleibt `1.0.0` (SPEC-470 Nr. 2); die Betreiberanleitung nennt die Umstellung.
 
 5. **Idempotenz und Reihenfolge:** `append` fügt allein ein; trifft die Einfügung den Primärschlüssel, ist sie ohne
    Wirkung erfolgreich, und der zuerst geschriebene Eintrag bleibt. `payload_digest` ist SHA-256 über das kanonische
-   JSON von `payload`, ohne `payload` über die leere Bytefolge. `list` liefert allein Einträge des genannten Mandanten,
-   beim Löschprotokoll mit `deleted_at` ab `since`, und höchstens `limit` Einträge je Seite mit `nextCursor`, solange
+   JSON von `payload`, ohne `payload` über die leere Bytefolge. `list` mit `tenantId` liefert allein Einträge des
+   genannten Mandanten aus den mandantengebundenen Tabellen, `list` ohne `tenantId` allein solche aus
+   `blf_archive_installation_mark`, beim Löschprotokoll mit `deleted_at` ab `since`, und höchstens `limit` Einträge je
+   Seite mit `nextCursor`, solange
    weitere folgen. Das Löschprotokoll ist nach `(deleted_at, entry_key)` geordnet (Index `[tenant_id, deleted_at,
-   entry_key]`), die Vermerke nach `(mark_id, op, payload_digest)`, sodass je `markId` `CLEAR` vor `SET` kommt; darüber
+   entry_key]`), die Vermerke in beiden Tabellen nach `(mark_id, op, payload_digest)`, sodass je `markId` `CLEAR` vor
+   `SET` kommt; darüber
    hinaus hängt ihre Auswertung nicht an der Reihenfolge (SPEC-362 Nr. 5). Textbestandteile der Sortierschlüssel
    werden aufsteigend lexikografisch nach ihrer vorzeichenlosen UTF-8-Bytefolge verglichen, unabhängig von
    Spracheinstellungen und ohne Normalisierung. Dieselbe Ordnung gilt am Seitenübergang.
 6. **Rechte und Löschen eines Mandanten:** Die Ablage ist nur anhängend: Der Adapter setzt weder `UPDATE` noch
    `TRUNCATE` noch DDL ab. Er verbindet sich mit zwei Rollen, die der Betreiber anlegt, ohne Eigentum an den Tabellen:
-   Die schreibende Rolle hat allein `SELECT` und `INSERT` auf beiden Tabellen, die löschende allein `SELECT` und
+   Die schreibende Rolle hat allein `SELECT` und `INSERT` auf den drei Tabellen, die löschende allein `SELECT` und
    `DELETE` auf `blf_archive_mark` und wird nur für `purge` verwendet.
    - a) `purge(tenantId)` entfernt alle Zeilen des Mandanten in `blf_archive_mark` und ist idempotent. Die Einträge des
-     Löschprotokolls bleiben auch beim Löschen eines Mandanten; sie tragen nur Kennungen und Zeitpunkte.
+     Löschprotokolls bleiben auch beim Löschen eines Mandanten; sie tragen nur Kennungen und Zeitpunkte. `purge`
+     berührt `blf_archive_installation_mark` nicht; ihre Einträge gelten über jeden Mandanten hinaus.
    - b) Der Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)) verwirft zuerst dessen ausstehende Vermerke und ruft dann
      `purge`; scheitert der Aufruf, setzt der nächste Lauf fort, und der Mandant wird nicht `DELETED`. Für einen
      Mandanten in `DELETED` schreibt das Framework keinen Vermerk mehr.
@@ -3729,21 +3748,25 @@ dauerhaften Vermerke (SPEC-362).
    allein über den Port `SecretProvider` (SPEC-095 f)), je Verbindungsaufbau; kein Wert steht in Konfiguration, Log
    oder Fehlermeldung. Die Verbindung ist eine Verbindung ohne Zielsystem mit dem Namen `archive` und unterliegt dem
    TLS-Profil mit Prüfung von Zertifikatskette und Servernamen (SPEC-267 Nr. 1 und Nr. 11 c)). Bei der Initialisierung
-   verbindet sich der Adapter mit der schreibenden Rolle und liest beide Tabellen: Eine fehlende oder ungültige Angabe,
-   eine fehlende oder nicht lesbare Tabelle ist `ARCHIVE_CONFIGURATION_INVALID`, eine nicht erreichbare Datenbank
-   `ARCHIVE_UNAVAILABLE`, eine nicht absicherbare Verbindung `TRANSPORT_NOT_SECURED`; die Initialisierung scheitert, und
-   nichts wird angenommen. Fällt die Ablage danach aus, laufen Anfragen weiter (Nr. 2).
+   verbindet sich der Adapter mit der schreibenden Rolle und liest die drei Tabellen: Eine fehlende oder ungültige
+   Angabe, eine fehlende oder nicht lesbare Tabelle ist `ARCHIVE_CONFIGURATION_INVALID`, eine nicht erreichbare
+   Datenbank `ARCHIVE_UNAVAILABLE`, eine nicht absicherbare Verbindung `TRANSPORT_NOT_SECURED`; die Initialisierung
+   scheitert, und nichts wird angenommen. Fällt die Ablage danach aus, laufen Anfragen weiter (Nr. 2).
 8. **Anwenden und Restore:** Bei jeder Initialisierung, also auch nach jedem Zurücksetzen allein der Datenhaltung,
-   liest das Framework je Mandant die Ablage ab Beginn, seitenweise mit `ARCHIVE_PAGE_SIZE` (SPEC-435), und wendet
-   Löschungen (SPEC-125 g)) und Vermerke (SPEC-362 Nr. 6) an, bevor es Anfragen bedient oder ein Lauf stattfindet
-   (SPEC-428 Nr. 3 f)). Ebenso wendet es nach dem Löschprotokoll das Einschränkungsprotokoll an
+   liest das Framework zuerst die Einträge ohne Mandant (SPEC-557 Nr. 2) und dann je Mandant die Ablage ab Beginn,
+   seitenweise mit `ARCHIVE_PAGE_SIZE` (SPEC-435), und wendet Löschungen (SPEC-125 g)) und Vermerke (SPEC-362 Nr. 6)
+   an, bevor es Anfragen bedient oder ein Lauf stattfindet (SPEC-428 Nr. 3 f)). Ebenso wendet es nach dem
+   Löschprotokoll das Einschränkungsprotokoll an
    ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d)); Port, Form der Einträge und
    Stellung zu den Vermerken legt diese Spezifikation noch nicht fest. Ohne Rücksetzen ändert das nichts. Scheitert ein
-   Lesen, scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`, und die Instanz bedient nichts, bis eine für jeden
-   Mandanten gelungen ist; die Wiederholung ist idempotent. Ein beim Verlust der Datenhaltung noch ausstehender Eintrag
-   fehlt in der Ablage. Die Dauer wächst mit dem Löschprotokoll. Jede Seite ist eine eigene Anweisung unter
+   Lesen, scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`, und die Instanz bedient nichts, bis eine für die
+   Einträge ohne Mandant und für jeden Mandanten gelungen ist; die Wiederholung ist idempotent. Ein beim Verlust der
+   Datenhaltung noch ausstehender Eintrag fehlt in der Ablage. Die Dauer wächst mit dem Löschprotokoll. Jede Seite ist
+   eine eigene Anweisung unter
    `ARCHIVE_STATEMENT_TIMEOUT` (SPEC-417), sodass das Wachstum die Initialisierung nicht scheitern lässt.
-9. **Mandant:** Jede Anweisung des Adapters führt `tenant_id`; die Isolationsfälle (SPEC-304 Nr. 1) und die
+9. **Mandant:** Jede Anweisung des Adapters auf `blf_archive_deletion` und `blf_archive_mark` führt `tenant_id`, keine
+   auf `blf_archive_installation_mark` führt sie, und keine liest beide Arten in einer Anweisung; die Isolationsfälle
+   (SPEC-304 Nr. 1) und die
    Port-Contract-Fixtures (SPEC-078) beider Ports, auch zu Idempotenz, Seitenbildung, `purge` und nicht lesbarer Ablage,
    liegen im Testkit, und der Adapter besteht sie in jedem Release.
 10. **Abschalten:** Die Ablage lässt sich allein ausdrücklich und für die ganze Installation abschalten: Schlüssel
@@ -9213,7 +9236,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `BLR-SC` | 2 | `01–12` |
 | `CVP-CT` | 2 | `01` |
 | `DEP-SC` | 2 | `01–13` |
-| `EMR-SC` | 2 | `01–10` |
+| `EMR-SC` | 2 | `01–11` |
 | `ERS-CT` | 2 | `01` |
 | `FLC-SC` | 2 | `01–23` |
 | `GRT-SC` | 2 | `01–06` |
@@ -9235,7 +9258,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `ROL-SC` | 2 | `01–15` |
 | `RPT-SC` | 2 | `01–10` |
 | `SOD-SC` | 2 | `01–09` |
-| `TCF-SC` | 2 | `01–10` |
+| `TCF-SC` | 2 | `01–11` |
 | `UVP-SC` | 2 | `01–11` |
 
 ### Kanonische Matrixziele
@@ -12506,8 +12529,14 @@ e) und h).
      `jti`, die alle Instanzen der Installation teilen und die einen Neustart übersteht. `false` liefert der Aufruf,
      wenn der `jti` für diesen Proxy schon festgehalten ist oder `iat` vor `restoredAt` liegt, dem Zeitpunkt der
      letzten Initialisierung mit `RestoreNotice`, den diese in derselben Tabellengruppe setzt; beides ist
-     `REPLAY_DETECTED`. Ein Eintrag wird frühestens nach `expiresAt` entfernt. So erkennt jede Instanz einen Replay,
-     auch nach einem Neustart und nach einem Restore der Datenhaltung mit Restore-Angabe.
+     `REPLAY_DETECTED`. So erkennt jede Instanz einen Replay, auch nach einem Neustart und nach einem Restore der
+     Datenhaltung mit Restore-Angabe.
+   - c') **Bereinigung:** Abgelaufene Einträge entfernt `blf-security`, nie vor `expiresAt`: Jeder Aufruf von
+     `recordAssertion` löscht in seiner Transaktion vor dem Einfügen die Einträge desselben `entryId` mit `expires_at`
+     vor `now`, und jede Initialisierung löscht über den Index `expires_at` alle mit `expires_at` vor `now`, auch die
+     eines entfernten Eintrags. Eine eigene Konstante hat die Bereinigung nicht: Ein Eintrag lebt höchstens
+     `PROXY_ASSERTION_MAX_AGE` + `PROOF_CLOCK_SKEW` (SPEC-567, SPEC-565), und der Bestand je Proxy ist durch die Aufrufe
+     in diesem Fenster vor seinem letzten Aufruf begrenzt.
    - d) Ein `ProxyForwardedProof` von einem Peer, der kein Proxy-Eintrag ist, eine Assertion mit anderem `call`,
      anderem Mandanten oder fremdem `aud` und ein Header mit Zertifikat ohne Assertion sind `PROXY_BINDING_INVALID`.
      Nennt der Eintrag eines Clients `viaProxyOnly`, ist sein direkter `TlsHandshakeProof` `PROXY_BINDING_INVALID`.
@@ -12665,7 +12694,9 @@ und g).
    Ein Profil ohne Einzelwiderruf trägt `revocation = NONE`, und kein Ergebnis behauptet eine Statusprüfung.
 3. **Sperren:** `TrustBlock { blockId, tenantId?, level: PROOF | KEY | PRINCIPAL | ANCHOR | DOMAIN, entryId,
    reference, reason: STATUS_REVOKED | EMERGENCY, scope: TENANT | INSTALLATION, configurationVersion, createdAt,
-   validUntil? }`. `reference` ist bei `PROOF` `evidenceRef`, bei `KEY` SHA-256 über das SubjectPublicKeyInfo bzw. bei
+   validUntil?, archivedAt? }`. `archivedAt` fehlt, solange ihr Eintrag der Ablage aussteht (SPEC-411 Nr. 2 a)), und
+   ändert ihre Wirkung nicht. `reference` ist bei `PROOF` `evidenceRef`, bei `KEY` SHA-256 über das SubjectPublicKeyInfo
+   bzw. bei
    JWT-Schlüsseln die JWK-Thumbprint nach RFC 7638, bei `PRINCIPAL` der Text `<issuer> <principalId>`, bei `ANCHOR`
    SHA-256 über das DER des Ankers, bei `DOMAIN` die `authority`. `tenantId` trägt allein eine Sperre `scope = TENANT`;
    eine Sperre `scope = INSTALLATION` hat keinen Mandanten und steht einmal in der Datenhaltung der Installation
@@ -12731,6 +12762,14 @@ Technische Ausführung von [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-wi
      Aufruf endet nach der Systemrolle mit `IDENTITY_CONTEXT_MISSING`, ohne Sperre und mit `TRUST_EMERGENCY_REVOCATION`
      und `REJECTED` im Audit des Mandanten. Die Initialisierung scheitert daran nicht; einen Notfallentzug an Einträgen
      der Installation löst dort der Betreiber nach Nr. 3 aus, und die Anwenderdokumentation nennt das.
+     **Grenze:** Einen Notfallentzug an einem Eintrag eines Mandanten löst ohne Identitätsverwaltung niemand aus: Der
+     Security Officer scheitert an der Bedingung, und der Weg des Betreibers deckt allein Einträge der Installation
+     (Nr. 3 a)). Das folgt dem Wortlaut von
+     [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), der die Bedingung nach
+     [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) verlangt; j) nimmt allein drei andere
+     Handlungen ohne Identitätsverwaltung aus. Der Mandant entzieht einen solchen Eintrag dann mit einer neuen Fassung
+     nach SPEC-554 Nr. 4, deren Vier-Augen-Prüfung Principals vergleicht (SPEC-348 Nr. 5); die Anwenderdokumentation
+     nennt beides.
    - b) `tenants` fehlt oder ist genau `[tenantId]`; jeder andere Wert ist `ACCESS_DENIED` mit `reasonCode`
      `EMERGENCY_SCOPE_EXCEEDED`, auditiert im Mandanten des Aufrufs, ohne Sperre. Der Eintrag gilt für den Mandanten,
      sonst `EMERGENCY_REVOCATION_NOT_PERMITTED`.
@@ -12789,6 +12828,20 @@ und von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) f�
    einmal ohne Mandant und dann je Mandant: Eine Fassung der Ablage mit höherer Version als die der Datenhaltung wird
    übernommen, eine Sperre der Ablage, die der Datenhaltung fehlt, wird angelegt. Ist die Ablage nicht lesbar,
    scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`.
+   - a) **Audit der Übernahme:** Jede übernommene Fassung und jede so angelegte Sperre schreibt in der Transaktion, die
+     sie übernimmt, das Audit-Ereignis ihres Wegs: `TRUST_CONFIGURATION_CHANGE` bzw. bei `reason = EMERGENCY`
+     `TRUST_EMERGENCY_REVOCATION`, mit `outcome` `EXECUTED`, `reasonCode` `TRUST_ARCHIVE_RECOVERED`, `trustChange`
+     (SPEC-554 Nr. 6) und `actor { issuer = "system", principalId = "bootstrap" }`, in den Ketten, in die ihr Weg
+     schreibt (SPEC-554 Nr. 4 d), SPEC-556 Nr. 2 d) und Nr. 3 b)), dazu das Sicherheitsereignis nach SPEC-555 Nr. 5.
+     Eine Sperre `reason = STATUS_REVOKED` schreibt wie auf ihrem Weg allein das Sicherheitsereignis. Eine zweite
+     Initialisierung findet nichts zu übernehmen und schreibt nichts.
+   - b) **Lesart** zu [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) a) und
+     [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g): Ein Eintrag
+     der Ablage, dessen Transaktion gescheitert ist, und einer, dessen Commit ein Restore zurückgenommen hat, sind in
+     der Datenhaltung nicht zu unterscheiden, und die Ablage ist der autoritative Stand
+     ([LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h)). Deshalb wird übernommen und die
+     Übernahme auditiert, nicht verworfen; keine Fassung und keine Sperre wird ohne Audit-Ereignis wirksam. Eine
+     übernommene Fassung war vor dem Schreiben in die Ablage nach SPEC-554 Nr. 4 freigegeben.
 3. **Alte Generationen:** Eine Konfiguration der Installation mit einer Version unter der höchsten der Ablage ist
    `TRUST_CONFIGURATION_SUPERSEDED`; eine Fassung eines Mandanten in der Datenhaltung mit höherer Version als jede der
    Ablage gilt nicht und wird verworfen, weil ihre Freigabe die Ablage nicht erreicht hat (SPEC-554 Nr. 4 c)).
@@ -12825,8 +12878,9 @@ nie die Fehlerantwort: `LIMIT_EXCEEDED`, `PROOF_MALFORMED`, `PROFILE_MISMATCH`, 
 ist abschließend.
 
 Den Wert `EMERGENCY_SCOPE_EXCEEDED` trägt allein `reasonCode` eines Ereignisses `TRUST_EMERGENCY_REVOCATION` mit
-`ACCESS_DENIED` (SPEC-556 Nr. 2 b)); er ergänzt die Werte von `reasonCode` nach SPEC-123 und ist kein eigener
-Fehlercode.
+`ACCESS_DENIED` (SPEC-556 Nr. 2 b)), den Wert `TRUST_ARCHIVE_RECOVERED` allein `reasonCode` eines Ereignisses
+`TRUST_CONFIGURATION_CHANGE` oder `TRUST_EMERGENCY_REVOCATION` mit `EXECUTED` aus der Übernahme nach SPEC-557 Nr. 2 a);
+beide ergänzen die Werte von `reasonCode` nach SPEC-123 und sind keine eigenen Fehlercodes.
 
 ### SPEC-573 — Nachweis der Nachweisprofile
 Technische Ausführung der Messmethode von [LH-QA-42](lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise).
@@ -12840,15 +12894,20 @@ Technische Ausführung der Messmethode von [LH-QA-42](lastenheft.md#lh-qa-42--na
    - b) `PRV-SC-26` bis `PRV-SC-29` gelten der Attestierung nach SPEC-553 Nr. 2: gebunden und frisch (Merkmal
      `attestation` mit genau den Namen aus `attestationClaims`), abgelaufen, mit `sub` eines anderen Principals und von
      einer Instanz ohne `role = ATTESTER`; in den drei letzten fehlt `attestation`, und der Nachweis gilt weiter.
-   - c) `TCF-SC-01` bis `TCF-SC-10` gelten der Vertrauenskonfiguration: Vorschlag, Freigabe, Selbstfreigabe,
+   - c) `TCF-SC-01` bis `TCF-SC-11` gelten der Vertrauenskonfiguration: Vorschlag, Freigabe, Selbstfreigabe,
      Konflikt, Rotation am Fensterende, Ablage nicht erreichbar, Eintrag mit fremdem Mandanten, Audit, Freigabe durch
      die Verantwortliche einer vorschlagenden Dienstidentität (`TCF-SC-09`) und die erste Initialisierung mit
      Konfiguration der Installation (`TCF-SC-10`: ausstehend vor der Übernahme der Allowlist, Nachweis
-     `TRUST_UNCONFIRMED`; nach ihr wirksam; Schlüssel ohne `principal` `TRUST_CONFIGURATION_NOT_APPROVED`).
-   - d) `EMR-SC-01` bis `EMR-SC-10` gelten beiden Ports des Notfallentzugs: Security Officer im eigenen Mandanten,
+     `TRUST_UNCONFIRMED`; nach ihr wirksam; Schlüssel ohne `principal` `TRUST_CONFIGURATION_NOT_APPROVED`) und die
+     Fassung in der Ablage, deren Transaktion der Freigabe scheitert (`TCF-SC-11`: nach der nächsten Initialisierung
+     wirksam, genau ein `TRUST_CONFIGURATION_CHANGE` mit `TRUST_ARCHIVE_RECOVERED`; eine zweite Initialisierung
+     schreibt keines).
+   - d) `EMR-SC-01` bis `EMR-SC-11` gelten beiden Ports des Notfallentzugs: Security Officer im eigenen Mandanten,
      mit `tenants` eines anderen und aller, ohne Systemrolle, bei nicht auswertbarer Policy, Betreiber über A und B mit
      C unberührt, Idempotenz, Eintrag ohne Notfallentzug, Ausfall von `SystemRoleProvider` (`EMR-SC-09`) und ohne
-     Identitätsverwaltung (`EMR-SC-10`).
+     Identitätsverwaltung (`EMR-SC-10`) und eine Sperre in der Ablage, deren Transaktion scheitert (`EMR-SC-11`: nach
+     der nächsten Initialisierung wirksam, `TRUST_EMERGENCY_REVOCATION` mit `TRUST_ARCHIVE_RECOVERED` im Mandanten
+     bzw. bei `scope = INSTALLATION` in der Installation und jedem Mandanten des Eintrags).
 3. **Sicherheitstests:** `SEC-121` bis `SEC-129` in SPEC-057; Szenarien der Referenzanwendung `E2E-061` und `E2E-062`
    (SPEC-085).
 4. **Leistung:** Ein Messlauf mit Testumgebung außerhalb von `make gates` misst je Komposition, Profil und Cache-Zustand
@@ -20485,7 +20544,6 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | zurückgehaltene Aufträge nach einem Restore freigeben, Sperre externer Freigaben nach einem Restore freigeben, Schutzoperation durch den Security Officer auslösen | noch nicht festgelegt ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j)) |
    | Notfallentzug durch den Security Officer auslösen; ebenso der Notfallentzug des Betreibers in mehreren Mandanten, für den die Übergabe die Systemrolle und die Bedingung nach Nr. 2 ersetzt und der Selbstausschluss entfällt ([LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h)) | SPEC-556 Nr. 2 und Nr. 3 |
 
-
 2. **Bedingung:** Nach der Berechtigung und in der Transaktion der Handlung ist dem Principal eine Identität zugeordnet
    (SPEC-346), die im Mandanten vorhanden, `ACTIVE`, ohne fälligen Austritt (SPEC-339 Nr. 3 a)) und von der Art
    `PERSON` ist. Ohne Zuordnung ist das Ergebnis `IDENTITY_CONTEXT_MISSING`, sonst `ACCESS_DENIED`. Bei einer nicht
@@ -24262,6 +24320,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `DMA-CT-01` | derselbe Vermerk zweimal; `SET` und `CLEAR` einer `markId` über mehrere Seiten | je Vermerk genau einmal, `CLEAR` vor `SET`, allein Mandant und Kategorie |
 | `DMA-CT-02` | `purge` zweimal | die Vermerke des Mandanten fehlen, die anderer bleiben |
 | `DMA-CT-03` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
+| `DMA-CT-04` | `append` ohne `tenantId` in `TRUST_CONFIGURATION` und `TRUST_BLOCK`, derselbe zweimal; `list` ohne `tenantId` und je Mandant; `purge` eines Mandanten; `append` ohne `tenantId` in `SOURCE_BLOCK` | ohne Mandant je Eintrag genau einmal, in keiner Liste eines Mandanten; nach `purge` unverändert; Ausnahme ohne Wirkung |
 | `CLK-CT-01` | Zeitquelle auf einen Zeitpunkt, danach auf einen späteren und einen früheren gestellt | `now` liefert je den gestellten, ohne Zwischenspeicher |
 
 `Clock { now(): Instant }` ist in `blf-api` deklariert.
@@ -24983,3 +25042,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Lastenheft 0.109.1, Fall der Angabe zum Auslöser einer angewendeten Sicherheitssperre festgelegt: Die Angabe ist mit `LookupKeyProvider.mac` unter dem neuen Zweck `HOLD_TRIGGER` gebildet; je Befehl und Zustimmung in der Reihenfolge ungültige Form (ohne Frage an die Schlüsselverwaltung, Ausweg auch bei einem Ausfall), geführt, endgültig fehlend allein bei einem Bestand mit dem aktiven Schlüssel ohne den der Angabe, sonst nicht erreichbar mit `HOLD_TRIGGER_KEY_UNAVAILABLE` (503), Zeitgrenze `HOLD_TRIGGER_KEY_TIMEOUT` je Aufruf, ohne Frist, Zähler oder Schutzschalter; eine erste Zustimmung vollendet nur bei gleichem Fall (SPEC-224 Nr. 3 und Nr. 4, SPEC-546). Der Zweck steht in der geschlossenen Menge von SPEC-346 Nr. 2 a), kein Weg im Framework entfernt seine Schlüssel, ihre Verwahrung ist von der Systemrolle `security-officer` getrennt (SPEC-202 Nr. 6, SPEC-301 Nr. 5 e)); die Kennung steht in SPEC-120, SPEC-129, SPEC-227 Nr. 1 und Nr. 3 und SPEC-348 Nr. 8, `DF-19` nennt den Datenfluss, `THR-025` die vorgetäuschte endgültige Abwesenheit als Grenze; betroffene Anforderungen: [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) |
 | 2026-12-17 | Lastenheft 0.103.0 und 0.107.1, Nachweisprofile, Vertrauensanker und Notfallentzug ausgeführt: verifizierte Merkmale `proof` in Sicherheitskontext und `Call` mit Pfaden der Bedingungen (SPEC-547), Namensräume je Profil ohne Migration der OIDC-Zuordnungen (SPEC-548), Prüfweg, Grenzen und Schlüssellängen (SPEC-549), Profile X.509 mit mTLS, X.509-SVID und JWT-SVID (SPEC-550 bis SPEC-552), Proxy und Attestierung (SPEC-553), Vertrauenskonfiguration mit Freigabe (SPEC-554), Widerruf und Sperren (SPEC-555), Notfallentzug des Security Officers und des Betreibers (SPEC-556), Vertrauensstände in der Ablage (SPEC-557), Fehlercodes (SPEC-558), Konstanten SPEC-559 bis SPEC-572, Nachweis (SPEC-573), `THR-101` bis `THR-107`, `SEC-121` bis `SEC-128`, `E2E-061`, `E2E-062`; vorläufig bis zu einer Änderung des Lastenhefts: Algorithmen, Uhrtoleranz, Statusalter und Rotationsfenster |
 | 2026-12-17 | Nachweisprofile nachgeschärft: Freigabe der Konfiguration der Installation ausstehend bis zur Übernahme der Allowlist, Schlüssel ohne `principal` gibt nicht frei; `entries` ohne Filter nach Mandant, Abweisung am Mandanten nach der Prüfung; Replay-Schutz der Assertionen in der Datenhaltung der Installation mit `restoredAt`; Vier-Augen-Vergleich der Freigabe über die Person, Freigabe keine entscheidende Handlung; Prüfung jedes Kontexts mit `proof` an jedem Driving Port (Alter, Sperren); manipulierter Statusnachweis `STATUS_INVALID` unabhängig von `statusRequired`; Sperren und Fassung der Installation ohne Mandant in der Ablage, Sperren zuerst in der Ablage; `TRUST_ARCHIVE_UNAVAILABLE`; Pflicht von `DurableMarkArchive` und abgeschaltete Ablage; Notfallentzug bei Ausfall von `SystemRoleProvider` und ohne Identitätsverwaltung; Zeilen im Abgleich mit BSI TR-02102-1, `THR-108`, `SEC-129`, Vertragsfälle und Sammelstellen der Prüfformen |
+| 2026-12-17 | Ablage der Vertrauensstände ohne Mandant ausgeführt: Tabelle `blf_archive_installation_mark` ohne Mandantenspalte mit Umstellung einer bestehenden Ablage, `list` und Anweisungen ohne `tenant_id`, `purge` ohne Wirkung auf sie, Lesen ohne Mandant vor den Mandanten, Vertrauensstände vor der Transaktion in der Ablage mit `archivedAt` der Sperre als ausstehendem Eintrag (SPEC-411 Nr. 1, 2 a), 4 bis 9, SPEC-555 Nr. 3), Fall `DMA-CT-04`; Übernahme aus der Ablage mit Audit-Ereignis und `reasonCode` `TRUST_ARCHIVE_RECOVERED` (SPEC-557 Nr. 2 a), b), SPEC-558), Fälle `TCF-SC-11` und `EMR-SC-11`; Grenze des Notfallentzugs an Einträgen eines Mandanten ohne Identitätsverwaltung (SPEC-556 Nr. 2 a')); Bereinigung festgehaltener Assertionen (SPEC-553 Nr. 1 c')) |
