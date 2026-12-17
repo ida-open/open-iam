@@ -28,9 +28,11 @@ Berechtigungen der Governance) · `SPEC-126` · `SPEC-351` (`GET /v1/principal-l
 `PrincipalIdentity`) · Rückverfolgbarkeitstabelle der Spezifikation (Zeilen der Authentisierung, der
 Berechtigungsberichte, der Dienstidentitäten, der Mandantentrennungs-E2E, der Governance-E2E und des Datenschutzes) ·
 `spec/architecture.md` (`ARC-080`, Schichtzeile der Governance, Zusage zu den Berichten) — geändert allein in
-Liefer-Punkt 1 durch den Architect. Am Basis-Commit schon bereinigt (Commit `7021a5604`): Ressource von
-`access.report.read` am Objekt des Filters, kein leeres Ergebnis ohne Zuweisung, `identityAttributes` einer weiteren
-Identität der Person leer, Lesart zum Export des ganzen Mandanten, Person in `SPEC-338` Nr. 8.
+Liefer-Punkt 1 durch den Architect. Schon in der Spezifikation, Historie-Zeile „Lastenheft 0.101.0, Personen im
+Berechtigungsexport“: Ressource von `access.report.read` am Objekt des Filters und je weitere Identität der Person
+(`SPEC-383`), leerer Bericht als Lesart zu „Boundary (leer)“ und e) mit offener Frage an den Operator (`SPEC-313`
+Nr. 1), `identityAttributes` einer weiteren Identität der Person leer (Nr. 3), Lesart zum Export des ganzen Mandanten
+samt Nachweis mit Leserecht auf die Zuordnungen (Nr. 5), Person in `SPEC-338` Nr. 8.
 
 **Verantwortlich:** —
 
@@ -144,7 +146,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
         Fällen „ohne Person“, unter `SECURITY_HOLD` und `TEMPORARY_ABSENCE` aber die Verantwortliche. Festzulegen sind
         die Herkunft der Person im Bericht (Erweiterung von `PrincipalIdentity` oder die Daten nach `SPEC-338`; der
         Vergleich bleibt allein bei `PrincipalIdentity`) und ein Feld für den Wegfall, weil
-        `responsible { identityId?, effective }` Sperre und Wegfall nicht unterscheidet.
+        `responsible { identityId?, effective }` Sperre und Wegfall nicht unterscheidet. Welcher Wegfall: der nach
+        [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) (Austritt, `DELETED`,
+        Löschen), also `lost` nach `SPEC-338` Nr. 5, nicht der Wegfalleintrag, den `SPEC-338` Nr. 5 auch bei
+        Sicherheitssperre und fälligem, noch nicht vollzogenem Austritt schreibt; bei beiden bleibt die Person
+        („Boundary (Verantwortung)“, e) „auch während diese Verantwortung nicht wirksam ist“), und die Matrix führt
+        den fälligen Austritt als eigenen Stand. Ferner: ob der Bericht nach Angebot (`byOffer`) und der Export mit
+        `offerId` Person und Principals nennen —
+        [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) bindet sie an Abruf und Export
+        nach b) (nach Identität und nach Rolle), d) nennt die Zugriffe aus Angeboten; Kennungen von Principals in einer
+        Sicht, die das Lastenheft dafür nicht nennt, berühren
+        [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten). Und die Form einer
+        Identität ohne Eintrag: `AccessReportEntry` steht je Zuweisung bzw. Zugriff, eine weitere Identität erscheint
+        mit ihren Principals aber „auch ohne Zuweisung“; die Form muss sie samt Principals tragen und mit der Lesart
+        zu „Boundary (leer)“ in `SPEC-313` Nr. 1 übereinstimmen, auch nach der Antwort des Operators.
       - e) **Fälle:** neue Szenarien in `SPEC-317`, `TEN-E2E-008` in `SPEC-304` und `SEC-34` in `SPEC-057` für die
         Kriterien der drei Anforderungen und die Pflichtfälle von
         [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), dazu die Zeilen der
