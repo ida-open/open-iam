@@ -76,10 +76,12 @@ fi
 
 # fall <name> <exit> <zeile> <untergrenzen> [<herkunft>]: ein Lauf von coverage-check mit den Beispielen; ohne
 # <herkunft> die Einheit mit ihrer Messdatei, eine leere <herkunft> bleibt leer. MODULE nennt die Liste der Module, IN
-# das Verzeichnis, in dem coverage-check laeuft (sonst das aktuelle). JDBC_AUSNAHMEN nennt die Ausnahmeliste.
+# das Verzeichnis, in dem coverage-check laeuft (sonst das aktuelle). JDBC_AUSNAHMEN nennt die Ausnahmeliste, ZIELZEILE
+# die Eintraege einer Zeile ziele, auch keine (gesetzt und leer); ungesetzt steht keine Zeile ziele.
 fall() {
 	local name="$1" soll="$2" zeile="$3" rc=0
 	printf '# Fall %s\nuntergrenzen: %s\n' "$name" "$4" >"$arbeit/konfiguration"
+	[ -z "${ZIELZEILE+x}" ] || printf 'ziele: %s\n' "$ZIELZEILE" >>"$arbeit/konfiguration"
 	printf '%s' "${5-$kennung	gelaufen	$hash	PASS	$messdatei
 }" >"$arbeit/herkunft"
 	(cd "${IN:-.}" && bash "$pruefer" --herkunft "$arbeit/herkunft" --module "${MODULE:-$arbeit/module}" \
@@ -98,7 +100,7 @@ grep -q '^{"gate":"coverage-check","status":"FAIL",' "$arbeit/bericht/coverage-c
 	{ echo "coverage-fixtures: unter: coverage-check.json traegt nicht status FAIL"; fehler=1; }
 grep -q '<testsuite name="coverage-check" tests="2" failures="1"' "$arbeit/bericht/coverage-check.xml" ||
 	{ echo "coverage-fixtures: unter: coverage-check.xml nennt nicht 2 Faelle mit einem failure"; fehler=1; }
-fall auf 0 "beta: Zeilen 50.0 % (1/2), Zweige - (0/0), Untergrenze 50 %, Abstand zum Ziel 30.0 PASS" \
+fall auf 0 "beta: Zeilen 50.0 % (1/2), Zweige - (0/0), Untergrenze 50 %, Abstand zum Ziel 80 %: 30.0 PASS" \
 	"alpha 100, beta 50"
 if grep -q 'Hinweis' "$arbeit/aus"; then
 	echo "coverage-fixtures: auf: Hinweis ohne hoehere Untergrenze nach der Regel"
@@ -112,7 +114,9 @@ if grep -q 'Hinweis: alpha' "$arbeit/aus"; then
 fi
 printf 'alpha\talpha\t%s\nblf-testing\tblf-testing\t%s\n' "$k/a" "$k/b" >"$arbeit/module-testkit"
 MODULE="$arbeit/module-testkit" fall testkit 0 \
-	"blf-testing: Zeilen 50.0 % (1/2), Zweige - (0/0), Ausnahme testkit" "alpha 100, blf-testing testkit"
+	"blf-testing: Zeilen 50.0 % (1/2), Zweige - (0/0), Ausnahme testkit, ohne Ziel PASS" "alpha 100, blf-testing testkit"
+grep -qF '"untergrenze":null,"ziel":null,"abstandZiel":null,' "$arbeit/bericht/coverage-check.json" ||
+	{ echo "coverage-fixtures: testkit: coverage-check.json nennt fuer testkit Ziel oder Abstand"; fehler=1; }
 fall testkit-fremd 2 "beta traegt testkit, die Ausnahme gilt allein fuer blf-testing open-iam-testing" \
 	"alpha 100, beta testkit"
 printf 'alpha\talpha\t%s\nblf-archive-postgresql\t%s\t%s\t%s\n' "$k/a" "$jdbc_projekt" "$k/b" "$k/jdbc" \
@@ -157,6 +161,30 @@ MODULE="$arbeit/module-jdbc" JDBC_AUSNAHMEN="$arbeit/jdbc-falsch" fall jdbc-fals
 printf 'beta\tbeta/src/main/java/beispiel/b/Teil.java\tträgt der Durchstich\n' >"$arbeit/jdbc-unzulaessig"
 JDBC_AUSNAHMEN="$arbeit/jdbc-unzulaessig" fall jdbc-unzulaessig 2 $'jdbc-modul-unzulaessig\tbeta' "alpha 100, beta 50"
 
+ZIELZEILE="beta 60" fall ziel-eigen 0 \
+	"beta: Zeilen 50.0 % (1/2), Zweige - (0/0), Untergrenze 50 %, Abstand zum Ziel 60 %: 10.0 PASS" "alpha 100, beta 50"
+grep -qF 'alpha: Zeilen 100.0 % (2/2), Zweige - (0/0), Untergrenze 100 %, Abstand zum Ziel 80 %: 0.0 PASS' \
+	"$arbeit/aus" || { echo "coverage-fixtures: ziel-eigen: alpha ohne Eintrag hat nicht das Ziel 80 %"; fehler=1; }
+grep -qF '"modul":"beta",' "$arbeit/bericht/coverage-check.json" &&
+	grep -qF '"untergrenze":50,"ziel":60,"abstandZiel":10.0,' "$arbeit/bericht/coverage-check.json" &&
+	grep -qF '"untergrenze":100,"ziel":80,"abstandZiel":0.0,' "$arbeit/bericht/coverage-check.json" ||
+	{ echo "coverage-fixtures: ziel-eigen: coverage-check.json nennt nicht Ziel und Abstand je Modul"; fehler=1; }
+MODULE="$arbeit/module-testkit" ZIELZEILE="blf-testing 70" fall ziel-testkit 2 \
+	"Ziel von blf-testing in $arbeit/konfiguration an einem Modul mit testkit" "alpha 100, blf-testing testkit"
+ZIELZEILE="gamma 70" fall ziel-ohne-modul 2 "Ziel von gamma in $arbeit/konfiguration nennt kein Modul mit Hauptcode" \
+	"alpha 100, beta 50"
+ZIELZEILE="beta 101" fall ziel-ueber-100 2 "Ziel 101 von beta liegt nicht in 0 bis 100" "alpha 100, beta 50"
+ZIELZEILE="beta 80" fall ziel-80 2 "Ziel 80 von beta ist das Ziel aller Module und steht nicht in ziele" \
+	"alpha 100, beta 50"
+ZIELZEILE="beta 60, alpha 70" fall ziel-ordnung 2 "Ziel von alpha steht nicht aufsteigend nach beta" \
+	"alpha 100, beta 50"
+ZIELZEILE="beta 60, beta 70" fall ziel-doppelt 2 "Ziel von beta steht doppelt" "alpha 100, beta 50"
+ZIELZEILE=$'beta 60\nziele: beta 60' fall ziel-zwei-zeilen 2 "mehr als eine Zeile ziele" "alpha 100, beta 50"
+ZIELZEILE="" fall ziel-leer 2 "Zeile ziele ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50"
+ZIELZEILE="beta 60," fall ziel-komma 2 "Zeile ziele ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50"
+ZIELZEILE="beta sechzig" fall ziel-form 2 "Ziel 'beta sechzig'" "alpha 100, beta 50"
+fall untergrenzen-leer 2 "Zeile untergrenzen ohne Eintrag oder mit leerem Eintrag" ""
+fall untergrenzen-komma 2 "Zeile untergrenzen ohne Eintrag oder mit leerem Eintrag" "alpha 100, beta 50,"
 fall ohne-messdatei 2 "test-fehlt-jdk21: Messdatei" "alpha 100, beta 50" \
 	"$kennung	gelaufen	$hash	PASS	$messdatei
 test-fehlt-jdk21	uebernommen	$hash	PASS	$arbeit/fehlt.abdeckung
@@ -232,5 +260,8 @@ if [ "$fehler" -eq 0 ]; then
 		"genannte Liste, nennt der Abbruch ihren absoluten Pfad"
 	echo "coverage-fixtures: JDBC-Ausnahme mit gleichnamiger Klasse im anderen Paket Exit 0." \
 		"Zweig, fehlende Klasse, fehlende Quelle, falscher Projektpfad sowie falsches und unzulaessiges Modul je Exit 2."
+	echo "coverage-fixtures: Zeile ziele mit eigenem Ziel und Abstand dazu in Ausgabe und Bericht Exit 0; Ziel ohne" \
+		"Modul mit Hauptcode, an testkit, ueber 100, gleich 80, ausser Ordnung, doppelt, in zwei Zeilen," \
+		"ohne oder mit leerem Eintrag und in falscher Form je Exit 2; untergrenzen ohne oder mit leerem Eintrag Exit 2."
 fi
 exit "$fehler"

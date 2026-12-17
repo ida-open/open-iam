@@ -14,9 +14,14 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 
 /** Objekt- und Relationssicht in der bestehenden PostgreSQL-Transaktion (SPEC-388 Nr. 7). */
-class PostgresPolicyDataSource(snapshots: Collection<SchemaSnapshot>) : PolicyDataSource {
-    private val objects = PostgresRegisteredObjectStore(snapshots)
-    private val relations = PostgresRelationStore(snapshots)
+class PostgresPolicyDataSource internal constructor(
+    snapshots: Collection<SchemaSnapshot>,
+    private val objects: PostgresRegisteredObjectStore,
+    private val relations: PostgresRelationStore,
+) : PolicyDataSource {
+    constructor(snapshots: Collection<SchemaSnapshot>) :
+        this(snapshots, PostgresRegisteredObjectStore(snapshots), PostgresRelationStore(snapshots))
+
     private val types = snapshots.map { it.typeId }.toSet()
     private val relationTypes = snapshots.flatMap { it.relationDefinitions }.map { it.relationId }.toSet()
 

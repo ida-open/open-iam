@@ -101,6 +101,13 @@ tabellenübergreifendes Löschlimit. Typisierte Sperrschlüssel unterscheiden Wa
 Schemafälle prüfen Primär- und Fremdschlüsselformen. Weitere Fälle lesen unbestimmte Historienwerte und
 migrierte Urhebertexte, prüfen exakte Audit-Gap-Grenzen und die leere Policy-Lesesicht ohne gültige Typbindung.
 
+Das Löschbudget der deklarierten Tabellen läuft über eine Löschnaht je Tabelle: Restbudget, Reihenfolge, Summe und
+Halt bei ausgeschöpftem Budget. Die Policy-Lesesicht liest Objektseiten, Zahl und Seiten der Relationen beider
+Richtungen mit dem Kennzeichen ruhend über die Satznaht. Die nicht umgesetzten Operationen des Objektspeichers öffnen
+erst den Zugriff und scheitern dann. Outbox-Speicher, Sperrschlüssel, Sperrliste des Mandantensatzes und Geltungsraum
+von Mandantenliste und Audit-Kette haben eigene Fälle. Die JDBC-Klassen aus `tools/repo/coverage/jdbc-ausnahmen.tsv`
+trägt der Integrationslauf.
+
 ## Testbindung registrierter PostgreSQL-Objekte
 
 Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,

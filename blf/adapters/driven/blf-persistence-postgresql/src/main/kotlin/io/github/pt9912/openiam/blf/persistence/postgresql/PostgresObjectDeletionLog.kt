@@ -36,30 +36,18 @@ internal class PostgresObjectDeletionLog(
 
 internal data class PendingDeletionRow(val objectId: UUID?, val deletedAt: PostgresTimestamp)
 
-internal interface ObjectDeletionLogAccess {
+internal interface ObjectDeletionLogWrites {
     fun record(tenantId: TenantId, key: String, objectId: UUID?, deletedAt: PostgresTimestamp)
-
-    fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow>
 
     fun confirm(tenantId: TenantId, key: String)
 }
 
-private class JdbcObjectDeletionLogAccess(private val connection: Connection) : ObjectDeletionLogAccess {
-    override fun record(tenantId: TenantId, key: String, objectId: UUID?, deletedAt: PostgresTimestamp) {
-        connection.prepareStatement(
-            "INSERT INTO blf_deletion_log " +
-                "(tenant_id, entry_key, object_id, deleted_at, deleted_at_submicro, archived) " +
-                "VALUES (?, ?, ?, ?, ?, FALSE) ON CONFLICT (tenant_id, entry_key) DO NOTHING",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setString(2, key)
-            it.setObject(3, objectId)
-            it.setObject(4, deletedAt.utcMicros)
-            it.setLong(5, deletedAt.submicroNanos)
-            it.executeUpdate()
-        }
-    }
+internal interface ObjectDeletionLogAccess : ObjectDeletionLogWrites {
+    fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow>
+}
 
+private class JdbcObjectDeletionLogAccess(private val connection: Connection) :
+    ObjectDeletionLogAccess, ObjectDeletionLogWrites by JdbcObjectDeletionLogWrites(connection) {
     override fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow> =
         connection.prepareStatement(
             "SELECT object_id, deleted_at, deleted_at_submicro FROM blf_deletion_log " +
@@ -79,14 +67,4 @@ private class JdbcObjectDeletionLogAccess(private val connection: Connection) : 
                 }
             }
         }
-
-    override fun confirm(tenantId: TenantId, key: String) {
-        connection.prepareStatement(
-            "UPDATE blf_deletion_log SET archived = TRUE WHERE tenant_id = ? AND entry_key = ? AND NOT archived",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setString(2, key)
-            it.executeUpdate()
-        }
-    }
 }

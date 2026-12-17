@@ -237,6 +237,57 @@ class PostgresRecordStoreTest {
 
     private fun tenantRows(vararg records: List<Any?>) = RecordRowsProbe(TENANT_COLUMNS, records.toList())
 
+    /**
+     * Ohne deklarierte Tabellen öffnet `eraseTenant` die Löschnaht für Transaktion und Mandant und wirft danach
+     * `UnsupportedOperationException`; die Grenze steht im KDoc von [PostgresRecordStore].
+     */
+    @Test
+    fun `eraseTenant ohne deklarierte Tabellen öffnet die Löschnaht und ist nicht umgesetzt`() {
+        val erasures = mutableListOf<Pair<Transaction, TenantId>>()
+        val undeclared = PostgresRecordStore(emptySet(), null, null, { boundTx, boundTenant ->
+            erasures += boundTx to boundTenant
+            TableErasure { _, _, _ -> throw AssertionError("ohne deklarierte Tabellen wird nichts gelöscht") }
+        }) { error("ohne Satzzugriff") }
+
+        assertThrows<UnsupportedOperationException> { undeclared.eraseTenant(tenantTx, tenant, 2) }
+
+        assertEquals(listOf<Pair<Transaction, TenantId>>(tenantTx to tenant), erasures)
+    }
+
+    /**
+     * `eraseTenant` gibt die für Transaktion und Mandant geöffnete Löschnaht an die deklarierten Tabellen weiter und
+     * nennt die Zahl der entfernten Datensätze.
+     *
+     * @spec SPEC-446 Nr. 3 i) · höchstens `limit` Datensätze des Mandanten, ihre Zahl als Ergebnis
+     */
+    @Test
+    fun `eraseTenant löscht über die geöffnete Naht und nennt die entfernten Datensätze`() {
+        val calls = mutableListOf<Triple<String, TenantId, Int>>()
+        val declared = RecordErasure.of(mapOf(table to SchemaTable(mapOf("tenant_id" to TEXT), listOf("tenant_id"))))
+        val erasing = PostgresRecordStore(emptySet(), setOf(table), declared, { boundTx, boundTenant ->
+            assertSame(tenantTx, boundTx)
+            assertEquals(tenant, boundTenant)
+            TableErasure { name, owner, limit ->
+                calls += Triple(name, owner, limit)
+                2
+            }
+        }) { error("ohne Satzzugriff") }
+
+        assertEquals(2, erasing.eraseTenant(tenantTx, tenant, 5))
+
+        assertEquals(listOf(Triple(table, tenant, 5)), calls)
+    }
+
+    /** Ohne Modulressourcen nimmt der Installationspfad keine Tabelle an (KDoc von [PostgresRecordStore]). */
+    @Test
+    fun `ohne Modulressourcen weist der Installationspfad jede Tabelle vor dem Zugriff ab`() {
+        val withoutModules = PostgresRecordStore()
+
+        assertThrows<ScopeViolation> {
+            withoutModules.get(installationTx, null, installationTable, key, LockMode.NONE)
+        }
+    }
+
     class ServerFailure(state: String, constraint: String?, column: String?) : SQLException("Servermeldung", state) {
         private val details = ServerDetails(constraint, column)
         fun getServerErrorMessage(): ServerDetails = details
@@ -250,6 +301,7 @@ class PostgresRecordStoreTest {
             "array_position(i.indkey::int2[], a.attnum)"
         const val GET_SQL = "SELECT * FROM blf_probe WHERE tenant_id = ? AND id = ? AND sequence = ?"
         const val DELETE_SQL = "DELETE FROM blf_probe WHERE tenant_id = ? AND id = ? AND sequence = ?"
+        val TEXT = SchemaColumn(SchemaColumnType.TEXT, required = true)
         val TENANT_COLUMNS = listOf(
             RecordSqlColumn("tenant_id", "text"), RecordSqlColumn("id", "text"), RecordSqlColumn("sequence", "int8"),
             RecordSqlColumn("name", "text"), RecordSqlColumn("active", "bool"), RecordSqlColumn("note", "text"),

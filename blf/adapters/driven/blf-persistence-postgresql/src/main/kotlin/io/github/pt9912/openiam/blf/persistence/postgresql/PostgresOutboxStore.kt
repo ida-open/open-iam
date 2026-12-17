@@ -24,9 +24,14 @@ internal fun PreparedStatement.bindInstant(start: Int, instant: Instant) {
 }
 
 /** Outbox nach SPEC-441 Nr. 5. Der erste bestätigte Versand löscht den Nutzinhalt in derselben Zeile. */
-class PostgresOutboxStore : OutboxStore {
-    private val reader = OutboxReader { tx, tenantId -> JdbcOutboxReadAccess(tx.jdbc(tenantId), MAX_FETCH_SIZE) }
-    private val writer = OutboxWriter { tx, tenantId -> JdbcOutboxWriteAccess(tx.jdbc(tenantId), tenantId) }
+class PostgresOutboxStore internal constructor(
+    private val reader: OutboxReader,
+    private val writer: OutboxWriter,
+) : OutboxStore {
+    constructor() : this(
+        OutboxReader { tx, tenantId -> JdbcOutboxReadAccess(tx.jdbc(tenantId), MAX_FETCH_SIZE) },
+        OutboxWriter { tx, tenantId -> JdbcOutboxWriteAccess(tx.jdbc(tenantId), tenantId) },
+    )
 
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
         tx.jdbc(tenantId).prepareStatement(

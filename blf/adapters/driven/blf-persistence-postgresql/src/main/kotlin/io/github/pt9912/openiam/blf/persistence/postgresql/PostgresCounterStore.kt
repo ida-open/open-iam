@@ -6,7 +6,6 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.SQLException
@@ -90,10 +89,7 @@ class PostgresCounterStore internal constructor(
         private val packageId: String?,
     ) : CounterSlotAccess {
         private val sql = if (packageId == null) RIGHTS else PACKAGE
-        private val key = (if (packageId == null) "rights" else "package").let { kind ->
-            Sha256.hex("open-iam/counter/v1\u0000$kind\u0000${tenantId.value}\u0000${packageId.orEmpty()}")
-                .take(16).toULong(16).toLong()
-        }
+        private val key = AdvisoryLockKeys.counter(tenantId, packageId)
 
         override fun acquire(mode: CounterMode) {
             val function = if (mode == CounterMode.SHARED) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"

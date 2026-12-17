@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ValueMatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -380,6 +381,27 @@ class PostgresRegisteredObjectStoreTest {
             assertEquals(PERSON, failure.typeId)
             assertEquals("OBJECT_REFERENCED", failure.message)
         }
+        assertTrue(access.removedStands.isEmpty())
+        sql.assertComplete()
+    }
+
+    /**
+     * Ein Schreibfehler, der weder Eindeutigkeit noch Verweis meldet, geht als dieselbe `SQLException` weiter; das
+     * Löschen hält davor an und entfernt weder Berechnungsstände noch Historie.
+     */
+    @Test
+    fun passesOtherWriteFailuresThroughUnchanged() {
+        val insertFailure = SQLException("Serialisierung", "40001")
+        sql.expectWriteError(INSERT, key(tenant) + listOf("schema", 5L) + values(), insertFailure)
+        assertSame(insertFailure, assertThrows<SQLException> { store.insert(tx, tenant, instance, emptyMap()) })
+
+        val deleteFailure = SQLException("Serialisierung", "40001")
+        sql.expectQuery(DELETE_LOCK, key(tenant) + 5L, namedRows(mapOf("found" to 1L)))
+        expectDeleteForms(id)
+        sql.expectWriteError("DELETE FROM obj_person WHERE tenant_id = ? AND id = ?", key(tenant), deleteFailure)
+        assertSame(deleteFailure, assertThrows<SQLException> { store.delete(tx, tenant, PERSON, id, 5) })
+
+        assertTrue(access.written.isEmpty())
         assertTrue(access.removedStands.isEmpty())
         sql.assertComplete()
     }

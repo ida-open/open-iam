@@ -4,3 +4,8 @@ blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/ma
 blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess.kt	trägt der Durchstich
 blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcAuditRow.kt	trägt der Durchstich
 blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCounterErasure.kt	trägt der Durchstich
+blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecordSql.kt	trägt der Durchstich
+blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcObjectDeletionLogWrites.kt	trägt der Durchstich
+blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationStandWrites.kt	trägt der Durchstich
+blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCommandBatch.kt	trägt der Durchstich
+blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationAccess.kt	trägt der Durchstich
