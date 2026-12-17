@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
-| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt die Restmeldung bei unverändert zurückgestellter letzter Lease mit und ohne fälligen Nachfolger. |
+| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt die Restmeldung bei unverändert zurückgestellter letzter Lease mit und ohne fälligen Nachfolger. Ein Fall belegt, dass die Restprobe einen nach der Gruppe ruhenden Mandanten ohne Rest meldet. |
 | [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
 | [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates), [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
@@ -105,6 +105,26 @@ liest höchstens deren Anzahl plus eins und sucht eine fällige Zeile außerhalb
 Sie ändert keinen Auftrag. Der Modell-Ladefehler, das Versuchsbudget und die Lease bleiben im Recovery-Pfad.
 Der Worker übergibt die `Duration` an `Thread.sleep`. Der Unit-Test vergleicht den angeforderten Wert im
 JDK-Laufzeitereignis mit der Konfiguration.
+
+**Abgleich nach der Zusammenführung mit `main`** (2026-12-17, Übernahme von Codex): Runner, Worker und die geänderten
+Testdateien haben auf `main` seit der Basis des Zweigs keine Änderung, die den Diff berührt; die Zusammenführung lief
+dort ohne Konflikt. `RecalculationStoreJobs.due` hat auf `main` die PostgreSQL-Umsetzung in `blf-persistence-postgresql`
+(`FOR UPDATE SKIP LOCKED`, Reihenfolge nach `next_run_at` und `job_id`); sie hält dieselbe Sicht wie das gebundene
+Double, die Restprobe bleibt ohne Schemaänderung. `SPEC-004` j), `SPEC-486` Nr. 1 und 1 a), `SPEC-510` und `SPEC-512`
+sind unverändert. Die Rückführung nach `next` tritt damit nicht ein.
+
+**Fall zur Restprobe aus der Übernahme:** Die Bedingung `active(...)` der Restprobe hatte keinen Fall, der unter ihrem
+Wegfall rot wird; die bestehenden Fälle mit ruhendem Mandanten enden schon in der Übernahme. Der neue Fall in
+`RecalculationLoadAuditTest.kt` setzt den Mandanten nach dem Abschluss des ersten Auftrags auf `SUSPENDED`.
+
+**Benannt statt gebaut:**
+
+- Kein Fall prüft die Restprobe gegen die PostgreSQL-Umsetzung von `due`; die Fälle laufen gegen die gebundenen
+  Doubles. Der Vertrag von `due` selbst ist durch die Vertragsfälle des Speichers gehalten.
+- Kein Fall wird unter dem Wegfall der Sperre `counters.lock(..., CounterMode.SHARED)` in der Restprobe rot; sie
+  ordnet die Probe wie die Übernahme ein und ändert kein beobachtbares Ergebnis der gebundenen Doubles.
+- Füllen unverändert zurückgestellte Aufträge die ganze Übernahmegrenze und liegt dahinter ein fälliger Auftrag, meldet
+  jeder Aufruf `WorkResult(0, true)`, ohne ihn zu übernehmen; der Worker pausiert dann nicht (§6).
 
 ## 4. Trigger
 
@@ -146,6 +166,14 @@ dasteht.
   und Mandantenzustand wie die Übernahme. Die Fälle prüfen feste Ausgangszustände und gleichzeitige Aufrufe getrennt.
 - Kurze Intervalle liegen unter der Auflösung der Systemzeitmessung. Die Unit-Probe hält die Dauer am Wartevorgang,
   und der Schließfall prüft die Unterbrechung.
+- Leerlauf ohne Pause bei voller Übernahmegrenze aus zurückgestellten Aufträgen: Sind `RECALCULATION_CLAIM_SIZE`
+  Aufträge mit abgelaufener letzter Lease wegen eines vorübergehend nicht verfügbaren Modellstands unverändert
+  zurückgestellt und ist dahinter ein weiterer Auftrag fällig, meldet die Restprobe nach dem Wortlaut von `SPEC-486`
+  Nr. 1 Rest, die nächste Übernahme erreicht ihn aber nicht. Der Worker ruft dann ohne Pause erneut auf, bis der
+  Modellstand wieder verfügbar ist. Ob `more` hier allein den von der nächsten Übernahme erreichbaren Rest meint oder die
+  Übernahme an zurückgestellten Aufträgen vorbei weitergreift, ist eine Entscheidung über `SPEC-486` Nr. 1 und
+  `SPEC-004` j) für den Architect; der Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger
+  ab` hält das heutige Verhalten fest.
 
 ## 7. Closure-Notiz
 
