@@ -62,7 +62,7 @@ beim Lesen. Die Auswahl muss stehen, bevor der erste Schreiber landet (§4).
 
 Herkunft: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md), Code-Review
 F-3 und Nachschau N-1 (a) und (b), §3 „Benannt statt gebaut“ und §6; c) ist N-2 der Nachschau zum Code-Review von
-[slice-376](../in-progress/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md), dort mit diesem Slice
+[slice-376](../done/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md), dort mit diesem Slice
 als Träger.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
