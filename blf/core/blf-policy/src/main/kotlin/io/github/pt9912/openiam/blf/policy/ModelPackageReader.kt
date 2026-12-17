@@ -176,7 +176,7 @@ internal class ModelPackageReader(
     private fun condition(field: ModelField, sources: Sources): Expr? {
         val violations = field.violations
         val parts = RulePackageReader.readPolicyExpressionParts(field.value, field.path) {
-            violations.add(REJECTED, it.path)
+            violations.add(REJECTED, it.path, it.operation)
         }
         val expression = parts.singleOrNull()?.takeIf { it.path == field.path }?.expr
         if (expression == null) {

@@ -4,12 +4,15 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ReadPackage
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
 
@@ -24,19 +27,33 @@ internal class PackageContentReader(
     ): String {
         val content = text(receipt, "content")
         if ("sha256:" + Sha256.hex(content) != stand.digest) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
+            throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
         approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), requireApprover)
         return content
     }
 
+    /**
+     * Reguläres Regelpaket eines gespeicherten Stands. Beim Laden prüft [PackageLoad] Umschlag, Form und Operationen
+     * (SPEC-041 d)); jede andere Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE`. Mit [activating] gilt die
+     * Prüfung vor der Aktivierung: jede Abweisung ist `RULE_PACKAGE_INTEGRITY_FAILED`, in einer Prozessdefinition
+     * `PROCESS_DEFINITION_INVALID`.
+     */
     fun regular(
         tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, activating: Boolean = false,
     ): ReadPackage {
+        val stored = canonical(tx, tenantId, stand, receipt)
+        if (!activating) {
+            return try {
+                PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
+            } catch (failure: RejectedRulePackageLoad) {
+                throw LoadCheckFailed(failure.code, "${stand.packageId}: Prüfung beim Laden")
+            }
+        }
         val read = try {
-            RulePackageReader.read(canonical(tx, tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
+            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
-            val code = if (activating && failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
+            val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
                 else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
             throw BlfException(code, "${stand.packageId}: ${failure.message}")
         }
@@ -45,7 +62,7 @@ internal class PackageContentReader(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
-        if (activating && declarations == null && read.content.processes.isNotEmpty()) {
+        if (declarations == null && read.content.processes.isNotEmpty()) {
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
         }
         return read
@@ -53,3 +70,10 @@ internal class PackageContentReader(
 
     private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value
 }
+
+/**
+ * Abweisung durch die Prüfung beim Laden selbst (SPEC-041 d)): Digest, Bindung, Unterschriften, lesbarer Nachweis,
+ * vorhandener Inhalt und [PackageLoad]. Allein sie trägt in `RulePackageCatalog.checkedLoad` den Stand; eine Ausnahme
+ * eines anderen Vertrags im selben Block erreicht den Aufrufer ohne ihn.
+ */
+internal class LoadCheckFailed(code: ErrorCode, message: String) : BlfException(code, message)

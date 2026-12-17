@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
@@ -18,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -116,9 +116,21 @@ class TenantModelPolicy(
     private fun decideFromActive(
         view: PolicyReadView, request: PolicyRequest, scope: TransactionScope.Tenant,
     ): PolicyDecision {
-        val (stand, rules) = checkedActive(view.transaction, scope) ?: return PolicyDecision(Outcome.DENY)
+        val active = try {
+            checkedActive(view.transaction, scope)
+        } catch (failure: RejectedModelLoad) {
+            throw LoadRejected(failure)
+        }
+        val (stand, rules) = active ?: return PolicyDecision(Outcome.DENY)
         return evaluate(rules, request, view).copy(model = stand)
     }
+
+    /**
+     * Abweisung beim Laden durch Katalog oder Prüfung des Stands. Allein sie verlässt [attempt] als
+     * `RejectedModelLoad`; dieselbe Ausnahme aus Sicht oder `withinPolicyBudget` ist ein Ausfall beim Lesen
+     * (SPEC-382 Nr. 1 b)).
+     */
+    private class LoadRejected(val failure: RejectedModelLoad) : RuntimeException()
 
     /**
      * Verifizierter Stand und je Typ die Attribute, die eine Bedingung als `resource.*`, `subject.*` oder `target.*`
@@ -172,13 +184,36 @@ class TenantModelPolicy(
         else -> emptyList()
     }
 
+    /**
+     * Aktiver Stand mit seinen Regeln. Ist der Inhalt kein lesbares Objekt in kanonischer Form, weichen sein Digest,
+     * `packageId` oder `version` vom Stand ab, ist das `RejectedModelLoad` mit dem Stand und
+     * `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Weist das Lesen der Regeln den Inhalt ab, gilt
+     * dasselbe, wenn eine Verletzung eine Operation betrifft oder die Regeln irgendwo eine nicht zugelassene
+     * Operation nennen ([RulePackageReader.containsForeignPolicyOperation]); sonst ist es eine
+     * `PackageFormatException` ohne Stand.
+     */
     internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
         val stand = active.stand
+        val rejected = RejectedStand(stand.packageId, stand.version, stand.digest)
+        val checked = try {
+            checkedEnvelope(active.canonical, stand.ref())
+        } catch (_: PackageFormatException) {
+            throw RejectedModelLoad(rejected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        }
         val violations = ModelViolations()
-        val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), violations, includeCases = false)
-            ?: violations.all.first().let { throw PackageFormatException(it.path, "Inhalt des aktiven Stands") }
+        val (rules) = reader.read(checked, violations, includeCases = false) ?: run {
+            if (violations.all.any { it.operation } || foreignOperation(checked)) {
+                throw RejectedModelLoad(rejected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            }
+            throw PackageFormatException(violations.all.first().path, "Inhalt des aktiven Stands")
+        }
         return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
+    }
+
+    private fun foreignOperation(envelope: PackageEnvelope): Boolean {
+        val model = envelope.root.fields["policyModel"] as? JsonValue.Obj ?: return false
+        return model.fields["rules"]?.let(RulePackageReader::containsForeignPolicyOperation) == true
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) = requests.map { decide(view, it) }
@@ -241,16 +276,14 @@ class TenantModelPolicy(
             val decision = work()
             if (System.nanoTime() - started > MAX_DURATION) PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             else decision
-        } catch (failure: RejectedModelLoad) {
-            throw failure
+        } catch (rejected: LoadRejected) {
+            throw rejected.failure
         } catch (failure: ScopeViolation) {
             throw failure
         } catch (failure: TransactionFailed) {
             throw failure
-        } catch (failure: BlfException) {
-            val code = failure.code.takeIf { it == ErrorCode.POLICY_LIMIT_EXCEEDED }
-                ?: ErrorCode.POLICY_UNAVAILABLE
-            PolicyDecision(Outcome.FAILED, code)
+        } catch (_: PolicyLimitExceeded) {
+            PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_LIMIT_EXCEEDED)
         } catch (_: RuntimeException) {
             PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
         }

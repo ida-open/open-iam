@@ -2061,7 +2061,25 @@ Pakets wird nicht ausgewertet.
 - d) **Prüfung:** Bei der Entgegennahme, vor der Aktivierung und beim Laden prüft das Framework den `digest`, dass
   `installationId` die eigene `INSTALLATION_ID` ist und `scope` der Mandant bzw. die Installation, in der übergeben,
   aktiviert oder geladen wird, und die Unterschriften; vor der Aktivierung außerdem beide Unterschriften gegen die
-  übernommene Allowlist dieses `scope` (SPEC-185, SPEC-336 Nr. 4) und die Bedingungen nach c).
+  übernommene Allowlist dieses `scope` (SPEC-185, SPEC-336 Nr. 4) und die Bedingungen nach c). Beim Laden gehört zur
+  Prüfung des `digest`, dass der gespeicherte Inhalt ein JSON-Objekt in kanonischer Form ist (SPEC-463 Nr. 3), dessen
+  Digest nach SPEC-463 Nr. 4 der des Stands ist und dessen `formatVersion`, `packageId` und `version` nach SPEC-463
+  Nr. 1 gültig und bei `packageId` und `version` die des Stands sind; scheitert eines davon, ist das ein falscher
+  `digest` (e), i)). Lesart zu
+  [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Beschreibung: nur
+  unveränderliche Pakete mit nachgewiesenem Digest; Negative: ein nach Freigabe manipuliertes Paket wird beim Laden
+  abgelehnt und auditiert): Ein gespeicherter Stand, dessen Inhalt und Angaben nicht so zusammenpassen, wie die
+  Entgegennahme sie geprüft hat (SPEC-463 Nr. 4 und Nr. 7), ist nach der Freigabe verändert, auch wenn der Digest
+  seiner kanonischen Form passt. Beim Laden gehört außerdem zur Prüfung, dass jede Operation (`op`) eines Ausdrucks an
+  ihrer Stelle zugelassen ist (SPEC-186 Nr. 2 und Nr. 3, SPEC-460); ein Verstoß wird wie ein falscher `digest`
+  behandelt (e), i)), auch bei nachgewiesenem `digest`: Nach dem Negative von
+  [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) wird ein Paket, das „einen
+  nicht zugelassenen Operator“ enthält, beim Laden abgelehnt und auditiert. Die übrige Prüfung des Inhalts, auch
+  gegen die registrierten Ereignistypen und Befehlsfelder (SPEC-005 Nr. 2), und die der Typen (SPEC-463 Nr. 5)
+  gehören nicht dazu. Scheitert eine davon bei nachgewiesenem `digest`, ist der Stand nicht ladbar:
+  `RULE_SNAPSHOT_UNAVAILABLE` wie nach SPEC-463 Nr. 5, beim Berechtigungsmodell `FAILED` mit `POLICY_UNAVAILABLE` ohne
+  `rejectedStand` (SPEC-382 Nr. 1 b)), und ein Ereignis nach i) entsteht nicht. Das gilt für Regelpakete und
+  Berechtigungsmodell gleich.
 - e) **Fehlercodes:** Eine andere `installationId` oder ein anderer `scope` ist `RULE_PACKAGE_SCOPE_MISMATCH`. Ein
   falscher `digest`, eine ungültige Unterschrift und ein Schlüssel, der nicht zur Allowlist gehört, abgelaufen oder
   widerrufen ist, sind `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-044), ebenso `activate` mit `packageId` und `version`, zu
@@ -24103,6 +24121,9 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
 | 2026-12-17 | Übernahme der Neuberechnung: Ein fälliger Auftrag, den sie liest, aber weder übernimmt noch ändert, zählt nicht zur Gruppe und nicht als Rest; sie liest hinter ihm weiter (SPEC-004 j), SPEC-486 Nr. 1), als Lesart gekennzeichnet; betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | 2026-12-17 | `due` liefert den Auftrag im Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist (SPEC-441 Nr. 6); betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| 2026-12-17 | Prüfung beim Laden: zur Prüfung des `digest` gehören kanonische Form, Lesbarkeit und `formatVersion`, `packageId` und `version` des gespeicherten Inhalts; ein Verstoß ist ein falscher `digest` mit Abweisung und Audit beim Laden, als Lesart zu [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete); die Prüfung der Typen gehört nicht dazu (SPEC-041 d)) |
+| 2026-12-17 | Prüfung beim Laden: scheitert bei nachgewiesenem `digest` die übrige Prüfung des Inhalts, auch gegen die registrierten Ereignistypen und Befehlsfelder, ist der Stand nicht ladbar wie bei den Typen (`RULE_SNAPSHOT_UNAVAILABLE`, beim Berechtigungsmodell `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`), ohne Audit beim Laden, für Regelpakete und Berechtigungsmodell gleich (SPEC-041 d)) |
+| 2026-12-17 | Prüfung beim Laden: eine Operation eines Ausdrucks außerhalb der an ihrer Stelle zugelassenen Menge wird auch bei nachgewiesenem `digest` wie ein falscher `digest` abgewiesen und auditiert, nach dem Negative von [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete); nicht ladbar ohne Audit bleiben allein die übrige Prüfung des Inhalts und die der Typen (SPEC-041 d)) |
 | 2026-12-17 | Wechsel einer Relation auf dasselbe Ziel: `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` lässt eine bestehende Relation unverändert und endet mit `NO_EFFECT`, `update` mit derselben Relation in `removeRelations` und `addRelations` ebenso; der Guard weist eine Änderung mit doppelter Kennung oder einem Eintrag ohne Seite vor dem Datenzugriff als Programmfehler ab, nie mit `POLICY_UNAVAILABLE`, und im Prozess ist diese Ausnahme ein gescheiterter Versuch, keine Wiederholung ohne Höchstzahl (SPEC-401 Nr. 1 d) und Nr. 3 e) (3), SPEC-440 Nr. 2 e), SPEC-388 Nr. 1 a)) |
 | 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
 | 2026-12-17 | Ereignis einer Abweisung im Prozess: jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht fehlt; die Ausnahme des Guards ist keine Abweisung und erfasst keines (SPEC-401 Nr. 3 e) (3)) |

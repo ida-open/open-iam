@@ -554,14 +554,10 @@ class RulePackageCatalog private constructor(
         val stand = RuleStand(text(state, "package_id"), text(state, "active_version"),
             text(state, "active_digest"), long(state, "active_sequence"))
         val ref = RejectedStand(stand.packageId, stand.version, stand.digest)
-        return try {
+        return checked({ RejectedModelLoad(ref, it) }) {
             val receipt = modelReceipt(tx, tenantId, PackageRef(stand.packageId, stand.version, stand.digest))
-                ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+                ?: throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
             RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt))
-        } catch (failure: BlfException) {
-            throw RejectedModelLoad(ref, failure.code)
-        } catch (_: IllegalArgumentException) {
-            throw RejectedModelLoad(ref, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         }
     }
 
@@ -607,17 +603,28 @@ class RulePackageCatalog private constructor(
         return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 
-    private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T = try {
+    private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T =
+        checked({ RejectedRulePackageLoad(stand, it) }, load)
+
+    /**
+     * Allein eine Abweisung der Prüfung beim Laden ([LoadCheckFailed]) bekommt den Stand für das Audit über [rejected]
+     * (SPEC-041 i)). Jede andere Ausnahme erreicht den Aufrufer ohne Stand, auch `RULE_SNAPSHOT_UNAVAILABLE` (nicht
+     * ladbar, SPEC-041 d)) und eine `IllegalArgumentException` aus `RecordStore` oder der Allowlist. Eine
+     * Ladeabweisung eines anderen Vertrags verliert ihren Stand und behält ihren Code.
+     */
+    private fun <T> checked(rejected: (ErrorCode) -> BlfException, load: () -> T): T = try {
         load()
-    } catch (failure: BlfException) {
-        throw RejectedRulePackageLoad(stand, failure.code)
-    } catch (_: IllegalArgumentException) {
-        throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+    } catch (failure: LoadCheckFailed) {
+        throw rejected(failure.code)
+    } catch (failure: RejectedRulePackageLoad) {
+        throw BlfException(failure.code, failure.message ?: failure.code.name)
+    } catch (failure: RejectedModelLoad) {
+        throw BlfException(failure.code, failure.message ?: failure.code.name)
     }
 
     private fun standReceipt(tx: Transaction, tenantId: TenantId, stand: RuleStand): Record = records.get(
         tx, tenantId, RECEIPT, listOf(text(stand.packageId), text(stand.version), text(stand.digest)), LockMode.NONE,
-    ) ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
+    ) ?: throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
 
     private fun nextSequence(tx: Transaction, tenantId: TenantId): Long {
         val key = listOf(text(COUNTER))

@@ -248,7 +248,7 @@ internal class MutationModelComparison(
         }
     }
 
-    private fun reject(): Nothing = throw BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED)
+    private fun reject(): Nothing = throw OwnAdvantageRejected()
 
     private companion object {
         const val PAGE_SIZE = 64
@@ -256,3 +256,11 @@ internal class MutationModelComparison(
         val FALSE = MutationCondition.Fixed(TypedValue.Bool(false))
     }
 }
+
+/**
+ * Vorteil nach SPEC-386 Nr. 5 aus dem Vergleich der Regeln. In `ModelRightsChangeGuard.outcome` ergibt allein sie
+ * `OWN_ADVANTAGE_REJECTED`; eine Ausnahme der Sicht oder eines anderen Vertrags mit demselben Code ist
+ * `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)). Das Beenden von Zuweisungen (`compareEnd`, SPEC-386 Nr. 7 b)) gibt den Code
+ * ohne diese Ausnahme direkt zurück.
+ */
+internal class OwnAdvantageRejected : BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED)

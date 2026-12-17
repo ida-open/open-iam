@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AssignmentState
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.IdentityPersonChange
@@ -16,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.RecordLinks
 import io.github.pt9912.openiam.blf.api.RecordState
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsAccessException
@@ -53,6 +56,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -285,6 +289,35 @@ class RightsChangeGuardTest {
     }
 
     /**
+     * SPEC-388 Nr. 1 a): Wirft die Sperre der Zuweisungen oder das Bilden der Mandantensicht in `open` eine Ausnahme,
+     * ist das `POLICY_UNAVAILABLE` ohne fremden Code und ohne Stand: eine `RejectedModelLoad`, `OWN_ADVANTAGE_REJECTED`
+     * und eine `IllegalStateException`. `TransactionFailed` und `ScopeViolation` erreichen den Aufrufer unverändert.
+     *
+     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht oder der übrigen Verträge ist POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand`() {
+        val foreign = RejectedModelLoad(RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)),
+            ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val failures = listOf(foreign, BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED), IllegalStateException("Sicht"))
+        val hooks = listOf<(GuardWorld, () -> Throwable) -> Unit>(
+            { world, failure -> world.viewFailure = failure }, { world, failure -> world.lockFailure = failure },
+        )
+        for ((index, hook) in hooks.withIndex()) {
+            for (failure in failures) {
+                val world = world().also { hook(it, { failure }) }
+                val thrown = assertThrows<BlfException> { world.guard().open(tx(), TENANT) }
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, thrown.code, "$index $failure")
+                assertTrue(thrown !is RejectedModelLoad, "$index $failure")
+            }
+            for (passing in listOf(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), ScopeViolation())) {
+                val world = world().also { hook(it, { passing }) }
+                assertSame(passing, assertThrows<RuntimeException> { world.guard().open(tx(), TENANT) }, "$index")
+            }
+        }
+    }
+
+    /**
      * W13: SPEC-386 Nr. 3 und 7 b) — `P` umfasst die Identitäten vor oder nach der Änderung: Eine Identität, die der
      * Person allein vorher zugeordnet ist, zählt beim Beenden einer Zuweisung wie eine bestehende.
      *
@@ -388,6 +421,25 @@ class RightsChangeGuardTest {
         world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
         val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
+    }
+
+    /**
+     * W13: SPEC-388 Nr. 1 a) — eine Ausnahme beim Lesen durch die Mandantensicht oder durch einen übrigen Vertrag
+     * (`EffectiveRoleSource.unended`) ist `POLICY_UNAVAILABLE`, auch eine `BlfException` mit `POLICY_LIMIT_EXCEEDED`
+     * oder `OWN_ADVANTAGE_REJECTED`. Diese Codes kommen allein aus der eigenen Grenze und dem eigenen Vergleich.
+     *
+     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht oder der übrigen Verträge ist POLICY_UNAVAILABLE
+     * @spec LH-FA-50 g) sicherer Fehler statt Erlaubnis
+     */
+    @Test
+    fun `Grenz- und Vorteilscode aus Sicht oder Rollen ist POLICY_UNAVAILABLE`() {
+        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        for (code in listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED)) {
+            val viewFailing = world().apply { failure = { BlfException(code) } }
+            assertEquals(unavailable, viewFailing.check(freeing, THIRD), "Sicht $code")
+            val rolesFailing = world().apply { roleFailure = { BlfException(code) } }
+            assertEquals(unavailable, rolesFailing.check(freeing, THIRD), "Rollen $code")
+        }
     }
 
     /**

@@ -110,7 +110,7 @@ internal class ModelPath(
                 val nextDepth = depth + 1
                 val target = PathNode(step.otherType(end), id)
                 if (target !in reached && nextDepth + oppositeDepth > MAX_DEPTH) {
-                    throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+                    throw PolicyLimitExceeded()
                 }
                 reached.merge(target, nextDepth, ::minOf)
                 if (step.repeat != PathRepeat.ONCE && target !in visited) pending.add(Position(target, nextDepth))

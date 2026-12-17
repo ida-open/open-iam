@@ -88,6 +88,12 @@ internal class GuardWorld(
     /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
     var failure: (() -> Throwable)? = null
 
+    /** Ist er gesetzt, wirft das Bilden der Sicht (`PolicyDataSource.view`), was er liefert. */
+    var viewFailure: (() -> Throwable)? = null
+
+    /** Ist er gesetzt, wirft die Sperre der Zuweisungen in `open`, was er liefert. */
+    var lockFailure: (() -> Throwable)? = null
+
     /** Ist er gesetzt, wirft `EffectiveRoleSource.unended`, was er liefert. */
     var roleFailure: (() -> Throwable)? = null
 
@@ -110,6 +116,7 @@ internal class GuardWorld(
 
     private val data = PolicyDataSource { tx, scope, _ ->
         reads++
+        viewFailure?.let { throw it() }
         val tenant = (scope as TransactionScope.Tenant).tenantId
         val view = (others[tenant] ?: state).view(tenant).also { check(it.scope == tx.scope) }
         object : PolicyReadView by view {
@@ -183,7 +190,10 @@ internal class GuardWorld(
 
     /** Wächter mit der Grenze [limit]; ohne Angabe die des Wächters. */
     fun guard(limit: Long? = null): ModelRightsChangeGuard {
-        val lock = { tx: Transaction, tenant: TenantId -> locks += tx to tenant }
+        val lock = { tx: Transaction, tenant: TenantId ->
+            lockFailure?.let { throw it() }
+            locks += tx to tenant
+        }
         return if (limit == null) {
             ModelRightsChangeGuard(policy, data, principals, values, roles, planned, { _, _, r -> r.map { false } },
                 lockAssignments = lock)

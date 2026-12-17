@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -9,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -17,14 +19,18 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.testing.KatalogWelt.Companion.assertCode
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Aktivierung über `RulePackageCatalog` auf den gebundenen Fakes ([KatalogWelt]) gegen einen vorbestehenden Bestand mit
- * aktivem Stand und Entwurf, deren Prozess die Befehlsdeklarationen nicht mehr tragen.
+ * aktivem Stand und Entwurf, deren Prozess die Befehlsdeklarationen nicht mehr tragen, und Prüfung beim Laden
+ * gespeicherter Stände über `activationStand`.
  */
 class RuleActivationRejectionTest {
     private val welt = KatalogWelt()
@@ -62,6 +68,94 @@ class RuleActivationRejectionTest {
         assertCode(ErrorCode.RULE_PACKAGE_REJECTED) { instanz.activate(scope, candidate) }
         assertEquals(listOf(active), read { instanz.catalog.activeStands(it, tenant) })
     }
+
+    /**
+     * (O) am Katalog: Ein gespeicherter, regulär signierter Stand, dessen Bedingung eine nicht zugelassene Operation
+     * trägt (`dateAdd` aus der geschlossenen Menge, eine unbekannte), wird beim Laden über `activationStand` wie ein
+     * falscher Digest abgewiesen: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
+     * @spec SPEC-041 i) Stand für das Audit
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation eines gespeicherten Stands wird beim Laden mit Stand abgewiesen`() {
+        for ((index, op) in listOf("dateAdd", "unbekannt").withIndex()) {
+            val file = decision("""{"op":"$op","args":[]}""", version = "o$index")
+            val stand = read { storeLegacyReceipt(it, file, 10L + index, "PUBLISHED") }
+            val rejected = assertThrows<RejectedRulePackageLoad> {
+                read { instanz.catalog.activationStand(it, tenant, stand.packageId, stand.sequence) }
+            }
+            assertEquals(
+                RejectedStand(stand.packageId, stand.version, stand.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                rejected.rejectedStand to rejected.code, op,
+            )
+        }
+    }
+
+    /**
+     * (U) am Katalog: Ein gespeicherter, regulär signierter Stand mit einem Ereignistyp, den die Deklarationen nicht
+     * führen, besteht die Prüfung beim Laden; das Lesen weist ihn ab, und `activationStand` meldet
+     * `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand.
+     *
+     * @spec SPEC-041 d) übrige Prüfung des Inhalts ist nicht ladbar ohne Stand
+     * @spec SPEC-463 Nr. 5
+     */
+    @Test
+    fun `Ereignistyp ohne Deklaration macht einen gespeicherten Stand nicht ladbar`() {
+        val file = """
+            {"formatVersion":"1","packageId":"$PACKAGE","version":"u","schemaRefs":["$FIRST"],
+             "processes":[{"id":"wait","trigger":{"eventType":"ObjectChanged.v2","typeId":"$FIRST"},
+               "steps":[{"stepId":"wait","type":"WAIT_FOR_EVENT","eventType":"Fremd.v1","timeoutSeconds":"5"}]}]}
+        """.trimIndent().encodeToByteArray()
+        val stand = read { storeLegacyReceipt(it, file, 20, "PUBLISHED") }
+        val failure = assertThrows<BlfException> {
+            read { instanz.catalog.activationStand(it, tenant, stand.packageId, stand.sequence) }
+        }
+        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+        assertFalse(failure is RejectedRulePackageLoad)
+        assertTrue(failure.message!!.contains(".eventType"), failure.message)
+    }
+
+    /**
+     * N-1 am Katalog: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst
+     * gelesen wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
+     * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit `FREMD`.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation neben anderem Verstoss wird beim Laden mit Stand abgewiesen`() {
+        val dateAdd = """{"op":"dateAdd","args":[]}"""
+        val text = """{"op":"literal","type":"TEXT","value":"x"}"""
+        val rule = """"rules":[{"ruleId":"observe","typeId":"$FIRST","when":$dateAdd,
+            "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}],"""
+        val cells = listOf("davor" to foreignCommand("n0", dateAdd, ""), "danach" to foreignCommand("n1", text, rule))
+        for ((index, cell) in cells.withIndex()) {
+            val stand = read { storeLegacyReceipt(it, cell.second, 30L + index, "PUBLISHED") }
+            val rejected = assertThrows<RejectedRulePackageLoad> {
+                read { instanz.catalog.activationStand(it, tenant, stand.packageId, stand.sequence) }
+            }
+            assertEquals(
+                RejectedStand(stand.packageId, stand.version, stand.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                rejected.rejectedStand to rejected.code, cell.first,
+            )
+        }
+    }
+
+    /** Paket mit einem Prozess, dessen Schritt den nicht deklarierten Befehl `FREMD` mit dem Feld [field] ruft. */
+    private fun foreignCommand(version: String, field: String, rules: String): ByteArray = """
+        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],$rules
+         "processes":[{"id":"apply","trigger":{"eventType":"ObjectChanged.v2","typeId":"$FIRST"},
+           "steps":[{"stepId":"apply","type":"APPLY_COMMAND","commandType":"FREMD","fields":{"x":$field}}]}]}
+    """.trimIndent().encodeToByteArray()
+
+    private fun decision(condition: String, version: String): ByteArray = """
+        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],
+         "rules":[{"ruleId":"observe","typeId":"$FIRST","when":$condition,
+           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}]}
+    """.trimIndent().encodeToByteArray()
 
     private fun <T> read(work: (Transaction) -> T): T = welt.unit.execute(scope, work)
 

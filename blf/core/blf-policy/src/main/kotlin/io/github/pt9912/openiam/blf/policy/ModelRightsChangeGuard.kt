@@ -49,12 +49,29 @@ class ModelRightsChangeGuard(
     private val effortLimit: Long = DEFAULT_EFFORT,
     private val lockAssignments: (Transaction, TenantId) -> Unit,
 ) : RightsChangeGuard {
+    /**
+     * Bindet Modell und Mandantensicht. Eine Abweisung beim Laden des Modells erreicht den Aufrufer als
+     * `RejectedModelLoad` (SPEC-041 i)). Eine Ausnahme der Sperre der Zuweisungen oder beim Bilden der Sicht trägt
+     * weder Stand noch Code: sie ist `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)); `TransactionFailed` und
+     * `ScopeViolation` erreichen den Aufrufer unverändert.
+     */
     override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
         val scope = TransactionScope.Tenant(tenantId)
         if (tx.scope != scope) throw ScopeViolation()
-        lockAssignments(tx, tenantId)
+        unavailable { lockAssignments(tx, tenantId) }
         val active = policy.checkedActive(tx, scope)
-        return Handle(this, tx, tenantId, active?.second, data.view(tx, scope, restricted))
+        val view = unavailable { data.view(tx, scope, restricted) }
+        return Handle(this, tx, tenantId, active?.second, view)
+    }
+
+    private fun <T> unavailable(read: () -> T): T = try {
+        read()
+    } catch (failure: TransactionFailed) {
+        throw failure
+    } catch (failure: ScopeViolation) {
+        throw failure
+    } catch (_: RuntimeException) {
+        throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
     }
 
     override fun check(
@@ -76,16 +93,17 @@ class ModelRightsChangeGuard(
     }
 
     /**
-     * SPEC-388 Nr. 1 a): Grenze und Vorteil behalten ihren Code, jede andere Ausnahme beim Lesen oder Auswerten ist
-     * `POLICY_UNAVAILABLE`; `TransactionFailed`, `ScopeViolation` und `Error` erreichen den Aufrufer.
+     * SPEC-388 Nr. 1 a) und d): Die eigene Grenze (Auswertung, Aufwand, Vorschau mit `LimitExceeded`) und der Vorteil
+     * behalten ihren Code; jede andere Ausnahme beim Lesen oder Auswerten ist `POLICY_UNAVAILABLE`, auch eine
+     * `BlfException` der Sicht oder eines Vertrags mit einem dieser Codes. `TransactionFailed`, `ScopeViolation` und
+     * `Error` erreichen den Aufrufer.
      */
     private fun outcome(work: () -> RightsCheck): RightsCheck = try {
         work()
-    } catch (failure: BlfException) {
-        when (failure.code) {
-            ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
-            else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-        }
+    } catch (_: PolicyLimitExceeded) {
+        RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+    } catch (_: OwnAdvantageRejected) {
+        RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
     } catch (failure: TransactionFailed) {
         throw failure
     } catch (failure: ScopeViolation) {
@@ -236,7 +254,7 @@ class ModelRightsChangeGuard(
         return when (val result = preview.preview(tx, handle.tenantId, change.planned, selection)) {
             is PreviewResult.Values -> result.also { budget.step(it.effort) }
             PreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-            PreviewResult.LimitExceeded -> throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+            PreviewResult.LimitExceeded -> throw PolicyLimitExceeded()
         }
     }
 
@@ -318,7 +336,7 @@ internal class MutationEffort(limit: Long) {
 
     fun step(count: Long = 1L) {
         check(count >= 0)
-        if (remaining < count) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        if (remaining < count) throw PolicyLimitExceeded()
         remaining -= count
     }
 }
