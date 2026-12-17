@@ -187,7 +187,7 @@ Rollenkatalog und hat hier keinen Fall.
   Träger: [slice-356](../open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md),
   mit der Korrektur des KDoc von `AssignmentGate` als erstem Schritt.
 - Die Kandidatenwahl nach SPEC-401 Nr. 4 beim Prozessbefehl:
-  [Slice 057](../next/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 **Beobachtete Mutationen.** Je Zeile eine Änderung im Wegwerfbaum open-iam-mut-300 neben dem Repo auf `795b4816b`.
 Gefahren wurde der engste Sensor, danach wurde zurückgesetzt; der Baum ist entfernt. M12 lief mit der Testdatei aus
