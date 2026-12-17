@@ -3,7 +3,8 @@
 **Projekt:** ida-open/open-iam  
 **Status:** Entschieden, Annahme in der Reihenfolge nach §7 ausstehend (2026-12-17)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
-Annahme in §7, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §7 berührt die Entscheidung nicht.  
+Annahme in §7, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §7 sind nicht entschieden; wer sie
+entscheidet, sagt §7.  
 **Änderungsart:** Funktionale Erweiterung und Generalisierung des BLF  
 
 ## 1. Ausgangssituation
@@ -439,12 +440,19 @@ PEP-Protokolle sind Gegenstand nachfolgender Spezifikation und ADRs. Vor Umsetzu
 Implementierung, Tests und ADRs vollständig zu prüfen. Keine doppelte Policy-Engine und keine direkte Abhängigkeit von
 IAM, NET oder PAM für die generische Auswertung.
 
-## 7. Offene Entscheidungen und Abnahme
+## 7. Offene Punkte und Abnahme
+
+Die Entscheidung vom 2026-12-17 lässt diese Punkte offen. Was der Auftraggeber entscheidet, wird ihm bei der Annahme
+vorgelegt; was Spezifikation und ADRs entscheiden, ist so vermerkt.
 
 - Quantitative Betriebs- und Sicherheitsgrenzen; die verpflichtenden Authentisierungsprofile stehen im Antrag
-  [CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md).
-- Konsistenz- und Wiederanlaufvertrag für verteilte Entscheidungen, einschließlich externer Sicherungsnachweise.
-- Kompatible Weiterentwicklung der vorhandenen Policy-Portverträge nach Code- und Spezifikationsreview.
+  [CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md). Bei der
+  Annahme dem Menschen vorzulegen; bis er die Werte setzt, gilt §5.
+- Konsistenz- und Wiederanlaufvertrag für verteilte Entscheidungen, einschließlich externer Sicherungsnachweise. Den
+  Wiederanlauf entscheidet dieser Antrag mit Neubewertung f) und j); keine Vorlage: Konsistenzmodell und
+  PEP-Protokolle legen Spezifikation und ADRs nach der Annahme fest (§6).
+- Kompatible Weiterentwicklung der vorhandenen Policy-Portverträge nach Code- und Spezifikationsreview. Keine Vorlage:
+  Das entscheiden Spezifikation und ADRs nach der Annahme (§6).
 
 **Verhältnis zu anderen Anträgen** (Verfahren, kein Text für das Lastenheft): Dieser Antrag und der Antrag
 [CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md) ändern

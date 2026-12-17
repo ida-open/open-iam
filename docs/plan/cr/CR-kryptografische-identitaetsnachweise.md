@@ -3,7 +3,8 @@
 **Projekt:** ida-open/open-iam  
 **Status:** Entschieden, Annahme in der Reihenfolge nach §5 ausstehend (2026-12-17)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
-Annahme in §5, der Antrag zur Provisionierung kommt zuletzt. Die Punkte in §6 berührt die Entscheidung nicht.  
+Annahme in §5, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §6 sind nicht entschieden; wer sie
+entscheidet, sagt §6.  
 
 ## 1. Ausgangssituation und Ziel
 
@@ -288,10 +289,17 @@ nicht zwei. Der Notfallentzug nach Widerruf h) ist ein Fall der Schutzoperation,
 führt; weil dieser Antrag vor ihm angenommen wird, steht der Notfallentzug bis zu dessen Annahme allein in
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 
-## 6. Offene Entscheidungen
+## 6. Offene Punkte
+
+Die Entscheidung vom 2026-12-17 lässt diese Punkte offen. Was der Auftraggeber entscheidet, wird ihm bei der Annahme
+vorgelegt; was Spezifikation und ADRs entscheiden, ist so vermerkt.
 
 - Zulässige Algorithmen innerhalb der verbindlichen Nachweisprofile und quantitative Betriebsgrenzen; die Untergrenze
-  der Schlüssellänge nach Verifikation i) gilt unabhängig davon.
-- Kompatible Portentwicklung und autoritative Vertrauenskonfiguration nach vollständigem Code-Review.
-- Kein eigenständiges Open PKI, solange keine fachliche Certificate Lifecycle Governance benötigt wird.
+  der Schlüssellänge nach Verifikation i) gilt unabhängig davon. Bei der Annahme dem Menschen vorzulegen; bis er die
+  Werte setzt, gilt für die Leistung §4.
+- Kompatible Portentwicklung und autoritative Vertrauenskonfiguration nach vollständigem Code-Review. Keine Vorlage:
+  Das entscheiden Spezifikation und ADRs nach der Annahme (§5); wo der Nachweis über Vertrauens- und Sperrstände steht,
+  entscheidet schon Widerruf h).
+- Kein eigenständiges Open PKI, solange keine fachliche Certificate Lifecycle Governance benötigt wird. Entschieden mit
+  diesem Antrag: Eigene CA, Zertifikatsausstellung und Certificate Lifecycle Governance stehen im Out-of-Scope.
 
