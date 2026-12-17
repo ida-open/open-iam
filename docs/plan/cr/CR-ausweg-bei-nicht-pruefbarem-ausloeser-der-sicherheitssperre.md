@@ -1,10 +1,11 @@
 # CR — Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre
 
 **Projekt:** ida-open/open-iam  
-**Status:** Angenommen (2026-12-17), Lastenheft 0.108.0  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.108.0; Berichtigung nach Review in 0.108.1 (§7)  
 **Geänderte Anforderungen:**
 [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e),
 [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) (ab 0.108.1),
 [LH-QA-32](../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e); keine neue Kennung  
 **Entscheidung des Auftraggebers (2026-12-17):** angenommen.  
 **Änderungsart:** Änderung bestehender Zusagen
@@ -127,6 +128,50 @@ Lastenhefts):
   der Ausschluss der eigenen Person nach k).
 - Ob einer der beiden der Auslöser ist, lässt sich gerade nicht prüfen; der Satz dazu benennt diese Grenze. Die
   Vier-Augen-Regel wahrt die zweite Person.
-- Fehlt im Mandanten eine zweite Person mit der Systemrolle, bleibt die Sperre, bis die Anwendung eine zuteilt; das
-  folgt dem Muster der Freigabe nach
+- Fehlt im Mandanten eine zweite Person, die die Bedingungen erfüllt, bleibt die Sperre, bis zwei es tun; das folgt
+  dem Muster der Freigabe nach
   [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) h).
+- Nicht prüfbar ist die Angabe auch, wenn ihr Schlüssel nur zeitweise nicht verfügbar ist, etwa bei einem Ausfall des
+  Ports, der ihn liefert. Das Kriterium „Negative (Auslöser nicht prüfbar)“ nennt „ihr Schlüssel nicht verfügbar“ ohne
+  Unterschied, und der Wortlaut der Entscheidung deckt den Fall. Weil ein früherer Schlüssel nach Entscheidung 1
+  erhalten bleibt, ist dieser Fall der häufigste Grund einer nicht prüfbaren Angabe. **Risiko:** Fällt der Port aus,
+  kann der Auslöser selbst einer der beiden gemeinsam Aufhebenden sein, obwohl er mit verfügbarem Schlüssel abgewiesen
+  worden wäre; die Vier-Augen-Regel trägt dann allein die zweite Person.
+
+**Vorschlag an den Operator (offen, nicht im Lastenheft):** die engere Lesart. Ein nur zeitweise nicht verfügbarer
+Schlüssel führt zur Abweisung mit Wiederholung (fail-closed), und der Ausweg nach
+[LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) gilt allein bei ungültiger
+Form oder einem Schlüssel, der endgültig fehlt. Nimmt der Operator sie an, braucht es einen Change Request: e) und
+„Negative (Auslöser nicht prüfbar)“ unterscheiden dann beide Fälle, und der zeitweise Ausfall bekommt ein eigenes
+Kriterium. Bis dahin gilt der Wortlaut von 0.108.1 mit dem Risiko oben.
+
+## 7. Berichtigung nach Review (Lastenheft 0.108.1)
+
+Das Review vom 2026-12-17 zu diesem Antrag fand für die Bedingungen jeder Zustimmung keine Prüfform (A-1) und drei
+Stellen im Wortlaut (A-4, A-6, A-7). Die Berichtigung ändert die Entscheidung nicht. Neu unter den Akzeptanzkriterien
+von [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore):
+
+> - **Negative (Bedingungen jeder Zustimmung):** Gegeben: Der Fall von „Negative (Auslöser nicht prüfbar)“; je einer
+>   anderen Person als B gehören D1 ohne die Systemrolle `security-officer`, D2 als Security Officer ohne Erlaubnis der
+>   Policy für das Aufheben, D3 als Security Officer, der die Bedingung nach LH-FA-06 j) nicht erfüllt, etwa mit
+>   fälligem Austritt, und D4 als Security Officer der Person von K. Wenn: nach der Zustimmung von B jeder von ihnen
+>   dem Aufheben der Sperre oder dem Wechsel nach `LEFT` zustimmt, und in einem zweiten Fall D2 als erster und danach
+>   B. Dann: wird jede Zustimmung von D1 bis D4 abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund
+>   `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die die Bedingungen nur bei der ersten Zustimmung prüft, lässt den
+>   Nachweis fehlschlagen.
+
+Geänderter Wortlaut:
+
+| Referenz | Änderung |
+| --- | --- |
+| [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) | „Haben im Mandanten keine zwei Personen außer der der gesperrten Identität die Systemrolle, bleibt die Sperre, bis die Anwendung einer weiteren Person die Systemrolle zuteilt (LH-FA-38 g)).“ wird zu „Erfüllen im Mandanten keine zwei Personen außer der der gesperrten Identität diese Bedingungen, bleibt die Sperre, bis zwei es tun; die Systemrolle teilt die Anwendung zu (LH-FA-38 g)).“ |
+| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) | nach „das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`)“ eingefügt: „und die Zustimmung zu ihrem gemeinsamen Aufheben (LH-FA-55 e))“ |
+| [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | „heben zwei Security Officer verschiedener Personen sie gemeinsam auf (LH-FA-55 e))“ wird zu „heben zwei Security Officer verschiedener Personen sie gemeinsam auf, und ob einer von ihnen der Auslöser ist, bleibt dann ungeprüft (LH-FA-55 e))“ |
+
+Die Sätze von b) und e) sind danach je durch ein Kriterium gedeckt: Schlüsselwechsel durch „Negative
+(Schlüsselwechsel)“; Abweisung eines Security Officers allein durch „Negative (Auslöser nicht prüfbar)“; verschiedene
+Personen durch „Negative (gemeinsames Aufheben durch dieselbe Person)“; die Bedingungen jeder Zustimmung, auch der
+Ausschluss der Person von K, und das Bleiben der Sperre ohne zweite geeignete Person durch „Negative (Bedingungen jeder
+Zustimmung)“; Aufheben erst nach beiden Zustimmungen, Audit mit beiden und `LEFT` beim fälligen Austritt durch
+„Boundary (gemeinsames Aufheben)“. Der Satz „Ob einer der beiden der Auslöser ist, prüft das Framework dann nicht“
+nennt eine Grenze und sagt kein Verhalten zu; er hat kein eigenes Kriterium.
