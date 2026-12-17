@@ -21,6 +21,8 @@ Rahmen: [ADR-0044](0044-vertrag-des-policy-ports.md) (Policy-Port der internen E
 [`SPEC-657`](../../../spec/specification.md#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy),
 [`SPEC-659`](../../../spec/specification.md#spec-659--vertragsfälle-der-dynamischen-policy),
 [`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis) (Aktionen und Block `decision`),
+[`SPEC-555`](../../../spec/specification.md#spec-555--widerruf-status-und-zeitgrenzen) Nr. 3 (`reason = PROTECTIVE`)
+und Nr. 5 (Invalidierung nicht über das Ereignis),
 [`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
 (Kategorien der dynamischen Policy),
 [`LH-FA-58.a`](../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung) bis
@@ -70,7 +72,7 @@ Ablage**.
    Framework, zusammen mit dem Invalidierungsstand; ohne Prüfung bei `open` eröffnet der Enforcement Point keinen
    Zugriff.
 3. **Rückfall.** Die Epoche und der aktive Modellstand je Mandant stehen als Vermerke in der Ablage
-   (`DECISION_EPOCH`, `DECISION_POLICY`), neben den Sperren von Quellen, Enforcement Points und Vertrauensankern. Mit
+   (`DECISION_EPOCH`, `DECISION_POLICY`), neben den Sperren von Quellen und Enforcement Points. Mit
    Angabe eines Restores erhöht die Initialisierung die Epoche und setzt je Mandant die Sperre externer Freigaben;
    ohne Angabe erkennt sie den Rückfall am Vergleich mit der Ablage. Die Sperre gibt allein der Security Officer mit
    Erlaubnis der Policy frei. Damit hängt die Sperre externer Freigaben nicht an der Darstellung des
@@ -89,6 +91,11 @@ Ablage**.
    dreiwertig auf eigene Gunst, ohne `blf-policy` vorauszusetzen.
 8. **Aussagen nach einem Restore.** Jede Aussage trägt die Epoche ihrer Übernahme; nach einer Erhöhung gilt eine
    ältere nicht mehr, und ein Widerruf steht als Vermerk in der Ablage.
+9. **Vertrauen aus einer Hand.** `blf-decision` führt keinen eigenen Sperrstand für Vertrauensanker. Quellen nennen
+   Einträge der Vertrauenskonfiguration, Signatur und Sperre prüft `TrustStatePort`, und die Schutzoperation
+   `BLOCK_TRUST_ANCHOR` legt über den Vertrag `TrustProtection` eine Sperre des Mandanten in der Vertrauenskonfiguration
+   an. Ein zweiter Sperrstand neben dem der Nachweisprofile driftete gegen ihn, und ein Nachweis wäre in einem Weg
+   gesperrt und im anderen nicht.
 
 ## Verglichene Alternativen
 
@@ -122,7 +129,7 @@ Ablage**.
 |---|---|---|
 | a-check | `ARCH-NEG-36`: Import aus `io.github.pt9912.openiam.iam` oder `io.github.pt9912.openiam.blf.policy` in den Hauptquellen von `blf-decision` und jede Projektkante seiner Build-Datei außer `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | `make architecture-check` |
 | a-check | `ARCH-NEG-37`: Projektkante auf `blf-decision` aus einem Modul außer der Referenzanwendung und `blf-testing` | `make architecture-check` |
-| Testkit | `DEC-CT-01` bis `DEC-CT-16`, `SIG-CT-01` bis `SIG-CT-07`, `PEP-CT-01` bis `PEP-CT-07` | `make test` |
+| Testkit | `DEC-CT-01` bis `DEC-CT-16`, `SIG-CT-01` bis `SIG-CT-08`, `PEP-CT-01` bis `PEP-CT-07` | `make test` |
 
 Die Beispiele der beiden Regeln entstehen mit dem Modul (`make architecture-fixtures`); bis dahin hält das Review die
 Grenze.

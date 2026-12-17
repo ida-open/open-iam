@@ -129,6 +129,8 @@ flowchart TB
     PLB --> AUD
     PLB --> DP
     INI -->|"Restore-Sperre je Fachdomäne"| PLB
+    DEC -->|"TrustStatePort, TrustProtection"| TRS
+    TRS -->|"DecisionInvalidation"| DEC
     PRF["ARC-115 Nachweisprüfung der Profile"]
     TRS["ARC-116 Vertrauenskonfiguration und Sperren"]
     EMR["ARC-117 Notfallentzug"]
@@ -1648,7 +1650,8 @@ sequenceDiagram
   ADM->>ADM: Systemrolle, Bedingung der entscheidenden Handlung, Art im Modell
   ADM->>DB: Wirkung und Mitteilungen im Mandanten des Aufrufs
   ADM->>AU: PROTECTIVE_OPERATION
-  ADM->>AB: Vermerk bei Sperre einer Quelle oder eines Vertrauensankers
+  ADM->>AB: Vermerk bei Sperre einer Quelle
+  ADM->>ADM: Anker im Mandanten über TrustProtection sperren (ARC-116), als TRUST_BLOCK in der Ablage
   ADM-->>SO: Ergebnis
 ```
 
