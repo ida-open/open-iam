@@ -23,14 +23,16 @@ Kompatibilität und Migration der API),
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-16](../../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) ·
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Folge-ADR in Liefer-Punkt 1),
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), abgelöst in Nr. 1 durch
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) (Proposed),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
-(Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) · neue Stellen der Bibliothek, angelegt in Liefer-Punkt
-1 durch den Architect. Wo die Zustandsmaschine liegt, legt die Spezifikation erst nach der Folge-ADR zu
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) fest.
+(Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) ·
+[`LH-FA-62.a`](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), `SPEC-674` bis
+`SPEC-682` · `ARC-222`, `ARC-223`. Die Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in
+`blf-provisioning`.
 
 **Verantwortlich:** —
 
@@ -48,12 +50,13 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine Kotlin/JVM-Anwendung ohne IAM-Abhängigkeit bindet die Provisionierung als optionale, versionierte
 BLF-Bibliothek ein, definiert eigene Ressourcentypen, Sollzustände und Zieloperationen und erhält Konflikt- und
 Schreibsperren, Verifikation durch Lesen, Quarantäne und eine Sperre nach einem Restore je Fachdomäne; die
-IAM-Provisionierung behält jede Zusage; vorher entscheidet der Architect die Extraktion in einer Folge-ADR zu
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
+IAM-Provisionierung behält jede Zusage; die Extraktion entscheidet
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), die Technik steht in `SPEC-674` bis
+`SPEC-682`.
 
 **Herkunft:** Lastenheft 0.105.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige
 Provisionierung](../../cr/CR-fachdomaenenunabhaengige-provisionierung.md). Der Slice ist ein Schnitt mit
-Entscheidungsgegenstand und bleibt deshalb ein Slice; zeigt die Folge-ADR mehr als drei Liefer-Punkte, gilt die
+Entscheidungsgegenstand und bleibt deshalb ein Slice; zeigen die Festlegungen mehr als drei Liefer-Punkte, gilt die
 Rückführung nach §4.
 
 Bestand am Basis-Commit `6fbf9d408`: Die Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`,
@@ -68,7 +71,7 @@ IAM-Komponente.
   [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
   [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices;
-  sie bauen gegen den Connector-Vertrag, den die Folge-ADR festlegt.
+  sie bauen gegen den Connector-Vertrag nach `SPEC-678`.
 - Fachliche Ableitung des Sollzustands einer Nicht-IAM-Fachdomäne
   ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d)) — Sache der
   Anwendung; die Abnahme nutzt eine Beispiel-Fachdomäne im Test.
@@ -90,28 +93,24 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entscheidung und Festlegungen des Architects vor dem Code:** Folge-ADR zu
-      [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Schnitt zwischen generischer Bibliothek und
-      IAM-Provisionierung, Lage der Zustandsmaschine nach `SPEC-119`, `ARC-005` und `ARC-043`, Connector-Vertrag,
-      Migration der API nach
-      [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
-      mindestens drei Alternativen, Fitness Function nach
-      [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dazu ein eigener Commit
-      in Spezifikation und Sicht mit Historie-Zeile: Ressourcentypen, Konflikt- und Schreibsperren nach
-      [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), Verifikation und
-      unbekannter Ausgang nach f), Transaktion nach g), Restore-Sperre je Fachdomäne nach j), Fälle und Zeilen der
-      Rückverfolgbarkeitstabelle.
-- [ ] **Bibliothek:** neues Modul unter `blf/` mit Zustandsmaschine, Sperren, Verifikation, Quarantäne und
-      Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
+Die Festlegungen stehen vor diesem Slice: [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)
+(Proposed, löst [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1 im Ort der Zustandsmaschine
+ab; Fitness Functions `ARCH-NEG-38` und `ARCH-NEG-39`); Module und Migration `SPEC-674`, Ressourcen und
+Verwaltungsbereiche `SPEC-675`, Sollzustand und Konflikte `SPEC-676`, Auftrag und Schreibsperre `SPEC-677`,
+Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC-680`, Fehlercodes `SPEC-681`, Fälle
+`PRV-CT` und `PTC-CT` in `SPEC-682`; Sicht `ARC-222`, `ARC-223`, `ARC-005`, `ARC-043`.
+
+- [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` mit Zustandsmaschine, Sperren, Verifikation,
+      Quarantäne und Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
       [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
       Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
 - [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
-      Migration der API nach der Folge-ADR; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
+      Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
       unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Konfliktsperre entfernt, Schreibbestätigung als
@@ -132,8 +131,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen (`SPEC-674`
+      bis `SPEC-682`) bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
       dem Code; unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -147,19 +146,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst Folge-ADR und Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann
-Code. Den Modulnamen nennt die Folge-ADR.
+Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle hier, dann Code. Die Module nennt
+`SPEC-674`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` und ADR-Index | neu | Folge-ADR zu [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) |
-| `spec/specification.md`, `spec/architecture.md` | update | `SPEC-119`, `ARC-005`, `ARC-043`, neue Stellen, Historie-Zeile |
-| `blf/` (Modul der generischen Provisionierung) | neu | Zustandsmaschine, Sperren, Verifikation |
-| `blf/ports/blf-api/` (Ports der Bibliothek) | neu / update | öffentliche Verträge |
-| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach der Folge-ADR |
+| `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
+| `blf/core/blf-provisioning/` | neu | Zustandsmaschine, Sperren, Verifikation (`SPEC-674` Nr. 1) |
+| `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek (`SPEC-674` Nr. 1) |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
-| `settings.gradle.kts`, BOM, a-check-Regeln | update | neues Modul, Abhängigkeitsrichtung |
+| `settings.gradle.kts`, BOM, a-check-Regeln | update | neue Module, Abhängigkeitsrichtung, `ARCH-NEG-38` und `ARCH-NEG-39` |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -189,9 +187,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Folge-ADR verlangt eine Änderung des Connector-Vertrags,
-  die jeder gebaute Connector umsetzen muss; dann trägt ein eigener Slice die Connectoren, und dieser behält Bibliothek
-  und IAM-Umzug.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Review von
+  [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) verlangt eine Änderung des
+  Connector-Vertrags, die jeder gebaute Connector umsetzen muss; dann trägt ein eigener Slice die Connectoren, und
+  dieser behält Bibliothek und IAM-Umzug.
 - `in-progress` → `open` (blockiert): Die Migration der API nach
   [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
@@ -203,8 +202,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
 beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, die Folge-ADR steht auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die
-Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
+Die Liefer-Punkte sind belegt, [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) steht auf
+`Accepted`, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert Spec-Review, Code-Review und
+Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -214,7 +214,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` nennen
   (Connector-Slices,
   [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)), lesen
-  danach andere Pfade. Der Planner zieht deren §3 nach, sobald die Folge-ADR `Accepted` ist.
+  danach andere Pfade. Der Planner zieht deren §3 nach, sobald
+  [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) `Accepted` ist.
 - [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
   Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
   Paar Konflikt × Schutzmaßnahme.
@@ -244,11 +245,12 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, die Sicht, eine Folge-ADR, ein neues BLF-Modul, `open-iam-api`, `open-iam-provisioning` und
+Spezifikation, die Sicht, zwei neue BLF-Module, `open-iam-api`, `open-iam-provisioning` und
 `open-iam-testing`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
-gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — die Folge-ADR steht vor dem Code;
+gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) —
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) steht vor dem Code;
 `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` — umziehende Fälle stehen in „Fall → Ziel“ dieses Plans (`make
 umzugsbilanz`). Beim Start erneut zu sichten.
 

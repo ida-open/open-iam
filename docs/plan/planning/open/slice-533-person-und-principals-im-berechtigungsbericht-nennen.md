@@ -29,9 +29,9 @@ gelöschten Identität) ·
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md)
 
 **Berührte Spec-Stellen:** `SPEC-313` · `SPEC-314` · `SPEC-332` · `SPEC-338` · `SPEC-317` · `SPEC-304`
-(`TEN-E2E-008`) · `SPEC-057` (`SEC-34`) — gelesen, nicht geändert; die Festlegungen zu Person und Principals setzt
-Liefer-Punkt 1 von [slice-532](slice-532-zuordnungen-der-principals-berechtigt-abfragen.md). Eine weitere Änderung
-ist ein eigener Schritt des Architects.
+(`TEN-E2E-008`) · `SPEC-057` (`SEC-34`) — gelesen, nicht geändert; die Festlegungen zu Person und Principals stehen
+in `SPEC-313` Nr. 8 und den Szenarien `GOV-E2E-057` bis `GOV-E2E-061`. Eine weitere Änderung ist ein eigener
+Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -57,7 +57,7 @@ der Basiskomposition.
 **Herkunft:** Lastenheft 0.101.0, angenommener Antrag
 [CR — Personen im Berechtigungsexport](../../cr/CR-personen-im-berechtigungsexport.md); zweiter Teil des Schnitts,
 den [slice-532](slice-532-zuordnungen-der-principals-berechtigt-abfragen.md) §1 begründet. Die Festlegungen
-(`SPEC-313` und die Szenarien) setzt dessen Liefer-Punkt 1; die Abfrage der Zuordnungen, die dieser Slice liest,
+(`SPEC-313` Nr. 8 und die Szenarien) stehen in der Spezifikation; die Abfrage der Zuordnungen, die dieser Slice liest,
 baut er ebenfalls.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -79,7 +79,7 @@ baut er ebenfalls.
   Principals ohne Zuordnung, eine Benutzeroberfläche — Out-of-Scope des Lastenhefts
   ([LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte)) und des Antrags.
 - Die Transportabbildung über HTTP (`SPEC-332`) — die Referenzanwendung bindet die Ports in
-  `wave-007-kompositionen`; ändert Liefer-Punkt 1 von slice-532 das Schema des Exports, folgt die Abbildung dort.
+  `wave-007-kompositionen`; das Schema des Exports nach `SPEC-313` Nr. 8 folgt dort.
 
 ## 2. Definition of Done
 
@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Person und Principals im Bericht** (`open-iam-governance`, nach den Festlegungen aus slice-532): je Identität
+- [ ] **Person und Principals im Bericht** (`open-iam-governance`, nach `SPEC-313` Nr. 8): je Identität
       die Person (bei `PERSON` sie selbst, bei einer Dienstidentität die benannte Verantwortliche, auch unter
       `SECURITY_HOLD`; ohne Verantwortliche ohne Person und so ausgewiesen); im Bericht nach Identität die Identitäten
       der Person unter der Person zusammengefasst, im Bericht nach Rolle je Zuweisung die Person; eine weitere
@@ -110,8 +110,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       neuen Feldern unverändert grün. `RPT-SC-05` in `AccessReportContract` (KDoc „ohne Zuweisung und ohne Zugriff
       leer“) folgt derselben Lesart, mit einem Gegenfall: Identität ohne Zuweisung, deren weitere Identität der Person
       erscheint, ist nicht leer.
-- [ ] **Pflichtfälle der E2E in der Basiskomposition**: die Szenarien, die Liefer-Punkt 1 von slice-532 in `SPEC-317`
-      festlegt (Export mit Person und Principals, ohne Leserecht auf die Zuordnungen, über die Mandantengrenze), die
+- [ ] **Pflichtfälle der E2E in der Basiskomposition**: die Szenarien `GOV-E2E-057` bis `GOV-E2E-061` in
+      `SPEC-317` (Export mit Person und Principals, ohne Leserecht auf die Zuordnungen, über die Mandantengrenze), die
       Erweiterung von `TEN-E2E-008` um die Personen im Export und die Abfrage der Zuordnungen nach
     [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
       und der Payload-Scanner (`SEC-34`) über den Export des ganzen Mandanten (Exporte nach jeder Identität, Rolle und
@@ -124,7 +124,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix mit Fällen und jeden Satz von
       [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) b) zweiter Halbsatz und e),
       [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) f) letzter Satz und der
-      Stellen der Spezifikation aus Liefer-Punkt 1 von slice-532 zum Bericht mit Fall, Probe mit Träger oder Ausnahme
+      Stellen der Spezifikation zum Bericht (`SPEC-313` Nr. 8) mit Fall, Probe mit Träger oder Ausnahme
       mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Leserecht je Identität übergangen, Leserecht auf die
       Zuordnungen übergangen, Auszeichnung „ohne Verantwortliche“ entfernt, Attribute der weiteren Identität
@@ -165,7 +165,7 @@ Komponente ist eine Planänderung.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/ports/open-iam-api/…/AccessReports.kt` | update | Felder für Person, Principals und die Auszeichnungen nach den Festlegungen zu `SPEC-313` |
+| `iam/ports/open-iam-api/…/AccessReports.kt` | update | Felder für Person, Principals und die Auszeichnungen nach `SPEC-313` Nr. 8 |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `iam/application/open-iam-governance/src/main/…/` (Umsetzung von `AccessReportPort` aus slice-509) | update | Ermittlung der Person, Zusammenfassung, Leserecht je Identität, Lesen der Zuordnungen über die Abfrage aus slice-532 mit dem Recht des Aufrufers |
 | `iam/testing/open-iam-testing/src/main/…/AccessReportContract.kt` | update | Vertragsfälle der Kriterien aus **Bezug** |
@@ -175,7 +175,7 @@ Komponente ist eine Planänderung.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 
 **Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier). Vor dem Start liest der Planner §2 und
-§3 ganz gegen `SPEC-313`, `SPEC-338`, `SPEC-383` und Liefer-Punkt 1 von slice-532:**
+§3 ganz gegen `SPEC-313`, `SPEC-338`, `SPEC-383` und `SPEC-349` Nr. 8:**
 
 | Achse | Stände |
 |---|---|
@@ -219,7 +219,7 @@ iam/application/*/src/main` nennt eine Klasse, die sie umsetzt.
   1 und 2.
 - `in-progress` → `open` (blockiert): Die Prüfung des Leserechts je Identität verlangt mehr als die Entscheidung über
   `access.report.read` am Objekt des Filters und je weitere Identität der Person (`SPEC-383`), etwa eine Prüfung je
-  Zuweisung im Bericht nach Rolle, und die Festlegung aus slice-532 deckt sie nicht. Dann wartet der Slice auf den
+  Zuweisung im Bericht nach Rolle, und `SPEC-313` Nr. 8 deckt sie nicht. Dann wartet der Slice auf den
   Architect, oder, wenn die Zusage fehlt, auf den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 

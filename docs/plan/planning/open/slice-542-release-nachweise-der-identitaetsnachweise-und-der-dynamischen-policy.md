@@ -16,8 +16,9 @@ Gegenprobe) · [LH-RB-18](../../../../spec/lastenheft.md#lh-rb-18--normen-der-na
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md),
 [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md)
 
-**Berührte Spec-Stellen:** `SPEC-088` (Release-Stufe und Pflichtchecks) · `SPEC-065` · `SPEC-203` (Messung) · neue
-Stellen der Nachweise je Release, angelegt in Liefer-Punkt 1 durch den Architect.
+**Berührte Spec-Stellen:** `SPEC-088` (Release-Stufe und Pflichtchecks) · `SPEC-065` · `SPEC-203` (Messung) · `SPEC-660`
+(Gate, Messung und Gegenproben der dynamischen Policy) · neue Stellen der Identitätsnachweise, angelegt in Liefer-Punkt
+1 durch den Architect.
 
 **Verantwortlich:** —
 
@@ -39,7 +40,8 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) in jeder Komposition
 mit reproduzierbaren Testaufbauten nachgewiesen, Latenz und Fehlerrate je Profil bzw. je Entscheidung gemessen und im
 Release-Nachweis ausgewiesen; ein fehlender oder gescheiterter Nachweis und eine fehlende Messung blockieren die
-Veröffentlichung, der gemessene Wert nach der vorläufigen Regel nicht; vorher legt der Architect Gate und Messung fest.
+Veröffentlichung, der gemessene Wert nach der vorläufigen Regel nicht; Gate und Messung der dynamischen Policy stehen in
+`SPEC-660`, die der Identitätsnachweise legt der Architect vorher fest.
 
 **Herkunft:** Lastenheft 0.103.0, 0.104.0 und 0.105.1, angenommene Anträge [CR — Providerneutrale kryptografische
 Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md) und [CR — Fachdomänenunabhängige dynamische
@@ -73,21 +75,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile: Gate je Komposition, Runner,
-      Ablage der Testaufbauten, Messung nach
-      [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) d) und
-      [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) a) im Lastprofil von
+- [ ] **Festlegungen des Architects vor dem Code** zu
+      [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise), als eigener Commit mit
+      Historie-Zeile: Gate je Komposition, Runner, Ablage der Testaufbauten, Messung nach d) im Lastprofil von
       [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance), Ausweis im Release-Nachweis, die vorläufige
-      Regel (Messung Pflicht, Wert nicht blockierend), Payload-Scanner nach
-      [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) f), Gegenproben.
+      Regel (Messung Pflicht, Wert nicht blockierend), Payload-Scanner nach f), Gegenproben. Für
+      [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) stehen sie schon: Szenarien
+      `DPOL-E2E-001` bis `DPOL-E2E-021`, Targets, Messung `dynamicPolicyDuration`, vorläufige Regel und Gegenproben in
+      `SPEC-660`; die Zielwerte bleiben bis zum Change Request offen (`SPEC-660` e)).
 - [ ] **Gate der Identitätsnachweise:** Nachweise nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) a) bis c), e) und f) je
       Komposition und die Messung nach d), mit Gegenprobe „entfernter Test bzw. Runner und entfernte Messung lassen das
       Gate fehlschlagen“.
 - [ ] **Gate der dynamischen Policy:** Nachweise nach
-      [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) mit simulierten Quellen und
-      Enforcement Points je Komposition und die Messung von Entscheidungslatenz und Invalidierung, mit derselben
-      Gegenprobe.
+      [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) nach `SPEC-660` a) bis d) mit
+      simulierten Quellen und Enforcement Points je Komposition und die Messung von Entscheidungslatenz und
+      Invalidierung, mit den Gegenproben nach `SPEC-660` c).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -128,7 +131,7 @@ Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | update | `SPEC-088`, `SPEC-203`, neue Stellen, Historie-Zeile |
-| `repo.mk` | update | Targets der beiden Gates nach Liefer-Punkt 1 |
+| `repo.mk` | update | Targets der Identitätsnachweise nach Liefer-Punkt 1 und der dynamischen Policy nach `SPEC-660` a) |
 | `harness/README.md` §Sensors und `harness/sensors/` | update | Zeile und Beschreibung je neuem Target im selben Commit |
 | `tools/repo/` (Runner, Payload-Scanner, Ausweis im Release-Nachweis) | neu | Gate und Messung |
 | `referenzanwendung/` (Messaufbau je Komposition) | update | Läufe je Komposition |
