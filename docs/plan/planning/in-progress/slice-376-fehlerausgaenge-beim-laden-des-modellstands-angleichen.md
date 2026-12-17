@@ -179,6 +179,14 @@ unverändert; dort trägt auch die Vorschau `POLICY_LIMIT_EXCEEDED` (`SPEC-388` 
 - S0: Grenze der Auswertung (Aufwand, Tiefe, Wertgröße) → `FAILED`, `POLICY_LIMIT_EXCEEDED`; bestehende Fälle in
   `ModelPathDecisionTest` und `MutationConditionMatrixTest`; `SPEC-385` Nr. 5 und 6.
 
+### Fall → Ziel
+
+Der Fall wird nach den Zellen geteilt: L1 und L1a prüfen `rejectedStand`, L2 bis L5 nicht.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `TenantModelPolicyTest` „Inhalt eines anderen Stands wird nicht ausgewertet“ | `TenantModelPolicyTest` „Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet“ | `TenantModelPolicyTest` „Digest der nicht zum Inhalt passt ergibt FAILED mit rejectedStand“ |
+
 **Offen bis zur Festlegung (DoD Punkt 1):** L2 bis L5 tragen `rejectedStand` erst nach der Entscheidung des Architects;
 bis dahin bleibt der Code dort, wie er ist, und die Fälle prüfen `FAILED` mit `POLICY_UNAVAILABLE` ohne Aussage über
 `rejectedStand`. L5 ist eine Zelle, die §1 nicht nennt; sie gehört zur selben Frage (Form).
