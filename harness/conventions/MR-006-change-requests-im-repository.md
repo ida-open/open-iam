@@ -11,8 +11,9 @@ Konventionsspeicher.
   `docs/plan/cr/`. Auftraggeber- und Entwickler-Rolle fallen hier zusammen; der Mensch schreibt den Antrag. Die Datei
   ist ein Antrag, keine Quelle: Sie steht in keinem Rang der Source Precedence, und keine Spec-Datei, kein Plan und
   keine ADR leitet aus ihr eine Zusage ab. Erst ein angenommener Antrag ändert in einem eigenen Commit allein das
-  Lastenheft; dessen Historie nennt die Datei in der Spalte „Verweis“. Eine `CR-*`-Kennung gibt es nicht, die Datei
-  heißt nach ihrem Titel. Ein abgelehnter Antrag bleibt mit seinem Status in der Datei stehen.
+  Lastenheft; dessen Historie nennt den Antrag in der Spalte „Verweis“ mit seinem Titel als Text, ohne Link und ohne
+  Pfad, weil die Spec nicht nach `docs/` verweist. Eine `CR-*`-Kennung gibt es nicht, die Datei heißt nach ihrem Titel.
+  Ein abgelehnter Antrag bleibt mit seinem Status in der Datei stehen.
 - **Begründung:** Der Antrag ist länger als ein Ticket, wird im Repo überarbeitet und reviewt, und ein Vorgang
   außerhalb des Repositorys überdauert die Sitzung nicht. Die Baseline lässt schwebende Change Requests außerhalb des
   Repositorys leben und kennt für sie keinen Ort.
