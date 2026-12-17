@@ -4054,8 +4054,10 @@ Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
 - **Boundary (ohne Leserecht auf Zuordnungen):** Gegeben: Ein Principal, der den Bericht, aber nicht die Zuordnungen
   lesen darf. Wenn: er nach I1 exportiert. Dann: enthält der Export I1 und I2 unter einer Person, keinen Aussteller und
   keine Kennung eines Principals, und er weist das aus.
-- **Boundary (Pseudonym bei Person):** Gegeben: I1 mit einem pseudonymisierten Attribut. Wenn: exportiert wird. Dann:
-  enthält der Export das Pseudonym nicht als Klartext und kein Attribut von I1 außer ihrer Kennung.
+- **Boundary (Pseudonym bei Person):** Gegeben: Der Fall des Happy Path (Person), I1 mit einem pseudonymisierten
+  Attribut. Wenn: nach I2 exportiert wird. Dann: nennt der Export I1 als Person und als weitere Identität der Person
+  mit ihrer Kennung und mit keinem anderen ihrer Attribute; das pseudonymisierte Attribut steht weder als Pseudonym
+  noch als Klartext darin. Für den Export nach I1 gilt „Boundary (Pseudonym)“.
 - **Negative (Mandant):** Gegeben: P1 ist auch im Mandanten B einer Identität zugeordnet, und ein in A berechtigter
   Principal. Wenn: er nach I1 exportiert und nach einer Identität von B exportiert. Dann: nennt der erste Export bei P1
   allein I1 und keine Identität von B, und der zweite verhält sich wie bei einer nicht vorhandenen Identität; es werden
@@ -6659,4 +6661,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.98.0 | 2026-12-03 | Mandantenkontext: die Erfassung einer Abweisung am Aussteller steht in der Ausnahmeliste, sie nimmt ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe (LH-FA-36) | — |
 | 0.99.0 | 2026-12-04 | Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten: je Aussteller und Zeitfenster bis zu einer festgelegten Zahl einzeln im Audit der Installation, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik (LH-FA-06, LH-FA-36) | — |
 | 0.100.0 | 2026-12-04 | API-Performance: die Fehlerrate je Operationsart liegt im Lastprofil der Messmethode unter 1 %, ab 1 % blockiert die Messung die Veröffentlichung; ein Lauf, in dem jede Anfrage schnell scheitert, lässt das Gate fehlschlagen (LH-QA-05) | — |
-| 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)); berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | Antrag „Personen im Berechtigungsexport“ |
+| 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)), eine Identität, die allein als Person oder weitere Identität der Person erscheint, mit keinem Attribut außer ihrer Kennung; berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | Antrag „Personen im Berechtigungsexport“ |
