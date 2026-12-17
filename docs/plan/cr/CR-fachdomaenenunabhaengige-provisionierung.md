@@ -88,22 +88,44 @@ abgleicht.
   allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Zugangsdaten und geschützte Werte werden gemäß den bestehenden
   Sicherheits- und Datenschutzanforderungen behandelt; sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose
   erscheinen.
-- j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore darf nicht als
-  gewöhnlicher Neustart behandelt werden. Bis zur sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise
-  werden Änderungen gesperrt, die veraltete Berechtigungen wiederherstellen, Ressourcen unzulässig entfernen oder andere
-  Sicherheitsgrenzen verletzen könnten. Die maßgebliche Grundlage muss nachweislich gültig sein; weder der externe
-  Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Die
-  bestehende Ablage außerhalb der wiederherzustellenden Datenhaltung und die Restore-Zusagen nach
-  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+- j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore, den der
+  Betreiber bei der Initialisierung nach
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-  und
-  [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
-  sind einzubeziehen. Fehlt die gültige Grundlage, bleibt die Sperre bestehen. Fachliche Freigaben verbleiben
-  in der Fachdomäne.
+  angibt, darf nicht als gewöhnlicher Neustart behandelt werden. Bis zur sicheren Feststellung der maßgeblichen Vorgaben
+  und Eigentumsnachweise werden Änderungen gesperrt, die veraltete Berechtigungen wiederherstellen, Ressourcen
+  unzulässig entfernen oder andere Sicherheitsgrenzen verletzen könnten. Die maßgebliche Grundlage muss nachweislich
+  gültig sein; weder der externe Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit
+  fachlicher Freigaben. Die bestehende Ablage außerhalb der wiederherzustellenden Datenhaltung und die Restore-Zusagen
+  nach [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) sind einzubeziehen. Fehlt die
+  gültige Grundlage, bleibt die Sperre bestehen. Fachliche Freigaben verbleiben in der Fachdomäne. Führt eine Fachdomäne
+  Einträge zu ihren Einschränkungen in der Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), gilt nach dem Anwenden bei der
+  Initialisierung als festgestellt, was diese Einträge enthalten. Gesperrt sind allein Änderungen, die eine Berechtigung
+  oder einen Zugang herstellen oder erweitern, für jede Vorgabe ohne solchen Eintrag und in einer Fachdomäne ohne solche
+  Einträge für alle; ein Entzug, ein Deaktivieren und ein Löschen einer Ressource, deren Eigentum nachgewiesen ist,
+  laufen sofort. Das Entfernen einer Ressource ohne Eigentumsnachweis ist kein Entzug und wird abgewiesen, nicht
+  zurückgehalten. Aufgelöst wird die Sperre durch eine berechtigte, auditierte Freigabe im laufenden Betrieb; wer mit
+  welcher Berechtigung freigibt, legt die Fachdomäne fest. Ohne Restore-Angabe gilt der Restore als Neustart, und die
+  Sperre greift nicht. (Vorschlag, offen für den Auftraggeber, für die Sätze ab „Führt eine Fachdomäne Einträge“)
 - k) Die generische Provisionierung wird als optional einbindbare, versionierte Bibliothek mit dokumentierten
   öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
 - l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
   Die generische Erweiterbarkeit begründet keine zusätzlichen zulässigen Operationen für ausgelieferte IAM-Connectoren.
+  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung. Gesperrt ist dort jeder Auftrag, der in einem Ziel
+  ein Konto anlegt oder aktiviert, eine Zuordnung herstellt oder ein Feld setzt, aus dem ein Zielsystem oder ein
+  nachgelagerter Dienst nach [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) Rechte oder eine
+  Anmeldung ableiten kann; Entziehen, Deaktivieren, Löschen und Austritte laufen sofort. Eine Zuordnung eines Principals
+  nach [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), die allein die
+  wiederhergestellte Datenhaltung führt, ist keine gültige Grundlage für einen gesperrten Auftrag. Aufgelöst wird die
+  Sperre je Mandant durch die Freigabe eines Principals, dem im Mandanten die Systemrolle `security-officer`
+  ([LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)) zugeteilt ist, dem die Policy
+  das Freigeben ausdrücklich erlaubt
+  ([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i)) und der die Bedingung nach
+  [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) erfüllt; die Freigabe ist eine
+  entscheidende Handlung, erfolgt im laufenden Betrieb und ist auditiert, und ein freigegebener Auftrag läuft mit dem
+  dann geltenden Sollzustand. (Vorschlag, offen für den Auftraggeber, für die Sätze ab „Gesperrt ist dort“)
 
 **Akzeptanzkriterien:**
 
@@ -130,6 +152,21 @@ abgleicht.
 - **Boundary (Restore):** Gegeben: Ein Restore stellt einen Sollzustand vor einem bereits vollzogenen Entzug wieder her.
   Wenn: Die Verarbeitung startet. Dann: Wird der entzogene Zugriff nicht allein aufgrund des alten Sollzustands wieder
   eingerichtet; die Sperre und ihre autorisierte Auflösung sind nachvollziehbar.
+- **Boundary (Restore ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in
+  der Ablage führt, und ein im Verlustfenster vollzogener Entzug. Wenn: Nach dem Restore die Verarbeitung startet.
+  Dann: Bleibt die Änderung, die den Zugriff wieder einrichten würde, bis zur autorisierten Auflösung der Sperre
+  gesperrt.
+- **Boundary (Zuordnung nach Restore):** Gegeben: Eine Zuordnung eines Principals, die im Verlustfenster gelöst wurde
+  und die die wiederhergestellte Datenhaltung führt, und ein offener Auftrag des Sicherungsstands, der eine andere
+  Zuordnung im Ziel entzieht. Wenn: Nach dem Restore mit Restore-Angabe ein Auftrag aus der ersten Zuordnung ein Recht
+  im Ziel herstellen würde und danach der Security Officer freigibt. Dann: Läuft der Entzug sofort; der erste Auftrag
+  bleibt bis zur Freigabe gesperrt und läuft danach mit dem dann geltenden Sollzustand.
+- **Boundary (Entzug ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in der
+  Ablage führt, und ein offener Auftrag des Sicherungsstands, der einen Zugriff auf eine Ressource mit nachgewiesenem
+  Eigentum entzieht. Wenn: Nach dem Restore mit Restore-Angabe die Verarbeitung startet. Dann: Läuft der Entzug sofort,
+  und ein Auftrag, der eine Ressource ohne Eigentumsnachweis entfernen würde, wird abgewiesen.
+- **Boundary (Restore ohne Angabe):** Gegeben: Ein Restore, den der Betreiber bei der Initialisierung nicht angibt.
+  Wenn: Die Verarbeitung startet. Dann: Gilt er als Neustart, und kein Auftrag wird nach j) gesperrt.
 - **Negative (Transaktion):** Gegeben: Eine fachliche Änderung wird zurückgerollt. Wenn: Worker laufen. Dann: Wird kein
   daraus abgeleiteter Zielschreibzugriff ausgeführt. Bei Commit und anschließendem Prozessabbruch bleibt die Absicht
   wiederaufnehmbar.
@@ -185,6 +222,8 @@ abgleicht.
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) / [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | Bestehende externe Ablage und Restore-Schutz auf generische Nutzung prüfen.             |
 | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) | IAM-spezifischen Geltungsbereich ausdrücklich abgrenzen; gemeinsame Garantien erhalten. |
+| [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) | Eine wiederhergestellte Zuordnung trägt nach einem Restore keine Änderung, die ein Recht herstellt, vor der autorisierten Auflösung der Sperre nach j). |
+| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g) | Die Freigabe gesperrter IAM-Aufträge nach l) als entscheidende Handlung und als Aufgabe der Systemrolle `security-officer` |
 | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Optionale eigenständige Provisionierung und unabhängigen Verbraucher berücksichtigen.   |
 | [LH-FA-10](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Initialisierung, dauerhafte Absicht, Worker und Transaktionsgrenzen konsistent halten.  |
 | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | Generische Artefakte dem Publikationsumfang und BLF-BOM zuordnen.                       |
@@ -209,3 +248,18 @@ Zu prüfen sind insbesondere SPEC-137, -225, -253, -365, -450, -451, -452, -483 
 Verträge. Bestandsaufnahme, Drift, Eigentumsnachweis, Autorisierung, Restore, Audit, Persistenz, Migration und
 Contract-Tests sind einzubeziehen.
 
+## 6. Verfahren
+
+**Verhältnis zu anderen Anträgen** (Verfahren, kein Text für das Lastenheft): Der Antrag
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der Antrag
+[CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md) und der Antrag
+[CR — Fachdomänenunabhängige dynamische Policy-Entscheidungen](CR-dynamische-blf-policy.md) ändern
+[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
+zuerst der Antrag zu den Einschränkungen nach dem Restore, danach der zu den Identitätsnachweisen, danach der zur
+dynamischen Policy; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen.
+Dieser Antrag wird nach dem zu den Einschränkungen nach dem Restore und vor dem zu den Identitätsnachweisen angenommen.
+(Vorschlag, offen für den Auftraggeber, für diesen Satz)
+Die Freigabe nach l) und die Freigabe zurückgehaltener Aufträge im Antrag zu den Einschränkungen nach dem Restore sind
+dieselbe Handlung; der später angenommene Antrag führt beide zu einer zusammen.
