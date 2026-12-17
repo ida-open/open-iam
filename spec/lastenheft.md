@@ -6542,7 +6542,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entwurfsfassung, nicht um eine akzeptierte
 Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt keine fachliche Freigabe dar. Die Spalte
-„Verweis“ trägt nur Change Requests; eine Zeile ohne Change Request trägt dort „—“.
+„Verweis“ nennt den angenommenen Change Request mit seinem Titel; eine Zeile ohne Change Request trägt „—“.
 
 | Version | Datum | Änderung | Verweis |
 |---|---|---|---|
@@ -6659,4 +6659,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.98.0 | 2026-12-03 | Mandantenkontext: die Erfassung einer Abweisung am Aussteller steht in der Ausnahmeliste, sie nimmt ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe (LH-FA-36) | — |
 | 0.99.0 | 2026-12-04 | Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten: je Aussteller und Zeitfenster bis zu einer festgelegten Zahl einzeln im Audit der Installation, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik (LH-FA-06, LH-FA-36) | — |
 | 0.100.0 | 2026-12-04 | API-Performance: die Fehlerrate je Operationsart liegt im Lastprofil der Messmethode unter 1 %, ab 1 % blockiert die Messung die Veröffentlichung; ein Lauf, in dem jede Anfrage schnell scheitert, lässt das Gate fehlschlagen (LH-QA-05) | — |
-| 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)); berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | [CR — Personen im Berechtigungsexport](../docs/plan/cr/CR-personen-im-berechtigungsexport.md) |
+| 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)); berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | Antrag „Personen im Berechtigungsexport“ |
