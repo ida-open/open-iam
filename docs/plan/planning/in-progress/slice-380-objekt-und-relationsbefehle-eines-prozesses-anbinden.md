@@ -260,6 +260,9 @@ zusätzlich mit den Verletzungsfällen der Vertragsprüfung in `blf-testing`).
 | n1 bis n5 | je eine Art (Objekte, Beziehungen, Rollen, Zuweisungen, Vermerke) fällt aus der Formprüfung in `validateScope` | „doppelte Kennung und Eintrag ohne Seite sind je Art IllegalArgumentException vor dem Datenzugriff“ |
 | n6 bis n10 | dieselbe Art fällt aus `requireForm` von `MemoryRightsGuard` | Vertragsfall `isolation` am Speicher-Double |
 
+Gesehen: n1 bis n10 rot auf `9b7ea37df`, je Art einzeln; am Speicher-Double über „jeder Fall jedes Ports besteht gegen das
+vertragskonforme Testdouble“ in `ContractGateTest`.
+
 **Gelesen wurden:** SPEC-401 Nr. 1 bis 3; SPEC-382 Nr. 5 f) und Nr. 7; SPEC-386 Nr. 2 bis 6 und Nr. 8 c), d), Nr. 9
 b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a) und b); SPEC-365 Nr. 4
 c); [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“;
