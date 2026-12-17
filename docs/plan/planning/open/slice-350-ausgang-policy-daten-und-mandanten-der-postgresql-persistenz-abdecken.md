@@ -635,7 +635,7 @@ nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
 in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
 belegbare Zuschnitt die in §2 geforderten 80 % rechnerisch erreichen kann.
-[slice-489](slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`; entscheidet er per
+[slice-489](../next/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`; entscheidet er per
 ADR ein anderes Ziel, gilt dessen Wert statt der 80 %.
 
 **Rückführungen vorab:**
