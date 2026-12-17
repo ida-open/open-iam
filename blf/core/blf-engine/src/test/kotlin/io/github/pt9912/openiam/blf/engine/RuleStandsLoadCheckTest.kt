@@ -111,7 +111,7 @@ internal class RuleStandsLoadCheckTest {
      * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
      * wird. „davor“: Der Befehl des Schritts fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
      * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
-     * ist derselbe fehlende Befehl nicht ladbar.
+     * ist derselbe fehlende Befehl nicht ladbar, ebenso ein Literal, dessen Wert die Form einer Operation hat.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
      * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
@@ -135,6 +135,12 @@ internal class RuleStandsLoadCheckTest {
                     rejected.rejectedStand to rejected.code, cell,
                 )
             }
+        }
+        val literal = store(rule("""{"op":"literal","type":"TEXT","value":{"op":"dateAdd","args":[]}}"""))
+        for (load in loads(literal)) {
+            val failure = assertThrows<BlfException> { load() }
+            assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code, "Wert eines Literals ist keine Operation")
+            assertFalse(failure is RejectedRulePackageLoad)
         }
         val alone = store(command(field = """{"op":"literal","type":"TEXT","value":"x"}""", rules = ""))
         for (load in loads(alone)) {

@@ -493,7 +493,8 @@ anderen Verstoß vor der Operation ab, bei „danach“ steht die Operation zuer
   `RuleStandsLoadCheckTest` „nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen“ (aktiv und
   referenziert), `ProcessKernelTest` „eine nicht zugelassene Operation neben anderem Verstoss wird mit Stand
   abgewiesen“ und `RuleActivationRejectionTest` „nicht zugelassene Operation neben anderem Verstoss wird beim Laden mit
-  Stand abgewiesen“. Ohne Operation ist derselbe Befehl nicht ladbar (Kontrolle in den ersten beiden Fällen).
+  Stand abgewiesen“. Ohne Operation ist derselbe Befehl nicht ladbar (Kontrolle in den ersten beiden Fällen). Ein
+  Literal, dessen Wert die Form einer Operation hat, ist nicht ladbar (`RuleStandsLoadCheckTest`).
 - N-1, Modell: Bei „davor“ hat das Ziel einer Regel ohne Relationsfrage die Bedingung `dateAdd`. Bei „danach“ steht die
   Regel mit `dateAdd` vor einer Regel mit nicht registriertem Typ. Fall `TenantModelPolicyTest` „nicht zugelassene
   Operation neben anderem Verstoss wird mit Stand abgewiesen“, mit `decide` und `mutationModel`.
@@ -506,7 +507,18 @@ anderen Verstoß vor der Operation ab, bei „danach“ steht die Operation zuer
 
 Der Fall im `RightsChangeGuardTest` ist erweitert. Kein Fall zieht um und keiner fällt weg.
 
-Gesehen rot: GESEHEN_ROT
+Gesehen rot, je Mutation an `d1b4e7821` in einer Wegwerfkopie, jede rot. Die Mutation am Literal lief
+mit dem Literal-Fall des Folge-Commits:
+
+- Erster Verstoß entscheidet bei den Regelpaketen (`PackageLoad` ohne Suche) → N-1 an `RuleStands`, `ProcessKernel`
+  und am Katalog.
+- Erster Verstoß entscheidet beim Modell (`checkedActive` ohne Suche) → N-1 am Modell.
+- Suche allein in `rules` → N-1 an den drei Stellen der Regelpakete.
+- Suche liest auch den Wert eines Literals → Literal-Fall in `RuleStandsLoadCheckTest`.
+- `checkedLoad` gibt jeder `BlfException` den Stand → N-3 am Katalog.
+- Lesen der Schlüssel reicht eine Ladeabweisung durch → N-3 am Katalog.
+- `open` ruft `lockAssignments` ungeschützt, `open` fängt nur `BlfException`, `open` verschluckt
+  `TransactionFailed` → N-3 am Guard.
 
 ## 4. Trigger
 
