@@ -1,7 +1,8 @@
 # CR — Personen im Berechtigungsexport
 
 **Projekt:** ida-open/open-iam  
-**Status:** Vorgeschlagen  
+**Status:** Angenommen (2026-12-17)  
+**Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen.  
 **Änderungsart:** Funktionale Erweiterung  
 
 ## 1. Ausgangssituation und Motivation
@@ -55,7 +56,7 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
   Principals, auch ohne Zuweisung, nur, wenn der Aufrufende den Bericht auch zu ihr abrufen darf; sonst erscheint sie
   nicht, und der Bericht weist nicht aus, dass etwas fehlt. Die Person benennt er mit der Kennung ihrer Identität der
   Art `PERSON`, wie a) die verantwortliche Identität nennt. Vollständig ist die Zusammenfassung damit nur für einen
-  Principal, der den Bericht zu jeder Identität der Person abrufen darf. (Vorschlag, offen für den Auftraggeber)
+  Principal, der den Bericht zu jeder Identität der Person abrufen darf.
 
   Aussteller und Kennung eines Principals stehen nur im Bericht eines Principals, der auch die Zuordnungen lesen darf
   ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); sonst nennt der Bericht die
@@ -69,7 +70,6 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
   damit sie gelöst werden kann. Ist die Kennung eines Principals selbst ein
   Personendatum, etwa eine E-Mail-Adresse, steht sie im Bericht; die Einordnung nach
   [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) schließt das ein.
-  (Vorschlag, offen für den Auftraggeber)
 
 **Akzeptanzkriterien:**
 
@@ -121,7 +121,6 @@ Personendatum ist; Principals ohne Zuordnung.
   Mandanten, je Identität ihre Principals und je Principal seine Identität, mit Aussteller und Kennung; nur Daten des
   Mandanten des Aufrufs ([LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)).
   Eine Zuordnung zu einer gelöschten Identität erscheint ohne Aussteller und Kennung (d)). Lesen ändert nichts.
-  (Vorschlag, offen für den Auftraggeber)
 
 **Akzeptanzkriterien:**
 
@@ -168,8 +167,12 @@ anderen Stellen: Er ersetzt den letzten Satz von
 [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), dieser Antrag ergänzt j); die
 übrigen Stellen bekommen je einen weiteren Eintrag.
 
-## 6. Offene Entscheidungen
+## 6. Entscheidungen
 
-- Ob Aussteller und Kennung im Export an das Leserecht auf die Zuordnungen gebunden sind oder an das Recht zum Abruf des
-  Berichts allein.
-- Ob Principals ohne Zuordnung im Export erscheinen.
+Der Auftraggeber hat am 2026-12-17 alle Vorschläge angenommen; damit sind die beiden offenen Fragen entschieden:
+
+- Aussteller und Kennung im Export sind an das Leserecht auf die Zuordnungen gebunden, nicht an das Recht zum Abruf des
+  Berichts allein (Abschnitt 3,
+  [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) dritter Absatz).
+- Principals ohne Zuordnung erscheinen im Export nicht (Abschnitt 3, Out-of-Scope der Ergänzung von
+  [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte)).
