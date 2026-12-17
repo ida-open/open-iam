@@ -11,7 +11,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-015-restabdeckung](../wave-015-restabdeckung.md).
 
-**Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) · die Stellen ab
+**Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 · die Stellen ab
 `SPEC-200` der [Spezifikation](../../../../spec/specification.md) unter „Ohne Nachweis“ der
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis); die Liste ergibt der Messbefehl in §3.
 
@@ -34,10 +35,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Jede Stelle der Spezifikation ab `SPEC-200` unter „Ohne Nachweis“ der
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger; am Planstand `0fef4057d`
-sind es 155. Die Klassen legt die Entscheidung von
-[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; Form und Regeln
-sind
-dieselben wie in [slice-490](slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
+sind es 155. Die Klassen und ihre Trägerform legt
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 fest; Form und Regeln sind
+dieselben wie
+in [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
 [slice-491](slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
 Lerneinträge hier gelten. Als letzter der drei Slices gleicht er die ganze Liste „Ohne Nachweis“ seines
 Closure-Stands mit allen drei Zuordnungstabellen ab und ordnet Positionen zu, die nach den Startmessungen der beiden
@@ -63,12 +64,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach der
-      Entscheidung von slice-485, Träger als Link und Grund. Eine zurückgezogene Stelle (etwa `SPEC-297`) nennt den
+- [ ] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach Nr. 4 der
+      ADR, Träger als Link oder Kennung und Grund. Eine zurückgezogene Stelle (etwa `SPEC-297`) nennt den
       Status, nicht einen Träger für einen Fall.
-- [ ] Jeder Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen** und in seiner
+- [ ] Jeder Slice als Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen**
+      und in seiner
       DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf eine offene Welle oder eine
-      Zeile unter „Nächste Wellen“. Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz.
+      Zeile unter „Nächste Wellen“. Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz. Ein Target (Gate)
+      und eine vorschreibende Stelle (Verfahren) stehen mit Kennung in der Tabelle und bestehen.
 - [ ] Gesamtabgleich: Der Mengenvergleich der ganzen Liste „Ohne Nachweis“ am Closure-Stand mit der ersten Spalte
       der Tabellen aus slice-490, slice-491 und diesem Plan ist in beide Richtungen leer, nachdem neu hinzugekommene
       Positionen hier zugeordnet sind; §7 nennt Befehl und Ergebnis.
@@ -142,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Der Gesamtabgleich aus §2 ist leer, jeder Träger nimmt seine Stellen an, die DoD ist bestätigt, und die
+Der Gesamtabgleich aus §2 ist leer, jeder Slice als Träger nimmt seine Stellen an, die DoD ist bestätigt, und die
 Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
