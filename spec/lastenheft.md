@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.107.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.108.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -358,8 +358,9 @@ angewendet (LH-FA-02).
   rückrechenbaren Form, an der das Framework ihn beim Anwenden wiedererkennt, wie beim Sperrvermerk (LH-FA-45 i)).
   Bei einer Sicherheitssperre nennt der Eintrag zusätzlich den Principal, der sie ausgelöst hat, und dessen
   [Person](#glossar-dieselbe-person), beide allein in einer nicht rückrechenbaren Form, etwa als Hash mit einem
-  Schlüssel des Mandanten, an der das Framework sie beim Aufheben wiedererkennt, solange der Mandant besteht. Nach dem
-  Löschen des Mandanten (LH-FA-37) lässt sich diese Angabe keinem Principal und keiner Person mehr zuordnen.
+  Schlüssel des Mandanten, an der das Framework sie beim Aufheben wiedererkennt, solange der Mandant besteht. Ein
+  Wechsel eines Schlüssels, mit dem eine solche Angabe gebildet ist, macht sie nicht unprüfbar. Nach dem Löschen des
+  Mandanten (LH-FA-37) lässt sich diese Angabe keinem Principal und keiner Person mehr zuordnen.
 - c) Schreiben: Der Eintrag entsteht in der Transaktion der Einschränkung. Ist die Ablage nicht erreichbar, gilt die
   Einschränkung trotzdem, der Eintrag wird nach der Regel aus LH-FA-02 nachgeholt und sein Rückstand gemeldet; eine
   Einschränkung scheitert nie an der Ablage. In die Ablage gelangt der Eintrag erst nach dem Abschluss der Transaktion;
@@ -378,13 +379,19 @@ angewendet (LH-FA-02).
 - e) Wirkung: Ein angewendeter Austritt hat alle Folgen nach LH-FA-32; seine Löschfrist beginnt mit dem Zeitpunkt des
   Eintrags. Eine angewendete Sicherheitssperre hat alle Folgen nach LH-FA-32. Ihr Aufheben, auch durch den Wechsel nach
   `LEFT`, ist dem Principal und der Person aus dem Eintrag nach b) verwehrt wie dem Auslöser nach LH-FA-32. Lässt sich
-  die Angabe nicht prüfen, wird das Aufheben abgewiesen. Ist der letzte Eintrag zu einer Identität
-  das Aufheben einer Sicherheitssperre, setzt das Protokoll keine Sperre; eine Sperre, die der wiederhergestellte Stand
-  führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine geänderte Zuordnung ist danach von der bisherigen
-  Identität gelöst; die neue Zuordnung entsteht nicht aus dem Protokoll. Eine erneut angewendete Löschung (LH-FA-02)
-  geht jedem Eintrag zu demselben Objekt vor, und ein Eintrag zu einem Objekt, das der wiederhergestellte Stand nicht
-  führt, ändert nichts. Ein aktivierender zeitgesteuerter Übergang (LH-FA-48 e)), dessen Voraussetzung ein angewendeter
-  Eintrag aufhebt, entfällt.
+  die Angabe nicht prüfen, wird das Aufheben durch einen Security Officer allein abgewiesen; die Sperre heben dann zwei
+  Security Officer gemeinsam auf, die verschiedene Personen sind (LH-FA-06 k)) und von denen jeder die übrigen
+  Bedingungen des Aufhebens nach LH-FA-32 erfüllt. Aufgehoben ist sie erst, wenn beide zugestimmt haben; jede Zustimmung
+  ist eine entscheidende Handlung (LH-FA-06 j)), und das Aufheben steht mit beiden Principals im Audit. Das gilt auch
+  für den Wechsel nach `LEFT`, auch beim fälligen Austritt (LH-FA-48 c)). Ob einer der beiden der Auslöser ist, prüft
+  das Framework dann nicht. Haben im Mandanten keine zwei Personen außer der der gesperrten Identität die Systemrolle,
+  bleibt die Sperre, bis die Anwendung einer weiteren Person die Systemrolle zuteilt (LH-FA-38 g)). Ist der letzte
+  Eintrag zu einer Identität das Aufheben einer Sicherheitssperre, setzt das Protokoll keine Sperre; eine Sperre, die
+  der wiederhergestellte Stand führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine geänderte Zuordnung ist
+  danach von der bisherigen Identität gelöst; die neue Zuordnung entsteht nicht aus dem Protokoll. Eine erneut
+  angewendete Löschung (LH-FA-02) geht jedem Eintrag zu demselben Objekt vor, und ein Eintrag zu einem Objekt, das der
+  wiederhergestellte Stand nicht führt, ändert nichts. Ein aktivierender zeitgesteuerter Übergang (LH-FA-48 e)), dessen
+  Voraussetzung ein angewendeter Eintrag aufhebt, entfällt.
 - f) Offene Aufträge: Ein offener Auftrag, dessen Sollzustand ein angewendeter Eintrag überholt, ändert in keinem Ziel
   etwas; maßgeblich ist der Sollzustand nach dem Anwenden (LH-FA-05).
 - g) Wiederanlaufsperre: Nach einem Restore, den der Betreiber bei der Initialisierung nach LH-FA-09 angibt, hält das
@@ -479,9 +486,25 @@ angewendet (LH-FA-02).
   Aufheben abgelehnt; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`, und der Versuch ist als Audit-Ereignis erfasst.
 - **Negative (Auslöser nicht prüfbar):** Gegeben: Der Fall von „Happy Path (Auslöser der Sperre)“; die Angabe zum
   Auslöser im Eintrag lässt sich nach dem Restore nicht prüfen, weil ihre Form ungültig oder ihr Schlüssel nicht
-  verfügbar ist. Wenn: B die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird
-  das Aufheben abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine
-  Umsetzung, die eine nicht prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis fehlschlagen.
+  verfügbar ist. Wenn: B allein die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will.
+  Dann: wird das Aufheben abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe:
+  Eine Umsetzung, die eine nicht prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis
+  fehlschlagen.
+- **Boundary (gemeinsames Aufheben):** Gegeben: Der Fall von „Negative (Auslöser nicht prüfbar)“; C ist Security
+  Officer einer anderen Person als B und K, und eine gesperrte Identität L mit ebenso nicht prüfbarer Angabe hat einen
+  fälligen Austritt (LH-FA-48 c)). Wenn: B dem Aufheben der Sperre von K zustimmt, danach C, und beide dem Wechsel von L
+  nach `LEFT` zustimmen. Dann: ist K nach der Zustimmung von B weiter `DISABLED` mit `SECURITY_HOLD` und nach der von C
+  `ACTIVE`, L ist `DISABLED` mit `LEFT`, und ihre Löschfrist beginnt; beide Vorgänge stehen mit B und C im Audit.
+- **Negative (gemeinsames Aufheben durch dieselbe Person):** Gegeben: Der Fall von „Negative (Auslöser nicht
+  prüfbar)“; B2 ist ein weiterer Principal der Person von B mit der Rolle Security Officer. Wenn: B zweimal zustimmt,
+  oder B und B2 dem Aufheben oder dem Wechsel nach `LEFT` zustimmen. Dann: wird jeweils die zweite Zustimmung abgelehnt
+  und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die allein
+  Principals vergleicht, lässt den Nachweis fehlschlagen.
+- **Negative (Schlüsselwechsel):** Gegeben: Der Fall von „Negative (Aufheben durch den Auslöser nach dem Restore)“;
+  nach dem Schreiben des Eintrags und vor dem Restore wird der Schlüssel gewechselt, mit dem die Angabe zum Auslöser
+  gebildet ist. Wenn: nach dem Restore A die Sperre aufheben will und danach B allein. Dann: wird das Aufheben durch A
+  abgelehnt und ist auditiert, und B hebt die Sperre allein auf; K ist danach `ACTIVE`. Gegenprobe: Eine Umsetzung, die
+  mit dem Wechsel den früheren Schlüssel aufgibt, lässt den Nachweis fehlschlagen.
 - **Negative (Freigabe):** Gegeben: Zurückgehaltene Aufträge, darunter einer zur Identität des Security Officers. Wenn:
   ein Principal ohne die Systemrolle, ein Security Officer ohne Erlaubnis der Policy, ein Principal einer
   Dienstidentität und der Security Officer für den Auftrag seiner eigenen Person freigeben. Dann: wird jede Freigabe mit
@@ -3142,7 +3165,8 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)) und das Anwenden des E
   und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Eine
   Sicherheitssperre gilt nach einem Restore (LH-QA-08) auch, wenn sie im Verlustfenster liegt; ein Aufheben im
   Verlustfenster setzt keine Sperre, hebt aber eine im Sicherungsstand bestehende nicht auf; das Aufheben bleibt dem
-  Principal, der sie ausgelöst hat, und seiner Person verwehrt (LH-FA-55 b) und e)).
+  Principal, der sie ausgelöst hat, und seiner Person verwehrt (LH-FA-55 b) und e)); lässt sich der Auslöser nicht
+  prüfen, heben zwei Security Officer verschiedener Personen sie gemeinsam auf (LH-FA-55 e)).
 
 **SAP SuccessFactors:** Im Ziel SAP SuccessFactors mit dem ausgelieferten Connector (LH-FA-54), und in keinem anderen
 Ziel, wirken die Gründe und die Löschfrist nicht:
@@ -6973,8 +6997,9 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Wartezeit. Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und
   ohne Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und
   nach `SECURITY_HOLD`), Sicherheitssperre und Austritt im Verlustfenster mit Wirkung im Ziel nach dem Restore
-  (LH-FA-55), dabei das abgewiesene Aufheben der Sperre durch ihren Auslöser und bei nicht prüfbarer Angabe zum
-  Auslöser, und das Wiederaktivieren je Ziel;
+  (LH-FA-55), dabei das abgewiesene Aufheben der Sperre durch ihren Auslöser und durch einen Security Officer allein bei
+  nicht prüfbarer Angabe zum Auslöser, das gemeinsame Aufheben durch zwei Security Officer verschiedener Personen, und
+  das Wiederaktivieren je Ziel;
   Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist LH-QA-38 nach. Ein fehlender, nicht ausführbarer, nicht
   ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
@@ -7596,7 +7621,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-vertretung"></a>Vertretung | Befristet festgelegte andere Person, die für eine genehmigende oder prüfende Person Zugriffsanfragen entscheidet und rezertifiziert (LH-FA-39 l)); davon verschieden ist die benannte Vertretung des Security Officers |
 | <a id="glossar-verwaistes-konto"></a>Verwaistes Konto | Konto in einem Ziel, das das System nicht verwaltet und dessen Abgleichsmerkmal keine Identität trifft (LH-FA-46) |
 | <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems nachweislich angelegt hat (LH-FA-05 k)) oder die das System nach der Erstübernahme (durch einen Auftrag oder auf Anforderung, LH-FA-46) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
-| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung und das Einschalten der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)), und über einen Provisionierungsauftrag zu einer Identität der eigenen Person entscheidet niemand selbst (LH-FA-05 d)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage und weist die nur durch sie zulässige Rolle nicht zu (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Dem Start einer Rezertifizierungskampagne mit automatischem Entzug stimmt eine andere Person als die anlegende und die vorlegende zu (LH-FA-42 h)). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
+| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32); lässt sich ihr Auslöser nach einem Restore nicht prüfen, heben zwei Security Officer verschiedener Personen sie gemeinsam auf (LH-FA-55 e)). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung und das Einschalten der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)), und über einen Provisionierungsauftrag zu einer Identität der eigenen Person entscheidet niemand selbst (LH-FA-05 d)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage und weist die nur durch sie zulässige Rolle nicht zu (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Dem Start einer Rezertifizierungskampagne mit automatischem Entzug stimmt eine andere Person als die anlegende und die vorlegende zu (LH-FA-42 h)). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
 | <a id="glossar-vorgesetzte"></a>Vorgesetzte | Höchstens eine Identität der Art `PERSON` desselben Mandanten, die einer Identität zugeordnet ist und für eine Rolle genehmigen kann; ausgetreten, `DELETED` oder gelöscht ist sie nicht wirksam, nach einer Rückkehr erst wieder mit Bestätigung; bei einer Dienstidentität tritt an ihre Stelle die Vorgesetzte der verantwortlichen Identität (LH-FA-47, LH-FA-49) |
 | <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
 | <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
@@ -7738,3 +7763,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.106.0 | 2026-12-17 | Auslöser der Sicherheitssperre im Einschränkungsprotokoll: Ein Eintrag nennt bei einer Sicherheitssperre den auslösenden Principal und seine Person in nicht rückrechenbarer Form, nach dem Löschen des Mandanten keinem Principal und keiner Person mehr zuzuordnen; das Aufheben einer angewendeten Sperre bleibt ihnen verwehrt, und eine nicht prüfbare Angabe weist das Aufheben ab (LH-FA-55 b) und e)); Folgeänderungen in LH-FA-32, LH-QA-32 und im Glossar | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“ |
 | 0.107.0 | 2026-12-17 | Reichweite des Notfallentzugs: Ein Notfallentzug und eine Schutzoperation des Security Officers wirken allein in seinem Mandanten, auch bei einem Vertrauensanker, Aussteller, einer Vertrauensdomäne oder Quelle für mehrere Mandanten, und eine Wirkung in einem anderen Mandanten wird abgewiesen; in mehreren Mandanten wirkt allein ein Notfallentzug, den der Betreiber der Installation als Übergabe auslöst (LH-FA-57 h), LH-FA-61 k)); Folgeänderungen in LH-FA-36 a), LH-FA-23 und im Glossar | Antrag „Reichweite des Notfallentzugs“ |
 | 0.107.1 | 2026-12-17 | Berichtigung nach Review, Prüfform ohne Änderung der Zusagen: LH-FA-55 erhält „Negative (Auslöser nicht prüfbar)“ und LH-QA-32 den Pflichtfall des abgewiesenen Aufhebens bei nicht prüfbarer Angabe zum Auslöser; LH-FA-57 erhält „Negative (Reichweite des Betreibers)“, LH-FA-61 „Boundary (Reichweite eines Vertrauensankers)“ | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“, Antrag „Reichweite des Notfallentzugs“ |
+| 0.108.0 | 2026-12-17 | Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre: Ein Wechsel eines Schlüssels macht eine bestehende Angabe zum Auslöser nicht unprüfbar (LH-FA-55 b)); lässt sich die Angabe nicht prüfen, wird das Aufheben durch einen Security Officer allein abgewiesen, und zwei Security Officer verschiedener Personen heben die Sperre gemeinsam auf, auch durch den Wechsel nach `LEFT` beim fälligen Austritt, mit beiden im Audit (LH-FA-55 e)); neue Kriterien „Boundary (gemeinsames Aufheben)“, „Negative (gemeinsames Aufheben durch dieselbe Person)“ und „Negative (Schlüsselwechsel)“, „Negative (Auslöser nicht prüfbar)“ auf den einzelnen Security Officer beschränkt; Folgeänderungen in LH-FA-32 (`SECURITY_HOLD`), LH-QA-32 (Pflichtfall) und im Glossar (Vier-Augen-Regel) | Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“ |
