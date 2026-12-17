@@ -272,6 +272,7 @@ Servers, die der Connector nicht kennt, kein Fall trennt beides.
 | 2 | Standard-Rolle in der Positivliste | Connector: nie zugeordnet, Lesen `MAPPING_VIOLATION` | `SPEC-220` Nr. 6 a) | `VerbotTest` „… auch wenn die Positivliste sie nennt“ |
 | 2 | Standard-Rolle außerhalb | Connector: wie oben `MAPPING_VIOLATION`; Auftrag `PRIVILEGE_EXCEEDED` vor dem Aufruf | `SPEC-220` Nr. 6 a), `SPEC-137` Nr. 8 | `VerbotTest` „… auch außerhalb der Positivliste“; Auftrag: `StandardRolleAusserhalbPositivlisteTest` |
 | 2 | Name genau / andere Schreibweise / Realm mit Großbuchstaben | allein `default-roles-` + Realm klein ist die Standard-Rolle; andere Schreibweise ist Fremdbestand in `assignments` | `SPEC-220` Nr. 6 a) | `VerbotTest` „die Standard-Rolle gilt allein mit dem genauen Namen …“ |
+| 2 | Standard-Rolle in `listAccounts` (auch eine Realm-Rolle in anderer Schreibweise wird geliefert) | Ausnahme: der Port führt `listAccounts` nicht | `SPEC-220` Nr. 6 a) | Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | 3 | Kennzeichen vorhanden, Anlage | Anlage mit Attribut, `recordCreation` vor dem Senden | `SPEC-365` Nr. 3 c) | `OwnershipTest` „die Anlage meldet ein Kennzeichen …“ |
 | 3 | Kennzeichen fehlt, Anlage | `apply` dauerhaft `MAPPING_VIOLATION`, kein Aufruf, kein Token, kein `recordCreation` | `SPEC-220` Nr. 1 b) | `OwnershipTest` „ohne Feld für das Kennzeichen …“ |
 | 3 | `NONE`, Anlage | wie „fehlt“; kein Attribut `NONE` | `SPEC-220` Nr. 1 b) | `OwnershipTest` „mit NONE als Feld …“ |
