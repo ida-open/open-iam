@@ -236,6 +236,13 @@ dasteht.
   `installationId`, `scope` und die Unterschriften). Gebaut sind die Zellen, die der Wortlaut trägt (L1, S1 bis S5);
   L2 bis L5 warten auf den Architect. Fällt die Festlegung für „zählt dazu“, baut der Weg in `checkedActive` dort
   ebenfalls `RejectedModelLoad`; die Fälle L2 bis L5 prüfen dann `rejectedStand`.
+- `make gates` endete auf `3ac96efe8` und `c9c13e44f` in `make coverage-check` mit `fremde-kennung` für
+  `PostgresOutboxStore` (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des
+  Build-Verzeichnisses von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse
+  ist in den Worktrees von slice-380 und slice-454 bytegleich. Träger der Ursache:
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im Zweig
+  sind die beiden Dateien des Stempels `test-blf-persistence-postgresql-jdk21` entfernt, damit `make gates` die Einheit
+  fährt und Stempel und Messdatei aus dem Lauf schreibt (`AGENTS.md` §3.8).
 
 ## 7. Closure-Notiz
 
