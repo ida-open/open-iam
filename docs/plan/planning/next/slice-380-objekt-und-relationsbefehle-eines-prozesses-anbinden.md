@@ -52,14 +52,14 @@ deshalb mit.
 - `REQUEST_ASSIGNMENT` — `open-iam-governance` stellt ihn (SPEC-401 Nr. 3 b)); er gehört zum Antragsweg in
   `wave-005-iam`, nicht zur Objektkomponente.
 - Befehle aus einer Activity (`ProcessCommands`) —
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md); dieser Slice bindet die Handler, die beide
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); dieser Slice bindet die Handler, die beide
   Wege nutzen, und belegt sie über `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
-  [slice-057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern `execute`.
+  [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern `execute`.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - `DELETE_RELATION` mit `unknown` (SPEC-402 Nr. 8) —
-  [slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
 
 ## 2. Definition of Done
 
@@ -163,7 +163,7 @@ dasteht.
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). Der Plan nennt die Dauer des Falls mit Stand.
 - Der `DesiredStateRecorder` der Komposition lässt Zuweisungen über einen Prozess scheitern
-  ([slice-246](slice-246-rollenberechtigungen-als-typisierte-liste.md)); ein Fall, der Zuweisung und Beziehung
+  ([slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md)); ein Fall, der Zuweisung und Beziehung
   verbindet, braucht den Teilnehmer `reported` der Fixture.
 
 ## 7. Closure-Notiz
