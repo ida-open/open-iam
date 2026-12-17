@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die [Ergebnisnotiz von wave-011-testabdeckung](../done/wave-011-testabdeckung-results.md): 71,6 % (2.319/3.240) bei
 Untergrenze 70, bis 80 % fehlen 273 Zeilen; fünf JDBC-Klassen sind nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 ausgenommen, die größte mit 29 Zeilen.
-[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen
+[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand
+keinen
 Zuschnitt,
 der die Lücke rechnerisch schließt; seine §3 hält die Versuche fest. Abzuwägen sind drei Wege:
 
@@ -83,7 +84,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
       mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
       Entscheidung sie ändert.
-- [x] [slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
+- [x] [slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md)
+  nennt in
   §3 und
       §4 den Zuschnitt aus der Entscheidung, oder ein Folge-Slice in `open/` trägt ihn; jeder Folge-Slice nennt den
       Teil, den er übernimmt.
@@ -150,7 +152,8 @@ Stand `3744d2605` (Hauptzweig nach dem letzten Merge), eigener Arbeitsbaum ohne 
 | `klassenausnahmen` des Moduls | `JdbcAuditRow` 0/6, `JdbcCounterErasure` 0/15, `JdbcOutboxReadAccess` 0/22, `JdbcOutboxWriteAccess` 0/21, je 0 Zweige; dazu `JdbcArchiveWrites` 0/29 in `blf-archive-postgresql`: fünf von zehn |
 
 Die Werte gleichen der Lieferung von slice-483 in §3 von
-[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md); deren Commit
+[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md); deren
+Commit
 nennt §3 dort nicht, ein Vergleich der Ursachen entfällt.
 
 Zeilen je Datei, Klasse und Methode mit dem abgelegten Werkzeug, aus der Wurzel des Arbeitsbaums:
