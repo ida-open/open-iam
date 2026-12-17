@@ -180,6 +180,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 | `tools/repo/coverage/jdbc-ausnahmen.tsv`, `harness/sensors/coverage-check.md` §JDBC-Klassen | update | Fünf Einträge |
 | `PostgresStores.kt` (`PostgresObjectStore`, `PostgresRecordStore.eraseTenant`), `RecordErasure.kt`, `PostgresOutboxStore.kt`, `PostgresPolicyDataSource.kt` | update | Nähte der Logik-Fälle aus §3 |
 | `spec/specification.md` (`SPEC-538`, `SPEC-537` Anm. 8 Nr. 5, 6 und 9, `SPEC-294` Anm. 3, Historie), `.d-check.yml` | update | Pin der Zeile `ziele:` und Exit 2 für den Wert 80; eigener Commit mit Nachreview |
+| `AdvisoryLockKeys.kt`, `TenantLockText.kt` (neu), `PostgresCounterStore.kt`, `PostgresStores.kt` (`TenantRegistry`, Relationszählung) | update | Sperrschlüssel und Sperrliste des Mandantensatzes als reine Funktionen; Relationszählung über die Satznaht |
+| `AdvisoryLockKeysTest.kt`, `PostgresTenantRegistryTest.kt` (neu), `PostgresAuditChainStoreTest.kt`, `PostgresConnectionPoolTest.kt`, `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresRecordValuesTest.kt` | neu, update | Fälle der Fehler- und Standardzweige kleiner Klassen, Geltungsraum von Mandantenliste und Audit-Kette |
 
 **Startabgleich.** Auf dem Hauptzweigstand nach dem Merge von slice-340 hält §3 den Commit, gedeckte und gemessene
 Modulzeilen, Untergrenze und Abstand zum Ziel aus `make coverage-check` fest. Der Bericht weist Modulwerte aus.
@@ -694,6 +696,30 @@ Hauptcode, an einem Projekt mit `testkit`, außer Ordnung, doppelt, mit einem We
 
 **Fall → Ziel.** Kein Fall entfällt oder zieht um; die bestehenden Fälle von `RecordErasureTest` bleiben und
 rufen `erase` über die neue Naht.
+
+**Umgesetzte Nähte und Fälle.** Die Gruppen der Tabelle oben sind umgesetzt; abweichend von der Schätzung:
+
+| Gruppe | Naht, wie gebaut | Fälle | Spec-Stelle des Orakels |
+|---|---|---|---|
+| Policy-Lesesicht | interner Konstruktor mit Satz- und Objektspeicher; Zählung und Seiten der Relationen über die Satznaht (`RecordSql`), Objektseiten über `RegisteredObjectAccess`; Budgetklammer unverändert | Kennzeichen ruhend je Relation, ohne Quelle keines, abweichende Zahl der Kennzeichen, fremde Transaktion am Budget ohne Lauf, Objektseite, fehlendes Objekt der Seite, Zählung je Richtung | `SPEC-388` Nr. 7 |
+| Nicht umgesetzte Operationen des Objektspeichers | `openAccess`, dann `UnsupportedOperationException` | sieben Operationen; die Geltungsverletzung des Öffners geht unverändert durch | Grenze im KDoc, `SPEC-441` Nr. 2 g) |
+| Outbox | interner Konstruktor mit `OutboxReader` und `OutboxWriter` | Weitergabe von Lesen und Schreiben, ungültiges JSON der Urheber | `SPEC-441` Nr. 5 |
+| Löschbudget | `TableErasure` je Tabelle, Öffner `openErasure` im Satzspeicher | Restbudget und Halt, leere Tabellen, Summe über den Satzspeicher, ohne deklarierte Tabellen | `SPEC-446` Nr. 3 i) |
+| Sperren | `AdvisoryLockKeys` (Mandant, Zähler), `TenantLockText` (Spalte `locks`) | Schlüssel gegen eigene SHA-256-Rechnung, Textform und Rundweg | `SPEC-441` Nr. 3 d) |
+| Kleine Klassen | keine | Geltungsraum von `list` und Audit-Kette, Ereignis ohne Zeit, Standardpool, Primärschlüssel von `blf_tenant`, doppelte Spalte, Durchreichen anderer SQL-Fehler, `bytea`, unbestimmte und pseudonymisierte Parameter | je Fall die Stelle |
+
+Transaktionsklammer und Budgetlogik blieben ohne neue Naht; der Zuwachs reicht ohne sie.
+
+**Gemessener Stand.** `make test` Exit 0, danach `make coverage-check` Exit 0: `blf-persistence-postgresql` 2396 von
+3175 Zeilen (75.4 %), 1478 von 1990 Zweigen, Abstand zum Ziel 75 % 0.0, die zehn JDBC-Klassen ohne Zweig. Die Regel
+ergibt die Untergrenze 75; Spezifikation und Konfiguration sind angehoben.
+
+**Integrationsbeleg der Ausnahmen.** `make integration-test-blf-persistence-postgresql` Exit 0 auf `890d96e0a`. Ein
+Lauf derselben Einheit mit Agent (`OPENIAM_DURCHSTICH_ABDECKUNG`, `tools/repo/integration-test.sh integration`) in
+einer Wegwerfkopie von `5c66dcd2b` (Hauptquellen gleich `890d96e0a`), ausgewertet mit
+`openiam.abdeckung.Abdeckung auswerten` und der Ausnahmeliste: `JdbcRecordSql` 19/19, `JdbcObjectDeletionLogWrites`
+18/18, `JdbcRecalculationStandWrites` 15/15, `JdbcCommandBatch` 14/14, `JdbcRecalculationAccess` 11/11 Zeilen, je
+0 Zweige. Kein Ersatz aus Nr. 2 der ADR tritt ein.
 
 ### Zustands- und Satztabelle
 
