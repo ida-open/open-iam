@@ -1,0 +1,523 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.MutationVerdict
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processCommands] in der Transaktion eines Schritts. Die
+ * Instanz trägt die Urheber [TRIGGER] und [ACTIVATOR]; dieser hat `onlyBy` `ACTIVATION`. `link` führt von `note` zu
+ * `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab
+ * und hält Änderung und Handelnde fest.
+ */
+internal class ObjectProcessRelationCommandsTest {
+    private val tenant = TenantId("t")
+    private val scope = TransactionScope.Tenant(tenant)
+    private val state = InMemoryState().apply { tenants += tenant }
+    private val unitOfWork = InMemoryUnitOfWork(state)
+
+    private val link = RegisteredRelation("note", RelationDefinition(LINK, "person", 0, null))
+    private val owner = RegisteredRelation("note", RelationDefinition(OWNER, "person", 0, 1))
+    private val note = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)),
+        listOf(link.definition, owner.definition))
+    private val person = SchemaSnapshot("person", "", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
+    private val stub = StubCatalog(listOf(note, person))
+    private var activeModel: RuleStandContent? = null
+    private val catalog = object : CatalogView by stub {
+        override fun relation(relationTypeId: String) =
+            listOf(link, owner).singleOrNull { it.definition.relationId == relationTypeId }
+
+        override fun activeModel(tx: Transaction, scope: TransactionScope) = activeModel
+    }
+
+    private var model: ObjectMutationModel? = ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), setOf(LINK))
+    private var advantage = false
+    private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
+    private val rightsGuard = object : RightsChangeGuard {
+        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+            requireOwnTenant(tx, tenantId)
+            return object : RightsChangeHandle {}
+        }
+
+        override fun check(
+            tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
+        ): RightsCheck {
+            checked += change to actors
+            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+        }
+    }
+    private val rights = ObjectMutationRights(
+        RuleStands(catalog, ProcessDeclarations(emptyList())),
+        { tx, tenantId -> requireOwnTenant(tx, tenantId); model },
+        { tx, tenantId -> requireOwnTenant(tx, tenantId); RecalculationRights(null, emptyMap()) },
+        rightsGuard,
+    ) { _, _, relations -> relations.map { false } }
+
+    private val relationRows = mutableMapOf<UUID, RelationInstance>()
+    private val relationStore = object : RelationStore {
+        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+            relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
+
+        override fun between(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
+        ) = relationRows.values.singleOrNull {
+            it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
+        }
+
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            requireOwnTenant(tx, tenantId)
+            relationRows[relation.relationId] = relation
+        }
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+        ): Boolean {
+            requireOwnTenant(tx, tenantId)
+            return relationRows.remove(relationId) != null
+        }
+
+        override fun bySource(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+        ) = page(after) { it.relationTypeId == relationTypeId && it.sourceId == sourceId }
+
+        override fun byTarget(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+        ) = page(after) { it.relationTypeId == relationTypeId && it.targetId == targetId }
+
+        private fun page(after: UUID?, matches: (RelationInstance) -> Boolean): List<RelationInstance> =
+            if (after != null) emptyList() else relationRows.values.filter(matches).sortedBy { it.relationId }
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+    }
+
+    private val memory = InMemoryObjects(state)
+    private val objects = object : ObjectStore by memory {
+        override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
+            requireOwnTenant(tx, tenantId)
+            return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
+        }
+    }
+    private val counters = object : CounterStore {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
+            error("Der Prozesskern hält den Rechtezähler")
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+    }
+
+    /** Die Änderungen, die der Teilnehmer nach der Wirkung erhielt. */
+    private val participated = mutableListOf<MutationChange>()
+    private val locked = mutableListOf<MutationTargets>()
+    private val participant = object : MutationParticipant {
+        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+            requireOwnTenant(tx, tenantId)
+            locked += targets
+        }
+
+        override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft =
+            event.copy(action = "MANAGED_${event.action}")
+
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
+
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+            participated += change
+        }
+    }
+    private var verdict: MutationVerdict = MutationVerdict.Allow
+    private val guarded = mutableListOf<Pair<List<ActorRecord>, MutationChange>>()
+    private val guard = MutationGuard { _, context, change ->
+        guarded += context.actors to change
+        verdict
+    }
+
+    private fun component(
+        bound: ObjectMutationRights? = rights, managedType: String? = null, managedRelation: String? = null,
+    ) = ObjectComponent(
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
+        InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
+        relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
+        rightsMutation = bound,
+    )
+
+    private val n = seed("note", UUID(0, 3))
+    private val p = seed("person", UUID(0, 1))
+    private val q = seed("person", UUID(0, 2))
+
+    private fun seed(typeId: String, id: UUID): ObjectInstance =
+        ObjectInstance(tenant, id, typeId, "", 1, emptyMap()).also { state.objects[Triple(tenant, typeId, id)] = it }
+
+    private fun relation(type: String, source: UUID, target: UUID, id: UUID) =
+        RelationInstance(tenant, id, type, source, target, 1).also { relationRows[id] = it }
+
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER, ACTIVATOR))
+    private val decision = UUID(0, 99)
+
+    private fun context(with: CauseSet = causes) = ProcessCommandContext(
+        tenant, ProcessRef("paket", "verknuepfen", "1.2.0"), UUID(0, 50), "link", "${UUID(0, 50)}:link:0", decision,
+        with, "korrelation",
+    )
+
+    private fun fields(type: String, source: UUID, target: UUID, previous: UUID? = null) = buildMap {
+        put("relationTypeId", TypedValue.Text(type))
+        put("sourceId", TypedValue.Text(source.toString()))
+        put("targetId", TypedValue.Text(target.toString()))
+        previous?.let { put("previousTargetId", TypedValue.Text(it.toString())) }
+    }
+
+    private fun run(
+        commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
+        with: CauseSet = causes,
+    ): CommandResult = unitOfWork.execute(scope) { tx ->
+        port.processCommands.single { it.commandType == commandType }.execute(tx, context(with), fields)
+    }
+
+    private fun rejected(
+        commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
+        with: CauseSet = causes,
+    ): CommandRejected {
+        val rows = relationRows.toMap()
+        val audit = state.audit.toList()
+        val rejection = assertThrows<CommandRejected> { run(commandType, fields, port, with) }
+        assertEquals(rows, relationRows, "keine Relation geändert")
+        assertEquals(audit, state.audit, "kein Audit in der Transaktion des Schritts")
+        return rejection
+    }
+
+    /** Ereignis eines Prozessschritts: Handelnder `system`/`process`, Paket, Entscheidung und Korrelation der Instanz. */
+    private fun assertProcessEvent(event: AuditEventDraft?, action: String, outcome: String, reason: String? = null) {
+        checkNotNull(event)
+        assertEquals(
+            listOf(Actor("system", "process"), action, outcome, reason, "paket", "1.2.0", decision, "korrelation"),
+            listOf(event.actor, event.action, event.outcome, event.reasonCode, event.rulePackageId,
+                event.rulePackageVersion, event.decisionId, event.correlationId),
+        )
+    }
+
+    /**
+     * `CREATE_RELATION` legt die Relation an, prüft die Vorteile im Kontext `PROCESSING` mit den für jede Identität
+     * auslösenden Urhebern und schreibt Audit und Ereignis: Handelnder ist der Prozess, das Ereignis trägt die `causes`
+     * der Instanz. Besteht sie schon, ist es `NO_EFFECT` ohne Prüfung und Audit.
+     *
+     * @spec SPEC-401 Nr. 1 CREATE_RELATION
+     * @spec SPEC-401 Nr. 2
+     * @spec SPEC-348 Nr. 11
+     * @spec SPEC-402 Nr. 9 e) und g)
+     * @spec SPEC-386 Nr. 4 d) und Nr. 8 c), d)
+     */
+    @Test
+    fun `CREATE_RELATION wirkt mit den Urhebern der Instanz und ist bei bestehender Relation NO_EFFECT`() {
+        val result = run(CREATE, fields(LINK, n.id, p.id))
+
+        val created = relationRows.values.single()
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, created.relationId), result)
+        assertEquals(listOf(LINK, n.id, p.id), listOf(created.relationTypeId, created.sourceId, created.targetId))
+        val (change, actors) = checked.single()
+        assertEquals(RightsCheckContext.PROCESSING, change.context)
+        assertEquals(listOf(RelationRef(LINK, n.id, p.id)), change.planned.relations.map { it.relation })
+        assertEquals(listOf(TRIGGER), actors)
+        assertEquals(listOf(TRIGGER), guarded.single().first)
+        assertEquals(listOf(RelationRef(LINK, n.id, p.id)), participated.single().addedRelations)
+        val event = state.audit.single()
+        assertProcessEvent(event, "RELATION_CREATE", "EXECUTED")
+        assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), event.rightsChange)
+        assertEquals(causes, state.outbox.single().second.causes)
+
+        assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, created.relationId),
+            run(CREATE, fields(LINK, n.id, p.id)))
+        assertEquals(1, checked.size)
+        assertEquals(1, state.audit.size)
+    }
+
+    /**
+     * Zu eigenen Gunsten weist `CREATE_RELATION` mit `OWN_ADVANTAGE_REJECTED` und einem Ereignis `REJECTED` ab; die
+     * Relation entsteht nicht.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-386 Nr. 9 b)
+     */
+    @Test
+    fun `CREATE_RELATION zu eigenen Gunsten ist OWN_ADVANTAGE_REJECTED mit Ereignis`() {
+        advantage = true
+
+        val rejection = rejected(CREATE, fields(LINK, n.id, p.id))
+
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection.reasonCode)
+        assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "OWN_ADVANTAGE_REJECTED")
+        assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), rejection.event?.rightsChange)
+        assertEquals(RightsCheckContext.PROCESSING, checked.single().first.context)
+    }
+
+    /**
+     * `DELETE_RELATION` entfernt die Relation zum genannten Ziel und prüft den Wegfall; ohne sie ist es `NO_EFFECT`. Zu
+     * eigenen Gunsten bleibt die Relation.
+     *
+     * @spec SPEC-401 Nr. 1 DELETE_RELATION
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-386 Nr. 4 d)
+     */
+    @Test
+    fun `DELETE_RELATION entfernt, ist ohne Relation NO_EFFECT und bleibt zu eigenen Gunsten`() {
+        val existing = relation(LINK, n.id, p.id, UUID(0, 11))
+        advantage = true
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected(DELETE, fields(LINK, n.id, p.id)).reasonCode)
+
+        advantage = false
+        val result = run(DELETE, fields(LINK, n.id, p.id))
+
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, existing.relationId), result)
+        assertEquals(emptyMap<UUID, RelationInstance>(), relationRows)
+        assertEquals(listOf(RelationRef(LINK, n.id, p.id)), checked.last().first.planned.relations.map { it.relation })
+        assertNull(checked.last().first.planned.relations.single().after)
+        assertProcessEvent(state.audit.single(), "RELATION_DELETE", "EXECUTED")
+        assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT), run(DELETE, fields(LINK, n.id, p.id)))
+        assertEquals(1, state.audit.size)
+    }
+
+    /**
+     * `REPLACE_RELATION` entfernt die Relation zum bisherigen Ziel und legt die zum neuen in einer Transaktion an, auch
+     * bei `max` 1; ohne bisherige legt es allein an. Besteht die neue und die bisherige nicht, ist es `NO_EFFECT`. Zu
+     * eigenen Gunsten bleiben beide unverändert.
+     *
+     * @spec SPEC-401 Nr. 1 REPLACE_RELATION
+     * @spec SPEC-401 Nr. 1 c)
+     * @spec SPEC-401 Nr. 2 ganz oder gar nicht
+     */
+    @Test
+    fun `REPLACE_RELATION wechselt, legt ohne bisherige an und ist ohne Wechsel NO_EFFECT`() {
+        val previous = relation(OWNER, n.id, p.id, UUID(0, 11))
+        advantage = true
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected(REPLACE, fields(OWNER, n.id, q.id, p.id)).reasonCode)
+
+        advantage = false
+        val replaced = run(REPLACE, fields(OWNER, n.id, q.id, p.id))
+
+        val current = relationRows.values.single()
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, current.relationId), replaced)
+        assertEquals(q.id, current.targetId)
+        assertTrue(previous.relationId !in relationRows)
+        assertEquals(listOf("RELATION_DELETE", "RELATION_CREATE"), state.audit.map { it.action })
+        assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, current.relationId),
+            run(REPLACE, fields(OWNER, n.id, q.id, p.id)))
+
+        relationRows.clear()
+        val created = run(REPLACE, fields(OWNER, n.id, q.id, p.id))
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, relationRows.values.single().relationId), created)
+        assertEquals(listOf(OWNER, n.id, q.id), relationRows.values.single().let {
+            listOf(it.relationTypeId, it.sourceId, it.targetId)
+        })
+    }
+
+    /**
+     * Eine verwaltete Relation und eine Relation eines verwalteten Quelltyps sind `MANAGED_TYPE_WRITE_REJECTED` mit
+     * Ereignis, das die Teilnehmer ergänzen; der Rechtevergleich läuft nicht.
+     *
+     * @spec SPEC-401 Nr. 1 Ausschluss der vom Framework geführten Relationen
+     * @spec SPEC-401 Nr. 2 verwaltete Typen und Relationen
+     * @spec SPEC-123 e)
+     */
+    @Test
+    fun `verwaltete Relation und verwalteter Quelltyp sind MANAGED_TYPE_WRITE_REJECTED`() {
+        for (port in listOf(component(managedRelation = LINK), component(managedType = "note"))) {
+            for (command in listOf(CREATE, DELETE)) {
+                val rejection = rejected(command, fields(LINK, n.id, p.id), port)
+                assertEquals("MANAGED_TYPE_WRITE_REJECTED", rejection.reasonCode)
+                val action = if (command == CREATE) "RELATION_CREATE" else "RELATION_DELETE"
+                assertProcessEvent(rejection.event, "MANAGED_$action", "REJECTED", "MANAGED_TYPE_WRITE_REJECTED")
+            }
+        }
+        assertEquals(emptyList<Any>(), checked)
+    }
+
+    /**
+     * Mit `unknown` führt allein `DELETE_RELATION` aus; die anderen Befehle sind `CAUSES_MISSING` mit Ereignis.
+     *
+     * @spec SPEC-402 Nr. 8
+     */
+    @Test
+    fun `mit unknown wirkt allein DELETE_RELATION`() {
+        val unknown = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER), unknown = true)
+        for (command in listOf(CREATE, REPLACE)) {
+            val rejection = rejected(command, fields(LINK, n.id, p.id, q.id), with = unknown)
+            assertEquals("CAUSES_MISSING", rejection.reasonCode)
+            assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "CAUSES_MISSING")
+        }
+        relation(LINK, n.id, p.id, UUID(0, 11))
+        assertEquals(CommandResult.Outcome.APPLIED, run(DELETE, fields(LINK, n.id, p.id), with = unknown).outcome)
+        assertEquals(emptyMap<UUID, RelationInstance>(), relationRows)
+        assertEquals(unknown, state.outbox.single().second.causes)
+    }
+
+    /**
+     * Unbekannte Relationsart und fehlende Quelle weisen mit Ereignis ab; eine Kennung außerhalb der Form, ein Ziel oder
+     * eine Quelle anderen Typs und die Kardinalität ohne.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-123 e) und f)
+     */
+    @Test
+    fun `Relationsart, Enden und Kardinalitaet weisen mit und ohne Ereignis ab`() {
+        val unknownType = rejected(CREATE, fields("fremd", n.id, p.id))
+        assertEquals("SCHEMA_VALIDATION_FAILED", unknownType.reasonCode)
+        assertProcessEvent(unknownType.event, "RELATION_CREATE", "REJECTED", "SCHEMA_VALIDATION_FAILED")
+        val missing = rejected(CREATE, fields(LINK, UUID(0, 77), p.id))
+        assertEquals("OBJECT_NOT_FOUND", missing.reasonCode)
+        assertProcessEvent(missing.event, "RELATION_CREATE", "REJECTED", "OBJECT_NOT_FOUND")
+
+        relation(OWNER, n.id, p.id, UUID(0, 11))
+        val withoutEvent = mapOf(
+            "Form" to fields("Fremd", n.id, p.id),
+            "Ziel" to fields(LINK, n.id, n.id),
+            "Quelle" to fields(LINK, p.id, q.id),
+            "Kardinalität" to fields(OWNER, n.id, q.id),
+        )
+        for ((name, invalid) in withoutEvent) {
+            val rejection = rejected(CREATE, invalid)
+            val expected = if (name == "Form") "SCHEMA_VALIDATION_FAILED" else "RELATION_INVALID"
+            assertEquals(expected to null, rejection.reasonCode to rejection.event, name)
+        }
+    }
+
+    /**
+     * Ein `MutationGuard` erhält die auslösenden Urheber als Handelnde und weist mit seinem Code und Ereignis ab.
+     *
+     * @spec SPEC-401 Nr. 2 MutationGuard
+     * @spec SPEC-348 Nr. 11
+     */
+    @Test
+    fun `ein MutationGuard weist mit seinem Code ab`() {
+        verdict = MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
+
+        val rejection = rejected(CREATE, fields(LINK, n.id, p.id))
+
+        assertEquals("ACCESS_DENIED", rejection.reasonCode)
+        assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "ACCESS_DENIED")
+        assertEquals(listOf(TRIGGER), guarded.single().first)
+    }
+
+    /**
+     * Ohne gebundene Prüfung weist ein aktives Modell mit `POLICY_UNAVAILABLE` ab; ohne aktives Modell wirkt der Befehl.
+     *
+     * @spec SPEC-386 Nr. 5
+     * @spec SPEC-401 Nr. 3 e)
+     */
+    @Test
+    fun `ohne gebundene Pruefung weist ein aktives Modell ab`() {
+        val unbound = component(bound = null)
+        activeModel = RuleStandContent(RuleStand("policy", "1", "sha256:0", 1), "{}")
+        val rejection = rejected(CREATE, fields(LINK, n.id, p.id), unbound)
+        assertEquals("POLICY_UNAVAILABLE", rejection.reasonCode)
+        assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "POLICY_UNAVAILABLE")
+
+        activeModel = null
+        assertEquals(CommandResult.Outcome.APPLIED, run(CREATE, fields(LINK, n.id, p.id), unbound).outcome)
+    }
+
+    /**
+     * Die Sperrwahl eines Relationsbefehls folgt der Relationsart: `ADVANCE` auf einem Weg des Modells, sonst `SHARED`;
+     * eine andere Befehlsart nennt keine.
+     *
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `die Sperrwahl folgt der Relationsart`() {
+        val port = component()
+        fun mode(commandType: String, type: String) = unitOfWork.execute(scope) { tx ->
+            port.processRightsMode(tx, tenant, commandType, fields(type, n.id, p.id))
+        }
+        assertEquals(CounterMode.ADVANCE, mode(CREATE, LINK))
+        assertEquals(CounterMode.ADVANCE, mode(REPLACE, LINK))
+        assertEquals(CounterMode.SHARED, mode(DELETE, OWNER))
+        assertNull(mode("ASSIGN_ROLE", LINK))
+        model = null
+        assertEquals(CounterMode.SHARED, mode(CREATE, LINK))
+    }
+
+    /**
+     * Mit den Deklarationen der Objektkomponente liest ein Regelpaket die drei Relationsbefehle; ohne sie ist
+     * `CREATE_RELATION` kein Befehl dieses Wegs.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-401 Nr. 1 a)
+     */
+    @Test
+    fun `ein Regelpaket mit Relationsbefehlen wird mit den Deklarationen gelesen`() {
+        val steps = listOf(CREATE, DELETE, REPLACE).joinToString(",") { command ->
+            val previous = if (command == REPLACE) ""","previousTargetId":${uuid(q.id)}""" else ""
+            """{"stepId":"${command.lowercase()}","type":"APPLY_COMMAND","commandType":"$command","fields":{
+              "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
+              "sourceId":${uuid(n.id)},"targetId":${uuid(p.id)}$previous}}"""
+        }
+        val pkg = """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["note"],"rules":[],
+            "processes":[{"id":"d","trigger":{"eventType":"ObjectChanged.v2","typeId":"note"},"steps":[$steps]}]}"""
+
+        val read = RulePackageReader.read(pkg.toByteArray(), ObjectComponent.PROCESS_DECLARATIONS)
+        assertEquals("p", read.content.packageId)
+        assertThrows<PackageFormatException> {
+            RulePackageReader.read(pkg.toByteArray(), ProcessDeclarations(emptyList()))
+        }
+    }
+
+    private fun uuid(id: UUID) = """{"op":"literal","type":"UUID","value":"$id"}"""
+
+    private companion object {
+        const val CREATE = "CREATE_RELATION"
+        const val DELETE = "DELETE_RELATION"
+        const val REPLACE = "REPLACE_RELATION"
+        const val LINK = "link"
+        const val OWNER = "owner"
+        val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
+        val ACTIVATOR = ActorRecord("https://idp.example", "aktivierend", onlyBy = OnlyBy.Activation("paket"))
+    }
+}

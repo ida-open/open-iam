@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
@@ -95,6 +96,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
@@ -321,7 +323,7 @@ class Basiskomposition(
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
-        AssignmentGate.DECLARATIONS, clock, installationId,
+        PROZESS_DEKLARATIONEN, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
         modelCompiler = tenantPolicy,
@@ -335,7 +337,7 @@ class Basiskomposition(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
-    private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
+    private val stands = RuleStands(workerCatalog(catalog), PROZESS_DEKLARATIONEN)
 
     /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
     private val directory: IdentityDirectory =
@@ -379,14 +381,21 @@ class Basiskomposition(
         rights = rightsGuard,
     )
 
-    /** Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb. */
-    val processes: ProcessKernel = ProcessKernel(
-        unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
-        listOf(access.assign, access.end),
-        processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
-        eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
-        eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
-    )
+    /**
+     * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
+     * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)); er entsteht beim ersten Zugriff, weil die
+     * Objektkomponente nach ihm steht.
+     */
+    val processes: ProcessKernel by lazy {
+        ProcessKernel(
+            unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
+            listOf(access.assign, access.end) + objects.processCommands,
+            processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
+            eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
+            eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
+            commandModes = ProcessCommandModes(objects::processRightsMode),
+        )
+    }
 
     /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
     val processQueries: ProcessInstanceQueryPort = ProcessInstanceQueries(
@@ -430,7 +439,7 @@ class Basiskomposition(
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
-        ReferenceBrokerReception(messaging, installationId, AssignmentGate.DECLARATIONS, roles, unitOfWork, outbox, clock)
+        ReferenceBrokerReception(messaging, installationId, PROZESS_DEKLARATIONEN, roles, unitOfWork, outbox, clock)
     }
 
     /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
@@ -616,6 +625,11 @@ class Basiskomposition(
     companion object {
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
         const val INSTALLATION_ID = "referenzanwendung"
+
+        /** Befehle und Ereignistypen der gebundenen Handler; Katalog, Regelstände und Broker lesen Pakete damit. */
+        val PROZESS_DEKLARATIONEN: ProcessDeclarations = AssignmentGate.DECLARATIONS.copy(
+            commands = AssignmentGate.DECLARATIONS.commands + ObjectComponent.PROCESS_DECLARATIONS.commands,
+        )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */
         fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =

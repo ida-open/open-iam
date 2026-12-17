@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
@@ -140,6 +141,20 @@ internal class MutationRightsFixture(
             "state" to text("ACTIVE"), "origin_kind" to text("DIRECT"), "origin_causes" to text(CauseSetCodec.write(causes)),
             "live_key" to text("rights-probe-$identity"), "version" to TypedValue.Integer(1),
         )))
+    }
+
+    /** Die Rolle [TEAM_ROLE] mit [TEAM_PERMISSION] für Personen, ohne Genehmigung. */
+    private fun insertTeamRole(tx: Transaction) {
+        val values = mapOf(
+            "name" to text("team"), "description" to text("Prozessrolle"),
+            "permissions" to ObjectValue.TextList(listOf(TEAM_PERMISSION)),
+            "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
+            "approvalRequired" to TypedValue.Bool(false),
+            "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
+            "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+        )
+        val version = checkNotNull(registry.snapshot("role")).version
+        objects.insert(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
     }
 
     private fun seedLink(tx: Transaction, linked: Actor, identity: UUID) {
@@ -249,16 +264,7 @@ internal class MutationRightsFixture(
      */
     fun prepareBackground(): Background {
         app.unitOfWork.execute(scope) { tx ->
-            val values = mapOf(
-                "name" to text("team"), "description" to text("Prozessrolle"),
-                "permissions" to ObjectValue.TextList(listOf(TEAM_PERMISSION)),
-                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
-                "approvalRequired" to TypedValue.Bool(false),
-                "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
-                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
-            )
-            val version = checkNotNull(registry.snapshot("role")).version
-            objects.insert(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
+            insertTeamRole(tx)
             seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
         }
         val own = seedProbe("eigen").also { seedRelation(LINK, it, ids.identity) }
@@ -267,6 +273,45 @@ internal class MutationRightsFixture(
         activate(submitBytes(MutationRightsModel.backgroundRules()))
         return Background(own, foreign)
     }
+
+    /**
+     * Aufbau der Hintergrundverarbeitung mit Relationsbefehl: die Rolle [TEAM_ROLE] wie bei [prepareBackground], dem
+     * Handelnden und der zweiten Identität aktiv zugewiesen, der Principal [OTHER_PRINCIPAL] auf der zweiten Identität,
+     * ein Objekt des Prüftyps ohne Relation, danach das Modell der Hintergrundverarbeitung und das Regelpaket
+     * [MutationRightsModel.backgroundLinkRules] zu diesem Objekt, beide aktiviert. Liefert das Objekt des Prüftyps.
+     */
+    fun prepareLinkBackground(): UUID {
+        app.unitOfWork.execute(scope) { tx ->
+            insertTeamRole(tx)
+            seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
+            val actor = ActorRecord(principal.issuer, principal.principalId)
+            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor))
+            for (identity in listOf(ids.identity, ids.other)) {
+                records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
+                    "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
+                    "role_id" to text(TEAM_ROLE.toString()), "valid_from" to text(now.minusSeconds(1).toString()),
+                    "state" to text("ACTIVE"), "origin_kind" to text("DIRECT"),
+                    "origin_causes" to text(CauseSetCodec.write(causes)),
+                    "live_key" to text("team-$identity"), "version" to TypedValue.Integer(1),
+                )))
+            }
+        }
+        val probe = seedProbe("unverknuepft")
+        activate(submitBytes(MutationRightsModel.background()))
+        activate(submitBytes(MutationRightsModel.backgroundLinkRules(probe)))
+        return probe
+    }
+
+    /** Ziele der Relationen [LINK] vom Objekt [probe] des Prüftyps. */
+    fun probeLinks(probe: UUID): List<UUID> = app.unitOfWork.execute(scope) { tx ->
+        app.relations.bySource(tx, tenant, LINK, probe, null, 10).map { it.targetId }
+    }
+
+    /** Status der Instanzen des Prozesses [LINK_PROCESS] zu [subject], aufsteigend sortiert. */
+    fun linkInstances(subject: UUID): List<String> = rows(
+        "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$LINK_PROCESS' " +
+            "AND subject_id::text = ? ORDER BY status", subject.toString(),
+    ) { it.getString(1) }
 
     /** Setzt [attribute] der Identität [identity] auf [value], auf ihre gespeicherte Version, als [actor]. */
     fun updateIdentity(identity: UUID, attribute: String, value: String, command: String, actor: SecurityContext) {

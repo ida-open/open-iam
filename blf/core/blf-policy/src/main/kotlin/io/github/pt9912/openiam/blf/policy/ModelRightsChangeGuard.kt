@@ -34,8 +34,9 @@ import java.util.UUID
 
 /**
  * Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). Im Kontext
- * `PROCESSING` prüft sie allein das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
- * Urheber; jede andere Änderung in diesem Kontext ist `POLICY_UNAVAILABLE`.
+ * `PROCESSING` prüft sie das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
+ * Urheber und ein Objekt- und Beziehungsdelta wie einen Befehl mit den übergebenen Urhebereinträgen als Handelnden;
+ * Rollen, Zuweisungen außer dem Beenden und Datensätze sind in diesem Kontext `POLICY_UNAVAILABLE`.
  */
 class ModelRightsChangeGuard(
     private val policy: TenantModelPolicy,
@@ -66,7 +67,7 @@ class ModelRightsChangeGuard(
         handle.checked = true
         val rules = handle.model ?: return RightsCheck.Allow(emptySet())
         val ending = change.context == RightsCheckContext.PROCESSING && endsAssignmentsOnly(change)
-        if (!ending && (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
+        if (!ending && (change.context !in COMPARED ||
             change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty())
         ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
         return outcome {
@@ -286,6 +287,11 @@ class ModelRightsChangeGuard(
 
     private companion object {
         const val DEFAULT_EFFORT = 100_000L
+
+        /** Kontexte, in denen der Guard ein Objekt- und Beziehungsdelta vergleicht. */
+        val COMPARED = setOf(
+            RightsCheckContext.COMMAND, RightsCheckContext.PROCESSING, RightsCheckContext.RECALCULATION_WRITE,
+        )
     }
 }
 

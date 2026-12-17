@@ -98,7 +98,9 @@ internal class AuditedRejection(val code: ErrorCode, val event: AuditEventDraft)
 
 /** Was ein Ereignis der Abweisung nennt: Aktion des Commands und Objektbezug, ohne Attributwerte. */
 internal class ObjectRejectionTarget(
-    private val caller: Caller,
+    private val tenantId: TenantId,
+    private val actor: Actor,
+    private val correlationId: String,
     private val clock: Clock,
     private val effectIds: () -> UUID,
     private val action: String,
@@ -106,20 +108,29 @@ internal class ObjectRejectionTarget(
     private val objectId: UUID?,
     private val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
 ) {
+    /** Handelnder ist der Principal von [caller], die Korrelation die seines Aufrufs. */
+    constructor(
+        caller: Caller, clock: Clock, effectIds: () -> UUID, action: String, typeId: String, objectId: UUID?,
+        auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
+    ) : this(
+        caller.tenantId, Actor(caller.principal.issuer, caller.principal.principalId), caller.call.correlationId,
+        clock, effectIds, action, typeId, objectId, auditDraft,
+    )
+
     fun of(
         code: ErrorCode, managedRelationType: String? = null, rightsChange: AuditRightsChange? = null,
     ): RuntimeException {
         val event = AuditEventDraft(
-            tenantId = caller.tenantId,
+            tenantId = tenantId,
             auditId = effectIds(),
-            actor = Actor(caller.principal.issuer, caller.principal.principalId),
+            actor = actor,
             action = action,
             objectRef = ObjectRef("OBJECT", managedRelationType ?: typeId,
                 objectId?.takeIf { managedRelationType == null || managedRelationType == typeId }
                     ?.toString().orEmpty(),
                 null),
             occurredAt = clock.now(),
-            correlationId = caller.call.correlationId,
+            correlationId = correlationId,
             outcome = "REJECTED",
             reasonCode = code.name,
             rightsChange = rightsChange,

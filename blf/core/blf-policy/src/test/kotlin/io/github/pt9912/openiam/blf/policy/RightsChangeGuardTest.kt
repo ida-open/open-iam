@@ -412,6 +412,27 @@ class RightsChangeGuardTest {
     }
 
     /**
+     * Im Kontext `PROCESSING` vergleicht der Guard eine neue Beziehung ohne Zuweisung wie einen Befehl: Hält die
+     * Identität des Urhebers [OWN] danach das freie Dokument über `document_owner`, ist es ein Vorteil; mit dem Dritten
+     * als Urheber besteht dieselbe Beziehung mit seiner Position.
+     *
+     * @spec SPEC-388 Nr. 1 b) Kontext der Verarbeitung mit Beziehungsdelta
+     * @spec SPEC-386 Nr. 4 d) und Nr. 8 c)
+     */
+    @Test
+    fun `im Kontext PROCESSING vergleicht der Guard eine neue Beziehung wie einen Befehl`() {
+        val free = DecisionFixture.state().put("document", DOCUMENT, "name" to value("frei"))
+        val world = GuardWorld(listOf(allowFree), free)
+        val owning = change(
+            relations = listOf(PlannedRelationChange(RelationRef("document_owner", DOCUMENT, IDENTITY), null,
+                RelationState(dormant = false))),
+            context = RightsCheckContext.PROCESSING,
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(owning, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), world.check(owning, THIRD))
+    }
+
+    /**
      * [call] wirft [T] mit einem Text ohne eine Kennung aus der Eingabe von `open` und `check` (SPEC-388 Nr. 1,
      * Nr. 1 a)): ohne die Mandanten beider Transaktionen, Issuer, `principalId`, Identität und Person jedes
      * Handelnden, Kennung, Typ und Mandant jedes Objekts und Art und Enden jeder Relation im Delta und ohne eine

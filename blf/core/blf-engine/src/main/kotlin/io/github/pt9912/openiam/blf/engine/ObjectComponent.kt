@@ -49,6 +49,8 @@ import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
@@ -150,6 +152,20 @@ class ObjectComponent(
         rightsMutation,
     )
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
+    private val processRelations = ObjectProcessRelationCommands(
+        objects, catalog, relationWriter, writer, mutations, rightsMutation, isManagedType, audit, clock, effectIds,
+    )
+
+    /** Handler der Relationsbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)); die Komposition bindet sie. */
+    val processCommands: List<ProcessCommandHandler> get() = processRelations.handlers
+
+    /**
+     * Sperrart des Rechtezählers für einen Befehl aus [processCommands] mit den ausgewerteten [fields] (SPEC-386
+     * Nr. 6); für eine andere Befehlsart `null`.
+     */
+    fun processRightsMode(
+        tx: Transaction, tenantId: TenantId, commandType: String, fields: Map<String, TypedValue>,
+    ): CounterMode? = processRelations.mode(tx, tenantId, commandType, fields)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
@@ -763,6 +779,9 @@ class ObjectComponent(
         const val OBJECT_READ = "object.read"
         const val AUDIT_CREATE = "OBJECT_CREATE"
         const val AUDIT_UPDATE = "OBJECT_UPDATE"
+
+        /** Die Befehle aus [processCommands] mit ihren Feldern; Katalog und Typprüfung der Komposition lesen sie. */
+        val PROCESS_DECLARATIONS = ProcessDeclarations(ObjectProcessRelationCommands.DECLARATIONS)
 
         /** Handelnder des Zurückschreibens im Systemkontext (SPEC-042 e)). */
         val RECALCULATION_ACTOR = Actor("system", "recalculation")
