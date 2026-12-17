@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.107.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.107.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -477,6 +477,11 @@ angewendet (LH-FA-02).
   Sperre)“; A trägt die Rolle Security Officer, und P ist ein weiterer Principal der Person von A. Wenn: nach dem
   Restore A oder P die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird das
   Aufheben abgelehnt; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`, und der Versuch ist als Audit-Ereignis erfasst.
+- **Negative (Auslöser nicht prüfbar):** Gegeben: Der Fall von „Happy Path (Auslöser der Sperre)“; die Angabe zum
+  Auslöser im Eintrag lässt sich nach dem Restore nicht prüfen, weil ihre Form ungültig oder ihr Schlüssel nicht
+  verfügbar ist. Wenn: B die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird
+  das Aufheben abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine
+  Umsetzung, die eine nicht prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis fehlschlagen.
 - **Negative (Freigabe):** Gegeben: Zurückgehaltene Aufträge, darunter einer zur Identität des Security Officers. Wenn:
   ein Principal ohne die Systemrolle, ein Security Officer ohne Erlaubnis der Policy, ein Principal einer
   Dienstidentität und der Security Officer für den Auftrag seiner eigenen Person freigeben. Dann: wird jede Freigabe mit
@@ -2450,6 +2455,10 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
 - **Negative (Reichweite):** Gegeben: Der Fall von „Happy Path (Reichweite)“. Wenn: der Security Officer von A einen
   Notfallentzug von V mit Wirkung in B oder in allen Mandanten auslösen will. Dann: wird er mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert, und in B wird der Nachweis mit V weiter angenommen.
+- **Negative (Reichweite des Betreibers):** Gegeben: Der Fall von „Happy Path (Reichweite)“ und ein Mandant C, für den V
+  nicht gilt, mit einem gültigen Nachweis mit einem Vertrauensanker W. Wenn: der Betreiber der Installation einen
+  Notfallentzug von V auslöst. Dann: wird der Nachweis mit W in C weiter angenommen, und der Entzug steht nicht im
+  Audit von C.
 
 **Out-of-Scope:** Betrieb von CA, OCSP-Responder oder CRL-Verteilung, eigene Zertifikatsinventarisierung und Rotation
 fremder privater Schlüssel.
@@ -6051,6 +6060,10 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Mandanten A und B gilt. Wenn: der Security Officer von A eine Schutzoperation gegen Q auslöst und danach eine mit
   Wirkung in B auslösen will. Dann: wirkt die erste allein in A, und in B gelten die Aussagen von Q unverändert; die
   zweite wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+- **Boundary (Reichweite eines Vertrauensankers):** Gegeben: Ein Vertrauensanker V, der nach LH-FA-36 a) für die
+  Mandanten A und B gilt, und je ein gültiger Nachweis mit V in A und in B. Wenn: der Security Officer von A eine
+  Schutzoperation auslöst, die das Vertrauen in V sperrt. Dann: wird der Nachweis mit V in A nicht mehr angenommen und
+  der in B weiter angenommen, und die Schutzoperation steht allein im Audit von A.
 - **Negative:** Nach Restore ist der Nachweis in der Ablage nicht lesbar; die Initialisierung scheitert, und es entsteht
   keine Freigabe.
 
@@ -6960,7 +6973,8 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Wartezeit. Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und
   ohne Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und
   nach `SECURITY_HOLD`), Sicherheitssperre und Austritt im Verlustfenster mit Wirkung im Ziel nach dem Restore
-  (LH-FA-55), dabei das abgewiesene Aufheben der Sperre durch ihren Auslöser, und das Wiederaktivieren je Ziel;
+  (LH-FA-55), dabei das abgewiesene Aufheben der Sperre durch ihren Auslöser und bei nicht prüfbarer Angabe zum
+  Auslöser, und das Wiederaktivieren je Ziel;
   Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist LH-QA-38 nach. Ein fehlender, nicht ausführbarer, nicht
   ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
@@ -7723,3 +7737,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.105.1 | 2026-12-17 | Berichtigung nach Review: LH-QA-13 g) verlangt Audit-Integrität und Privilegientrennung für Änderungen der Vertrauenskonfiguration, ohne getrennte Freigabe für Notfallentzug und Schutzoperation, und für die Register der dynamischen Policy allein Audit-Integrität; Notfallentzug (LH-FA-57 h)) und Schutzoperation (LH-FA-61 k)) stehen nebeneinander, mit je eigener Autorisierung, in LH-FA-06, LH-FA-38, LH-FA-50 und im Glossar; Abgrenzung in LH-FA-05; TLS-Regeln in LH-FA-15 c) auf terminierte Verbindungen begrenzt, Grenzfälle in LH-QA-42; Vertrauensdomäne in LH-FA-36 a); Übergangsregel in LH-QA-43 | Antrag „Providerneutrale kryptografische Identitätsnachweise“, Antrag „Fachdomänenunabhängige dynamische Policy-Entscheidungen“, Antrag „Fachdomänenunabhängige Provisionierung“ |
 | 0.106.0 | 2026-12-17 | Auslöser der Sicherheitssperre im Einschränkungsprotokoll: Ein Eintrag nennt bei einer Sicherheitssperre den auslösenden Principal und seine Person in nicht rückrechenbarer Form, nach dem Löschen des Mandanten keinem Principal und keiner Person mehr zuzuordnen; das Aufheben einer angewendeten Sperre bleibt ihnen verwehrt, und eine nicht prüfbare Angabe weist das Aufheben ab (LH-FA-55 b) und e)); Folgeänderungen in LH-FA-32, LH-QA-32 und im Glossar | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“ |
 | 0.107.0 | 2026-12-17 | Reichweite des Notfallentzugs: Ein Notfallentzug und eine Schutzoperation des Security Officers wirken allein in seinem Mandanten, auch bei einem Vertrauensanker, Aussteller, einer Vertrauensdomäne oder Quelle für mehrere Mandanten, und eine Wirkung in einem anderen Mandanten wird abgewiesen; in mehreren Mandanten wirkt allein ein Notfallentzug, den der Betreiber der Installation als Übergabe auslöst (LH-FA-57 h), LH-FA-61 k)); Folgeänderungen in LH-FA-36 a), LH-FA-23 und im Glossar | Antrag „Reichweite des Notfallentzugs“ |
+| 0.107.1 | 2026-12-17 | Berichtigung nach Review, Prüfform ohne Änderung der Zusagen: LH-FA-55 erhält „Negative (Auslöser nicht prüfbar)“ und LH-QA-32 den Pflichtfall des abgewiesenen Aufhebens bei nicht prüfbarer Angabe zum Auslöser; LH-FA-57 erhält „Negative (Reichweite des Betreibers)“, LH-FA-61 „Boundary (Reichweite eines Vertrauensankers)“ | Antrag „Auslöser der Sicherheitssperre im Einschränkungsprotokoll“, Antrag „Reichweite des Notfallentzugs“ |
