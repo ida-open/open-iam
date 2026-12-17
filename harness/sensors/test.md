@@ -23,8 +23,8 @@ und den Fehler mit der benannten Bytegrenze unmittelbar darüber. Die Vorstufe l
 
 Der Testquellsatz von `blf-engine` prüft das Lesen der Änderungsursachen, mandantengetrennte Regelstände,
 Lifecycle-Koordination sowie Bindungen, Fäden und die angeforderte Leerlaufdauer des Workers bis zur Nanosekunde.
-Er prüft die Restmeldung bei der zurückgestellten Aufarbeitung einer letzten Lease und einem fälligen Nachfolger
-sowie bei einem Mandanten, der nach der Gruppe ruht.
+Er prüft, dass die Übernahme an zurückgestellten letzten Leases vorbei fällige Nachfolger übernimmt, die Restmeldung
+danach und bei einem Mandanten, der nach der Gruppe ruht, sowie die Rechtezählersperre der Restprobe.
 Der Testquellsatz von `blf-testing` prüft Claim, die Restmeldung für fällige Aufträge im Aufrufbereich,
 ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung der
 Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
