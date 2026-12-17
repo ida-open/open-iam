@@ -69,6 +69,12 @@ Grund.
 
 - Der Quell-Adapter für SAP SuccessFactors — ihn trägt slice-506.
 - Löschung mit Sperrvermerken — sie trägt slice-460.
+- Einträge ins Einschränkungsprotokoll, das Aufheben einer nach dem Restore angewendeten Sicherheitssperre, das
+  gemeinsame Aufheben (`CONSENT_HOLD_RELEASE`) und die wiederholbare Abweisung bei nicht erreichbarer
+  Schlüsselverwaltung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a)
+  bis e)) — sie trägt
+  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), das nach
+  diesem Slice startet und dessen Befehle erweitert; ohne angewendete Sperre gibt es den Fall hier nicht.
 - Der E2E-Beleg des Mandantenlöschlaufs — ihn trägt slice-458; er setzt die hier gebaute Mandantenverwaltung voraus.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
