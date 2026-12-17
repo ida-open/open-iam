@@ -28,13 +28,18 @@ Schutzoperation) ·
 sind keine Vertrauensanker) · [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) (mit der Folge-ADR aus
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md)), die ADR der
-Nachweisprofile aus [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md)
+[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md)),
+[ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md)
 
-**Berührte Spec-Stellen:** `SPEC-383` (Aktion „Notfallentzug auslösen“, „noch nicht festgelegt“) · `SPEC-348` Nr. 1 ·
-`SPEC-382` Nr. 5 h) · `SPEC-300` Nr. 3 f) (Eingang des Betreibers) · `SPEC-411` (Ablage der Vertrauens- und
-Sperrstände) · `SPEC-428` Nr. 3 (Bestätigung nach dem Restore) · `SPEC-222` · neue Stellen der
-Vertrauenskonfiguration, angelegt in Liefer-Punkt 1 durch den Architect.
+**Berührte Spec-Stellen:** `SPEC-554` (Eintrag, zwei Herkünfte, `TrustConfigurationPort`, Rotation, Tabellen) ·
+`SPEC-555` Nr. 2 bis Nr. 6 (Ebenen, `TrustBlock`, `trustRevision`, Ereignis `blf.trust.status-changed`, Neubewertung
+langlebiger Verbindungen) · `SPEC-556` (Notfallentzug des Security Officers und des Betreibers) · `SPEC-557` (Ablage und
+Bestätigung nach Restore) · `SPEC-558` · `SPEC-569`, `SPEC-571`, `SPEC-572` · `SPEC-573` (`TCF-SC-01` bis `TCF-SC-08`,
+`EMR-SC-01` bis `EMR-SC-08`) · `SPEC-549` Nr. 1 (Umsetzung von `TrustStatePort`) · `SPEC-091` Nr. 6, `SPEC-480` Nr. 1 d)
+(OIDC-Aussteller als Einträge) · `SPEC-383` · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) (allein der Notfallentzug) ·
+`SPEC-300` Nr. 3 f) · `SPEC-123` · `SPEC-352` Nr. 6 · `SPEC-362` · `SPEC-411` Nr. 1 · `SPEC-428` · `SPEC-446` Nr. 5 ·
+`SPEC-129` · `SEC-124` bis `SEC-126` · `E2E-061`, `E2E-062` · `ARC-116`, `ARC-117`. Die Spezifikation legt alles fest,
+was dieser Slice baut; er ändert sie nicht.
 
 **Verantwortlich:** —
 
@@ -52,8 +57,8 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Vertrauensanker, Aussteller, Vertrauensdomänen und zugelassene Profile sind versioniert, autorisiert und
 auditiert verwaltet; Widerruf und Rotation wirken nach Profil, der Security Officer entzieht kompromittierte Schlüssel
 per Notfallentzug auch bei nicht auswertbarer Policy, und nach einem Restore mit Restore-Angabe bestätigt die
-Initialisierung Vertrauens- und Sperrstände aus der Ablage, bevor ein betroffener Nachweis angenommen wird; vorher legt
-der Architect das fest.
+Initialisierung Vertrauens- und Sperrstände aus der Ablage, bevor ein betroffener Nachweis angenommen wird, nach
+`SPEC-554` bis `SPEC-557`.
 
 **Herkunft:** Lastenheft 0.103.0 und 0.105.1, angenommener Antrag [CR — Providerneutrale kryptografische
 Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); dritter Slice nach
@@ -74,8 +79,12 @@ Notfallentzugs](../../cr/CR-reichweite-des-notfallentzugs.md)).
   ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) d)) —
   [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md), der die Signale übernimmt;
   dieser Slice erzeugt das Ereignis.
-- Prüfregeln der Profile — [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) und
+- Prüfregeln der Profile und die Statusabfrage mit CRL und OCSP (`SPEC-555` Nr. 1) —
+  [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) und
   [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).
+- Einschränkungsprotokoll und Schutzoperation in `SPEC-382` Nr. 5 h) und `SPEC-348` Nr. 1 —
+  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
+  [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md).
 - Zielwerte für Statusalter, Uhrtoleranz und Rotationsfenster — setzt nach
   [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) eine Änderung des Lastenhefts.
 
@@ -95,40 +104,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile, mit ADR und `Schärft:`, wo
-      eine Entscheidung Architektur-Wirkung hat. Jede Frage hat eine Antwort:
-      - a) **Vertrauenskonfiguration:** Datenstruktur, Versionen, Port, Verwaltung mit Privilegientrennung und
-           Audit-Integrität (Bezug), keine Änderung allein durch die zu prüfende Quelle, begrenztes Überlappungsfenster.
-      - b) **Widerruf und Zeit:** CRL, OCSP und andere Statusnachweise je Profil, Ausgang bei unbekanntem Status,
-           konservative Uhrtoleranz, Caches ohne Wiederannahme.
-      - c) **Notfallentzug:** Aktion in `SPEC-383`, entscheidende Handlung in `SPEC-348` Nr. 1, Ausnahme von der Frage
-           an die Policy (`SPEC-382` Nr. 5 h)), Audit, Reichweite je Mandant und Eingang des Betreibers für mehrere
-           Mandanten nach [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf)
-           h), mit der Aufzählung in `SPEC-300` Nr. 3 f).
-      - d) **Restore:** Ablage der Vertrauens- und Sperrstände nach
-           [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h),
-           Bestätigung bei der Initialisierung ohne Authentisierung an der Stelle, die die Folge-ADR zu
-           [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) nennt,
-           Scheitern bei nicht lesbarer Ablage.
-      - e) **Fälle** zu den Kriterien in Bezug, Zeilen der Rückverfolgbarkeitstabelle.
-- [ ] **Vertrauenskonfiguration, Widerruf und Rotation:** Verwaltung, Prüfung des Status je Profil, Caches, Uhrtoleranz,
-      Ende langlebiger Verbindungen nach Sperre
-      ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g)); Fälle in
-      `make test` und im Testkit.
-- [ ] **Notfallentzug und Bestätigung nach dem Restore:** Notfallentzug durch den Security Officer, auch bei nicht
+- [ ] **Vertrauenskonfiguration, Sperren und Rotation:** Einträge der Installation mit Freigabesignatur und der
+      Mandanten über `TrustConfigurationPort` (`SPEC-554`), `TrustStatePort` in `blf-security`, `TrustBlock`,
+      `trustRevision` und Ereignis (`SPEC-555` Nr. 2 bis Nr. 5), Ende langlebiger Verbindungen nach Sperre
+      ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g), `SPEC-555`
+      Nr. 6), Tabellen nach `SPEC-446` Nr. 5; Fälle in `make test`, `TCF-SC-01` bis `TCF-SC-08` im Testkit, `SEC-126`.
+- [ ] **Notfallentzug und Bestätigung nach dem Restore** nach `SPEC-556` und `SPEC-557`: Notfallentzug durch den
+      Security Officer, auch bei nicht
       auswertbarer Policy, Reichweite allein im Mandanten des Security Officers, Eingang des Betreibers für einen
       Notfallentzug in mehreren Mandanten mit Audit in jedem betroffenen Mandanten, Fälle „Happy Path (Reichweite)“,
       „Boundary (Reichweite)“, „Negative (Reichweite)“ und „Negative (Reichweite des Betreibers)“ zu
       [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), Ablage der
       Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) c): ein nach dem Restore
-      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen.
+      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen; `EMR-SC-01` bis `EMR-SC-08`, `SEC-124`,
+      `SEC-125`, `E2E-061` und `E2E-062`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
-      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
-      Ausnahme mit Grund.
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und jeden Satz der zitierten Kriterien
+      und der berührten Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Statusprüfung bei unbekanntem Status übersprungen,
       abgelaufener Cache-Eintrag angenommen, Bestätigung nach dem Restore entfernt, Notfallentzug über die Policy statt
       an ihr vorbei, Änderung durch die zu prüfende Quelle zugelassen; je mit dem Fall, der rot wird, in §3.
@@ -147,9 +142,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
-      dem Code; unabhängige Verifikation belegt die DoD.
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); `SPEC-554` bis `SPEC-557`
+      haben vor dem Code ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md);
+      unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
@@ -162,18 +157,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
+Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabelle hier, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Historie-Zeile |
-| `docs/plan/adr/` und ADR-Index | neu, falls nötig | Vertrauenskonfiguration und Notfallentzug |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Port der Vertrauenskonfiguration) | neu | Festlegung a) |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt` | update | Ablage der Stände (Festlegung d)) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` | neu / update | `TrustConfigurationPort`, `EmergencyRevocationPort`, `OperatorEmergencyRevocationPort`, `TrustBlock` (`SPEC-554`, `SPEC-556`) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt` | update | Kategorien `TRUST_CONFIGURATION` und `TRUST_BLOCK` (`SPEC-362`, `SPEC-557`) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `blf/core/blf-security/` | update | Verwaltung, Widerruf, Notfallentzug |
-| Module der Profile aus [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) und `blf/adapters/driving/blf-security-oidc/` | update | Statusprüfung je Profil |
+| `blf/adapters/driving/blf-security-proof/` und `blf/adapters/driving/blf-security-oidc/` | update | Konfiguration der Installation mit Freigabe, Abfrage über `TrustStatePort` |
 | `blf/adapters/driven/blf-archive-postgresql/` | update | Ablage der Vertrauens- und Sperrstände |
+| `blf/adapters/driven/blf-persistence-postgresql/` | update | Tabellen der Vertrauenskonfiguration, Sperren und Notfallentzüge |
 | `blf/testing/blf-testing/` | update | Vertragsfälle |
 | Testdateien der berührten Module | neu / update | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -187,7 +181,7 @@ Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix
 | Zeit | innerhalb · auf der Uhrtoleranz · darüber |
 | Initialisierung | mit Restore-Angabe und lesbarer Ablage · ohne lesbare Ablage · ohne Restore-Angabe |
 | Policy | auswertbar · nicht auswertbar (Notfallentzug läuft) |
-| Auslöser | Security Officer des Mandanten · ohne Systemrolle · Mandant außerhalb (nach der Antwort zu M1) |
+| Auslöser | Security Officer des Mandanten · ohne Systemrolle · Mandant außerhalb (`EMERGENCY_SCOPE_EXCEEDED`) · Betreiber der Installation |
 
 ## 4. Trigger
 
@@ -201,9 +195,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung a) verlangt ein eigenes Modul der
-  Vertrauenskonfiguration mit eigener Persistenz; dann trägt ein eigener Slice die Verwaltung, und dieser behält
-  Widerruf, Notfallentzug und Restore.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Liefer-Punkte überschreiten zusammen den Umfang eines
+  Slice; dann trägt ein eigener Slice die Verwaltung nach `SPEC-554`, und dieser behält Sperren, Notfallentzug und
+  Restore.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter
   `docs/plan/cr/` und ist nicht angenommen.
@@ -253,12 +247,13 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, `blf-api`, `blf-security`, die Driving Adapter der Profile und die Ablage.
+Module `blf-api` und `blf-security`, die Driving Adapter der Profile, die Persistenz und die Ablage.
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
 gesichtet. Treffer: `BEO-ALL/freigabeweg-an-der-ausnahme-vorbei` — der Notfallentzug ist eine Ausnahme von der Frage an
 die Policy, die Matrix führt den Auslöser ohne Systemrolle;
-`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) — Liefer-Punkt 1 vor dem Code. Beim Start
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) — die Festlegungen stehen vor dem Code. Beim
+Start
 erneut zu sichten.
 
 Alle berührten Sub-Areas GF.
