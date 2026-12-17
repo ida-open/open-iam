@@ -159,3 +159,148 @@ am besten zusammen mit der Nacharbeit 4, die dieselben Stellen ändert. Die Nach
 
 **Übergabe:** Findings an den Implementer, F-1 zusätzlich an den Architect, weil die geschlossene Menge seine
 Festlegung ist; die Frage zur Lesart an den Menschen; die Klassen in die Closure §7.
+
+## Nachverifikation — 2026-12-17
+
+**Gegenstand:** Nacharbeit auf dem Zweig `slice-376`, Prüfstand `a71a09422`: `git diff a8abd5a8d..a71a09422` (Code und
+Fälle `d1b4e7821`, Literal-Fall und Gesehen rot `746f81688`, Stempel `cb34eb8d8`, Matrix `a71a09422`), davor
+`git diff 11dfb052e..5a9398fc9`. Grundlage sind dieser Bericht und die Nachschau des Reviews (`a8abd5a8d`, N-1 bis N-3).
+`SPEC-041` d) in der Fassung `ce63dbbb7`; `git diff ce63dbbb7 a71a09422 -- spec/` ist leer. Frischer Kontext.
+
+**Rolle:** `.claude/agents/verifier.md` · **Modell:** claude-opus-5-5 · **Datum:** 2026-12-17.
+
+### Ausgang der Nachschau
+
+| Befund | Geschlossen | Beleg |
+|---|---|---|
+| N-1 | ja | `PackageLoad.read` weist mit Stand ab, wenn das Kennzeichen gesetzt ist oder `containsForeignOperation` anschlägt, `checkedActive` ebenso mit `containsForeignPolicyOperation`; die Suche läuft nur nach einer Abweisung des Lesers und hängt nicht an seiner Reihenfolge |
+| N-2 | Grenze mit Träger | §3 und §6 nennen sie mit zutreffender Begründung, Träger slice-530 |
+| N-3 | ja, Rest siehe NV-3 | Den Stand trägt in `checkedLoad` und `activeModel` allein `LoadCheckFailed`; `keys` in `PackageApprovals`; `open` mit `unavailable` für `lockAssignments` und `view` |
+
+**N-1 nachgerechnet gegen `SPEC-041` d).** Soll: Eine nicht zugelassene Operation ist wie ein falscher `digest`
+(`RejectedRulePackageLoad` bzw. `rejectedStand` mit `RULE_PACKAGE_INTEGRITY_FAILED`, Audit nach i)). Jede übrige
+Abweisung des Inhalts ist bei Regelpaketen `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand, beim Modell `FAILED` mit
+`POLICY_UNAVAILABLE` ohne `rejectedStand`.
+
+| Zelle | Erster Verstoß des Lesers | Suche | Ergebnis | Fall |
+|---|---|---|---|---|
+| Regelpaket „davor“ | `commandType` `FREMD` (kein Kennzeichen) | `dateAdd` im Feldausdruck | mit Stand | `RuleStands` aktiv und referenziert, `ProcessKernel`, Katalog über `activationStand` |
+| Regelpaket „danach“ | `dateAdd` in `when` (Kennzeichen) | — | mit Stand | dieselben drei Stellen |
+| Regelpaket ohne Operation | `FREMD` mit Literal | nichts | `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand | `RuleStands`, `ProcessKernel` |
+| Literal mit Operationsform im Wert | Literal `TEXT` mit Objekt als Wert | Wert nicht gelesen | `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand | `RuleStands` |
+| Modell „davor“ | Ziel ohne Relationsfrage, Bedingung des Ziels nicht gelesen | `dateAdd` in `target.condition` | `FAILED`, `POLICY_UNAVAILABLE`, `rejectedStand`; `RejectedModelLoad` | `decide`, `mutationModel` |
+| Modell „danach“ | `dateAdd` (Kennzeichen) und nicht registrierter Typ | — | wie „davor“ | dieselben |
+| Modell ohne Operation | Typ nicht im Snapshot | nichts | ohne `rejectedStand` | L6 aus der ersten Runde |
+
+Alle Zellen stimmen mit der Spezifikation überein. Erst „davor“ verlangt die Suche; „danach“ ist die Kontrolle.
+
+**Reichweite der Suche.** Ausdrücke stehen nach `SPEC-463` Nr. 1 c) in `rules` (`when`, `effect.value`), in
+`processes` (Feldausdrücke von `APPLY_COMMAND`) und im Modell in `condition` und `target.condition` unter
+`policyModel.rules`. Die Suche geht jeden Knoten unter `rules` und `processes` bzw. `policyModel.rules` durch, auch
+unbekannte Felder. `processAborts` und `segregationRules` (`SPEC-311` Nr. 1) führen keine Ausdrücke. `metadata` ist
+nach Nr. 1 d) ein Objekt aus Zeichenketten. `testCases` liest das Laden nicht (`includeCases = false`). Eine nicht
+durchsuchte Stelle mit Ausdruck gibt es nicht.
+
+**N-3 gegen `SPEC-388` Nr. 1 a) und `SPEC-463`.** `open` macht jede `RuntimeException` aus `lockAssignments` und
+`view` zu `POLICY_UNAVAILABLE` ohne Stand; `TransactionFailed` und `ScopeViolation` gehen unverändert durch. Das trägt
+„eine Ausnahme“ nach Nr. 1 a). Im Katalog bleibt eine `BlfException` aus `RecordStore` ohne Stand mit ihrem Code. Eine
+Ladeabweisung aus dem Lesen der Schlüssel wird zur `BlfException` und erreicht `Rejection.unless` nicht als
+Ladevorgang. Rest siehe NV-3.
+
+### Befunde der ersten Runde
+
+| Befund | Weiter geschlossen | Beleg |
+|---|---|---|
+| F-1 | ja | `PackageLoad.read` vergleicht `stored != envelope.canonical` vor dem Lesen des Inhalts; an allen drei Ladestellen der Regelpakete |
+| F-2 | ja | L5 trägt `digested(...)`; die Nacharbeit ändert den Fall nicht |
+| F-3 | ja | Die neuen Fälle taggen „[LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Negative · …“; die Matrix führt `Negative` mit 12 Fällen (8 und die 4 Fälle zu N-1) |
+| F-5 | ja | „Boundary und Negative der Bezüge“ ordnet jedes Kriterium zu; zur Formulierung siehe NV-4 |
+
+### DoD je Punkt
+
+| Liefer-Punkt | Bestätigt | Beleg |
+|---|---|---|
+| Festlegung | ja | `SPEC-041` d) unverändert seit `ce63dbbb7`, Historie vorhanden |
+| Laden | ja | L0 bis L6, (F), (O) und N-1 nachgerechnet; Mutationen unten rot |
+| Ausfall der Sicht | ja | Unverändert aus der ersten Runde; Guard in `open` jetzt mit beiden Quellen, Mutation m5 rot |
+| Tags | ja | `make spec-abdeckung` selbst gefahren: Exit 0, `0 Befunde`, Matrix und Stempel danach unverändert (`git status` leer). Seit `b9313fe50` kein weiterer Merge von `main` |
+| `make gates` grün | ja, mit NV-1 | `.harness/state/gates-passed.head` nennt `a71a09422` = HEAD. `make stempel-check` selbst gefahren: Exit 0, aber drei Integrationseinheiten ohne gültigen Stempel (NV-1). E2E nicht gefahren ([ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), Closure) |
+| Review | ja | Nachschau `a8abd5a8d` liegt vor |
+| Doku-Update | nicht nötig | Kein öffentlicher Vertrag geändert; `LoadCheckFailed` ist `internal` |
+| Closure-Pflichten | offen | gehören der Closure |
+
+**Kopf und §3 gegen den Diff.** Der Kopf ist unverändert und stimmt; `SPEC-388` Nr. 1 a) steht in der Planänderung in
+§1. Jede geänderte Datei aus `a8abd5a8d..a71a09422` hat ihre Zeile in der §3-Tabelle. Die Tabelle der Einschleusstellen
+nennt `checkedLoad`, `activeModel`, `PackageApprovals` und `open` mit `lockAssignments`.
+
+**Abgleich mit den Listen des Plans.** Keine DoD-Zeile sagt zu, was „Ausdrücklich NICHT“ ausschließt.
+
+**Restpunkt aus §6.** Er liegt außerhalb von §1. `Rejection.unless` und die Fänger in `ObjectTransactions`,
+`RecalculationRunner`, `RuleActivationWork`, `ObjectComponent` und `DefaultAuthorizationStep` laden keinen Stand. Sie
+machen aus einer Ladeabweisung das Audit-Ereignis, und §1 schließt „Änderung am Weg des Audit-Ereignisses“ aus. Keine
+dieser Dateien liegt im Diff des Slice (`git diff 64eaa31d3..a71a09422`). Den Träger legt die Closure an.
+
+### Mutationen der Nachverifikation
+
+In der Wegwerfkopie `../open-iam-v376mut` von `a71a09422` (`worktree-add.sh`), je Mutation allein, Gradle-Test der
+Module unter `systemd-run` mit 6 GiB; danach Kopie und Zweig entfernt. Kontrolle unmutiert grün.
+
+| Mutation | Rot | In „Gesehen rot“ |
+|---|---|---|
+| m1 `PackageLoad` ohne Suche (erster Verstoß entscheidet, Regelpakete) | N-1 an `RuleStands` („davor“), `ProcessKernel`, Katalog | ja |
+| m2 `checkedActive` ohne Suche (erster Verstoß entscheidet, Modell) | N-1 `TenantModelPolicyTest` | ja |
+| m3 `checkedLoad` gibt jeder `BlfException` den Stand | „Ausnahme eines anderen Vertrags beim Laden traegt keinen Stand“ | ja |
+| m4 Suche liest den Wert eines Literals | Literal-Zelle in `RuleStandsLoadCheckTest` | ja |
+| m5 `open` ruft `lockAssignments` ungeschützt | „Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand“ | ja |
+
+Die übrigen Zeilen von „Gesehen rot“ habe ich nicht selbst gefahren.
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| NV-1 | MEDIUM | `make stempel-check` nennt `integration-blf-archive-postgresql-jdk21`, `integration-blf-persistence-postgresql-jdk21` und `integration-open-iam-connector-keycloak-jdk21` mit ungültigem Stempel; in der ersten Runde nannte es keine. Die Nacharbeit ändert ihre Eingänge (`blf-model`, `blf-catalog`, `blf-policy`). | [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) | `stempel/integration-*` | ja: `make integration-test` (Docker), danach `make stempel-check` ohne Nennung | Integrationsstempel nach Nacharbeit veraltet |
+| NV-2 | LOW | Das KDoc „Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils.“ steht verwaist vor dem KDoc von `containsForeignOperation`; `readPolicyExpression` hat keines mehr. | `AGENTS.md` §3.7 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` · `/** Gleiches Ausdrucksformat` | ja: Lesen | Kommentar an falscher Stelle |
+| NV-3 | LOW | Rest der Klasse aus N-3. `checkedLoad` und `activeModel` geben jeder `IllegalArgumentException` außer `ScopeViolation` den Stand, auch einer aus `RecordStore` oder der Allowlist. Das KDoc sagt „ein anderer `IllegalArgumentException` ist ein unlesbarer gespeicherter Wert“. `checkedLoad` nimmt nur einer fremden `RejectedRulePackageLoad` den Stand, `activeModel` nur einer `RejectedModelLoad`. Die §3-Tabelle sagt allgemein „eine fremde Ladeabweisung verliert ihn“. Den Fang der `IllegalArgumentException` gab es schon vor dem Slice, und der Bestand erzeugt keinen der Fälle. | `SPEC-041` i), Nachschau „Code einer fremden Ausnahme übernommen“ | `RulePackageCatalog.kt` · `} catch (_: IllegalArgumentException) {` in `checkedLoad` und `activeModel` | ja: Fall mit `RecordStore`, der beim Lesen der Entgegennahme `IllegalArgumentException` wirft | Code einer fremden Ausnahme übernommen |
+| NV-4 | INFO | „Boundary und Negative der Bezüge“ sagt zu `PackageContentReader.canonical` „dieser Slice ändert dort nichts“ und zur Liste der Schlüssel „ändert diese Wege nicht“. Die Nacharbeit ändert dort den Typ der Ausnahme (`LoadCheckFailed`, `keys`); Code und Ergebnis der Prüfung bleiben gleich. | `AGENTS.md` §3.7 sinngemäß | Plan §3 · „dieser Slice ändert dort nichts (§1)“ | ja: Lesen | Zusage im Plan nicht nachgezogen |
+| NV-5 | INFO | Die Suche wertet jedes Objekt mit `op` als Zeichenkette unter `rules` und `processes` als Ausdruck, auch an einer Stelle, die kein Ausdruck ist (unbekanntes Feld, Feld `attr` mit `args`). Ein solcher Inhalt wird mit Audit statt als „nicht ladbar“ abgewiesen. Ein Stand mit nachgewiesenem `digest` erreicht das nur, wenn eine spätere Fassung ein Feld wegnimmt. | `SPEC-041` d) „Operation eines Ausdrucks“ | `RulePackage.kt` · `else -> json.fields.values.any { foreign(it, operations) }` | ja: Fall mit unbekanntem Feld `{"op":"dateAdd"}` in einer Regel | Suche breiter als die Stelle |
+
+**Klasse statt Einzelkorrektur.** NV-3 gehört zur Klasse „Code einer fremden Ausnahme übernommen“ (Review F-1 →
+N-2, N-3 → NV-3). Verlangt ist die vollständige Abdeckung an den Ladestellen des Katalogs: Jeder Fang in `checkedLoad`
+und `activeModel`, der einen Stand vergibt oder entzieht, hat einen Fall oder steht in §7 als benannte Grenze. Dazu
+gehören `IllegalArgumentException` und die fremde Ladeabweisung der anderen Art. Benannte Grenze mit dem Träger aus
+§6 genügt. Das ist die zweite Nachrunde; trifft eine dritte die Klasse wieder, geht die Wahl an den Menschen.
+
+### Negativbefunde der Nachverifikation
+
+| Bereich | Ergebnis |
+|---|---|
+| Vier Ladestellen | geprüft; `RuleStands.verify`, `ProcessKernel.definitions`, `PackageContentReader.regular` ohne `activating` über `PackageLoad`, `checkedActive` mit eigener Suche; keine weitere Ladestelle ruft den Leser |
+| Operationsmengen der Suche | geprüft; `OPERATIONS` bzw. `POLICY_OPERATIONS`, `literal` und `attr` wie im Leser |
+| `ModelRightsChangeGuard.open` | geprüft, ohne Befund; `TransactionFailed` und `ScopeViolation` unverändert |
+| `PackageApprovals.keys` | geprüft, ohne Befund |
+| Tags der neuen Fälle gegen den Rumpf | geprüft, ohne Befund |
+| Matrix | `make spec-abdeckung` Exit 0, Zahlen gegen Tags nachgezählt (`SPEC-041` +5, [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Negative +4) |
+
+### Summary der Nachverifikation
+
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 0 |
+| MEDIUM | 1 |
+| LOW | 2 |
+| INFO | 2 |
+
+**Finding-Klassen:** Integrationsstempel nach Nacharbeit veraltet · Kommentar an falscher Stelle · Code einer fremden
+Ausnahme übernommen · Zusage im Plan nicht nachgezogen · Suche breiter als die Stelle
+
+### Verdikt der Nachverifikation
+
+N-1 und N-3 sind geschlossen, F-1, F-2, F-3 und F-5 bleiben es. Die DoD ist bis auf die Closure-Pflichten erfüllt.
+
+**Merge-blockierend:** ja, allein wegen NV-1. Der Code muss sich dafür nicht ändern: `make integration-test` fahren und
+die Stempel committen, danach nennt `make stempel-check` keine Einheit. NV-2 und NV-3 gehen in §7, NV-3 als Fall
+oder als benannte Grenze mit Träger. NV-4 und NV-5 blockieren nicht.
+
+**Übergabe:** NV-1 und NV-2 an den Implementer oder die Closure; NV-3 an die Closure mit dem Träger aus §6; die Klassen
+in §7.
