@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -159,6 +160,37 @@ internal class RecalculationLoadAuditTest : RecalculationFixture() {
 
         modelUnavailable = false
         assertEquals(WorkResult(0, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single { it.jobId == waiting.jobId }.status)
+    }
+
+    /**
+     * Zwei fällige Aufträge, Übernahmegrenze 1: Nach dem Abschluss des ersten ruht der Mandant, bevor die Restprobe
+     * ihn liest. Der Aufruf meldet `WorkResult(1, false)`, der zweite Auftrag bleibt `PENDING`. Ist der Mandant
+     * wieder aktiv, bearbeitet der nächste Aufruf ihn und meldet keinen Rest.
+     *
+     * @spec SPEC-486 Nr. 1 ruhende Arbeit zählt nicht als Rest
+     */
+    @Test
+    fun `Mandant ruht nach der Gruppe und die Restprobe meldet keinen Rest`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        create(commandId = "zweite-berechnung")
+        var suspend = true
+        val worker = runner(claimSize = 1) { tenant ->
+            if (suspend && tenant == a && jobsOf(a).any { it.status == RecalculationStatus.COMPLETED }) {
+                tenantStates[a] = TenantState.SUSPENDED
+                suspend = false
+            }
+        }
+        val scope = WorkScope.Tenant(a)
+
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(TenantState.SUSPENDED, tenantStates[a])
+        val waiting = jobsOf(a).single { it.status != RecalculationStatus.COMPLETED }
+        assertEquals(RecalculationStatus.PENDING, waiting.status)
+
+        tenantStates[a] = TenantState.ACTIVE
         assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
         assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single { it.jobId == waiting.jobId }.status)
     }
