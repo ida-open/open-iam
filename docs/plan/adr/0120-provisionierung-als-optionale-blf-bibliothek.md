@@ -16,8 +16,11 @@ der ADR-0018 gelten fort.
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
-[`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung);
+[`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung),
+[`LH-FA-55`](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) (Restore-Sperre der
+Fachdomäne `iam`);
 Rahmen: [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0121](0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) (Wiederanlaufsperre),
 [ADR-0067](0067-port-module-und-domain-modelle.md) (Port-Module),
 [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) (Fitness Functions)
 

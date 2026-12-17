@@ -54,7 +54,10 @@ oder einen Austritt mit Eintrag in der Ablage endete. Alles Übrige dieser drei 
 [`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter),
 [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten),
 [`SPEC-680`](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne),
-[`SPEC-674`](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
+[`SPEC-674`](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration),
+[`SPEC-677`](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 f),
+[`SPEC-531`](../../../spec/specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module),
+[`ARC-005`](../../../spec/architecture.md#arc-005), [`ARC-222`](../../../spec/architecture.md#arc-222)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Hard Rule für Accepted-ADRs — die abgelösten Stellen bleiben im
 Text der Vorgänger stehen; diese ADR löst sie ab.
@@ -120,6 +123,10 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
    nach [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) ist diese Sperre ihre Restore-Sperre; deren
    allgemeine Regel mit `ProvisioningRestoreLock` und Freigabe je Fachdomäne gilt für `iam` nicht
    ([`LH-FA-62`](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l), `SPEC-680` Nr. 4).
+   Der Worker der Bibliothek liest Sperre, Vorbehalt und die Teilung eines Auftrags über den Vertrag `RestoreHold`, den
+   `open-iam-provisioning` umsetzt, sendet zuerst die Entzüge und stellt den Auftrag danach per Compare-and-Set nach
+   `HELD` (`SPEC-674` Nr. 3 d), `SPEC-677` Nr. 2 f)); die Arbeit `PROVISIONING_ORDER` stößt ihn an, und
+   `open-iam-provisioning` bearbeitet Aufträge nicht selbst (`SPEC-531`).
    `HELD` und die Freigabe erweitern `open-iam-api`; die Aussage von ADR-0120 Nr. 3 gilt für die Bibliothek, nicht für
    diese Erweiterung (`SPEC-674` Nr. 4).
 

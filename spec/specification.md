@@ -10926,7 +10926,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) | [LH-FA-59.a](#lh-fa-59a--sicherheitsinformationen-und-auflagen), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-650](#spec-650--auflagen), [SPEC-651](#spec-651--gültigkeitsgrenze), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-07` bis `DEC-CT-09` (SPEC-659), `DPOL-E2E-005` bis `DPOL-E2E-008` (SPEC-660), SEC-226 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) | [LH-FA-60.a](#lh-fa-60a--generische-trust-infrastruktur), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy) | `SIG-CT-01` bis `SIG-CT-06` (SPEC-659), `DPOL-E2E-009` bis `DPOL-E2E-011` (SPEC-660), SEC-222 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) | [LH-FA-61.a](#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), [SPEC-652](#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs), [SPEC-653](#spec-653--invalidierung-neubewertung-und-maßnahmen), [SPEC-654](#spec-654--schutzoperation), [SPEC-655](#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben), [SPEC-657](#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) | `PEP-CT-01` bis `PEP-CT-06` (SPEC-659), `DPOL-E2E-012` bis `DPOL-E2E-019` (SPEC-660), SEC-223 bis SEC-225 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
-| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung) | `PRV-CT-01` bis `PRV-CT-25`, `PTC-CT-01` bis `PTC-CT-05` (SPEC-682), SEC-227 (SPEC-057) | `make test` (SPEC-682) |
+| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | `PRV-CT-01` bis `PRV-CT-25`, `PTC-CT-01` bis `PTC-CT-05` (SPEC-682), SEC-227 (SPEC-057) | `make test` (SPEC-682) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
@@ -13759,7 +13759,7 @@ IamBackgroundWork = LIFECYCLE_DUE | TENANT_ERASURE | PRINCIPAL_LINK_EXPIRY | SOU
 | `ROLE_RECALCULATION` | `open-iam-access` | Neuberechnungsaufträge der Rollen (SPEC-308 Nr. 5 b)) | `TENANT` |
 | `GOVERNANCE_DUE` | `open-iam-governance` | Antragsfrist, Ablauf der Ausnahmen mit Meldung und der Vertretungen, Fristende der Kampagnen und Verfall ihrer Vorlagen (SPEC-315 Nr. 4 und Nr. 5) | `TENANT` |
 | `REQUEST_EXECUTION` | `open-iam-governance` | genehmigte, nicht ausgeführte Anfragen (SPEC-310 Nr. 6, SPEC-315 Nr. 5) | `TENANT` |
-| `PROVISIONING_ORDER` | `open-iam-provisioning` | fällige Provisionierungsaufträge (SPEC-119 Nr. 3, SPEC-451 Nr. 5) | `TENANT` |
+| `PROVISIONING_ORDER` | `open-iam-provisioning` | fällige Provisionierungsaufträge (SPEC-119 Nr. 3, SPEC-451 Nr. 5), bearbeitet vom Worker der Provisionierungsbibliothek (SPEC-674 Nr. 2) | `TENANT` |
 | `TARGET_DERIVATION` | `open-iam-provisioning` | Neuableitungen nach einer Zielfreigabe samt scheiternder Paare (SPEC-408 Nr. 7 d)) | `TENANT` |
 | `INVENTORY_RUN` | `open-iam-provisioning` | angeforderte Bestandsaufnahmen (SPEC-363 Nr. 2) | `TENANT` |
 | `DRIFT_CHECK` | `open-iam-provisioning` | fällige Drift-Prüfungen je Ziel und Abbildung nach `DRIFT_CHECK_INTERVAL` (SPEC-183, SPEC-140) | `TENANT` |
@@ -15958,7 +15958,9 @@ ResumeResult          { items[] { orderId, result: RESUMED | REJECTED, code? }, 
 
 ### SPEC-988 — Wiederanlaufsperre und Zustand `HELD`
 Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) im IAM-Modul
-`open-iam-provisioning`; Abfrage und Freigabe stehen in SPEC-989.
+`open-iam-provisioning`; Abfrage und Freigabe stehen in SPEC-989. Die Bearbeitung nach Nr. 4 führt der Worker der
+Provisionierungsbibliothek (SPEC-674 Nr. 2) in der Prüfung nach SPEC-677 Nr. 2 f) aus; Sperre, Vorbehalt und die
+Teilung der Operationen liest er über `RestoreHold` (SPEC-674 Nr. 3 d)), den `open-iam-provisioning` umsetzt.
 1. **Datensatz:** `RestartHold { tenantId, restoreId, since, releasedAt?, releasedBy? }` in `iam_restart_hold`, eine
    Zeile je Mandant. Die Sperre des Mandanten ist aktiv, solange die Zeile besteht und `releasedAt` fehlt.
    `releasedBy` ist der `ActorRecord` des Freigebenden (SPEC-348 Nr. 4). `TargetPair.retainedHold` (SPEC-451) hält
@@ -16034,8 +16036,11 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
      `ACCESS_DENIED`); ein Principal einer Dienstidentität erfüllt sie nicht. Die Personen des Freigebenden und der
      Aufträge folgen den Zuordnungen nach dem Anwenden des Einschränkungsprotokolls (SPEC-984 Nr. 3 d)); eine im
      Verlustfenster gelöste oder geänderte Zuordnung mit Eintrag trägt keine Freigabe. Lesart zu
-     [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l): Eine Zuordnung, die allein die
-     wiederhergestellte Datenhaltung führt, ist eine, deren Ende das Protokoll führt; sie ist damit entfernt;
+     [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) nach dem Wortlaut von
+     [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d): Jede wiederhergestellte Zuordnung trägt
+     vor der Freigabe keine Änderung, die ein Recht herstellt, und ist keine Grundlage, die das Zurückhalten eines
+     Auftrags aufhebt; aufgehoben wird es allein mit `releaseHeld` (e)), und bis dahin bleibt jeder Auftrag mit
+     erlaubender Operation `HELD` (SPEC-988 Nr. 4), gleich welche Zuordnung ihn begründet;
    - c) ist die Sperre nicht aktiv, kein Auftrag `HELD` und kein Paar mit `retainedHold`,
      `PROVISIONING_ORDER_STATE_INVALID` ohne Audit-Ereignis;
    - d) mit eingebundenen Identitäten gilt die Ausnahme für jeden Auftrag, dessen `subjectPersonIds` sich mit den
@@ -26419,9 +26424,12 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      der beiden Module einen Import aus `io.github.pt9912.openiam.iam` oder eine Projektkante außerhalb der Tabelle;
      `ARCH-NEG-39` meldet eine Projektkante eines Kern-Moduls nach a) auf eines der beiden.
 2. **Ort der Zustandsmaschine:** Die Zustände und Übergänge eines Auftrags nach SPEC-119 Nr. 3 setzt `blf-provisioning`
-   als `OrderStateMachine` um, ergänzt um `HELD` (SPEC-680) und die Schreibsperre (SPEC-677). Die Zustandsmaschine kennt
-   weder Identitäten noch Konten; was die IAM-Provisionierung darüber hinaus verlangt (Tresor, Policy, Drift-Policy,
-   Abbildung), führt `open-iam-provisioning` über die Verträge nach Nr. 3 ein.
+   als `OrderStateMachine` um, ergänzt um `HELD` (SPEC-680, für `iam` SPEC-988) und die Schreibsperre (SPEC-677). Die
+   Zustandsmaschine kennt weder Identitäten noch Konten; was die IAM-Provisionierung darüber hinaus verlangt (Tresor,
+   Policy, Drift-Policy, Abbildung), führt `open-iam-provisioning` über die Verträge nach Nr. 3 ein. Den Worker, der
+   Aufträge übernimmt, prüft, schreibt und verifiziert, stellt `blf-provisioning` für jede Fachdomäne, auch für `iam`;
+   dort stößt ihn die Arbeit `PROVISIONING_ORDER` (SPEC-531) an, und `open-iam-provisioning` bearbeitet Aufträge nicht
+   selbst.
 3. **Verträge zwischen Bibliothek und Fachdomäne** (`blf-provisioning-api`):
 
    ```text
@@ -26447,6 +26455,12 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    RestrictionLedger {
      confirmed(tx: Transaction, tenantId: TenantId, domainId: Text, resourceId: UUID, desiredVersion: Long): Boolean
    }
+   RestoreHold {
+     state(tx: Transaction, tenantId: TenantId, domainId: Text, resourceId: UUID): HoldState
+     split(order: ProvisioningOrder): HoldSplit
+   }
+   HoldState = NONE | ACTIVE { restoreId: UUID } | RETAINED { restoreId: UUID }
+   HoldSplit { restricting: List<WriteOperation>, permitting: Set<Text> }
    ProvisioningAuthority {
      authorize(context: SecurityContext, domainId: Text, operation: AuthorityOperation, bindingId: Text?,
                resourceId: UUID?): AuthorityResult
@@ -26468,6 +26482,14 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e)); die Fachdomäne setzt ihn um.
    - c) `RestrictionLedger` setzt eine Fachdomäne um, die Einschränkungen in der Ablage führt (SPEC-680 Nr. 2); ohne
      Umsetzung gilt `false`. Die Fachdomäne `iam` setzt ihn nicht um; für sie gilt SPEC-680 Nr. 4.
+   - d) `RestoreHold` setzt eine Fachdomäne um, deren Sperre nach einem Restore je Ressource gilt und einen Auftrag mit
+     einschränkenden und erlaubenden Operationen kennt; mit Umsetzung prüft SPEC-677 Nr. 2 f) über ihn, nicht nach
+     SPEC-680 Nr. 1 bis Nr. 3. `state` liest Sperre und Ressource mit `FOR SHARE` in der Transaktion des Aufrufers:
+     `ACTIVE` bei aktiver Sperre des Mandanten, `RETAINED` bei einem Vorbehalt für die Ressource, sonst `NONE`. `split`
+     teilt die Operationen eines Auftrags in die Zielvorgabe der Entzüge (`restricting`) und die Namen der erlaubenden
+     Operationen (`permitting`). Die Fachdomäne `iam` setzt ihn in `open-iam-provisioning` um: `ACTIVE` aus
+     `RestartHold`, `RETAINED` aus `TargetPair.retainedHold` des Paars der Ressource (SPEC-988 Nr. 1, SPEC-451),
+     `restricting` nach SPEC-137 Nr. 11 a), `permitting` nach SPEC-988 Nr. 3 als Teilmenge der Menge in SPEC-988 Nr. 5.
 4. **Migration der API** ([LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)):
    Durch die Bibliothek bleibt `open-iam-api` quellen- und binärkompatibel; `ProvisioningTarget`,
    `ProvisioningOrderPort` und ihre Typen ändern sich durch sie nicht. Der Wert `HELD` von `ProvisioningOrderState` und
@@ -26637,7 +26659,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    derselben Ressource und `desiredVersion` beginnt keinen Schreibaufruf, solange der einschränkende nicht `VERIFIED`
    oder `DISCARDED` ist.
 2. **Prüfungen vor jedem Schreibaufruf,** in dieser Reihenfolge; die erste Abweisung beendet den Versuch ohne
-   Schreibaufruf und wird auditiert:
+   Schreibaufruf und wird auditiert. f) mit `RestoreHold` ist keine Abweisung, sondern teilt den Versuch:
    - a) Mandant und Bindung: Die Bindung gehört dem Mandanten des Auftrags und ist `ACTIVE`; sonst
      `TENANT_BINDING_MISMATCH` bzw. `BINDING_NOT_ACTIVE`, ohne Zugriff auf Ziel oder Zugangsdaten.
    - b) Aktualität: `desiredVersion` ist die aktuelle der Ressource; sonst `DISCARDED` (`ORDER_SUPERSEDED`).
@@ -26646,7 +26668,13 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    - e) Operation freigegeben, Zielfähigkeit nachgewiesen (SPEC-678 Nr. 2), Eigentum und Verwaltungsumfang (SPEC-675 Nr.
      4): sonst `OPERATION_NOT_RELEASED`, `CAPABILITY_MISSING`, `OWNERSHIP_MISSING` bzw. `FIELD_NOT_MANAGED`; der Auftrag
      geht nach `QUARANTINED`.
-   - f) Restore-Sperre (SPEC-680).
+   - f) Restore-Sperre: ohne Umsetzung von `RestoreHold` (SPEC-674 Nr. 3 d)) nach SPEC-680 Nr. 2. Mit Umsetzung liest
+     der Worker `RestoreHold.state` in der Transaktion dieser Prüfung. Ist er nicht `NONE` und `split(order).permitting`
+     nicht leer, sendet der Versuch zuerst allein `restricting`, für diese Operationen nach a) bis e) und g) geprüft,
+     verifiziert sie durch Lesen und stellt den Auftrag danach per `OrderStore.compareAndSet` nach `HELD`; ist
+     `restricting` leer, ohne Schreibaufruf. Der Compare-and-Set liest `state` erneut und schreibt bei `NONE` `PENDING`
+     statt `HELD`. So wartet kein Entzug eines Auftrags auf die Freigabe der erlaubenden Operationen. Für `iam` ist das
+     SPEC-988 Nr. 4; den Übergang nach `HELD` erfasst kein Audit-Ereignis (SPEC-988 Nr. 6).
    - g) Lease nach SPEC-119 Nr. 3 (Fencing).
 3. **Schreibsperre bei unbekanntem Ausgang:** Endet ein Schreibaufruf ohne bekannten Ausgang (Timeout, Abbruch,
    `UNKNOWN`), trägt die Ressource `WriteLock { resourceId, orderId, since }`; kein Auftrag der Ressource, auch kein
@@ -26737,9 +26765,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 
 ### SPEC-680 — Restore-Sperre je Fachdomäne
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l).
-1. **Entstehen:** Mit `RestoreNotice` setzt `applyRestore` (SPEC-428 Nr. 3 d)) für jede Fachdomäne und jeden Mandanten
-   `ProvisioningRestoreLock { tenantId: TenantId, domainId: Text, restoreId: UUID, lockedAt: Instant, releasedAt:
-   Instant?, releasedBy: PrincipalRef? }`. Ohne Angabe entsteht keine.
+1. **Entstehen:** Mit `RestoreNotice` setzt `applyRestore` (SPEC-428 Nr. 3 d)) für jede Fachdomäne außer `iam` (Nr. 4)
+   und jeden Mandanten `ProvisioningRestoreLock { tenantId: TenantId, domainId: Text, restoreId: UUID, lockedAt:
+   Instant, releasedAt: Instant?, releasedBy: PrincipalRef? }`. Ohne Angabe entsteht keine.
 2. **Wirkung:** Solange die Sperre besteht, ist ein erweiternder Auftrag (SPEC-677 Nr. 1 b)) `HELD`, außer
    `RestrictionLedger.confirmed` ist für Ressource und `desiredVersion` wahr; ohne Umsetzung des Vertrags gilt das für
    alle erweiternden Aufträge der Fachdomäne. Ein neutraler Auftrag (SPEC-677 Nr. 1 c)) läuft. `HELD` übernimmt kein
@@ -26755,7 +26783,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 4. **IAM:** Für die Fachdomäne `iam` gelten statt Nr. 1 bis Nr. 3 die Wiederanlaufsperre und ihre Freigabe nach
    SPEC-988 und SPEC-989 ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)); es ist eine
    Regel, nicht zwei. Für `iam` entsteht keine `ProvisioningRestoreLock`, sondern `RestartHold` (SPEC-988 Nr. 2); die
-   Prüfung nach SPEC-677 Nr. 2 f) ist die nach SPEC-988 Nr. 4 samt `retainedHold`; zurückgehalten ist jeder Auftrag mit
+   Prüfung nach SPEC-677 Nr. 2 f) ist die nach SPEC-988 Nr. 4 samt `retainedHold`, über `RestoreHold` (SPEC-674 Nr. 3
+   d)), den `open-iam-provisioning` umsetzt; zurückgehalten ist jeder Auftrag mit
    einer erlaubenden Operation nach SPEC-988 Nr. 3, ohne die Ausnahme über `RestrictionLedger.confirmed` nach Nr. 2,
    weil [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) jeden erlaubenden Auftrag
    zurückhält; ein gemischter Auftrag führt seine Entzüge aus und wartet mit den erlaubenden Operationen (SPEC-988 Nr. 4
@@ -27367,3 +27396,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: steigende Zeitpunkte der Einträge je Identität und Ordnung der Ablage (SPEC-982 Nr. 4, SPEC-983 Nr. 2); Bestätigt als Zustand nach [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c) (SPEC-983 Nr. 4); ein angewendeter Austritt hebt eine Sperre des Stands nicht auf, der Austritt bleibt fällig (SPEC-984 Nr. 3 c), SPEC-224 Nr. 1); absolute Frist der Zustimmung (SPEC-986 Nr. 5); Vorbehalt des Paars nach der Freigabe (SPEC-988, SPEC-989, SPEC-451, SPEC-119); Tabelle, Umstellung, Rechte und Mandant der Ablage (SPEC-411 Nr. 4 bis Nr. 9); Restore-Test nach der Messmethode von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) und Einschränkungen in der Leistungsmessung (SPEC-203, SPEC-189); Fälle zu `RELINK`, Sperre aus `LEFT` und `DELETED`, Austritt unter der Sperre, fail-closed und je Ziel (SPEC-234, SPEC-057, SPEC-500); Rückverfolgung (SPEC-280) |
 | 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: Vorbehalt der Freigabe für jedes Paar der eigenen Person mit einem nicht abgeschlossenen Auftrag und Folge zur Freigabe (SPEC-988 Nr. 4, SPEC-989 Nr. 3 und Nr. 5); getypter Ursprung von `sourceExitDue`, Löschfrist eines aufgeschobenen Austritts ab dem Eintrag, `lastRestrictionAt` (SPEC-224 Nr. 1, SPEC-359 Nr. 5 i), SPEC-983 Nr. 2, SPEC-984 Nr. 3 c)); Fälle (SPEC-234, SPEC-057) |
 | 2026-12-17 | Wiederanlaufsperre und Restore-Sperre der Provisionierungsbibliothek zusammengeführt: für die Fachdomäne `iam` gelten allein SPEC-988 und SPEC-989, ohne `ProvisioningRestoreLock` und ohne Freigabe über `ProvisioningRestorePort` (SPEC-680 Nr. 4, SPEC-674 Nr. 3 und Nr. 4); Vertrag der Einschränkungen der IAM-Module als `IamRestrictionLedger` (SPEC-983 Nr. 1); Zuordnungen bei der Freigabe nach dem Anwenden des Protokolls (SPEC-989 Nr. 3 b)); Listen der Audit-Ereignisse, Objektarten, Aktionen und Initialisierung um beide Zielbilder ergänzt (SPEC-123, SPEC-348, SPEC-382, SPEC-383, SPEC-428) |
+| 2026-12-17 | Naht zwischen Provisionierungsbibliothek und Wiederanlaufsperre: Vertrag `RestoreHold` mit Zustand der Sperre und Teilung in Entzüge und erlaubende Operationen, Worker der Bibliothek auch für `iam` über die Arbeit `PROVISIONING_ORDER` (SPEC-531), Restore-Sperre als Teilung des Versuchs statt Abweisung (SPEC-674 Nr. 2 und Nr. 3 d), SPEC-677 Nr. 2 f), SPEC-680 Nr. 1 und Nr. 4, SPEC-988); Lesart zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) nach dem Wortlaut von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) (SPEC-989 Nr. 3 b)); SPEC-988 und SPEC-989 in der Zeile zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) (SPEC-280) |

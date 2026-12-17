@@ -30,8 +30,9 @@ durch [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-
 gelesen, nicht geändert: `SPEC-988` (Wiederanlaufsperre, `HELD`, erlaubende Operationen, Grenze) · `SPEC-989` (Abfrage
 und Freigabe) · `SPEC-990` · `SPEC-991` · `SPEC-119` Nr. 3 · `SPEC-428` Nr. 3 d) und h), Nr. 6 · `SPEC-383` · `SPEC-348`
 Nr. 1 und Nr. 8 · `SPEC-123` · `SPEC-137` Nr. 11 · `SPEC-301` Nr. 5 b) · `SPEC-451` Nr. 7 · `SPEC-455` · `SPEC-483` ·
-`SPEC-532` (Signaturstand) · `SPEC-234` (`LC-E2E-017`) · `SPEC-317` (`GOV-E2E-064`) · `SEC-528` · `ARC-524`, `ARC-043`
-(Diagramm und Absatz) · Ablauf R4b und R9.
+`SPEC-532` (Signaturstand) · `SPEC-234` (`LC-E2E-017`) · `SPEC-317` (`GOV-E2E-064`) · `SEC-528` · `SPEC-674` Nr. 2
+und Nr. 3 d) (`RestoreHold`) · `SPEC-677` Nr. 2 f) · `SPEC-680` Nr. 4 · `ARC-524`, `ARC-043` (Diagramm und Absatz),
+`ARC-222` (Kante zu `ARC-524`) · Ablauf R4b und R9.
 
 **Verantwortlich:** —
 
@@ -73,7 +74,10 @@ Signaturstand nach `SPEC-532`.
   ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l)) —
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); die IAM-Provisionierung behält
   nach [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) die Sperre dieses
-  Slice.
+  Slice. Die Naht dazwischen, den Vertrag `RestoreHold` nach `SPEC-674` Nr. 3 d) mit der Prüfung nach `SPEC-677` Nr. 2
+  f), baut dieser Slice (Liefer-Punkt „Zurückhalten“); slice-541 verschiebt Vertrag und Aufrufer mit der
+  Zustandsmaschine, und seine Pflicht, die bestehenden Fälle unverändert grün zu halten, trägt den Fall des gemischten
+  Auftrags mit.
 - Die Sperre externer Freigaben
   ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f)) und die
   Bestätigung der Vertrauensstände
@@ -104,13 +108,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Löschlauf des Mandanten (`SPEC-301` Nr. 5 b)); Metrik `iam.provisioning.held` und Logeintrag (`SPEC-988` Nr. 6,
       `SPEC-990`, `SPEC-455`); Fälle „Boundary (Neustart ohne Restore)“ und „Boundary (Restore ohne Angabe)“, eine
       zweite Initialisierung mit derselben `restoreId`.
-- [ ] **Zurückhalten:** `HELD` in `ProvisioningOrderState` und `OrderState`, Signaturstand; `OrderProcessor` erkennt
-      erlaubende Operationen nach `SPEC-988` Nr. 3, führt Entzüge aus und geht nach `HELD` bzw. bei beendeter Sperre
-      nach `PENDING` (`SPEC-988` Nr. 4, `SPEC-119` Nr. 3), verbraucht keine Wiederholung und quarantäniert nicht;
-      `HELD → DISCARDED` bei überholtem Auftrag, gelöschtem Quellobjekt und entferntem Ziel. Fälle in `make test` und im
-      Vertrag des Testkits (`ProvisioningOrderContract`) zu „Boundary (offener Auftrag)“ und „Boundary (gemischter
-      Auftrag und Felder)“, gleichzeitiges Ende der Sperre und Compare-and-Set, `LC-E2E-017` (`SPEC-234`)
-      in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, `SEC-528` (c).
+- [ ] **Zurückhalten:** `HELD` in `ProvisioningOrderState` und `OrderState`, Signaturstand; Vertrag `RestoreHold` in
+      der Form nach `SPEC-674` Nr. 3 d), umgesetzt in `open-iam-provisioning`, und die Prüfung nach `SPEC-677` Nr. 2 f)
+      im `OrderProcessor`, die nach slice-541 mit ihm in die Bibliothek zieht: `split` erkennt
+      erlaubende Operationen nach `SPEC-988` Nr. 3, der Versuch führt Entzüge aus und geht nach `HELD` bzw. bei
+      beendeter Sperre nach `PENDING` (`SPEC-988` Nr. 4, `SPEC-119` Nr. 3), verbraucht keine Wiederholung und
+      quarantäniert nicht; `HELD → DISCARDED` bei überholtem Auftrag, gelöschtem Quellobjekt und entferntem Ziel. Fälle
+      in `make test` und im Vertrag des Testkits (`ProvisioningOrderContract`) zu „Boundary (offener Auftrag)“ und
+      „Boundary (gemischter Auftrag und Felder)“, darunter gemischter Auftrag nach dem Restore: Entzug gesendet und
+      verifiziert, erlaubender Teil `HELD`, gleichzeitiges Ende der Sperre und Compare-and-Set, `LC-E2E-017`
+      (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, `SEC-528` (c).
 - [ ] **Freigabe und Abfrage:** `listHeld` und `releaseHeld` am `ProvisioningOrderPort` nach `SPEC-989` und `SPEC-483`,
       Aktionen in `SPEC-383` und der Policy (`SPEC-989` Nr. 4), entscheidende Handlung nach `SPEC-348` Nr. 1 und Nr. 8,
       die Ausnahme für die eigene Person mit `TargetPair.retainedHold` (`SPEC-988` Nr. 1, Nr. 4 und Nr. 5, `SPEC-989`
@@ -126,8 +133,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Zurückhalten entfernt, gemischter Auftrag ganz
-      zurückgehalten, Wiederholungszähler beim Zurückhalten erhöht, Freigabe ohne Prüfung der Systemrolle, Ausnahme für
-      die eigene Person entfernt, Mandantenfilter der Abfrage entfernt; je mit dem Fall, der rot wird, in §3.
+      zurückgehalten, Prüfung f) als Abweisung vor dem Schreibaufruf (Entzug des gemischten Auftrags fehlt),
+      Wiederholungszähler beim Zurückhalten erhöht, Freigabe ohne Prüfung der Systemrolle, Ausnahme für die eigene
+      Person entfernt, Mandantenfilter der Abfrage entfernt; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
