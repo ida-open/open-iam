@@ -1,0 +1,256 @@
+# Slice slice-541: Provisionierung als optionale BLF-Bibliothek herauslösen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
+Aufnahme entscheidet der Mensch.
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) bis l), Happy,
+Boundary, Negative · Folgeänderungen aus Lastenheft 0.105.0 und 0.105.1:
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Abgrenzung der IAM-Provisionierung),
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (dauerhafte Absicht
+und Worker), [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und
+[LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) (Publikation,
+Kompatibilität und Migration der API),
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d),
+[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d) und k),
+[LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[LH-QA-16](../../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) ·
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Folge-ADR in Liefer-Punkt 1),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+
+**Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
+(Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) · neue Stellen der Bibliothek, angelegt in Liefer-Punkt
+1 durch den Architect. Wo die Zustandsmaschine liegt, legt die Spezifikation erst nach der Folge-ADR zu
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) fest.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — Schnitt nach Lieferwert,
+nicht nach Schichten; jeder Slice ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin des
+Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des Ausschlusses stehen in **eben diesem Abschnitt** des
+Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Eine Kotlin/JVM-Anwendung ohne IAM-Abhängigkeit bindet die Provisionierung als optionale, versionierte
+BLF-Bibliothek ein, definiert eigene Ressourcentypen, Sollzustände und Zieloperationen und erhält Konflikt- und
+Schreibsperren, Verifikation durch Lesen, Quarantäne und eine Sperre nach einem Restore je Fachdomäne; die
+IAM-Provisionierung behält jede Zusage; vorher entscheidet der Architect die Extraktion in einer Folge-ADR zu
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
+
+**Herkunft:** Lastenheft 0.105.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige
+Provisionierung](../../cr/CR-fachdomaenenunabhaengige-provisionierung.md). Der Slice ist ein Schnitt mit
+Entscheidungsgegenstand und bleibt deshalb ein Slice; zeigt die Folge-ADR mehr als drei Liefer-Punkte, gilt die
+Rückführung nach §4.
+
+Bestand am Basis-Commit `6fbf9d408`: Die Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`,
+`OrderProcessor.kt`) und ihr Port in `open-iam-api` (`ProvisioningOrders.kt`); `ARC-005` führt die Provisionierung als
+IAM-Komponente.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die Wiederanlaufsperre der IAM-Provisionierung —
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md);
+  [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) lässt sie bei
+  [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
+- Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
+  [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices;
+  sie bauen gegen den Connector-Vertrag, den die Folge-ADR festlegt.
+- Fachliche Ableitung des Sollzustands einer Nicht-IAM-Fachdomäne
+  ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d)) — Sache der
+  Anwendung; die Abnahme nutzt eine Beispiel-Fachdomäne im Test.
+- Veröffentlichung der Bibliothek als Artefakt — `wave-008-release`; dieser Slice legt das Modul im BOM an.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
+Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
+die Kennung muss den Punkt auch annehmen)? Was bleibt als **Bestand** bewusst stehen (mit Begründung)? Was wäre ein
+**anderer Vorgang**? Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt: Wer später etwas mitnimmt, das hier
+ausgeschlossen war, hat den Plan **geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr
+heißt: der Slice ist zu groß und gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Entscheidung und Festlegungen des Architects vor dem Code:** Folge-ADR zu
+      [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Schnitt zwischen generischer Bibliothek und
+      IAM-Provisionierung, Lage der Zustandsmaschine nach `SPEC-119`, `ARC-005` und `ARC-043`, Connector-Vertrag,
+      Migration der API nach
+      [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
+      mindestens drei Alternativen, Fitness Function nach
+      [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dazu ein eigener Commit
+      in Spezifikation und Sicht mit Historie-Zeile: Ressourcentypen, Konflikt- und Schreibsperren nach
+      [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), Verifikation und
+      unbekannter Ausgang nach f), Transaktion nach g), Restore-Sperre je Fachdomäne nach j), Fälle und Zeilen der
+      Rückverfolgbarkeitstabelle.
+- [ ] **Bibliothek:** neues Modul unter `blf/` mit Zustandsmaschine, Sperren, Verifikation, Quarantäne und
+      Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
+      [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
+      Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
+- [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
+      Migration der API nach der Folge-ADR; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
+      unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
+      Ausnahme mit Grund.
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Konfliktsperre entfernt, Schreibbestätigung als
+      Verifikation gewertet, Sperre bei unbekanntem Ausgang aufgehoben, Restore-Sperre der Fachdomäne entfernt, IAM-Typ
+      in der Bibliothek referenziert (a-check); je mit dem Fall, der rot wird, in §3.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
+      spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
+      in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen, wenn `blf-api` oder `open-iam-api` sich ändern
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
+      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      dem Code; unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
+**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
+hier gar nicht.
+
+Reihenfolge: erst Folge-ADR und Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann
+Code. Den Modulnamen nennt die Folge-ADR.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `docs/plan/adr/` und ADR-Index | neu | Folge-ADR zu [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) |
+| `spec/specification.md`, `spec/architecture.md` | update | `SPEC-119`, `ARC-005`, `ARC-043`, neue Stellen, Historie-Zeile |
+| `blf/` (Modul der generischen Provisionierung) | neu | Zustandsmaschine, Sperren, Verifikation |
+| `blf/ports/blf-api/` (Ports der Bibliothek) | neu / update | öffentliche Verträge |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach der Folge-ADR |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `settings.gradle.kts`, BOM, a-check-Regeln | update | neues Modul, Abhängigkeitsrichtung |
+| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
+| Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Sollzustand je Ressource | einer freigegeben · Konflikt · priorisierte Schutzmaßnahme |
+| Bedarf | mehrere · einer entfällt · letzter entfällt |
+| Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam |
+| Zielfähigkeit | Wiederholung sicher · nicht sicher |
+| Initialisierung | mit Restore-Angabe · ohne |
+| Komposition | ohne IAM · mit IAM |
+
+Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning | grep -c '\.kt$'` und `grep -rn
+'open-iam' --include=*.kts blf | head`.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) liegt in
+`done/`, und die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei liegt flach unter
+`docs/plan/planning/` auf `main`).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Folge-ADR verlangt eine Änderung des Connector-Vertrags,
+  die jeder gebaute Connector umsetzen muss; dann trägt ein eigener Slice die Connectoren, und dieser behält Bibliothek
+  und IAM-Umzug.
+- `in-progress` → `open` (blockiert): Die Migration der API nach
+  [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
+  eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
+  nicht angenommen.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
+beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, die Folge-ADR steht auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die
+Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
+**jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
+
+- Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` nennen
+  (Connector-Slices,
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)), lesen
+  danach andere Pfade. Der Planner zieht deren §3 nach, sobald die Folge-ADR `Accepted` ist.
+- [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
+  Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
+  Paar Konflikt × Schutzmaßnahme.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register (vorhandene
+`BEO-<KUERZEL>/<slug>` **zitieren** statt neu formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das Feld `liegt in` steht **nur**, wenn mit
+diesem Slice wirklich etwas verkörpert wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt diese Sektion die Zeile `Gegenstand:` mit
+Kennung oder Grund und jedes Risiko aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Sub-Area-Modus-Begründung — dort
+die **zwei vorgelagerten Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und Slice-Typ) und die **vier
+Pflichtkriterien** (Konventionen-Dichte · Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen in **jedem** Slice-Plan — sie hängen
+weder am Modus noch am Slice-Typ. Bedingt ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
+Spezifikation, die Sicht, eine Folge-ADR, ein neues BLF-Modul, `open-iam-api`, `open-iam-provisioning` und
+`open-iam-testing`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
+gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — die Folge-ADR steht vor dem Code;
+`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` — umziehende Fälle stehen in „Fall → Ziel“ dieses Plans (`make
+umzugsbilanz`). Beim Start erneut zu sichten.
+
+Alle berührten Sub-Areas GF.

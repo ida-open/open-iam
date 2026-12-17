@@ -35,12 +35,13 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| `wave-005-iam` | `wave-004-kern` liegt in `done/` | `slice-190`, `slice-232`, `slice-248`, `slice-532` und `slice-533` (Personen im Berechtigungsexport, Lastenheft 0.101.0) | L |
+| `wave-005-iam` | `wave-004-kern` liegt in `done/` | `slice-190`, `slice-232`, `slice-248`, `slice-532` und `slice-533` (Personen im Berechtigungsexport, Lastenheft 0.101.0), `slice-534` und `slice-535` (Einschränkungen überdauern den Restore, Lastenheft 0.102.0; `slice-534` startet nach `slice-315`) | L |
 | `wave-006-adapter` | `wave-002-ports` liegt in `done/` (nicht erst 003 bis 005); [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](../../adr/0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0041](../../adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md), [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) stehen auf `Accepted` | `slice-006`, `slice-132` | L |
 | `wave-007-kompositionen` | `wave-005-iam`, `wave-006-adapter` und `wave-012-teststufen` liegen in `done/`; [ADR-0015](../../adr/0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md), [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md), [ADR-0035](../../adr/0035-migrationsschritt-runner-flyway.md), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md) stehen auf `Accepted` | `slice-456`, `slice-458`, `slice-463` | L |
-| `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074` | L |
+| `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074`, `slice-542` (Release-Nachweise nach Lastenheft 0.103.0 und 0.104.0) | L |
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | `slice-075`, `slice-078` | S |
 | `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
+| `wave-016-fachdomaenenunabhaengiges-blf` (vorgeschlagen; die Aufnahme entscheidet der Mensch) | `wave-004-kern` liegt in `done/`; für `slice-538` und `slice-540` zusätzlich: die Folge-ADR zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus `slice-534` steht auf `Accepted`; für `slice-541`: `slice-535` liegt in `done/` | `slice-536` bis `slice-538` (Identitätsnachweise, Lastenheft 0.103.0), `slice-539` und `slice-540` (dynamische Policy, Lastenheft 0.104.0), `slice-541` (Provisionierung als Bibliothek, Lastenheft 0.105.0) | L |
 ## Meilensteine
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -78,6 +79,7 @@ flowchart LR
     W11[wave-011 Testabdeckung]
     W12[wave-012 Teststufen] --> W7
     W11 --> W15[wave-015 Restabdeckung]
+    W4 --> W16[wave-016 Fachdomänenunabhängiges BLF]
 ```
 
 Parallele Sessions:

@@ -58,6 +58,16 @@ Grund.
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
   nennt sie; ein hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
+- Nachweisprofile nach
+  [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) (Lastenheft
+  0.103.0): Welche verifizierten Merkmale der Sicherheitskontext trägt (Nachweisprofil, Gültigkeitsgrenze,
+  Bearer-Kennzeichnung), legt
+  [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) fest und baut
+  sie in `blf-api`; dieser Slice schreibt sie für das Profil OIDC, wenn slice-536 vorher in `done/` liegt, sonst zieht
+  slice-536 `blf-security-oidc` nach. Die übrigen Profile trägt
+  [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md), Vertrauensanker und Widerruf
+  [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md). `SPEC-091` und `SPEC-092` gelten seit
+  Lastenheft 0.105.1 allein für das Profil OIDC.
 
 ## 2. Definition of Done
 

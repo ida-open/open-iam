@@ -1,0 +1,256 @@
+# Slice slice-539: Fachdomänenunabhängige Zugriffsentscheidung mit Sicherheitsinformationen und Auflagen bauen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
+Aufnahme entscheidet der Mensch.
+
+**Bezug:** [LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) bis g),
+Happy, Boundary, Negative ·
+[LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen)
+a) bis e), Happy, Boundary, Negative · Folgeänderungen aus Lastenheft 0.104.0:
+[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+(Simulation keine ausführbare Erlaubnis),
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Freigabe gilt für
+Policies, Kontextbedingungen und Auflagen),
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
+[LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) (generische
+Verträge), [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
+[LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) ·
+[ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md); neue ADR der dynamischen Policy in Liefer-Punkt 1
+
+**Berührte Spec-Stellen:** `SPEC-382` (Policy-Port) · `SPEC-384` (Berechtigungsmodell, Quellen von Bedingungen) · neue
+Stellen der generischen Entscheidung, der Sicherheitsinformationen und der Auflagen, angelegt in Liefer-Punkt 1 durch
+den Architect.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — Schnitt nach Lieferwert,
+nicht nach Schichten; jeder Slice ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin des
+Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des Ausschlusses stehen in **eben diesem Abschnitt** des
+Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Eine JVM-Anwendung ohne IAM-Abhängigkeit bewertet eigene Subjekt-, Ressourcen- und Aktionstypen deklarativ,
+erhält eine Entscheidung mit Kennung, Policy-Version, Gültigkeitsgrenze und Auflagen und bezieht
+Sicherheitsinformationen mit Herkunft und Gültigkeit ein, ohne dass fehlende, veraltete oder widersprüchliche
+Informationen eine Erlaubnis tragen; vorher entscheidet der Architect die dynamische Policy in einer ADR und legt die
+Verträge fest.
+
+**Herkunft:** Lastenheft 0.104.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige dynamische
+Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md). Der Antrag ist in zwei Slices geschnitten: dieser trägt
+die Entscheidung, die Sicherheitsinformationen und die Auflagen
+([LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung),
+[LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen)),
+[slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) die Trust-Infrastruktur, die
+Neubewertung und die Schutzoperation
+([LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur),
+[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)). Die ADR dieses Slice
+gilt für beide.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Register der Quellen, Signale und Entscheidungen, Neubewertung, Invalidierung, Enforcement Points, Sperre externer
+  Freigaben nach einem Restore und Schutzoperation —
+  [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md). Dieser Slice nimmt
+  Sicherheitsinformationen über einen Port entgegen, den
+  [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) mit der Trust-Infrastruktur
+  füllt; hier speist ihn ein Testdouble.
+- Die IAM-spezifische Autorisierung bleibt, wie sie ist
+  ([LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a)); die
+  ausgelieferte Policy der Referenzanwendung trägt
+  [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- Merkmale der Identitätsnachweise als Quellen —
+  [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md).
+- Zielwerte für Latenz, Gültigkeit und Uhrabweichung — setzt nach
+  [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) eine Änderung des Lastenhefts;
+  die Messung je Release trägt
+  [slice-542](slice-542-release-nachweise-der-identitaetsnachweise-und-der-dynamischen-policy.md).
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
+Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
+die Kennung muss den Punkt auch annehmen)? Was bleibt als **Bestand** bewusst stehen (mit Begründung)? Was wäre ein
+**anderer Vorgang**? Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt: Wer später etwas mitnimmt, das hier
+ausgeschlossen war, hat den Plan **geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr
+heißt: der Slice ist zu groß und gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Entscheidung und Festlegungen des Architects vor dem Code:** neue ADR der dynamischen Policy (Lage der
+      generischen Auswertung neben `blf-policy`, Verträge, Grenze zur IAM-Komposition, mindestens drei Alternativen,
+      Fitness Function nach [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)),
+      dazu ein eigener Commit in `spec/specification.md` mit Historie-Zeile: Typen und Anfrage nach
+      [LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) und b), Form
+      der Entscheidung nach d), historische Entscheidung nach g), Sicherheitsinformationen nach
+      [LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen)
+      a) und b) mit der Grenze externer Entscheidungen, Auflagen nach c) und e), Gültigkeit nach d), Fälle und Zeilen
+      der Rückverfolgbarkeitstabelle.
+- [ ] **Generische Entscheidung:** Auswertung ohne IAM-Fachtypen, Bindung an Mandant, Aufrufer und Subjekt, Simulation
+      ohne ausführbare Erlaubnis, Verbote und Auswertungsgrenzen ohne Freigabe, historische Entscheidung mit gelöschter
+      Evidenz; Fälle zu den Kriterien von
+      [LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) und eine
+      Komposition ohne IAM-Abhängigkeit im Test.
+- [ ] **Sicherheitsinformationen und Auflagen:** Annahme über den Port mit Prüfung von Herkunft, Zeitbasis, Wiederholung
+      und Bindung, getrennte Ausgänge für fehlend, veraltet, nicht vertrauenswürdig, widersprüchlich und nicht
+      verfügbar, Auflagen als Teil der Entscheidung; Fälle zu den Kriterien von
+      [LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
+      Ausnahme mit Grund.
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Simulation als Erlaubnis zurückgegeben, veraltete
+      Information als gültig gelesen, Auflage aus der Entscheidung entfernt, Verbot ignoriert, Mandantenbindung der
+      Anfrage entfernt; je mit dem Fall, der rot wird, in §3.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
+      spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
+      in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen, wenn `blf-api` oder `open-iam-api` sich ändern
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
+      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      dem Code; unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
+**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
+hier gar nicht.
+
+Reihenfolge: erst ADR und Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
+Modulnamen nennt die ADR; die Tabelle nennt die Kandidaten.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `docs/plan/adr/` und ADR-Index | neu | ADR der dynamischen Policy |
+| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Historie-Zeile, neue Komponente in der Sicht |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Verträge der Entscheidung, der Sicherheitsinformationen und der Auflagen) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `blf/core/` (Modul der generischen Auswertung nach der ADR) | neu | Auswertung ohne IAM-Fachtypen |
+| `settings.gradle.kts` und a-check-Regeln | update | neues Modul und seine Grenzen ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| `blf/testing/blf-testing/` | update | Vertragsfälle und Double der Sicherheitsinformationen |
+| Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Regelergebnis | Erlaubnis · Verbot · keine Regel · nicht auswertbar · Grenze überschritten |
+| Information | gültig · fehlend · veraltet · nicht vertrauenswürdig · widersprüchlich · nicht verfügbar |
+| Entscheidungsart | intern · extern (Glossar „Externe Entscheidung“) |
+| Anfrage | eigener Mandant · fremder Mandant · Stellvertretung autorisiert · nicht autorisiert · Simulation |
+| Auflage | keine · Voraussetzung · fortlaufend · nachgelagert |
+
+Paare mit Rangfolge: Verbot × Erlaubnis (Verbot gewinnt); Information × Entscheidungsart (veraltet trägt extern nichts);
+Simulation × Ergebnis (nie ausführbar).
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
+liegt flach unter `docs/plan/planning/` auf `main`), und kein Slice in `in-progress/` nennt in seiner §3 ein Modul unter
+`blf/core/blf-policy/` (`grep -l 'blf-policy' docs/plan/planning/in-progress/*.md` ohne Treffer).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die ADR legt die generische Auswertung als Umbau von
+  `blf-policy` statt als neues Modul fest; dann trägt ein eigener Slice den Umbau, und dieser baut darauf.
+- `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
+  nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und
+  ist nicht angenommen.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
+beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, die ADR steht auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die
+Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
+**jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
+
+- Die Nachschau des Annahme-Reviews lässt L2 teilweise offen: Ob „explizite Mandantenbindungen“ globaler Quellen
+  ([LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a)) alle Mandanten ausdrücklich
+  nennen müssen; Festlegung in [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md),
+  hier nur gelesen.
+- Die generische Auswertung kann die interne Semantik nach
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f) still ändern; die Matrix führt das Paar
+  Information × Entscheidungsart, und die bestehenden Vertragsfälle des Policy-Ports laufen unverändert mit.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register (vorhandene
+`BEO-<KUERZEL>/<slug>` **zitieren** statt neu formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das Feld `liegt in` steht **nur**, wenn mit
+diesem Slice wirklich etwas verkörpert wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt diese Sektion die Zeile `Gegenstand:` mit
+Kennung oder Grund und jedes Risiko aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Sub-Area-Modus-Begründung — dort
+die **zwei vorgelagerten Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und Slice-Typ) und die **vier
+Pflichtkriterien** (Konventionen-Dichte · Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen in **jedem** Slice-Plan — sie hängen
+weder am Modus noch am Slice-Typ. Bedingt ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
+Spezifikation, eine ADR, `blf-api`, ein neues Modul unter `blf/core/` und `blf-testing`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
+gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — die ADR steht vor dem Code;
+`BEO-ALL/fake-eines-ports-ohne-vertragslauf` (verkörpert) — das Double der Sicherheitsinformationen läuft gegen den
+Vertrag. Beim Start erneut zu sichten.
+
+Alle berührten Sub-Areas GF.
