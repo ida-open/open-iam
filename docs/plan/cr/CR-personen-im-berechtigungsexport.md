@@ -45,31 +45,31 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
   enthält die Identitäten ihrer Person, zusammengefasst unter der Person, und ein Bericht nach Rolle nennt je Zuweisung
   die Person.
 
-Die Person einer Identität der Art `PERSON` ist sie selbst; die einer Dienstidentität ist die als Verantwortliche
-benannte Identität ([LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)), auch während
-diese Verantwortung nicht wirksam ist
-([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Fällt die
-Verantwortliche nach [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) weg, steht die
-Dienstidentität ohne Person und ist als ohne Verantwortliche
-ausgewiesen. Eine weitere Identität der Person erscheint mit ihren Zuweisungen, Zugriffen aus Zugriffsangeboten und
-Principals, auch ohne Zuweisung, nur, wenn der Aufrufende den Bericht auch zu ihr abrufen darf; sonst erscheint sie
-nicht, und der Bericht weist nicht aus, dass etwas fehlt. Die Person benennt er mit der Kennung ihrer Identität der
-Art `PERSON`, wie a) die verantwortliche Identität nennt. Vollständig ist die Zusammenfassung damit nur für einen
-Principal, der den Bericht zu jeder Identität der Person abrufen darf. (Vorschlag, offen für den Auftraggeber)
+  Die Person einer Identität der Art `PERSON` ist sie selbst; die einer Dienstidentität ist die als Verantwortliche
+  benannte Identität ([LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)), auch während
+  diese Verantwortung nicht wirksam ist
+  ([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Fällt die
+  Verantwortliche nach [LH-FA-49](../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) weg, steht die
+  Dienstidentität ohne Person und ist als ohne Verantwortliche
+  ausgewiesen. Eine weitere Identität der Person erscheint mit ihren Zuweisungen, Zugriffen aus Zugriffsangeboten und
+  Principals, auch ohne Zuweisung, nur, wenn der Aufrufende den Bericht auch zu ihr abrufen darf; sonst erscheint sie
+  nicht, und der Bericht weist nicht aus, dass etwas fehlt. Die Person benennt er mit der Kennung ihrer Identität der
+  Art `PERSON`, wie a) die verantwortliche Identität nennt. Vollständig ist die Zusammenfassung damit nur für einen
+  Principal, der den Bericht zu jeder Identität der Person abrufen darf. (Vorschlag, offen für den Auftraggeber)
 
-Aussteller und Kennung eines Principals stehen nur im Bericht eines Principals, der auch die Zuordnungen lesen darf
-([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); sonst nennt der Bericht die
-Person ohne Principals und weist das aus. Der Bericht fügt einer Identität
-kein Attribut außer ihrer Kennung hinzu; pseudonymisierte Attribute erscheinen nach c) als Pseudonym
-([LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)). Eine
-Zuordnung zu einer gelöschten Identität
-([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d)) erscheint nicht, weil sie keine
-Identität und keine Person hat;
-die Abfrage nach [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j) weist sie aus,
-damit sie gelöst werden kann. Ist die Kennung eines Principals selbst ein
-Personendatum, etwa eine E-Mail-Adresse, steht sie im Bericht; die Einordnung nach
-[LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) schließt das ein.
-(Vorschlag, offen für den Auftraggeber)
+  Aussteller und Kennung eines Principals stehen nur im Bericht eines Principals, der auch die Zuordnungen lesen darf
+  ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); sonst nennt der Bericht die
+  Person ohne Principals und weist das aus. Der Bericht fügt einer Identität
+  kein Attribut außer ihrer Kennung hinzu; pseudonymisierte Attribute erscheinen nach c) als Pseudonym
+  ([LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)). Eine
+  Zuordnung zu einer gelöschten Identität
+  ([LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d)) erscheint nicht, weil sie
+  keine Identität und keine Person hat;
+  die Abfrage nach [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j) weist sie aus,
+  damit sie gelöst werden kann. Ist die Kennung eines Principals selbst ein
+  Personendatum, etwa eine E-Mail-Adresse, steht sie im Bericht; die Einordnung nach
+  [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) schließt das ein.
+  (Vorschlag, offen für den Auftraggeber)
 
 **Akzeptanzkriterien:**
 
