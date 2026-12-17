@@ -95,7 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
 | [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt die Restmeldung bei unverändert zurückgestellter letzter Lease mit und ohne fälligen Nachfolger. Ein Fall belegt, dass die Restprobe einen nach der Gruppe ruhenden Mandanten ohne Rest meldet. |
 | [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
-| [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates), [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. |
+| [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. Die Zeile von `make test` im [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates) bleibt wie auf `main`: Sie nennt „Lease/Backoff“ und hält die Zellgrenze von 200 Zeichen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
 
 Nach der Verarbeitung liest `RecalculationStoreJobs.due` unter der Mandantensperre fällige `PENDING`-Aufträge
@@ -170,10 +170,10 @@ dasteht.
   Aufträge mit abgelaufener letzter Lease wegen eines vorübergehend nicht verfügbaren Modellstands unverändert
   zurückgestellt und ist dahinter ein weiterer Auftrag fällig, meldet die Restprobe nach dem Wortlaut von `SPEC-486`
   Nr. 1 Rest, die nächste Übernahme erreicht ihn aber nicht. Der Worker ruft dann ohne Pause erneut auf, bis der
-  Modellstand wieder verfügbar ist. Ob `more` hier allein den von der nächsten Übernahme erreichbaren Rest meint oder die
-  Übernahme an zurückgestellten Aufträgen vorbei weitergreift, ist eine Entscheidung über `SPEC-486` Nr. 1 und
-  `SPEC-004` j) für den Architect; der Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger
-  ab` hält das heutige Verhalten fest.
+  Modellstand wieder verfügbar ist. Ob `more` hier allein den von der nächsten Übernahme erreichbaren Rest meint oder
+  die Übernahme an zurückgestellten Aufträgen vorbei weitergreift, ist eine Entscheidung über `SPEC-486` Nr. 1 und
+  `SPEC-004` j) für den Architect; der Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen
+  Nachfolger ab` hält das heutige Verhalten fest.
 
 ## 7. Closure-Notiz
 
