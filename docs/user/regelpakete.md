@@ -314,7 +314,7 @@ wahlfreies Feld.
 | `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern; noch nicht verfügbar in der Referenzkomposition | die Werte den gespeicherten gleichen |
 | `CREATE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation anlegen | sie besteht |
 | `DELETE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation entfernen | sie nicht besteht |
-| `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht |
+| `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht; bei bisherigem Ziel gleich neuem Ziel, wenn die Relation besteht (sie bleibt mit Kennung und Version) |
 | `ASSIGN_ROLE` | `identityId`, `roleId`, `validFrom?`, `validTo?` | Rolle direkt zuweisen | eine nicht beendete Zuweisung der Rolle besteht |
 | `END_ASSIGNMENT` | `identityId`, `roleId` | die Zuweisung beenden, die ein Prozess desselben Regelpakets unmittelbar angelegt hat | es keine solche gibt |
 | `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen; noch nicht verfügbar in der Referenzkomposition | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |

@@ -65,12 +65,26 @@ internal class MemoryRightsGuard(
         if (instances.any { it.tenantId != tenantId }) {
             accesses.rejectScope("guard.checkObject")
         }
-        val relations = change.planned.relations
-        require(relations.none { it.before == null && it.after == null }) { "Eintrag ohne Seite" }
-        require(relations.map { it.relation }.toSet().size == relations.size) { "Kennung mehrfach in der Änderung" }
+        requireForm(change)
         handle.consumed = true
         accesses.touch()
         return compare(tenantId, change.planned.relations, actors)
+    }
+
+    /** Je Art höchstens einmal dieselbe Kennung und kein Eintrag ohne Seite (SPEC-388 Nr. 1 a)). */
+    private fun requireForm(change: RightsChange) {
+        val sides = change.planned.objects.map { it.before to it.after } +
+            change.planned.relations.map { it.before to it.after } + change.roles.map { it.before to it.after } +
+            change.assignments.map { it.before to it.after } + change.records.map { it.before to it.after }
+        require(sides.none { (before, after) -> before == null && after == null }) { "Eintrag ohne Seite" }
+        val keys = listOf(
+            change.planned.objects.map { (it.before ?: it.after)?.id },
+            change.planned.relations.map { it.relation },
+            change.roles.map { it.roleId },
+            change.assignments.map { it.assignmentId },
+            change.records.map { it.kind to it.recordId },
+        )
+        require(keys.all { it.size == it.toSet().size }) { "Kennung mehrfach in der Änderung" }
     }
 
     private fun validateHandle(handle: Handle, tx: Transaction) {

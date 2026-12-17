@@ -137,7 +137,7 @@ vergessen wird.
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
 | [slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
 | [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
-| [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Objekt- und Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
+| [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) | Objektbefehle eines Prozesses | SPEC-401, SPEC-457, SPEC-460, SPEC-462 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |

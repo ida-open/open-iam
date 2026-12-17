@@ -135,6 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Tests in `blf-engine` (`ObjectProcessRelationCommandsTest`), `blf-testing` (`ObjectPortMutationBoundaryTest`) und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 und der Planänderung Review |
 | `blf-policy` `RightsChangeGuardTest` | update | Fall im Kontext `PROCESSING` mit Beziehungsdelta (SPEC-388 Nr. 1 b)); Fall zur Form der Änderung am `ModelRightsChangeGuard` (SPEC-388 Nr. 1 a)), Planänderung Review F-1; Tag nach Review V-3 |
 | `docs/user/regelpakete.md` | update | Befehle ohne Handler in der Referenzkomposition gekennzeichnet, Beispiel mit `CREATE_RELATION` (Review F-5) |
+| `docs/plan/planning/wave-004-kern.md` | update | Titel des Slice in der Tabelle (Nachschau N-3) |
 | `MutationRightsModel`, `MutationRightsFixture`, `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 3 (Boundary) |
 | `harness/sensors/durchstich.md` | update | Fall und §Grenze (heute: fehlender Relationsbefehl) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -247,6 +248,18 @@ Gesehen: m1 bis m9 rot auf `ca689f3a7`; m10 bis m20, v1 und v2 rot auf `f050b34c
 den Fall in `blf-testing` in einem eigenen Lauf, weil der rote `:blf-engine:test` den folgenden Task anhielt; m13
 zusätzlich mit den Verletzungsfällen der Vertragsprüfung in `blf-testing`).
 
+- **Planänderung 2026-12-17** (Implementer, Nachschau des Code-Reviews): N-2: Der Fall am `ModelRightsChangeGuard` in
+  `RightsChangeGuardTest` und der Vertragsfall `isolation` prüfen doppelte Kennung und Eintrag ohne Seite je Art
+  (Objekte, Beziehungen, Rollen, Zuweisungen, Vermerke); `MemoryRightsGuard` prüft alle Arten wie der Guard. N-1 (a):
+  Die Einträge tragen keine Rolle (`ActorRecord` ohne Rollenfeld, `OnlyBy.Activation` allein mit dem Paket); der
+  Vergleich bleibt, KDoc von `triggering`, §3 „Benannt statt gebaut“ und §6 nennen slice-530 als Träger. N-3: Titel
+  in der Wellentabelle. N-5: `docs/user/regelpakete.md` nennt bei `REPLACE_RELATION` den Wechsel auf dasselbe Ziel.
+
+| # | Änderung am geprüften Code | Fall, der rot werden muss |
+|---|---|---|
+| n1 bis n5 | je eine Art (Objekte, Beziehungen, Rollen, Zuweisungen, Vermerke) fällt aus der Formprüfung in `validateScope` | „doppelte Kennung und Eintrag ohne Seite sind je Art IllegalArgumentException vor dem Datenzugriff“ |
+| n6 bis n10 | dieselbe Art fällt aus `requireForm` von `MemoryRightsGuard` | Vertragsfall `isolation` am Speicher-Double |
+
 **Gelesen wurden:** SPEC-401 Nr. 1 bis 3; SPEC-382 Nr. 5 f) und Nr. 7; SPEC-386 Nr. 2 bis 6 und Nr. 8 c), d), Nr. 9
 b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a) und b); SPEC-365 Nr. 4
 c); [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“;
@@ -324,6 +337,10 @@ Rückschreiben (Schritt 1) startet den Prozess, die Relation `Z` → `O` entsteh
   §1 die Zeile `wave-005-iam` der Roadmap.
 - `RightsChangeGuard.open` vor dem ersten Lesen von Objekten (SPEC-388 Nr. 1 a)): Der Prozesskern liest das auslösende
   Objekt für die Felder vor dem Handler, wie bei `AssignmentGate`; der Handler öffnet vor jedem eigenen Lesen.
+- Auswahl der auslösenden Einträge nach Rolle (SPEC-402 Nr. 9 e)): Die Einträge tragen keine Rolle; der Handler
+  vergleicht jedes Paar mit demselben Bezug, auch den Eintrag des Aktivierenden mit Ersteller und Freigebendem, und
+  prüft die Zustimmenden einer Anfrage mit `OWN_ASSIGNMENT` nicht nach. Träger: slice-530 (Handler und
+  `AssignmentGate`, alle drei Arten von `onlyBy`), angelegt bei der Closure in `open/`.
 
 **Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
 „Boundary (Hintergrundverarbeitung)“: Prozess, der eine Beziehung anlegt, aktives Modell ohne Erlaubnis dafür,
@@ -392,6 +409,8 @@ dasteht.
   Lesen der übrigen Verträge, etwa eine fehlerhafte Umsetzung von `identitiesOfActors`, bleiben nach SPEC-388 Nr. 1
   a) `POLICY_UNAVAILABLE` und wiederholen sich ohne Höchstzahl; sie hängen am Adapter und enden mit seiner Behebung,
   nicht an einer Eingabe des Befehls. Nacharbeit: §3, Planänderung Review F-1.
+- Nachschau N-1 (a) und (b): Die Auswahl der auslösenden Einträge kennt die Rolle eines Eintrags nicht (§3
+  „Benannt statt gebaut“). Ausgang bei der Closure: weiter offen, Träger slice-530.
 - Offene Frage für slice-528, die Objektbefehle (`CREATE_OBJECT`, `UPDATE_OBJECT`, Rückführung „zu groß“, §1),
   hier nicht entschieden. Festgelegt sind: `typeId` ist ein Literal `TEXT`, `properties` ein Objekt von `attributeId`
   zu Ausdruck, ein fehlender Wert ist `EVALUATION_ERROR` (SPEC-462 Nr. 4); die Auswertung liefert die Attribute als

@@ -225,9 +225,10 @@ class ObjectProcessRelationCommands internal constructor(
      * trägt und nach [persons] keine zwei Einträge dieses Bezugs dieselbe Person sind; sonst zählt er. Jeder Eintrag
      * ohne `onlyBy` zählt.
      *
-     * Grenze: Die Einträge nennen ihre Rolle nicht; verglichen wird jedes Paar mit demselben Bezug, auch mit einem
-     * Aktivierenden. Ob die zählenden Zustimmenden einer Anfrage nach dem Stand der Prüfung dieselbe Person wie der
-     * Antragsteller sind, prüft der Handler nicht.
+     * Grenze: Die Einträge nennen ihre Rolle nicht. SPEC-402 Nr. 9 e) knüpft die Ausnahme bei `ACTIVATION` an Ersteller
+     * und Freigebenden; verglichen wird hier jedes Paar mit demselben Bezug, auch mit dem Eintrag des Aktivierenden. Ob
+     * die zählenden Zustimmenden einer Anfrage nach dem Stand der Prüfung dieselbe Person wie der Antragsteller sind,
+     * prüft der Handler nicht. Träger beider Grenzen: slice-530.
      */
     private fun triggering(
         tx: Transaction, context: ProcessCommandContext, persons: ActorPersons?,
