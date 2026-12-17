@@ -62,8 +62,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfmodus auf dem Startstand, mit Commit in §7. Eine veraltete Matrix erzeugt er mit `make spec-abdeckung` neu;
       ein Formbefund geht vor dem Einhängen an den Menschen (Rückführung in §4).
 - [ ] Prüfmodus und Target nach Nr. 1 a) bis c) und Merge-Treiber nach Nr. 2 der ADR; `make gates` fährt das Target
-      nach `make test`. Der Selbsttest trägt die Beispiele und Mutationen nach Nr. 1 d); jede Mutation macht ein
-      Beispiel rot.
+      nach `make test`. Der Selbsttest trägt die Beispiele und Mutationen nach Nr. 1 d), auch den Linkbefund
+      ohne erzeugte Matrix mit genauer Befundmenge ohne `matrix-veraltet`; jede Mutation macht ein Beispiel rot.
 - [ ] `SPEC-545` (Anm. 12 Nr. 4 bis 6, Tabelle in §7, Historienzeile), die Zeile in `harness/README.md` §Sensors und
       `harness/sensors/spec-abdeckung.md` stehen im selben Commit wie das Target.
 

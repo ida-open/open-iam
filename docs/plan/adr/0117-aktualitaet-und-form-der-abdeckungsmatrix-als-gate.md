@@ -45,7 +45,7 @@ Arbeitsbaum):
 - Der Erzeuger endet mit Exit 0: 2383 Fälle mit Kennung, 488 Festlegungen ohne Nachweis, 0 Befunde, kein Hinweis.
   Er schreibt die eingecheckte Matrix byte-gleich neu; sie ist auf diesem Stand aktuell. Der Lauf dauert nach
   `make test` rund 6 s.
-- Die eingecheckte Matrix führt 703 Festlegungen mit Fällen und 488 Positionen unter *Ohne Nachweis* (303
+- Die eingecheckte Matrix führt 702 Festlegungen mit Fällen und 488 Positionen unter *Ohne Nachweis* (303
   `SPEC`-Kennungen, 147 Kriterien zu `LH-FA`, 38 `LH-QA`). Viele hängen an Produktpfaden, die noch nicht gebaut sind.
 - Der Block *Integrationsnachweis je Einheit* hängt am Hash der Integrationsstempel. Dieser bindet den Quelltext der
   Einheit und `uname -s`/`uname -m`
@@ -73,7 +73,7 @@ Annahmen, mit denen die Entscheidung kippt:
 ## Entscheidung
 
 Wir wählen **ein Prüfziel in `make gates`, das die Matrix ohne den Integrationsblock neu erzeugt und mit der
-eingecheckten vergleicht und jeden Formbefund rot macht; Festlegungen ohne Nachweis bleiben Hinweis; fünf Klassen
+eingecheckten vergleicht und jeden Formbefund rot macht; Festlegungen ohne Nachweis bleiben Hinweis; sechs Klassen
 für die Zuordnung dieser Festlegungen, ohne Eingang in die Matrix; keine Mutationsproben als Beleg der Tags**
 (a: A3, b: B1, c: C1, d: D1).
 
@@ -88,27 +88,38 @@ für die Zuordnung dieser Festlegungen, ohne Eingang in die Matrix; keine Mutati
    - c) **Exit:** 1 bei jedem Formbefund nach `SPEC-545` Anm. 12 Nr. 4 und bei einer Abweichung nach b). Die
      Abweichung ist ein Befund `docs/developer/spec-abdeckung.md:<zeile>: matrix-veraltet` mit der ersten
      abweichenden Zeile der eingecheckten Matrix (bei fehlender Datei Zeile 1); der Lauf nennt `make spec-abdeckung`
-     als Abhilfe. Exit 2 wie beim Werkzeug, mit Vorrang. Exit 0 auch mit Festlegungen ohne Nachweis und mit
-     Hinweisen.
+     als Abhilfe. Entsteht wegen `matrix-linkziel-ungueltig` keine Matrix
+     ([ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md) Nr. 3), entfällt der Vergleich: Die Befundmenge
+     ist genau die der Formbefunde, ohne `matrix-veraltet`. Exit 2 wie beim Werkzeug, mit Vorrang. Exit 0 auch mit
+     Festlegungen ohne Nachweis und mit Hinweisen.
    - d) **Selbsttest:** `make spec-abdeckung-selbsttest` bekommt Beispiele für gleiche, abweichende, fehlende und
-     allein im Integrationsblock abweichende Matrix und für einen Formbefund im Prüfmodus, dazu Mutationen am
-     Vergleich und am Ausschnitt des Blocks.
+     allein im Integrationsblock abweichende Matrix, für einen Formbefund im Prüfmodus und für einen Linkbefund
+     ohne erzeugte Matrix (Befundmenge ohne `matrix-veraltet`), dazu Mutationen am Vergleich und am Ausschnitt des
+     Blocks.
 2. **Merge (a).** Die Matrix bekommt in `.gitattributes` den Merge-Treiber von `stempel/`: Ein Konflikt behält die
    eigene Seite. Aufgelöst wird nie von Hand, sondern durch `make spec-abdeckung`; das Prüfziel macht den Merge rot,
    bis das geschehen ist.
 3. **Kein strenger Modus für Festlegungen ohne Nachweis (b, Frage 1).** Eine Festlegung unter *Ohne Nachweis* ist
    kein Befund, weder im Werkzeug noch im Prüfziel. Der Block bleibt Arbeitsliste.
 4. **Klassen (c, Frage 2).** Wer eine Position unter *Ohne Nachweis* einem Träger zuordnet, wählt genau eine dieser
-   Klassen:
+   sechs Klassen. Jede Klasse hat eine Trägerform:
    - a) **Test:** Der Code ist gebaut; ein Fall fehlt. Träger ist ein Slice, der den Fall schreibt.
    - b) **Produkt:** Der Code ist nicht gebaut; der Fall kommt mit dem Bau. Träger ist der Produkt-Slice.
    - c) **Spec-Lücke:** Kein Satz der Spezifikation oder des Lastenhefts ist so geschrieben, dass ein Fall ihn
      prüfen kann. Träger ist ein Slice an den Architect, beim Lastenheft der Weg über den Change Request.
-   - d) **Gate:** Ein Gate oder Werkzeug von `make gates` hält die Festlegung, kein Testfall; Träger ist sein Target.
+   - d) **Gate:** Ein Gate oder Werkzeug von `make gates` hält die Festlegung, kein Testfall. Träger ist sein
+     Target, genannt mit Namen und mit seiner Zeile in `harness/README.md` §Sensors; der Grund nennt die Prüfung,
+     die die Festlegung hält.
    - e) **Verfahren:** Eine Handlung außerhalb von Test und Gate hält die Festlegung (Review, Abnahme, Abgleich mit
-     einer Norm). Träger ist die Stelle, die die Handlung vorschreibt.
+     einer Norm). Träger ist die Stelle, die die Handlung vorschreibt, genannt mit ihrer Kennung (`SPEC-*`,
+     `LH-*`) oder mit Datei und Abschnitt (`AGENTS.md`, ein Skill unter `.harness/skills/`).
+   - f) **Zurückgezogen:** Die Spezifikation oder das Lastenheft führt die Stelle als zurückgezogen; die Kennung
+     bleibt vergeben, eine Festlegung gibt es nicht mehr. Ein Träger entfällt; die Zuordnung nennt den Status mit
+     dem Link auf die Überschrift der Stelle.
 
-   Test, Produkt und Spec-Lücke sind Zustände auf dem Weg zu einem Fall; Gate und Verfahren bleiben. Die Matrix
+   Einen Slice als Träger nennt die Zuordnung erst, wenn er die Position annimmt (Bezug oder Berührte Spec-Stellen
+   und DoD). Target und Stelle nehmen nichts an; sie werden mit Kennung genannt und müssen bestehen. Test, Produkt
+   und Spec-Lücke sind Zustände auf dem Weg zu einem Fall; Gate, Verfahren und Zurückgezogen bleiben. Die Matrix
    führt keine dieser Klassen und liest keine Zuordnung. *Festlegungen eines Werkzeugs* bleiben, wie sie sind.
 5. **Urteil über den Tag (d, F3).** Ob ein Fall die Festlegung seines Tags prüft, urteilt weiter das Review
    ([ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 6,
@@ -143,7 +154,7 @@ für die Zuordnung dieser Festlegungen, ohne Eingang in die Matrix; keine Mutati
 
 | Option | Pro | Contra |
 |---|---|---|
-| **C1 — fünf Klassen für die Zuordnung, nicht in der Matrix (gewählt)** | Jede Position bekommt einen Träger; kein Bau am Werkzeug | Die Zuordnung steht neben der Matrix, nicht in ihr |
+| **C1 — sechs Klassen mit Trägerform für die Zuordnung, nicht in der Matrix (gewählt)** | Jede Position bekommt einen Träger oder ihren Status; kein Bau am Werkzeug | Die Zuordnung steht neben der Matrix, nicht in ihr |
 | C2 — Klassen als Liste, die die Matrix liest | Ein späterer strenger Modus hätte seine Ausnahmen schon | Pflege einer zweiten Liste, bevor ein strenger Modus entschieden ist |
 | C3 — nur die bestehende Klasse *Festlegungen eines Werkzeugs* | Nichts Neues | Review, Abnahme und Produkt-Slices haben keinen Ort; die Zuordnung presst sie in Test oder Spec-Lücke |
 
@@ -189,8 +200,8 @@ für die Zuordnung dieser Festlegungen, ohne Eingang in die Matrix; keine Mutati
 Erneut prüfen, wenn
 
 - eine Ergebnisnotiz einer Welle für jede Position unter *Ohne Nachweis* eine Klasse nach Nr. 4 und einen Träger
-  nachweist. Dann ist der strenge Modus für diese Positionen zu entscheiden: ob Gate und Verfahren eine Liste
-  bekommen, die die Matrix liest (C2), und ob eine neue Position ohne Klasse ein Befund wird;
+  nachweist. Dann ist der strenge Modus für diese Positionen zu entscheiden: ob Gate, Verfahren und Zurückgezogen eine
+  Liste bekommen, die die Matrix liest (C2), und ob eine neue Position ohne Klasse ein Befund wird;
 - ein Review oder eine Verifikation eine Festlegung findet, die ihren einzigen Fall verlor, ohne dass ihr Plan es
   nannte — ein Beleg im Beobachtungs-Register. Dann ist B3 zu wägen;
 - eine Evidence-Datei von `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` als Quelle einen Lauf nach der Closure des

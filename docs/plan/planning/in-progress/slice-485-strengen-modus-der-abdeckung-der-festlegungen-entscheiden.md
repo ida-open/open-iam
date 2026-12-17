@@ -66,6 +66,7 @@ erreichte in der Welle 33 Belege, und die Prosa-Regel allein hielt die Klasse ni
 | [ADR-Index](../../adr/README.md) | update | Zeile der neuen ADR; [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0113](../../adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) und [ADR-0114](../../adr/0114-kennungen-aus-vertragsberichten-pruefen.md) teils abgelöst |
 | [slice-495](../open/slice-495-pruefziel-fuer-aktualitaet-und-form-der-abdeckungsmatrix.md) | neu | Bau-Slice des Prüfziels |
 | Register `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` | update | Stand zeigt auf den Bau-Slice |
+| [slice-490](../open/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), [slice-491](../open/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), [slice-492](../open/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md) | update | §1 und DoD: sechs Klassen mit Trägerform nach Nr. 4 der ADR; ein Slice nimmt an, Target und Stelle stehen mit Kennung, eine zurückgezogene Stelle nennt den Status |
 | [Spezifikation](../../../../spec/specification.md) | keine Änderung | Siehe unten |
 
 **Abgleich vor dem Text — Spezifikation.** Die Entscheidung ändert `SPEC-545` erst mit dem Prüfziel. Gelesen gegen
@@ -80,7 +81,8 @@ Stichprobe aus *Ohne Nachweis* (von jeder sechsten `SPEC`-Kennung die 25 mit eig
 mit gebautem Code (`SPEC-003`) sind Test,
 Abnahme und Abgrenzung (`SPEC-058`, `SPEC-090`) und der Abgleich mit einer Norm (`SPEC-251`) sind Verfahren,
 Szenarien der Adapter-E2E ohne gebauten Adapter (`SPEC-322`) sind Produkt, Prüfungen eines Gates (`SPEC-076`) sind
-Gate. Keine Position der Stichprobe fiel aus der Menge; die vollständige Zuordnung tragen die Zuordnungs-Slices.
+Gate. Keine Position der Stichprobe fiel aus der Menge; außerhalb der Stichprobe steht die zurückgezogene `SPEC-297`
+unter *Ohne Nachweis* (Klasse Zurückgezogen). Die vollständige Zuordnung tragen die Zuordnungs-Slices.
 
 **Bestandsmessung** (Stand `3744d2605`, eigener Arbeitsbaum): `make test` Exit 0; danach
 `bash tools/repo/spec-abdeckung.sh` Exit 0 in rund 6 s, „2383 Faelle mit Kennung, 488 Festlegungen ohne Nachweis,
@@ -107,7 +109,10 @@ Die ADR ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt den Lern
   Formbefund bringen. — **Ausgang:** siehe §7. Nr. 6 der ADR und §2 von slice-495 verlangen die Messung erneut vor
   dem Einhängen.
 - Die Klassen nach Nr. 4 der ADR passen nicht zu den Zuordnungs-Slices, die mindestens Test, Produkt, Spec-Lücke und
-  Gate erwarten; Verfahren kommt hinzu. — **Ausgang:** siehe §7.
+  Gate erwarten; Verfahren kommt hinzu. — **Ausgang:** eingetreten im Review (F-1): Die Slices kannten nur Slices
+  als annehmende Träger, und slice-491/slice-492 verlangten für zurückgezogene Stellen einen Status. Behoben in
+  diesem Slice: Nr. 4 der ADR führt die Klasse Zurückgezogen und je Klasse die Trägerform; §1 und DoD von
+  slice-490 bis slice-492 sind nachgezogen.
 - Der parallele Architect-Lauf von slice-489 legt eine ADR mit der Nummer davor an; Index und Nummern können beim
   Merge kollidieren. — **Ausgang:** siehe §7.
 - Das Prüfziel verlangt von jedem Slice, der Tags, Lastenheft oder Spezifikation ändert, die Neuerzeugung der Matrix;

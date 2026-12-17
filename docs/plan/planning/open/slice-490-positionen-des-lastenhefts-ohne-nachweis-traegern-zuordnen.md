@@ -35,12 +35,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jede Position des Lastenhefts unter „Ohne Nachweis“ der
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger. Positionen sind die
 Kriterien Happy, Boundary und Negative einer `LH-FA` und jede `LH-QA`; am Planstand `0fef4057d` sind es 185 (147 und
-38). Die Klassen der Träger legt die Entscheidung von
-[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; mindestens sind
-es ein
-Test-Slice (Fall auf gebautem Code), ein Produkt-Slice einer offenen oder geplanten Welle (der Fall kommt mit dem
-Bau), eine Spec-Lücke (ein Slice an den Architect) und ein Gate. Ein bestehender Slice ist Träger erst, wenn seine
-Datei die Position annimmt; fehlt ein Träger, entsteht er per `cp` aus der Vorlage als Datei in `open/`.
+38). Die Klassen und ihre Trägerform legt
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
+Nr. 4 fest: Test, Produkt und Spec-Lücke mit einem Slice als Träger, Gate mit seinem Target, Verfahren mit der
+Stelle, die die Handlung vorschreibt, und Zurückgezogen ohne Träger, mit Status. Ein Slice ist Träger erst, wenn seine
+Datei die Position annimmt; fehlt einer, entsteht er per `cp` aus der Vorlage als Datei in `open/`. Target und Stelle
+nennt die Tabelle mit Kennung; sie müssen bestehen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -64,12 +64,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Die Zuordnungstabelle in §3 führt je Position der Startmessung genau eine Zeile: Position, Klasse nach der
-      Entscheidung von slice-485, Träger als Link und Grund. Der Mengenvergleich der Positionsliste aus dem
+- [ ] Die Zuordnungstabelle in §3 führt je Position der Startmessung genau eine Zeile: Position, Klasse nach Nr. 4 der
+      ADR, Träger als Link oder Kennung und Grund. Der Mengenvergleich der Positionsliste aus dem
       Messbefehl mit der ersten Spalte der Tabelle ist in beide Richtungen leer; §7 nennt Befehl und Ergebnis.
-- [ ] Jeder Träger nimmt seine Positionen an: Ein bestehender Slice nennt sie in **Bezug** oder **Berührte
+- [ ] Jeder Slice als Träger nimmt seine Positionen an: Ein bestehender Slice nennt sie in **Bezug** oder **Berührte
       Spec-Stellen** und in seiner DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf
       eine offene Welle oder eine Zeile unter „Nächste Wellen“.
+      Ein Target (Gate) und eine vorschreibende Stelle (Verfahren) stehen mit Kennung in der Tabelle und bestehen;
+      eine zurückgezogene Position nennt den Status statt eines Trägers.
 - [ ] Eine Position der Klasse Spec-Lücke nennt den fehlenden Satz; trägt ein Satz des Lastenhefts oder der
       Spezifikation sie schon, steht sie in einer anderen Klasse.
 
@@ -144,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Der Mengenvergleich aus §2 ist leer, jeder Träger nimmt seine Positionen an, die DoD ist bestätigt, und die
+Der Mengenvergleich aus §2 ist leer, jeder Slice als Träger nimmt seine Positionen an, die DoD ist bestätigt, und die
 Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
