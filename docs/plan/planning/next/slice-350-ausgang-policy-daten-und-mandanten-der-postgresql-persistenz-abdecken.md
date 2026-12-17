@@ -28,7 +28,7 @@ archivierten Plan von `wave-011-testabdeckung` und gelten nach §5 der neuen Wel
 `SPEC-256` Nr. 3, 4 und 11 · `SPEC-441` Nr. 4 f) und Nr. 7 · `SPEC-470` Nr. 5 b), 6 und 9 ·
 `SPEC-537` (bedingt) · `SPEC-539` (Untergrenzen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude · Zweig `slice-350`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
