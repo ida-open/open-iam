@@ -6,6 +6,9 @@ Schemadatei ab. d-migrate erzeugt die PostgreSQL-DDL.
 [ADR-0028](../plan/adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
 [ADR-0097](../plan/adr/0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md)
 
+Die Variablen `OPENIAM_…_JDBC_URL` dieser Seite können Zugangsdaten der Datenbank tragen. Setzen Sie sie aus einer
+geschützten Prozessumgebung, nicht als Argument auf der Befehlszeile und nicht in einer Datei im Repository.
+
 ## Migrationspaket vorbereiten
 
 1. Das unveränderte Schema des installierten Registry-Stands als `source.yaml` ablegen. Das mit der neuen
