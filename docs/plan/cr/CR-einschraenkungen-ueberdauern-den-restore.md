@@ -1,7 +1,9 @@
 # CR — Einschränkungen überdauern den Restore
 
 **Projekt:** ida-open/open-iam  
-**Status:** Vorgeschlagen  
+**Status:** Entschieden, Annahme in der Reihenfolge nach §6 ausstehend (2026-12-17)  
+**Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
+Annahme in §6, der Antrag zur Provisionierung kommt zuletzt.  
 **Änderungsart:** Funktionale Erweiterung, Änderung bestehender Zusagen  
 
 ## 1. Ausgangssituation und Motivation
@@ -54,9 +56,9 @@ außerhalb des Frameworks.
 
 ### Neue Anforderung: Einschränkungen überdauern den Restore
 
-Die Kennung vergibt der Commit, der den Antrag annimmt; der Text steht in Abschnitt 3.1 des Lastenhefts nach
-[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). (Vorschlag, offen für den
-Auftraggeber)
+Die Anforderung erhält eine eigene `LH-FA`-Kennung; sie vergibt der Commit, der den Antrag annimmt, und der Text steht
+in Abschnitt 3.1 des Lastenhefts nach
+[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung).
 
 **Beschreibung:** Eine bestätigte Einschränkung der Rechte einer Identität, deren Eintrag in der Ablage steht, gilt nach
 einem Restore ([LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) weiter, auch wenn
@@ -84,21 +86,19 @@ der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht angew
   aus einem Lauf einer führenden Quelle
   ([LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)); auch das Aufheben
   einer Sicherheitssperre steht im Protokoll.
-  (Vorschlag, offen für den Auftraggeber, für die Sätze ab „Ein Eintrag entsteht“)
 - b) Inhalt eines Eintrags: Mandant, Kennung des Objekts, Art der Einschränkung, Zeitpunkt und gegebenenfalls der
   codierte Grund; keine Personendaten
   ([LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)). Den Principal einer Zuordnung
   nennt der Eintrag nur in einer nicht rückrechenbaren Form, an der das Framework ihn beim Anwenden wiedererkennt, wie
   beim Sperrvermerk ([LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
-  i)). (Vorschlag, offen für den Auftraggeber, für den Satz ab „Den Principal einer Zuordnung“)
+  i)).
 - c) Schreiben: Der Eintrag entsteht in der Transaktion der Einschränkung. Ist die Ablage nicht erreichbar, gilt die
   Einschränkung trotzdem, der Eintrag wird nach der Regel aus
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) nachgeholt und sein Rückstand
   gemeldet; eine Einschränkung scheitert nie an der Ablage. In die Ablage gelangt der Eintrag erst nach dem Abschluss
   der Transaktion; eine gescheiterte oder zurückgerollte Transaktion hinterlässt keinen Eintrag, und angewendet wird
   allein ein Eintrag zu einer bestätigten Einschränkung. Bestätigt wird die Einschränkung, sobald ihr Eintrag in der
-  Ablage steht oder, ist die Ablage nicht erreichbar, sobald ihr Rückstand gemeldet ist. (Vorschlag, offen für den
-  Auftraggeber, für die Sätze ab „In die Ablage gelangt“)
+  Ablage steht oder, ist die Ablage nicht erreichbar, sobald ihr Rückstand gemeldet ist.
 - d) Anwenden: Bei jeder Initialisierung
   ([LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework))
   wendet das Framework die Einträge an, die der Stand der Datenhaltung noch nicht enthält, in der Reihenfolge ihrer
@@ -110,8 +110,7 @@ der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht angew
   gilt auch in einem gesperrten Mandanten ([LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b));
   seine Aufträge ruhen dort. Es braucht keine Erlaubnis der Policy, bei jeder Umsetzung
   ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a)); es genügt die Berechtigung, die bei der
-  Einschränkung geprüft wurde, und die Bedingungen des ursprünglichen Übergangs gelten als erfüllt. (Vorschlag, offen
-  für den Auftraggeber, für die Sätze ab „Ob ein Eintrag enthalten ist“)
+  Einschränkung geprüft wurde, und die Bedingungen des ursprünglichen Übergangs gelten als erfüllt.
 - e) Wirkung: Ein angewendeter Austritt hat alle Folgen nach
   [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität); seine Löschfrist beginnt mit dem
   Zeitpunkt des Eintrags. Eine angewendete Sicherheitssperre hat alle Folgen nach
@@ -123,11 +122,10 @@ der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht angew
   Eintrag zu demselben Objekt vor, und ein Eintrag zu einem Objekt, das der wiederhergestellte Stand nicht führt, ändert
   nichts. Ein aktivierender zeitgesteuerter Übergang
   ([LH-FA-48](../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) e)), dessen Voraussetzung ein
-  angewendeter Eintrag aufhebt, entfällt. (Vorschlag, offen für den Auftraggeber, für den ganzen Punkt)
+  angewendeter Eintrag aufhebt, entfällt.
 - f) Offene Aufträge: Ein offener Auftrag, dessen Sollzustand ein angewendeter Eintrag überholt, ändert in keinem Ziel
   etwas; maßgeblich ist der Sollzustand nach dem Anwenden
-  ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung)). (Vorschlag, offen für den Auftraggeber, für den
-  ganzen Punkt)
+  ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung)).
 - g) Wiederanlaufsperre: Nach einem Restore, den der Betreiber bei der Initialisierung nach
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
   angibt, hält das Framework in jedem Mandanten jeden erlaubenden Provisionierungsauftrag zurück, bis die Freigabe nach
@@ -140,7 +138,7 @@ der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht angew
   beides, führt das Framework die einschränkenden Operationen aus und hält die erlaubenden zurück; erfolgreich ist er
   erst nach ihnen. Ein zurückgehaltener Auftrag ist weder im dauerhaften Fehlerstatus noch in Quarantäne und verbraucht
   keine Wiederholungen. Die Sperre gilt auch ohne Ablage. Solange ein Mandant zurückgehaltene Aufträge hat, meldet das
-  Framework das. (Vorschlag, offen für den Auftraggeber, für die Sätze ab „Erlaubend ist ein Auftrag“)
+  Framework das.
 - h) Freigabe: Die Freigabe erfolgt im laufenden Betrieb; Freigabe und abgewiesene Freigabe sind auditiert. Freigeben
   darf allein ein Principal, dem im Mandanten die Systemrolle `security-officer`
   ([LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)) zugeteilt ist, dem die Policy
@@ -153,13 +151,11 @@ der Datenhaltung noch als Rückstand aussteht, wird nach dem Restore nicht angew
   bis eine andere Person mit der Systemrolle sie freigibt; hat der Mandant keine, bleiben sie es, bis die Anwendung
   einer anderen Person die Systemrolle zuteilt
   ([LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)). Ein freigegebener Auftrag
-  läuft mit dem dann geltenden Sollzustand. (Vorschlag, offen für den Auftraggeber, für die Sätze ab „Freigeben darf
-  allein“)
+  läuft mit dem dann geltenden Sollzustand.
 - i) Abfrage: Die zurückgehaltenen Aufträge eines Mandanten sind berechtigt (Deny-by-default,
   [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) abfragbar, mit Ziel, Kennung der
   Identität, verlangten Operationen und Zeitpunkt des Zurückhaltens, nur Daten des Mandanten des Aufrufs
-  ([LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). (Vorschlag, offen für
-  den Auftraggeber, für den ganzen Punkt)
+  ([LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)).
 
 **Akzeptanzkriterien:**
 
@@ -245,9 +241,8 @@ Ein erlaubender Auftrag, der daraus folgt, etwa die Reaktivierung eines Kontos n
 nach einem angegebenen Restore auf die Freigabe nach h). Ein Konto, das ein Auftrag vor dem Ausfall im Ziel schon
 angelegt oder aktiviert hat, behandelt der Abgleich nach
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), nicht das Protokoll. Ob ein Principal freigeben darf,
-entscheidet der wiederhergestellte Stand von Modell und Systemrolle. (Vorschlag, offen für den Auftraggeber, für die
-Sätze ab „Ein erlaubender Auftrag, der daraus folgt“) Nicht Gegenstand sind außerdem das Kürzen des Protokolls, die
-Beendigung ausgestellter Tokens und Sitzungen
+entscheidet der wiederhergestellte Stand von Modell und Systemrolle. Nicht Gegenstand sind außerdem das Kürzen des
+Protokolls, die Beendigung ausgestellter Tokens und Sitzungen
 ([LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), Out-of-Scope) und eine Sperre der
 Authentisierung und der Entscheidungen der Policy nach einem Restore.
 
@@ -323,17 +318,22 @@ Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ändert
 [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und das Glossar ebenfalls, an
 anderen Stellen.
 
-Angenommen wird zuerst dieser Antrag, danach der zu den Identitätsnachweisen, danach der zur dynamischen Policy; der
-Antrag zu den Personen im Export ist davon unabhängig. Der später angenommene Antrag führt die Änderungen derselben
-Anforderung im selben Commit zusammen. Der Antrag zur Provisionierung wird nach diesem und vor dem zu den
-Identitätsnachweisen angenommen. (Vorschlag, offen für den Auftraggeber, allein für die Stelle der Provisionierung)
+Angenommen wird zuerst dieser Antrag, danach der zu den Identitätsnachweisen, danach der zur dynamischen Policy, zuletzt
+der zur Provisionierung; der Antrag zu den Personen im Export ist davon unabhängig. Der später angenommene Antrag führt
+die Änderungen derselben Anforderung im selben Commit zusammen. Der Antrag zur Provisionierung verweist in l) für die
+Sperre erlaubender Aufträge und ihre Freigabe auf die Anforderung, die dieser Antrag anlegt; bei seiner Annahme wird
+daraus ein Link auf deren Kennung.
 
-## 7. Offene Entscheidungen
+## 7. Entscheidungen
 
-- Ob die Anforderung eine eigene Kennung erhält oder in
+Der Auftraggeber hat am 2026-12-17 alle Vorschläge angenommen; damit gilt der Text von Abschnitt 3, und die bisher
+offenen Fragen sind entschieden:
+
+- Die Anforderung erhält eine eigene Kennung nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) und geht nicht in
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) und
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-  aufgeht.
-- Ob weitere Einschränkungen in das Protokoll gehören, etwa Beurlaubung, Mandantensperren und Beziehungen, aus denen
-  Rechte folgen.
-- Ob die Freigabe statt beim Security Officer bei einer eigenen Berechtigung liegt.
+  auf.
+- In das Protokoll gehören allein die Einschränkungen nach a); Beurlaubung, Mandantensperren und Beziehungen, aus denen
+  Rechte folgen, bleiben nach dem Out-of-Scope draußen.
+- Die Freigabe liegt beim Security Officer nach h).

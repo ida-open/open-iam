@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.100.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.101.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-04
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
 ---
 
@@ -1710,7 +1710,7 @@ Port mandantengebundene Daten trägt (LH-FA-36).
 **Beschreibung:** Aufrufer werden über OIDC-Access-Tokens authentisiert, ohne die Anwendungsfälle an einen bestimmten
 Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext. Der Mandantenkontext
 des Aufrufs gehört zum Sicherheitskontext (LH-FA-36). Welcher [Principal](#glossar-principal) welche Identität ist,
-führt das Framework selbst (a) bis h)); die Angabe trägt die [Vier-Augen-Regel](#glossar-vier-augen-regel) der
+führt das Framework selbst (a) bis h), j)); die Angabe trägt die [Vier-Augen-Regel](#glossar-vier-augen-regel) der
 Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
 
 - a) Ein Principal ist durch Aussteller und Kennung bestimmt. Je Mandant ordnet das Framework ihm höchstens eine
@@ -1770,6 +1770,10 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   Initialisierung und erzeugt ein Audit-Ereignis, und kein Client kann sie zur Laufzeit ändern. Sie wirkt nie still:
   Solange sie nicht so erfasst ist, nimmt das Framework kein Token dieses Ausstellers an. Ein Wert außerhalb dieses
   Bereichs und eine Abweichung ohne Begründung werden bei der Initialisierung abgewiesen.
+- j) Abfrage: Ein berechtigter Principal (Deny-by-default, LH-FA-06) liest die Zuordnungen seines Mandanten, je
+  Identität ihre Principals und je Principal seine Identität, mit Aussteller und Kennung; nur Daten des Mandanten des
+  Aufrufs (LH-FA-36). Eine Zuordnung zu einer gelöschten Identität erscheint ohne Aussteller und Kennung (d)). Lesen
+  ändert nichts.
 
 **Akzeptanzkriterien:**
 
@@ -1861,6 +1865,15 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
 - **Boundary (Schließen):** Gegeben: Ein Mandant mit laufender, ohne Neustart übergebener Öffnung. Wenn: der Betreiber
   sie vor ihrem Ende schließt und danach in einer anderen Instanz und nach einem Neustart ohne Zustimmung zugeordnet
   werden soll. Dann: wird jede Zuordnung abgewiesen, und Öffnen und Schließen stehen im Audit des Mandanten.
+- **Happy Path (Abfrage):** Gegeben: Der Fall des Happy Path (Person) von LH-FA-43. Wenn: ein berechtigter Principal
+  die Zuordnungen von I1 und von P3 liest. Dann: erhält er P1 und P2 bzw. I2.
+- **Negative (Abfrage):** Gegeben: Ein Principal ohne die Berechtigung und ein in A berechtigter Principal. Wenn: der
+  erste die Zuordnungen von I1 und der zweite die eines Principals im Mandanten B liest. Dann: wird der erste mit einer
+  eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen, der zweite verhält sich wie bei einem Principal ohne
+  Zuordnung; es werden keine Daten von B offengelegt.
+- **Boundary (Abfrage, gelöschte Identität):** Gegeben: Eine gelöschte Identität mit fortbestehender Zuordnung zum
+  Principal P4 (d)). Wenn: ein berechtigter Principal die Zuordnungen des Mandanten liest. Dann: erscheint die Zuordnung
+  ohne Aussteller und Kennung als Verweis auf eine nicht vorhandene Identität und kann gelöst werden.
 
 **Out-of-Scope:** Keycloak als Pflicht-IdP oder IAM-Fachautorisierung allein aus Realm-Rollen.
 
@@ -3240,7 +3253,8 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   Ziels (LH-FA-05) fest; eine Berechtigung enthält keinen ausführbaren
   Code (LH-QA-01) und erweitert weder die Positivliste noch die Rechtegrenze eines Ziels. Ändern sich die Berechtigungen
   einer Rolle, folgt mit der Freigabe der Änderung (f)) der Sollzustand aller Identitäten mit einer wirksamen Zuweisung
-  dieser Rolle.
+  dieser Rolle. Das Lesen der Zuordnungen von Principals (LH-FA-24 j)) ist eine eigene Berechtigung, getrennt von der
+  zum Abruf der Berechtigungsberichte (LH-FA-43).
 - d) Anlegen, Ändern und Löschen einer Rolle sind berechtigt (Deny-by-default, LH-FA-06), brauchen die Freigabe nach f)
   und sind auditiert mit dem Zustand vorher und nachher und versioniert (LH-FA-02). Das Audit nennt davon nur Kennungen,
   Berechtigungsnamen und Kennzeichen (verantwortliche und benannte genehmigende Principals, Genehmigungskennzeichen,
@@ -3975,14 +3989,35 @@ Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
   mit Genehmigung oder direkte Zuweisung (mit dem Principal bzw. bei einer Zuweisung aus dem Regelkatalog der
   Regelversion, LH-QA-11), eine Ausnahme der Funktionstrennung und die letzte Rezertifizierung, soweit vorhanden, dazu
   die Art der Identität und bei einer Dienstidentität die verantwortliche Identität (LH-FA-49).
-- b) Der Bericht ist nach Identität und nach Rolle abrufbar und maschinenlesbar exportierbar. Er gibt den Stand zum
-  Zeitpunkt des Abrufs wieder; noch nicht begonnene Zuweisungen, auch die einer Identität im Zustand `PLANNED`
-  (LH-FA-48), sind als solche ausgewiesen.
+- b) Der Bericht ist nach Identität und nach Rolle abrufbar und maschinenlesbar exportierbar; Abruf und Export nennen
+  Person und Principals nach e). Er gibt den Stand zum Zeitpunkt des Abrufs wieder; noch nicht begonnene Zuweisungen,
+  auch die einer Identität im Zustand `PLANNED` (LH-FA-48), sind als solche ausgewiesen.
 - c) Abruf und Export sind nur berechtigt möglich (Deny-by-default, LH-FA-06) und enthalten nur Daten des Mandanten des
   Aufrufs (LH-FA-36). Pseudonymisierte Attribute erscheinen nach den Regeln der Pseudonymisierung (LH-FA-33): als
   Pseudonym, den Klartext liefert nur die Rückführung.
 - d) Die Berichte nennen ebenso die Zugriffe aus Zugriffsangeboten (LH-FA-52) mit Angebot, Zielobjekt, Beginn, Ende und
   Herkunft.
+- e) Person und Principals: Abruf und Export nach b) nennen je Identität ihre Person nach dem Glossareintrag
+  [Dieselbe Person](#glossar-dieselbe-person) und die ihr zugeordneten Principals mit Aussteller und Kennung
+  (LH-FA-24 a)); ein Bericht nach Identität enthält die Identitäten ihrer Person, zusammengefasst unter der Person, und
+  ein Bericht nach Rolle nennt je Zuweisung die Person.
+
+  Die Person einer Identität der Art `PERSON` ist sie selbst; die einer Dienstidentität ist die als Verantwortliche
+  benannte Identität (LH-FA-49 b)), auch während diese Verantwortung nicht wirksam ist (LH-FA-06 k)). Fällt die
+  Verantwortliche nach LH-FA-49 b) weg, steht die Dienstidentität ohne Person und ist als ohne Verantwortliche
+  ausgewiesen. Eine weitere Identität der Person erscheint mit ihren Zuweisungen, Zugriffen aus Zugriffsangeboten und
+  Principals, auch ohne Zuweisung, nur, wenn der Aufrufende den Bericht auch zu ihr abrufen darf; sonst erscheint sie
+  nicht, und der Bericht weist nicht aus, dass etwas fehlt. Die Person benennt er mit der Kennung ihrer Identität der
+  Art `PERSON`, wie a) die verantwortliche Identität nennt. Vollständig ist die Zusammenfassung damit nur für einen
+  Principal, der den Bericht zu jeder Identität der Person abrufen darf.
+
+  Aussteller und Kennung eines Principals stehen nur im Bericht eines Principals, der auch die Zuordnungen lesen darf
+  (LH-FA-24 j)); sonst nennt der Bericht die Person ohne Principals und weist das aus. Der Bericht fügt einer Identität
+  kein Attribut außer ihrer Kennung hinzu; pseudonymisierte Attribute erscheinen nach c) als Pseudonym (LH-FA-33). Eine
+  Zuordnung zu einer gelöschten Identität (LH-FA-24 d)) erscheint nicht, weil sie keine Identität und keine Person
+  hat; die Abfrage nach LH-FA-24 j) weist sie aus, damit sie gelöst werden kann. Ist die Kennung eines Principals
+  selbst ein Personendatum, etwa eine E-Mail-Adresse, steht sie im Bericht; die Einordnung nach LH-RB-12 schließt das
+  ein.
 
 **Akzeptanzkriterien:**
 
@@ -3998,11 +4033,48 @@ Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
   Identität oder Rolle des Mandanten B abfragt. Wenn: er den Bericht verlangt. Dann: wird der erste mit einer
   eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen, der zweite verhält sich wie bei einer nicht vorhandenen
   Identität oder Rolle; es werden keine Daten offengelegt.
+- **Happy Path (Person):** Gegeben: Im Mandanten A eine Person mit zwei Identitäten, der Identität I1 der Art `PERSON`
+  mit den Principals P1 und P2 und der von I1 verantworteten Dienstidentität I2 mit dem Principal P3, je mit einer
+  Zuweisung, und ein Principal, der Bericht und Zuordnungen lesen darf. Wenn: er den Bericht nach I2 und nach I1 abruft
+  und exportiert. Dann: enthalten beide Exporte und die beiden Abrufe übereinstimmend I1 und I2 geschlossen unter einer
+  Person mit der Kennung von I1, je mit ihrer Zuweisung, P1 und P2 bei I1 und P3 bei I2 mit Aussteller und Kennung.
+- **Boundary (Rolle):** Gegeben: Der Fall des Happy Path (Person), I1 und I2 tragen dieselbe Rolle. Wenn: nach dieser
+  Rolle exportiert wird. Dann: nennt der Export bei beiden Zuweisungen dieselbe Person.
+- **Boundary (Verantwortung):** Gegeben: Der Fall des Happy Path (Person). Wenn: I1 unter `SECURITY_HOLD` steht,
+  danach die Verantwortung für I2 auf I3 wechselt und danach I3 gelöscht wird. Dann: steht I2 zuerst unter der Person
+  von I1, dann unter der von I3 und nicht mehr unter der von I1, und zuletzt ohne Person, so ausgewiesen.
+- **Boundary (Austritt der Verantwortlichen):** Gegeben: Der Fall des Happy Path (Person). Wenn: I1 austritt und danach
+  nach I1 und nach I2 exportiert wird. Dann: steht I2 ohne Person, als ohne Verantwortliche ausgewiesen, und der Export
+  nach I1 enthält I2 nicht.
+- **Boundary (Leserecht je Identität):** Gegeben: Der Fall des Happy Path (Person) und ein Principal, der den Bericht
+  zu I2 und die Zuordnungen, aber nicht den Bericht zu I1 abrufen darf. Wenn: er nach I2 exportiert und nach I1
+  exportiert. Dann: enthält der erste Export I2 unter der Person mit der Kennung von I1, ohne Zuweisungen, Zugriffe und
+  Principals von I1 und ohne Hinweis, dass etwas fehlt; der zweite wird mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung abgewiesen.
+- **Boundary (ohne Leserecht auf Zuordnungen):** Gegeben: Ein Principal, der den Bericht, aber nicht die Zuordnungen
+  lesen darf. Wenn: er nach I1 exportiert. Dann: enthält der Export I1 und I2 unter einer Person, keinen Aussteller und
+  keine Kennung eines Principals, und er weist das aus.
+- **Boundary (Pseudonym bei Person):** Gegeben: Der Fall des Happy Path (Person), I1 mit einem pseudonymisierten
+  Attribut. Wenn: nach I2 exportiert wird. Dann: nennt der Export I1 als Person und als weitere Identität der Person
+  mit ihrer Kennung und mit keinem anderen ihrer Attribute; das pseudonymisierte Attribut steht weder als Pseudonym
+  noch als Klartext darin. Für den Export nach I1 gilt „Boundary (Pseudonym)“.
+- **Negative (Mandant):** Gegeben: P1 ist auch im Mandanten B einer Identität zugeordnet, und ein in A berechtigter
+  Principal. Wenn: er nach I1 exportiert und nach einer Identität von B exportiert. Dann: nennt der erste Export bei P1
+  allein I1 und keine Identität von B, und der zweite verhält sich wie bei einer nicht vorhandenen Identität; es werden
+  keine Daten von B offengelegt (LH-FA-36).
+- **Negative (Deny-by-default):** Gegeben: Ein Principal ohne die Berechtigung zum Abruf. Wenn: er nach I1 exportiert.
+  Dann: wird er mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen; es werden keine Daten
+  offengelegt.
+- **Negative (gelöschte Identität):** Gegeben: Eine gelöschte Identität mit fortbestehender Zuordnung (LH-FA-24 d)) und
+  synthetischen Kennungen. Wenn: der ganze Mandant exportiert und der Export mit einem Payload-Scanner geprüft wird.
+  Dann: findet der Scanner weder Aussteller noch Kennung dieser Zuordnung.
 
-**Out-of-Scope:** Berichte zu einem zurückliegenden Stichtag; Auswertungen und Kennzahlen über die Zuweisungen hinaus;
-der Abgleich mit dem Zielbestand und die Ausweisung von Fremdbestand (Bestandsaufnahme: LH-FA-46); Rechte, die das
-Berechtigungsmodell aus Beziehungen oder Bedingungen ergibt (Abfragen dazu: LH-FA-51); zeitgesteuerter Versand; eine
-Benutzeroberfläche.
+**Out-of-Scope:** Berichte zu einem zurückliegenden Stichtag; Auswertungen und Kennzahlen über die Zuweisungen hinaus
+(Person und Principals nach e) zählen nicht dazu); der Abgleich mit dem Zielbestand und die Ausweisung von Fremdbestand
+(Bestandsaufnahme: LH-FA-46); Rechte, die das Berechtigungsmodell aus Beziehungen oder Bedingungen ergibt (Abfragen
+dazu: LH-FA-51); zeitgesteuerter Versand; Personen über Mandantengrenzen; die Verbindung mehrerer Identitäten der Art
+`PERSON` desselben Menschen, die das Modell als verschiedene Personen führt; ein Abgleich, ob die Kennung eines
+Principals ein Personendatum ist; Principals ohne Zuordnung; eine Benutzeroberfläche.
 
 ---
 
@@ -4652,7 +4724,7 @@ sie zum Datum aus (LH-FA-32).
   sind zulässig (LH-FA-48). Verlangt eine Rolle die Vorgesetzte (LH-FA-47 d)), ist das bei einer Dienstidentität die
   Vorgesetzte ihrer verantwortlichen Identität.
 - f) Funktionstrennung, Rezertifizierung und Berichte gelten auch für Dienstidentitäten; die Funktionstrennung je Person
-  (LH-FA-40 a)). Die Berichte nennen Art und Verantwortliche.
+  (LH-FA-40 a)). Die Berichte nennen Art und Verantwortliche und die Person nach LH-FA-43 e).
 
 **Akzeptanzkriterien:**
 
@@ -5388,8 +5460,9 @@ Infrastrukturtests sind in jedem Release Release-Gate. Zu den Infrastrukturtests
 LH-QA-08 d). Pflichtfälle prüfen die Mandantentrennung der Installation mit mehreren Mandanten (LH-FA-36, LH-FA-37):
 Zugriffe über die Mandantengrenze hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant. Die Zugriffe über
 die Mandantengrenze umfassen auch Rollen, Zugriffsanfragen, Ausnahmen, Rezertifizierungskampagnen und
-Berechtigungsberichte (LH-FA-38 bis LH-FA-43 und LH-FA-52) sowie führende Quellen mit ihren Berichten, Bestandsaufnahmen
-und Ausnehmungen, Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten (LH-FA-45 bis LH-FA-49).
+Berechtigungsberichte mit den Personen im Export (LH-FA-38 bis LH-FA-43 und LH-FA-52), die Abfrage der Zuordnungen von
+Principals (LH-FA-24 j)) sowie führende Quellen mit ihren Berichten, Bestandsaufnahmen und Ausnehmungen,
+Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten (LH-FA-45 bis LH-FA-49).
 
 **Akzeptanzkriterien:**
 
@@ -6026,14 +6099,16 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Ende der Vertretungen mit der Sperre der Festlegenden, die abgewiesene Entscheidung über Aufträge der eigenen Person,
   die Freigabe von Zugriffsangeboten durch eine zweite Person und das Scheitern beim Löschen des Zielobjekts, befristete
   Zuweisung mit Höchstdauer, Beginn, Ende und Verlängerung, Rezertifizierung mit und ohne automatischen Entzug und die
-  Berichte, Rezertifizierung und Berichte auch mit pseudonymisierten Attributen. Das ist ein Release-Gate: Ein
+  Berichte, der Export mit Person und Principals (LH-FA-43 e)), ohne Leserecht auf die Zuordnungen und über die
+  Mandantengrenze, Rezertifizierung und Berichte auch mit pseudonymisierten Attributen. Das ist ein Release-Gate: Ein
   fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert die
   Veröffentlichung und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions (Fake-Zielsystem mit Effektjournal) je
   Pflichtfall und je Komposition einschließlich der Kriterien aus LH-FA-38 bis LH-FA-43 und LH-FA-52; Wiederholung der
   zeitgesteuerten Übergänge und Nachholen nach einem Ausfall; Payload-Scanner mit synthetischen Personendaten in
   Begründungen und pseudonymisierten Attributen über Audit-Ereignisse, Logs, Telemetrie, Fehlermeldungen und Exporte,
-  dazu in Namen und Beschreibungen von Rollen über die Audit-Ereignisse; Vergleich der fachlichen Ergebnisse zwischen
+  dazu in Namen und Beschreibungen von Rollen über die Audit-Ereignisse und mit synthetischen Kennungen der Zuordnung
+  einer gelöschten Identität über die Exporte; Vergleich der fachlichen Ergebnisse zwischen
   den Kompositionen; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-38 — Reproduzierbare E2E zu Quellen, Bestandsaufnahme, Organisation, Datierung und Dienstidentitäten
@@ -6212,7 +6287,8 @@ bleibt vergeben.
   Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
   festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen nicht als Treffer;
   schriftliche Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der
-  Abnahme, die diese Ausnahme einschließt.
+  Abnahme, die diese Ausnahme und die Kennungen der Principals im Export der Berechtigungsberichte (LH-FA-43 e))
+  einschließt.
 
 #### LH-RB-13 — Veröffentlichung über Cloudsmith
 
@@ -6353,7 +6429,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
 | <a id="glossar-befristete-zuweisung"></a>Befristete Zuweisung | Zuweisung einer Rolle an eine Identität mit Beginn oder Ende; sie wirkt ab dem Beginn bis vor das Ende, und am Ende entzieht das Framework sie zeitgesteuert (LH-FA-41) |
 | <a id="glossar-berechtigungsabfrage"></a>Berechtigungsabfrage | Abfrage zur ausgelieferten Policy: Erklärung einer Entscheidung, mehrere Entscheidungen in einem Aufruf, Objekte, auf denen eine Identität eine Aktion darf, und Identitäten, die eine Aktion an einem Objekt dürfen (LH-FA-51); verschieden vom Berechtigungsbericht, der Rollenzuweisungen ausweist |
-| <a id="glossar-berechtigungsbericht"></a>Berechtigungsbericht | Abruf und Export je Mandant, wer welche Rolle und welchen Zugriff aus einem Zugriffsangebot hat, seit wann, bis wann und mit welcher Herkunft (LH-FA-43) |
+| <a id="glossar-berechtigungsbericht"></a>Berechtigungsbericht | Abruf und Export je Mandant, wer welche Rolle und welchen Zugriff aus einem Zugriffsangebot hat, seit wann, bis wann und mit welcher Herkunft, dazu je Identität ihre Person und die ihr zugeordneten Principals (LH-FA-43) |
 | <a id="glossar-berechtigungsmodell"></a>Berechtigungsmodell | Je Mandant der Teil des Regelkatalogs, aus dem die ausgelieferte Policy entscheidet: welche Rollen, Beziehungen und Bedingungen was erlauben oder verbieten, mit erwarteten Entscheidungen als Prüffällen; versioniert, als privilegierte Regeländerung von Ersteller und Freigebendem unterschrieben (LH-FA-14) und ohne Erlaubnis der Policy aktivierbar (LH-FA-50 e)). Daneben hat die Installation ein eigenes Berechtigungsmodell allein für die Mandantenverwaltung (LH-FA-50 j)). Nicht das Objektmodell, das die Typen deklariert |
 | <a id="glossar-bestandsaufnahme"></a>Bestandsaufnahme | Angefordertes, nur lesendes Erfassen aller Konten eines Ziels im Geltungsbereich mit Einstufung als verwaltet, technische Identität, ausgenommen, zuordenbar, nicht zuordenbar, mehrdeutig oder verwaist (LH-FA-46) |
 | <a id="glossar-betriebsart-genehmigungen"></a>Betriebsart der Genehmigungen | Zwei-Personen-Betrieb (Vorgabe) oder Ein-Personen-Betrieb für Ausnahmen, Risikoakzeptanzen und die gemeinsame Freigabe eines inkompatiblen Release im Projekt (LH-QA-18 f)); nicht die [Vier-Augen-Regel](#glossar-vier-augen-regel) des laufenden Systems |
@@ -6378,7 +6454,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-genehmigung"></a>Genehmigung | Zustimmung zu einer Zugriffsanfrage in den bis zu drei Stufen der Rolle durch Principals, die sie je Stufe bestimmt ([Vorgesetzte](#glossar-vorgesetzte) des Begünstigten, Verantwortliche oder benannte Genehmigende), oder durch deren [Vertretung](#glossar-vertretung), und denen die Policy das Genehmigen ausdrücklich erlaubt; keiner von ihnen ist Antragsteller oder Begünstigter oder [dieselbe Person](#glossar-dieselbe-person) wie sie (LH-FA-39). Davon verschieden ist die Freigabe, etwa eines Regelpakets (LH-FA-14), einer Rollenänderung (LH-FA-38) oder einer Rückführung (LH-FA-33) |
 | <a id="glossar-grund-der-deaktivierung"></a>Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | <a id="glossar-iam"></a>IAM (Identity and Access Management) | Verwaltung von Identitäten und ihrer Zugriffsrechte; im Lastenheft die IAM-Anwendungsfälle, aus dem Access Management darunter Rollenpflege und befristete Zuweisung, dazu die Autorisierung mit Berechtigungsabfragen (LH-FA-50, LH-FA-51); eine Anmeldung gehört nicht dazu (§5) |
-| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmen, Ablehnen und Zurückziehen, Bestätigen ruhender Beziehungen); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmen, Ablehnen und Zurückziehen, Bestätigen ruhender Beziehungen); Lesen der Zuordnungen der Principals (LH-FA-24 j)); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
 | <a id="glossar-iam-api"></a>IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
 | <a id="glossar-identitaetsart"></a>Identitätsart, Dienstidentität | Unveränderliche Art einer Identität: `PERSON` oder `SERVICE`; eine Dienstidentität (`SERVICE`) hat eine verantwortliche Identität der Art `PERSON`, mit der sie [dieselbe Person](#glossar-dieselbe-person) ist, und ein Principal mit Dienstidentität führt keine entscheidende Handlung aus (LH-FA-06 j), LH-FA-49) |
 | <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `PLANNED` (Eintritt bevorstehend, keine Konten in Zielen), `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
@@ -6468,7 +6544,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entwurfsfassung, nicht um eine akzeptierte
 Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt keine fachliche Freigabe dar. Die Spalte
-„Verweis“ trägt nur externe Change Requests; keiner ist vermerkt.
+„Verweis“ nennt den angenommenen Change Request mit seinem Titel; eine Zeile ohne Change Request trägt „—“.
 
 | Version | Datum | Änderung | Verweis |
 |---|---|---|---|
@@ -6585,3 +6661,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.98.0 | 2026-12-03 | Mandantenkontext: die Erfassung einer Abweisung am Aussteller steht in der Ausnahmeliste, sie nimmt ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe (LH-FA-36) | — |
 | 0.99.0 | 2026-12-04 | Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten: je Aussteller und Zeitfenster bis zu einer festgelegten Zahl einzeln im Audit der Installation, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik (LH-FA-06, LH-FA-36) | — |
 | 0.100.0 | 2026-12-04 | API-Performance: die Fehlerrate je Operationsart liegt im Lastprofil der Messmethode unter 1 %, ab 1 % blockiert die Messung die Veröffentlichung; ein Lauf, in dem jede Anfrage schnell scheitert, lässt das Gate fehlschlagen (LH-QA-05) | — |
+| 0.101.0 | 2026-12-17 | Personen im Berechtigungsexport: Abruf und Export nennen je Identität ihre Person und die ihr zugeordneten Principals, Aussteller und Kennung nur bei Leserecht auf die Zuordnungen (LH-FA-43 e)), eine Identität, die allein als Person oder weitere Identität der Person erscheint, mit keinem Attribut außer ihrer Kennung; berechtigte Abfrage der Zuordnungen (LH-FA-24 j)); Folgeänderungen in LH-FA-43 b) und Out-of-Scope, LH-FA-24, LH-FA-38 c), LH-FA-49 f), LH-FA-23, LH-QA-37, LH-RB-12 und im Glossar | Antrag „Personen im Berechtigungsexport“ |

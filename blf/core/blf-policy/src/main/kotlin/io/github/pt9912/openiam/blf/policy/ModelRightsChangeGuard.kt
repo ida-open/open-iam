@@ -34,8 +34,9 @@ import java.util.UUID
 
 /**
  * Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). Im Kontext
- * `PROCESSING` prüft sie allein das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
- * Urheber; jede andere Änderung in diesem Kontext ist `POLICY_UNAVAILABLE`.
+ * `PROCESSING` prüft sie das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
+ * Urheber und ein Objekt- und Beziehungsdelta wie einen Befehl mit den übergebenen Urhebereinträgen als Handelnden;
+ * Rollen, Zuweisungen außer dem Beenden und Datensätze sind in diesem Kontext `POLICY_UNAVAILABLE`.
  */
 class ModelRightsChangeGuard(
     private val policy: TenantModelPolicy,
@@ -66,7 +67,7 @@ class ModelRightsChangeGuard(
         handle.checked = true
         val rules = handle.model ?: return RightsCheck.Allow(emptySet())
         val ending = change.context == RightsCheckContext.PROCESSING && endsAssignmentsOnly(change)
-        if (!ending && (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
+        if (!ending && (change.context !in COMPARED ||
             change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty())
         ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
         return outcome {
@@ -239,6 +240,11 @@ class ModelRightsChangeGuard(
         }
     }
 
+    /**
+     * Form der Änderung vor dem Datenzugriff, auch ohne aktives Modell (SPEC-388 Nr. 1 a) und b)): Objekte im eigenen
+     * Mandanten, jeder Eintrag mit einer Seite, jede Kennung höchstens einmal; sonst `ScopeViolation` bzw.
+     * `IllegalArgumentException` ohne Kennungen.
+     */
     private fun validateScope(change: RightsChange, tenantId: TenantId) {
         if (change.planned.objects.any { entry ->
                 listOfNotNull(entry.before, entry.after).any { it.tenantId != tenantId }
@@ -247,6 +253,18 @@ class ModelRightsChangeGuard(
             val first = entry.before ?: entry.after ?: throw IllegalArgumentException("Leeres Objektdelta")
             require(entry.after?.let { it.id == first.id && it.typeId == first.typeId } != false)
         }
+        val sides = change.planned.relations.map { it.before to it.after } +
+            change.roles.map { it.before to it.after } + change.assignments.map { it.before to it.after } +
+            change.records.map { it.before to it.after }
+        require(sides.none { (before, after) -> before == null && after == null }) { "Eintrag ohne Seite" }
+        val keys = listOf(
+            change.planned.objects.map { (it.before ?: it.after)?.id },
+            change.planned.relations.map { it.relation },
+            change.roles.map { it.roleId },
+            change.assignments.map { it.assignmentId },
+            change.records.map { it.kind to it.recordId },
+        )
+        require(keys.all { it.size == it.toSet().size }) { "Kennung mehrfach in der Änderung" }
     }
 
     /**
@@ -286,6 +304,11 @@ class ModelRightsChangeGuard(
 
     private companion object {
         const val DEFAULT_EFFORT = 100_000L
+
+        /** Kontexte, in denen der Guard ein Objekt- und Beziehungsdelta vergleicht. */
+        val COMPARED = setOf(
+            RightsCheckContext.COMMAND, RightsCheckContext.PROCESSING, RightsCheckContext.RECALCULATION_WRITE,
+        )
     }
 }
 
