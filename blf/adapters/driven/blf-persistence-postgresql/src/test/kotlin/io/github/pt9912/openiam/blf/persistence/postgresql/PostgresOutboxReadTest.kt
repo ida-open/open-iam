@@ -143,6 +143,40 @@ internal class PostgresOutboxReadTest {
         assertEquals(listOf(sent.eventId, open.eventId), access.traceCursors.flatMap { it.causeReads })
     }
 
+    /**
+     * Der Speicher liest Seiten und Spur über den gebundenen Leser, mit Transaktion, Mandant, Anker und Limit des
+     * Aufrufs; der Schreiber bleibt unberührt.
+     *
+     * @spec SPEC-441 Nr. 5 · Seiten und Spur der Outbox im Mandanten des Aufrufs
+     */
+    @Test
+    fun `der Speicher liest Seiten und Spur über den gebundenen Leser`() {
+        val store = PostgresOutboxStore(reader, OutboxWriter { _, _ -> error("ohne Schreiben") })
+        val after = OutboxPosition(OCCURRED, UUID(0, 7))
+        val pending = row(8)
+        val traced = row(4)
+        access.pendingRows = listOf(pending)
+        access.traceRows = mapOf(traced.eventId to traced)
+
+        assertEquals(listOf(pending.eventId), store.unsent(transaction, tenant, after, 1).map { it.eventId })
+        assertEquals(listOf(pending.eventId), store.unhandled(transaction, tenant, 2).map { it.eventId })
+        assertEquals(traced.eventId, store.trace(transaction, tenant, traced.eventId)?.eventId)
+
+        assertEquals(
+            listOf(Page(PageKind.UNSENT_AFTER, tenant, after, 1), Page(PageKind.UNHANDLED, tenant, null, 2)),
+            access.pages,
+        )
+        assertEquals(listOf(tenant to traced.eventId), access.traces)
+        assertEquals(3, bindings)
+    }
+
+    /** Ein Ursprungsfeld, das kein JSON ist, liest sich in beiden Spaltenformen als fehlender Ursprung. */
+    @Test
+    fun `Ursprung ohne gültiges JSON gilt als fehlend`() {
+        for (textColumn in listOf(true, false)) {
+            assertNull(OutboxCauseValue("{kein json", isTextColumn = textColumn).toCauseSet())
+        }
+    }
     private fun row(id: Long) = Row(
         eventId = UUID(0, id), aggregateId = UUID(1, id),
         causes = OutboxCauseValue(CauseSetCodec.write(CAUSES), isTextColumn = true),

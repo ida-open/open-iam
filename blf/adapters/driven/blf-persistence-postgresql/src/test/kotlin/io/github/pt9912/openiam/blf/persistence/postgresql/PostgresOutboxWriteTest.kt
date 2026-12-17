@@ -93,6 +93,31 @@ internal class PostgresOutboxWriteTest {
         }
     }
 
+    /**
+     * Der Speicher gibt Markierungen und Löschungen mit Transaktion, Mandant und Argumenten an den gebundenen
+     * Schreiber und meldet dessen Ergebnis; der Leser bleibt unberührt.
+     *
+     * @spec SPEC-441 Nr. 5 · Markierungen und Löschgrenzen der Outbox im Mandanten des Aufrufs
+     */
+    @Test
+    fun `der Speicher gibt Markierungen und Löschungen an den gebundenen Schreiber`() {
+        val store = PostgresOutboxStore(OutboxReader { _, _ -> error("ohne Lesen") }, writer)
+        access.handledRows = 1
+        access.sentRows = 0
+        access.purgedRows = 2
+        access.erasedRows = 1
+
+        assertEquals(true, store.markHandled(transaction, tenant, firstId, handledAt))
+        assertEquals(false, store.markSent(transaction, tenant, secondId, sentAt))
+        assertEquals(2, store.purgeSent(transaction, tenant, sentUntil, 3))
+        assertEquals(1, store.eraseTenant(transaction, tenant, 2))
+
+        assertEquals(listOf(firstId to handledAt), access.handled)
+        assertEquals(listOf(secondId to sentAt), access.sent)
+        assertEquals(listOf(sentUntil to 3), access.purges)
+        assertEquals(listOf(2), access.erasures)
+        assertEquals(4, bindings)
+    }
     private class WriteProbe : OutboxWriteAccess {
         var handledRows = 0
         var sentRows = 0

@@ -356,6 +356,42 @@ class PostgresSchemaTest {
             "      - { name: ix_iam_test_record_probe, columns: [$columns]$type }"
     }
 
+    /** Die Mandantentabelle führt allein `tenant_id` als Primärschlüssel, als Pflichttext bis 64 Zeichen. */
+    @Test
+    fun `Mandantentabelle verlangt tenant_id als einzigen Primärschlüssel`() {
+        val tenantId = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+        val valid = SchemaTable(
+            mapOf("tenant_id" to tenantId, "state" to SchemaColumn(SchemaColumnType.TEXT, required = true)),
+            listOf("tenant_id"),
+        )
+        SchemaTableValidation.validate(mapOf("blf_tenant" to valid))
+
+        val invalid = listOf(
+            valid.copy(primaryKey = listOf("tenant_id", "state")),
+            valid.copy(columns = valid.columns + ("tenant_id" to tenantId.copy(maxLength = 32))),
+        )
+        for (table in invalid) {
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                SchemaTableValidation.validate(mapOf("blf_tenant" to table))
+            }
+            assertEquals("blf_tenant braucht tenant_id als Primärschlüssel", failure.message)
+        }
+    }
+
+    /** Zwei Attribute, deren Spaltennamen zusammenfallen, ergeben keine Tabelle. */
+    @Test
+    fun `Attribute mit demselben Spaltennamen werden abgewiesen`() {
+        val colliding = SchemaSnapshot(
+            "test", "sha256:test",
+            listOf(PropertyDefinition("Code", DataType.TEXT), PropertyDefinition("code", DataType.TEXT)),
+            emptyList(),
+        )
+
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            SnapshotSchemaTables.derive(listOf(colliding))
+        }
+        assertEquals("Schema enthält mehrere Spalten mit dem Namen obj_test.a_code", failure.message)
+    }
     private fun assertInvalidResource(artifact: String, input: String, expectedCause: String) {
         resource(artifact, input)
         val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), artifact) }

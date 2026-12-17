@@ -27,7 +27,6 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -36,7 +35,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -99,7 +97,7 @@ class PostgresTenantRegistry : TenantRegistry {
     }
 
     private fun Connection.lockTenant(tenantId: TenantId, shared: Boolean) {
-        val key = Sha256.hex("open-iam/tenant-registry/v1\u0000${tenantId.value}").take(16).toULong(16).toLong()
+        val key = AdvisoryLockKeys.tenant(tenantId)
         val function = if (shared) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
         prepareStatement("SELECT $function(?)").use { statement ->
             statement.setLong(1, key)
@@ -111,7 +109,7 @@ class PostgresTenantRegistry : TenantRegistry {
     private fun bindFields(connection: Connection, statement: PreparedStatement, first: Int, tenant: Tenant) {
         statement.setString(first, tenant.state.name)
         statement.setLong(first + 1, tenant.version)
-        statement.setString(first + 2, encodeLocks(tenant.locks))
+        statement.setString(first + 2, TenantLockText.encode(tenant.locks))
         statement.setObject(first + 3, tenant.since.toString(), Types.OTHER)
         statement.setObject(first + 4, tenant.deletionDueAt?.toString(), Types.OTHER)
         statement.setObject(first + 5, tenant.erasureStartedAt?.toString(), Types.OTHER)
@@ -148,7 +146,7 @@ class PostgresTenantRegistry : TenantRegistry {
             TenantState.valueOf(rows.getString(2)),
             rows.getLong(3),
             checkNotNull(rows.instantAt(5)) { "Mandantensatz ohne since" },
-            decodeLocks(rows.getString(4)),
+            TenantLockText.decode(rows.getString(4)),
             rows.instantAt(6),
             rows.instantAt(7),
             pending,
@@ -160,15 +158,6 @@ class PostgresTenantRegistry : TenantRegistry {
         Types.VARCHAR -> getString(index)?.let(Instant::parse)
         else -> getObject(index, OffsetDateTime::class.java)?.toInstant()
     }
-
-    private fun encodeLocks(locks: List<TenantLock>): String =
-        locks.joinToString(";") { "${it.from}|${it.until ?: ""}" }
-
-    private fun decodeLocks(text: String?): List<TenantLock> =
-        if (text.isNullOrEmpty()) emptyList() else text.split(";").map { entry ->
-            val (from, until) = entry.split("|")
-            TenantLock(Instant.parse(from), until.takeIf { it.isNotEmpty() }?.let(Instant::parse))
-        }
 
     private companion object {
         const val TENANT_FIELDS = "tenant_id, state, version, locks, since, deletion_due_at, erasure_started_at, " +
@@ -200,12 +189,12 @@ class PostgresObjectStore internal constructor(
 
     private val columns = ConcurrentHashMap<String, List<String>>()
 
-    private fun unsupported(operation: String): Nothing =
-        throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
+    private fun unsupported(operation: String) =
+        UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
 
     /** Listen ohne Form sind zulässig: ohne Formtabelle gibt es nichts zu ersetzen oder zu entfernen. */
     private fun requireNoForms(equalityForms: Map<String, List<EqualityForm>>) {
-        if (equalityForms.values.any { it.isNotEmpty() }) unsupported("Gleichheitsformen")
+        if (equalityForms.values.any { it.isNotEmpty() }) throw unsupported("Gleichheitsformen")
     }
 
     override fun find(
@@ -333,8 +322,8 @@ class PostgresObjectStore internal constructor(
     }
 
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
-        tx.jdbc(tenantId)
-        unsupported("typeOf")
+        openAccess(tx, tenantId)
+        throw unsupported("typeOf")
     }
 
     override fun pageByValue(
@@ -347,8 +336,8 @@ class PostgresObjectStore internal constructor(
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry> {
-        tx.jdbc(tenantId)
-        unsupported("pageByValue")
+        openAccess(tx, tenantId)
+        throw unsupported("pageByValue")
     }
 
     override fun removeForms(
@@ -359,28 +348,28 @@ class PostgresObjectStore internal constructor(
         keyId: String,
         limit: Int,
     ): Int {
-        tx.jdbc(tenantId)
-        unsupported("removeForms")
+        openAccess(tx, tenantId)
+        throw unsupported("removeForms")
     }
 
     override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
-        tx.jdbc(tenantId)
-        unsupported("recordDeletion")
+        openAccess(tx, tenantId)
+        throw unsupported("recordDeletion")
     }
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry> {
-        tx.jdbc(tenantId)
-        unsupported("pendingDeletions")
+        openAccess(tx, tenantId)
+        throw unsupported("pendingDeletions")
     }
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
-        tx.jdbc(tenantId)
-        unsupported("confirmArchived")
+        openAccess(tx, tenantId)
+        throw unsupported("confirmArchived")
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        tx.jdbc(tenantId)
-        unsupported("eraseTenant")
+        openAccess(tx, tenantId)
+        throw unsupported("eraseTenant")
     }
 
     private fun write(
@@ -502,6 +491,9 @@ class PostgresRecordStore internal constructor(
     private val installationTables: Set<String>,
     private val tenantTables: Set<String>?,
     private val erasure: RecordErasure?,
+    private val openErasure: (Transaction, TenantId) -> TableErasure = { tx, tenantId ->
+        JdbcTableErasure(tx.jdbc(tenantId))
+    },
     private val openSql: (Transaction) -> RecordSql = { JdbcRecordSql(it.jdbc(null)) },
 ) : RecordStore {
     /** Speicher für die Mandantentabellen des Datenbankkatalogs, ohne Installationstabellen. */
@@ -729,10 +721,10 @@ class PostgresRecordStore internal constructor(
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        val connection = tx.jdbc(tenantId)
+        val tables = openErasure(tx, tenantId)
         val declared = erasure
             ?: throw UnsupportedOperationException("RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt")
-        return declared.erase(connection, tenantId, limit)
+        return declared.erase(tables, tenantId, limit)
     }
 
     /** Ein Teil einer `WHERE`-Bedingung mit den Werten, die er bindet, in der Reihenfolge der Platzhalter. */
@@ -909,13 +901,9 @@ class PostgresRelationStore internal constructor(
             RelationEnd.TARGET -> "target_id"
         }
         val sql = "SELECT count(*) FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?"
-        return tx.jdbc(tenantId).prepareStatement(sql).use { statement ->
-            statement.setString(1, tenantId.value)
-            statement.setObject(2, nodeId)
-            statement.executeQuery().use { rows ->
-                check(rows.next())
-                rows.getLong(1)
-            }
+        return openSql(tx, tenantId).query(sql, listOf(tenantId.value, nodeId)) { rows ->
+            check(rows.next())
+            checkNotNull(rows.integer(1))
         }
     }
 

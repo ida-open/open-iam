@@ -1,12 +1,15 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.sql.SQLException
+import java.time.Instant
 import java.util.UUID
 
 class PostgresObjectStoreTest {
@@ -153,10 +157,59 @@ class PostgresObjectStoreTest {
         )
     }
 
+    /**
+     * Jede nicht umgesetzte Operation öffnet den Zugriff für Transaktion und Mandant des Aufrufs und endet danach mit
+     * einer `UnsupportedOperationException`, deren Meldung die Operation nennt. Die Grenze steht im KDoc von
+     * [PostgresObjectStore]; die Prüfung des Geltungsraums trägt der Öffner, nicht der Fall.
+     */
+    @Test
+    fun `nicht umgesetzte Operationen öffnen den Zugriff des Aufrufs und enden mit UnsupportedOperationException`() {
+        val opened = mutableListOf<Pair<Transaction, TenantId>>()
+        val recording = PostgresObjectStore { boundTx, boundTenant ->
+            opened += boundTx to boundTenant
+            probe
+        }
+
+        for ((operation, call) in unsupported(recording)) {
+            val failure = assertThrows<UnsupportedOperationException> { call() }
+            assertTrue(failure.message.orEmpty().startsWith("$operation:"), failure.message)
+        }
+
+        assertEquals(List(UNSUPPORTED) { tx to tenant }, opened)
+    }
+
+    /**
+     * Scheitert das Öffnen, etwa mit der [ScopeViolation] eines fremden Mandanten, geht dieser Fehler unverändert
+     * weiter; die Ausnahme der nicht umgesetzten Operation entsteht erst nach dem Öffnen.
+     */
+    @Test
+    fun `ein scheiterndes Öffnen geht der Ausnahme der nicht umgesetzten Operation voraus`() {
+        val refusing = PostgresObjectStore { _, _ -> throw ScopeViolation() }
+
+        for ((_, call) in unsupported(refusing)) {
+            assertThrows<ScopeViolation> { call() }
+        }
+    }
+
+    private fun unsupported(store: PostgresObjectStore): List<Pair<String, () -> Any?>> {
+        val entry = DeletionEntry(tenant, id, Instant.EPOCH)
+        return listOf<Pair<String, () -> Any?>>(
+            "typeOf" to { store.typeOf(tx, tenant, id) },
+            "pageByValue" to {
+                store.pageByValue(tx, tenant, "werkzeug", "inventar", ValueMatch.COLUMN, emptyList(), null, 1)
+            },
+            "removeForms" to { store.removeForms(tx, tenant, "werkzeug", "inventar", "k1", 1) },
+            "recordDeletion" to { store.recordDeletion(tx, tenant, entry) },
+            "pendingDeletions" to { store.pendingDeletions(tx, tenant, 1) },
+            "confirmArchived" to { store.confirmArchived(tx, tenant, entry) },
+            "eraseTenant" to { store.eraseTenant(tx, tenant, 1) },
+        ).also { check(it.size == UNSUPPORTED) }
+    }
     private companion object {
         const val UPDATE = "UPDATE obj_werkzeug SET schema_version = ?, version = ?, inventar = ? " +
             "WHERE tenant_id = ? AND id = ? AND version = ?"
         const val DELETE = "DELETE FROM obj_werkzeug WHERE tenant_id = ? AND id = ? AND version = ?"
+        const val UNSUPPORTED = 7
     }
 }
 

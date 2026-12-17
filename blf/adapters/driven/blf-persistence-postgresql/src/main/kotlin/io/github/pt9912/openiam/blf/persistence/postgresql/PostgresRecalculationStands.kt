@@ -39,12 +39,16 @@ internal class PostgresRecalculationStands(
 
 internal data class RecalculationStandKey(val tenantId: TenantId, val objectId: UUID, val packageId: String)
 
-internal interface RecalculationStandAccess {
-    fun read(key: RecalculationStandKey, accept: (String, Long) -> Unit)
+internal interface RecalculationStandWrites {
     fun record(key: RecalculationStandKey, attributes: Set<String>, sequence: Long): Int
 }
 
-private class JdbcRecalculationStandAccess(private val connection: Connection) : RecalculationStandAccess {
+internal interface RecalculationStandAccess : RecalculationStandWrites {
+    fun read(key: RecalculationStandKey, accept: (String, Long) -> Unit)
+}
+
+private class JdbcRecalculationStandAccess(private val connection: Connection) :
+    RecalculationStandAccess, RecalculationStandWrites by JdbcRecalculationStandWrites(connection) {
     override fun read(key: RecalculationStandKey, accept: (String, Long) -> Unit) {
         connection.prepareStatement(
             "SELECT attribute_id, sequence FROM blf_recalculation_stand " +
@@ -56,37 +60,6 @@ private class JdbcRecalculationStandAccess(private val connection: Connection) :
             it.executeQuery().use { rows -> while (rows.next()) accept(rows.getString(1), rows.getLong(2)) }
         }
     }
-
-    override fun record(key: RecalculationStandKey, attributes: Set<String>, sequence: Long): Int =
-        connection.prepareStatement(
-            """
-            WITH proposed AS (
-                SELECT ?::text AS tenant_id, ?::uuid AS object_id, ?::text AS package_id,
-                    ?::bigint AS sequence, unnest(?::text[]) AS attribute_id
-            )
-            INSERT INTO blf_recalculation_stand (tenant_id, object_id, package_id, attribute_id, sequence)
-            SELECT tenant_id, object_id, package_id, attribute_id, sequence FROM proposed
-            WHERE NOT EXISTS (
-                SELECT 1 FROM proposed
-                JOIN blf_recalculation_stand AS persisted USING (tenant_id, object_id, package_id, attribute_id)
-                WHERE persisted.sequence > proposed.sequence
-            )
-            ON CONFLICT (tenant_id, object_id, package_id, attribute_id) DO UPDATE SET sequence = excluded.sequence
-            WHERE blf_recalculation_stand.sequence <= excluded.sequence
-            """.trimIndent(),
-        ).use {
-            it.setString(1, key.tenantId.value)
-            it.setObject(2, key.objectId)
-            it.setString(3, key.packageId)
-            it.setLong(4, sequence)
-            val array = connection.createArrayOf("text", attributes.toTypedArray())
-            try {
-                it.setArray(5, array)
-                it.executeUpdate()
-            } finally {
-                array.free()
-            }
-        }
 }
 
 /** Nach erfolgreicher Löschung der gesperrten Objektzeile entfernt dieselbe Transaktion ihre Marker. */

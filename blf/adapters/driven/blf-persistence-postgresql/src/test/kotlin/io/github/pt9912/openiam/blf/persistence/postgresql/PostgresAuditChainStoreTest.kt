@@ -110,6 +110,18 @@ class PostgresAuditChainStoreTest {
         assertThrows<SQLException> { store.records(tx, scope, null, 2) }
     }
 
+    /** Ein Ereignis ohne gespeicherten Zeitpunkt ist in der Prüfsicht beschädigt und in der Lesesicht unlesbar. */
+    @Test
+    fun `Ereignis ohne Zeitpunkt ist in der Prüfsicht beschädigt`() {
+        probe.page = listOf(eventRow(mapOf("audit_id" to UUID(0, 103), "occurred_at" to null)))
+
+        assertEquals(
+            listOf(AuditVerificationRecord.Damaged(UUID(0, 103))),
+            store.verificationRecords(tx, scope, null, 1),
+        )
+        assertThrows<SQLException> { store.records(tx, scope, null, 1) }
+    }
+
     /** @spec SPEC-441 Nr. 7 · Datenzugriffsfehler bleibt ein Speicherfehler */
     @Test
     fun `Fehler beim Datenzugriff liefert keinen beschädigten Eintrag`() {
@@ -173,6 +185,19 @@ class PostgresAuditChainStoreTest {
 
         assertEquals(listOf("lockHead", "saveCheckpoint", "lockHead", "removeCheckpoints"), probe.operations)
         assertEquals(listOf(checkpoint), probe.saved)
+    }
+
+    /**
+     * Ein Geltungsraum außerhalb der Transaktion wird vor dem Zugriff auf die Audit-Tabellen abgewiesen.
+     *
+     * @spec SPEC-441 Nr. 2 g) · der Mandant muss im Geltungsraum der Transaktion liegen
+     */
+    @Test
+    fun `fremder Geltungsraum wird vor dem Zugriff auf die Kette abgewiesen`() {
+        val foreign = TransactionScope.Tenant(TenantId("fremd"))
+
+        assertThrows<ScopeViolation> { PostgresAuditChainStore().lockHead(tx, foreign) }
+        assertThrows<ScopeViolation> { PostgresAuditChainStore().readHead(tx, TransactionScope.Installation) }
     }
 
     /** @spec SPEC-441 Nr. 7 d) und e) · Präfixauftrag erhält die aufgelöste Folge der gesperrten Kette */
