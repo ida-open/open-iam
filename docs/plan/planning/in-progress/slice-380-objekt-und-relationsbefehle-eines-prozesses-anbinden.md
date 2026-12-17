@@ -133,7 +133,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung` `Basiskomposition` | update | Bindung der Handler mit dem Personenvergleich der Identitäten, der Sperrwahl und der Deklarationen (SPEC-401 Nr. 3 b)) |
 | `referenzanwendung` neu `ProzessBefehleKompositionTest` | neu | Bindung von Handlern und Sperrwahl im Prozesskern der Komposition, Planänderung Review F-2 |
 | Tests in `blf-engine` (`ObjectProcessRelationCommandsTest`), `blf-testing` (`ObjectPortMutationBoundaryTest`) und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 und der Planänderung Review |
-| `blf-policy` `RightsChangeGuardTest` | update | Fall im Kontext `PROCESSING` mit Beziehungsdelta (SPEC-388 Nr. 1 b)); Tag nach Review V-3 |
+| `blf-policy` `RightsChangeGuardTest` | update | Fall im Kontext `PROCESSING` mit Beziehungsdelta (SPEC-388 Nr. 1 b)); Fall zur Form der Änderung am `ModelRightsChangeGuard` (SPEC-388 Nr. 1 a)), Planänderung Review F-1; Tag nach Review V-3 |
 | `docs/user/regelpakete.md` | update | Befehle ohne Handler in der Referenzkomposition gekennzeichnet, Beispiel mit `CREATE_RELATION` (Review F-5) |
 | `MutationRightsModel`, `MutationRightsFixture`, `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 3 (Boundary) |
 | `harness/sensors/durchstich.md` | update | Fall und §Grenze (heute: fehlender Relationsbefehl) |
@@ -194,7 +194,8 @@ Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 
 
 - **Planänderung 2026-12-17** (Implementer, Code-Review und Verifikation auf `567bd3cb4`, Berichte unter
   `docs/reviews/2026-12-17-slice-380-*.md`): Nacharbeit im selben Slice, kein neuer Liefer-Punkt.
-  - F-1 wie in der Planänderung des Architects darüber.
+  - F-1 wie in der Planänderung des Architects darüber. `RightsChangeGuardContract` läuft in `make test` allein am
+    Speicher-Double; den `ModelRightsChangeGuard` hält dazu ein Fall in `RightsChangeGuardTest`.
   - F-2/V-2: `ProcessKernel` macht `declarations` und `commandModes` lesbar; `ProzessBefehleKompositionTest` in
     `:referenzanwendung:test` baut die Basiskomposition ohne Datenbankzugriff und prüft, dass der Prozesskern die drei
     Deklarationen kennt und für eine Relationsart außerhalb der Form `SHARED` wählt.
@@ -229,9 +230,9 @@ Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 
 | m8 | Kern schaltet den Modus nicht um | „ein Befehl mit verlangtem ADVANCE beginnt erhoehend neu und laeuft einmal“ |
 | m9 | Guard vergleicht im Kontext `PROCESSING` kein Beziehungsdelta | „im Kontext PROCESSING vergleicht der Guard eine neue Beziehung wie einen Befehl“ |
 | m10 | `ObjectRelationWriter.plan` ohne Verrechnung des Ziels | „REPLACE_RELATION auf dasselbe Ziel …“, „update mit derselben Relation …“ |
-| m11 | Formprüfung in `validateScope` entfernt | Vertragsfall `isolation` von `RightsChangeGuardContract` am `ModelRightsChangeGuard` |
-| m12 | Formprüfung nach `handle.model` verschoben | wie m11 (Phase „ohne aktives Modell“) |
-| m13 | Formprüfung in `MemoryRightsGuard` entfernt | Vertragsfall am Speicher-Double |
+| m11 | Formprüfung in `validateScope` entfernt | „doppelte Beziehung und Eintrag ohne Seite sind IllegalArgumentException vor dem Datenzugriff“ |
+| m12 | Formprüfung nach `handle.model` in den Vergleich verschoben | wie m11 (ohne aktives Modell) |
+| m13 | Formprüfung in `MemoryRightsGuard` entfernt | Vertragsfall `isolation` von `RightsChangeGuardContract` am Speicher-Double |
 | m14 | `OWN_ASSIGNMENT` zählt | „ein Eintrag mit OWN_ASSIGNMENT ist nicht ausloesend“ |
 | m15 | `ACTIVATION` immer ausgenommen | „Eintraege mit ACTIVATION …“ |
 | m16 | `TARGET_CHANGE` nie ausgenommen | „Eintraege mit TARGET_CHANGE …“ |

@@ -157,6 +157,30 @@ class RightsChangeGuardTest {
     }
 
     /**
+     * Dieselbe Beziehung zweimal und ein Eintrag ohne Seite sind mit und ohne aktives Modell `IllegalArgumentException`
+     * ohne Kennungen, ohne Zugriff nach `open` und ohne `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-388 Nr. 1 a) Form der Änderung vor dem Datenzugriff
+     */
+    @Test
+    fun `doppelte Beziehung und Eintrag ohne Seite sind IllegalArgumentException vor dem Datenzugriff`() {
+        val owning = PlannedRelationChange(RelationRef("document_owner", DOCUMENT, OTHER_IDENTITY), null,
+            RelationState(dormant = false))
+        val twice = change(relations = listOf(owning, owning))
+        val sideless = change(relations = listOf(owning.copy(after = null)))
+        for (world in listOf(world(), GuardWorld(null, DecisionFixture.state()))) {
+            for (malformed in listOf(twice, sideless)) {
+                val guard = world.guard()
+                val tx = tx()
+                val handle = guard.open(tx, TENANT)
+                val opened = world.reads
+                withoutIds<IllegalArgumentException>(malformed, listOf(THIRD)) { c, a -> guard.check(tx, handle, c, a) }
+                assertEquals(opened, world.reads)
+            }
+        }
+    }
+
+    /**
      * W6: SPEC-388 Nr. 1 — `open` und `check` in der Transaktion eines anderen Mandanten und ein Objekt eines anderen
      * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation` ohne Kennungen, ohne Sperre und ohne
      * Zugriff auf die Daten.
