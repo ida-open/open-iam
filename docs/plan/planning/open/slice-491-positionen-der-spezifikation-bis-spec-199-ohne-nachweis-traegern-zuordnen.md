@@ -42,7 +42,8 @@ Stelle, die die Handlung vorschreibt, und Zurückgezogen ohne Träger, mit Statu
 Datei die Stelle annimmt; fehlt einer, entsteht er per `cp` aus der Vorlage als Datei in `open/`. Target und Stelle
 nennt die Tabelle mit Kennung; sie müssen bestehen. Die Form und
 die Regeln der Zuordnung sind dieselben wie in
-[slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md); dessen Lerneintrag gilt hier.
+[slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md); dessen Lerneintrag
+gilt hier.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
