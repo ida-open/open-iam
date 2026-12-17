@@ -24,7 +24,7 @@ Eintritts- und Austrittsdatum).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-453](../in-progress/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) §6).
+[slice-453](../done/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md) §6).
 **Datum:** 2026-12-17.
 
 ---
@@ -60,7 +60,7 @@ liest `LIFECYCLE_TIME_ZONE` oder schreibt die Zeile. Die Sätze aus `SPEC-339` N
 6. „Eine Änderung gilt für noch nicht vollzogene Daten; ein vollzogener Übergang bleibt.“
 
 **Herkunft:**
-[slice-453](../in-progress/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
+[slice-453](../done/slice-453-zeitzonen-und-principals-ohne-utf8-form-der-identitaetssicht-entscheiden.md)
 hat die zwei Sätze zur unbekannten Zeitzone in `SPEC-339` Nr. 2 nach ihrem Gegenstand getrennt. Den Weg über die
 Konfiguration setzt der Hauptcode nicht um, und kein Slice trug ihn (slice-453 §6, zweiter Punkt).
 
