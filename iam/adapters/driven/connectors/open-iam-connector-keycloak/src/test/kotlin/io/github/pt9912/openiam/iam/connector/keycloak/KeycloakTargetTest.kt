@@ -203,7 +203,7 @@ class KeycloakTargetTest : TargetTestBase() {
 
     /**
      * Eine Abbildung mit dem Realm `master` erreicht den Connector: `readState` in den Schreibweisen `master`, `Master`
-     * und `MASTER` und `apply` mit `master` enden dauerhaft mit `MAPPING_VIOLATION`, ohne Aufruf am Ziel, ohne Token und
+     * und `MASTER` und `apply` in denselben drei enden dauerhaft mit `MAPPING_VIOLATION`, ohne Aufruf am Ziel, ohne Token und
      * ohne `beforeWrite`. Grenze: Die Abweisung in `checkMapping`, beim Vorlegen und beim Freigeben prüft der Fall nicht,
      * der Port führt `checkMapping` nicht; Träger: slice-247.
      *
@@ -216,13 +216,15 @@ class KeycloakTargetTest : TargetTestBase() {
             val failure = connector.readState(master(realm), obj()).failure!!
             assertEquals(ErrorClass.PERMANENT to "MAPPING_VIOLATION", failure.errorClass to failure.reasonCode, realm)
         }
-        val session = Session()
+        listOf("master", "Master", "MASTER").forEach { realm ->
+            val session = Session()
 
-        val applied = connector.apply(command(obj()).copy(target = master("master")), session)
+            val applied = connector.apply(command(obj()).copy(target = master(realm)), session)
 
-        assertEquals(Outcome.FAILED, applied.outcome)
-        assertEquals(ErrorClass.PERMANENT to "MAPPING_VIOLATION", applied.failure!!.errorClass to applied.failure!!.reasonCode)
-        assertTrue(session.order.isEmpty(), "kein beforeWrite und kein Kennzeichen: ${session.order}")
+            assertEquals(Outcome.FAILED, applied.outcome, realm)
+            assertEquals(ErrorClass.PERMANENT to "MAPPING_VIOLATION", applied.failure!!.errorClass to applied.failure!!.reasonCode, realm)
+            assertTrue(session.order.isEmpty(), "kein beforeWrite und kein Kennzeichen: $realm ${session.order}")
+        }
         assertEquals(0, tokens)
         assertTrue(calls.isEmpty(), calls.toString())
     }

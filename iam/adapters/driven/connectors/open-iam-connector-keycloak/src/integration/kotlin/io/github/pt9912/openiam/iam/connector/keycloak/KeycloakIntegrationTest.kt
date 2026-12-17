@@ -180,7 +180,7 @@ class KeycloakIntegrationTest {
     }
 
     /**
-     * `readState` mit `master`, `Master` und `MASTER` und `apply` mit `master` enden dauerhaft mit `MAPPING_VIOLATION`;
+     * `readState` und `apply` je mit `master`, `Master` und `MASTER` enden dauerhaft mit `MAPPING_VIOLATION`;
      * der Proxy zählt keine Anfrage, auch keine an den Token-Endpunkt.
      * Grenze: Die Abweisung in `checkMapping`, beim Vorlegen und beim Freigeben prüft der Fall nicht, der Port führt
      * `checkMapping` nicht; Träger: slice-247.
@@ -194,11 +194,12 @@ class KeycloakIntegrationTest {
 
         val states = listOf("master", "Master", "MASTER")
             .map { connector().readState(ref(realm = it), vorgabe(null, null)) }
-        val applied = connector().apply(ProvisioningCommand("cmd", "corr", ref(realm = "master"),
-            vorgabe(null, listOf(grantA))), session)
+        val applied = listOf("master", "Master", "MASTER")
+            .map { connector().apply(ProvisioningCommand("cmd", "corr", ref(realm = it), vorgabe(null, listOf(grantA))),
+                session) }
 
         assertEquals(List(3) { ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION") }, states.map { it.failure })
-        assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION"), applied.failure)
+        assertEquals(List(3) { ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION") }, applied.map { it.failure })
         assertEquals(before, ziel.requests.get())
     }
 }

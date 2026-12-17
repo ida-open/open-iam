@@ -662,9 +662,11 @@ class JavaCallersTest {
 
     /**
      * Gegenprobe der Prüfung je Merkmal an gestellten Kotlin-Interfaces des Testquellsatzes: die Value Class als
-     * Parameter (veränderter Name), als Rückgabe ohne und mit {@code null} (je Operation ein Befund) und als Typargument
-     * und eine Operation mit {@code suspend} ergeben je einen Befund; ein Interface mit {@code String} und
-     * {@code List<String>} ergibt keinen.
+     * Parameter (veränderter Name), als Rückgabe ohne und mit {@code null} (je Operation ein Befund), als Typargument
+     * eines Parameters, als Typargument der Rückgabe ohne veränderten Namen, als Feld, in einem Platzhalter nach oben und
+     * nach unten und in einem generischen Feld, und eine Operation mit {@code suspend} ergeben je einen Befund; ein
+     * Interface mit {@code String} und {@code List<String>} ergibt keinen. So wird jeder Zweig der Prüfung unter seiner
+     * Streichung rot. Grenze: Eine Typvariable mit der Value Class als Schranke erkennt die Prüfung nicht.
      *
      * @spec SPEC-104 Gegenprobe: JvmInline Value Class als Parameter, Rückgabe und Typargument und eine suspend-Operation werden erkannt
      */
@@ -677,6 +679,13 @@ class JavaCallersTest {
                 javaUnreachable(GestellteRueckgabe.class).toString());
         assertTrue(javaUnreachable(GestelltesTypargument.class).stream().anyMatch(it -> it.contains(": Parameter ")),
                 javaUnreachable(GestelltesTypargument.class).toString());
+        assertEquals(List.of(GestellteListenrueckgabe.class.getName()
+                        + ".give: Rückgabe java.util.List<" + GestellterWert.class.getName() + ">"),
+                javaUnreachable(GestellteListenrueckgabe.class));
+        assertEquals(Set.of("array", "upper", "lower", "genericArray"), javaUnreachable(GestellteTypformen.class).stream()
+                .filter(it -> it.contains(": Parameter "))
+                .map(it -> it.substring(GestellteTypformen.class.getName().length() + 1, it.indexOf(':')))
+                .collect(java.util.stream.Collectors.toSet()), javaUnreachable(GestellteTypformen.class).toString());
         assertTrue(javaUnreachable(GestelltSuspend.class).stream().anyMatch(it -> it.endsWith(": suspend")),
                 javaUnreachable(GestelltSuspend.class).toString());
         assertEquals(List.of(), javaUnreachable(GestelltJava.class));

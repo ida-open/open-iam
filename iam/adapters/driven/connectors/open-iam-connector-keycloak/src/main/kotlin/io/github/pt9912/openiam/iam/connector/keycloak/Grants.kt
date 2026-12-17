@@ -60,10 +60,10 @@ internal class GrantPlan(val revokes: List<Held>, val assigns: List<TargetGrant>
 
 /**
  * Zuordnungen eines Benutzers in den drei Arten `REALM_ROLE`, `CLIENT_ROLE` (Rollenname; Client) und `GROUP` (Pfad)
- * nach SPEC-452 Nr. 3, über die unmittelbaren Abrufe nach SPEC-220 Nr. 10. Verglichen wird die Art, bei Rollen der Name,
- * bei Client-Rollen zusätzlich der Client, bei Gruppen der Pfad, je mit Groß-/Kleinschreibung (SPEC-220 Nr. 6 b)).
- * Grenze: Gruppenpfade tragen weder `/` im Namen noch Sonderzeichen jenseits der Kodierung je Segment; die Liste der
- * Gruppen des Benutzers liest er in einem Aufruf, ohne Seiten.
+ * nach SPEC-452 Nr. 3, über die unmittelbaren Abrufe nach SPEC-220 Nr. 10. Verglichen wird die Art, bei Rollen der
+ * Name, bei Client-Rollen zusätzlich der Client, bei Gruppen der Pfad, je mit Groß-/Kleinschreibung
+ * (SPEC-220 Nr. 6 b)). Grenze: Gruppenpfade tragen weder `/` im Namen noch Sonderzeichen jenseits der Kodierung je
+ * Segment; die Liste der Gruppen des Benutzers liest er in einem Aufruf, ohne Seiten.
  */
 internal class UserGrants(private val admin: Admin, userId: String) {
     private val user = "/users/${segment(userId)}"

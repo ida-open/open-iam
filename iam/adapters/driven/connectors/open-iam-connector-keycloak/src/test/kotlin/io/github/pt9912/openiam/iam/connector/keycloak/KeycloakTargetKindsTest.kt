@@ -144,9 +144,30 @@ class KeycloakTargetKindsTest : TargetTestBase() {
 
         val state = connector.readState(kinds, want())
 
+        assertEquals(ErrorClass.PERMANENT, state.failure!!.errorClass)
         assertEquals("TARGET_DEFINITION_MISSING", state.failure!!.reasonCode)
         assertTrue(state.matches.isEmpty())
         assertTrue(calls.none { it.contains("/clients/c-1") }, "keine Rolle des Clients App gelesen: $calls")
+    }
+
+    /**
+     * Verlangt ist die Gruppe `/team/a`; das Ziel unterscheidet die Schreibweise nicht und liefert auf `group-by-path`
+     * die Gruppe `/Team/A`. Der Connector nimmt sie nicht als `/team/a`: `apply` endet dauerhaft mit
+     * `TARGET_DEFINITION_MISSING`, und keine Gruppe wird zugeordnet.
+     *
+     * @spec SPEC-220 Nr. 6 b) der Pfad einer Gruppe gilt beim Auflösen genau; eine in anderer Schreibweise verlangte Zuordnung endet mit TARGET_DEFINITION_MISSING
+     */
+    @Test
+    fun `liefert das Ziel zum Pfad eine Gruppe in anderer Schreibweise, wird sie nicht zugeordnet`() {
+        stage()
+        answer("GET /admin/realms/ziel/group-by-path/team/a", 200, """{"id":"g-7","path":"/Team/A"}""")
+        answer("PUT $u1/groups/g-7", 204)
+
+        val failure = connector.apply(kindsCommand(want(teamA)), Session()).failure!!
+
+        assertEquals(ErrorClass.PERMANENT, failure.errorClass)
+        assertEquals("TARGET_DEFINITION_MISSING", failure.reasonCode)
+        assertTrue(calls.none { it.startsWith("PUT") || it.startsWith("POST") }, "keine Zuordnung: $calls")
     }
 
     /**
