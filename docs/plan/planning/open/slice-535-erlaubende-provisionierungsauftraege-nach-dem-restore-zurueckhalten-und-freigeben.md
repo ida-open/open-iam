@@ -114,7 +114,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Freigabe und Abfrage:** `listHeld` und `releaseHeld` am `ProvisioningOrderPort` nach `SPEC-989` und `SPEC-483`,
       Aktionen in `SPEC-383` und der Policy (`SPEC-989` Nr. 4), entscheidende Handlung nach `SPEC-348` Nr. 1 und Nr. 8,
       die Ausnahme für die eigene Person mit `TargetPair.retainedHold` (`SPEC-988` Nr. 1, Nr. 4 und Nr. 5, `SPEC-989`
-      Nr. 3 c) bis e), `SPEC-451` Nr. 7) samt überholendem Auftrag, Audit `PROVISIONING_HOLD_RELEASE` und
+      Nr. 3 c) bis e), `SPEC-451` Nr. 7) für jeden nicht abgeschlossenen Auftrag der eigenen Person samt überholendem
+      Auftrag und Folge zur Freigabe (`SPEC-988` Nr. 4 e)), Audit `PROVISIONING_HOLD_RELEASE` und
       `PROVISIONING_DECISION` (`SPEC-123`), Abfrage berechtigt und mandantengetrennt; Fälle zu „Boundary
       (Wiederanlaufsperre und Freigabe)“ und „Negative (Freigabe)“, `GOV-E2E-064` (`SPEC-317`) in `make e2e-embedded`,
       solange das Makefile kein eigenes Target dafür führt, `SEC-528` (d).

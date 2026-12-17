@@ -2143,9 +2143,9 @@ stateDiagram-v2
 Nach einem Restore mit Angabe hält die Wiederanlaufsperre ([`ARC-524`](#arc-524)) jeden erlaubenden Auftrag in `HELD`
 bis zur Freigabe durch den Security Officer einer anderen Person
 ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g) und h));
-die Entzüge eines gemischten Auftrags laufen vorher. Ein Paar einer Person des Freigebenden bleibt über das Ende
-der Sperre hinaus zurückbehalten, auch für einen Auftrag, der den zurückgehaltenen überholt. Einen Auftrag in `HELD`
-übernimmt kein Worker, er verbraucht keinen Versuch und wird nicht `QUARANTINED`
+die Entzüge eines gemischten Auftrags laufen vorher. Ein Paar einer Person des Freigebenden mit einem nicht
+abgeschlossenen Auftrag bleibt über das Ende der Sperre hinaus zurückbehalten, auch für einen Auftrag, der diesen
+überholt. Einen Auftrag in `HELD` übernimmt kein Worker, er verbraucht keinen Versuch und wird nicht `QUARANTINED`
 ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held)).
 
 Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den Auftrag mit einer Lease der Dauer
@@ -3985,7 +3985,7 @@ sequenceDiagram
     end
     S->>H: listHeld
     S->>H: releaseHeld
-    H->>H: Berechtigung, Bedingung, Aufträge der eigenen Person bleiben HELD, ihr Paar zurückbehalten
+    H->>H: Berechtigung, Bedingung, Paare der eigenen Person mit offenem Auftrag zurückbehalten
     H->>W: Sperre beendet, übrige Aufträge von HELD nach PENDING, übrige Paare frei
   end
 ```

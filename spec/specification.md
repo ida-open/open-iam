@@ -3893,10 +3893,13 @@ in der Datenhaltung.
    (`PORT_NOT_CONFIGURED`). `trigger` steht allein bei `SECURITY_HOLD` und ist der `ActorRecord` des Auslösers
    (SPEC-348 Nr. 4).
 2. **In der Transaktion der Einschränkung** schreibt `record` mit einer neuen `entryId` und `occurredAt` = `now` der
-   Transaktion. Bei `SECURITY_HOLD`, `HOLD_RELEASE` und `LEFT` wird `occurredAt` zugleich das neue `since` des
-   Datensatzes des Lebenszyklus (SPEC-224 Nr. 1); liegt `now` nicht nach dem bisherigen `since`, ist `occurredAt`
-   dieses plus 1 µs. So haben die Einträge einer Identität zu diesen Arten in der Reihenfolge ihres Entstehens
-   steigende Zeitpunkte, auch `LEFT` nach `HOLD_RELEASE` in derselben Transaktion. `record` schreibt:
+   Transaktion. Bei `SECURITY_HOLD`, `HOLD_RELEASE` und `LEFT` vergleicht `record` mit dem letzten Eintrag derselben
+   Identität: Liegt `now` nicht nach `lastRestrictionAt` des Datensatzes des Lebenszyklus (SPEC-224 Nr. 1), ist
+   `occurredAt` `lastRestrictionAt` plus 1 µs; danach ist `lastRestrictionAt` dieses `occurredAt`. Das Anwenden nach
+   SPEC-984 setzt `lastRestrictionAt` auf das spätere von bisherigem Wert und `occurredAt` des Eintrags. So haben die
+   Einträge einer Identität zu diesen Arten in der Reihenfolge ihres Entstehens steigende Zeitpunkte, auch `LEFT` nach
+   `HOLD_RELEASE` in derselben Transaktion und auch bei einer Uhr, die zwischen Instanzen zurückliegt; `since` folgt
+   dem Übergang wie sonst. `record` schreibt:
    - a) die Markierung `iam_restriction_applied { entry_id }`: Der Stand der Datenhaltung enthält den Eintrag
      ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d));
    - b) den ausstehenden Eintrag `iam_restriction_pending` mit den Feldern nach SPEC-982 Nr. 1 und `recorded_at`, bei
@@ -3958,15 +3961,18 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
    - c) **`LEFT`:** Ist die Identität `DISABLED` mit `LEFT` oder `DELETED`, `NO_EFFECT`; die frühere Löschfrist bleibt
      (Lesart: Die Rückkehr im Verlustfenster bleibt verloren). Ist sie `DISABLED` mit `SECURITY_HOLD`, bleibt die
      Sperre samt `holdTriggeredBy`, `holdSubjectPersonId`, `appliedHold` und einer erfassten Zustimmung nach SPEC-986,
-     und der Austritt wird fällig und bleibt unvollzogen wie nach SPEC-339 Nr. 3 a): Fehlt `sourceExitDue`, wird es
-     `{ sourceId = "restriction-log", since = occurredAt }` (SPEC-224 Nr. 1); `result` ist `APPLIED`. Das Aufheben
-     der Sperre führt dann nach `LEFT` (SPEC-224 Nr. 3), und die Löschfrist beginnt mit ihm. Lesart zu e): Eine
-     Sperre, die der Stand nach dem Anwenden der früheren Einträge führt, endet allein durch ein erneutes Aufheben;
-     ein Austritt hebt sie so wenig auf wie unter der Sperre nach
-     [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c), und der Zeitpunkt des Eintrags gilt
-     für einen angewendeten Austritt, den die Sperre aufschiebt, nicht. Sonst der Übergang nach `DISABLED` mit `LEFT`
-     mit den Wirkungen nach SPEC-224 Nr. 5 a) und b) und dem Austritt nach SPEC-339 Nr. 6: `since` = `occurredAt`,
-     `deletionDueAt` = `occurredAt` plus `LIFECYCLE_DELETION_PERIOD`; `returnDate` und `sourceExitDue` entfallen.
+     und der Austritt wird fällig und bleibt unvollzogen wie nach SPEC-339 Nr. 3 a): `sourceExitDue` wird
+     `{ cause = RESTRICTION_LOG { entryId }, since = occurredAt }` (SPEC-224 Nr. 1), ein `sourceExitDue` mit `SOURCE`
+     ersetzend; eines mit `RESTRICTION_LOG` bleibt mit seinem früheren Zeitpunkt. `result` ist `APPLIED`. Das Aufheben
+     der Sperre führt dann nach `LEFT` (SPEC-224 Nr. 3), mit `deletionDueAt` = `occurredAt` plus
+     `LIFECYCLE_DELETION_PERIOD`; ist das beim Aufheben erreicht, ist die Löschung sofort fällig (SPEC-224 Nr. 1).
+     Lesart zu e): Die Sperre bleibt, weil sie nach
+     [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c) auch einen fälligen Austritt
+     aufhält und eine Sperre, die der Stand nach dem Anwenden der früheren Einträge führt, allein durch ein erneutes
+     Aufheben endet; die Löschfrist beginnt dennoch mit dem Zeitpunkt des Eintrags. Sonst der Übergang nach `DISABLED`
+     mit `LEFT` mit den Wirkungen nach SPEC-224 Nr. 5 a) und b) und dem Austritt nach SPEC-339 Nr. 6: `since` =
+     `occurredAt`, `deletionDueAt` = `occurredAt` plus `LIFECYCLE_DELETION_PERIOD`; `returnDate` und `sourceExitDue`
+     entfallen.
    - d) **`PRINCIPAL_LINK_END`:** Führt der Mandant die Zeile mit `linkId` der Angabe, nennt sie `objectId` und trägt
      sie dieselben `keyId` und `principalKey`, wird sie entfernt wie mit `UNLINK` (SPEC-346 Nr. 4, Zähler nach Nr. 10);
      sonst `NO_EFFECT`. Ein Schlüssel wird dafür nicht gebraucht.
@@ -11143,7 +11149,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-129 | THR-108 | Langlebige Verbindung: Kontext eines X.509-Nachweises, danach Sperre seines Zertifikats durch einen Notfallentzug; ein weiterer Aufruf mit demselben Kontext; ein Aufruf nach `PROOF_REEVALUATION_INTERVAL` und einer nach `validUntil`, je an einem Port mit und einem ohne Frage an die Policy | `PROOF_REJECTED` mit `BLOCKED` beim ersten Aufruf nach dem Commit der Sperre, mit `REEVALUATION_DUE` nach Ablauf, ohne Zustandsänderung; ein neu vorgelegter gültiger Nachweis eines anderen Zertifikats wird angenommen | beide |
 | SEC-127 | THR-107 | Synthetische private Schlüssel, Tokens und Zertifikate als Canary in Nachweisen jedes Profils, abgewiesen und angenommen | Kein Canary in Audit, Logs, Metriken, Traces und Fehlerantworten (Scanner wie SEC-04) | beide |
 | SEC-128 | THR-101 | Bestehende OIDC-Zuordnungen vor und nach Einbindung von `blf-security-proof`; SPIFFE-ID `spiffe://a.example/w` als X.509-SVID und als JWT-SVID; gleiche `principalId` in zwei Vertrauensdomänen; zwei Nachweise eines Aufrufs mit verschiedenem Subjekt bzw. Mandanten | Jeder OIDC-Principal nennt dieselbe Identität wie vorher; die vier Principals sind verschieden und ohne Zuordnung nicht verbunden; `PROOF_CONFLICT` | beide |
-| SEC-528 | THR-508 | (a) die Fälle von `LC-E2E-015`; (b) je in einem eigenen Lauf ein Eintrag der Ablage mit einer `kind` außerhalb der Menge, einer mit einem `reasonCode` außerhalb der Menge und ein `PRINCIPAL_LINK_END` mit einer Nutzlast ohne `keyId`; (c) ein offener Auftrag aus dem Sicherungsstand, der das Konto einer im Verlustfenster gesperrten Identität aktiviert, nach dem Restore mit und ohne `RestoreNotice`; (d) Freigabe durch den Security Officer, zu dessen Person ein zurückgehaltener Auftrag gehört, danach eine Änderung des Sollzustands seines Paars | (a) wie dort; (b) `ARCHIVE_CONFIGURATION_INVALID`, nichts wird bedient; (c) der Auftrag ist überholt und ändert nichts im Ziel, das Konto bleibt deaktiviert; (d) `FOUR_EYES_VIOLATION`, der Auftrag bleibt `HELD`, die Abweisung ist auditiert; der überholende Auftrag ist `HELD` bis zur Freigabe durch eine andere Person | beide |
+| SEC-528 | THR-508 | (a) die Fälle von `LC-E2E-015`; (b) je in einem eigenen Lauf ein Eintrag der Ablage mit einer `kind` außerhalb der Menge, einer mit einem `reasonCode` außerhalb der Menge und ein `PRINCIPAL_LINK_END` mit einer Nutzlast ohne `keyId`; (c) ein offener Auftrag aus dem Sicherungsstand, der das Konto einer im Verlustfenster gesperrten Identität aktiviert, nach dem Restore mit und ohne `RestoreNotice`; (d) Freigabe durch den Security Officer, zu dessen Person ein zurückgehaltener Auftrag gehört, danach eine Änderung des Sollzustands seines Paars; dazu je ein erlaubender Auftrag seiner Person, der bei der Freigabe `PENDING`, `RETRYABLE`, `RECONCILING` bzw. `QUARANTINED` ist | (a) wie dort; (b) `ARCHIVE_CONFIGURATION_INVALID`, nichts wird bedient; (c) der Auftrag ist überholt und ändert nichts im Ziel, das Konto bleibt deaktiviert; (d) `FOUR_EYES_VIOLATION`, der Auftrag bleibt `HELD`, die Abweisung ist auditiert; der überholende Auftrag ist `HELD` bis zur Freigabe durch eine andere Person; jeder der vier steht in `retained`, sein Paar trägt `retainedHold`, und er geht bei seinem nächsten Schritt (aus `QUARANTINED` nach der Wiederaufnahme) nach `HELD`, ohne erlaubenden Aufruf am Ziel | beide |
 | SEC-529 | THR-509 | (a) die Fälle von `LC-E2E-016`; (b) eine erste Zustimmung im Sicherungsstand zu einer Sperre, deren Aufheben im Verlustfenster vollendet wurde; (c) eine erste Zustimmung, danach die Uhr über `HOLD_RELEASE_CONSENT_MAX_AGE` und eine zweite einer anderen Person; (d) eine erste Zustimmung, danach die Schlüsselverwaltung über `HOLD_RELEASE_CONSENT_MAX_AGE` hinaus nicht erreichbar, dann wieder erreichbar, und eine zweite einer anderen Person | (a) wie dort; (b) nach dem Restore keine erfasste Zustimmung, die Sperre bleibt, und eine einzelne Zustimmung vollendet nichts; (c) die zweite gilt als erste, die Sperre bleibt; (d) während des Ausfalls `HOLD_TRIGGER_KEY_UNAVAILABLE`, danach gilt die zweite als erste, die Sperre bleibt | beide |
 
 Anm. 1: Deterministische Fixtures:
@@ -15763,6 +15769,13 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
      das Paar kein `retainedHold`, schreibt er `PENDING` statt `HELD`.
    - d) Lesart zum gemischten Auftrag: Die Änderung anderer Attribute eines Auftrags mit erlaubenden Operationen wartet
      mit ihnen, weil die Zielvorgabe nach SPEC-137 Nr. 11 a) allein Entzüge trägt.
+   - e) **Folge zur Freigabe:** Die Entscheidung zwischen a) und b) liest Sperre und Paar in einer Transaktion
+     (`FOR SHARE`); die Freigabe beendet die Sperre und setzt `retainedHold` in einer Transaktion (SPEC-989 Nr. 3 e)).
+     Ein Worker sieht deshalb entweder die aktive Sperre oder ihr Ende samt Vorbehalt. Ein Auftrag, der bei der
+     Freigabe in `IN_PROGRESS` läuft, hat unter der aktiven Sperre allein Entzüge gesendet (b)), und sein
+     Compare-and-Set nach c) findet den Vorbehalt und schreibt `HELD`. Jeder schreibende Aufruf läuft in `IN_PROGRESS`
+     durch diese Prüfung, auch nach `RETRYABLE`, `RECONCILING` und `QUARANTINED` (SPEC-119 Nr. 3), sodass ein
+     Auftrag in einem dieser Zustände bei seinem nächsten Schritt zurückgehalten wird.
 5. **Zustand `HELD`:** Er gehört zur geschlossenen Menge nach SPEC-119 Nr. 3. Beim Übergang werden `attempts` und
    `readRetries` auf 0 gesetzt, `nextRunAt` und die Lease entfallen, und der Auftrag hält
    `held { since, restoreId, operations[] }`; `operations` ist eine Teilmenge der geschlossenen Menge `CREATE`,
@@ -15808,18 +15821,24 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
      `ACCESS_DENIED`); ein Principal einer Dienstidentität erfüllt sie nicht;
    - c) ist die Sperre nicht aktiv, kein Auftrag `HELD` und kein Paar mit `retainedHold`,
      `PROVISIONING_ORDER_STATE_INVALID` ohne Audit-Ereignis;
-   - d) mit eingebundenen Identitäten bleibt jeder Auftrag `HELD`, dessen `subjectPersonIds` sich mit den Personen des
-     Freigebenden überschneiden (SPEC-348 Nr. 6); er steht in `retained` mit `FOUR_EYES_VIOLATION`, und sein Paar
-     erhält `retainedHold { restoreId, since = now }`, wenn es keines führt. Ebenso bleibt `retainedHold` eines
-     Paars, dessen Subjekt zu einer Person des Freigebenden gehört. Ist die Sperre schon beendet und betrifft jeder
+   - d) mit eingebundenen Identitäten gilt die Ausnahme für jeden Auftrag, dessen `subjectPersonIds` sich mit den
+     Personen des Freigebenden überschneiden (SPEC-348 Nr. 6), und der nicht abgeschlossen ist, also in einem der
+     Zustände `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `QUARANTINED` oder `HELD` der geschlossenen Menge
+     nach SPEC-119 Nr. 3 steht; abgeschlossen sind allein `VERIFIED` und `DISCARDED`. Ein solcher Auftrag steht in
+     `retained` mit `FOUR_EYES_VIOLATION`, einer in `HELD` bleibt dort, und sein Paar erhält
+     `retainedHold { restoreId, since = now }`, wenn es keines führt; ob er eine erlaubende Operation verlangt,
+     entscheidet erst sein nächster Schritt nach SPEC-988 Nr. 4. Ebenso bleibt `retainedHold` eines Paars, dessen
+     Subjekt zu einer Person des Freigebenden gehört. So ist jeder bis zur Freigabe entstandene Auftrag der eigenen
+     Person erfasst, auch einer aus dem Sicherungsstand, den noch kein Worker übernommen hat, und einer, dessen Ziel
+     ausgefallen ist. Ist die Sperre schon beendet und betrifft jeder
      Auftrag in `HELD` und jedes Paar mit `retainedHold` die eigene Person, endet der Aufruf mit
      `FOUR_EYES_VIOLATION` ohne Änderung;
-   - e) **Wirkung** in einer Transaktion, die die Zeile der Sperre sperrt (`FOR UPDATE`) und den Zähler der Zuordnungen
-     nimmt (SPEC-348 Nr. 7): Die Sperre endet mit `releasedAt` und `releasedBy`, soweit sie aktiv ist, jeder übrige
-     Auftrag geht von `HELD` nach `PENDING`, `held` entfällt, `version` steigt um eins, und `retainedHold` der übrigen
-     Paare entfällt. Lesart zu „bis eine andere Person sie freigibt“: Der Vorbehalt gilt dem Paar, nicht dem einzelnen
-     Auftrag, weil ein überholender Auftrag den zurückgehaltenen sonst ersetzte (SPEC-988 Nr. 5); ein Paar, das erst
-     nach der Freigabe entsteht, trägt keinen.
+   - e) **Wirkung** in einer Transaktion, die die Zeile der Sperre und die Paare nach d) sperrt (`FOR UPDATE`) und den
+     Zähler der Zuordnungen nimmt (SPEC-348 Nr. 7): Die Sperre endet mit `releasedAt` und `releasedBy`, soweit sie aktiv
+     ist, jeder übrige Auftrag geht von `HELD` nach `PENDING`, `held` entfällt, `version` steigt um eins, und
+     `retainedHold` der übrigen Paare entfällt. Lesart zu „bis eine andere Person sie freigibt“: Der Vorbehalt gilt dem
+     Paar, nicht dem einzelnen Auftrag, weil ein überholender Auftrag den zurückgehaltenen sonst ersetzte (SPEC-988 Nr.
+     5); ein Paar, das erst nach der Freigabe entsteht, trägt keinen.
 
    Jede Abweisung nach a), b) und d) ist auditiert. Ohne Identitätsverwaltung entfallen b) und d) (SPEC-348 Nr. 3).
    Lesart zu „eindeutige Zugriffsverweigerungs-Fehlerkennung“ in „Negative (Freigabe)“: `ACCESS_DENIED` bei fehlender
@@ -15829,7 +15848,8 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
 5. **Audit:** `PROVISIONING_HOLD_RELEASE` (SPEC-123) mit `objectRef { kind = RESTART_HOLD, id = tenantId }`,
    `outcome` `EXECUTED` bzw. `REJECTED` mit dem Fehlercode und `restartHold { restoreId?, released, retained }`;
    dazu je Auftrag `PROVISIONING_DECISION`, freigegeben mit `RESUMED` und `reasonCode` `HOLD_RELEASED`, nach d)
-   zurückgehalten mit `REJECTED` und `FOUR_EYES_VIOLATION`.
+   zurückgehalten mit `REJECTED` und `FOUR_EYES_VIOLATION`, für einen Auftrag außerhalb von `HELD` ohne Wechsel seines
+   Zustands.
 6. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`,
    `FOUR_EYES_VIOLATION`, `PROVISIONING_ORDER_STATE_INVALID`, `COMMAND_ID_CONFLICT`, `POLICY_UNAVAILABLE`,
    `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`. `commandId` folgt SPEC-443. Schnittstelle: SPEC-991.
@@ -17534,7 +17554,7 @@ die Governance nicht.
    IdentityLifecycle {
      identityId, kind, state, reason?, returnDate?, entryDate?, exitDate?, rejoinDate?, sourceExitDue?, everActive,
      lastReactivatedAt?, since, deletionDueAt?, holdTriggeredBy?, holdSubjectPersonId?, appliedHold?,
-     responsibility?,
+     lastRestrictionAt?, responsibility?,
      dueCauses? { entry?, exit?, return?, rejoin?, deletion? }, organisationVersion, version
    }
    ```
@@ -17559,11 +17579,18 @@ die Governance nicht.
    `organisationVersion`
    zählt die Änderungen von Einheit und Vorgesetzter (SPEC-337 Nr. 2). `dueCauses` führt je Datum bzw. Frist das
    `CauseSet` dessen, der es gesetzt bzw. den Übergang ausgelöst hat, der die Frist begann (SPEC-402).
-   `sourceExitDue { sourceId, since }` steht nur unter `SECURITY_HOLD`, wenn ein Lauf den Datensatz einer Identität als
-   verschwunden führt, deren Quelle den Austritt verlangt (SPEC-359 Nr. 5 i)), oder wenn das Anwenden eines
-   Austritts die Sperre trifft (SPEC-984 Nr. 3 c)); dann ist `sourceId` `restriction-log`, keine Kennung einer
-   Quelle. `version` zählt jeden Übergang, jede
-   Datumsänderung und jede Änderung von `responsibility`.
+   `sourceExitDue { cause, since }` steht nur unter `SECURITY_HOLD`; `cause` ist eine geschlossene Menge:
+   `SOURCE { sourceId }`, wenn ein Lauf den Datensatz einer Identität als verschwunden führt, deren Quelle den Austritt
+   verlangt (SPEC-359 Nr. 5 i)), `sourceId` die UUID der Quelle; `RESTRICTION_LOG { entryId }`, wenn das Anwenden
+   eines Austritts die Sperre trifft (SPEC-984 Nr. 3 c)), `entryId` die des Eintrags und `since` sein `occurredAt`.
+   `sourceExitDue` steht als kanonisches JSON in einer Spalte `json`. Es lesen und schreiben allein: SPEC-339 Nr. 3 a)
+   (fälliger Austritt, Entfernen und Ersetzen), SPEC-359 Nr. 5 i) (setzt `SOURCE`), SPEC-984 Nr. 3 c) (setzt
+   `RESTRICTION_LOG`), das Aufheben der Sperre nach Nr. 3 und SPEC-986 Nr. 4 (Übergang nach `LEFT`) und SPEC-227
+   Nr. 2 (Datenschutz). Führt das Aufheben wegen `RESTRICTION_LOG` nach `LEFT`, ist `deletionDueAt` `sourceExitDue.since` plus
+   `LIFECYCLE_DELETION_PERIOD`, nicht `now` plus die Frist; liegt es nicht nach `now`, ist die Löschung sofort fällig
+   (SPEC-226) und folgt mit dem nächsten Schritt der Zeitsteuerung. `lastRestrictionAt` ist das `occurredAt` des
+   letzten Eintrags der Identität zu `SECURITY_HOLD`, `HOLD_RELEASE` oder `LEFT` (SPEC-983 Nr. 2). `version` zählt jeden
+   Übergang, jede Datumsänderung und jede Änderung von `responsibility`.
 2. **Besitz und Zugriff:** Den Datensatz besitzt je Identität genau einmal das Modul `open-iam-identity`; er entsteht
    mit der Anlage der Identität in derselben Transaktion mit `version` 1, im Zustand `ACTIVE` bzw. `PLANNED` (SPEC-339
    Nr. 6) und mit der Art `PERSON`, wenn die Anlage nichts anderes nennt (SPEC-338 Nr. 2). Autoritativer Writer sind
@@ -18064,9 +18091,9 @@ genehmigungspflichtig sind (SPEC-309 Nr. 8 c)); die übrigen aus genehmigten Anf
 | LC-E2E-012 | Konfigurationsprüfung: `LIFECYCLE_DELETION_PERIOD` mit 0, 0,5 und einem nicht numerischen Wert, mit 1 (zulässig, mit einem Austritt und der Uhr auf `deletionDueAt` minus 1 s und auf `deletionDueAt`); `LIFECYCLE_TIME_ZONE` mit einer unbekannten Zeitzone (Zeitumstellung und Änderung der Zeitzone: `IDN-E2E-012`, SPEC-344) | 0, 0,5, der nicht numerische Wert und die unbekannte Zeitzone: `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-226 Nr. 5, SPEC-229, SPEC-231), die bisherige Konfiguration bleibt wirksam; mit 1 Tag ist `deletionDueAt` einen Tag nach dem Übergang, vor ihm keine Löschung, auf ihm `DELETE_DUE` |
 | LC-E2E-013 | Wechsel in die Sicherheitssperre (je Ziel): `DEACTIVATE` mit `TEMPORARY_ABSENCE` und `returnDate`; Principal A wechselt den Grund nach `SECURITY_HOLD`; die Uhr auf den Beginn des früheren Rückkehrdatums und darüber hinaus; Aufheben durch A und durch Principal B als Security Officer | Nach dem Wechsel: `returnDate` entfällt, `holdTriggeredBy` = A, `since` = Zeitpunkt des Wechsels, die Zuordnungen bleiben im System erhalten; zum früheren Rückkehrdatum kein `RETURN_DUE` und kein `LIFECYCLE_CHANGE`, das Konto bleibt deaktiviert (Ziel ohne Deaktivieren: die Zuordnungen bleiben im Ziel entzogen); der Wechsel ist ein `LIFECYCLE_CHANGE` mit `fromReason = TEMPORARY_ABSENCE` und `toReason = SECURITY_HOLD`; Aufheben durch A `LIFECYCLE_HOLD_RELEASE_REJECTED` mit Ereignis `REJECTED`, durch B `ACTIVE` und dasselbe Konto aktiviert |
 | LC-E2E-014 | Überholter Auftrag (je Ziel): Das Ziel fällt aus; `REACTIVATE` einer Identität mit `TEMPORARY_ABSENCE` erzeugt O2, der mit `RETRIES_EXHAUSTED` nach `QUARANTINED` geht; das Ziel ist wieder erreichbar; `DEACTIVATE` mit `SECURITY_HOLD` erzeugt O3; danach Einzel- und Sammel-Wiederaufnahme der Aufträge des Ziels durch einen berechtigten Principal; zusätzlich zwei Übergänge kurz nacheinander, sodass der ältere Auftrag beim Entstehen des jüngeren noch `PENDING` ist, und zwei, bei denen er `IN_PROGRESS` vor seinem schreibenden Aufruf bzw. nach einem schreibenden Aufruf mit unbekanntem Ausgang `RECONCILING` ist (gesteuertes Fake-Zielsystem) | O3 endet `VERIFIED`, das Konto ist deaktiviert (Ziel ohne Deaktivieren: die Zuordnungen im Ziel sind entzogen); die Einzel-Wiederaufnahme von O2 wird mit `PROVISIONING_RESUME_REJECTED` abgewiesen, die Sammel-Wiederaufnahme nimmt O2 nicht auf (`REJECTED`), O2 bleibt `QUARANTINED` und lässt sich verwerfen; der noch nicht begonnene ältere Auftrag ist `DISCARDED` mit `reasonCode` `SUPERSEDED` ohne Zielaufruf; der ältere Auftrag in `IN_PROGRESS` sendet keinen schreibenden Aufruf mehr, der in `RECONCILING` liest nur und sendet kein erneutes `apply`, beide enden `DISCARDED` mit `SUPERSEDED`, und der jüngere beginnt erst danach (SPEC-225 Nr. 3 b)); nach dem Entstehen des jüngeren enthält das Effektjournal keinen schreibenden Aufruf eines älteren Auftrags, und nach O3 ist das Konto zu keinem Zeitpunkt aktiv bzw. trägt im Ziel ohne Deaktivieren keine Zuordnung |
-| LC-E2E-015 | Einschränkungen nach dem Restore (je Ziel): Sicherung S; im Verlustfenster, je mit Eintrag in der Ablage, die Sperre von A durch Principal T, der Austritt von B, `UNLINK` des Principals P, `RELINK` des Principals Q von Q1 zu Q2, das Ende einer Zuweisung und eines Zugriffs von C mit `REVOKED`, ein Austritt aus einem Lauf, ein `EXIT_DUE`, ein Wechsel von `TEMPORARY_ABSENCE` nach `SECURITY_HOLD`, ein Fristende (`EXPIRED`), Sperre und Aufheben von J, das Aufheben der Sperre von H aus S, Austritt und Löschen von D, ein Eintrag zu einer nach S angelegten Identität E, Rückkehr und Sperre von M (in S `LEFT`) und N (in S `DELETED`), Aufheben der Sperre von H2 aus S und danach Austritt von H2, Sperre, Aufheben und erneute Sperre von J2 bei stehender Uhr; S führt einen gesperrten Mandanten, ein Berechtigungsmodell ohne Deaktivieren, offene Aufträge zum Aktivieren des Kontos von B und zur Zuordnung von C, ein fälliges Rückkehrdatum von A und einen fälligen Eintritt von K, dessen Austritt im Verlustfenster liegt; eine Sperre bei nicht erreichbarer Ablage, deren Eintrag vor dem Verlust nicht nachgeholt ist; zwei gescheiterte Austritte (Versionskonflikt, Policy); Restore auf S mit und ohne `RestoreNotice`, danach Neustart ohne Angabe | Vor der ersten bedienten Anfrage A `SECURITY_HOLD` mit `appliedHold`, B `LEFT` mit `deletionDueAt` = Zeitpunkt des Eintrags plus Frist, P ohne Zeile, Zuweisung und Zugriff von C `ENDED`, J nicht gesperrt, H gesperrt, D gelöscht ohne Austritt, zu E nichts; Q weder Q1 noch Q2 zugeordnet; M und N `SECURITY_HOLD` ohne Löschfrist; H2 gesperrt mit unverändertem `holdTriggeredBy` und fälligem Austritt (`sourceExitDue`), nach dem Aufheben durch einen Security Officer `LEFT` mit beginnender Frist; J2 gesperrt, die Zeitpunkte seiner Einträge steigen; die Einträge des gesperrten Mandanten angewendet, seine Aufträge ruhen; je Eintrag `RESTRICTION_APPLIED` mit `result`; kein Auftrag aus S aktiviert B oder ordnet C zu, die entziehenden enden `VERIFIED`; A nicht reaktiviert, K nicht eingetreten; der Rückstand war vor dem Verlust gemeldet, und die Sperre gilt danach nicht; zu den gescheiterten Austritten kein Eintrag; der Neustart wendet nichts erneut an; der Payload-Scanner findet weder synthetische Personendaten noch Principal-Kennungen im Protokoll |
+| LC-E2E-015 | Einschränkungen nach dem Restore (je Ziel): Sicherung S; im Verlustfenster, je mit Eintrag in der Ablage, die Sperre von A durch Principal T, der Austritt von B, `UNLINK` des Principals P, `RELINK` des Principals Q von Q1 zu Q2, das Ende einer Zuweisung und eines Zugriffs von C mit `REVOKED`, ein Austritt aus einem Lauf, ein `EXIT_DUE`, ein Wechsel von `TEMPORARY_ABSENCE` nach `SECURITY_HOLD`, ein Fristende (`EXPIRED`), Sperre und Aufheben von J, das Aufheben der Sperre von H aus S, Austritt und Löschen von D, ein Eintrag zu einer nach S angelegten Identität E, Rückkehr und Sperre von M (in S `LEFT`) und N (in S `DELETED`), Aufheben der Sperre von H2 aus S und danach Austritt von H2, Sperre, Aufheben und erneute Sperre von J2 bei stehender Uhr; S führt einen gesperrten Mandanten, ein Berechtigungsmodell ohne Deaktivieren, offene Aufträge zum Aktivieren des Kontos von B und zur Zuordnung von C, ein fälliges Rückkehrdatum von A und einen fälligen Eintritt von K, dessen Austritt im Verlustfenster liegt; eine Sperre bei nicht erreichbarer Ablage, deren Eintrag vor dem Verlust nicht nachgeholt ist; zwei gescheiterte Austritte (Versionskonflikt, Policy); Restore auf S mit und ohne `RestoreNotice`, danach Neustart ohne Angabe | Vor der ersten bedienten Anfrage A `SECURITY_HOLD` mit `appliedHold`, B `LEFT` mit `deletionDueAt` = Zeitpunkt des Eintrags plus Frist, P ohne Zeile, Zuweisung und Zugriff von C `ENDED`, J nicht gesperrt, H gesperrt, D gelöscht ohne Austritt, zu E nichts; Q weder Q1 noch Q2 zugeordnet; M und N `SECURITY_HOLD` ohne Löschfrist; H2 gesperrt mit unverändertem `holdTriggeredBy` und fälligem Austritt (`sourceExitDue` mit `RESTRICTION_LOG`), nach dem Aufheben durch einen Security Officer `LEFT` mit `deletionDueAt` = Zeitpunkt des Eintrags plus Frist; in einer Variante mit der Uhr über diese Frist ist die Löschung beim Aufheben sofort fällig und H2 danach `DELETED`; J2 gesperrt, die Zeitpunkte seiner Einträge steigen; die Einträge des gesperrten Mandanten angewendet, seine Aufträge ruhen; je Eintrag `RESTRICTION_APPLIED` mit `result`; kein Auftrag aus S aktiviert B oder ordnet C zu, die entziehenden enden `VERIFIED`; A nicht reaktiviert, K nicht eingetreten; der Rückstand war vor dem Verlust gemeldet, und die Sperre gilt danach nicht; zu den gescheiterten Austritten kein Eintrag; der Neustart wendet nichts erneut an; der Payload-Scanner findet weder synthetische Personendaten noch Principal-Kennungen im Protokoll |
 | LC-E2E-016 | Aufheben einer angewendeten Sperre: K im Verlustfenster gesperrt durch A (Security Officer), Restore; P weiterer Principal der Person von A; B und C Security Officer anderer Personen, B2 weiterer Principal der Person von B; D1 bis D4 wie [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) „Negative (Bedingungen jeder Zustimmung)“; L gesperrt mit fälligem Austritt; je ein Lauf mit prüfbarer Angabe, mit ungültiger Form, mit endgültig fehlendem Schlüssel, mit Schlüsselwechsel vor dem Restore, mit A erst im Verlustfenster zugeordnet und nach dem Restore der Identität seiner Person zugeordnet, und mit nicht erreichbarer Schlüsselverwaltung bei gesteuerter Uhr: mindestens 100 Versuche über mindestens 400 Tage, danach wieder erreichbar | Prüfbar: A und P `LIFECYCLE_HOLD_RELEASE_REJECTED`, B hebt allein auf, eine Zustimmung ist `LIFECYCLE_TRANSITION_INVALID`; ungültig oder endgültig fehlend: B allein abgelehnt, nach B weiter gesperrt, nach C K `ACTIVE`, L `LEFT` mit beginnender Frist, beide Principals im Audit; zweite Zustimmung von B, B2 und D1 bis D4 abgelehnt, auch D2 als erster vor B; nicht erreichbar: jeder Versuch und jede Zustimmung `HOLD_TRIGGER_KEY_UNAVAILABLE` ohne erfasste Zustimmung, K bleibt gesperrt; wieder erreichbar: A abgelehnt, B hebt allein auf; jede Ablehnung als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst |
-| LC-E2E-017 | Wiederanlaufsperre und Freigabe: nach dem Restore mit `RestoreNotice` je ein Auftrag, der für F ein Konto anlegt, der eine Zuordnung von G entzieht, der eine Zuordnung entzieht und eine andere herstellt, der ein freigeschaltetes Feld setzt, der allein eine Telefonnummer ändert, und einer zur Identität des Security Officers S1; Abfrage durch einen Principal ohne Berechtigung und einen in Mandant A berechtigten für Mandant B; Freigabe durch einen Principal ohne Systemrolle, einen Security Officer ohne Erlaubnis, einen Principal einer Dienstidentität, S1 und danach S2 einer anderen Person; zwischen S1 und S2 eine Änderung, die zur Identität von S1 ein weiteres freigeschaltetes Feld setzt; dieselben Aufträge nach einem Restore ohne Angabe | Anlegen, Feld, die herstellende Zuordnung und der Auftrag von S1 `HELD` ohne verbrauchten Versuch, `iam.provisioning.held` über 0 und Logeintrag; Entzug und Telefonnummer sofort `VERIFIED`, der Entzug des gemischten Auftrags verifiziert, der Auftrag selbst erst nach der Freigabe `VERIFIED`; die Abfrage nennt Ziel, Identität, Operationen und Zeitpunkt, ohne Berechtigung `ACCESS_DENIED`, aus Mandant B keine Aufträge; die Abweisungen `ACCESS_DENIED`, für den eigenen Auftrag `FOUR_EYES_VIOLATION`, je auditiert; nach S1 laufen alle außer dem eigenen mit dem dann geltenden Sollzustand; der ihn überholende Auftrag ist `HELD`, der überholte `DISCARDED`; nach S2 läuft der überholende; ohne Angabe kein `HELD` |
+| LC-E2E-017 | Wiederanlaufsperre und Freigabe: nach dem Restore mit `RestoreNotice` je ein Auftrag, der für F ein Konto anlegt, der eine Zuordnung von G entzieht, der eine Zuordnung entzieht und eine andere herstellt, der ein freigeschaltetes Feld setzt, der allein eine Telefonnummer ändert, und einer zur Identität des Security Officers S1; Abfrage durch einen Principal ohne Berechtigung und einen in Mandant A berechtigten für Mandant B; Freigabe durch einen Principal ohne Systemrolle, einen Security Officer ohne Erlaubnis, einen Principal einer Dienstidentität, S1 und danach S2 einer anderen Person; zwischen S1 und S2 eine Änderung, die zur Identität von S1 ein weiteres freigeschaltetes Feld setzt; ein Auftrag, der zur Identität von S1 ein Konto in einem zweiten Ziel anlegt, das bei der Freigabe durch S1 ausgefallen ist (`RETRYABLE`), danach kehrt das Ziel zurück; dieselben Aufträge nach einem Restore ohne Angabe | Anlegen, Feld, die herstellende Zuordnung und der Auftrag von S1 `HELD` ohne verbrauchten Versuch, `iam.provisioning.held` über 0 und Logeintrag; Entzug und Telefonnummer sofort `VERIFIED`, der Entzug des gemischten Auftrags verifiziert, der Auftrag selbst erst nach der Freigabe `VERIFIED`; die Abfrage nennt Ziel, Identität, Operationen und Zeitpunkt, ohne Berechtigung `ACCESS_DENIED`, aus Mandant B keine Aufträge; die Abweisungen `ACCESS_DENIED`, für den eigenen Auftrag `FOUR_EYES_VIOLATION`, je auditiert; nach S1 laufen alle außer dem eigenen mit dem dann geltenden Sollzustand; der ihn überholende Auftrag ist `HELD`, der überholte `DISCARDED`; der Auftrag im zweiten Ziel nach der Rückkehr `HELD` ohne erlaubenden Aufruf; nach S2 laufen der überholende und der im zweiten Ziel; ohne Angabe kein `HELD` |
 
 Gates: `make lifecycle-e2e-embedded` und `make lifecycle-e2e-distributed` führen die Szenarien aus;
 `make lifecycle-e2e-report` validiert Bericht und Abdeckung. Der Bericht (JUnit XML und JSON nach SPEC-089) trägt
@@ -21789,11 +21816,10 @@ f), g) und h).
      Verknüpfung) in keinem Datensatz steht, auch in keinem abgewiesenen, ist verschwunden. Bei `REPORT` setzt der Lauf
      einmal `missingSince`. Bei `LEAVE` lässt er jede verschwundene verknüpfte Identität austreten, die nicht `DISABLED`
      mit `LEFT` und nicht `DELETED` ist (`DEACTIVATE` mit `LEFT`, aus `TEMPORARY_ABSENCE` `CHANGE_REASON`). Unter
-     `SECURITY_HOLD` tritt sie nicht aus; der Lauf setzt `missingSince` und `sourceExitDue` (SPEC-224 Nr. 1), und der
-     Austritt ist fällig
-     (SPEC-339 Nr. 3 a)). Erscheint der Datensatz wieder, entfällt `missingSince`, `sourceExitDue` bleibt. Ein Lauf
-     reaktiviert nie; eine Identität in `DISABLED` mit `LEFT` oder in `DELETED`, deren Datensatz geliefert wird, trägt
-     `STILL_DELIVERED`.
+     `SECURITY_HOLD` tritt sie nicht aus; der Lauf setzt `missingSince` und, fehlt es, `sourceExitDue` mit `SOURCE`
+     (SPEC-224 Nr. 1), und der Austritt ist fällig (SPEC-339 Nr. 3 a)). Erscheint der Datensatz wieder, entfällt
+     `missingSince`, `sourceExitDue` bleibt. Ein Lauf reaktiviert nie; eine Identität in `DISABLED` mit `LEFT` oder in
+     `DELETED`, deren Datensatz geliefert wird, trägt `STILL_DELIVERED`.
    - j) `planDigest` ist SHA-256 über den kanonischen Plan: `configVersion`, `bindingDigest`, `sourceDigest`, je Eintrag
      Position, Identität (nicht die erst beim Anwenden vergebene Kennung einer Neuanlage), Operationen, erwartete
      Versionen (Objekt, Lebenszyklus, Organisation), Verknüpfungs-, Sperr- und Zurückhaltungsstand (SPEC-361 Nr. 3),
@@ -25516,3 +25542,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Keycloak-Anbindung und Testkit: Standard-Rolle allein unter ihrem genauen Namen `default-roles-` und Realm in Kleinschreibung, eine Rolle in anderer Schreibweise ist Fremdbestand (SPEC-220 Nr. 6 a)); vorausgesetzter genauer Vergleich in Keycloak und Ausgang bei einer Datenbank ohne Unterscheidung der Schreibweise (SPEC-220 Nr. 6 b)); `ownershipMarker = NONE` wie ein fehlendes Kennzeichen (SPEC-220 Nr. 1 b)); Fälle der Ports in `open-iam-api` bei ihren Teilen (SPEC-441 Nr. 10 c)); Use-Case-Verträge und Verträge in der Java-Nutzbarkeit (SPEC-104); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | 2026-12-17 | Lastenheft 0.109.1: Einschränkungsprotokoll mit Port, Arten, Ablage und Löschen (SPEC-982), Führen und Bestätigen (SPEC-983), Anwenden bei der Initialisierung (SPEC-984), Angabe zum Auslöser einer angewendeten Sperre (SPEC-985), gemeinsames Aufheben mit Höchstdauer der Zustimmung (SPEC-986, SPEC-987), Wiederanlaufsperre mit Zustand `HELD` (SPEC-988), Abfrage und Freigabe (SPEC-989 bis SPEC-991); `LC-E2E-015` bis `LC-E2E-017`, `GOV-E2E-064`, `RLA-CT-01` bis `RLA-CT-03`, THR-508, THR-509, SEC-528, SEC-529 |
 | 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: steigende Zeitpunkte der Einträge je Identität und Ordnung der Ablage (SPEC-982 Nr. 4, SPEC-983 Nr. 2); Bestätigt als Zustand nach [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c) (SPEC-983 Nr. 4); ein angewendeter Austritt hebt eine Sperre des Stands nicht auf, der Austritt bleibt fällig (SPEC-984 Nr. 3 c), SPEC-224 Nr. 1); absolute Frist der Zustimmung (SPEC-986 Nr. 5); Vorbehalt des Paars nach der Freigabe (SPEC-988, SPEC-989, SPEC-451, SPEC-119); Tabelle, Umstellung, Rechte und Mandant der Ablage (SPEC-411 Nr. 4 bis Nr. 9); Restore-Test nach der Messmethode von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) und Einschränkungen in der Leistungsmessung (SPEC-203, SPEC-189); Fälle zu `RELINK`, Sperre aus `LEFT` und `DELETED`, Austritt unter der Sperre, fail-closed und je Ziel (SPEC-234, SPEC-057, SPEC-500); Rückverfolgung (SPEC-280) |
+| 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: Vorbehalt der Freigabe für jedes Paar der eigenen Person mit einem nicht abgeschlossenen Auftrag und Folge zur Freigabe (SPEC-988 Nr. 4, SPEC-989 Nr. 3 und Nr. 5); getypter Ursprung von `sourceExitDue`, Löschfrist eines aufgeschobenen Austritts ab dem Eintrag, `lastRestrictionAt` (SPEC-224 Nr. 1, SPEC-359 Nr. 5 i), SPEC-983 Nr. 2, SPEC-984 Nr. 3 c)); Fälle (SPEC-234, SPEC-057) |

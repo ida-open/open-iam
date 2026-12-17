@@ -163,16 +163,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
       mit der Angabe zum Auslöser, Rückstand bei nicht erreichbarer Ablage oder Schlüsselverwaltung und Bestätigen nach
       `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), steigende Zeitpunkte
-      je Identität (`SPEC-983` Nr. 2), Tabelle und Umstellung bestehender Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und
-      Nr. 9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`) gegen Double und Adapter; Fälle in `make test` und
-      in der Integrationseinheit von `blf-archive-postgresql`, darunter „Boundary (Ablage nicht erreichbar)“ und
-      „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
+      je Identität mit `lastRestrictionAt` (`SPEC-983` Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender
+      Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und Nr. 9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`)
+      gegen Double und Adapter; Fälle in `make test` und in der Integrationseinheit von `blf-archive-postgresql`,
+      darunter „Boundary (Ablage nicht erreichbar)“ und „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
 - [ ] **Anwenden in der Initialisierung:** `applyRestrictionLog` je Teilnehmer nach `SPEC-984` und `SPEC-428` Nr. 1
       und Nr. 3 f) mit den Fällen „Happy Path“ und allen Boundary-Kriterien von
       [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
       außer der Wiederanlaufsperre, Audit je Anwenden (`RESTRICTION_APPLIED`), kein erneutes Anwenden eines enthaltenen
       Eintrags, unbekannte Art, unbekannter `reasonCode` und ungültige Nutzlast fail-closed (`SPEC-984` Nr. 2), Austritt
-      unter einer Sperre des Stands (`SPEC-984` Nr. 3 c)); die Kriterien zum Auslöser der Sperre aus
+      unter einer Sperre des Stands mit `sourceExitDue` aus `RESTRICTION_LOG` und Löschfrist ab dem Eintrag (`SPEC-984`
+      Nr. 3 c), `SPEC-224` Nr. 1, `SPEC-339` Nr. 3 a), `SPEC-359` Nr. 5 i)); die Kriterien zum Auslöser der Sperre aus
       Lastenheft 0.106.0, 0.107.1, 0.108.0, 0.109.0 und 0.109.1 (Bezug), darunter „Negative (Ausfall ohne Frist)“ mit
       mindestens 100 Versuchen über mindestens 400 Tage gesteuerter Uhr; die Restore-Fälle `LC-E2E-015` und
       `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, der

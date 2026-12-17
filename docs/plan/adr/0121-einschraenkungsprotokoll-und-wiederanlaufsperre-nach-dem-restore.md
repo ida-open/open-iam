@@ -99,7 +99,8 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
    Initialisierung (`SPEC-984`). Die Ordnung ist der Zeitpunkt; die Einträge einer Identität zu Sperre, Aufheben und
    Austritt haben steigende Zeitpunkte, sodass die Kennung des Eintrags nur zwischen Einträgen entscheidet, deren
    Wirkung nicht von der Reihenfolge abhängt (`SPEC-982` Nr. 4, `SPEC-983` Nr. 2). Ein angewendeter Austritt hebt
-   eine Sperre des Stands nicht auf; er bleibt fällig, bis die Sperre aufgehoben ist (`SPEC-984` Nr. 3 c)).
+   eine Sperre des Stands nicht auf; er bleibt fällig, bis die Sperre aufgehoben ist, und seine Löschfrist beginnt mit
+   dem Zeitpunkt des Eintrags (`SPEC-984` Nr. 3 c), `SPEC-224` Nr. 1).
 4. **Angabe zum Auslöser.** MAC über Principal und Person des Auslösers unter dem Zweck `HOLD_TRIGGER` des
    `LookupKeyProvider`, gebildet beim Schreiben in die Ablage aus dem ausstehenden Eintrag; scheitert die Bildung,
    bleibt der Eintrag ausstehend. Die Sperre selbst scheitert nie an der Schlüsselverwaltung (`SPEC-985`).
@@ -109,8 +110,9 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
 6. **Wiederanlaufsperre.** `open-iam-provisioning` hält je Mandant einen Datensatz der Sperre; ein Auftrag mit
    erlaubender Operation führt unter der Sperre allein seine Entzüge aus und geht nach `HELD`, ohne Versuch und ohne
    Quarantäne. Die Freigabe durch den Security Officer einer anderen Person beendet die Sperre und stellt die Aufträge
-   nach `PENDING`, Aufträge zu seiner Person bleiben `HELD`, und ihr Paar bleibt zurückbehalten, sodass auch ein
-   überholender Auftrag auf eine andere Person wartet (`SPEC-988`, `SPEC-989`, `SPEC-119`).
+   nach `PENDING`. Jedes Paar seiner Person mit einem nicht abgeschlossenen Auftrag bleibt zurückbehalten, gleich in
+   welchem Zustand der Auftrag steht, sodass er bei seinem nächsten Schritt und auch ein überholender Auftrag auf eine
+   andere Person wartet (`SPEC-988`, `SPEC-989`, `SPEC-119`).
 
 ## Verglichene Alternativen
 
