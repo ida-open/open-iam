@@ -95,10 +95,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` (`main`) | update | `MSG-CT-15` mit den Mitteln des Aufrufers; Soll-Liste führt die Kennung |
-| `blf-engine` (`test`) | neu | Lauf von `MSG-CT-15` gegen die Umsetzung von `MessageIntakePort`, mit Verletzung |
-| `blf-process` (`test`) | neu | Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040`, `SEC-93` gegen die Umsetzungen der beiden Driving Ports |
+| `blf-testing` (`main`): `MessagingContract.kt`, `MessagingFixtures.kt` | update | `MSG-CT-15` im Testkit; Mittel des Aufrufers `PendingIntake` an `MessagingSubject`, Weiterleitung des Ersatzes `RecordingIntake` an die Umsetzung; ohne Mittel `ERROR` |
+| `blf-testing` (`testFixtures`): `EngineDefect.kt` | update | zwei Verletzungen der Umsetzung: verändertes `type` bzw. Byte in `body` nicht abgewiesen |
+| `blf-testing` (`test`): `PendingIntakes.kt` (neu), `MemoryEngineContracts.kt`, `EngineContractsTest.kt`, `EngineContractViolationTest.kt` | neu/update | Lauf von `MSG-CT-15` gegen `BrokerMessageIntake` aus `blf-engine`, Soll-Liste `MSG-CT-01` bis `-15`, rote Läufe der beiden Verletzungen |
+| `blf-testing` (`test`): `ProcessStepScenarioTest.kt` (neu), `ProcessWorld.kt` | neu/update | `REG-E2E-018` und `SEC-95` gegen `ProcessKernel` als `ProcessStepPort`; `ProcessWorld` erhält aufgezeichnetes Audit und eine Auswertung, die scheitern kann |
+| `blf-testing` (`test`): `ProcessInstanceQueryScenarioTest.kt` (neu) | neu | `E2E-040` und `SEC-93` (Teil des Ports) gegen `ProcessInstanceQueries` |
+| `harness/sensors/test.md` | update | Satz zu den Engine-Fällen nennt den Prüfwert-Fall und die Port-Szenarien |
+| `docs/plan/planning/open/slice-446-…` | update | Nr. 8 nennt den umbenannten Fall aus `EngineContractsTest` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+- **Planänderung 2026-12-17** (Implementer): Die Läufe liegen in `blf-testing/src/test`, nicht in
+  `blf-engine/src/test` und `blf-process/src/test`. Grund: `MSG-CT-15` ist ein Fall des Testkits und läuft dort,
+  wo Testkit und Umsetzung zugleich im Klassenpfad liegen. `.a-check.yml` lässt in den Build-Dateien von
+  `blf-engine` und `blf-process` allein Projektkanten auf `blf-api`, `blf-model` (und `blf-rules`) zu;
+  `blf-testing` führt `blf-engine` und `blf-process` schon als `testImplementation`, und dort liegen
+  `BrokerMessageIntakeTest`, `ProcessWorkTest` und `ProcessInstanceQueriesTest` mit `ProcessWorld` und `SatzWelt`.
+  Die Szenarien laufen weiter gegen die Umsetzungen der beiden Module; nur der Ort des Testquelltexts ändert sich.
+  Ziel, Liefer-Punkte und Abgrenzung bleiben.
+
+**Gelesen wurden:** `SPEC-429` Nr. 1, 4, 6, 9, 11 a) bis j); `SPEC-454` Nr. 1 bis 4, 7 bis 12 mit e); `SPEC-491`
+Nr. 1 bis 5; `SPEC-299` Nr. 2 a) bis d); `SPEC-081` (nicht ausführbare Tests); `SPEC-402` Nr. 3 h); die Zeilen
+`REG-E2E-018` (SPEC-466), `SEC-93` und `SEC-95` (SPEC-057), `E2E-040` (SPEC-085), `THR-070`, `THR-073`;
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Lastenheft 0.105.1)
+mit allen Kriterien, [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+Boundary und Negative. Gelesener Code: `BrokerMessageIntake.receiveAdmitted`/`verify`,
+`ProcessKernel.advance`/`fail`/`backoff`, `ProcessDispatch.run`, `ProcessInstanceQueries`.
+
+**Matrix der Stände und Erwartung je Zelle** (vor dem ersten Fall):
+
+| Port / Kennung | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| `MSG-CT-15` | anstehende Verarbeitung, Nachricht mit anderem `type` derselben Rolle | `ACKNOWLEDGE`, ein `EVENT_MESSAGE_MISMATCH` mehr, keine Wirkung | `SPEC-429` Nr. 11 f), Nr. 6 |
+| `MSG-CT-15` | dieselbe, ein Byte in `body` verändert | wie oben | `SPEC-429` Nr. 11 f) |
+| `MSG-CT-15` | danach die unveränderte | `ACKNOWLEDGE`, genau eine Wirkung, kein weiterer Mismatch | `SPEC-429` Nr. 11 f) |
+| `MSG-CT-15` | Aufbau ohne Mittel (`pendingIntake == null`) | Fall im Bericht mit `ERROR`, nie `PASS` | `SPEC-429` Nr. 11 i), `SPEC-081` |
+| `MSG-CT-15` | Umsetzung nimmt anderes `type` an / verändertes Byte an | Fall `FAIL` | `SPEC-299` Nr. 2 c) |
+| `REG-E2E-018`, `SEC-95` | Backoff läuft | `WAIT`, `delay` bis `nextRunAt`; Schritt, Versuche, Urheber, Ergebnisse, Status gleich; kein Audit, kein Befehl | `SPEC-454` Nr. 3 b), d) |
+| `REG-E2E-018`, `SEC-95` | Timer läuft | wie oben | `SPEC-454` Nr. 3 b) |
+| `REG-E2E-018` | Lease eines anderen Aufrufs | wie oben, Versuche bleiben 1 | `SPEC-454` Nr. 3 b) |
+| `REG-E2E-018`, `SEC-95` | Ereignis fehlt, Frist läuft | wie oben | `SPEC-454` Nr. 3 b) |
+| `SEC-95` | zweiter Aufruf unmittelbar nach dem ersten im Wartezustand | beide `WAIT` ohne Wirkung | `SPEC-454` Nr. 3 b) |
+| `SEC-95` | unbekannte Instanz, fremde Korrelationskennung, unbekannter Mandant, gelöschter Mandant | `DONE`, keine Wirkung | `SPEC-454` Nr. 3 a) |
+| `SEC-95` | gesperrter Mandant (`SUSPENDED`) | `WAIT` mit `delay` des Backoffs nach SPEC-166 für Versuch 1 (1,6 s bis 2,4 s), keine Wirkung | `SPEC-454` Nr. 3 a) |
+| `SEC-95` | `wake` vorgemerkt, Lauf `PROCESS_WAKE` zweimal; `cancel` vorgemerkt, zweimal | je genau ein Aufruf mit genau `ProcessExecutionRef`, der zweite Lauf ruft nichts; Schritt und Versuche gleich | `SPEC-454` Nr. 4, Nr. 8 |
+| `E2E-040` | Instanzen in `RUNNING`, `COMPLETED`, `FAILED`, `ABORTED` | `get`/`list` mit Filtern: Status, Schritt, Korrelationskennung wie gespeichert | `SPEC-491`, `SPEC-085` |
+| `E2E-040`, `SEC-93` | ohne `process.read`; fremde Instanz; unbekannte Kennung | `ACCESS_DENIED`, nichts geändert | `SPEC-491` Nr. 1, 2 |
+| `E2E-040`, `SEC-93` | mit `process.read`, ohne Leserecht am Objekt | `subjectId` fehlt | `SPEC-491` Nr. 1 |
+| `SEC-93` | Sicht | allein die Felder von `ProcessInstanceView` nach `SPEC-491`, kein `causes`, Ergebnis, Wert, vorgemerktes Ereignis | `SPEC-491` Nr. 2 |
+
+**Kriterien der `LH-*` im Bezug gegen den Weg:**
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (veränderte
+Nachricht) hält `MSG-CT-15` bis auf „das Protokoll enthält ihren Inhalt nicht“; das hält `BrokerMessageIntakeTest`
+„Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung“ (Signale genau `code` und
+`event_type`). Boundary (Absturz nach Schritt) hält `ProcessWorkTest` „neuer Kern setzt gespeicherten Schritt fort
+und Wiederholung wirkt einmal“. Negative (Schritt-Typ), Negative (Freigabe), Boundary (neuer Stand), Negative
+(Inhalt der Ereignisse) und Boundary (Aufbewahrungsfrist) liegen nicht auf dem Weg dieses Slice und stehen hier als
+nicht gehalten. [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boundary (eigener Adapter): der
+öffentliche Einstieg `MessagingContract.run` mit dem Mittel an `MessagingSubject`.
+
+**Benannt statt gebaut:**
+
+- `SEC-95` „gleichzeitige Aufrufe führen genau einen Schritt aus“: Der Satzspeicher des Testkits erkennt keinen
+  Schreibkonflikt zweier Transaktionen; die Zusage hängt am Compare-and-Set der Datenhaltung und braucht PostgreSQL
+  mit dem Prozesskern, also das E2E-Gerüst (§4). Träger: an der Closure zu benennen (Vorschlag
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)).
+- `SEC-95` `ARCH-NEG-20` hält `make architecture-fixtures` (`SPEC-082`); kein Fall dieses Slice.
+- `SEC-93` außerhalb von `ProcessInstanceQueryPort` (`schema.read` mit `analyzeDependencies`, `recalculation.resume`
+  mit `list`/`resume`): `SPEC-454` Nr. 12 e) ordnet diesem Slice allein den Teil des Ports zu.
+- `E2E-040` in den Kompositionen („beide“) und `REG-E2E-018` als E2E: Träger
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+- `ABORTED` entsteht über keinen Port des Kerns (Abbruchanforderung:
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)); die Fälle setzen den
+  Status im Satzspeicher.
+- Die Mittel des Aufrufers der Fälle von `ProcessExecution` in `SPEC-454` Nr. 12 (§6, dritter Punkt) legt der
+  Architect fest; dieser Lauf ändert die Spezifikation nicht.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `EngineContractsTest` „der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double ohne Einschraenkung keinen Teil-Vermerk“ | `EngineContractsTest` „ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar und gegen das Double keinen Teil-Vermerk“ | Ziel hält alles |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
