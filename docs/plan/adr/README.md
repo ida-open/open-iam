@@ -118,6 +118,7 @@
 | [0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) | Existenz von Stellen in Abdeckungstags prüfen | Accepted, teils abgelöst durch [0114](0114-kennungen-aus-vertragsberichten-pruefen.md) | keine Anforderung des Lastenhefts; [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) |
 | [0114](0114-kennungen-aus-vertragsberichten-pruefen.md) | Kennungen aus Vertragsberichten prüfen und in der Abdeckungsmatrix verlinken | Accepted | [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0113](0113-existenz-von-stellen-in-abdeckungstags-pruefen.md) |
 | [0115](0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md) | Integrationsnachweis je Einheit in der Abdeckungsmatrix | Accepted | [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [ADR-0111](0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md) |
+| [0116](0116-restweg-der-persistenz-zum-zeilenziel.md) | Restweg der Persistenz zum Zeilenziel | Proposed | keine Anforderung des Lastenhefts; [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md), [ADR-0102](0102-teststufen-unit-integration-e2e.md) |
 
 ## Konventionen
 

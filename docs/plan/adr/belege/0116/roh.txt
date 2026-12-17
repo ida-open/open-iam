@@ -1,0 +1,49 @@
+modul	blf-api	2258	2316	1126	1282
+modul	blf-archive-postgresql	300	371	150	177
+modul	blf-catalog	1296	1350	919	1048
+modul	blf-engine	3030	3191	2082	2540
+modul	blf-messaging-kafka	0	0	0	0
+modul	blf-messaging-nats	0	0	0	0
+modul	blf-micronaut	0	0	0	0
+modul	blf-model	1401	1534	1113	1340
+modul	blf-model-tests	0	0	0	0
+modul	blf-observability-otel	0	0	0	0
+modul	blf-persistence-postgresql	2319	3240	1413	1988
+modul	blf-policy	1488	1527	1736	1950
+modul	blf-process	814	926	430	678
+modul	blf-process-temporal	0	0	0	0
+modul	blf-rules	163	181	140	185
+modul	blf-security	994	1017	873	974
+modul	blf-security-oidc	0	0	0	0
+modul	blf-spring-boot-starter	0	0	0	0
+modul	blf-testing	14322	15090	3676	4994
+modul	open-iam-access	300	312	140	160
+modul	open-iam-access-types	23	23	0	0
+modul	open-iam-api	702	846	16	16
+modul	open-iam-connector-active-directory	0	0	0	0
+modul	open-iam-connector-aws-iam	0	0	0	0
+modul	open-iam-connector-aws-identity-center	0	0	0	0
+modul	open-iam-connector-azure	0	0	0	0
+modul	open-iam-connector-google	0	0	0	0
+modul	open-iam-connector-jdbc	0	0	0	0
+modul	open-iam-connector-keycloak	390	399	321	403
+modul	open-iam-connector-kubernetes	0	0	0	0
+modul	open-iam-connector-ldap	0	0	0	0
+modul	open-iam-connector-scim	0	0	0	0
+modul	open-iam-connector-successfactors	0	0	0	0
+modul	open-iam-connector-vault	0	0	0	0
+modul	open-iam-domain	38	38	50	52
+modul	open-iam-governance	0	0	0	0
+modul	open-iam-identity	394	395	343	372
+modul	open-iam-identity-types	5	5	0	0
+modul	open-iam-provisioning	1023	1036	563	631
+modul	open-iam-provisioning-types	11	11	0	0
+modul	open-iam-source-csv	0	0	0	0
+modul	open-iam-source-successfactors	0	0	0	0
+modul	open-iam-testing	6730	7173	2192	3054
+modul	referenzanwendung	982	1218	470	749
+jdbc-ausnahme	blf-archive-postgresql	blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt	trägt der Durchstich	0	29	0	0
+jdbc-ausnahme	blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcAuditRow.kt	trägt der Durchstich	0	6	0	0
+jdbc-ausnahme	blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCounterErasure.kt	trägt der Durchstich	0	15	0	0
+jdbc-ausnahme	blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess.kt	trägt der Durchstich	0	22	0	0
+jdbc-ausnahme	blf-persistence-postgresql	blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess.kt	trägt der Durchstich	0	21	0	0
