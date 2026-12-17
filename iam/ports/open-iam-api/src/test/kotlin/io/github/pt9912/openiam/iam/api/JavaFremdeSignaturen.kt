@@ -37,6 +37,15 @@ interface GestellteTypformen {
     fun genericArray(values: Array<List<GestellterWert>>)
 }
 
+/** Ein generischer Wert derselben Art; Gegenprobe in `JavaCallersTest`. */
+@JvmInline
+value class GestellteHuelle<T>(val value: T)
+
+/** Eine Operation mit dem generischen Wert als Rückgabe mit `null`. */
+interface GestellteHuellenrueckgabe {
+    fun give(): GestellteHuelle<String>?
+}
+
 /** Eine Operation, die `suspend` ist. */
 interface GestelltSuspend {
     suspend fun run()
