@@ -31,7 +31,9 @@ oder einen Austritt mit Eintrag in der Ablage endete. Alles Übrige dieser drei 
 [ADR-0026](0026-lebenszyklus-der-identitaet.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
-[ADR-0018](0018-provisionierungsziele-connector-vertrag.md)
+[ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md),
+[`LH-FA-62`](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)
 
 **Schärft:** [`ARC-523`](../../../spec/architecture.md#arc-523),
 [`ARC-524`](../../../spec/architecture.md#arc-524),
@@ -50,7 +52,9 @@ oder einen Austritt mit Eintrag in der Ablage endete. Alles Übrige dieser drei 
 [`SPEC-224`](../../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
 [`SPEC-451`](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
 [`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter),
-[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)
+[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten),
+[`SPEC-680`](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne),
+[`SPEC-674`](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Hard Rule für Accepted-ADRs — die abgelösten Stellen bleiben im
 Text der Vorgänger stehen; diese ADR löst sie ab.
@@ -85,7 +89,7 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
    `blf-archive-postgresql` setzt alle drei in derselben Datenbank um, mit eigener Tabelle und derselben Trennung der
    Rollen. Ein Eintrag trägt Mandant, Objekt, Art, Zeitpunkt, codierten Grund und eine Nutzlast nur in nicht
    rückrechenbarer Form (`SPEC-982`).
-2. **Führen.** `RestrictionLedger` in `open-iam-api`, umgesetzt in `open-iam-identity`, schreibt in der Transaktion
+2. **Führen.** `IamRestrictionLedger` in `open-iam-api`, umgesetzt in `open-iam-identity`, schreibt in der Transaktion
    der Einschränkung Markierung und ausstehenden Eintrag; `open-iam-access` ruft ihn für Zuweisungen und Zugriffe auf,
    ohne Kante zu `open-iam-identity`. Nach dem Commit gelangt der Eintrag in die Ablage; der Befehl antwortet nach
    einem Versuch oder dem gemeldeten Rückstand und scheitert an keinem der beiden (`SPEC-983`).
@@ -112,7 +116,12 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
    Quarantäne. Die Freigabe durch den Security Officer einer anderen Person beendet die Sperre und stellt die Aufträge
    nach `PENDING`. Jedes Paar seiner Person mit einem nicht abgeschlossenen Auftrag bleibt zurückbehalten, gleich in
    welchem Zustand der Auftrag steht, sodass er bei seinem nächsten Schritt und auch ein überholender Auftrag auf eine
-   andere Person wartet (`SPEC-988`, `SPEC-989`, `SPEC-119`).
+   andere Person wartet (`SPEC-988`, `SPEC-989`, `SPEC-119`). Für die Fachdomäne `iam` der Provisionierungsbibliothek
+   nach [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) ist diese Sperre ihre Restore-Sperre; deren
+   allgemeine Regel mit `ProvisioningRestoreLock` und Freigabe je Fachdomäne gilt für `iam` nicht
+   ([`LH-FA-62`](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l), `SPEC-680` Nr. 4).
+   `HELD` und die Freigabe erweitern `open-iam-api`; die Aussage von ADR-0120 Nr. 3 gilt für die Bibliothek, nicht für
+   diese Erweiterung (`SPEC-674` Nr. 4).
 
 ## Verglichene Alternativen
 
@@ -180,7 +189,7 @@ gemeinsames Aufheben über erfasste Zustimmungen, und einen eigenen Auftragszust
 | Port-Contract-Fixtures | `RLA-CT-01` bis `RLA-CT-03` gegen Double und Adapter | `make contract-test` |
 | Lebenszyklus-E2E mit Restore | `LC-E2E-015` bis `LC-E2E-017` | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
 | Sicherheitsfälle | `SEC-528`, `SEC-529` | `make security-negative-test` |
-| Architekturprüfung | `open-iam-access` erreicht `RestrictionLedger` allein über `open-iam-api`, keine Kante zu `open-iam-identity` | `make architecture-check` |
+| Architekturprüfung | `open-iam-access` erreicht `IamRestrictionLedger` allein über `open-iam-api`, keine Kante zu `open-iam-identity` | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 

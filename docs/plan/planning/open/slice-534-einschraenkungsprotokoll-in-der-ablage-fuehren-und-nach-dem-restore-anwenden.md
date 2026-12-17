@@ -159,8 +159,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       vollendet nie, ein Security Officer hebt allein nach Nr. 4 auf); Wechsel nach `LEFT` über die zweite Zustimmung
       mit beginnender Löschfrist; `SEC-529`.
 - [ ] **Protokoll führen:** `RestrictionLogArchive` in `blf-api` und PostgreSQL-Adapter in `blf-archive-postgresql`
-      (`SPEC-982`, `SPEC-411`), `RestrictionLedger` in `open-iam-api` mit Umsetzung in `open-iam-identity`, Eintrag in
-      der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
+      (`SPEC-982`, `SPEC-411`), `IamRestrictionLedger` in `open-iam-api` mit Umsetzung in `open-iam-identity`, Eintrag
+      in der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
       mit der Angabe zum Auslöser, Rückstand bei nicht erreichbarer Ablage oder Schlüsselverwaltung und Bestätigen nach
       `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), steigende Zeitpunkte
       je Identität mit `lastRestrictionAt` (`SPEC-983` Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender
@@ -233,12 +233,12 @@ vor dem Code.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt` | update | `RestrictionLogArchive`, `RestrictionEntry` (`SPEC-982`) |
-| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/` | update / neu | `RestrictionLedger` (`SPEC-983`), `CONSENT_HOLD_RELEASE` in `LifecycleTransitions`, `appliedHoldEntryId` (`SPEC-986`, `SPEC-228` Anm. 1) |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/` | update / neu | `IamRestrictionLedger` (`SPEC-983`), `CONSENT_HOLD_RELEASE` in `LifecycleTransitions`, `appliedHoldEntryId` (`SPEC-986`, `SPEC-228` Anm. 1) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/PostgresArchive.kt` und Schema der Integration | update | Tabelle `blf_archive_restriction`, Rückstand, Entfernen je Mandant (`SPEC-411`) |
 | `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | `iam_restriction_applied`, `iam_restriction_pending`, `iam_hold_release_consent` (`SPEC-366` Nr. 5) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ArchiveContracts.kt` | update | `RLA-CT-01` bis `RLA-CT-03` |
-| Wege der Einschränkungen in `iam/application/open-iam-identity/`, `open-iam-access/`, `open-iam-governance/` | update | Eintrag in der Transaktion über `RestrictionLedger`, je Weg, der am Start in `src/main` liegt |
+| Wege der Einschränkungen in `iam/application/open-iam-identity/`, `open-iam-access/`, `open-iam-governance/` | update | Eintrag in der Transaktion über `IamRestrictionLedger`, je Weg, der am Start in `src/main` liegt |
 | Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
 | Schritt der Initialisierung (Ort nach [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Bindung des Ports |
