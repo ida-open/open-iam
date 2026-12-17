@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-124` · `SPEC-454` Nr. 11 · `SPEC-462` Nr. 2 · `SPEC-386` Nr. 6 · `ARC-004`
+**Berührte Spec-Stellen:** `SPEC-124` · `SPEC-454` Nr. 11 · `SPEC-462` Nr. 2 · `SPEC-386` Nr. 6 · `SPEC-465` Nr. 1
+und Nr. 4 · `SPEC-429` Nr. 6 · `ARC-004`
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-057`
 
@@ -154,6 +155,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Umschläge von `ObjectChanged.v2` in Testquellen, die den Prozesskern erreichen (`ProcessWorld`, Broker-Fälle in `blf-testing`, Durchstiche unter `referenzanwendung/src/durchstich/`) | update | tragen `aggregateVersion` ab 1, weil der Kern sie als Pflichtfeld liest; welche, sagt der erste `make test` nach der strengen Lesung |
 | `UnreadableEvent` unter `blf/domain/blf-model/src/main/` | neu | Ausnahme für nicht lesbaren Ereignisinhalt, gemeinsam für `blf-process` und `blf-engine` |
 | `EventTrigger.kt` (Prüfung je gelesenem Feld), `BrokerMessageIntake.kt` unter `blf/core/blf-engine/src/main/` | update | nicht lesbarer Inhalt am Prozesskern als `unreadable` abgewiesen (Nachschau N-2) |
+| `BrokerIntakeBinding.kt` unter `blf/core/blf-engine/src/main/` | update | KDoc von `BrokerRoleHandler.receive` nennt `UnreadableEvent` (Nachschau N-2) |
+| `CalculationEvent.kt` unter `blf/core/blf-engine/src/main/`, `CalculationEventTest` | update | `change` außerhalb des Katalogs als `unreadable` wie am Prozesskern (Verifikation V-3) |
+| `PostgresRecordMigrationIntegrationTest` unter `blf-persistence-postgresql/src/integration/` | update | Fall des Startschlüssels trägt seine Kennung (Verifikation V-1) |
 | `BrokerMessageIntakeTest` oder eigener Fall unter `blf/testing/blf-testing/src/test/` | update / neu | Brokerweg der Rolle `process` mit `ProcessKernel`: Abweisung, Zähler, keine Instanz |
 | `ProzessTest` unter `referenzanwendung/src/durchstich/` | update | `processEvent` trägt `aggregateVersion` (Nachschau N-1) |
 | `NeutralesUpgradeIntegrationTest` unter `blf-persistence-postgresql/src/integration/` | update | beide Paare nacheinander mit Nachschritt, beide Anlagearten nebeneinander |
@@ -222,6 +226,30 @@ keine Nachricht zu quittieren.
 | `change` außerhalb der Menge des Typs | dto. (SPEC-465 Nr. 4) | dto., `ObjectChanged.v2` und `RelationChanged.v2` | Prüfung entfernt |
 | `identityId` keine UUID | dto. (SPEC-465 Nr. 4) | dto. | Prüfung entfernt |
 | Brokerweg der Rolle `process` | `ACKNOWLEDGE`, `blf.events.rejected` mit `unreadable`, keine Instanz (SPEC-429 Nr. 6) | Fall in `blf-testing` am `MessageIntakePort` mit `ProcessKernel` und einer Outbox-Zeile ohne `aggregateVersion` | Abweisung im Eingang entfernt (dann `RETRY`) |
+| `aggregateId` in Großschreibung | dto. (SPEC-465 Nr. 4, gleich `CalculationEvent`) | dto. | Vergleich ohne Groß- und Kleinschreibung |
+| `identityId` in Großschreibung | dto. (SPEC-465 Nr. 4) | dto. | dto. |
+| `change` außerhalb des Katalogs bei der Rolle `recalculation` | `unreadable` (SPEC-429 Nr. 6, SPEC-421) | `CalculationEventTest` mit Grund je Zelle, `ObjectChanged.v2` und `RelationChanged.v2` | Grund `EVENT_MESSAGE_MISMATCH` |
+
+**Abgleich der Prüfungen beider Rollen** (Verifikation V-3, Klasse „Fehlerweg am Eingang uneinheitlich“): Je Feld,
+das der Prozesskern liest, gegen `CalculationEvent.read` am Stand `4d322b927`.
+
+| Feld | Rolle `recalculation` | Rolle `process` | Ausgleich |
+|---|---|---|---|
+| Inhalt UTF-8-JSON-Objekt | `unreadable` | `unreadable` | gleich |
+| `payload` Objekt | `unreadable` | `unreadable` | gleich |
+| `aggregateId` UUID | `unreadable`, Schreibweise genau die kanonische | `unreadable`, Großschreibung angenommen | Prozesskern liest wie `CalculationEvent` |
+| `aggregateVersion` Ganzzahl ab 1 | `unreadable` | `unreadable` | gleich |
+| `typeId` Text | `unreadable`; bei `DELETED` liest sie es nicht und quittiert ohne Wirkung | `unreadable` | gleich, wo beide lesen |
+| `change` außerhalb des Katalogs nach SPEC-465 Nr. 4 | `EVENT_MESSAGE_MISMATCH` | `unreadable` | `CalculationEvent` liest wie der Prozesskern: SPEC-402 Nr. 3 h) nennt für `EVENT_MESSAGE_MISMATCH` den abweichenden Prüfwert, ein Wert außerhalb des Katalogs ist nicht lesbar |
+| `correlationId`, `identityId` | liest sie nicht | `unreadable` | keine gemeinsame Prüfung |
+
+Die Rolle `recalculation` prüft darüber hinaus `eventId`, `tenantId` und `type` im Inhalt gegen die Nachricht und bei
+`RelationChanged.v2` `relationId` und `version` gegen den Umschlag (`EVENT_MESSAGE_MISMATCH`); der Prozesskern liest
+diese Felder nicht aus dem Inhalt.
+
+**Kennung des Wiederübernahmefalls** (Verifikation V-5): Der Fall in `ProcessKernelGrundlageTest` belegt, dass die
+gespeicherte Grundlage Schritt und neue Übernahme übersteht, und trägt allein `SPEC-124`; die Form nach SPEC-456
+Nr. 5 a) belegt `ProcessInstancesTest`.
 
 ### Sperrfolge je Weg (Review F-1, F-8)
 
