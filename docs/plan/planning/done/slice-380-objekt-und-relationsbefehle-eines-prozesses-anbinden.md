@@ -71,7 +71,7 @@ sie heraus.
 - Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f), SPEC-365 Nr. 4 c) und e)) — kein
   Hauptquelltext schützt heute ein Abgleichs- oder Korrelationsmerkmal, auch nicht am Port eines Principals; die
   Abbildungen der Quellen und Ziele baut die Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md).
+  [Roadmap](../in-progress/roadmap.md).
 
 ## 2. Definition of Done
 
