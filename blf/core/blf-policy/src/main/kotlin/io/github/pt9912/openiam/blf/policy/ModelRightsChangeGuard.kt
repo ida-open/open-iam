@@ -48,12 +48,22 @@ class ModelRightsChangeGuard(
     private val effortLimit: Long = DEFAULT_EFFORT,
     private val lockAssignments: (Transaction, TenantId) -> Unit,
 ) : RightsChangeGuard {
+    /**
+     * Bindet Modell und Mandantensicht. Eine Abweisung beim Laden des Modells erreicht den Aufrufer als
+     * `RejectedModelLoad` (SPEC-041 i)). Eine `BlfException` beim Bilden der Sicht trägt weder Stand noch Code der
+     * Sicht: sie ist `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)).
+     */
     override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
         val scope = TransactionScope.Tenant(tenantId)
         if (tx.scope != scope) throw ScopeViolation()
         lockAssignments(tx, tenantId)
         val active = policy.checkedActive(tx, scope)
-        return Handle(this, tx, tenantId, active?.second, data.view(tx, scope, restricted))
+        val view = try {
+            data.view(tx, scope, restricted)
+        } catch (_: BlfException) {
+            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        }
+        return Handle(this, tx, tenantId, active?.second, view)
     }
 
     override fun check(

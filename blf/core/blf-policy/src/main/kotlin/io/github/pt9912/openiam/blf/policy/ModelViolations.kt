@@ -15,15 +15,15 @@ internal class ModelViolations {
 
     fun isEmpty(): Boolean = found.isEmpty()
 
-    fun add(code: ErrorCode, path: String) {
-        found += ModelViolation(code, path)
+    fun add(code: ErrorCode, path: String, operation: Boolean = false) {
+        found += ModelViolation(code, path, operation)
     }
 
     /** Ergebnis von [check]; ein Verstoß darin zählt, und das Ergebnis ist `null`. */
     fun <T> attempt(check: () -> T): T? = try {
         check()
     } catch (failure: PackageFormatException) {
-        add(ErrorCode.RULE_PACKAGE_REJECTED, failure.path)
+        add(ErrorCode.RULE_PACKAGE_REJECTED, failure.path, failure.operation)
         null
     } catch (failure: MissingRelationTarget) {
         add(ErrorCode.POLICY_RELATION_TARGET_MISSING, failure.path)
@@ -38,7 +38,8 @@ internal class ModelViolations {
         found.none { it.path == path || it.path.startsWith("$path.") || it.path.startsWith("$path[") }
 }
 
-internal data class ModelViolation(val code: ErrorCode, val path: String)
+/** `operation` ist wahr für eine nicht zugelassene Operation eines Ausdrucks (`PackageFormatException.operation`). */
+internal data class ModelViolation(val code: ErrorCode, val path: String, val operation: Boolean = false)
 
 /** Wert eines Wahlfelds: [value] ist `null`, wenn das Feld fehlt. Ein Feld ohne Wert hat keinen [Held]. */
 internal class Held<out T>(val value: T)

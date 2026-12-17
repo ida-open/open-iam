@@ -53,10 +53,9 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
-import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
@@ -408,7 +407,7 @@ class ProcessKernel(
         return try {
             val scope = TransactionScope.Tenant(claimed.tenantId)
             val conflicts = Conflicts(transactionAttempts)
-            val definition = retrying(scope, conflicts) { definition(it, claimed) }
+            val definition = retrying(scope, conflicts) { stepSource { definition(it, claimed) } }
             maxAttempts = definition.maxAttempts ?: MAX_ATTEMPTS
             val step = definition.step(claimed.currentStep)
             applyWithRights(scope, claimed, definition, step, conflicts)
@@ -421,14 +420,20 @@ class ProcessKernel(
         }
     }
 
+    /**
+     * Ladeabweisung, Abweisungsereignis und Code kommen allein aus [StepSourceFailure]. Eine `BlfException` oder
+     * `CommandRejected` eines anderen Vertrags (Datenhaltung, Zähler, Ledger) zählt als Versuch ohne Code und ohne
+     * Stand.
+     */
     private fun finishStepFailure(claimed: ProcessInstance, maxAttempts: Int?, failure: RuntimeException): StepOutcome {
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
             return StepOutcome.DISCARDED
         }
-        val rejection = failure as? CommandRejected
-        val load = failure as? RejectedRulePackageLoad
+        val source = (failure as? StepSourceFailure)?.failure
+        val rejection = source as? CommandRejected
+        val load = source as? RejectedRulePackageLoad
         val event = load?.let { loadRejection(claimed, it) } ?: rejection?.event
-        val code = (failure as? BlfException)?.code?.name ?: rejection?.reasonCode
+        val code = (source as? BlfException)?.code?.name ?: rejection?.reasonCode
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { load != null }
         return try {
             fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES, final = code in FINAL_CODES)
@@ -487,7 +492,7 @@ class ProcessKernel(
         var results = current.results
         val next = when (step) {
             is Step.EvaluateRule -> {
-                val inputs = evaluate(tx, current, ref)
+                val inputs = stepSource { evaluate(tx, current, ref) }
                 results = results.filter { it.stepId != step.stepId } +
                     ProcessInstance.StepResult(step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId))
                 step.next ?: definition.following(step)
@@ -538,10 +543,10 @@ class ProcessKernel(
             return CommandResult(CommandResult.Outcome.valueOf(saved["outcome"] as String),
                 (saved["resourceId"] as String?)?.let(UUID::fromString))
         }
-        val inputs = evaluate(tx, current, ref)
+        val inputs = stepSource { evaluate(tx, current, ref) }
         val handler = handlers[step.commandType]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
-        val result = handler.execute(tx, context(current, step), inputs.values)
+        val result = stepSource { handler.execute(tx, context(current, step), inputs.values) }
         val stored = CanonicalJson.write(buildMap {
             put("outcome", result.outcome.name)
             result.resourceId?.let { put("resourceId", it.toString()) }
@@ -664,8 +669,9 @@ class ProcessKernel(
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${instance.packageId}/${instance.definitionId}")
 
     /**
-     * Definitionen des Stands; die gespeicherte kanonische Form muss den Digest des Stands haben (SPEC-463 Nr. 4), und
-     * `packageId` und `version` des Inhalts sind die des Stands (SPEC-041 d)). Sonst `RejectedRulePackageLoad`.
+     * Definitionen des Stands nach der Prüfung beim Laden ([PackageLoad], SPEC-041 d)): Weicht der Stand des Katalogs
+     * ab oder scheitert der Umschlag oder eine Operation, ist das `RejectedRulePackageLoad` mit dem Stand; jede andere
+     * Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE`.
      */
     private fun definitions(
         tx: Transaction,
@@ -677,20 +683,11 @@ class ProcessKernel(
         loaded["$tenantId|$packageId|$version|$digest"] ?: run {
             val content = catalog.standContent(tx, tenantId, packageId, version)
                 ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "$packageId: Stand fehlt")
-            val read = try {
-                RulePackageReader.read(content.canonical.toByteArray(Charsets.UTF_8), declarations)
-            } catch (failure: PackageFormatException) {
-                throw RejectedRulePackageLoad(
-                    RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-                )
+            val ref = RejectedStand(packageId, version, digest)
+            if (content.stand.digest != digest) {
+                throw RejectedRulePackageLoad(ref, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
             }
-            if (content.stand.digest != digest || read.digest != digest ||
-                read.content.packageId != packageId || read.content.version != version
-            ) {
-                throw RejectedRulePackageLoad(
-                    RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-                )
-            }
+            val read = PackageLoad.read(content.canonical, ref, declarations)
             read.content.processes.also { loaded["$tenantId|$packageId|$version|$digest"] = it }
         }
 
@@ -736,6 +733,20 @@ class ProcessKernel(
     }
 
     private fun text(value: String) = TypedValue.Text(value)
+
+    /**
+     * Ausnahme aus Definition, Auswertung oder Befehl des Schritts (SPEC-041 i), SPEC-401 Nr. 3 e)); allein sie trägt
+     * eine Ladeabweisung oder einen Code in [finishStepFailure].
+     */
+    private class StepSourceFailure(val failure: RuntimeException) : RuntimeException(failure)
+
+    private fun <T> stepSource(block: () -> T): T = try {
+        block()
+    } catch (failure: BlfException) {
+        throw StepSourceFailure(failure)
+    } catch (failure: CommandRejected) {
+        throw StepSourceFailure(failure)
+    }
 
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 

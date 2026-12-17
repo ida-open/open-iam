@@ -4,11 +4,13 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
@@ -30,13 +32,23 @@ internal class PackageContentReader(
         return content
     }
 
+    /**
+     * Reguläres Regelpaket eines gespeicherten Stands. Beim Laden prüft [PackageLoad] Umschlag, Form und Operationen
+     * (SPEC-041 d)); jede andere Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE`. Mit [activating] gilt die
+     * Prüfung vor der Aktivierung: jede Abweisung ist `RULE_PACKAGE_INTEGRITY_FAILED`, in einer Prozessdefinition
+     * `PROCESS_DEFINITION_INVALID`.
+     */
     fun regular(
         tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, activating: Boolean = false,
     ): ReadPackage {
+        val stored = canonical(tx, tenantId, stand, receipt)
+        if (!activating) {
+            return PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
+        }
         val read = try {
-            RulePackageReader.read(canonical(tx, tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
+            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
-            val code = if (activating && failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
+            val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
                 else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
             throw BlfException(code, "${stand.packageId}: ${failure.message}")
         }
@@ -45,7 +57,7 @@ internal class PackageContentReader(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
-        if (activating && declarations == null && read.content.processes.isNotEmpty()) {
+        if (declarations == null && read.content.processes.isNotEmpty()) {
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
         }
         return read

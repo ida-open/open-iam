@@ -368,8 +368,9 @@ object RulePackageReader {
                     Expr.Call(op, arguments(items, path, policyOperations, level, allowRelationPaths, sink))
                 }
             }
-            in NOT_SUPPORTED -> throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt")
-            else -> throw PackageFormatException("$path.op", "unbekannte Operation")
+            in NOT_SUPPORTED ->
+                throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt", operation = true)
+            else -> throw PackageFormatException("$path.op", "unbekannte Operation", operation = true)
         }
         sink.settle(before)
         return checkNotNull(result)
@@ -639,7 +640,9 @@ object RulePackageReader {
         block()
     } catch (failure: PackageFormatException) {
         if (failure.processDefinition) throw failure
-        throw PackageFormatException(failure.path, failure.reason, processDefinition = true)
+        throw PackageFormatException(
+            failure.path, failure.reason, processDefinition = true, operation = failure.operation,
+        )
     }
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */

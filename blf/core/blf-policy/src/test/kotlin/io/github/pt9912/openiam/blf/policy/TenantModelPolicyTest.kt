@@ -68,6 +68,10 @@ class TenantModelPolicyTest {
 
     private fun failed(code: ErrorCode = ErrorCode.POLICY_UNAVAILABLE) = PolicyDecision(Outcome.FAILED, code)
 
+    /** Stand von [active] mit gespeichertem Inhalt [stored] und dem Digest dieses Inhalts. */
+    private fun digested(stored: String) =
+        active.copy(canonical = stored, stand = active.stand.copy(digest = "sha256:" + Sha256.hex(stored)))
+
     /**
      * SPEC-384 Nr. 7: Ohne aktives Modell ist jede Entscheidung `DENY`, ohne `model`, weil kein Stand ausgewertet
      * ist (SPEC-382 Nr. 1 k)). Gefragt wird der Katalog mit Geltungsraum und Transaktion der Sicht (SPEC-388 Nr. 7 e)).
@@ -238,7 +242,7 @@ class TenantModelPolicyTest {
      * @spec SPEC-041 e) falscher Digest ist RULE_PACKAGE_INTEGRITY_FAILED
      * @spec SPEC-041 i) rejectedStand bei gescheiterter Prüfung des Digests
      * @spec SPEC-382 Nr. 1 b) FAILED mit POLICY_UNAVAILABLE und rejectedStand
-     * @spec LH-FA-14 manipulierter Stand wird nicht ausgewertet
+     * @spec LH-FA-14 Negative · nach Freigabe manipulierter Stand wird beim Laden abgelehnt
      */
     @Test
     fun `Digest der nicht zum Inhalt passt ergibt FAILED mit rejectedStand`() {
@@ -294,13 +298,15 @@ class TenantModelPolicyTest {
      * des gespeicherten Inhalts (SPEC-463 Nr. 3) und seine Lesbarkeit als Objekt mit gültiger `formatVersion`. Jede
      * Abweichung ist ein falscher Digest: `decide` ergibt `FAILED` mit `POLICY_UNAVAILABLE` und dem Stand als
      * `rejectedStand`, `decideForAuthorization` wirft `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED`, und
-     * `mutationModel` weist ebenso ab. Der Digest des Stands passt in jedem Fall zur kanonischen Form des Inhalts.
+     * `mutationModel` weist ebenso ab. Der Digest des Stands passt in jedem Fall zur kanonischen Form des gespeicherten
+     * Inhalts; in den Zellen L5 ist er der Digest des geänderten Inhalts, damit allein die Prüfung des Objekts bzw. von
+     * `formatVersion` abweist.
      *
      * @spec SPEC-041 d) packageId, version, kanonische Form und Lesbarkeit gehören zur Prüfung beim Laden
      * @spec SPEC-041 e) Abweichung ist RULE_PACKAGE_INTEGRITY_FAILED
      * @spec SPEC-041 i) rejectedStand bei gescheiterter Prüfung beim Laden
      * @spec SPEC-382 Nr. 1 b) FAILED mit POLICY_UNAVAILABLE und rejectedStand
-     * @spec LH-FA-14 manipulierter Stand wird nicht ausgewertet
+     * @spec LH-FA-14 Negative · nach Freigabe manipulierter Stand wird beim Laden abgelehnt
      */
     @Test
     fun `Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet`() {
@@ -309,13 +315,13 @@ class TenantModelPolicyTest {
             "L2 packageId" to active.copy(stand = active.stand.copy(packageId = "other")),
             "L3 version" to active.copy(stand = active.stand.copy(version = "2")),
             "L4 Form" to active.copy(canonical = spaced),
-            "L5 kein Objekt" to active.copy(canonical = "[]"),
-            "L5 formatVersion" to active.copy(
-                canonical = active.canonical.replace("\"formatVersion\":\"1\"", "\"formatVersion\":\"2\""),
+            "L5 kein Objekt" to digested("[]"),
+            "L5 formatVersion" to digested(
+                active.canonical.replace("\"formatVersion\":\"1\"", "\"formatVersion\":\"2\""),
             ),
         )
         for ((cell, content) in mismatches) {
-            val rejected = RejectedStand(content.stand.packageId, content.stand.version, active.stand.digest)
+            val rejected = RejectedStand(content.stand.packageId, content.stand.version, content.stand.digest)
             val policy = policy(Catalog { content })
             assertEquals(
                 PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = rejected),
@@ -333,9 +339,9 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-041 d) letzter Satz: Die Prüfung der Typen gehört nicht zur Prüfung beim Laden. Ein Stand, dessen Inhalt
-     * die Prüfung beim Laden besteht, den das Lesen der Regeln aber wegen eines Typs abweist, der im Snapshot fehlt,
-     * ergibt `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`, auch über `decideForAuthorization`.
+     * SPEC-041 d): Die Prüfung der Typen gehört nicht zur Prüfung beim Laden. Ein Stand, dessen Inhalt die Prüfung beim
+     * Laden besteht, den das Lesen der Regeln aber wegen eines Typs abweist, der im Snapshot fehlt, ergibt `FAILED` mit
+     * `POLICY_UNAVAILABLE` ohne `rejectedStand`, auch über `decideForAuthorization`.
      *
      * @spec SPEC-041 d) Prüfung der Typen gehört nicht zur Prüfung beim Laden
      * @spec SPEC-382 Nr. 1 b) nicht auswertbarer Stand ist FAILED mit POLICY_UNAVAILABLE
@@ -346,6 +352,57 @@ class TenantModelPolicyTest {
         val policy = policy(Catalog { content })
         assertEquals(failed(), policy.decide(state().view(), request()))
         assertEquals(failed(), policy.decideForAuthorization(state().view(), request()))
+    }
+
+    /**
+     * SPEC-041 d) (O): Eine Operation einer Bedingung, die an dieser Stelle nicht zugelassen ist (`dateAdd` aus der
+     * geschlossenen Menge, eine unbekannte), wird beim Laden wie ein falscher Digest abgewiesen, auch wenn der Digest
+     * des Stands zum Inhalt passt: `decide` ergibt `FAILED` mit `POLICY_UNAVAILABLE` und `rejectedStand`,
+     * `decideForAuthorization` und `mutationModel` werfen `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED`.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
+     * @spec SPEC-041 i) rejectedStand bei gescheiterter Prüfung beim Laden
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation wird beim Laden mit Stand abgewiesen`() {
+        for (name in listOf("dateAdd", "unbekannt")) {
+            val content = stand(model(rule("read_op", "object.read") + ("condition" to op(name, integer("1")))))
+            val rejected = RejectedStand("model", "1", content.stand.digest)
+            val policy = policy(Catalog { content })
+            assertEquals(
+                PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = rejected),
+                policy.decide(state().view(), request()), name,
+            )
+            val thrown = assertThrows(RejectedModelLoad::class.java) {
+                policy.decideForAuthorization(state().view(), request())
+            }
+            assertEquals(rejected to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, thrown.stand to thrown.code, name)
+            val mutation = assertThrows(RejectedModelLoad::class.java) { policy.mutationModel(tx(TENANT), TENANT) }
+            assertEquals(rejected, mutation.stand, name)
+        }
+    }
+
+    /**
+     * SPEC-382 Nr. 1 b): Wirft die Sicht oder ihr `withinPolicyBudget` eine `RejectedModelLoad`, ist das ein Ausfall
+     * beim Lesen und kein Laden: `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`, und `decideForAuthorization`
+     * wirft nicht. Eine Abweisung des Katalogs beim Laden behält ihren Stand.
+     *
+     * @spec SPEC-382 Nr. 1 b) Ausfall beim Lesen oder beim Bilden der Lesesicht ist POLICY_UNAVAILABLE ohne Stand
+     */
+    @Test
+    fun `Ladeabweisung aus Sicht oder Budget ist ein Ausfall ohne Stand`() {
+        val foreign = RejectedModelLoad(RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)),
+            ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val policy = policy(Catalog(mapOf(TENANT to active)))
+        val views = mapOf(
+            "Sicht" to Failing(state().view()) { foreign },
+            "Budget" to Budgeted(state().view(), foreign),
+        )
+        for ((kind, view) in views) {
+            assertEquals(failed(), policy.decide(view, request()).copy(model = null), kind)
+            assertEquals(failed(), policy.decideForAuthorization(view, request()).copy(model = null), kind)
+        }
     }
 
     /**

@@ -17,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.RecordLinks
 import io.github.pt9912.openiam.blf.api.RecordState
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RightsAccessException
@@ -242,6 +244,29 @@ class RightsChangeGuardTest {
         assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), THIRD))
         world.assignments[IDENTITY] = listOf(assignment(PERMISSION, id = "a1"))
         assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), OWN))
+    }
+
+    /**
+     * SPEC-388 Nr. 1 a): Wirft das Bilden der Mandantensicht in `open` eine `BlfException`, ist das `POLICY_UNAVAILABLE`
+     * ohne den Code der Sicht und ohne Stand, auch bei einer `RejectedModelLoad` oder `OWN_ADVANTAGE_REJECTED`.
+     * `TransactionFailed` erreicht den Aufrufer unverändert.
+     *
+     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht ist POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand`() {
+        val foreign = RejectedModelLoad(RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)),
+            ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val failures = listOf(foreign, BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED))
+        for (failure in failures) {
+            val world = world().apply { viewFailure = { failure } }
+            val thrown = assertThrows<BlfException> { world.guard().open(tx(), TENANT) }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, thrown.code, "${failure.code}")
+            assertTrue(thrown !is RejectedModelLoad, "${failure.code}")
+        }
+        val unavailable = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        val world = world().apply { viewFailure = { unavailable } }
+        assertEquals(unavailable, assertThrows<TransactionFailed> { world.guard().open(tx(), TENANT) })
     }
 
     /**

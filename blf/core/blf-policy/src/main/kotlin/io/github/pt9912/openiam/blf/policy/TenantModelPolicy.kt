@@ -116,9 +116,21 @@ class TenantModelPolicy(
     private fun decideFromActive(
         view: PolicyReadView, request: PolicyRequest, scope: TransactionScope.Tenant,
     ): PolicyDecision {
-        val (stand, rules) = checkedActive(view.transaction, scope) ?: return PolicyDecision(Outcome.DENY)
+        val active = try {
+            checkedActive(view.transaction, scope)
+        } catch (failure: RejectedModelLoad) {
+            throw LoadRejected(failure)
+        }
+        val (stand, rules) = active ?: return PolicyDecision(Outcome.DENY)
         return evaluate(rules, request, view).copy(model = stand)
     }
+
+    /**
+     * Abweisung beim Laden durch Katalog oder Prüfung des Stands. Allein sie verlässt [attempt] als
+     * `RejectedModelLoad`; dieselbe Ausnahme aus Sicht oder `withinPolicyBudget` ist ein Ausfall beim Lesen
+     * (SPEC-382 Nr. 1 b)).
+     */
+    private class LoadRejected(val failure: RejectedModelLoad) : RuntimeException()
 
     /**
      * Verifizierter Stand und je Typ die Attribute, die eine Bedingung als `resource.*`, `subject.*` oder `target.*`
@@ -173,24 +185,27 @@ class TenantModelPolicy(
     }
 
     /**
-     * Aktiver Stand mit seinen Regeln. Ist der Inhalt kein lesbares Objekt in kanonischer Form oder weichen sein Digest,
-     * `packageId` oder `version` vom Stand ab, ist das `RejectedModelLoad` mit dem Stand und
-     * `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Weist danach das Lesen der Regeln den Inhalt ab, ist es
-     * eine `PackageFormatException` ohne Stand.
+     * Aktiver Stand mit seinen Regeln. Ist der Inhalt kein lesbares Objekt in kanonischer Form, weichen sein Digest,
+     * `packageId` oder `version` vom Stand ab oder ist eine Operation nicht zugelassen, ist das `RejectedModelLoad` mit
+     * dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Weist das Lesen der Regeln den Inhalt aus
+     * einem anderen Grund ab, ist es eine `PackageFormatException` ohne Stand.
      */
     internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
         val stand = active.stand
+        val rejected = RejectedStand(stand.packageId, stand.version, stand.digest)
         val checked = try {
             checkedEnvelope(active.canonical, stand.ref())
         } catch (_: PackageFormatException) {
-            throw RejectedModelLoad(
-                RejectedStand(stand.packageId, stand.version, stand.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-            )
+            throw RejectedModelLoad(rejected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         }
         val violations = ModelViolations()
-        val (rules) = reader.read(checked, violations, includeCases = false)
-            ?: violations.all.first().let { throw PackageFormatException(it.path, "Inhalt des aktiven Stands") }
+        val (rules) = reader.read(checked, violations, includeCases = false) ?: run {
+            if (violations.all.any { it.operation }) {
+                throw RejectedModelLoad(rejected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            }
+            throw PackageFormatException(violations.all.first().path, "Inhalt des aktiven Stands")
+        }
         return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
     }
 
@@ -254,8 +269,8 @@ class TenantModelPolicy(
             val decision = work()
             if (System.nanoTime() - started > MAX_DURATION) PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             else decision
-        } catch (failure: RejectedModelLoad) {
-            throw failure
+        } catch (rejected: LoadRejected) {
+            throw rejected.failure
         } catch (failure: ScopeViolation) {
             throw failure
         } catch (failure: TransactionFailed) {

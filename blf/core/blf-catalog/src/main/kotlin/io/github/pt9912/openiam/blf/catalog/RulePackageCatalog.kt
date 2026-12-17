@@ -607,9 +607,14 @@ class RulePackageCatalog private constructor(
         return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 
+    /**
+     * Abweisung beim Laden mit dem Stand für das Audit (SPEC-041 i)); `RULE_SNAPSHOT_UNAVAILABLE` (nicht ladbar ohne
+     * Audit, SPEC-041 d)) erreicht den Aufrufer unverändert.
+     */
     private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T = try {
         load()
     } catch (failure: BlfException) {
+        if (failure.code == ErrorCode.RULE_SNAPSHOT_UNAVAILABLE) throw failure
         throw RejectedRulePackageLoad(stand, failure.code)
     } catch (_: IllegalArgumentException) {
         throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)

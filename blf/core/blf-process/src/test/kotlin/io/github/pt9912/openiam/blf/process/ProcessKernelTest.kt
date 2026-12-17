@@ -49,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Duration
@@ -70,6 +71,9 @@ class ProcessKernelTest {
     private val completedTransactions = mutableListOf<Transaction>()
     private val cleanupTransactions = mutableListOf<Transaction>()
     private val conflictsAt = ArrayDeque<CounterMode>()
+
+    /** Ist sie gesetzt, wirft das nächste `lock` des Rechtezählers sie einmal. */
+    private var counterFailure: RuntimeException? = null
     private var revision = 0L
     private val ledger = object : CommandLedger {
         override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? {
@@ -95,6 +99,7 @@ class ProcessKernelTest {
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
             check(counter == CounterKey.Rights)
+            counterFailure?.let { counterFailure = null; throw it }
             lockOrder += mode.name
             if (conflictsAt.firstOrNull() == mode) {
                 conflictsAt.removeFirst()
@@ -240,6 +245,7 @@ class ProcessKernelTest {
     private fun kernel(
         attempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
         loaded: RuleStand = stand,
+        stored: String = read.canonical,
     ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -266,7 +272,7 @@ class ProcessKernelTest {
             override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(loaded)
 
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
-                RuleStandContent(loaded, read.canonical)
+                RuleStandContent(loaded, stored)
         },
         evaluation = StepEvaluation { _, _, ref, _, _, correlationId ->
             evaluations++
@@ -329,6 +335,108 @@ class ProcessKernelTest {
         val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel(loaded = stand).start(tx, tenant, event) }
         assertEquals(1, rows.size, "derselbe Inhalt unter seinem Stand legt die Instanz an")
+    }
+
+    /** Stand des Pakets "p" in Version "1" mit dem Digest der kanonischen Form von [text], und diese Form. */
+    private fun digested(text: String): Pair<RuleStand, String> {
+        check(text != read.canonical) { "der Fall ändert den Inhalt nicht" }
+        val envelope = PackageEnvelope.read(text.toByteArray())
+        return RuleStand("p", "1", envelope.digest, 1) to envelope.canonical
+    }
+
+    private fun startWith(loaded: RuleStand, stored: String) {
+        val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel(loaded = loaded, stored = stored).start(tx, tenant, event)
+        }
+    }
+
+    /**
+     * (O): Eine Operation eines Feldausdrucks, die an dieser Stelle nicht zugelassen ist (`dateAdd` aus der
+     * geschlossenen Menge, eine unbekannte), wird beim Laden wie ein falscher Digest abgewiesen, auch wenn der Digest
+     * des Stands zur kanonischen Form passt: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `eine nicht zugelassene Operation wird beim Laden mit Stand abgewiesen`() {
+        val literal = """{"op":"literal","type":"UUID","value":"00000000-0000-0000-0000-000000000001"}"""
+        for (op in listOf("dateAdd", "unbekannt")) {
+            val (loaded, stored) = digested(read.canonical.replaceFirst(literal, """{"args":[],"op":"$op"}"""))
+            val failure = assertThrows<RejectedRulePackageLoad> { startWith(loaded, stored) }
+            assertEquals(
+                RejectedStand("p", "1", loaded.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                failure.rejectedStand to failure.code, op,
+            )
+        }
+        assertEquals(emptyMap<String, Record>(), rows)
+    }
+
+    /**
+     * (U): Weist das Lesen den Inhalt aus einem Grund außerhalb der Prüfung beim Laden ab (ein Ereignistyp, den die
+     * Deklarationen nicht führen), ist der Stand nicht ladbar: `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand.
+     *
+     * @spec SPEC-041 d) übrige Prüfung des Inhalts ist nicht ladbar ohne Stand
+     * @spec SPEC-463 Nr. 5
+     */
+    @Test
+    fun `ein Ereignistyp ohne Deklaration macht den Stand nicht ladbar`() {
+        val (loaded, stored) = digested(read.canonical.replace(
+            """"change":"UPDATED","eventType":"ObjectChanged.v2","stepId":"first"""",
+            """"eventType":"Fremd.v1","stepId":"first"""",
+        ))
+        val failure = assertThrows<BlfException> { startWith(loaded, stored) }
+        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+        assertEquals(false, failure is RejectedRulePackageLoad)
+    }
+
+    /**
+     * (F): Ein gespeicherter Text, der nicht in kanonischer Form vorliegt, wird beim Laden wie ein falscher Digest
+     * abgewiesen, obwohl seine kanonische Form den Digest des Stands hat.
+     *
+     * @spec SPEC-041 d) kanonische Form gehört zur Prüfung beim Laden
+     * @spec LH-FA-14 Negative · nach Freigabe manipulierter Stand wird beim Laden abgelehnt
+     */
+    @Test
+    fun `ein gespeicherter Text ausser kanonischer Form wird beim Laden mit Stand abgewiesen`() {
+        val spaced = read.canonical.replaceFirst(":", ": ")
+        val failure = assertThrows<RejectedRulePackageLoad> { startWith(stand, spaced) }
+        assertEquals(
+            RejectedStand("p", "1", stand.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+            failure.rejectedStand to failure.code,
+        )
+    }
+
+    /**
+     * Klasse fremder Ausnahmen im Schritt: Eine `RejectedRulePackageLoad` oder eine `BlfException` mit dem Code
+     * `OWN_ADVANTAGE_REJECTED` aus einem anderen Vertrag (hier dem Rechtezähler) trägt weder Stand noch Code: Der
+     * Schritt erfasst kein Ladeaudit, zählt den Versuch und wird wiederholt.
+     *
+     * @spec SPEC-041 i) Ladeabweisung allein aus dem Laden
+     * @spec SPEC-401 Nr. 3 e)
+     */
+    @Test
+    fun `Stand oder Code aus einem fremden Vertrag entscheiden den Schritt nicht`() {
+        val failures = listOf(
+            RejectedRulePackageLoad(RejectedStand("p", "1", stand.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED),
+        )
+        for (failure in failures) {
+            rows.clear()
+            appended.clear()
+            val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+            unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
+            val claimed = kernel.claim(tenant).single()
+            counterFailure = failure
+
+            assertEquals(StepOutcome.RETRY, kernel.step(claimed), "${failure.code}")
+
+            assertEquals(emptyList<AuditEventDraft>(), appended, "${failure.code}")
+            val row = rows.values.single().fields
+            assertEquals(TypedValue.Text("RUNNING"), row["status"], "${failure.code}")
+            assertEquals(TypedValue.Integer(1), row["step_attempts"], "${failure.code}")
+        }
     }
 
     /**

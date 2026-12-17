@@ -88,6 +88,9 @@ internal class GuardWorld(
     /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
     var failure: (() -> Throwable)? = null
 
+    /** Ist er gesetzt, wirft das Bilden der Sicht (`PolicyDataSource.view`), was er liefert. */
+    var viewFailure: (() -> Throwable)? = null
+
     /** Ist er gesetzt, wirft `EffectiveRoleSource.unended`, was er liefert. */
     var roleFailure: (() -> Throwable)? = null
 
@@ -110,6 +113,7 @@ internal class GuardWorld(
 
     private val data = PolicyDataSource { tx, scope, _ ->
         reads++
+        viewFailure?.let { throw it() }
         val tenant = (scope as TransactionScope.Tenant).tenantId
         val view = (others[tenant] ?: state).view(tenant).also { check(it.scope == tx.scope) }
         object : PolicyReadView by view {

@@ -5,15 +5,15 @@ import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
-import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
-import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.concurrent.ConcurrentHashMap
@@ -29,10 +29,10 @@ class LoadedStand(
 }
 
 /**
- * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5): Der Digest der gespeicherten
- * kanonischen Form muss der des Stands sein (sonst `RULE_PACKAGE_INTEGRITY_FAILED`), und die Regeln müssen gegen die
- * Snapshots typprüfbar sein (sonst `RULE_SNAPSHOT_UNAVAILABLE`). Ein geprüfter Stand bleibt je Mandant und Stand im
- * Speicher. Der Transaktionseigner erhält bei einer Integritätsabweisung den Stand für das Audit (SPEC-041 i)).
+ * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5). Die Prüfung beim Laden
+ * ([PackageLoad], SPEC-041 d)) weist mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand für das Audit ab (SPEC-041 i));
+ * jede andere Abweisung des Inhalts und Regeln, die gegen die Snapshots nicht typprüfbar sind, sind
+ * `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand. Ein geprüfter Stand bleibt je Mandant und Stand im Speicher.
  */
 class RuleStands(private val catalog: CatalogView, private val declarations: ProcessDeclarations) {
     private val loaded = ConcurrentHashMap<String, LoadedStand>()
@@ -70,18 +70,8 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     }
 
     private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
-        val read = try {
-            RulePackageReader.read(canonical.toByteArray(Charsets.UTF_8), declarations)
-        } catch (_: PackageFormatException) {
-            throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        }
-        if (
-            read.digest != stand.digest ||
-            read.content.packageId != stand.packageId ||
-            read.content.version != stand.version
-        ) {
-            throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        }
+        val ref = RejectedStand(stand.packageId, stand.version, stand.digest)
+        val read = PackageLoad.read(canonical, ref, declarations)
         val graph = try {
             RuleChecker.check(read.content, catalog::snapshot, declarations)
         } catch (failure: BlfException) {

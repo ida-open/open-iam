@@ -126,7 +126,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/test/` (`TenantModelPolicyTest`, `RightsChangeGuardTest`) | update | Fälle je Zelle der Matrix |
 | `blf/core/blf-process/src/test/` | update | Fall für `packageId` und `version` beim Laden |
 | `blf/domain/blf-model/src/main/` (`PackageFormatException`, `RulePackageReader`), `blf/core/blf-engine/src/main/` (`RuleStands`), `blf/core/blf-process/src/main/` (`ProcessKernel`), `blf/core/blf-catalog/src/main/` (`PackageContentReader`, `RulePackageCatalog`), `blf/core/blf-policy/src/main/` (`TenantModelPolicy`, `ModelViolations`) | update | Operation beim Laden mit Audit, übrige Abweisung des Lesers nicht ladbar, Form an jeder Ladestelle (Festlegung zu F-4, Nacharbeit 4) |
-| `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/core/blf-policy/src/test/` | update | Fälle (O), (U) und (F) der Nacharbeit 4 |
+| `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/core/blf-policy/src/test/` | update | Fälle (O), (U) und (F) der Nacharbeit 4 |
+| `blf/domain/blf-model/src/main/` (`PackageLoad`) | neu | Umschlag, Abgleich und Kennzeichen an einer Stelle für die drei Ladestellen der Regelpakete (Nacharbeit 4 Punkt 2) |
+| `blf/testing/blf-testing/src/test/` (`RuleActivationRejectionTest`) | update | (O) und (U) am Katalog über `activationStand`: Der Fall braucht einen regulär signierten Beleg, den das Modul `blf-testing` stellt; `blf-catalog` hat dafür keine Hilfe |
+| `blf/core/blf-policy/src/main/` (`TenantModelPolicy`, `ModelRightsChangeGuard`, `MutationModelComparison`), `blf/core/blf-process/src/main/` (`ProcessKernel`) | update | Review F-1: Stand und Code allein aus der eigenen Quelle; Review F-3 und F-5 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -219,8 +222,17 @@ ebenso.
   `rejectedStand`; `SPEC-041` d) letzter Satz, `SPEC-382` Nr. 1 b).
 
 **Boundary und Negative der Bezüge:**
-[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
-(ein manipulierter Stand wird nicht ausgewertet): L1 bis L5 je ein Fall, rot, wenn der Stand ausgewertet würde.
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), je Kriterium:
+
+- Negative, „nach Freigabe manipuliert“ beim Laden: L1 bis L5 und (F) je ein Fall, rot, wenn der Stand ausgewertet
+  würde oder ohne Stand abgewiesen.
+- Negative, „enthält einen nicht zugelassenen Operator“ beim Laden: (O) an den vier Stellen.
+- Negative, „nicht freigegeben“ beim Laden, und das Negative bei der Veröffentlichung: Unterschriften und Hash der
+  gespeicherten Bytes prüft `PackageContentReader.canonical`; dieser Slice ändert dort nichts (§1).
+- Happy Path, Boundary, Boundary (Freigabeschlüssel), Negative (Freigabeschlüssel), Negative (Unterschriften),
+  Negative (früherer Stand) und Negative (anderer Mandant): Sie betreffen Entgegennahme, Aktivierung und die Liste der
+  Schlüssel, nicht das Laden eines gespeicherten Stands. Dieser Slice ändert diese Wege nicht (§1); es gibt keinen Fall.
+
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (sicherer Fehler statt Erlaubnis): S1 bis S5
 je ein Fall, rot, wenn der Code nicht `POLICY_UNAVAILABLE` ist.
 
@@ -383,6 +395,52 @@ in der Datei-Tabelle oben):
    Ein bestehender Fall, der für (U) `RULE_PACKAGE_INTEGRITY_FAILED` erwartet, folgt der neuen Fassung. Sein Umzug
    steht in „Fall → Ziel“.
 
+### Umsetzung der Nacharbeit 4 und der Befunde aus Review und Verifikation (Implementer, 2026-12-17)
+
+**Nacharbeit 4.** `PackageFormatException.operation` wird an beiden Würfen für eine Operation in
+`RulePackageReader.expr` gesetzt; `invalidProcess` gibt es weiter. Die Ausdrücke des Modells laufen über dieselbe
+Stelle (`readPolicyExpressionParts`); einen anderen Wurf für eine Operation hat dieser Weg nicht. `ModelViolation` führt
+das Kennzeichen. Die drei Ladestellen der Regelpakete rufen `PackageLoad.read`: Umschlag, Abgleich von `digest`,
+`packageId`, `version` und Form, danach der Leser. Mit Kennzeichen folgt `RejectedRulePackageLoad` mit Stand, sonst
+`RULE_SNAPSHOT_UNAVAILABLE`. `checkedLoad` reicht diesen Code durch. `checkedActive` wirft bei einer Verletzung mit
+Kennzeichen `RejectedModelLoad` mit Stand. Kein bestehender Fall erwartete für (U) `RULE_PACKAGE_INTEGRITY_FAILED`:
+Die Fälle der Module `blf-model-tests`, `blf-engine`, `blf-catalog`, `blf-process`, `blf-policy` und `blf-testing` sind
+unverändert grün, kein Fall zieht um und keiner fällt weg.
+
+**Review F-1, die Klasse.** Gefragt ist jede Stelle in diesem Slice, an der eine `BlfException` eines fremden Vertrags
+einen fachlichen Code oder einen Stand in das Ergebnis bringt:
+
+| Stelle | fremde Quelle | Weg |
+|---|---|---|
+| `TenantModelPolicy.attempt` (`decide`, `decideForAuthorization`, `evaluate`) | Sicht, `withinPolicyBudget` | `RejectedModelLoad` verlässt `attempt` allein aus `checkedActive`, verpackt in `decideFromActive`. Aus Sicht und Budget ist sie `POLICY_UNAVAILABLE` ohne Stand (`SPEC-382` Nr. 1 b)). Den Code `POLICY_LIMIT_EXCEEDED` behält allein `PolicyLimitExceeded` |
+| `ModelRightsChangeGuard.open` | `PolicyDataSource.view` | jede `BlfException` ist `POLICY_UNAVAILABLE` (`SPEC-388` Nr. 1 a)); `TransactionFailed` und `ScopeViolation` bleiben |
+| `ModelRightsChangeGuard.check` und `outcome` | Sicht, Rollen, Vorschau, vorgemerkte Beziehungen | nach Typ, schon gebaut (G1) |
+| `ProcessKernel.step` und `finishStepFailure` | Datensätze, Ledger, Zähler, Mandanten, Audit | Ladeabweisung, Abweisungsereignis und Code allein aus Definition, Auswertung und Befehl (`stepSource`). Eine Ausnahme eines anderen Vertrags zählt als Versuch ohne Code und ohne Stand |
+| `ProcessClaimPlanner` | — | im Block allein `definitions` und Auswertung, keine fremde Quelle |
+
+Die Grenze: `ProcessKernel` wertet einen Code aus `stepSource` weiter nach dem Code aus. Eine `BlfException` mit
+`OWN_ADVANTAGE_REJECTED`, die ein Befehl aus einem Adapter durchreicht, beendet den Schritt also weiter. Der Befehl ist
+die Quelle, die `SPEC-401` Nr. 3 e) nennt.
+
+**Fälle der Nacharbeit 4 und der Befunde**, alle mit einem Stand, dessen `digest` zum Inhalt passt:
+
+- (O) Modell: `TenantModelPolicyTest` „nicht zugelassene Operation wird beim Laden mit Stand abgewiesen“ (`dateAdd`,
+  unbekannte Operation; `decide`, `decideForAuthorization`, `mutationModel`).
+- (O) Regelpakete: `RuleStandsLoadCheckTest` „nicht zugelassene Operation wird beim Laden mit Stand abgewiesen“ (aktiv
+  und referenziert), `ProcessKernelTest` „eine nicht zugelassene Operation wird beim Laden mit Stand abgewiesen“,
+  `RuleActivationRejectionTest` „nicht zugelassene Operation eines gespeicherten Stands wird beim Laden mit Stand
+  abgewiesen“.
+- (U): `RuleStandsLoadCheckTest` „Ereignistyp ohne Deklaration macht den Stand nicht ladbar“, `ProcessKernelTest` „ein
+  Ereignistyp ohne Deklaration macht den Stand nicht ladbar“, `RuleActivationRejectionTest` „Ereignistyp ohne
+  Deklaration macht einen gespeicherten Stand nicht ladbar“. Beim Modell gilt L6.
+- (F): `RuleStandsLoadCheckTest` „gespeicherter Text ausser kanonischer Form wird beim Laden mit Stand abgewiesen“,
+  `ProcessKernelTest` „ein gespeicherter Text ausser kanonischer Form wird beim Laden mit Stand abgewiesen“. Am Katalog
+  hält der Hash der gespeicherten Bytes in `canonical` die Form.
+- F-1: `TenantModelPolicyTest` „Ladeabweisung aus Sicht oder Budget ist ein Ausfall ohne Stand“, `RightsChangeGuardTest`
+  „Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand“, `ProcessKernelTest` „Stand oder Code aus einem
+  fremden Vertrag entscheiden den Schritt nicht“.
+- F-2: Die Zellen L5 tragen einen Stand mit dem Digest des geänderten Inhalts.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -423,9 +481,10 @@ dasteht.
   `PostgresOutboxStore` (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des
   Build-Verzeichnisses von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse
   ist in den Worktrees von slice-380 und slice-454 bytegleich. Träger der Ursache:
-  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im Zweig
-  sind die beiden Dateien des Stempels `test-blf-persistence-postgresql-jdk21` entfernt, damit `make gates` die Einheit
-  fährt und Stempel und Messdatei aus dem Lauf schreibt (`AGENTS.md` §3.8).
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  Stand nach dem Merge von `main` (`64eaa31d3`, Commit `b9313fe50`): Stempel und Messdatei von
+  `test-blf-persistence-postgresql-jdk21` sind die von `main`, der Zweig ändert sie nicht (`git diff main` über beide
+  Dateien ist leer). Ausgang: entfallen.
 - Festlegung (Architect, 2026-12-17): Die Zellen L2 bis L5 gehören zur Prüfung beim Laden und tragen `rejectedStand`.
   Begründung und Nacharbeit stehen in §3 unter „Festlegung des Architects“. Die beiden Punkte darüber, Audit-Lücke und
   wartende Zellen, haben damit ihren Weg. Ihren Ausgang bekommen sie an der Closure.
