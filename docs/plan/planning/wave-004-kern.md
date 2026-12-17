@@ -368,7 +368,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `wave-005-iam`.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
   Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
-- [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und bindet
+- [slice-380](in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und
+  bindet
   die Objekt- und Relationsbefehle eines Prozesses an die Objektkomponente.
   [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.

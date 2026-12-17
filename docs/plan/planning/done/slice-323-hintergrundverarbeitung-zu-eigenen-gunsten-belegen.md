@@ -316,7 +316,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md): Dessen
     Gegenstand ist die Person der zugewiesenen Identität beim Auslösen, er wartet auf eine Festlegung der
     Spezifikation und auf `wave-005-iam`, und seine DoD trägt schon drei Liefer-Punkte.
-  - A-3: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) führt die Relations-
+  - A-3: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) führt die
+    Relations-
     und Objektbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre Prüfung nach SPEC-386 Nr. 4 d); §6 nennt ihn.
     Die Objektbefehle stehen im selben Satz von Nr. 3 b), haben ebenfalls keinen Handler und kommen darum mit.
   - A-4: Träger von „Konto oder Zuordnung im Ziel als Vorteil (SPEC-404)“ aus „Benannt statt gebaut“ ist
@@ -367,7 +368,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` steht bei 2×, die übrigen lagen schon über der Schwelle und
   sind verkörpert.
 - **Folge-Slices:**
-  [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und Relationsbefehle
+  [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und
+  Relationsbefehle
   eines Prozesses) und
   [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) (Personen des
   auslösenden Urhebers an der Zuweisungsschranke), beide in [wave-004-kern](../wave-004-kern.md).

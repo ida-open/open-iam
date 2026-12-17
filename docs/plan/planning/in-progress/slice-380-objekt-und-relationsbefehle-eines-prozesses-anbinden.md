@@ -52,7 +52,8 @@ deshalb mit.
 - `REQUEST_ASSIGNMENT` — `open-iam-governance` stellt ihn (SPEC-401 Nr. 3 b)); er gehört zum Antragsweg in
   `wave-005-iam`, nicht zur Objektkomponente.
 - Befehle aus einer Activity (`ProcessCommands`) —
-  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); dieser Slice bindet die Handler, die beide
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); dieser Slice bindet die Handler, die
+  beide
   Wege nutzen, und belegt sie über `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
   [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern `execute`.
