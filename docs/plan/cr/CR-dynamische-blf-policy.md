@@ -237,10 +237,24 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   fortbestehen; diese Grenze ist dokumentiert.
 - f) Nach Restore werden alte Entscheidungen nicht allein aufgrund wiederhergestellter Daten erneut gültig. Aktuelle
   autoritative Policy-, Freigabe- und Sicherheitsnachweise sowie ein gegen alte Entscheidungen wirksamer
-  Wiederanlaufmechanismus sind Voraussetzung für neue Freigaben. Aktuell ist nach einem Restore der Stand der
-  wiederhergestellten Datenhaltung mit der bei der Initialisierung angewendeten Ablage nach
-  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); nicht auflösbar ist eine
-  Unsicherheit nur, wenn dieser Stand nicht feststellbar ist. (Vorschlag, offen für den Auftraggeber) Nicht auflösbare
+  Wiederanlaufmechanismus sind Voraussetzung für neue Freigaben. Die wiederhergestellte Datenhaltung führt auch mit der
+  bei der Initialisierung angewendeten Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) nicht die im Verlustfenster
+  entfernten Beziehungen, Attribute, Rollen und Stände eines Modells; dieser Stand ist nicht aktuell. Nach einem
+  Restore, den der Betreiber bei der Initialisierung nach
+  [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  angibt, stellt das Framework deshalb in keinem Mandanten eine neue externe Entscheidung mit Erlaubnis aus, bis die
+  Sperre externer Freigaben für den Mandanten freigegeben ist. Freigeben darf allein ein Principal, dem im Mandanten
+  die Systemrolle `security-officer` nach
+  [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g) zugeteilt ist, dem die Policy
+  das ausdrücklich erlaubt
+  ([LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i)) und der die Bedingung nach
+  [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) erfüllt; die Freigabe ist
+  eine entscheidende Handlung, erfolgt im laufenden Betrieb und ist auditiert. Bis dahin werden Anfragen mit
+  Verweigerung beantwortet; Invalidierungen, Entzüge und Schutzoperationen nach k) laufen sofort, und die
+  Authentisierung ist nicht gesperrt. Nach der Freigabe gilt der dann wirksame Stand; eine im Verlustfenster entfernte
+  Beziehung, die bis dahin nicht erneut entfernt ist, trägt danach wieder Erlaubnisse. Ein Restore ohne Angabe ist für
+  das Framework ein Neustart; die Sperre greift dann nicht. (Vorschlag, offen für den Auftraggeber) Nicht auflösbare
   Unsicherheit sperrt neue Freigaben; offene Entzüge bleiben sichtbar.
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
   ist einzubeziehen.
@@ -270,9 +284,8 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   der Initialisierung mit Restore-Angabe nach
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework);
   das braucht keine Authentisierung und keine Entscheidung der Policy, und ist die Ablage nicht lesbar, scheitert die
-  Initialisierung. Die Bestätigung aus der Ablage deckt die eigenen Stände des Frameworks; für die IAM-Daten gilt die
-  Wiederanlaufsperre nach
-  [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework).
+  Initialisierung. Die Bestätigung aus der Ablage deckt die eigenen Stände des Frameworks; für die übrigen Daten der
+  Datenhaltung gilt nach einem angegebenen Restore die Sperre externer Freigaben nach f).
   Ohne nachweislich aktuellen Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen
   betroffenen Freigaben; gesperrt werden neue Freigaben, nicht Authentisierung und nicht Schutzoperationen nach k).
   Bereits laufende externe Zugriffe werden separat ermittelt und nachverfolgt; fehlende Erreichbarkeit bleibt
@@ -313,6 +326,12 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   ungewiss; kein verifizierter Erfolg, verbleibende Exposition wird gemeldet.
 - **Negative:** Eine Entscheidung wird für andere Ressource, Aktion, Mandant oder Zugriff wiederverwendet; sie wird
   abgewiesen. Nach Restore wird eine alte Erlaubnis nicht reaktiviert.
+- **Negative (Restore):** Gegeben: Eine Beziehung, aus der für einen Principal eine Erlaubnis folgt, wird im
+  Verlustfenster entfernt; die Datenhaltung wird mit Restore-Angabe wiederhergestellt. Wenn: ein PEP für diesen und
+  einen anderen Principal eine Entscheidung anfordert, ein Principal ohne die Systemrolle freizugeben versucht und
+  danach der Security Officer freigibt. Dann: stellt das Framework vor der Freigabe keine Erlaubnis aus, sondern
+  Verweigerungen, eine Invalidierung läuft sofort, der Freigabeversuch ohne Systemrolle wird abgewiesen und auditiert,
+  und nach der Freigabe entscheidet das Framework nach dem dann wirksamen Stand; die Freigabe steht im Audit.
 - **Negative:** Ein nicht authentisierter PEP oder ein PEP eines fremden Mandanten bzw. Verwaltungsbereichs fordert eine
   Entscheidung an oder meldet einen Nachweis; die Anfrage wird abgewiesen und auditiert.
 - **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` eine Schutzoperation aus; eine
@@ -361,22 +380,22 @@ eines eigenen Rechtespeichers und führt einen Begriff ein.
 | --- | --- |
 | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Die Ablage außerhalb der Datenhaltung führt auch den Nachweis über Policy-, Vertrauens- und Sperrstände und Entscheidungsgenerationen |
 | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | Dauerhafte, wiederaufnehmbare Ereignisverarbeitung der Neubewertung; Duplikate und Reihenfolgewechsel reaktivieren keine Erlaubnis |
-| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Entscheidung, Invalidierung, Auflagen und Durchsetzungsnachweis; Datenschutz und Ausfallsemantik erhalten; Schutzoperation als Ausnahme zu i) und ihr Auslösen als entscheidende Handlung nach j) |
-| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen; Initialisierung mit Restore-Angabe bestätigt den Stand aus der Ablage; für die IAM-Daten gilt nach einem Restore die Wiederanlaufsperre dort, Neubewertung j) nennt sie |
+| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Entscheidung, Invalidierung, Auflagen und Durchsetzungsnachweis; Datenschutz und Ausfallsemantik erhalten; Schutzoperation als Ausnahme zu i) und ihr Auslösen als entscheidende Handlung nach j); die Freigabe der Sperre externer Freigaben nach einem Restore als entscheidende Handlung nach j) |
+| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen; Initialisierung mit Restore-Angabe bestätigt den Stand aus der Ablage und setzt die Sperre externer Freigaben nach Neubewertung f) |
 | [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Kontextbedingungen, Auflagen, Simulation und Freigabe in bestehendem Katalog führen |
 | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Deterministische Grenzen auch für Kontextbedingungen, Auflagen, Pull-Adapter und Zeitgrenzen, in jeder Komposition gleich |
 | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | Generische Policy-, Kontext- und Enforcement-Verträge ergänzen; bestehende Konformität erhalten |
 | [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | Authentisierte Bindung und Mandantengrenzen externer Anfragen und Quellen präzisieren |
 | [LH-FA-27](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) | Öffentliche API um Entscheidungs-, Kontext- und Enforcement-Verträge ergänzen |
 | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), [LH-RB-14](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | Evidenz, Erklärung, historische Entscheidungen und Register ohne unnötige personenbezogene Rohdaten; pseudonymisierte Werte bleiben pseudonym |
-| [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Registrieren, Ändern, Sperren und Schlüsselwechsel von Quellen als Berechtigungen; Auslösen einer Schutzoperation an die Systemrolle `security-officer` binden, die außerhalb des Katalogs bleibt |
+| [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Registrieren, Ändern, Sperren und Schlüsselwechsel von Quellen als Berechtigungen; Auslösen einer Schutzoperation und Freigabe der Sperre externer Freigaben an die Systemrolle `security-officer` binden, die außerhalb des Katalogs bleibt |
 | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | Generische Auswertung von IAM-Fachsemantik trennen; bestehende Abfragen, Ausnahmen und Sicherheitszusagen erhalten; in [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) die Datenhaltung der Register, in a) und f) die Ausnahme für ausgestellte externe Entscheidungen, in g) die Schutzoperation nennen |
 | [LH-QA-01](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Deklarativität, Restore und deterministische Auswertungsgrenzen auf Erweiterung anwenden |
 | [LH-QA-03](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) | Telemetrie der Erweiterung ohne Secrets, Tokens und Evidenzrohdaten |
 | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Isolation und Audit-Integrität für Quellen-, Signal- und Entscheidungsregister |
 | [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) | Unabhängige BLF-Artefakte ohne Abhängigkeit von IAM, NET oder PAM berücksichtigen |
 | Abschnitt 5 des Lastenhefts, Punkt „Kein eigener Autorisierungsserver und kein eigener Rechtespeicher“ | Ergänzen: Die Register der dynamischen Policy liegen in derselben Datenhaltung und sind kein Rechtespeicher |
-| Abschnitt 6 des Lastenhefts (Glossar) | Neuer Eintrag „Externe Entscheidung“ |
+| Abschnitt 6 des Lastenhefts (Glossar) | Neue Einträge „Externe Entscheidung“ und „Sperre externer Freigaben“ |
 
 [LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) und
 [LH-QA-16](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) gelten unverändert
@@ -435,13 +454,13 @@ teilweise dieselben Anforderungen, darunter
 [CR — Fachdomänenunabhängige Provisionierung](CR-fachdomaenenunabhaengige-provisionierung.md) ändert
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls, ebenso der Antrag
-[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der die
-Wiederanlaufsperre nach
-[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-einführt, auf die sich Neubewertung j) stützt. Angenommen wird zuerst der Antrag zu den Einschränkungen nach dem
-Restore, danach der zu den Identitätsnachweisen, danach dieser; der später angenommene Antrag führt die Änderungen
-derselben Anforderung im selben Commit zusammen. Der Antrag
-[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der für
+Provisionierungsaufträge eine eigene Wiederanlaufsperre mit derselben Freigabeberechtigung einführt; die Sperre
+externer Freigaben nach Neubewertung f) steht für sich und gilt auch ohne ihn. Angenommen wird zuerst der Antrag zu
+den Einschränkungen nach dem Restore, danach der zur Provisionierung, danach der zu den Identitätsnachweisen, danach
+dieser; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen. Der Antrag
+[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig. Die Stelle des
+Antrags zur Provisionierung in dieser Reihenfolge ist ein Vorschlag, offen für den Auftraggeber.
 Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Die Schutzoperation nach Neubewertung k) führt dieser Antrag; der Notfallentzug von Vertrauensankern und
