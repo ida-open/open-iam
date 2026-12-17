@@ -110,7 +110,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und der
-Quellenlauf aus slice-510 liegt in `done/`.
+Slice, der den
+Quellenlauf (`ARC-093`, `SourcePort`) baut, liegt in `done/`: heute slice-510, nach dessen Zerlegung der Teil, der den
+Quellenlauf übernimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

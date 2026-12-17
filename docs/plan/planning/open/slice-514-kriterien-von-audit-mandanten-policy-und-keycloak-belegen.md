@@ -11,11 +11,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
-**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Happy, Boundary ·
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Happy ·
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy, Boundary ·
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Boundary ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Happy, Boundary ·
-[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Happy, Negative ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Happy ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Happy, Boundary, Negative ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
@@ -38,7 +37,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Kriterien in **Bezug**, deren Code gebaut ist (Audit, Mandantentrennung und -verwaltung, Policy,
+**Ziel:** Die Kriterien in **Bezug**, deren Code gebaut ist (Audit, Mandantentrennung, Policy,
 Persistenz, Keycloak-Connector), tragen je mindestens einen Fall mit ihrem Tag.
 
 **Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet

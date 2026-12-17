@@ -23,7 +23,7 @@ Boundary, Negative ·
 Boundary, Negative ·
 [LH-FA-19](../../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft)
 Happy, Boundary, Negative ·
-[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Boundary, Negative ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Happy, Boundary, Negative ·
 [LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) Happy, Boundary,
 Negative ·
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) Boundary,
@@ -35,6 +35,7 @@ Negative ·
 [LH-QA-17](../../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) ·
 [LH-QA-18](../../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) ·
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ·
+[LH-QA-31](../../../../spec/lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen) ·
 [LH-QA-25](../../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) ·
 [LH-QA-26](../../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
@@ -84,8 +85,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Veröffentlichung in ein isoliertes Test-Repository mit BOM, POM-Metadaten, SBOM je JAR und aggregierter SBOM;
       Maven- und Gradle-Consumer-Läufe für Kern und IAM-Module.
-- [ ] Release-Gate mit API-/ABI-Diff, Security-Review (`SPEC-049`), Supply-Chain-Prüfung, Lastmessung und
-      Laufnachweisen.
+- [ ] Release-Gate mit API-/ABI-Diff (`make api-compatibility-check` nach `SPEC-081`), Security-Review (`SPEC-049`),
+      Supply-Chain-Prüfung, Lastmessung, Fehlercode-Register mit Gegenprobe (`make usability-check` nach `SPEC-204`
+      Nr. 2), Protokollen der Quickstart-Läufe nach `SPEC-204` Nr. 1 und Laufnachweisen.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
       Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
@@ -118,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `build-logic/`, `blf/bom/`, `iam/bom/` | update | Publikation, BOM und SBOM |
-| `tools/repo/`, `repo.mk` | neu | Release-Gates und ihre Targets |
+| `tools/repo/`, `repo.mk` | neu | Release-Gates und ihre Targets, darunter `api-compatibility-check` und `usability-check` |
 | `harness/README.md` §Sensors, `harness/sensors/` | update | Zeilen und Beschreibungen der Targets |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -128,7 +130,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-008-release](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3
-nennt höchstens ein neues Target; sonst zerlegt der Planner vorher, und die Teile übernehmen die Positionen.
+nennt höchstens ein neues Target; sonst zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**,
+und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

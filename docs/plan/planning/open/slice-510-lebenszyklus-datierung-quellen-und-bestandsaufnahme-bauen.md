@@ -11,7 +11,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
-**Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy, Boundary, Negative ·
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary ·
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy, Boundary, Negative ·
+[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Happy, Boundary, Negative ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Happy, Boundary,
 Negative ·
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Happy,
@@ -42,8 +44,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Lebenszyklus der Identität, vorab datierter Ein- und Austritt, Quellenlauf mit `open-iam-source-csv` und
-Bestandsaufnahme der Ziele laufen produktiv in der Referenzanwendung.
+**Ziel:** Lebenszyklus der Identität, vorab datierter Ein- und Austritt, Mandantenverwaltung mit Löschfrist
+(`TenantAdministrationPort`, `ARC-073`), Quellenlauf mit `open-iam-source-csv` und Bestandsaufnahme der Ziele laufen
+produktiv in der Referenzanwendung. Lebenszyklus, Datierung und Löschfrist des Mandanten teilen die Zeitsteuerung
+`ARC-060`, die fällige Daten und Löschfristen prüft und den Löschlauf der Mandanten ausführt.
 
 **Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
@@ -54,6 +58,7 @@ Grund.
 
 - Der Quell-Adapter für SAP SuccessFactors — ihn trägt slice-506.
 - Löschung mit Sperrvermerken — sie trägt slice-460.
+- Der E2E-Beleg des Mandantenlöschlaufs — ihn trägt slice-458; er setzt die hier gebaute Mandantenverwaltung voraus.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
@@ -68,7 +73,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Übergänge des Lebenszyklus und datierte Übergänge laufen über die Hintergrundarbeit mit steuerbarer Uhr.
+- [ ] Übergänge des Lebenszyklus, datierte Übergänge und Löschfristen der Mandanten laufen über die Zeitsteuerung
+      `ARC-060` mit steuerbarer Uhr; `TenantAdministrationPort` hat eine Umsetzung mit Anlegen, Sperren, Aufheben,
+      Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen.
@@ -103,7 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-identity/src/` | update | Lebenszyklus und Datierung |
+| `iam/application/open-iam-identity/src/` | update | Lebenszyklus und Datierung (`ARC-059`), Zeitsteuerung `ARC-060` |
+| `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
 | `referenzanwendung/src/` | update | Bindung und E2E |
@@ -115,8 +123,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3 nennt
-höchstens zwei der vier Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, und die Teile übernehmen die
-Positionen.
+höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
+Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -142,7 +150,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Vier Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
+- Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

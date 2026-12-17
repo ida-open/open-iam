@@ -34,8 +34,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Connector `open-iam-connector-<Ziel>` ist gebaut und erfüllt die Kriterien in **Bezug**; seine
-Integrations-E2E laufen gegen die Testumgebung oder Emulation je Ziel.
+**Ziel:** Die sechs Connectoren `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`,
+`open-iam-connector-azure`, `open-iam-connector-google`, `open-iam-connector-kubernetes` und `open-iam-connector-vault`
+sind gebaut und erfüllen die Kriterien in **Bezug**; ihre Integrations-E2E laufen gegen die Testumgebung oder
+Emulation je Ziel.
 
 **Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
@@ -59,10 +61,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] `open-iam-connector-<Ziel>` hat Hauptcode, der den Connector-Vertrag
+- [ ] Jedes der sechs Module aus dem Ziel hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
-      laufen
-      gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      laufen gegen jedes in `make test`, und `make contract-test` führt ihre Berichte.
 - [ ] Die Integrations-E2E nach
       [LH-QA-29](../../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e)
       laufen reproduzierbar gegen die Testumgebung oder Emulation je Ziel; ein eigenes Target steht in
@@ -98,8 +99,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-<Ziel>/src/` | neu | Connector nach dem Vertrag der Provisionierungsziele |
-| `iam/adapters/driven/connectors/open-iam-connector-<Ziel>/src/test/`, `src/integration/` | neu | Vertrags- und Integrationsfälle mit Tag je Position aus **Bezug** |
+| `iam/adapters/driven/connectors/open-iam-connector-{aws-iam,aws-identity-center,azure,google,kubernetes,vault}/src/main/` | neu | Je Modul der Connector nach dem Vertrag der Provisionierungsziele |
+| Dieselben sechs Module, `src/test/` und `src/integration/` | neu | Vertrags- und Integrationsfälle mit Tag je Position aus **Bezug** |
 | `repo.mk`, `harness/README.md` §Sensors, `harness/sensors/` | update | Target der Integrations-E2E mit Zeile und Beschreibung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -109,13 +110,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) ist eröffnet (die
-Welle-Datei liegt flach unter `docs/plan/planning/`), und §3 nennt genau ein Modul unter
-`iam/adapters/driven/connectors/`.
+Welle-Datei liegt flach unter `docs/plan/planning/`), und §3 nennt höchstens eines der sechs Module; sonst zerlegt der
+Planner vorher je Modul, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3
+zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 braucht im Lauf ein zweites Modul
-  unter `iam/adapters/driven/connectors/`; der Planner teilt dann je Modul.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 braucht im Lauf ein zweites der sechs
+  Module; der Planner teilt dann je Modul, und die Teile übernehmen die Positionen wie beim Start.
 - `in-progress` → `open` (blockiert — Carveout?): Ein Kriterium aus **Bezug** verlangt einen Satz, den weder
   Lastenheft noch Spezifikation tragen; §6 nennt das Kriterium, und der Slice wartet auf die Entscheidung des
   Architects (beim Lastenheft auf den Change Request).

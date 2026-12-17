@@ -61,8 +61,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `open-iam-connector-jdbc` hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
-      laufen
-      gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      laufen gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
 - [ ] Die Integrations-E2E nach
       [LH-QA-30](../../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) laufen
       reproduzierbar gegen eine isolierte Testdatenbank je unterstütztem Produkt; ein eigenes Target steht in
