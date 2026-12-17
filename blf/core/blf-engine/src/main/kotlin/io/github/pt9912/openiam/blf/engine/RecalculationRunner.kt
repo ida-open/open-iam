@@ -165,9 +165,10 @@ class RecalculationRunner(
 
     /**
      * Liest fällige Aufträge in Runden, bis die Gruppe [claimSize] übernommene oder bei abgelaufener letzter Lease
-     * geschriebene Aufträge hat oder eine Runde keinen neuen liefert. Ein
-     * gelesener Auftrag, den die Übernahme weder übernimmt noch ändert, zählt nicht zur Gruppe; die nächste Runde liest
-     * hinter ihm weiter (SPEC-004 j), „Gelesen und unverändert“).
+     * geschriebene Aufträge hat oder eine Runde keinen neuen liefert. Ein gelesener Auftrag, den die Übernahme weder
+     * übernimmt noch ändert, zählt nicht zur Gruppe; die nächste Runde liest hinter ihm weiter (SPEC-004 j), „Gelesen
+     * und unverändert“). Ist die Gruppe voll, bleibt jeder weitere gelesene Auftrag unberührt fällig, gleich wie viele
+     * neue das Fenster einer Runde enthält.
      */
     private fun claimDue(tx: Transaction, tenantId: TenantId): ClaimBatch {
         val now = clock.now()
@@ -177,9 +178,11 @@ class RecalculationRunner(
         var written = 0
         var limit = claimSize
         while (claimed.size + written < claimSize) {
-            val fresh = jobs.due(tx, tenantId, now, limit).filter { seen.add(it.jobId) }
+            val fresh = jobs.due(tx, tenantId, now, limit).filter { it.jobId !in seen }
             if (fresh.isEmpty()) break
-            fresh.forEach { job ->
+            for (job in fresh) {
+                if (claimed.size + written >= claimSize) break
+                seen += job.jobId
                 if (job.attempts >= maxAttempts) {
                     if (recoverExhausted(tx, job)) written++ else unchanged += job
                 } else {
@@ -197,12 +200,14 @@ class RecalculationRunner(
         return ClaimBatch(claimed, unchanged)
     }
 
-    /** Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). */
+    /**
+     * Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). Wahr, wenn
+     * der Ausgang geschrieben ist; bleibt der Auftrag unverändert, falsch.
+     */
     private fun recoverExhausted(tx: Transaction, job: RecalculationJob): Boolean {
         val failure = if (job.status == RecalculationStatus.IN_PROGRESS) expireFailure(tx, job) else JobFailure()
         if (failure == null) return false
-        recordFailure(tx, job, failure)
-        return true
+        return recordFailure(tx, job, failure) != JobOutcome.DISCARDED
     }
 
     private fun expireFailure(tx: Transaction, job: RecalculationJob): JobFailure? = try {
