@@ -29,15 +29,15 @@ ausgestellte externe Entscheidungen, Schutzoperation),
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
 (Audit-Integrität der Register) ·
-[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) (mit der Folge-ADR aus
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md)); die ADR der
-dynamischen Policy aus
-[slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md)
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ;
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed)
 
-**Berührte Spec-Stellen:** `SPEC-383` (Aktionen „Sperre externer Freigaben nach einem Restore freigeben“ und
-„Schutzoperation auslösen“, „noch nicht festgelegt“) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-411` (Ablage) ·
-`SPEC-428` Nr. 3 · neue Stellen der Register, der Neubewertung und der Enforcement Points, angelegt in Liefer-Punkt 1
-durch den Architect.
+**Berührte Spec-Stellen:** `SPEC-383` (Aktionen `decision.restore.release`, `decision.protect`, `security.source.*`,
+`decision.pep.*`, `decision.measure.decide`) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-362` (Kategorien der
+Vermerke) · `SPEC-428` Nr. 3 d) und f) ·
+[`LH-FA-60.a`](../../../../spec/specification.md#lh-fa-60a--generische-trust-infrastruktur),
+[`LH-FA-61.a`](../../../../spec/specification.md#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), `SPEC-649`,
+`SPEC-652` bis `SPEC-655`, `SPEC-657` bis `SPEC-660`, `SPEC-666` bis `SPEC-672` · `ARC-216` bis `ARC-221`.
 
 **Verantwortlich:** —
 
@@ -56,7 +56,8 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 relevanter Policies, Rechte und Signale invalidieren oder bewerten fortdauernde externe Entscheidungen neu, ohne dass
 Duplikate, Reihenfolgewechsel, Neustart oder Restore eine ältere Erlaubnis reaktivieren; nach einem Restore mit
 Restore-Angabe sind externe Freigaben bis zur Bestätigung gesperrt, und der Security Officer löst eine Schutzoperation
-aus; vorher legt der Architect das fest.
+aus; die Festlegungen stehen in [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) und
+den berührten Spec-Stellen.
 
 **Herkunft:** Lastenheft 0.104.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige dynamische
 Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
@@ -97,20 +98,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile, mit ADR und `Schärft:`, wo
-      eine Entscheidung Architektur-Wirkung hat. Jede Frage hat eine Antwort:
-      - a) **Register:** Quellen-, Signal- und Entscheidungsregister in der Datenhaltung der Installation, Isolation
-           nach [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), Audit-Integrität (Bezug),
-           Mandantenbindung globaler Quellen (Nachschau L2).
-      - b) **Neubewertung:** Abhängigkeiten, Invalidierung bei unvollständiger Analyse, dauerhafte und wiederaufnehmbare
-           Verarbeitung, Lebenszyklus der externen Entscheidung nach
-           [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i).
-      - c) **Enforcement Points:** Authentisierung, Bindung, Verhalten bei Ausfall des PDP.
-      - d) **Restore und Schutzoperation:** Sperre externer Freigaben und ihre Freigabe an der Stelle, die die Folge-ADR
-           zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) nennt;
-           Schutzoperation des Security Officers und die ihm vorbehaltenen Aktionen in `SPEC-383` und `SPEC-348` Nr. 1,
-           Ausnahme von der Frage an die Policy (`SPEC-382` Nr. 5 h)).
-      - e) **Fälle** zu den Kriterien in Bezug, Zeilen der Rückverfolgbarkeitstabelle.
+Die Festlegungen stehen vor diesem Slice:
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed); Register und Datensätze
+`SPEC-649`, `SPEC-652`, `SPEC-657` Nr. 3; Neubewertung `SPEC-653`; Enforcement Points `SPEC-652`; Schutzoperation
+`SPEC-654` mit Aktionen in `SPEC-657` Nr. 1 bzw. `SPEC-383`, `SPEC-348` Nr. 1 und `SPEC-382` Nr. 5 h); Sperre externer
+Freigaben, Epoche und Vermerke `SPEC-655` mit `SPEC-428` Nr. 3 d) und f), ohne die Darstellung des
+Einschränkungsprotokolls; Fälle `SIG-CT`, `PEP-CT` (`SPEC-659`) und `DPOL-E2E` (`SPEC-660`); Sicht `ARC-216` bis
+`ARC-221`.
+
 - [ ] **Register und Neubewertung:** Quellen mit Schutz gegen Selbstfreigabe, Signale mit Replay-Schutz und ohne
       Verlängerung durch Empfang, Entscheidungsregister, Invalidierung und Neubewertung samt Reihenfolgewechsel und
       Duplikaten; simulierter PEP; Fälle zu den Kriterien von
@@ -126,7 +121,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: ältere Erlaubnis bei Reihenfolgewechsel übernommen,
@@ -147,8 +142,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen (`SPEC-646`
+      bis `SPEC-660`) bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
       dem Code; unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -162,11 +157,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
+Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle hier, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Historie-Zeile |
+| `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
 | `docs/plan/adr/` und ADR-Index | neu, falls nötig | Register und Restore-Sperre |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Ports der Register, der Neubewertung und der Enforcement Points) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -193,10 +188,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`):
 [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) liegt
-in `done/`, und die Folge-ADR zu
-[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) steht auf
-`Accepted`.
+in `done/`, und [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) steht auf
+`Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des Einschränkungsprotokolls.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -110,16 +110,50 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         assertTrue(calls.none { it.contains("available") }, "keine Rolle als zuweisbar gesucht: $calls")
     }
 
-    /** @spec SPEC-220 Nr. 6 a) */
+    /** @spec SPEC-220 Nr. 6 a) Positivliste nennt sie: nie zugeordnet, Lesen scheitert dauerhaft mit MAPPING_VIOLATION */
     @Test
     fun `die Standard-Rolle des Realms wird nie zugeordnet, auch wenn die Positivliste sie nennt`() {
         assertNeverAssigned(withStandard, "default-roles-ziel")
     }
 
-    /** @spec SPEC-220 Nr. 6 a) nie zugeordnet, ohne den Code PRIVILEGE_EXCEEDED der Festlegung */
+    /**
+     * Die Zielvorgabe nennt die Standard-Rolle in `assignments`, die Positivliste nennt sie nicht. Der Connector antwortet
+     * wie bei einer Positivliste, die sie nennt: Lesen mit `MAPPING_VIOLATION`, kein schreibender Aufruf. Den Ausgang
+     * `PRIVILEGE_EXCEEDED`, den das Framework vor dem Aufruf bildet, prüft `StandardRolleAusserhalbPositivlisteTest`.
+     *
+     * @spec SPEC-220 Nr. 6 a) Positivliste nennt sie nicht: der Connector antwortet auf die Zielvorgabe mit MAPPING_VIOLATION und ordnet sie nie zu
+     */
     @Test
-    fun `die Standard-Rolle des Realms wird nie zugeordnet, auch außerhalb der Positivliste und in anderer Schreibweise`() {
-        assertNeverAssigned(ref, "Default-Roles-Ziel")
+    fun `die Standard-Rolle des Realms wird nie zugeordnet, auch außerhalb der Positivliste`() {
+        assertNeverAssigned(ref, "default-roles-ziel")
+    }
+
+    private fun holdsRealmRoles(realm: String, roles: String) {
+        answer("GET /admin/realms/$realm/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/$realm/users/u-1/role-mappings/realm", 200, roles)
+    }
+
+    private fun inRealm(realm: String): TargetRef = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf(realm))))
+
+    /**
+     * Realm `ziel`: Der Benutzer trägt `default-roles-ziel` und `Default-Roles-ziel`; `readState` liefert allein die zweite,
+     * als Fremdbestand außerhalb der Positivliste ohne Differenz. Realm `Kunden`: Der Benutzer trägt `default-roles-kunden`
+     * und `default-roles-Kunden`; die Standard-Rolle ist die erste, geliefert wird allein die zweite.
+     *
+     * @spec SPEC-220 Nr. 6 a) genauer Name aus default-roles- und dem Realm in Kleinschreibung; eine Realm-Rolle in anderer Schreibweise liefert readState als Fremdbestand
+     */
+    @Test
+    fun `die Standard-Rolle gilt allein mit dem genauen Namen aus dem Realm in Kleinschreibung`() {
+        holdsRealmRoles("ziel", """[{"id":"r-d","name":"default-roles-ziel"},{"id":"r-D","name":"Default-Roles-ziel"}]""")
+        val ziel = connector.readState(ref, obj(externalId = "u-1", roles = emptyList())).matches.single()
+
+        assertEquals(listOf("Default-Roles-ziel"), ziel.assignments.map { it.name })
+        assertTrue(ziel.differences.isEmpty(), "außerhalb der Positivliste kein Entzug: ${ziel.differences}")
+
+        holdsRealmRoles("Kunden", """[{"id":"r-d","name":"default-roles-kunden"},{"id":"r-K","name":"default-roles-Kunden"}]""")
+        val kunden = connector.readState(inRealm("Kunden"), obj(externalId = "u-1", roles = emptyList())).matches.single()
+
+        assertEquals(listOf("default-roles-Kunden"), kunden.assignments.map { it.name })
     }
 
     private fun readRedirect(status: Int, location: String): ConnectorFailure {

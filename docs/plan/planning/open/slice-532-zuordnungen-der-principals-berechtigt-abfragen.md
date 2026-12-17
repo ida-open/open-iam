@@ -15,20 +15,21 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Abfrage)“, „Negative (Abfrage)“, „Boundary (Abfrage, gelöschte Identität)“ ·
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c) letzter Satz ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
-[LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) (nur die Festlegungen, Liefer-Punkt 1) ·
+[LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) (Festlegungen in `SPEC-313` Nr. 8, gebaut
+in [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md)) ·
 [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Berührte Spec-Stellen:** `SPEC-349` Nr. 1 und Nr. 2 (Port, Lesesicht, `principal.link.read`) · `SPEC-346`
-(Zuordnung, Schlüssel, Zuordnung einer gelöschten Identität) · `SPEC-313` (Liefer-Punkt 1, für
+(Zuordnung, Schlüssel, Zuordnung einer gelöschten Identität) · `SPEC-313` Nr. 8 (für
 [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md)) · `SPEC-314` (Fehlercodes,
 Berechtigungen der Governance) · `SPEC-126` · `SPEC-351` (`GET /v1/principal-links`) · `SPEC-317`
 (Governance-E2E) · `SPEC-304` (`TEN-E2E-008`) · `SPEC-057` (`SEC-34`) · `SPEC-383` (Ressource von
 `access.report.read`) · `SPEC-338` (Verantwortliche, Wegfall, `lost`) · `SPEC-348` (Person nach Nr. 5,
 `PrincipalIdentity`) · Rückverfolgbarkeitstabelle der Spezifikation (Zeilen der Authentisierung, der
 Berechtigungsberichte, der Dienstidentitäten, der Mandantentrennungs-E2E, der Governance-E2E und des Datenschutzes) ·
-`spec/architecture.md` (`ARC-080`, Schichtzeile der Governance, Zusage zu den Berichten) — geändert allein in
-Liefer-Punkt 1 durch den Architect. Schon in der Spezifikation, Historie-Zeile „Lastenheft 0.101.0, Personen im
+`spec/architecture.md` (`ARC-080`, Schichtzeile der Governance, Zusage zu den Berichten) — festgelegt vor diesem
+Slice, darunter `SPEC-349` Nr. 8 (Abfrage). Schon in der Spezifikation, Historie-Zeile „Lastenheft 0.101.0, Personen im
 Berechtigungsexport“: Ressource von `access.report.read` am Objekt des Filters und je weitere Identität der Person
 (`SPEC-383`), leerer Bericht als Lesart zu „Boundary (leer)“ und e) mit offener Frage an den Operator (`SPEC-313`
 Nr. 1), `identityAttributes` einer weiteren Identität der Person leer (Nr. 3), Lesart zum Export des ganzen Mandanten
@@ -49,12 +50,12 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Principal mit der eigenen Berechtigung zum Lesen der Zuordnungen liest die Zuordnungen seines Mandanten
-je Identität und je Principal, mit Aussteller und Kennung, eine Zuordnung zu einer gelöschten Identität ohne beides
-und lösbar
-([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); vorher legt der Architect
-die technischen Festlegungen für diese Abfrage und für Person und Principals im Bericht
-([LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e)) fest.
+**Ziel:** Ein Principal mit der eigenen Berechtigung zum Lesen der Zuordnungen liest die Zuordnungen seines Mandanten je
+Identität und je Principal, mit Aussteller und Kennung, eine Zuordnung zu einer gelöschten Identität ohne beides und
+lösbar ([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j)); die technischen
+Festlegungen für diese Abfrage und für Person und Principals im Bericht
+([LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e)) stehen in `SPEC-349` Nr. 8 und
+`SPEC-313` Nr. 8.
 
 **Herkunft:** Lastenheft 0.101.0, angenommener Antrag
 [CR — Personen im Berechtigungsexport](../../cr/CR-personen-im-berechtigungsexport.md). Der Gegenstand des Antrags ist
@@ -87,10 +88,11 @@ blf referenzanwendung`: allein `PrincipalLinks.kt` in `open-iam-api`). Gespeiche
   Nr. 5) — anderer Gegenstand
   ([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bis h)). Das Lösen einer
   Zuordnung zu einer gelöschten Identität ist hier allein als „kann gelöst werden“ zu belegen: Die Abfrage liefert,
-  was der lösende Aufruf braucht (Kennung und `version`); den Aufruf selbst baut dieser Slice nur, wenn die
-  Entscheidung in Liefer-Punkt 1 ihn hierher legt.
+  was der lösende Aufruf braucht (Kennung und `version`); den Aufruf selbst baut dieser Slice nicht (`SPEC-349` Nr. 8 d)
+  verweist auf `SPEC-346` Nr. 4).
 - Die Transportabbildung über HTTP (`SPEC-351`) — die Referenzanwendung bindet die Ports in
-  `wave-007-kompositionen`; Liefer-Punkt 1 legt die Operation fest, dieser Slice baut sie nicht.
+  `wave-007-kompositionen`; `SPEC-349` Nr. 8 f) legt die Operation fest, dieser Slice baut
+  sie nicht.
 - Die Bestätigung des Datenschutzbeauftragten nach
   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) — ein Nachweis vor der
   Abnahme durch den Auftraggeber, kein Repo-Artefakt.
@@ -117,71 +119,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit in `spec/specification.md` mit Historie-Zeile,
-      mit ADR und `Schärft:`, wo eine Entscheidung Architektur-Wirkung hat (etwa ein neuer Port). Sie decken
-      [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j),
-      [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c) und
-      [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e), und jede Frage hat eine Antwort:
-      - a) **Abfrage:** Operation je Richtung (je Identität, je Principal, ganzer Mandant) — an `PrincipalLinkPort`
-        oder an einem eigenen lesenden Port —, Ergebnisform mit Aussteller und Kennung, die Form einer Zuordnung zu
-        einer gelöschten Identität (ohne Aussteller und Kennung, als Verweis auf eine nicht vorhandene Identität, mit
-        dem, was das Lösen braucht), Seiten nach `SPEC-288`, Transport in `SPEC-351`.
-      - b) **Rechte und Reihenfolge:** `principal.link.read` als die eigene Berechtigung nach
-        [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c), getrennt von
-        `access.report.read`, oder eine neue; Berechtigung vor jeder Eingabeprüfung und vor jeder Aussage über Existenz
-        (`SPEC-126`); Fehlercodes je Ausgang (`ACCESS_DENIED`, `SCHEMA_VALIDATION_FAILED`); der Principal eines anderen
-        Mandanten verhält sich wie ein Principal ohne Zuordnung, die Identität eines anderen Mandanten wie eine nicht
-        vorhandene.
-      - c) **Lesen ohne Klartext-Schlüssel:** Wie die Abfrage „je Principal“ über den Schlüssel nach `SPEC-346` Nr. 2
-        findet und woher Aussteller und Kennung im Klartext kommen; dass Lesen nichts ändert und kein Audit-Ereignis
-        schreibt (oder welches).
-      - d) **Bericht** (`SPEC-313`): Felder für die Person je Identität (Kennung der Identität der Art `PERSON`), die
-        Zusammenfassung unter der Person im Bericht nach Identität, die Person je Zuweisung im Bericht nach Rolle, die
-        Principals je Identität mit Aussteller und Kennung, die Auszeichnung „ohne Verantwortliche“ und „Principals
-        nicht ausgewiesen“ (ohne Leserecht auf die Zuordnungen), keine Auszeichnung für ausgelassene Identitäten,
-        weitere Identitäten der Person allein mit Kennung; Reihenfolge im Export (`SPEC-313` Nr. 5); die Prüfung des
-        Leserechts je Identität der Person; Schema des Exports. Dazu der Person-Begriff des Berichts gegen `SPEC-348`
-        Nr. 5: Dort ist die Person einer Dienstidentität das Ziel von `identity_responsible` auch bei `lost` wahr
-        (nach Austritt, `SPEC-338` Nr. 5) und ohne Relation sie selbst (nach Löschen); der Bericht verlangt in beiden
-        Fällen „ohne Person“, unter `SECURITY_HOLD` und `TEMPORARY_ABSENCE` aber die Verantwortliche. Festzulegen sind
-        die Herkunft der Person im Bericht (Erweiterung von `PrincipalIdentity` oder die Daten nach `SPEC-338`; der
-        Vergleich bleibt allein bei `PrincipalIdentity`) und ein Feld für den Wegfall, weil
-        `responsible { identityId?, effective }` Sperre und Wegfall nicht unterscheidet. Welcher Wegfall: der nach
-        [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) (Austritt, `DELETED`,
-        Löschen), also `lost` nach `SPEC-338` Nr. 5, nicht der Wegfalleintrag, den `SPEC-338` Nr. 5 auch bei
-        Sicherheitssperre und fälligem, noch nicht vollzogenem Austritt schreibt; bei beiden bleibt die Person
-        („Boundary (Verantwortung)“, e) „auch während diese Verantwortung nicht wirksam ist“), und die Matrix führt
-        den fälligen Austritt als eigenen Stand. Ferner: ob der Bericht nach Angebot (`byOffer`) und der Export mit
-        `offerId` Person und Principals nennen —
-        [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) bindet sie an Abruf und Export
-        nach b) (nach Identität und nach Rolle), d) nennt die Zugriffe aus Angeboten; Kennungen von Principals in einer
-        Sicht, die das Lastenheft dafür nicht nennt, berühren
-        [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten). Und die Form einer
-        Identität ohne Eintrag: `AccessReportEntry` steht je Zuweisung bzw. Zugriff, eine weitere Identität erscheint
-        mit ihren Principals aber „auch ohne Zuweisung“; die Form muss sie samt Principals tragen und mit der Lesart
-        zu „Boundary (leer)“ in `SPEC-313` Nr. 1 übereinstimmen, auch nach der Antwort des Operators.
-      - e) **Fälle:** neue Szenarien in `SPEC-317`, `TEN-E2E-008` in `SPEC-304` und `SEC-34` in `SPEC-057` für die
-        Kriterien der drei Anforderungen und die Pflichtfälle von
-        [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), dazu die Zeilen der
-        Rückverfolgbarkeitstabelle (`SPEC-280`), auch die zu
-        [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten),
-    [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
-        [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) und
-        [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
-      - f) **Bedrohung:** die Offenlegung von Aussteller und Kennung über Abfrage, Export, Fehlerantwort, Log und
-        Mandantengrenze im Bedrohungsregister nach
-        [MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md) — `THR-035` erweitert oder eine neue
-        Kennung, mit Ausgang; dazu in
-        [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
-        (Proposed) die Zeile zu `THR-035` mit „Warum tragbar“ und Trigger, weil ein weitergegebener Export jetzt
-        Kennungen von Principals tragen kann, auch eine E-Mail-Adresse.
-      - g) **Sicht:** `ARC-080`, die Schichtzeile von `ARC-077` bis `ARC-080` (über welchen Vertrag
-        `open-iam-governance` die Zuordnungen liest) und die Zusage zu den Berechtigungsberichten in der Tabelle der
-        Sicherheitszusagen von `spec/architecture.md` nennen Person und Principals.
-      - h) **Komposition ohne Identitäten:** was der Bericht zu Person und Principals nennt, wenn die Identitäten
-        nicht eingebunden sind (`SPEC-348` Nr. 3, `LIB-E2E-002`).
-      Jede verworfene Alternative steht mit Grund in der ADR oder neben der Festlegung.
-- [ ] **Abfrage der Zuordnungen** in `open-iam-identity` nach der Festlegung a) bis c), mit Fällen in `make test`
+Die Festlegungen stehen vor diesem Slice, ohne neue ADR (die Abfrage bleibt an `PrincipalLinkPort`): Abfrage `SPEC-349`
+Nr. 8 a) bis f) mit `findByPrincipal` und `POST /v1/principal-links/lookup` (`SPEC-351`); Bericht `SPEC-313` Nr. 8 a)
+bis g) mit `personId`, `responsible.lost`, `identities` und `principalsShown`; Szenarien `GOV-E2E-057` bis `GOV-E2E-061`
+(`SPEC-317`), `TEN-E2E-008` (`SPEC-304`), `SEC-34` (`SPEC-057`), Bedrohung `THR-035` mit der Zeile in
+[ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md); Sicht `ARC-080` und
+die Schichtzeile von `ARC-077` bis `ARC-080`.
+
+- [ ] **Abfrage der Zuordnungen** in `open-iam-identity` nach `SPEC-349` Nr. 8 a) bis e), mit Fällen in `make test`
       entlang der Matrix in §3: „Happy Path (Abfrage)“ (Zuordnungen von I1 sind P1 und P2, die von P3 ist I2);
       „Negative (Abfrage)“ (ohne Berechtigung die eindeutige Zugriffsverweigerung, auch mit ungültiger Eingabe, ohne
       Daten; ein Principal von B aus A wie ohne Zuordnung, ohne Daten von B); „Boundary (Abfrage, gelöschte
@@ -195,7 +140,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix
       und jeden Satz von [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) j),
       [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) c) letzter Satz und der
       neuen Stellen der Spezifikation zur Abfrage mit Fall, Probe mit Träger oder Ausnahme mit Grund.
@@ -216,11 +161,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus Liefer-Punkt 1
-      bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor dem Code;
-      unabhängige Verifikation belegt die DoD.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen (`SPEC-349`
+      Nr. 8, `SPEC-313` Nr. 8) bekommen ein Spec-Review nach
+      [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor dem Code; unabhängige Verifikation belegt die
+      DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (`open-iam-api`).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
@@ -234,25 +179,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) als eigener Commit mit Spec-Review, dann Matrix und Satztabelle
-hier, dann Code. Die Tabelle nennt die Dateien nach dem Stand vor der Festlegung; streicht oder ergänzt sie Zeilen,
-ist das eine Planänderung vor dem Code.
+Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle hier, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Liefer-Punkt 1: `SPEC-349`, `SPEC-346`, `SPEC-313`, `SPEC-314`, `SPEC-351`, `SPEC-317`, `SPEC-304`, `SPEC-057`, Rückverfolgbarkeitstabelle, Historie-Zeile |
-| `docs/plan/adr/` und ADR-Index | neu, falls nötig | ADR mit `Schärft:`, wenn die Abfrage einen eigenen Port bekommt oder der Schlüssel nach `SPEC-346` Nr. 2 anders gelesen wird |
-| `iam/ports/open-iam-api/…/PrincipalLinks.kt` | update | Operation je Principal und Form der Zuordnung einer gelöschten Identität, nach Festlegung a) (oder neue Datei des lesenden Ports) |
+| `spec/specification.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
+| `iam/ports/open-iam-api/…/PrincipalLinks.kt` | update | Operation je Principal und Form der Zuordnung einer gelöschten Identität, nach `SPEC-349` Nr. 8 a) und d) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `iam/application/open-iam-identity/…/identity/PrincipalRecords.kt` | update | Lesen je Identität, je Principal und für den Mandanten aus den gespeicherten Zuordnungen |
-| `iam/application/open-iam-identity/…/identity/` (lesende Umsetzung, Name nach Festlegung) | neu | Berechtigung `principal.link.read` vor Eingabe und Existenz, Mandantenfilter, Form der gelöschten Identität |
+| `iam/application/open-iam-identity/…/identity/` (lesende Umsetzung von `findByPrincipal` und `list`) | neu | Berechtigung `principal.link.read` vor Eingabe und Existenz, Mandantenfilter, Form der gelöschten Identität |
 | `iam/testing/open-iam-testing/src/main/…/` (Vertrag der Abfrage) | neu | Vertragsfälle nach „Happy Path (Abfrage)“, „Negative (Abfrage)“, „Boundary (Abfrage, gelöschte Identität)“ von [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
 | `iam/testing/open-iam-testing/src/test/…/memory/` (Double der Abfrage), `MemoryContracts.kt` | neu / update | Testdouble und sein Vertragslauf |
 | `iam/application/open-iam-identity/src/test/…/` (Fälle der Abfrage) | neu | Matrix unten; Vertragslauf gegen die Umsetzung |
 | `iam/ports/open-iam-api/src/test/java/…/JavaCallersTest.java` (`JAV-01`) | update, falls eine Operation hinzukommt | Java-Aufruf der neuen Operation |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 
-**Zustandsraum (vorläufig; die Matrix mit Fällen steht nach Liefer-Punkt 1 hier):**
+**Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier):**
 
 | Achse | Stände |
 |---|---|
@@ -277,17 +219,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet: Ihre Welle-Datei liegt flach unter
 `docs/plan/planning/` auf `main` (`ls docs/plan/planning/wave-005-*.md` hat einen Treffer). Dazu nennt
 kein Slice in `in-progress/` in seiner §3 `PrincipalLinks.kt` oder `PrincipalRecords.kt`, gemessen mit
-`grep -l 'PrincipalLinks.kt\|PrincipalRecords.kt' docs/plan/planning/in-progress/*.md` (kein Treffer). Der
-Commit der Festlegungen (Liefer-Punkt 1) ist der erste Commit nach dem Start.
+`grep -l 'PrincipalLinks.kt\|PrincipalRecords.kt' docs/plan/planning/in-progress/*.md` (kein Treffer).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung c) verlangt eine Änderung an der Ablage der
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): `SPEC-349` Nr. 8 c) verlangt eine Änderung an der Ablage der
   Zuordnungen, etwa Aussteller und Kennung im Klartext neben dem Schlüssel nach `SPEC-346` Nr. 2, mit neuem
   neutralem Schema und DDL in `blf-persistence-postgresql`. Dann trägt ein eigener Slice die Ablage, und dieser behält
   die Abfrage.
-- `in-progress` → `open` (blockiert): Festlegung a) legt die Abfrage an `PrincipalLinkPort`, dessen schreibende
-  Operationen in `src/main` keine Umsetzung haben, und eine Umsetzung allein der lesenden ist nach der Festlegung nicht
+- `in-progress` → `open` (blockiert): `SPEC-349` Nr. 8 a) legt die Abfrage an `PrincipalLinkPort`, dessen schreibende
+  Operationen in `src/main` keine Umsetzung haben, und eine Umsetzung allein der lesenden ist danach nicht
   zulässig. Oder eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf den
   Change Request nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 
@@ -311,10 +252,11 @@ dasteht.
   nicht festgelegt. Gemessen am Basis-Commit: Das Referenzschema
   `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/referenzschema/module/open-iam-identity.yaml`
   führt in `iam_principal_link` neben `principal_key` die Spalten `principal_pair` (JSON, ohne Pflicht),
-  `principal_pair_lookup` und `person_id`. Festlegung c) sagt, welche davon die Abfrage liest; verlangt sie eine
-  Änderung der Ablage, gilt die Rückführung nach §4.
-- Liefer-Punkt 1 legt auch die Festlegungen für
-  [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md) fest, bevor
+  `principal_pair_lookup` und `person_id`. `SPEC-349` Nr. 8 c) und d) sagen es: Die Abfrage liest `issuer` und
+  `principalId` der Zeile und sucht über `(keyId, principalKey)`; die Ablage ändert sich nicht. Ausgang erwartet:
+  entfallen, zu bestätigen am Schema beim Start.
+- Die Festlegungen für
+  [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md) stehen in `SPEC-313` Nr. 8, bevor
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) den Bericht gebaut hat. Ändert
   slice-509 `SPEC-313` danach, kann die Festlegung zur Person veralten; das Spec-Review von slice-509 liest sie mit.
 - Die Reihenfolge Berechtigung vor Eingabe ist im Bestand schon zweimal verfehlt
@@ -357,8 +299,8 @@ Spezifikation, `open-iam-api`, `open-iam-identity` und `open-iam-testing`.
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am
 2026-12-17 gesichtet. Treffer: `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, zwei Belege) — als Risiko in §6
 und als Paar Recht × Eingabe in §3; `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) —
-deshalb Liefer-Punkt 1 vor dem Code; `BEO-ALL/spec-commit-nach-dem-review` (verkörpert) — das Spec-Review folgt dem
-Commit der Festlegungen; `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (verkörpert) — Liefer-Punkt 3 fährt den Vertrag
+deshalb die Festlegungen vor dem Code; `BEO-ALL/spec-commit-nach-dem-review` (verkörpert) — das Spec-Review folgt dem
+Commit der Festlegungen; `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (verkörpert) — Liefer-Punkt 2 fährt den Vertrag
 gegen Double und Umsetzung. Beim Start erneut zu sichten.
 
 Alle berührten Sub-Areas GF.

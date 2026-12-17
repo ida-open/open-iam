@@ -16,16 +16,30 @@ import io.github.pt9912.openiam.blf.api.TenantId;
 import io.github.pt9912.openiam.blf.api.Transaction;
 import io.github.pt9912.openiam.blf.api.TransactionScope;
 import io.github.pt9912.openiam.blf.api.TypedValue;
+import java.io.File;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.stream.Stream;
+import kotlin.coroutines.Continuation;
+import kotlin.jvm.JvmInline;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,7 +57,8 @@ import org.junit.jupiter.api.Test;
  * <p>Der Test hält außerdem: Keine Operation der Ports trägt eine Voreinstellung, für die die Spezifikation es sagt (die
  * Ports stehen am Fall; eine Voreinstellung an einem anderen Port oder Vertrag bleibt grün), dreizehn Ports ohne
  * Teil-Interface tragen höchstens elf Operationen, und {@code SourcePort} besteht allein aus drei Teilen. Nicht in der
- * Probe: {@code IdentitySource}, {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
+ * Probe mit Proxy: {@code IdentitySource}, {@code TargetReferencePort} und {@code IamBackgroundWorkPort}. Value Class und
+ * {@code suspend} prüft ein Fall über jedes öffentliche Interface des Moduls per Reflection, mit Gegenprobe je Merkmal.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -525,7 +540,10 @@ class JavaCallersTest {
         }
     }
 
-    /** @spec SPEC-441 Nr. 10 b) Vereinigung der Teile, ohne Namen und Reihenfolge der Operationen */
+    /**
+     * @spec SPEC-441 Nr. 10 b) Vereinigung der Teile, ohne Namen und Reihenfolge der Operationen
+     * @spec SPEC-366 Nr. 10 SourcePort aus den Teilen SourcePortConfiguration, SourcePortRuns und SourcePortLinks
+     */
     @Test
     void sourcePortBestehtAusDreiTeilenOhneEigeneOperation() {
         assertEquals(0, SourcePort.class.getDeclaredMethods().length);
@@ -541,5 +559,139 @@ class JavaCallersTest {
         }
         assertEquals(total, union.size());
         assertEquals(declared(SourcePort.class), union);
+    }
+
+    /** Die öffentlichen Interfaces des Moduls {@code open-iam-api}, aus seinem Klassenverzeichnis oder Archiv gelesen. */
+    private static List<Class<?>> publicInterfaces() throws Exception {
+        Path location = Path.of(ApplySession.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        List<String> entries = new ArrayList<>();
+        if (Files.isDirectory(location)) {
+            try (Stream<Path> files = Files.walk(location)) {
+                files.map(file -> location.relativize(file).toString().replace(File.separatorChar, '/'))
+                        .forEach(entries::add);
+            }
+        } else {
+            try (JarFile jar = new JarFile(location.toFile())) {
+                jar.stream().map(JarEntry::getName).forEach(entries::add);
+            }
+        }
+        List<Class<?>> interfaces = new ArrayList<>();
+        for (String entry : entries) {
+            if (!entry.endsWith(".class") || entry.endsWith("module-info.class")) {
+                continue;
+            }
+            String name = entry.substring(0, entry.length() - ".class".length()).replace('/', '.');
+            Class<?> type = Class.forName(name, false, ApplySession.class.getClassLoader());
+            if (type.isInterface() && !type.isAnnotation() && Modifier.isPublic(type.getModifiers())) {
+                interfaces.add(type);
+            }
+        }
+        return interfaces;
+    }
+
+    /**
+     * Die Merkmale der Operationen, die {@code type} selbst deklariert, die ein Java-Aufrufer nicht erreicht: ein Name,
+     * den Kotlin wegen einer Value Class in Parameter oder Rückgabe verändert ({@code -}), ein Parameter- oder
+     * Rückgabetyp mit einer {@code @JvmInline} Value Class, auch als Typargument, und {@code suspend} (letzter Parameter
+     * {@code Continuation}). Synthetische Methoden und Hilfsmethoden einer Voreinstellung ({@code $}) zählen nicht.
+     */
+    private static List<String> javaUnreachable(Class<?> type) {
+        List<String> findings = new ArrayList<>();
+        for (Method method : type.getDeclaredMethods()) {
+            if (method.isSynthetic() || method.getName().contains("$")) {
+                continue;
+            }
+            String where = type.getName() + "." + method.getName();
+            if (method.getName().contains("-")) {
+                findings.add(where + ": Name");
+            }
+            Class<?>[] parameters = method.getParameterTypes();
+            if (parameters.length > 0 && parameters[parameters.length - 1] == Continuation.class) {
+                findings.add(where + ": suspend");
+            }
+            for (Type parameter : method.getGenericParameterTypes()) {
+                if (inline(parameter)) {
+                    findings.add(where + ": Parameter " + parameter.getTypeName());
+                }
+            }
+            if (inline(method.getGenericReturnType())) {
+                findings.add(where + ": Rückgabe " + method.getGenericReturnType().getTypeName());
+            }
+        }
+        return findings;
+    }
+
+    private static boolean inline(Type type) {
+        if (type instanceof Class<?> raw) {
+            return raw.isArray() ? inline(raw.getComponentType()) : raw.isAnnotationPresent(JvmInline.class);
+        }
+        if (type instanceof ParameterizedType parameterized) {
+            return inline(parameterized.getRawType())
+                    || Arrays.stream(parameterized.getActualTypeArguments()).anyMatch(JavaCallersTest::inline);
+        }
+        if (type instanceof WildcardType wildcard) {
+            return Arrays.stream(wildcard.getUpperBounds()).anyMatch(JavaCallersTest::inline)
+                    || Arrays.stream(wildcard.getLowerBounds()).anyMatch(JavaCallersTest::inline);
+        }
+        if (type instanceof GenericArrayType array) {
+            return inline(array.getGenericComponentType());
+        }
+        return false;
+    }
+
+    /**
+     * Jedes öffentliche Interface von {@code open-iam-api}, Port oder Vertrag, aus dem Bestand des Moduls und nicht aus
+     * einer Liste: Kein Parameter- oder Rückgabetyp einer Operation ist eine {@code @JvmInline} Value Class, auch nicht
+     * als Typargument, und keine Operation ist {@code suspend}. Der Fall verlangt, dass der Bestand vier bekannte
+     * Interfaces enthält. Grenze: Die Operationen, die ein Interface von einem Interface außerhalb des Moduls erbt,
+     * prüft er nicht; Typen von Eigenschaften der Datentypen prüft er nicht.
+     *
+     * @spec SPEC-104 kein Typ in der Signatur eines Ports oder eines Vertrags ist eine JvmInline Value Class und keine Operation ist suspend, je öffentlichem Interface von open-iam-api
+     */
+    @Test
+    void keinOeffentlichesInterfaceTraegtEineValueClassOderSuspend() throws Exception {
+        List<Class<?>> interfaces = publicInterfaces();
+        assertTrue(interfaces.containsAll(List.of(SourcePort.class, SourcePortRuns.class, ApplySession.class,
+                DormancyRecorder.class)), interfaces.toString());
+        List<String> findings = new ArrayList<>();
+        for (Class<?> type : interfaces) {
+            findings.addAll(javaUnreachable(type));
+        }
+        assertEquals(List.of(), findings);
+    }
+
+    /**
+     * Gegenprobe der Prüfung je Merkmal an gestellten Kotlin-Interfaces des Testquellsatzes: die Value Class als
+     * Parameter (veränderter Name), als Rückgabe ohne und mit {@code null} (je Operation ein Befund), als Typargument
+     * eines Parameters, als Typargument der Rückgabe ohne veränderten Namen, als Feld, in einem Platzhalter nach
+     * oben und nach unten, in einem generischen Feld und als generische Value Class in der Rückgabe mit {@code null},
+     * und eine Operation mit {@code suspend} ergeben je einen Befund; ein Interface mit {@code String} und
+     * {@code List<String>} ergibt keinen. So wird jeder Zweig der Prüfung unter seiner Streichung rot.
+     * Grenze: Eine Typvariable mit der Value Class als Schranke erkennt die Prüfung nicht.
+     *
+     * @spec SPEC-104 Gegenprobe: JvmInline Value Class als Parameter, Rückgabe und Typargument und eine suspend-Operation werden erkannt
+     */
+    @Test
+    void diePruefungErkenntJedesMerkmalAnEinemGestelltenInterface() {
+        assertTrue(javaUnreachable(GestellterParameter.class).stream().anyMatch(it -> it.endsWith(": Name")),
+                javaUnreachable(GestellterParameter.class).toString());
+        assertEquals(2, javaUnreachable(GestellteRueckgabe.class).stream()
+                .map(it -> it.substring(0, it.indexOf(':'))).distinct().count(),
+                javaUnreachable(GestellteRueckgabe.class).toString());
+        assertTrue(javaUnreachable(GestelltesTypargument.class).stream().anyMatch(it -> it.contains(": Parameter ")),
+                javaUnreachable(GestelltesTypargument.class).toString());
+        assertEquals(List.of(GestellteListenrueckgabe.class.getName()
+                        + ".give: Rückgabe java.util.List<" + GestellterWert.class.getName() + ">"),
+                javaUnreachable(GestellteListenrueckgabe.class));
+        List<String> forms = javaUnreachable(GestellteTypformen.class);
+        assertEquals(Set.of("array", "upper", "lower", "genericArray"), forms.stream()
+                .filter(it -> it.contains(": Parameter "))
+                .map(it -> it.substring(GestellteTypformen.class.getName().length() + 1, it.indexOf(':')))
+                .collect(java.util.stream.Collectors.toSet()), forms.toString());
+        List<String> wrapped = javaUnreachable(GestellteHuellenrueckgabe.class);
+        assertTrue(wrapped.stream().anyMatch(it -> it.contains(": Rückgabe ")), wrapped.toString());
+        assertTrue(javaUnreachable(GestelltSuspend.class).stream().anyMatch(it -> it.endsWith(": suspend")),
+                javaUnreachable(GestelltSuspend.class).toString());
+        assertEquals(List.of(), javaUnreachable(GestelltJava.class));
     }
 }
