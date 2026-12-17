@@ -16,6 +16,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md),
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
+· Träger der Positionen [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte)
+Happy,
+Boundary, Negative nach
+[slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** `SPEC-337` Nr. 2 bis Nr. 7 · `SPEC-341` Nr. 1 c), Nr. 9 und Nr. 11 b) ·
 `SPEC-386` Nr. 2 und Nr. 6.
@@ -81,6 +86,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       belegt eine neu erzeugte Matrix, gültige Stempel und die erforderlichen Integrations- und E2E-Läufe
       nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und
       [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+- [ ] Die Positionen [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) Happy,
+      Boundary, Negative tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium
+      nennt und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

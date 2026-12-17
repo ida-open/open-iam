@@ -15,6 +15,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+· Träger der Positionen
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+Boundary nach [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** `SPEC-004` · `SPEC-213` · `SPEC-236` · `SPEC-239` · `SPEC-241` ·
 `SPEC-443` · `SPEC-484` · `SPEC-486` · `ARC-061`
@@ -77,6 +81,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Die Positionen [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+      Boundary tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und
+      der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten

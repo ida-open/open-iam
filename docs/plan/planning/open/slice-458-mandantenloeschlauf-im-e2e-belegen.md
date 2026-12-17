@@ -18,6 +18,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
 [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+· Träger der Positionen [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Boundary nach
+[slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Test nach
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** `SPEC-304` Nr. 3 (`TEN-E2E-004`) · `SPEC-301` Nr. 2, 5 und 6 · `SPEC-125` f) · `SPEC-222`
 Nr. 6 b).
@@ -92,6 +95,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       E2E-Bericht weist das jeweilige Szenario pro Komposition als `PASS` aus und führt Commit und Artefakt-Digest.
 - [ ] Die Closure fährt die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 sequenziell auf dem gemeinsamen
       Stand, hält Exit und Commit fest und prüft gültige Integrations- und Generatorstempel.
+- [ ] Die Positionen [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Boundary tragen je
+      mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut
+      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
+      sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
