@@ -121,6 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine` `ObjectComponent`, neu `ObjectProcessRelationCommands` (Handler der Relationsbefehle) | update, neu | Liefer-Punkte 1 und 2 (SPEC-401) |
 | `blf-engine` `ObjectTransactions` (`ObjectRejectionTarget`), `EngineObjectWriter` (`ObjectWriteEffects`) | update | Handelnder `system`/`process` im Audit (SPEC-348 Nr. 11) |
 | `blf-process` `ProcessKernel` | update | Modus des Rechtezählers je Befehl (SPEC-386 Nr. 6), Liefer-Punkt 1 |
+| `blf-policy` `ModelRightsChangeGuard` | update | Kontext `PROCESSING` mit Objekt- und Beziehungsdelta (SPEC-388 Nr. 1 b)), Liefer-Punkt 2 |
 | `referenzanwendung` `Basiskomposition` | update | Bindung der Handler, der Sperrwahl und der Deklarationen (SPEC-401 Nr. 3 b)) |
 | Tests in `blf-engine` und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 |
 | `MutationRightsModel`, `MutationRightsFixture`, `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 3 (Boundary) |
@@ -184,6 +185,13 @@ b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC
    und jede andere sperrt ihn geteilt (SPEC-386 Nr. 6).
 5. `Basiskomposition` bindet Handler, Sperrwahl und Deklarationen (Katalog, Regelstände, Broker); der Prozesskern
    entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
+6. Verfeinerung nach dem engsten Sensor (5→4): `ModelRightsChangeGuard` antwortet im Kontext `PROCESSING` heute allein
+   auf das Beenden von Zuweisungen, jedes andere Delta ist `POLICY_UNAVAILABLE`. SPEC-388 Nr. 1 b): „`context`
+   unterscheidet den unmittelbaren Befehl, die Verarbeitung, …“ und „Der Guard wendet den jeweils einschlägigen Zweig
+   aus SPEC-402 Nr. 9 an.“ Der Guard vergleicht im Kontext `PROCESSING` ein Objekt- und Beziehungsdelta wie einen Befehl;
+   die Auswahl der für jede Identität auslösenden Einträge (SPEC-402 Nr. 9 e), g)) trifft der Handler wie
+   `AssignmentGate`. Rollen, Datensätze und Zuweisungen außer dem Beenden bleiben in diesem Kontext
+   `POLICY_UNAVAILABLE`.
 
 **Matrix der Stände** (Liefer-Punkt 2; Erwartung je Zelle mit Spec-Stelle; Begünstigter ist, wer nach der Änderung
 über den geänderten Weg eine Erlaubnis erhält):
