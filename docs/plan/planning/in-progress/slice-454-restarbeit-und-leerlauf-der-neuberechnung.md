@@ -57,27 +57,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Rest:** Bei Grenze 2 liefert `runDue(RECALCULATION, TENANT)` nach genau zwei fälligen Aufträgen
+- [x] **Rest:** Bei Grenze 2 liefert `runDue(RECALCULATION, TENANT)` nach genau zwei fälligen Aufträgen
       `WorkResult(2, false)`, bei drei zunächst `WorkResult(2, true)` und danach `WorkResult(1, false)`.
       Die Fälle halten die Übernahmegrenze und den gespeicherten Zustand. Künftig fällige, gültig geleaste und
       ruhende Arbeit zählt nicht als bearbeitbarer Rest. Bleibt nach übersprungenen Kandidaten fällige und
       bearbeitbare Arbeit übrig, ist `more` auch bei weniger übernommenen Aufträgen wahr. Bei `ALL_TENANTS` zählt
       bearbeitbarer Rest eines aktiven Mandanten für das Gesamtergebnis, ruhende oder fremde Arbeit im direkten
       Mandantenaufruf zählt nicht. Zwei gleichzeitige Aufrufe bearbeiten denselben Auftrag höchstens einmal.
-- [ ] **Wartezeit:** Bei leerer Aktivierung, leerem Nachholen und leerer Neuberechnung verwendet die Wartestelle
+- [x] **Wartezeit:** Bei leerer Aktivierung, leerem Nachholen und leerer Neuberechnung verwendet die Wartestelle
       das konfigurierte Intervall. Eingaben von 1 ns, 999.999 ns und 1 ms sind durch Fälle mit beobachtbarer
       Wartezeit ohne Last- oder Uhrenschwelle belegt. Null und negative Werte werden abgewiesen. Meldet eine der
       Arbeiten Rest, läuft der Faden ohne Leerlaufpause weiter. Schließen unterbricht einen wartenden Faden.
-- [ ] `make gates` grün. Die Closure hält die Stempelpflicht für Integrations- und Generator-Einheiten nach
+- [x] `make gates` grün. Die Closure hält die Stempelpflicht für Integrations- und Generator-Einheiten nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a). Bei einem Auslöser nach `SPEC-542`
       Anm. 10 Nr. 7 fährt sie die E2E-Targets nacheinander auf dem Stand nach der letzten Zusammenführung mit
       `main` und vor dem Merge nach `main`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Review und Verifikation durch getrennte Kontexte. Die Reports liegen unter `docs/reviews/`.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Review und Verifikation durch getrennte Kontexte. Die Reports liegen unter `docs/reviews/`.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
@@ -284,6 +284,89 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Code-Review 1: [Report](../../../reviews/2026-12-15-slice-454-review.md) in `d6a975e58` (ohne Befund).
+Verifikation 1: [Bericht](../../../reviews/2026-12-15-slice-454-verifikation.md) (Wartezeit verifiziert, Restmeldung
+wegen V-1 offen). Beide Berichte von Codex gelten einem früheren Stand; V-1 ist mit den Runden der Übernahme
+geschlossen. Code-Review 2: [Report](../../../reviews/2026-12-17-slice-454-review-2.md) in `4b330bab4` (zwei MEDIUM,
+merge-blockierend), mit der Prüfung der Spec-Commits `79cd4da8e` (`SPEC-004` j), Absatz „Gelesen und unverändert“) und
+`1e3405962` (`SPEC-441` Nr. 6, Absatz zu `due`) gegen
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), ohne
+Befund an der Decke. Verifikation 2: [Bericht](../../../reviews/2026-12-17-slice-454-verifikation-2.md) in `8eee71209`
+(nicht verifiziert, F-1 und F-2), Nachverifikation in `50e512516` an `f53ee770b`: verifiziert, Mutationen G, (f), R
+und VX rot; sie deckt zugleich die Nachschau zum Review 2. Nacharbeit `066a6b30d`, `cc436cdd8`, `f53ee770b`: Review 2
+F-1 bis F-5 und Verifikation 2 F-1 bis F-5 geschlossen. Offen ist allein Review 2 F-6, mit Träger (unten).
+
+**DoD.** Die Liefer-Punkte Rest und Wartezeit stützen sich auf die Nachverifikation (Tabelle „Definition of Done“ dort).
+Offen bleibt allein die Prüfung der Paarungen durch die Wellen-Closure.
+
+**Gates und Zusammenführung.** `main` (`838ae72bd`) in `1b6f3416c` zusammengeführt: Stempel und Matrix von `main`, die
+Historie der Spezifikation trägt beide Zeilen. `make gates` endete darauf mit Exit 0 und schrieb die Stempel der
+Test-Tasks neu (geänderter Eingang durch `main`). `make stempel-check` nannte danach die Stempel von
+`integration-blf-archive-postgresql`, `integration-blf-persistence-postgresql` und
+`integration-open-iam-connector-keycloak` ungültig; `make integration-test` lief mit Exit 0 (fünf Einheiten `PASS`,
+drei gelaufen). Die Matrix der Festlegungen ist mit `make spec-abdeckung` neu erzeugt (Exit 0, ohne Befund). Stempel und
+Matrix stehen in `d6d805233`; danach endet `make stempel-check` mit Exit 0 und nennt keine Einheit ohne gültigen
+Stempel.
+`make gates` läuft auf dem Commit dieser Notiz erneut (`.harness/state/gates-passed.head`).
+
+**E2E.** Keine Pflicht. Der Diff gegen `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, keine Datei des Rahmens nach `SPEC-513` Anm. 6 Satz 3 (`build-logic/`, Gradle-Dateien der
+Wurzel, `gradle/`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`, `Makefile`, `*.mk`), kein Skript eines
+E2E-Targets. Er ändert Haupt- und Testquellen in `blf-engine`, `blf-testing` und `blf-persistence-postgresql`, die
+Spezifikation, zwei Sensor-Beschreibungen, Plan, Berichte, Register und `stempel/`.
+
+**Ausgang der Risiken aus §6.**
+
+- Bestand wechselt nach dem Lesen: *eingetreten*, in diesem Slice geschlossen (slice-454). Frei gewordene fremde
+  Sperren und zwischen zwei Runden festgeschriebene Aufträge ließen die Gruppe über `RECALCULATION_CLAIM_SIZE` wachsen
+  (Review 2 F-1). Die Grenze je Auftrag hält sie für jede Lieferform von `due`; `RecalculationClaimWindowTest` führt
+  je Zusammensetzung des Fensters einen Fall, Mutation G rot (Nachverifikation).
+- Kurze Intervalle unter der Auflösung der Zeitmessung: *entfallen*. Die Fälle in `RecalculationWorkerTest` lesen die
+  angeforderte Dauer aus dem JDK-Laufzeitereignis des Wartevorgangs (1 ns, 999.999 ns, 1 ms) statt einer gemessenen
+  Zeit; `close` unterbricht einen wartenden Faden. Bestätigt in Verifikation 1 und 2.
+- Leerlauf ohne Pause bei voller Gruppe aus zurückgestellten Aufträgen: *eingetreten*, in diesem Slice geschlossen
+  (slice-454). Der Architect wählte Lesart b) in `79cd4da8e`; die Fälle und Mutationen aus §3 belegen sie. Die Fassung
+  in `SPEC-004` j) ist als **Lesart** zum Happy Path von
+  [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+  gekennzeichnet. Frage an den Operator: Gilt die Zusage „der Zielwert wird aktualisiert“ so, dass ein Auftrag, den
+  die Übernahme vorübergehend nicht abschließen kann, keinen später fälligen aufhält? Eine abweichende Antwort ist ein
+  Change Request.
+
+**Weitere Befunde.** Review 2 F-6 (die Zeile `PERS-CT-12` des Pflichtfall-Katalogs in `SPEC-441` nennt `due` nicht;
+die Fälle zu `due` laufen als „Teil von `PERS-CT-12`“): *weiter offen*, Träger
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+Nr. 20, Architect; eingetragen in Ziel, DoD, §3 und Closure-Trigger dort. Kein eigener Slice: Der Schnitt hat keine
+eigene Zusage, und slice-448 entscheidet schon Zeilen von `SPEC-441` in derselben Welle. Verifikation 2 F-6 und N-1
+(Gate-Nachweis an einem Zwischenstand): mit dem Lauf oben geschlossen. Hinweis der Nachverifikation ohne Aktion: Der
+Tag `SPEC-004 j) Gruppe auch ohne Wiederliefern` des Falls ohne Wiederliefern zählt in der Matrix zu `SPEC-004` j);
+tragend ist `SPEC-510`, die der Fall ebenfalls nennt.
+
+**Validator:** n/a, interne Korrektur der Hintergrundarbeit ohne neuen Nutzerwert.
+
+**Lerneintrag.**
+
+- *Benannte Spec-Lücke, geschlossen:* Ob `more` allein den Rest meint, den die nächste Übernahme erreicht, und ob die
+  Übernahme an gelesenen, unverändert gelassenen Aufträgen vorbeiliest, legte die Spezifikation nicht fest (§6,
+  Risiko 3). Ebenso wenig, in welchem Zustand `due` einen in derselben Transaktion geänderten Auftrag liefert. Der
+  Architect hat beides in `79cd4da8e` und `1e3405962` festgelegt, Review 2 hat beide Commits gelesen.
+- *Benannte Spec-Lücke mit Träger:* Der Pflichtfall-Katalog führt die Vertragsfälle zu `due` unter keiner Zeile.
+  Träger:
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  Nr. 20.
+- *Wiederkehr, gezählt:* `BEO-ALL/korrektur-erzeugt-neue-luecke`. Die Korrektur von V-1 leitete eine zugesagte
+  Höchstzahl aus der Lesegrenze eines Ports ab und setzte damit eine Lieferform voraus, die kein Vertragsfall hielt.
+  Gehalten ist sie erst, seit der Aufrufer je angenommenem Auftrag zählt.
+
+**Beobachtungs-Register.** `evidence/slice-454.md` angelegt in `BEO-ALL/tragende-stelle-ohne-fall` (V-1 aus
+Verifikation 1; Review 2 F-2 und F-3), `BEO-ALL/korrektur-erzeugt-neue-luecke` (Review 2 F-1),
+`BEO-ALL/kopf-des-plans-hinter-diff-und-dod` und `BEO-ALL/plan-tabelle-neben-dem-code` (Verifikation 2 F-3),
+`BEO-ALL/target-zeile-hinter-dem-inhalt` (Review 2 F-4) und `BEO-ALL/auslassung-ohne-benennung` (Review 2 F-5). Keine
+neue Klasse; keine erreicht mit diesem Slice 3×. Ohne Eintrag: Review 2 F-6 (Spec-Lücke mit Träger, oben) und
+Verifikation 2 F-6 (Zwischenstand, erwartet vor der Closure).
+
+**Folge-Slice:** keiner neu; Review 2 F-6 geht an
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
