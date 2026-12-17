@@ -2053,7 +2053,11 @@ Pakets wird nicht ausgewertet.
   unveränderliche Pakete mit nachgewiesenem Digest; Negative: ein nach Freigabe manipuliertes Paket wird beim Laden
   abgelehnt und auditiert): Ein gespeicherter Stand, dessen Inhalt und Angaben nicht so zusammenpassen, wie die
   Entgegennahme sie geprüft hat (SPEC-463 Nr. 4 und Nr. 7), ist nach der Freigabe verändert, auch wenn der Digest
-  seiner kanonischen Form passt. Die übrige Prüfung des Inhalts und die der Typen (SPEC-463 Nr. 5) gehören nicht dazu.
+  seiner kanonischen Form passt. Die übrige Prüfung des Inhalts, auch gegen die registrierten Ereignistypen und
+  Befehlsfelder (SPEC-005 Nr. 2), und die der Typen (SPEC-463 Nr. 5) gehören nicht dazu. Scheitert eine davon bei
+  nachgewiesenem `digest`, ist der Stand nicht ladbar: `RULE_SNAPSHOT_UNAVAILABLE` wie nach SPEC-463 Nr. 5, beim
+  Berechtigungsmodell `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand` (SPEC-382 Nr. 1 b)), und ein Ereignis nach
+  i) entsteht nicht. Das gilt für Regelpakete und Berechtigungsmodell gleich.
 - e) **Fehlercodes:** Eine andere `installationId` oder ein anderer `scope` ist `RULE_PACKAGE_SCOPE_MISMATCH`. Ein
   falscher `digest`, eine ungültige Unterschrift und ein Schlüssel, der nicht zur Allowlist gehört, abgelaufen oder
   widerrufen ist, sind `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-044), ebenso `activate` mit `packageId` und `version`, zu
@@ -24042,3 +24046,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
 | 2026-12-17 | Prüfung beim Laden: zur Prüfung des `digest` gehören kanonische Form, Lesbarkeit und `formatVersion`, `packageId` und `version` des gespeicherten Inhalts; ein Verstoß ist ein falscher `digest` mit Abweisung und Audit beim Laden, als Lesart zu [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete); die Prüfung der Typen gehört nicht dazu (SPEC-041 d)) |
+| 2026-12-17 | Prüfung beim Laden: scheitert bei nachgewiesenem `digest` die übrige Prüfung des Inhalts, auch gegen die registrierten Ereignistypen und Befehlsfelder, ist der Stand nicht ladbar wie bei den Typen (`RULE_SNAPSHOT_UNAVAILABLE`, beim Berechtigungsmodell `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`), ohne Audit beim Laden, für Regelpakete und Berechtigungsmodell gleich (SPEC-041 d)) |

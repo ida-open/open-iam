@@ -125,6 +125,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/` (`ProcessKernel`) | update | `packageId` und `version` beim Laden (Planänderung 2026-12-17) |
 | `blf/core/blf-policy/src/test/` (`TenantModelPolicyTest`, `RightsChangeGuardTest`) | update | Fälle je Zelle der Matrix |
 | `blf/core/blf-process/src/test/` | update | Fall für `packageId` und `version` beim Laden |
+| `blf/core/blf-engine/src/main/` (`RuleStands`), `blf/core/blf-process/src/main/` (`ProcessKernel`), `blf/core/blf-catalog/src/main/` (`PackageContentReader`, `RulePackageCatalog`) | update | Abweisung des Lesers nach dem Umschlag ist nicht ladbar, ohne Audit (Festlegung zu F-4, Nacharbeit 4) |
+| `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/core/blf-catalog/src/test/` | update | je ein Fall der Festlegung zu F-4 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -257,14 +259,17 @@ nicht an einer Veränderung. Das bleibt `FAILED` mit `POLICY_UNAVAILABLE` ohne `
 
 **Geschlossene Menge, gegen den Bestand gehalten** (jede Stelle, an der ein gespeicherter Stand geladen wird):
 
-| Stelle | Prüft L2 bis L5 heute | Ausgang |
-|---|---|---|
-| `PackageContentReader.canonical` (Katalog: `activeModel`, `modelCandidate`, `standContent`) | Hash der gespeicherten Bytes gegen `digest`, Unterschriften; kanonische Form folgt daraus | passt; Kopf und Kennungen prüft der Leser (`RuleStandContent`: „der Leser prüft den Digest“) |
-| `PackageContentReader.regular` (Aktivierung, `activationStand`, Abhängigkeitsgraph) | Lesbarkeit, `digest`, `packageId`, `version` → `RULE_PACKAGE_INTEGRITY_FAILED` | passt |
-| `RuleStands.verify` (Regelpakete in `blf-engine`) | Lesbarkeit, `digest`, `packageId`, `version` → `RejectedRulePackageLoad` | passt |
-| `TenantModelPolicy.checkedActive` (`decide`, `activeReadReferences`, `mutationModel`, `ModelRightsChangeGuard.open`) | nur `digest` mit Stand; L2 bis L5 als `PackageFormatException` | **Nacharbeit 1** |
-| `ProcessKernel.definitions` (`blf-process`) | Lesbarkeit und `digest` mit Stand; `packageId` und `version` nicht | **Nacharbeit 2** |
-| `TenantModelPolicy.checkCandidate` | Prüfung vor der Aktivierung, nicht beim Laden | außerhalb (§1, slice-360) |
+| Stelle | Prüft L2 bis L5 heute | Abweisung des Lesers nach dem Umschlag heute (L6, Festlegung zu F-4) | Ausgang |
+|---|---|---|---|
+| `PackageContentReader.canonical` (Katalog: `activeModel`, `modelCandidate`, `standContent`) | Hash der gespeicherten Bytes gegen `digest`, Unterschriften; kanonische Form folgt daraus | liest nicht | passt; Kopf und Kennungen prüft der Leser (`RuleStandContent`: „der Leser prüft den Digest“) |
+| `PackageContentReader.regular` (Aktivierung, `activationStand`, Abhängigkeitsgraph) | Lesbarkeit, `digest`, `packageId`, `version` → `RULE_PACKAGE_INTEGRITY_FAILED` | `RULE_PACKAGE_INTEGRITY_FAILED`, über `checkedLoad` `RejectedRulePackageLoad` mit Audit | L2 bis L5 passt; L6 **Nacharbeit 4**, allein ohne `activating` |
+| `RuleStands.verify` (Regelpakete in `blf-engine`) | Lesbarkeit, `digest`, `packageId`, `version` → `RejectedRulePackageLoad` | `RejectedRulePackageLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und Audit; Typen schon `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand | L2 bis L5 passt; L6 **Nacharbeit 4** |
+| `TenantModelPolicy.checkedActive` (`decide`, `activeReadReferences`, `mutationModel`, `ModelRightsChangeGuard.open`) | nur `digest` mit Stand; L2 bis L5 als `PackageFormatException` | `PackageFormatException` ohne Stand | L2 bis L5 **Nacharbeit 1**; L6 passt |
+| `ProcessKernel.definitions` (`blf-process`) | Lesbarkeit und `digest` mit Stand; `packageId` und `version` nicht | `RejectedRulePackageLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und Audit | L2 bis L5 **Nacharbeit 2**; L6 **Nacharbeit 4** |
+| `TenantModelPolicy.checkCandidate` | Prüfung vor der Aktivierung, nicht beim Laden | Prüfung vor der Aktivierung | außerhalb (§1, slice-360) |
+
+Die Spalte zu L6 trägt den Befund F-4 aus dem Code-Review; „Umschlag“ ist, was `PackageEnvelope.read` prüft, mit dem
+Abgleich von `digest`, `packageId`, `version` und Form.
 
 **Nacharbeit für den Implementer:**
 
@@ -309,6 +314,67 @@ Gesehen rot, je Mutation am committeten Stand in einer Wegwerfkopie, jede rot:
   POLICY_LIMIT_EXCEEDED“.
 - Aufwand des Guards wirft allgemeine `BlfException` → W8 und zwei Fälle von `GuardPreviewTest`.
 - In `ProcessKernel.definitions` fehlt der Abgleich von `packageId` bzw. von `version` → P1, je für sich.
+
+### Festlegung des Architects zu F-4 (2026-12-17)
+
+**Befund:** Die Lesart in `SPEC-041` d) nimmt die übrige Prüfung des Inhalts aus der Prüfung beim Laden heraus, und
+der Modellpfad folgt ihr (L6). Die drei Stellen der Regelpakete machen dagegen aus jeder `PackageFormatException` von
+`RulePackageReader.read` eine Abweisung mit `RULE_PACKAGE_INTEGRITY_FAILED` und Audit, auch bei nachgewiesenem
+`digest`.
+
+**Entscheidung: (b), die Regelpakete folgen der Lesart.** `SPEC-041` d) nennt jetzt den Ausgang: Scheitert bei
+nachgewiesenem `digest` die übrige Prüfung des Inhalts, auch gegen die registrierten Ereignistypen und Befehlsfelder,
+oder die der Typen, ist der Stand nicht ladbar. Das ergibt `RULE_SNAPSHOT_UNAVAILABLE` wie nach `SPEC-463` Nr. 5, beim
+Modell `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`, und kein Ereignis nach i). Das ist keine neue Lesart.
+Die Lesart zu [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+bleibt, wie sie ist. Neu ist allein die technische Festlegung des Codes für den Fall, den sie ausnimmt. Gründe:
+
+- **Lastenheft:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+  Negative verlangt Abweisung und Audit für ein „nach Freigabe manipuliertes“ Paket. Bei nachgewiesenem `digest` haben
+  Katalog und Unterschriften die gespeicherten Bytes als die freigegebenen belegt. Scheitert danach der Leser, hat sich
+  das Umfeld geändert: Komposition, Snapshots oder Leser. Abgewiesen wird in jeder Fassung. (b) nimmt dem Audit allein
+  ein Ereignis `RULE_PACKAGE_INTEGRITY_FAILED`, das eine Manipulation meldet, wo keine ist.
+- **Spezifikation:** `SPEC-005` Nr. 3 trennt schon „nicht ladbar“ (`RULE_SNAPSHOT_UNAVAILABLE`) von der gescheiterten
+  Prüfung beim Laden (`RULE_PACKAGE_INTEGRITY_FAILED`). `SPEC-463` Nr. 5 gibt den Typen denselben Code ohne Audit, und
+  `RuleStands.verify` folgt dem für die Typen schon heute.
+- **Gegen (a):** Der Modellpfad liest Form und Typen in einem Durchgang (`ModelPackageReader`), mit demselben Code
+  `RULE_PACKAGE_REJECTED`. Trügen alle seine Abweisungen `rejectedStand`, würde ein geänderter Snapshot im Modell als
+  Manipulation auditiert, bei den Regelpaketen aber nicht (`SPEC-463` Nr. 5). Die Ungleichheit wäre also nur
+  verschoben. Sie zu vermeiden hieße, den Leser des Modells nach Form und Typen zu teilen, und das ist mehr Bestand
+  als (b).
+- **Gegen (c):** Es gibt keinen Unterschied in der Sache. Beide Leser hängen am Umfeld: der der Regelpakete an den
+  Deklarationen der Komposition, der des Modells an den Snapshots.
+- **Bestand:** (b) ändert an drei Stellen nur die Grenze. Den Umschlag prüft weiter `PackageEnvelope.read` mit dem
+  Abgleich, genau wie `checkedEnvelope` im Modellpfad. Den Inhalt liest danach die vorhandene Überladung
+  `RulePackageReader.read(envelope, declarations)`, und der Code ist an zwei der drei Stellen schon in Gebrauch.
+
+**Keine ADR:** Es gibt keinen neuen Port und keinen neuen Typ, und keine Accepted-ADR widerspricht.
+
+**Nacharbeit 4 für den Implementer** (Planänderung über §1 hinaus: `blf-engine` und `blf-catalog`; Zeilen in der
+Datei-Tabelle oben):
+
+1. `RuleStands.verify`: zuerst `PackageEnvelope.read`. Eine `PackageFormatException` daraus und eine Abweichung von
+   `digest`, `packageId` oder `version` bleiben `RejectedRulePackageLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED`. Danach
+   `RulePackageReader.read(envelope, declarations)`: Eine `PackageFormatException` daraus wird
+   `BlfException(RULE_SNAPSHOT_UNAVAILABLE)` ohne Stand, wie beim Scheitern von `RuleChecker.check` drei Zeilen tiefer.
+2. `ProcessKernel.definitions`: dieselbe Teilung. Das Lesen des Inhalts scheitert mit
+   `BlfException(RULE_SNAPSHOT_UNAVAILABLE)` wie bei „Stand fehlt“, nicht mit `RejectedRulePackageLoad`.
+3. `PackageContentReader.regular`: dieselbe Teilung. Ohne `activating` scheitert das Lesen des Inhalts mit
+   `BlfException(RULE_SNAPSHOT_UNAVAILABLE)`. Mit `activating` bleibt es, wie es ist, denn das ist die Prüfung vor der
+   Aktivierung und kein Laden. `RulePackageCatalog.checkedLoad` reicht eine `BlfException` mit
+   `RULE_SNAPSHOT_UNAVAILABLE` unverändert durch, statt sie zu `RejectedRulePackageLoad` zu machen. Der Katalog wirft
+   den Code an keiner anderen Stelle (`grep` über `blf-catalog/src/main`).
+4. Fälle, je Stelle einer, alle mit einem Stand, dessen `digest` passt und dessen Inhalt der Leser abweist. Ein Weg
+   dazu: ein Prozess mit einem Ereignistyp, den die `ProcessDeclarations` des ladenden Bausteins nicht führen.
+   Erwartet wird `BlfException` mit `RULE_SNAPSHOT_UNAVAILABLE` und keine `RejectedRulePackageLoad`. Im Katalog geht
+   der Fall über `activationStand` oder einen anderen Weg mit `checkedLoad`. Jeder Fall ist unter dem alten Verhalten
+   rot, weil dort `RejectedRulePackageLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` kommt. Tags:
+   `@spec SPEC-041 d)` und `@spec SPEC-463 Nr. 5`.
+5. Mutation je Stelle in einer Wegwerfkopie: Die Abweisung des Inhaltslesers wird wieder `RejectedRulePackageLoad` mit
+   `RULE_PACKAGE_INTEGRITY_FAILED`, dann ist der neue Fall rot. Dazu je Stelle die Gegenrichtung: Eine Abweisung des
+   Umschlags wird `RULE_SNAPSHOT_UNAVAILABLE`, dann ist ein bestehender oder ein neuer Fall rot (unlesbarer Inhalt oder
+   `formatVersion` wie L5). Ein bestehender Fall, der für einen Inhalt mit passendem `digest` und abgewiesenem Leser
+   `RULE_PACKAGE_INTEGRITY_FAILED` erwartet, folgt der neuen Fassung. Sein Umzug steht in „Fall → Ziel“.
 
 ## 4. Trigger
 
@@ -373,6 +439,13 @@ dasteht.
   eigenen Grenzen des Guards (Zeilen mit `BlfException(POLICY_LIMIT_EXCEEDED)` für Aufwand und Vorschau) und der
   Vorteil werfen eigene interne Typen, und `outcome` behält den Code allein für sie und für `PolicyLimitExceeded`.
   Diesen Weg nimmt der Slice; Zelle G1 in §3.
+- **F-4 aus dem Code-Review (Architect, 2026-12-17), aufgelöst durch Festlegung:** Regelpakete und Modell ordneten eine
+  Abweisung des Lesers bei nachgewiesenem `digest` verschieden ein. Die Regelpakete auditierten sie als
+  `RULE_PACKAGE_INTEGRITY_FAILED`, das Modell nicht. Entschieden ist (b): Die Regelpakete folgen der Lesart, und
+  `SPEC-041` d) nennt den Ausgang „nicht ladbar“ mit `RULE_SNAPSHOT_UNAVAILABLE` ohne Audit, für beide gleich. Die
+  Tabelle „Geschlossene Menge“ führt die drei Stellen der Regelpakete mit Nacharbeit 4. Begründung und Nacharbeit
+  stehen in §3 unter „Festlegung des Architects zu F-4“. Ausgang an der Closure: eingetreten und geschlossen, wenn die
+  Fälle und Mutationen aus Nacharbeit 4 belegt sind.
 
 ## 7. Closure-Notiz
 
