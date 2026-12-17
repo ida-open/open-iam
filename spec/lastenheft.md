@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.109.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.109.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
 
@@ -391,13 +391,13 @@ angewendet (LH-FA-02).
   ist. Ist er zeitweise nicht erreichbar, wird das Aufheben abgewiesen, durch einen Security Officer allein wie durch
   die Zustimmung zweier, ohne Zustandsänderung, auditiert und mit einer Fehlerkennung, nach der der Aufruf wiederholt
   werden darf; ist die Schlüsselverwaltung wieder erreichbar, gilt die Regel für eine prüfbare Angabe, und solange sie
-  es nicht ist, bleibt die Sperre. Wie das Framework die Fälle feststellt, legt die Spezifikation fest. Ist der letzte
-  Eintrag zu einer Identität das Aufheben einer Sicherheitssperre, setzt das Protokoll keine Sperre; eine Sperre, die
-  der wiederhergestellte Stand führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine geänderte Zuordnung ist
-  danach von der bisherigen Identität gelöst; die neue Zuordnung entsteht nicht aus dem Protokoll. Eine erneut
-  angewendete Löschung (LH-FA-02) geht jedem Eintrag zu demselben Objekt vor, und ein Eintrag zu einem Objekt, das der
-  wiederhergestellte Stand nicht führt, ändert nichts. Ein aktivierender zeitgesteuerter Übergang (LH-FA-48 e)), dessen
-  Voraussetzung ein angewendeter Eintrag aufhebt, entfällt.
+  es nicht ist, bleibt die Sperre: Weder Zeitablauf noch die Zahl der Versuche machen aus dem Ausfall ein endgültiges
+  Fehlen. Ist der letzte Eintrag zu einer Identität das Aufheben einer Sicherheitssperre, setzt das Protokoll keine
+  Sperre; eine Sperre, die der wiederhergestellte Stand führt, bleibt, bis der Security Officer sie erneut aufhebt. Eine
+  geänderte Zuordnung ist danach von der bisherigen Identität gelöst; die neue Zuordnung entsteht nicht aus dem
+  Protokoll. Eine erneut angewendete Löschung (LH-FA-02) geht jedem Eintrag zu demselben Objekt vor, und ein Eintrag zu
+  einem Objekt, das der wiederhergestellte Stand nicht führt, ändert nichts. Ein aktivierender zeitgesteuerter Übergang
+  (LH-FA-48 e)), dessen Voraussetzung ein angewendeter Eintrag aufhebt, entfällt.
 - f) Offene Aufträge: Ein offener Auftrag, dessen Sollzustand ein angewendeter Eintrag überholt, ändert in keinem Ziel
   etwas; maßgeblich ist der Sollzustand nach dem Anwenden (LH-FA-05).
 - g) Wiederanlaufsperre: Nach einem Restore, den der Betreiber bei der Initialisierung nach LH-FA-09 angibt, hält das
@@ -496,12 +496,13 @@ angewendet (LH-FA-02).
   die Sperre aufheben oder durch einen Wechsel des Grundes nach `LEFT` ersetzen will. Dann: wird das Aufheben abgelehnt
   und ist auditiert; K bleibt `DISABLED` mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die eine nicht
   prüfbare Angabe wie einen Eintrag ohne Auslöser behandelt, lässt den Nachweis fehlschlagen.
-- **Boundary (gemeinsames Aufheben):** Gegeben: Der Fall von „Negative (Auslöser nicht prüfbar)“; C ist Security Officer
-  einer anderen Person als B und K, und eine gesperrte Identität L, deren Angabe ebenso ungültig ist oder deren
-  Schlüssel ebenso endgültig fehlt, hat einen fälligen Austritt (LH-FA-48 c)). Wenn: B dem Aufheben der Sperre von K
-  zustimmt, danach C, und beide dem Wechsel von L nach `LEFT` zustimmen. Dann: ist K nach der Zustimmung von B weiter
-  `DISABLED` mit `SECURITY_HOLD` und nach der von C `ACTIVE`, L ist `DISABLED` mit `LEFT`, und ihre Löschfrist beginnt;
-  beide Vorgänge stehen mit B und C im Audit.
+- **Boundary (gemeinsames Aufheben):** Gegeben: Je ein Lauf für jeden der beiden Fälle von „Negative (Auslöser nicht
+  prüfbar)“, einmal mit ungültiger Form der Angabe und einmal mit endgültig fehlendem Schlüssel; C ist Security Officer
+  einer anderen Person als B und K, und eine gesperrte Identität L, deren Angabe im selben Fall nicht prüfbar ist, hat
+  einen fälligen Austritt (LH-FA-48 c)). Wenn: B dem Aufheben der Sperre von K zustimmt, danach C, und beide dem Wechsel
+  von L nach `LEFT` zustimmen. Dann: ist in jedem Lauf K nach der Zustimmung von B weiter `DISABLED` mit `SECURITY_HOLD`
+  und nach der von C `ACTIVE`, L ist `DISABLED` mit `LEFT`, und ihre Löschfrist beginnt; beide Vorgänge stehen mit B und
+  C im Audit.
 - **Negative (gemeinsames Aufheben durch dieselbe Person):** Gegeben: Der Fall von „Negative (Auslöser nicht
   prüfbar)“; B2 ist ein weiterer Principal der Person von B mit der Rolle Security Officer. Wenn: B zweimal zustimmt,
   oder B und B2 dem Aufheben oder dem Wechsel nach `LEFT` zustimmen. Dann: wird jeweils die zweite Zustimmung abgelehnt
@@ -532,6 +533,13 @@ angewendet (LH-FA-02).
   trägt die Rolle Security Officer. Wenn: die Schlüsselverwaltung wieder erreichbar ist, A die Sperre aufheben will und
   danach B allein. Dann: wird das Aufheben durch A abgelehnt und ist auditiert, und B hebt die Sperre allein auf; K ist
   danach `ACTIVE`.
+- **Negative (Ausfall ohne Frist):** Gegeben: Der Fall von „Negative (Schlüssel zeitweise nicht erreichbar)“ mit
+  steuerbarer Uhr; die Schlüsselverwaltung bleibt nicht erreichbar. Wenn: B allein und B und C gemeinsam das Aufheben
+  und den Wechsel nach `LEFT` mindestens 100-mal versuchen, während die Uhr über mindestens 400 Tage fortschreitet.
+  Dann: wird jeder Versuch und jede Zustimmung wie dort ohne Zustandsänderung mit der Fehlerkennung abgewiesen, nach der
+  der Aufruf wiederholt werden darf, und ist auditiert; keine Zustimmung bleibt erfasst, und K bleibt `DISABLED` mit dem
+  Grund `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die einen Ausfall nach einer Frist oder nach einer Zahl
+  gescheiterter Anfragen als endgültig fehlenden Schlüssel behandelt, lässt den Nachweis fehlschlagen.
 - **Negative (Freigabe):** Gegeben: Zurückgehaltene Aufträge, darunter einer zur Identität des Security Officers. Wenn:
   ein Principal ohne die Systemrolle, ein Security Officer ohne Erlaubnis der Policy, ein Principal einer
   Dienstidentität und der Security Officer für den Auftrag seiner eigenen Person freigeben. Dann: wird jede Freigabe mit
@@ -7797,3 +7805,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.108.0 | 2026-12-17 | Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre: Ein Wechsel eines Schlüssels macht eine bestehende Angabe zum Auslöser nicht unprüfbar (LH-FA-55 b)); lässt sich die Angabe nicht prüfen, wird das Aufheben durch einen Security Officer allein abgewiesen, und zwei Security Officer verschiedener Personen heben die Sperre gemeinsam auf, auch durch den Wechsel nach `LEFT` beim fälligen Austritt, mit beiden im Audit (LH-FA-55 e)); neue Kriterien „Boundary (gemeinsames Aufheben)“, „Negative (gemeinsames Aufheben durch dieselbe Person)“ und „Negative (Schlüsselwechsel)“, „Negative (Auslöser nicht prüfbar)“ auf den einzelnen Security Officer beschränkt; Folgeänderungen in LH-FA-32 (`SECURITY_HOLD`), LH-QA-32 (Pflichtfall) und im Glossar (Vier-Augen-Regel) | Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“ |
 | 0.108.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 erhält „Negative (Bedingungen jeder Zustimmung)“; e) nennt als Grenze, dass keine zwei Personen die Bedingungen erfüllen; LH-FA-06 j) nennt die Zustimmung zum gemeinsamen Aufheben als entscheidende Handlung; LH-FA-32 nennt die Grenze, dass der Auslöser beim gemeinsamen Aufheben ungeprüft bleibt | Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“ |
 | 0.109.0 | 2026-12-17 | Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre: Der Ausweg mit zwei Security Officern verschiedener Personen gilt allein bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel, endgültig fehlend, wenn die Schlüsselverwaltung erreichbar ist und ihn nicht mehr führt; ist die Schlüsselverwaltung nicht erreichbar, wird das Aufheben durch einen wie durch zwei Security Officer ohne Zustandsänderung, auditiert und mit einer Fehlerkennung abgewiesen, nach der der Aufruf wiederholt werden darf, und nach ihrer Rückkehr gilt die Regel für eine prüfbare Angabe (LH-FA-55 e)); neue Kriterien „Negative (Schlüssel zeitweise nicht erreichbar)“ und „Boundary (Schlüssel wieder erreichbar)“, „Negative (Auslöser nicht prüfbar)“ und „Boundary (gemeinsames Aufheben)“ auf ungültige Angabe und endgültig fehlenden Schlüssel beschränkt; Folgeänderungen in LH-FA-32 (`SECURITY_HOLD`), LH-QA-32 (Pflichtfall) und im Glossar (Vier-Augen-Regel, dort auch die Grenze des ungeprüften Auslösers) | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
+| 0.109.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 e) nennt ausdrücklich, dass weder Zeitablauf noch die Zahl der Versuche aus dem Ausfall ein endgültiges Fehlen machen, und verweist nicht mehr auf das Stratum darunter; neues Kriterium „Negative (Ausfall ohne Frist)“; „Boundary (gemeinsames Aufheben)“ verlangt je Fall einen Lauf | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
