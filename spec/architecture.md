@@ -277,7 +277,7 @@ flowchart TB
 | <a id="arc-113"></a>`ARC-113` | Quell-Adapter SAP SuccessFactors | Driven Adapter `open-iam-source-successfactors` zum Driven Port `IdentitySource`, nur lesend über die OData-Schnittstelle, Einbindung optional ([SPEC-505](specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](specification.md#spec-506--quell-adapter-für-sap-successfactors)) |
 | <a id="arc-114"></a>`ARC-114` | SuccessFactors-Connector | Connector für SAP SuccessFactors (Driven Adapter), ändert allein Angaben vorhandener Personen und Benutzer, Einbindung optional ([SPEC-507](specification.md#spec-507--connector-für-sap-successfactors)) |
 | <a id="arc-115"></a>`ARC-115` | Nachweisprüfung der Profile | Driving Adapter `blf-security-proof`: prüft das Ergebnis des Handshakes, X.509-SVID, JWT-SVID, Assertion eines Proxys und Attestierung und bildet den `SecurityContext` mit `proof`; terminiert kein TLS, fragt Statusquellen ab ([SPEC-547](specification.md#spec-547--nachweismerkmale-im-sicherheitskontext-und-in-call) bis [SPEC-553](specification.md#spec-553--proxy-weiterleitung-und-attestierung)) |
-| <a id="arc-116"></a>`ARC-116` | Vertrauenskonfiguration und Sperren | In `blf-security`: Driving Ports `TrustConfigurationPort` (Vorschlag und Freigabe je Mandant) und `TrustStatePort` (Einträge, Sperren, Bestätigung für die Adapter), Übernahme der Konfiguration der Installation, Sperren je Ebene, Abgleich mit der Ablage ([SPEC-554](specification.md#spec-554--vertrauenskonfiguration), [SPEC-555](specification.md#spec-555--widerruf-status-und-zeitgrenzen), [SPEC-557](specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore)) |
+| <a id="arc-116"></a>`ARC-116` | Vertrauenskonfiguration und Sperren | In `blf-security`: Driving Ports `TrustConfigurationPort` (Vorschlag und Freigabe je Mandant) und `TrustStatePort` (Einträge, Sperren, Bestätigung und Replay-Schutz für die Adapter und die Prüfung jedes Kontexts mit `proof`), Übernahme der Konfiguration der Installation, Sperren je Ebene, Abgleich mit der Ablage ([SPEC-554](specification.md#spec-554--vertrauenskonfiguration), [SPEC-555](specification.md#spec-555--widerruf-status-und-zeitgrenzen), [SPEC-557](specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore)) |
 | <a id="arc-117"></a>`ARC-117` | Notfallentzug | In `blf-security`: `EmergencyRevocationPort` für den Security Officer im eigenen Mandanten und `OperatorEmergencyRevocationPort` für den Betreiber über die Mandanten eines Eintrags der Installation, beide ohne Policy ([SPEC-556](specification.md#spec-556--notfallentzug)) |
 
 [`ARC-041`](#arc-041) bis [`ARC-044`](#arc-044) sind in „OIDC- und Keycloak-Integrationsarchitektur“,
@@ -383,7 +383,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `PolicyDataSource` | `blf-api` | Persistenzadapter | `blf-policy` |
 | `PlannedRelationSource` | `blf-api` | `open-iam-access` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
 | `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter, auch [`ARC-055`](#arc-055) mit den Mindestlängen je Aussteller, [`ARC-115`](#arc-115) mit den Einträgen der Installation und [`ARC-116`](#arc-116) mit dem Abgleich der Vertrauensstände | Initialisierung ([`ARC-103`](#arc-103)) |
-| `TrustStatePort` | `blf-api` | `blf-security` ([`ARC-116`](#arc-116)) | [`ARC-055`](#arc-055), [`ARC-115`](#arc-115) |
+
 | `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung ([`ARC-082`](#arc-082) bis [`ARC-085`](#arc-085)) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
 | `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
@@ -1683,8 +1683,9 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Aktivierung eines Regelpakets nur nach Digest-Prüfung und zwei Unterschriften verschiedener Personen, gebunden an Installation und Mandant; kein früherer Stand wird erneut aktiv | [`ARC-025`](#arc-025) | [SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis), [SPEC-044](specification.md#4-fehler-codes-und-logging-felder), [SPEC-045](specification.md#4-fehler-codes-und-logging-felder) |
 | Freigaben werden nur gegen einen im Audit erfassten Stand der Freigeberschlüssel geprüft | [`ARC-025`](#arc-025) | [SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel) |
 | Ein Nachweis außer OIDC gilt allein mit Besitznachweis an der Verbindung, mit einer an den Aufruf gebundenen Assertion eines Proxys oder als Bearer gekennzeichnet; ein Zertifikat aus einem Header allein gilt nie | [`ARC-115`](#arc-115) | [SPEC-549](specification.md#spec-549--gemeinsamer-prüfweg-der-nachweisprofile), [SPEC-550](specification.md#spec-550--profil-x509-mit-mtls), [SPEC-553](specification.md#spec-553--proxy-weiterleitung-und-attestierung) |
-| Anker und Bündel gelten allein aus einer freigegebenen Fassung, die Vorschlag und Freigabe verschiedener Personen trägt; Restore, Cache und eine ältere Konfiguration machen keinen entfernten Anker wieder gültig | [`ARC-116`](#arc-116) | [SPEC-554](specification.md#spec-554--vertrauenskonfiguration), [SPEC-557](specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore) |
+| Anker und Bündel gelten allein aus einer freigegebenen Fassung: im Mandanten mit Vorschlag und Freigabe verschiedener Personen, in der Installation mit der Freigabe eines anderen Principals über einen Schlüssel der Allowlist; Restore, Cache und eine ältere Konfiguration machen keinen entfernten Anker wieder gültig | [`ARC-116`](#arc-116) | [SPEC-554](specification.md#spec-554--vertrauenskonfiguration), [SPEC-557](specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore) |
 | Ein Notfallentzug des Security Officers wirkt allein in seinem Mandanten, über mehrere Mandanten wirkt allein der des Betreibers; ein Notfallentzug sperrt und hebt nichts auf | [`ARC-117`](#arc-117) | [SPEC-556](specification.md#spec-556--notfallentzug) |
+| Ein Kontext mit `proof` gilt an jedem Driving Port allein, solange er jünger als die Grenze der Neubewertung ist und keine Sperre trifft; eine Sperre wirkt auf den nächsten Aufruf einer bestehenden Verbindung | [`ARC-115`](#arc-115), [`ARC-116`](#arc-116) | [SPEC-555](specification.md#spec-555--widerruf-status-und-zeitgrenzen) |
 | Verifizierter Principal-Kontext; jeder Zugriff wird im Use Case über den Policy-Port entschieden, außer in den Ausnahmen nach [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5; sonst wird ohne Erlaubnis und bei nicht auswertbarer Policy verweigert | [`ARC-026`](#arc-026), [`ARC-082`](#arc-082) | [SPEC-042](specification.md#spec-042--security-context), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) |
 | Deklarative Regeln ohne Kundencode, unter Budget | [`ARC-026`](#arc-026) | [SPEC-043](specification.md#spec-043--engine-limits), [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 4 |
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut; die technische Identität gilt als Administrator ihres Bereichs ([SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)) | [`ARC-049`](#arc-049) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074) | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 5, [SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag), [SPEC-141](specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) |
@@ -3651,12 +3652,17 @@ Anforderung hinzu.
 - a) **Vertrauensgrenzen.** TB-20 liegt am Eingang von [`ARC-115`](#arc-115): Die Anwendung bzw. ihr Driving Adapter
   terminiert TLS und übergibt das Ergebnis des Handshakes; ein Proxy kreuzt die Grenze allein mit einer an den Aufruf
   gebundenen Assertion. TB-21 liegt zwischen [`ARC-115`](#arc-115) und den Statusquellen [`ARC-119`](#arc-119). TB-12
-  trägt neben den übrigen Übergaben den Notfallentzug des Betreibers an [`ARC-117`](#arc-117). Die Ablage
-  [`ARC-097`](#arc-097) hinter TB-15 hält Fassungen und Sperren außerhalb der wiederherzustellenden Datenhaltung.
+  trägt neben den übrigen Übergaben den Notfallentzug des Betreibers an [`ARC-117`](#arc-117). Der Ablageort
+  [`ARC-100`](#arc-100) hinter TB-15, erreicht über den Port [`ARC-097`](#arc-097) und den Adapter
+  [`ARC-102`](#arc-102), hält Fassungen und Sperren außerhalb der wiederherzustellenden Datenhaltung: die eines
+  Mandanten unter ihm, die der Installation einmal ohne Mandant.
 - b) **Zuständigkeit.** [`ARC-115`](#arc-115) prüft kryptographisch und bildet den Kontext; was als Anker, Bündel und
   Sperre gilt, liest es allein über `TrustStatePort` aus [`ARC-116`](#arc-116). Das OIDC-Profil bleibt bei
-  [`ARC-055`](#arc-055), das dieselben Sperren über denselben Port liest. Die Autorisierung ([`ARC-082`](#arc-082))
-  liest die Merkmale aus `call.proof`; eine Authentisierung allein erlaubt nichts.
+  [`ARC-055`](#arc-055), das dieselben Sperren über denselben Port liest. `TrustStatePort` ist ein Driving Port von
+  [`ARC-116`](#arc-116), über den [`ARC-115`](#arc-115) auch die Assertionen eines Proxys festhält, die alle Instanzen
+  teilen. Jeder Driving Port des Kerns prüft einen Kontext mit `proof` vor jedem anderen Schritt erneut: Alter und
+  Sperren über denselben Port. Die Autorisierung ([`ARC-082`](#arc-082)) liest die Merkmale aus `call.proof`; eine
+  Authentisierung allein erlaubt nichts.
 - c) **Änderungen des Vertrauensstatus** gehen als Ereignis über die Outbox ([`ARC-057`](#arc-057)) an die Verbraucher
   der Komposition, darunter die dynamische Policy; eine bestehende Verbindung beendet der Driving Adapter, nicht das
   Framework.
@@ -3672,6 +3678,7 @@ flowchart LR
     OA["ARC-055 OIDC-Adapter"] -->|"TrustStatePort"| TS
     PV -->|"SecurityContext mit proof"| DA
     DA --> UC["ARC-008 Driving Ports"]
+    UC -->|"TrustStatePort: Alter und Sperren des Kontexts"| TS
     UC -->|"TrustConfigurationPort"| TS
     UC -->|"EmergencyRevocationPort"| EM["ARC-117 Notfallentzug"]
     BT["Betreiber über die Anwendung"] -->|"DF-33 (TB-12): OperatorEmergencyRevocationPort"| EM
@@ -3679,7 +3686,7 @@ flowchart LR
     TS -->|"Fassungen, Sperren, trustRevision"| DB[("ARC-013 Persistenz")]
     TS -->|"Audit je Mandant und der Installation"| AU["ARC-056 Audit-Komponente"]
     TS -->|"blf.trust.status-changed"| RL["ARC-057 Outbox-Relay"]
-    TS -->|"DF-24 (TB-15), zurück bei der Initialisierung"| AR["ARC-097 Ablage"]
+    TS -->|"DF-24 (TB-15): zuerst Fassungen und Sperren, zurück bei der Initialisierung"| AR["ARC-097 Ablage (ARC-100)"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
@@ -3706,10 +3713,16 @@ sequenceDiagram
   SQ-->>PV: Statusnachweis
   PV->>TS: check(tenantId, entryId, refs)
   TS-->>PV: Usable, Unconfirmed, Blocked oder NotPermitted
-  PV->>PV: weitere Nachweise, Proxy, Attestierung
+  PV->>PV: Mandant, weitere Nachweise, Proxy, Attestierung
+  opt Assertion eines Proxys
+    PV->>TS: recordAssertion(entryId, jti, iat, expiresAt)
+    TS-->>PV: neu oder schon festgehalten
+  end
   alt alle Schritte bestanden
     PV-->>DA: Verified(SecurityContext mit proof)
     DA->>UC: Aufruf mit Kontext
+    UC->>TS: check(tenantId, entryId, trustRefs) nach der Prüfung des Alters
+    TS-->>UC: Usable, sonst PROOF_REJECTED
   else ein Schritt scheitert
     PV-->>DA: Rejected(reason)
     DA-->>CL: PROOF_REJECTED
@@ -3732,10 +3745,10 @@ sequenceDiagram
     EM->>AU: TRUST_EMERGENCY_REVOCATION, ACCESS_DENIED
     EM-->>SO: ACCESS_DENIED
   else allein Mandant A
+    EM->>AR: TRUST_BLOCK mit Mandant A, vor dem Commit (nicht erreichbar: ausstehend)
     EM->>TS: Sperre scope TENANT, Ereignis in die Outbox (eine Transaktion)
     EM->>AU: TRUST_EMERGENCY_REVOCATION (dieselbe Transaktion)
-    EM->>AR: TRUST_BLOCK nach dem Commit
-    EM-->>SO: EmergencyRevocationResult
+    EM-->>SO: EmergencyRevocationResult (archived)
   end
 ```
 
@@ -3756,13 +3769,13 @@ sequenceDiagram
   alt kein solcher Eintrag
     EM-->>BT: EMERGENCY_REVOCATION_NOT_PERMITTED
   else Eintrag gilt für A und B
-    EM->>TS: Sperre scope INSTALLATION (eine Transaktion)
+    EM->>AR: TRUST_BLOCK einmal ohne Mandant, vor dem Commit (nicht erreichbar: ausstehend)
+    EM->>TS: Sperre scope INSTALLATION ohne Mandant (eine Transaktion)
     loop je Mandant, für den der Eintrag gilt, in derselben Transaktion
       EM->>AU: TRUST_EMERGENCY_REVOCATION, Ereignis in die Outbox
     end
     EM->>AI: TRUST_EMERGENCY_REVOCATION
-    EM->>AR: TRUST_BLOCK je Mandant nach dem Commit
-    EM-->>BT: EmergencyRevocationResult
+    EM-->>BT: EmergencyRevocationResult (archived)
   end
 ```
 
@@ -3774,13 +3787,19 @@ sequenceDiagram
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","fontFamily":"Inter, Arial, sans-serif"}}}%%
 flowchart TB
   subgraph BGBOX[" "]
-    T1["Konfiguration der Installation übernehmen (Freigabe prüfen)"] --> T2{"Ablage lesbar?"}
+    T0{"Ablage abgeschaltet?"} -->|"ja"| T5
+    T0 -->|"nein"| T2{"Ablage lesbar?"}
     T2 -->|"nein"| TF1["ARCHIVE_UNAVAILABLE, Initialisierung scheitert"]
     T2 -->|"ja"| T3{"Version der Installation unter der höchsten der Ablage?"}
     T3 -->|"ja"| TF2["TRUST_CONFIGURATION_SUPERSEDED, Initialisierung scheitert"]
-    T3 -->|"nein"| T4["je Mandant: höhere Fassung der Ablage übernehmen, fehlende Sperren anlegen, Fassung ohne Eintrag in der Ablage verwerfen"]
-    T4 --> T5["Mandant bestätigt; Bericht trustConfirmation"]
-    T5 --> T6["READY"]
+    T3 -->|"nein"| T4["ohne Mandant: Fassung und Sperren der Installation; dann je Mandant: höhere Fassung der Ablage übernehmen, fehlende Sperren anlegen, Fassung ohne Eintrag in der Ablage verwerfen"]
+    T4 --> T5{"Freigabe der Konfiguration der Installation gegen den übernommenen Stand der Allowlist"}
+    T5 -->|"ungültig"| TF3["TRUST_CONFIGURATION_NOT_APPROVED, Initialisierung scheitert"]
+    T5 -->|"Schlüssel dort nicht geführt"| T6["ausstehend: Einträge der Installation Unconfirmed"]
+    T5 -->|"gültig"| T7["Mandanten bestätigt; Bericht trustConfirmation"]
+    T6 --> T7
+    T7 --> T8["READY"]
+    T8 --> T9["Übernahme der Allowlist der Installation: Freigabe erneut prüfen, gültig zuerst in die Ablage, dann wirksam"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
