@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
 ändert, Hauptcode wie die übrigen Träger der Welle (etwa
-[slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)).
+[slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)).
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
