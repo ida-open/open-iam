@@ -1235,6 +1235,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-538](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-539](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-546](../../spec/specification.md#3-defaults-und-konstanten) |
 
 ## Allein außerhalb von `make test`
 
@@ -1262,7 +1263,7 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 |---|---|---|
 | `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
 | `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 
