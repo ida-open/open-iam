@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · Träger der Positionen
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Boundary
 und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) nach
-[slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
+[slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** SPEC-043 · SPEC-047 · SPEC-127 · SPEC-173 · SPEC-186 · SPEC-456

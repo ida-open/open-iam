@@ -51,7 +51,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 produktiv in der Referenzanwendung. Lebenszyklus, Datierung und Löschfrist des Mandanten teilen die Zeitsteuerung
 `ARC-060`, die fällige Daten und Löschfristen prüft und den Löschlauf der Mandanten ausführt.
 
-**Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -62,7 +62,7 @@ Grund.
 - Löschung mit Sperrvermerken — sie trägt slice-460.
 - Der E2E-Beleg des Mandantenlöschlaufs — ihn trägt slice-458; er setzt die hier gebaute Mandantenverwaltung voraus.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 

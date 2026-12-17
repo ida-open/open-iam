@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `open-iam-governance` setzt Zugriffsanfragen mit Genehmigung, Zugriffsangebote und befristete Zuweisungen
 produktiv um, gebunden in der Referenzanwendung.
 
-**Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -52,7 +52,7 @@ Grund.
 - Die Vertragsfälle der Ports — sie tragen slice-229 bis slice-234; dieser Slice liefert die Umsetzung, gegen die sie
   laufen.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 

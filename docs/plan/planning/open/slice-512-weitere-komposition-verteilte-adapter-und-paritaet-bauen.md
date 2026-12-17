@@ -56,7 +56,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
 
-**Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -66,7 +66,7 @@ Grund.
 - Release-Gates über die Läufe — sie trägt slice-513.
 - Einzelne E2E-Szenarien der Basiskomposition — sie tragen slice-456 bis slice-458 und slice-463.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 

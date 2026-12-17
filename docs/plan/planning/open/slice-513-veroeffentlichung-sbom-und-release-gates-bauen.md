@@ -60,7 +60,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Release-Kette veröffentlicht die Artefakte mit BOM, SBOM und Herkunftsnachweisen, fährt Consumer-Läufe,
 API-Diff, Security-Review- und Supply-Chain-Gates und weist im Release-Nachweis je Gate den Laufnachweis aus.
 
-**Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -70,7 +70,7 @@ Grund.
 - Weitere Kompositionen und ihre Suiten — sie trägt slice-512; die Release-Gates lesen deren Läufe.
 - Die Neubewertung von THR-031 — sie trägt slice-074.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 

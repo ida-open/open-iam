@@ -40,7 +40,7 @@ Audits (`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer und Ablauf der Fri
 (`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`) und die Prüfung der TLS-Einstellung samt `tlsDeviations` bei
 der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge.
 
-**Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -53,7 +53,7 @@ Grund.
   trägt slice-510, das nach diesem Slice startet.
 - Die Fälle für gebauten Code von Audit, Mandanten und Policy — sie trägt slice-500.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 
