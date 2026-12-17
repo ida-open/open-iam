@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -48,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Duration
 import java.time.Instant
@@ -55,6 +57,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** Prozesskern mit Datensätzen im Speicher: Anlage, Übernahme mit Lease, Schritte, Wiederholung und Abweisung. */
 class ProcessKernelTest {
@@ -234,7 +237,10 @@ class ProcessKernelTest {
 
     private val kernel = kernel()
 
-    private fun kernel(attempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS) = ProcessKernel(
+    private fun kernel(
+        attempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+        loaded: RuleStand = stand,
+    ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
             override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant {
@@ -257,9 +263,10 @@ class ProcessKernelTest {
         catalog = object : CatalogView {
             override fun snapshot(typeId: String): SchemaSnapshot? = null
 
-            override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(stand)
+            override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(loaded)
 
-            override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) = RuleStandContent(stand, read.canonical)
+            override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
+                RuleStandContent(loaded, read.canonical)
         },
         evaluation = StepEvaluation { _, _, ref, _, _, correlationId ->
             evaluations++
@@ -300,6 +307,28 @@ class ProcessKernelTest {
         assertEquals(StepOutcome.STEPPED, kernel.step(current))
         assertEquals(TypedValue.Text("COMPLETED"), rows.values.single().fields["status"])
         assertEquals(listOf("c"), correlations, "die Auswertung erhält die correlationId der Instanz")
+    }
+
+    /**
+     * @spec SPEC-041 d) beim Laden sind packageId und version des Inhalts die des Stands
+     * @spec SPEC-041 e) Abweichung ist RULE_PACKAGE_INTEGRITY_FAILED
+     */
+    @Test
+    fun `ein Stand mit anderem Paket oder anderer Version als sein Inhalt wird beim Laden abgewiesen`() {
+        for (other in listOf(stand.copy(packageId = "q"), stand.copy(version = "2"))) {
+            val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+            val failure = assertThrows<RejectedRulePackageLoad> {
+                unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel(loaded = other).start(tx, tenant, event) }
+            }
+            assertEquals(
+                RejectedStand(other.packageId, other.version, other.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                failure.rejectedStand to failure.code,
+            )
+        }
+        assertEquals(emptyMap<String, Record>(), rows)
+        val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel(loaded = stand).start(tx, tenant, event) }
+        assertEquals(1, rows.size, "derselbe Inhalt unter seinem Stand legt die Instanz an")
     }
 
     /**

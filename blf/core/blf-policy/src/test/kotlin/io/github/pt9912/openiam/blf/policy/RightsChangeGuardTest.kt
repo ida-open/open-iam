@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AssignmentState
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.IdentityPersonChange
@@ -347,6 +348,25 @@ class RightsChangeGuardTest {
         world.failure = { TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) }
         val failed = assertThrows<TransactionFailed> { guard.check(tx, handle, freeing, listOf(OWN)) }
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, failed.kind)
+    }
+
+    /**
+     * W13: SPEC-388 Nr. 1 a) — eine Ausnahme beim Lesen durch die Mandantensicht oder durch einen übrigen Vertrag
+     * (`EffectiveRoleSource.unended`) ist `POLICY_UNAVAILABLE`, auch eine `BlfException` mit `POLICY_LIMIT_EXCEEDED`
+     * oder `OWN_ADVANTAGE_REJECTED`. Diese Codes kommen allein aus der eigenen Grenze und dem eigenen Vergleich.
+     *
+     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht oder der übrigen Verträge ist POLICY_UNAVAILABLE
+     * @spec LH-FA-50 g) sicherer Fehler statt Erlaubnis
+     */
+    @Test
+    fun `Grenz- und Vorteilscode aus Sicht oder Rollen ist POLICY_UNAVAILABLE`() {
+        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        for (code in listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED)) {
+            val viewFailing = world().apply { failure = { BlfException(code) } }
+            assertEquals(unavailable, viewFailing.check(freeing, THIRD), "Sicht $code")
+            val rolesFailing = world().apply { roleFailure = { BlfException(code) } }
+            assertEquals(unavailable, rolesFailing.check(freeing, THIRD), "Rollen $code")
+        }
     }
 
     /**

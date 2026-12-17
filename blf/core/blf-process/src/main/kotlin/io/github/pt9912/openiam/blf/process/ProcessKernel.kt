@@ -663,7 +663,10 @@ class ProcessKernel(
             .firstOrNull { it.id == instance.definitionId }
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${instance.packageId}/${instance.definitionId}")
 
-    /** Definitionen des Stands; die gespeicherte kanonische Form muss den Digest des Stands haben (SPEC-463 Nr. 4). */
+    /**
+     * Definitionen des Stands; die gespeicherte kanonische Form muss den Digest des Stands haben (SPEC-463 Nr. 4), und
+     * `packageId` und `version` des Inhalts sind die des Stands (SPEC-041 d)). Sonst `RejectedRulePackageLoad`.
+     */
     private fun definitions(
         tx: Transaction,
         tenantId: TenantId,
@@ -681,7 +684,9 @@ class ProcessKernel(
                     RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
                 )
             }
-            if (content.stand.digest != digest || read.digest != digest) {
+            if (content.stand.digest != digest || read.digest != digest ||
+                read.content.packageId != packageId || read.content.version != version
+            ) {
                 throw RejectedRulePackageLoad(
                     RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
                 )

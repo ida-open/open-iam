@@ -290,28 +290,62 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-382 Nr. 1 b): Ein Stand, dessen Digest zum Inhalt passt, dessen `packageId` oder `version` aber vom Inhalt
-     * abweicht oder dessen Inhalt nicht in kanonischer Form gespeichert ist (SPEC-463 Nr. 3), und ein Inhalt, der sich
-     * nicht lesen lässt, werden nicht ausgewertet; die Entscheidung ist `FAILED` mit `POLICY_UNAVAILABLE`. Grenze: Ob diese
-     * Abgleiche zur Prüfung beim Laden nach SPEC-041 d) zählen und `rejectedStand` tragen, legt die Festlegung in
-     * slice-376 fest; der Fall prüft `rejectedStand` nicht.
+     * SPEC-041 d): Zur Prüfung des Digests beim Laden gehören `packageId` und `version` des Stands, die kanonische Form
+     * des gespeicherten Inhalts (SPEC-463 Nr. 3) und seine Lesbarkeit als Objekt mit gültiger `formatVersion`. Jede
+     * Abweichung ist ein falscher Digest: `decide` ergibt `FAILED` mit `POLICY_UNAVAILABLE` und dem Stand als
+     * `rejectedStand`, `decideForAuthorization` wirft `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED`, und
+     * `mutationModel` weist ebenso ab. Der Digest des Stands passt in jedem Fall zur kanonischen Form des Inhalts.
      *
-     * @spec SPEC-382 Nr. 1 b) nicht auswertbarer Stand ist FAILED mit POLICY_UNAVAILABLE
+     * @spec SPEC-041 d) packageId, version, kanonische Form und Lesbarkeit gehören zur Prüfung beim Laden
+     * @spec SPEC-041 e) Abweichung ist RULE_PACKAGE_INTEGRITY_FAILED
+     * @spec SPEC-041 i) rejectedStand bei gescheiterter Prüfung beim Laden
+     * @spec SPEC-382 Nr. 1 b) FAILED mit POLICY_UNAVAILABLE und rejectedStand
+     * @spec LH-FA-14 manipulierter Stand wird nicht ausgewertet
      */
     @Test
     fun `Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet`() {
         val spaced = active.canonical.replaceFirst(":", ": ")
-        val mismatches = listOf(
-            active.copy(stand = active.stand.copy(packageId = "other")),
-            active.copy(stand = active.stand.copy(version = "2")),
-            active.copy(canonical = spaced),
-            active.copy(canonical = "[]"),
-            active.copy(canonical = active.canonical.replace("\"formatVersion\":\"1\"", "\"formatVersion\":\"2\"")),
+        val mismatches = mapOf(
+            "L2 packageId" to active.copy(stand = active.stand.copy(packageId = "other")),
+            "L3 version" to active.copy(stand = active.stand.copy(version = "2")),
+            "L4 Form" to active.copy(canonical = spaced),
+            "L5 kein Objekt" to active.copy(canonical = "[]"),
+            "L5 formatVersion" to active.copy(
+                canonical = active.canonical.replace("\"formatVersion\":\"1\"", "\"formatVersion\":\"2\""),
+            ),
         )
-        for (content in mismatches) {
-            val decision = policy(Catalog { content }).decide(state().view(), request())
-            assertEquals(failed(), decision.copy(rejectedStand = null), "$content")
+        for ((cell, content) in mismatches) {
+            val rejected = RejectedStand(content.stand.packageId, content.stand.version, active.stand.digest)
+            val policy = policy(Catalog { content })
+            assertEquals(
+                PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = rejected),
+                policy.decide(state().view(), request()), cell,
+            )
+            val thrown = assertThrows(RejectedModelLoad::class.java) {
+                policy.decideForAuthorization(state().view(), request())
+            }
+            assertEquals(rejected to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, thrown.stand to thrown.code, cell)
+            val mutation = assertThrows(RejectedModelLoad::class.java) {
+                policy.mutationModel(tx(TENANT), TENANT)
+            }
+            assertEquals(rejected, mutation.stand, cell)
         }
+    }
+
+    /**
+     * SPEC-041 d) letzter Satz: Die Prüfung der Typen gehört nicht zur Prüfung beim Laden. Ein Stand, dessen Inhalt
+     * die Prüfung beim Laden besteht, den das Lesen der Regeln aber wegen eines Typs abweist, der im Snapshot fehlt,
+     * ergibt `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`, auch über `decideForAuthorization`.
+     *
+     * @spec SPEC-041 d) Prüfung der Typen gehört nicht zur Prüfung beim Laden
+     * @spec SPEC-382 Nr. 1 b) nicht auswertbarer Stand ist FAILED mit POLICY_UNAVAILABLE
+     */
+    @Test
+    fun `Inhalt mit fehlendem Typ besteht die Pruefung beim Laden und wird nicht ausgewertet`() {
+        val content = stand(model(readAll, rule("read_invoice", "object.read", resource = typed("invoice"))))
+        val policy = policy(Catalog { content })
+        assertEquals(failed(), policy.decide(state().view(), request()))
+        assertEquals(failed(), policy.decideForAuthorization(state().view(), request()))
     }
 
     /**

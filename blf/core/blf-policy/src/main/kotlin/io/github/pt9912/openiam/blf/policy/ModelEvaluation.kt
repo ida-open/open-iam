@@ -16,9 +16,10 @@ import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 
 /**
- * Grenze der Auswertung: Tiefe eines Wegs (SPEC-385 Nr. 5), Aufwand und Wertgröße (SPEC-385 Nr. 6). In der
- * Entscheidung von `TenantModelPolicy` ergibt allein sie `POLICY_LIMIT_EXCEEDED`; eine Ausnahme der Sicht mit demselben
- * Code ist ein Ausfall beim Lesen und `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b), SPEC-385 Nr. 6).
+ * Grenze der Auswertung: Tiefe eines Wegs (SPEC-385 Nr. 5), Aufwand und Wertgröße (SPEC-385 Nr. 6), im Guard dazu
+ * dessen Aufwand und die Vorschau mit `LimitExceeded` (SPEC-388 Nr. 1 d)). In der Entscheidung von `TenantModelPolicy`
+ * und im Ergebnis von `ModelRightsChangeGuard` ergibt allein sie `POLICY_LIMIT_EXCEEDED`; eine Ausnahme der Sicht mit
+ * demselben Code ist ein Ausfall beim Lesen und `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b), SPEC-388 Nr. 1 a)).
  */
 internal class PolicyLimitExceeded : BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
 

@@ -75,16 +75,17 @@ class ModelRightsChangeGuard(
     }
 
     /**
-     * SPEC-388 Nr. 1 a): Grenze und Vorteil behalten ihren Code, jede andere Ausnahme beim Lesen oder Auswerten ist
-     * `POLICY_UNAVAILABLE`; `TransactionFailed`, `ScopeViolation` und `Error` erreichen den Aufrufer.
+     * SPEC-388 Nr. 1 a) und d): Die eigene Grenze (Auswertung, Aufwand, Vorschau mit `LimitExceeded`) und der Vorteil
+     * behalten ihren Code; jede andere Ausnahme beim Lesen oder Auswerten ist `POLICY_UNAVAILABLE`, auch eine
+     * `BlfException` der Sicht oder eines Vertrags mit einem dieser Codes. `TransactionFailed`, `ScopeViolation` und
+     * `Error` erreichen den Aufrufer.
      */
     private fun outcome(work: () -> RightsCheck): RightsCheck = try {
         work()
-    } catch (failure: BlfException) {
-        when (failure.code) {
-            ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
-            else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-        }
+    } catch (_: PolicyLimitExceeded) {
+        RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+    } catch (_: OwnAdvantageRejected) {
+        RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
     } catch (failure: TransactionFailed) {
         throw failure
     } catch (failure: ScopeViolation) {
@@ -235,7 +236,7 @@ class ModelRightsChangeGuard(
         return when (val result = preview.preview(tx, handle.tenantId, change.planned, selection)) {
             is PreviewResult.Values -> result.also { budget.step(it.effort) }
             PreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-            PreviewResult.LimitExceeded -> throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+            PreviewResult.LimitExceeded -> throw PolicyLimitExceeded()
         }
     }
 
@@ -295,7 +296,7 @@ internal class MutationEffort(limit: Long) {
 
     fun step(count: Long = 1L) {
         check(count >= 0)
-        if (remaining < count) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        if (remaining < count) throw PolicyLimitExceeded()
         remaining -= count
     }
 }
