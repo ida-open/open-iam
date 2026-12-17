@@ -92,10 +92,12 @@ abgleicht.
   gewöhnlicher Neustart behandelt werden. Bis zur sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise
   werden Änderungen gesperrt, die veraltete Berechtigungen wiederherstellen, Ressourcen unzulässig entfernen oder andere
   Sicherheitsgrenzen verletzen könnten. Die maßgebliche Grundlage muss nachweislich gültig sein; weder der externe
-  Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Maßgebliche
-  Grundlage ist die wiederhergestellte Datenhaltung mit der bei der Initialisierung angewendeten Ablage nach
-  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). (Vorschlag, offen für den
-  Auftraggeber) Die
+  Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Führt eine
+  Fachdomäne Einträge zu ihren Einschränkungen in der Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), gilt nach dem Anwenden bei der
+  Initialisierung als festgestellt, was diese Einträge enthalten. Für jede andere Vorgabe, und in einer Fachdomäne ohne
+  solche Einträge für alle, bleiben die genannten Änderungen gesperrt, bis die Grundlage festgestellt und die Sperre
+  autorisiert aufgelöst ist. (Vorschlag, offen für den Auftraggeber) Die
   bestehende Ablage außerhalb der wiederherzustellenden Datenhaltung und die Restore-Zusagen nach
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
@@ -107,10 +109,11 @@ abgleicht.
   öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
 - l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
   Die generische Erweiterbarkeit begründet keine zusätzlichen zulässigen Operationen für ausgelieferte IAM-Connectoren.
-  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung, mit der maßgeblichen Grundlage nach j): Was die
-  Datenhaltung nach dem Anwenden der Ablage führt, etwa die Zuordnungen der Principals nach
-  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), ist gültige Grundlage.
-  (Vorschlag, offen für den Auftraggeber)
+  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung. Eine Zuordnung eines Principals nach
+  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), die allein die
+  wiederhergestellte Datenhaltung führt, ist keine gültige Grundlage für eine Änderung, die ein Recht herstellt; eine
+  solche Änderung bleibt nach j) gesperrt, bis die Sperre autorisiert aufgelöst ist. (Vorschlag, offen für den
+  Auftraggeber)
 
 **Akzeptanzkriterien:**
 
@@ -137,6 +140,13 @@ abgleicht.
 - **Boundary (Restore):** Gegeben: Ein Restore stellt einen Sollzustand vor einem bereits vollzogenen Entzug wieder her.
   Wenn: Die Verarbeitung startet. Dann: Wird der entzogene Zugriff nicht allein aufgrund des alten Sollzustands wieder
   eingerichtet; die Sperre und ihre autorisierte Auflösung sind nachvollziehbar.
+- **Boundary (Restore ohne Einträge in der Ablage):** Gegeben: Eine Fachdomäne ohne IAM, die keine Einschränkungen in
+  der Ablage führt, und ein im Verlustfenster vollzogener Entzug. Wenn: Nach dem Restore die Verarbeitung startet.
+  Dann: Bleibt die Änderung, die den Zugriff wieder einrichten würde, bis zur autorisierten Auflösung der Sperre
+  gesperrt.
+- **Boundary (Zuordnung nach Restore):** Gegeben: Eine Zuordnung eines Principals, die im Verlustfenster gelöst wurde
+  und die die wiederhergestellte Datenhaltung führt. Wenn: Nach dem Restore ein Auftrag aus ihr ein Recht im Ziel
+  herstellen würde. Dann: Bleibt der Auftrag bis zur autorisierten Auflösung der Sperre gesperrt.
 - **Negative (Transaktion):** Gegeben: Eine fachliche Änderung wird zurückgerollt. Wenn: Worker laufen. Dann: Wird kein
   daraus abgeleiteter Zielschreibzugriff ausgeführt. Bei Commit und anschließendem Prozessabbruch bleibt die Absicht
   wiederaufnehmbar.
@@ -192,6 +202,7 @@ abgleicht.
 | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) / [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | Bestehende externe Ablage und Restore-Schutz auf generische Nutzung prüfen.             |
 | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) | IAM-spezifischen Geltungsbereich ausdrücklich abgrenzen; gemeinsame Garantien erhalten. |
+| [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) | Eine wiederhergestellte Zuordnung trägt nach einem Restore keine Änderung, die ein Recht herstellt, vor der autorisierten Auflösung der Sperre nach j). |
 | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Optionale eigenständige Provisionierung und unabhängigen Verbraucher berücksichtigen.   |
 | [LH-FA-10](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Initialisierung, dauerhafte Absicht, Worker und Transaktionsgrenzen konsistent halten.  |
 | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | Generische Artefakte dem Publikationsumfang und BLF-BOM zuordnen.                       |
@@ -215,4 +226,17 @@ BLF-Kerns auf Provisionierung.
 Zu prüfen sind insbesondere SPEC-137, -225, -253, -365, -450, -451, -452, -483 und -146 sowie alle transitiv betroffenen
 Verträge. Bestandsaufnahme, Drift, Eigentumsnachweis, Autorisierung, Restore, Audit, Persistenz, Migration und
 Contract-Tests sind einzubeziehen.
+
+## 6. Verfahren
+
+**Verhältnis zu anderen Anträgen** (Verfahren, kein Text für das Lastenheft): Der Antrag
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md), der Antrag
+[CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md) und der Antrag
+[CR — Fachdomänenunabhängige dynamische Policy-Entscheidungen](CR-dynamische-blf-policy.md) ändern
+[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
+dieser Antrag nach dem zu den Einschränkungen nach dem Restore und vor dem zu den Identitätsnachweisen, der vor dem zur
+dynamischen Policy steht; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit
+zusammen. (Vorschlag, offen für den Auftraggeber)
 
