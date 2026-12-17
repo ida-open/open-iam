@@ -147,14 +147,25 @@ class EngineContractsTest {
     }
 
     /**
-     * Der Tag trägt, dass `MSG-CT-15` nicht ausführbar ist und nicht als bestanden gilt (Nr. 11 i)); dass der Bericht
-     * gegen das Double keinen Teil-Vermerk trägt, nennt kein Satz.
+     * Ohne Umsetzung des Eingangs und anstehende Verarbeitung steht `MSG-CT-15` im Bericht als `ERROR` mit dem Grund
+     * „nicht ausführbar“, nie als `PASS`; die übrigen Fälle desselben Laufs bestehen. Dass der Bericht gegen das Double
+     * mit dem Mittel keinen Teil-Vermerk trägt, nennt kein Satz.
      *
      * @spec SPEC-429 Nr. 11 i)
+     * @spec SPEC-081
      */
     @Test
-    fun `der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double ohne Einschraenkung keinen Teil-Vermerk`() {
-        assertTrue(report.cases.none { it.fixtureId == "MSG-CT-15" })
+    fun `ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar und gegen das Double keinen Teil-Vermerk`() {
+        val without = MessagingContract.run("memory-without-pending") { intake ->
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val broker = MemoryBroker(intake, null, clock = timing.clock)
+            MessagingSubject(broker, broker, timing = timing, onClose = broker::close)
+        }
+        val fifteen = without.cases.single { it.fixtureId == "MSG-CT-15" }
+        assertEquals(Verdict.ERROR, fifteen.verdict, "${fifteen.detail}")
+        assertTrue(fifteen.detail.orEmpty().contains("nicht ausführbar"), "${fifteen.detail}")
+        assertEquals(listOf("MSG-CT-15"), (without.failures + without.errors).map { it.fixtureId })
+        assertEquals(Verdict.PASS, report.cases.single { it.fixtureId == "MSG-CT-15" }.verdict)
         assertTrue(report.cases.none { it.partial != null }, "${report.cases.filter { it.partial != null }}")
     }
 
