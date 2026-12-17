@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-537` Anm. 8 Nr. 5 · `SPEC-538` · `SPEC-539` — gelesen; geändert nur, soweit die
 Entscheidung sie ändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude · Zweig `slice-489`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
