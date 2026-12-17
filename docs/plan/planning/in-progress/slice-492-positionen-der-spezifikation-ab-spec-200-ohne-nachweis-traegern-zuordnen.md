@@ -65,32 +65,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach Nr. 4 der
+- [x] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach Nr. 4 der
       ADR, Träger als Link oder Kennung und Grund. Eine zurückgezogene Stelle (etwa `SPEC-297`) nennt den
       Status, nicht einen Träger für einen Fall.
-- [ ] Jeder Slice als Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen**
+- [x] Jeder Slice als Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen**
       und in seiner
       DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf eine offene Welle oder eine
       Zeile unter „Nächste Wellen“. Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz. Ein Target (Gate)
       und eine vorschreibende Stelle (Verfahren) stehen mit Kennung in der Tabelle und bestehen.
-- [ ] Gesamtabgleich: Der Mengenvergleich der ganzen Liste „Ohne Nachweis“ am Closure-Stand mit der ersten Spalte
+- [x] Gesamtabgleich: Der Mengenvergleich der ganzen Liste „Ohne Nachweis“ am Closure-Stand mit der ersten Spalte
       der Tabellen aus slice-490, slice-491 und diesem Plan ist in beide Richtungen leer, nachdem neu hinzugekommene
       Positionen hier zugeordnet sind; §7 nennt Befehl und Ergebnis.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -276,7 +276,7 @@ ohne Filter am Closure-Stand gegen die erste Spalte der drei Tabellen; der Lauf 
 | [SPEC-534](../../../../spec/specification.md#3-defaults-und-konstanten) | Produkt | [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) | `IssuerRejectionPort` hat keine Umsetzung in `src/main`; die Konstante fehlt im Code. |
 | [SPEC-535](../../../../spec/specification.md#5-metriken-und-tracing-felder) | Produkt | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | Metriken gibt es nicht; `blf-observability-otel` hat keinen Hauptcode; die Abweisungen baut slice-511. |
 | [SPEC-536](../../../../spec/specification.md#3-defaults-und-konstanten) | Produkt | [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) | `IssuerRejectionPort` hat keine Umsetzung in `src/main`; die Konstante fehlt im Code. |
-| [SPEC-538](../../../../spec/specification.md#3-defaults-und-konstanten) | Produkt | [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | `make coverage-check` hält das Ziel 80 für alle Module; das Ziel 75 für `blf-persistence-postgresql` (Zeile `ziele:`) baut slice-350. |
+| [SPEC-538](../../../../spec/specification.md#3-defaults-und-konstanten) | Produkt | [slice-350](../done/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) | `make coverage-check` hält das Ziel 80 für alle Module; das Ziel 75 für `blf-persistence-postgresql` (Zeile `ziele:`) baut slice-350. |
 | [SPEC-539](../../../../spec/specification.md#3-defaults-und-konstanten) | Gate | `make coverage-check` ([Sensors](../../../../harness/README.md#sensors-feedback-gates)) | Das Gate hält jede Untergrenze aus `tools/repo/coverage/untergrenzen.txt`, `testkit` als geschlossene Menge und nennt eine höhere Untergrenze als Hinweis; die Gleichheit mit dem Wert der Stelle hält der Pin `coverage-line-floor` von `make docs-check`. Dass Senken eine ADR braucht, hält das Review (`AGENTS.md` §3.6). |
 
 ## 4. Trigger
@@ -313,7 +313,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zwischen den Startmessungen der drei Slices wächst die Liste, weil die Spezifikation neue Stellen bekommt; der
-  Gesamtabgleich findet sie, und dieser Slice ordnet sie mit zu. — **Ausgang:** siehe §7.
+  Gesamtabgleich findet sie, und dieser Slice ordnet sie mit zu. — **Ausgang:** entfallen, siehe §7.
 
 ## 7. Closure-Notiz
 
@@ -389,7 +389,25 @@ der wichtigsten Slices einer Zeile unter „Nächste Wellen“; die Roadmap blei
 **Risiko aus §6:** entfallen — die Messung am Stand `d7d9c0759` zählt 488 Positionen, und der Gesamtabgleich über die
 drei Tabellen ist leer; keine Stelle kam zwischen den Startmessungen hinzu.
 
-Belege, Steering-Loop und Register folgen nach Review und Verifikation.
+**Gesamtabgleich am Closure-Stand.** Nach dem Merge von `main` mit der Matrix aus slice-350 (`167ccedd4`) ergab der
+Befehl oben 488 zu 488 Zeilen, `comm -3` 0, `uniq -d` 0; keine Position kam hinzu oder fiel weg.
+
+**Belege:** [Review](../../../reviews/2026-12-17-slice-492-review.md) mit Nachschau auf `12f64cc7e` (nicht blockierend;
+N-1 bis N-3 schloss die Closure in `30c3b6e5c`: keine unbekannten Targets in den Gründen, der Port-Punkt von slice-512
+als Teil eines Liefer-Punkts, das Ziel von slice-525 auf die Formen der Stelle begrenzt; N-4 bleibt als Risiko bei
+slice-168, das `SPEC-242` zwei Szenarien beisteuert und nicht trägt; N-5 entfällt, slice-350 liegt in `done/`) ·
+[Verifikation](../../../reviews/2026-12-17-slice-492-verifikation.md) auf `94f3f3852`, ohne blockierenden Befund.
+`make gates` grün auf `12f64cc7e` und auf dem Stand für `main`. Der Diff ändert nur Planungsdokumente, keinen
+Auslöser nach `SPEC-542` Anm. 10 Nr. 7; E2E-Läufe entfallen.
+
+**Steering-Loop:** Ein Träger ist der Slice, der die Stelle zuletzt vollständig macht; gleiche Gründe bekommen den
+gleichen Träger. `BEO-ALL/zusage-als-spec-luecke-gefuehrt` erreicht mit diesem Slice drei Belege und geht mit
+`BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` in die Steering-Loop-Einträge der Closure von
+[wave-015-restabdeckung](../wave-015-restabdeckung.md).
+
+**Register:** neue Belege in `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (F-2),
+`BEO-ALL/zusage-als-spec-luecke-gefuehrt` (F-3) und im neuen Eintrag
+`BEO-ALL/traeger-macht-die-stelle-nicht-zuletzt-fertig` (F-1).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
