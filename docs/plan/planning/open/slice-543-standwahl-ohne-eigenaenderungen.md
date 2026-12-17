@@ -108,9 +108,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-386` Nr. 6 beim Rollenentzug ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
       R-16); Schritt und `ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den Objektzeilen, je Weg ein Fall,
       der bei vertauschter Folge rot wird. Das Beispiel aus §1 läuft in beiden Reihenfolgen mit erzwungener
-      Reihenfolge am produktiven `advance` in `make e2e-embedded`: keine Zuweisung an P2, `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401`
-      Nr. 4 h) letzter Satz zeigt, dass der Commit bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen
-      Ausführung von O entspricht.
+      Reihenfolge am produktiven `advance` in `make e2e-embedded`: keine Zuweisung an P2,
+      `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401` Nr. 4 h) letzter Satz zeigt, dass der Commit
+      bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen Ausführung von O entspricht.
 
 ### Abnahme- und Closure-Pflichten
 
