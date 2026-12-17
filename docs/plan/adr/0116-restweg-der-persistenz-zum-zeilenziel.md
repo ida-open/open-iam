@@ -19,8 +19,8 @@ ausgenommenen Klassen, [ADR-0102](0102-teststufen-unit-integration-e2e.md) Nr. 6
 kann, die eine Testumgebung nachbauen“ (Kontext).
 
 **Schärft:** [`SPEC-538`](../../../spec/specification.md#3-defaults-und-konstanten) (Ziel je Modul),
-[`SPEC-537`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 8 Nr. 5 und 7 (Ziel je Modul in
-Konfiguration und Bericht).
+[`SPEC-537`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 8 Nr. 5, 6, 7 und 9 (Ziel je
+Modul in Konfiguration, Exit-2-Fällen, Bericht und Beispielen).
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 

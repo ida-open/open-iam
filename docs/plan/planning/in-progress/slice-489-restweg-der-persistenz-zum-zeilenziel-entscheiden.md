@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und 8 ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
 
-**Berührte Spec-Stellen:** `SPEC-537` Anm. 8 Nr. 5 · `SPEC-538` · `SPEC-539` — gelesen; geändert nur, soweit die
-Entscheidung sie ändert.
+**Berührte Spec-Stellen:** `SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9 · `SPEC-538` · `SPEC-539` — gelesen; geändert
+nur, soweit die Entscheidung sie ändert.
 
 **Verantwortlich:** Claude · Zweig `slice-489`
 
