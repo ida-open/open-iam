@@ -329,9 +329,7 @@ class ProcessKernel(
      */
     private fun claimOne(tx: Transaction, plan: ProcessClaimPlan, now: Instant): ProcessInstance? {
         val current = plan.current
-        if (locked(tx, current.tenantId, current.instanceId) != current) {
-            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        }
+        instances.lockUnchanged(tx, current)
         if (plan.waitChanges != null) {
             if (!instances.write(tx, current, plan.waitChanges)) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
@@ -390,8 +388,8 @@ class ProcessKernel(
     private data class AdvanceRead(val claimed: ProcessInstance?, val response: ProcessAdvance?)
 
     private fun find(tx: Transaction, ref: ProcessExecutionRef): ProcessInstance? =
-        records.get(tx, ref.tenantId, TABLE, listOf(RecordValue.Uuid(ref.instanceId)), LockMode.NONE)
-            ?.let { instances.decode(ref.tenantId, it) }?.takeIf { it.correlationId == ref.correlationId }
+        instances.read(tx, ref.tenantId, ref.instanceId, LockMode.NONE)
+            ?.takeIf { it.correlationId == ref.correlationId }
 
     private fun status(current: ProcessInstance, now: Instant): ProcessAdvance = when {
         current.status != RUNNING -> DONE
@@ -417,7 +415,7 @@ class ProcessKernel(
      */
     fun enqueueCancellation(tx: Transaction, execution: ProcessExecutionRef) {
         if (dispatcher == null) return
-        val current = locked(tx, execution.tenantId, execution.instanceId)
+        val current = instances.read(tx, execution.tenantId, execution.instanceId, LockMode.EXCLUSIVE)
             ?.takeIf { it.correlationId == execution.correlationId && it.status == "ABORTED" } ?: return
         if (!instances.write(tx, current, dispatchFields(ProcessDispatch.CANCEL, clock.now()))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
@@ -658,33 +656,23 @@ class ProcessKernel(
      */
     private fun finishExpiredLease(tx: Transaction, expired: ProcessInstance): Boolean {
         if (!active(tx, expired.tenantId)) return false
-        val current = read(tx, expired.tenantId, expired.instanceId, LockMode.NONE)
+        val current = instances.read(tx, expired.tenantId, expired.instanceId, LockMode.NONE)
             ?.takeIf { it.correlationId == expired.correlationId } ?: return false
         val deadline = current.leaseUntil ?: return false
         if (current.status != RUNNING || current.leaseVersion != expired.leaseVersion ||
             current.currentStep != expired.currentStep || deadline != expired.leaseUntil || clock.now() < deadline
         ) return false
         clearCommands(tx, current)
-        if (locked(tx, current.tenantId, current.instanceId) != current) {
-            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        }
+        instances.lockUnchanged(tx, current)
         if (!instances.write(tx, current, mapOf("status" to text(FAILED), "lease_until" to null))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
         return true
     }
 
-    private fun locked(tx: Transaction, tenantId: TenantId, instanceId: UUID): ProcessInstance? =
-        read(tx, tenantId, instanceId, LockMode.EXCLUSIVE)
-
-    private fun read(tx: Transaction, tenantId: TenantId, instanceId: UUID, lock: LockMode): ProcessInstance? =
-        records.get(tx, tenantId, TABLE, listOf(RecordValue.Uuid(instanceId)), lock)
-            ?.let { instances.decode(tenantId, it) }
-
     /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
     private fun held(tx: Transaction, claimed: ProcessInstance): ProcessInstance? =
-        records.get(tx, claimed.tenantId, TABLE, listOf(RecordValue.Uuid(claimed.instanceId)), LockMode.NONE)
-            ?.let { instances.decode(claimed.tenantId, it) }
+        instances.read(tx, claimed.tenantId, claimed.instanceId, LockMode.NONE)
             ?.takeIf {
                 it.status == RUNNING && it.leaseVersion == claimed.leaseVersion &&
                     it.currentStep == claimed.currentStep &&

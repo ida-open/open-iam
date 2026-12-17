@@ -2,12 +2,14 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -94,6 +96,18 @@ internal object StartKey {
 
 /** Persistenter Instanzstand und Compare-and-Set für seinen aktiven Schritt. */
 internal class ProcessInstances(private val records: RecordStore) {
+    /** Liest die Instanz mit [lock]. */
+    fun read(tx: Transaction, tenantId: TenantId, instanceId: UUID, lock: LockMode): ProcessInstance? =
+        records.get(tx, tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(instanceId)), lock)
+            ?.let { decode(tenantId, it) }
+
+    /** Sperrt [current] `EXCLUSIVE` (SPEC-454 Nr. 11); weicht der gesperrte Stand ab, ist das ein Konflikt. */
+    fun lockUnchanged(tx: Transaction, current: ProcessInstance) {
+        if (read(tx, current.tenantId, current.instanceId, LockMode.EXCLUSIVE) != current) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+    }
+
     /** Schreibt [changes] per Compare-and-Set auf die `leaseVersion` von [current]. */
     fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, RecordValue?>): Boolean =
         records.update(
