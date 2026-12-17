@@ -59,6 +59,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
@@ -389,11 +390,11 @@ class Basiskomposition(
     val processes: ProcessKernel by lazy {
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
-            listOf(access.assign, access.end) + objects.processCommands,
+            listOf(access.assign, access.end) + objects.processRelations.handlers,
             processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
-            commandModes = ProcessCommandModes(objects::processRightsMode),
+            commandModes = ProcessCommandModes(objects.processRelations::mode),
         )
     }
 
@@ -628,7 +629,7 @@ class Basiskomposition(
 
         /** Befehle und Ereignistypen der gebundenen Handler; Katalog, Regelstände und Broker lesen Pakete damit. */
         val PROZESS_DEKLARATIONEN: ProcessDeclarations = AssignmentGate.DECLARATIONS.copy(
-            commands = AssignmentGate.DECLARATIONS.commands + ObjectComponent.PROCESS_DECLARATIONS.commands,
+            commands = AssignmentGate.DECLARATIONS.commands + ObjectProcessRelationCommands.DECLARATIONS,
         )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */

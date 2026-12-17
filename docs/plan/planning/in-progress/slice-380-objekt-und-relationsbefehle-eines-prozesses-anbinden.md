@@ -159,10 +159,10 @@ b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC
 
 **Weg** (kleinste Änderung):
 
-1. `ObjectProcessRelationCommands` (`blf-engine`, intern) baut die drei Handler aus den Teilen von `ObjectComponent`;
-   `ObjectComponent.processCommands` nennt sie, `ObjectComponent.PROCESS_DECLARATIONS` ihre Felder (`relationTypeId`
-   `TEXT`, `sourceId`, `targetId`, bei `REPLACE_RELATION` dazu `previousTargetId`, je `UUID` und Pflicht; die Tabelle
-   in Nr. 1 markiert kein Feld mit `?`).
+1. `ObjectProcessRelationCommands` (`blf-engine`, Konstruktor intern) baut die drei Handler aus den Teilen von
+   `ObjectComponent`, das sie als `processRelations` führt; `handlers` nennt sie, `DECLARATIONS` ihre Felder
+   (`relationTypeId` `TEXT`, `sourceId`, `targetId`, bei `REPLACE_RELATION` dazu `previousTargetId`, je `UUID` und
+   Pflicht; die Tabelle in Nr. 1 markiert kein Feld mit `?`).
 2. Ablauf eines Befehls in der Transaktion des Schritts, ohne Frage an den Port (SPEC-382 Nr. 5 f)): `CAUSES_MISSING`
    bei `unknown` außer bei `DELETE_RELATION` (SPEC-402 Nr. 8); Sperrwahl der Relationsart, `RightsChangeGuard.open`,
    Teilnehmersperre und Sperre der Enden (SPEC-440 Nr. 5 d)); Relationsart (`SCHEMA_VALIDATION_FAILED`), verwaltete
@@ -180,7 +180,7 @@ b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC
 4. `ProcessKernel` erhält eine Sperrwahl je Befehl (`ProcessCommandModes`): Nach der Auswertung der Felder und vor dem
    Handler vergleicht er den verlangten Modus mit dem gehaltenen; weicht er ab, beginnt der Schritt nach dem Rollback
    mit dem verlangten neu, wie beim Umschalten für `END_ASSIGNMENT`. Die Komposition bindet
-   `ObjectComponent.processRightsMode`: `ADVANCE` bei rechterelevanter Relationsart (`ObjectMutationRights.prepare`),
+   `ObjectProcessRelationCommands.mode`: `ADVANCE` bei rechterelevanter Relationsart (`ObjectMutationRights.prepare`),
    sonst `SHARED`. So erhöht die Transaktion, die eine rechterelevante Beziehung ändert, den Zähler als erste Anweisung,
    und jede andere sperrt ihn geteilt (SPEC-386 Nr. 6).
 5. `Basiskomposition` bindet Handler, Sperrwahl und Deklarationen (Katalog, Regelstände, Broker); der Prozesskern

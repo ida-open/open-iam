@@ -57,7 +57,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processCommands] in der Transaktion eines Schritts. Die
+ * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processRelations] in der Transaktion eines Schritts. Die
  * Instanz trägt die Urheber [TRIGGER] und [ACTIVATOR]; dieser hat `onlyBy` `ACTIVATION`. `link` führt von `note` zu
  * `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab
  * und hält Änderung und Handelnde fest.
@@ -220,7 +220,7 @@ internal class ObjectProcessRelationCommandsTest {
         commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
         with: CauseSet = causes,
     ): CommandResult = unitOfWork.execute(scope) { tx ->
-        port.processCommands.single { it.commandType == commandType }.execute(tx, context(with), fields)
+        port.processRelations.handlers.single { it.commandType == commandType }.execute(tx, context(with), fields)
     }
 
     private fun rejected(
@@ -474,7 +474,7 @@ internal class ObjectProcessRelationCommandsTest {
     fun `die Sperrwahl folgt der Relationsart`() {
         val port = component()
         fun mode(commandType: String, type: String) = unitOfWork.execute(scope) { tx ->
-            port.processRightsMode(tx, tenant, commandType, fields(type, n.id, p.id))
+            port.processRelations.mode(tx, tenant, commandType, fields(type, n.id, p.id))
         }
         assertEquals(CounterMode.ADVANCE, mode(CREATE, LINK))
         assertEquals(CounterMode.ADVANCE, mode(REPLACE, LINK))
@@ -502,7 +502,8 @@ internal class ObjectProcessRelationCommandsTest {
         val pkg = """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["note"],"rules":[],
             "processes":[{"id":"d","trigger":{"eventType":"ObjectChanged.v2","typeId":"note"},"steps":[$steps]}]}"""
 
-        val read = RulePackageReader.read(pkg.toByteArray(), ObjectComponent.PROCESS_DECLARATIONS)
+        val declarations = ProcessDeclarations(ObjectProcessRelationCommands.DECLARATIONS)
+        val read = RulePackageReader.read(pkg.toByteArray(), declarations)
         assertEquals("p", read.content.packageId)
         assertThrows<PackageFormatException> {
             RulePackageReader.read(pkg.toByteArray(), ProcessDeclarations(emptyList()))

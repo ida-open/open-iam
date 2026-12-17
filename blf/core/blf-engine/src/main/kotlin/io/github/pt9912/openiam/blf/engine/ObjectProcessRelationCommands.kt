@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -49,7 +50,7 @@ import java.util.UUID
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
  * hier nicht.
  */
-internal class ObjectProcessRelationCommands(
+class ObjectProcessRelationCommands internal constructor(
     private val objects: ObjectStore,
     private val catalog: CatalogView,
     private val relationWriter: ObjectRelationWriter,
@@ -115,11 +116,7 @@ internal class ObjectProcessRelationCommands(
         checkManaged(declaration, rejection)
         if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
         val stored = source?.let(locked::get) ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
-        if (stored.typeId != declaration.sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
-        val targetType = declaration.definition.targetTypeId
-        if (additions.any { objects.typeOf(tx, tenantId, it.targetId) != targetType }) {
-            throw BlfException(ErrorCode.RELATION_INVALID)
-        }
+        checkEnds(tx, tenantId, declaration, stored.typeId, additions)
         val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), additions,
             listOfNotNull(current))
         val write = WriteContext(
@@ -130,13 +127,7 @@ internal class ObjectProcessRelationCommands(
         if (!plan.changes) {
             return CommandResult(CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId)
         }
-        val checked = if (prepared == null) {
-            checkActiveModel(tx, context, rejection)
-            null
-        } else {
-            checkNotNull(rights).check(tx, prepared, checkNotNull(handle), clock.now(), write, emptyList(), plan,
-                stored.id, rejection, RightsCheckContext.PROCESSING)
-        }
+        val checked = checkRights(tx, context, prepared, handle, write, plan, stored.id, rejection)
         val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, null) }
         val applied = relationWriter.apply(tx, tenantId, stored.id, plan)
         mutations.applied(tx, tenantId, applied.mutation())
@@ -161,6 +152,35 @@ internal class ObjectProcessRelationCommands(
         if (relationWriter.managed(declaration)) {
             throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED, declaration.definition.relationId)
         }
+    }
+
+    /** Typ der Quelle und jedes neuen Ziels (`RELATION_INVALID`). */
+    private fun checkEnds(
+        tx: Transaction, tenantId: TenantId, declaration: RegisteredRelation, sourceTypeId: String,
+        additions: List<RelationAddition>,
+    ) {
+        if (sourceTypeId != declaration.sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        val targetType = declaration.definition.targetTypeId
+        if (additions.any { objects.typeOf(tx, tenantId, it.targetId) != targetType }) {
+            throw BlfException(ErrorCode.RELATION_INVALID)
+        }
+    }
+
+    /**
+     * Vorteile der auslösenden Urheber im Kontext `PROCESSING` (SPEC-386 Nr. 4 f), Nr. 8 c)); ohne gebundene Prüfung
+     * die Prüfung des aktiven Modells.
+     */
+    private fun checkRights(
+        tx: Transaction, context: ProcessCommandContext, prepared: ObjectMutationRights.Prepared?,
+        handle: RightsChangeHandle?, write: WriteContext, plan: RelationPlan, source: UUID,
+        rejection: ObjectRejectionTarget,
+    ): ObjectMutationRights.Checked? {
+        if (prepared == null) {
+            checkActiveModel(tx, context, rejection)
+            return null
+        }
+        return checkNotNull(rights).check(tx, prepared, checkNotNull(handle), clock.now(), write, emptyList(), plan,
+            source, rejection, RightsCheckContext.PROCESSING)
     }
 
     /** Ohne gebundene Prüfung weist ein aktives Modell ab (SPEC-386 Nr. 5). */
