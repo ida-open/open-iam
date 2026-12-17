@@ -47,7 +47,7 @@ Produktumbau, JDBC-Ausnahmen und zusätzliche Matrix-Tags liegen außerhalb des 
       Der Vorgängerstand und die getrennten, rot beobachteten fachlichen Gegenproben sind in §7 verankert.
 - [x] `make gates` und unabhängige Reviewer- und Verifier-Berichte bestätigen den Lieferstand.
 - [x] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
-- [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
+- [x] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
 

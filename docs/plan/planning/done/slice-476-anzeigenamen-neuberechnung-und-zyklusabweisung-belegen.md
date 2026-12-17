@@ -61,7 +61,7 @@ bleiben auf dem Bestand.
 - [x] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
 - [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält die Berichte,
       Risikoausgänge, die Registersichtung und den Steering-Loop-Lerneintrag.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

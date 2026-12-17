@@ -49,7 +49,7 @@ haben eigene Prüfumfänge. Änderungen an Produktcode, Coverage und Fixture-DDL
 - [x] `make contract-test`, `make gates` und `make stempel-check` bestätigen den Lieferstand.
 - [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
 - [x] §7 enthält die Closure, die Registersichtung, den Steering-Loop-Eintrag und den Ausgang aller Risiken.
-- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+- [x] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
 

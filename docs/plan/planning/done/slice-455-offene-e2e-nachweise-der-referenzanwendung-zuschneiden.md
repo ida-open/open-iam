@@ -90,7 +90,7 @@ Präzisierung der Zeile nötig ist.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
+- [x] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
 

@@ -123,7 +123,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Review und getrennte Verifikation sind in `docs/reviews/` verankert, Doku ist bei geändertem öffentlichem
       Vertrag aktualisiert. §7 trägt den Steering-Loop-Eintrag, den Register-Beleg oder den Ausgang ohne
       Beobachtung und die Ausgänge aus §6.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

@@ -77,7 +77,7 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
       ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Nr. 6 b)).
 - [x] Review und Verifikation, Closure-Notiz mit Steering-Loop-Lerneintrag, Beobachtungs-Register fortgeschrieben.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

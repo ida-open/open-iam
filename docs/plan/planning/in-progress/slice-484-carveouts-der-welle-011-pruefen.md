@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-080, SPEC-081 und SPEC-082 als Bezug zum Ausnahmerahmen.
 
-**Verantwortlich:** Codex (Zweig `slice-484`).
+**Verantwortlich:** Claude (Zweig `main`), übernommen von Codex am 2026-12-17 auf Entscheidung des Operators.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-16.
 
@@ -33,15 +33,15 @@ Die Produktauflösung und der frisch geprüfte Abschlussstand der Welle folgen i
 
 ## 2. Definition of Done
 
-- [ ] Jeder aktive Carveout ist gegen den veröffentlichten Prüfstand, seinen Auflösungs-Trigger und seinen
+- [x] Jeder aktive Carveout ist gegen den veröffentlichten Prüfstand, seinen Auflösungs-Trigger und seinen
       verbleibenden Folge-Träger geprüft. Die Akten und ihr Index führen dasselbe Prüfdatum.
-- [ ] Der Statusausgang ist je Akte ausdrücklich bestätigt. Der Auditblock in §7 trägt den Beleg für die
+- [x] Der Statusausgang ist je Akte ausdrücklich bestätigt. Der Auditblock in §7 trägt den Beleg für die
       Ergebnisnotiz zur Wellen-Closure.
-- [ ] Die Ergebnisnotiz der Welle enthält den Auditblock vor dem reinen Wellen-Move.
-- [ ] `make gates` und `make stempel-check` sind auf dem exakten Lieferstand grün. Getrennte Review- und
+- [x] Die Ergebnisnotiz der Welle enthält den Auditblock vor dem reinen Wellen-Move.
+- [x] `make gates` und `make stempel-check` sind auf dem exakten Lieferstand grün. Getrennte Review- und
       Verifier-Berichte liegen in `docs/reviews/`.
-- [ ] Closure-Notiz mit Risikoausgang, Registersichtung und Steering-Loop-Eintrag.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Closure-Notiz mit Risikoausgang, Registersichtung und Steering-Loop-Eintrag.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -98,7 +98,9 @@ Die folgenden Ausgänge bestätigen den weiteren Status beider Akten ausdrückli
 
 Der Anspruch von [Slice 454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md) nennt
 `RecalculationRunner.kt`. Der produktive Stand führt für `transactionAttempts` weiter `require`.
-Der Auflösungsbeleg zu SPEC-445 bleibt in der Kernwelle fällig. Für R-16 belegt die
+Der Starttrigger gilt für alle fünf Klassen der Zeile R-46. Den Auflösungsbeleg zu SPEC-445 trägt
+[slice-488](../open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) in der Kernwelle
+(Review F-1, F-2). Für R-16 belegt die
 [Verifikation von Slice 300](../../../reviews/2026-12-10-slice-300-verifikation.md) die Serialisierung des
 Rollenentzugs über `assignmentRevision` in `AssignmentGate.end`.
 [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) trägt die übergreifende Sperrfolge.
@@ -107,11 +109,20 @@ Der [Index](../../carveouts/README.md) weist zwei aktive und sechs aufgelöste A
 Ausnahmevertrag der Gates liegt in SPEC-080 bis SPEC-082. Die beiden aktiven Akten tragen fachliche
 Abweichungen mit Review und Verifikation. Ihr Prüfdatum ist im Index und in beiden Akten gebunden.
 
-**Risikoausgang.** Der Beginn von Slice 454 ist im Audit ausdrücklich als Trigger für die Arbeit erfasst.
-Den Ausgang der Auflösung trägt erst der Produktnachweis der Kernwelle.
+**Risikoausgang.** Entfallen: Der Beginn von Slice 454 ist im Audit ausdrücklich als Trigger für die Arbeit
+erfasst, nicht als Auflösung; den Ausgang der Auflösung trägt erst der Produktnachweis von slice-488.
 
 **Steering-Loop.** Die Sichtung des [Beobachtungs-Registers](../observations/README.md) bindet das Prüfdatum
-an den konkret gelesenen Stand und den veröffentlichten Folge-Träger. Keine neue Beobachtung.
+an den konkret gelesenen Stand und den veröffentlichten Folge-Träger. Das Review fand einen eingetretenen Trigger ohne
+ausführenden Slice: Beleg `evidence/slice-484.md` in `BEO-ALL/uebergebener-befund-ohne-traeger`.
+
+**Lerneintrag.** Ein Audit, das einen eingetretenen Trigger feststellt, nennt im selben Zug den ausführenden Slice;
+„fällig in der Welle“ ist kein Träger. Geschärft ist keine Regel: Der Eintrag zählt im Register.
+
+**Belege.** [Review](../../../reviews/2026-12-17-slice-484-review.md) mit Nachschau (F-1 und F-2 behoben),
+[Verifikation](../../../reviews/2026-12-17-slice-484-verifikation.md) (V-1 und V-4 behoben). Den Auditblock trägt
+die Ergebnisnotiz `wave-011-testabdeckung-results.md` §Trigger-Audit. `make gates` mit `make stempel-check` läuft auf
+dem Stand dieses Commits; der Nachweis steht im Gate-Nachweis des Repos.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

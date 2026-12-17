@@ -64,7 +64,7 @@ monotone Auswertungsfrist nach `SPEC-173` und Prozessschritt-Vorgaben nach `SPEC
       den Diffabgleich zum E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 - [x] Reviewer und Verifier prüfen in getrennten Kontexten. §7 enthält ihre Berichte in `docs/reviews/`,
       den Steering-Loop-Lerneintrag, die Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

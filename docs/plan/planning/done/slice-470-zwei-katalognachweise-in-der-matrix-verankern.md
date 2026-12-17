@@ -55,7 +55,7 @@ beider Zuordnungen. Die bestehenden Assertions zum kompatiblen Release-Standsver
       `make integration-test` nach bestehender Bindung. §7 belegt den Diffabgleich für den E2E-Auslöser.
 - [x] Getrennte Reviewer- und Verifierberichte liegen in `docs/reviews/`. §7 nennt den Steering-Loop-Lerneintrag,
       die Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

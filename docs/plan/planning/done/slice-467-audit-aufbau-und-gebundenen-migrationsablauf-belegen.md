@@ -74,7 +74,7 @@ arbeitet mit einem vorhandenen Prüfvektor und Java-Signaturprüfung.
       nennen ihren Stand, die Orakelgrenzen und den Abgleich der JDBC-Adapterstrecke. Die Verifikation
       hält erwartete und tatsächlich beobachtete Ausgänge der Gegenproben sowie Gate-Herkunft fest.
 - [x] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

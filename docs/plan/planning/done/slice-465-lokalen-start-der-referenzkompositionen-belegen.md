@@ -71,7 +71,7 @@ belegt Versionswechsel, neutrale Schemaeingänge und Offline-Audit. Aus dessen v
 - [x] Separat beauftragter Review und unabhängige Verifikation prüfen die beobachteten Zusagen,
       die Satz- und Zustandsmatrix sowie den Lauf- und Hauptstand. Beide Berichte liegen unter `docs/reviews/`.
 - [x] §7 hält Lerneintrag, Registersichtung und belegte Risikoausgänge fest.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

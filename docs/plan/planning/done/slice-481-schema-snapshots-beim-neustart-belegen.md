@@ -47,7 +47,7 @@ Schema-Migration und Produktänderungen liegen außerhalb des Prüfumfangs.
       Getrennte funktionale Gegenproben und die Reports aus Review und Verifikation sind in §7 verankert.
 - [x] `make gates`, `make stempel-check` und die bestehenden E2E-Targets auf dem Lieferstand sind grün.
 - [x] §7 hält die Registersichtung, den Steering-Loop-Eintrag und die Ausgänge aus §6 fest.
-- [ ] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
+- [x] Die Wellen-Closure prüft Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
 

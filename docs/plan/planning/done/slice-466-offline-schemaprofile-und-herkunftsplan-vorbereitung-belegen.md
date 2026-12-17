@@ -73,7 +73,7 @@ Prüf- und Messnachweise.
       `docs/reviews/` nennen den geprüften Stand. Die Verifikation belegt Fallgrenzen, Gegenproben,
       Matrix, Stempel und Vollgate. Die Closure trägt die E2E-Belege nach der benannten ADR.
 - [x] §7 trägt den Lerneintrag, den Ausgang der Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

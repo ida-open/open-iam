@@ -53,7 +53,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       Der Sensorindex und die Sensorbeschreibung bilden die neue Fallbindung ab.
 - [x] Getrennter Review- und Verifier-Bericht liegt in `docs/reviews/`.
 - [x] Closure-Notiz mit Laufbelegen, Risikoausgängen, Registersichtung und Steering-Loop-Lerneintrag.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

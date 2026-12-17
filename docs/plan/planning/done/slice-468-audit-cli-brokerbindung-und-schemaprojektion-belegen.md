@@ -70,7 +70,7 @@ endet an den neutralen Dateien im Zielverzeichnis.
       Weitere Eingangsänderungen lösen die Wiederholung nach `SPEC-542` aus.
 - [x] Reviewer und Verifier prüfen in getrennten Kontexten und verankern ihre Berichte in `docs/reviews/`.
       Der Lerneintrag, die Registersichtung und ein belegter Ausgang je Risiko stehen in §7.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

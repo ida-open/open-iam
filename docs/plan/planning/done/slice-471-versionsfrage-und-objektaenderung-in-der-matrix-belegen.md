@@ -61,7 +61,7 @@ Ablauf. Der separate Abweisungsfall trägt seinen eigenen Audit-Nachweis.
       konkreten nativen JUnit-Fall. Bei weiteren Eingangsänderungen greift `SPEC-542` Anm. 10 Nr. 6 b).
 - [x] Reviewer und Verifier prüfen in getrennten Kontexten. §7 verankert die Berichte unter `docs/reviews/`,
       den Lerneintrag, die Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

@@ -57,7 +57,7 @@ Verträge aus SPEC-457 sowie SPEC-463 folgen ihren bestehenden Trägern.
 - [x] Sensorindex und Beschreibung der Unit-Prüfung folgen der neuen Fallbindung.
 - [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`; §7 enthält sie, Risikoausgänge,
       die Registersichtung und den Steering-Loop-Lerneintrag.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

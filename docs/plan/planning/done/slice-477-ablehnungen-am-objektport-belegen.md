@@ -67,7 +67,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Getrennte Reviewer- und Verifier-Berichte liegen in `docs/reviews/`.
 - [x] §7 verankert die Closure-Notiz, den Steering-Loop-Lerneintrag, die Registersichtung und
       zu jedem Risiko einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 

@@ -33,6 +33,8 @@ ihre Formprüfung ein Gate wird, welche Festlegungen dafür eine eigene Klasse b
 einem Merge veraltet ist (`BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`, 6×). Ergebnis ist eine Folge-ADR oder
 die begründete Bestätigung von
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) mit neuem Trigger.
+Gewogen wird dabei Alternative F3 (Mutationsproben als Beleg der Tags): `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
+erreichte in der Welle 33 Belege, und die Prosa-Regel allein hielt die Klasse nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

@@ -63,7 +63,7 @@ Ausschnitt. Die direkte Zuordnung von `SPEC-259` ergänzt den schon in Welle 011
       den Auslöserabgleich für E2E nach `SPEC-542` Anm. 10 Nr. 7.
 - [x] Reviewer und Verifier prüfen in getrennten Kontexten. §7 verankert ihre Berichte in `docs/reviews/`,
       den Lerneintrag, die Registersichtung und je Risiko einen belegten Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
