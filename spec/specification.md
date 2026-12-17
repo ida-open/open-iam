@@ -24202,26 +24202,27 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    ```text
    AccessDecisionPort {
      decide(context: SecurityContext, request: DecisionRequest): Decision
-     fulfil(context: SecurityContext, decisionId, obligationId, evidence: ObligationEvidence): Decision
+     fulfil(context: SecurityContext, decisionId: UUID, obligationId: Text, evidence: ObligationEvidence): Decision
      simulate(context: SecurityContext, request: SimulationRequest): DecisionSimulation
-     explain(context: SecurityContext, decisionId): DecisionExplanation
-     get(context: SecurityContext, decisionId): DecisionView
+     explain(context: SecurityContext, decisionId: UUID): DecisionExplanation
+     get(context: SecurityContext, decisionId: UUID): DecisionView
    }
    DecisionRequest {
      requestId: Text, subject: SubjectRef, actor: PrincipalRef?, onBehalfOf: DelegationRef?, resource: ResourceRef,
      action: Text, accessId: Text?, context: Map<Text, TypedValue>, subjectAuthentication: AuthenticationBound?
    }
    SubjectRef           { type: Text, id: Text }
-   ResourceRef          { type: Text, id: Text, scope?: Text }
-   DelegationRef        { delegationId: Text }
-   AuthenticationBound  { authenticatedAt: Instant, validUntil: Instant, evidenceRef?: Text }
+   ResourceRef          { type: Text, id: Text, scope: Text? }
+   DelegationRef        { delegationId: UUID }
+   AuthenticationBound  { authenticatedAt: Instant, validUntil: Instant, evidenceRef: Text? }
    Decision {
-     decisionId: UUID, tenantId, outcome: PERMIT | CONDITIONAL | DENY, code?, issuedAt, validUntil?,
-     policy { packageId, version, digest }, epoch: Long, inputState { readSequence: Long, signalIds[] },
-     obligations[] Obligation, advice[] Advice, reasons[] Reason, pendingPreconditions[] obligationId,
-     binding { pepId, accessId?, bindingDigest }
+     decisionId: UUID, tenantId: TenantId, outcome: Outcome, code: ErrorCode?, issuedAt: Instant,
+     validUntil: Instant?, policy: PolicyRef, epoch: Long, inputState: InputState, obligations: List<Obligation>,
+     advice: List<Advice>, reasons: List<Reason>, pendingPreconditions: List<Text>, binding: DecisionBinding
    }
-   Reason { kind: RULE | BOUNDARY | GUARD | SIGNAL | OBLIGATION | LIMIT | LOCK, ref?: Text, code }
+   InputState { readSequence: Long, signalIds: List<Text> }
+   DecisionBinding { pepId: Text, accessId: Text?, bindingDigest: Text }
+   Reason { kind: RULE | BOUNDARY | GUARD | SIGNAL | OBLIGATION | LIMIT | LOCK, ref: Text?, code: ErrorCode }
    Outcome = PERMIT | CONDITIONAL | DENY
    SimulationRequest { request: DecisionRequest, packageId: Text?, version: Long? }
    DecisionSimulation { outcome: Outcome, code: ErrorCode?, reasons: List<Reason>, obligations: List<Obligation>,
@@ -24443,10 +24444,10 @@ Technische Ausführung von
 
    ```text
    SourceBinding {
-     tenantId, sourceId, kind: PUSH | PULL, principal? { issuer, principalId }, adapter?: Text,
-     signalTypes[] { type, version }, subjectScopes[] { subjectType, resourceType? }, trustRefs[] anchorId,
-     priority: Int, configVersion: Long, state: PROPOSED | ACTIVE | BLOCKED | REJECTED, blockedBy?: BLOCK | PROTECTIVE,
-     proposedBy, approvedBy?, version
+     tenantId: TenantId, sourceId: Text, kind: PUSH | PULL, principal: PrincipalRef?, adapter: Text?,
+     signalTypes: List<SignalTypeRef>, subjectScopes: List<SubjectScope>, trustRefs: List<Text>, priority: Int,
+     configVersion: Long, state: PROPOSED | ACTIVE | BLOCKED | REJECTED | WITHDRAWN, blockedBy: BLOCK | PROTECTIVE | null,
+     proposedBy: PrincipalRef, approvedBy: PrincipalRef?, version: Long
    }
    ```
 
@@ -24478,9 +24479,9 @@ Technische Ausführung von
 
    ```text
    SignalEnvelope {
-     signalId: Text, sourceId, type, typeVersion, subject?: SubjectRef, resource?: ResourceRef,
-     observedAt: Instant, validUntil: Instant, sequence?: Long, value: TypedValue, evidenceRef?: Text,
-     signature?: Bytes, revokes?: signalId
+     signalId: Text, sourceId: Text, type: Text, typeVersion: Int, subject: SubjectRef?, resource: ResourceRef?,
+     observedAt: Instant, validUntil: Instant, sequence: Long?, value: TypedValue, evidenceRef: Text?,
+     signature: Bytes?, revokes: Text?
    }
    ```
 
@@ -24577,8 +24578,8 @@ g), h) und i).
 
    ```text
    EnforcementPoint {
-     tenantId, pepId, principal { issuer, principalId }, scope { subjectTypes[], resourceTypes[], actions[] },
-     capabilities[] { obligationType, version, phases[] }, capabilityEvidence: Text, terminate: Boolean,
+     tenantId: TenantId, pepId: Text, principal: PrincipalRef, scope: PepScope, capabilities: List<Capability>,
+     capabilityEvidence: Text, terminate: Boolean,
      verify: Boolean, idempotentTermination: Boolean, state: PROPOSED | ACTIVE | BLOCKED | REJECTED,
      proposedBy: PrincipalRef, approvedBy: PrincipalRef?, version: Long
    }
@@ -25182,11 +25183,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    nennen nicht beide dieselbe `coordinationRef`, ist die Freigabe `BINDING_OVERLAP`, und die Bindung schreibt nicht.
    Wie zwei unabhängige Installationen sich abgrenzen, prüft das Framework nicht; die Betreiberanleitung nennt es als
    Pflicht des Betreibers (SPEC-202 Nr. 6).
-4. **Eigentum und Teilverwaltung:** `Ownership { resourceId, proof: CREATED | ADOPTED, adoptedBy?, managedFields[],
-   managedMembers: Boolean }`. Eine Ressource ohne Eintrag ist Fremdbestand und wird allein gelesen. `CREATED` schreibt
-   die Bibliothek mit dem Anlegen, `ADOPTED` allein eine Übernahme, die die Fachdomäne freigibt. Eigentum und
-   Verwaltungsumfang werden getrennt geprüft: Ein Schreibaufruf auf ein Feld außerhalb von `managedFields` oder auf
-   Mitglieder ohne `managedMembers` ist `FIELD_NOT_MANAGED`, auch bei Eigentum.
+4. **Eigentum und Teilverwaltung:** `Ownership` (Signatur unten). Eine Ressource ohne Eintrag ist Fremdbestand und wird
+   allein gelesen. `CREATED` schreibt die Bibliothek mit dem Anlegen, `ADOPTED` allein eine Übernahme, die die
+   Fachdomäne freigibt. Eigentum und Verwaltungsumfang werden getrennt geprüft: Ein Schreibaufruf auf ein Feld außerhalb
+   von `managedFields` oder auf Mitglieder ohne `managedMembers` ist `FIELD_NOT_MANAGED`, auch bei Eigentum.
 
    ```text
    Ownership { resourceId: UUID, proof: CREATED | ADOPTED, adoptedBy: PrincipalRef?, managedFields: List<Text>,
