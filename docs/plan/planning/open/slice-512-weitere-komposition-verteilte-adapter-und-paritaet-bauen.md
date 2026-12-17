@@ -95,6 +95,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Messaging-, Prozess- und Telemetrie-Adapter haben Hauptcode; die weitere Komposition initialisiert mit ihnen.
+      `ProvisioningOrderPort` und `UndeterminedValuePort` haben eine Umsetzung in `src/main`, die die
+      REST-Positionen `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie.
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -111,8 +113,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `ProvisioningOrderPort` und `UndeterminedValuePort` haben eine Umsetzung in `src/main`, die die REST-Positionen
-      `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

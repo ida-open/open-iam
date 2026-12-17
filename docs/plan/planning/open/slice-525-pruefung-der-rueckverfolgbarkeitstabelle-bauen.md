@@ -33,8 +33,9 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Lauf prüft die Tabelle von `SPEC-280`: Jede im Lastenheft definierte Kennung steht genau einmal, eine
-zurückgezogene als „zurückgezogen“, und jeder Nachweis nennt ein bestehendes Gate, ein Szenario, einen Fall des
-Security-Testkatalogs oder eine Inspektion. Heute prüft weder ein Gate noch eine Regel von `make docs-check`
+zurückgezogene als „zurückgezogen“, und jeder Nachweis hat eine der Formen nach `SPEC-280` Nr. 2 (Gate, Szenario, Fall
+des
+Security-Testkatalogs oder Inspektion). Heute prüft weder ein Gate noch eine Regel von `make docs-check`
 die Tabelle.
 
 **Herkunft:**
