@@ -153,10 +153,11 @@ von [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauer
 
 > - **Negative (Bedingungen jeder Zustimmung):** Gegeben: Der Fall von „Negative (Auslöser nicht prüfbar)“; je einer
 >   anderen Person als B gehören D1 ohne die Systemrolle `security-officer`, D2 als Security Officer ohne Erlaubnis der
->   Policy für das Aufheben, D3 als Security Officer, der die Bedingung nach LH-FA-06 j) nicht erfüllt, etwa mit
->   fälligem Austritt, und D4 als Security Officer der Person von K. Wenn: nach der Zustimmung von B jeder von ihnen
->   dem Aufheben der Sperre oder dem Wechsel nach `LEFT` zustimmt, und in einem zweiten Fall D2 als erster und danach
->   B. Dann: wird jede Zustimmung von D1 bis D4 abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund
+>   Policy für das Aufheben, D3 als Security Officer, der die Bedingung nach
+>   [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) nicht erfüllt, etwa mit
+>   fälligem Austritt, und D4 als Security Officer der Person von K. Wenn: nach der Zustimmung von B jeder von ihnen dem
+>   Aufheben der Sperre oder dem Wechsel nach `LEFT` zustimmt, und in einem zweiten Fall D2 als erster und danach B.
+>   Dann: wird jede Zustimmung von D1 bis D4 abgelehnt und ist auditiert; K bleibt `DISABLED` mit dem Grund
 >   `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die die Bedingungen nur bei der ersten Zustimmung prüft, lässt den
 >   Nachweis fehlschlagen.
 
@@ -164,9 +165,9 @@ Geänderter Wortlaut:
 
 | Referenz | Änderung |
 | --- | --- |
-| [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) | „Haben im Mandanten keine zwei Personen außer der der gesperrten Identität die Systemrolle, bleibt die Sperre, bis die Anwendung einer weiteren Person die Systemrolle zuteilt (LH-FA-38 g)).“ wird zu „Erfüllen im Mandanten keine zwei Personen außer der der gesperrten Identität diese Bedingungen, bleibt die Sperre, bis zwei es tun; die Systemrolle teilt die Anwendung zu (LH-FA-38 g)).“ |
-| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) | nach „das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`)“ eingefügt: „und die Zustimmung zu ihrem gemeinsamen Aufheben (LH-FA-55 e))“ |
-| [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | „heben zwei Security Officer verschiedener Personen sie gemeinsam auf (LH-FA-55 e))“ wird zu „heben zwei Security Officer verschiedener Personen sie gemeinsam auf, und ob einer von ihnen der Auslöser ist, bleibt dann ungeprüft (LH-FA-55 e))“ |
+| [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) | „Haben im Mandanten keine zwei Personen außer der der gesperrten Identität die Systemrolle, bleibt die Sperre, bis die Anwendung einer weiteren Person die Systemrolle zuteilt ([LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)).“ wird zu „Erfüllen im Mandanten keine zwei Personen außer der der gesperrten Identität diese Bedingungen, bleibt die Sperre, bis zwei es tun; die Systemrolle teilt die Anwendung zu ([LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)).“ |
+| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) | nach „das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`)“ eingefügt: „und die Zustimmung zu ihrem gemeinsamen Aufheben ([LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e))“ |
+| [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | „heben zwei Security Officer verschiedener Personen sie gemeinsam auf ([LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e))“ wird zu „heben zwei Security Officer verschiedener Personen sie gemeinsam auf, und ob einer von ihnen der Auslöser ist, bleibt dann ungeprüft ([LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e))“ |
 
 Die Sätze von b) und e) sind danach je durch ein Kriterium gedeckt: Schlüsselwechsel durch „Negative
 (Schlüsselwechsel)“; Abweisung eines Security Officers allein durch „Negative (Auslöser nicht prüfbar)“; verschiedene
