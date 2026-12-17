@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-04.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-17.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -3631,7 +3631,8 @@ nicht auf die Ablage und scheitert nicht an ihr.
   sperrt das Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf ([`ARC-073`](#arc-073)); die
   übrigen werden bedient. Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine
   Audit-Lücke, kein Verwerfen offener Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster
-  gesetzte Sicherheitssperre gilt in keinem Fall; der Betreiber setzt sie erneut.
+  gesetzte Sicherheitssperre und ein dort liegender Austritt gelten nach dem Restore, wenn ihr Eintrag in der Ablage
+  steht ([`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)).
 - d) **Die Löschung gewinnt.** Beziehungen und Zuweisungen, die der wiederhergestellte Stand noch auf ein gelöschtes
   Objekt oder von ihm führt, entfernt bzw. beendet das Anwenden auditiert
   ([SPEC-125](specification.md#spec-125--relationen-und-löschen) g)). Ein im Verlustfenster entferntes Ziel entfernt der
