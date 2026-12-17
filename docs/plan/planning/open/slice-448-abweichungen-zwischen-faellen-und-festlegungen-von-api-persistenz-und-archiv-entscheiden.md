@@ -231,7 +231,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   Typregistrierung und den Katalog
   [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
-  [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
+  [slice-440](../next/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
   keine der Stellen dort ist eine dieser zwanzig (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz). Nr. 20
   steht hier, obwohl die Fälle in `blf-testing` liegen, weil sie eine Zeile von `SPEC-441` betrifft.
 
@@ -292,7 +292,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
 `in-progress/`, insbesondere
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
-[slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)).
+[slice-440](../next/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
