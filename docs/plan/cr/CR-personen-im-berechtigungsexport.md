@@ -1,7 +1,7 @@
 # CR — Personen im Berechtigungsexport
 
 **Projekt:** ida-open/open-iam  
-**Status:** Angenommen (2026-12-17)  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.101.0  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen.  
 **Änderungsart:** Funktionale Erweiterung  
 

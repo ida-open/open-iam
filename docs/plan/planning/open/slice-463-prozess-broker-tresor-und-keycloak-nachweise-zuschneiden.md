@@ -40,7 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Der Architect legt für die noch ungetragenen Katalog-Orakel aus Slice 431 den fachlichen Nachweis
 in der verlangten Komposition und für die übrigen betroffenen Fälle den fachlich passenden Prüfplatz fest.
 
-Eingang sind die Fälle in §7 von Slice 431 und die zugehörigen Berichtszeilen. Entscheidend für die Zuordnung ist
+Eingang sind die Fälle in §7 von Slice 431 und die zugehörigen Berichtszeilen. Dazu kommt aus `SEC-95` der Teil
+„gleichzeitige `advance`-Aufrufe führen genau einen Schritt aus“, den
+[slice-153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) mit dem
+Satzspeicher des Testkits nicht prüfen kann. Entscheidend für die Zuordnung ist
 der vollständige Aufbau und Ausgang der Katalogzeile. Ein Folgeplan kann mehrere Teile mit demselben Fixture tragen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -67,6 +70,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die 56 Fälle aus §7 von Slice 431 sind diesen Entscheidungen zugeordnet. Ein reiner Prüffall einer
       tieferen Teststufe erhält dort seine prüfbare Klausel. Eine neue Katalog-Zeile kommt mit eigener vertraglicher
       Zusage und formalem Nachweis zustande. Ein bestehender vollständiger Nachweis wird wiederverwendet.
+- [ ] `SEC-95`, gleichzeitige `advance`-Aufrufe: Träger mit Fall, Prüfplatz (PostgreSQL mit Prozesskern) und
+      Gegenprobe ist benannt.
 
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -102,7 +107,8 @@ nutzt die echte Instanz, die vorgesehene Provisionierung und die Profile nach SP
 |---|---|
 | E2E-004, E2E-005 | Einmalige externe Wirkung einer idempotenten Activity und Status der Instanz; Crash nach festgeschriebener Fachwirkung mit Neustart und Replay. Prozessinstanz, fachliche Wirkung, Audit und Outbox vor und nach Wiederaufnahme beobachten. |
 | E2E-013, E2E-023, E2E-024 | Ergebnisse aus [289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md), [296](slice-296-deklarierte-prozessereignisse-erzeugen.md) und [297](slice-297-registrierte-prozess-activities-ausfuehren.md) zusammenführen. Im formalen Bericht fehlen die Bindung der Freigabe und die laufende Instanz bzw. Activity über Standwechsel, das Replikat nach Neustart und der eindeutige Start bei doppelter Zustellung mit den Gegenproben zu ungültigen Deklarationen. |
-| E2E-040, E2E-046, REG-E2E-018 | [slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) trägt `get` und `list` je Status, `process.read`, Objektleserecht und Mandant sowie die vier `advance`-Wartezustände mit unverändertem Zustand. [Slice 310](../done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md#7-closure-notiz) trägt die technische Probe für E2E-046. In den formalen Profilen sind insbesondere Initialisierungsfehler, buchstabengleiche gespeicherte Kennung, Formwechsel und Abschluss derselben wartenden Instanz gemeinsam nachzuweisen. |
+| E2E-040, E2E-046, REG-E2E-018 | [slice-153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) trägt `get` und `list` je Status, `process.read`, Objektleserecht und Mandant sowie die vier `advance`-Wartezustände mit unverändertem Zustand. [Slice 310](../done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md#7-closure-notiz) trägt die technische Probe für E2E-046. In den formalen Profilen sind insbesondere Initialisierungsfehler, buchstabengleiche gespeicherte Kennung, Formwechsel und Abschluss derselben wartenden Instanz gemeinsam nachzuweisen. |
+| SEC-95 (gleichzeitige `advance`) | Zwei gleichzeitige `advance`-Aufrufe für dieselbe fällige Instanz führen genau einen Schritt aus; die Zusage hängt am Compare-and-Set auf `lease_version` der Datenhaltung. |
 | REG-E2E-009, REG-E2E-015 | Regulärer Durchlauf, Umkehrung der Ereignisreihenfolge, Doppel und fremde Kennung; Frist und Timer mit Neustart; Grenzzeit, Anlage bei Gleichzeitigkeit und Bereinigung auch im gesperrten Mandanten. Orakel: einmaliger Verbrauch, fachliche Wirkung, Audit und Ausbleiben einer Wirkung bei zu früher oder fremder Nachricht. |
 | E2E-027, E2E-028, E2E-049, REG-E2E-011 | Frist relativ zu `sentAt` mit Standardwert, ungültigem Wert und Neustart im gesperrten Mandanten; Aufruf während Initialisierung/Abschaltung, mit realem Fristablauf und beendetem oder später wiederholtem Auftrag; parallele Verbraucher, Broker-Unterbrechung, Rollenverteilung, intakte gegenüber veränderter Nachricht, Sperre und wertfreier Umschlag. Der Scanner- und Bytevergleich gilt je Ereignistyp, auch nach Quittungsverlust und Objektlöschung. |
 | E2E-032, PSEUDO-E2E-011, PSEUDO-E2E-017, PSEUDO-E2E-021 | Writer und Schlüsselabgleich aus [317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und [280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anbinden. PSEUDO-E2E-011 übernimmt den Writer-Ausfallpfad mit Wiederaufnahme. Offen sind die formale Fehlerinjektion an Schreib- und Commit-Grenzen, konkurrierende Objekt- und Relationsmutationen, Schlüsselwechsel mit `REKEY_VAULT` und die fortlaufend überlappenden fachlichen Mutationen am selben Mandanten. `E2E-007` in [Slice 456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md) deckt den konkurrierenden Versionskonflikt ab. |

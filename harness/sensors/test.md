@@ -32,7 +32,9 @@ Der Testquellsatz von `blf-testing` prüft Claim, die Restmeldung für fällige 
 ausbleibende Objektschreibvorgänge bei gleicher Berechnung sowie die Materialisierung und Fortsetzung der
 Aktivierungsarbeit mit den gebundenen Speichern des Testkits.
 Dort prüfen die Engine-Fälle am Broker-Eingang Rollenbindung und Arbeitsaufnahme, Frist und Prüfwert,
-erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit.
+erklärte Verbraucher und die Auftragsanlage mit Quittung nach dem Commit. Der Vertragsfall zum Prüfwert läuft über
+den Broker im Speicher gegen die Umsetzung des Eingangs. Die Szenarien von `ProcessStepPort` und
+`ProcessInstanceQueryPort` laufen gegen den Prozesskern und seine Lesesicht.
 
 Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschriebenen Eingaben den Fehlercode
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den

@@ -33,7 +33,7 @@ Lesen über `ProcessInstanceQueryPort` aus demselben persistenten Prozesszustand
 
 **Abgrenzung:** Die Prozess-Engine und ihr Adapter bleiben eigener Lieferumfang. `advance` ist der interne
 Rückruf des Prozess-Adapters. Die benannten Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93`
-bindet [slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+bindet [slice-153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
 an die Kernports.
 Den Rollen-Dispatch zum Prozesseingang trägt
 [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
@@ -131,7 +131,7 @@ Wartezustände, Abbruch und dauerhafte `wake`-/`cancel`-Aufrufe samt ihren Träg
 
 Beide Ports und die Produktionsbindung liegen auf dem Hauptzweig. Unabhängige Prüfung und grüne Gates
 belegen Zustandswechsel und Lesesicht. §7 enthält den Lerneintrag. Die Ports stehen
-[slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+[slice-153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
 für die dort genannten Szenarien zur Verfügung.
 
 ## 6. Risiken und offene Punkte
@@ -161,7 +161,7 @@ für die dort genannten Szenarien zur Verfügung.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-278.md).
 - **Folge-Slices:**
-  [Slice 153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+  [Slice 153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
   trägt die Port-Szenarien.
   [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   trägt die produktive Abbruchanforderung.

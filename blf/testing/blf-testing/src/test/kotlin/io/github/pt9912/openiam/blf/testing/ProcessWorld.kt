@@ -42,8 +42,8 @@ import java.util.UUID
 
 /**
  * Prozesskern über den Doubles des Testkits: Satzspeicher mit den Tabellen der Schemaressource von `blf-process`,
- * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, Audit und der Handler
- * `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus [offset].
+ * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, aufgezeichnetes Audit und
+ * der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus [offset].
  */
 internal class ProcessWorld {
     val satz = SatzWelt()
@@ -74,15 +74,26 @@ internal class ProcessWorld {
             packages[tenantId]?.takeIf { it.stand.packageId == packageId && it.stand.version == version }
     }
 
-    /** `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`. */
+    /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
+    var evaluationFails = false
+
+    /**
+     * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
+     * scheitert die Auswertung.
+     */
     private val evaluation = StepEvaluation { _, _, step, subjectId, _, _ ->
+        check(!evaluationFails) { "eingespielter Auswertungsfehler" }
         when (step.stepId) {
             "check" -> StepInputs(true, UUID(0, 1), emptyMap())
             else -> StepInputs(null, null, mapOf("identityId" to TypedValue.Text(checkNotNull(subjectId).toString())))
         }
     }
+    /** Jedes Auditereignis, das der Kern in einer Transaktion übergibt, auch einer später zurückgerollten. */
+    val audited = mutableListOf<AuditEventDraft>()
     private val audit = object : AuditWriter {
-        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) = Unit
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            audited += events
+        }
     }
 
     fun kernel(

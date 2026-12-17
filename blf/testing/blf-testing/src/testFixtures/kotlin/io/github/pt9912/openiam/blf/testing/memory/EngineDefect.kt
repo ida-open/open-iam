@@ -99,6 +99,12 @@ enum class EngineDefect {
     /** Der Typ erreicht die Verarbeitung in Kleinschreibung. */
     CHANGES_TYPE,
 
+    /** Die Umsetzung des Eingangs prüft den Prüfwert mit dem Typ aus der Outbox statt mit dem der Nachricht. */
+    INTAKE_IGNORES_TYPE,
+
+    /** Die Umsetzung des Eingangs prüft den Prüfwert mit dem Inhalt aus der Outbox statt mit dem der Nachricht. */
+    INTAKE_IGNORES_BODY,
+
     /** Der Name des Abonnements erreicht die Verarbeitung in Kleinschreibung. */
     RENAMES_SUBSCRIPTION,
 
