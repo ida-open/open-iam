@@ -15,23 +15,23 @@ zeile	JDBC	JdbcOutboxReadAccess.kt	84	            val text = rows.getString("hea
 zeile	JDBC	JdbcOutboxReadAccess.kt	85	            val bytea = rows.metaData.getColumnTypeName(rows.findColumn("body")) == "bytea"
 zeile	JDBC	JdbcOutboxReadAccess.kt	86	            return OutboxHeaderValue(text, bytea && isTextColumn("headers"))
 zeile	JDBC	JdbcOutboxReadAccess.kt	90	        get() = when (val encoded = rows.getObject("body")) {
-zeile	JDBC	JdbcOutboxReadAccess.kt	91	            is ByteArray -> OutboxBodyValue.Bytes(encoded)
-zeile	JDBC	JdbcOutboxReadAccess.kt	92	            is String -> OutboxBodyValue.Base64Url(encoded)
-zeile	JDBC	JdbcOutboxReadAccess.kt	93	            else -> error("Outbox-Inhalt hat keinen gültigen Spaltentyp")
+zeile	Logik	JdbcOutboxReadAccess.kt	91	            is ByteArray -> OutboxBodyValue.Bytes(encoded)
+zeile	Logik	JdbcOutboxReadAccess.kt	92	            is String -> OutboxBodyValue.Base64Url(encoded)
+zeile	Logik	JdbcOutboxReadAccess.kt	93	            else -> error("Outbox-Inhalt hat keinen gültigen Spaltentyp")
 zeile	JDBC	JdbcOutboxReadAccess.kt	94	        }
 zeile	JDBC	JdbcOutboxReadAccess.kt	97	        rows.getObject(column, OffsetDateTime::class.java)?.let { time ->
 zeile	JDBC	JdbcOutboxReadAccess.kt	98	            PostgresTimestamp(time, rows.getLong("${column}_submicro"))
 zeile	JDBC	JdbcOutboxReadAccess.kt	99	        }
 zeile	JDBC	JdbcOutboxReadAccess.kt	101	    private fun isTextColumn(column: String) = rows.metaData.getColumnTypeName(rows.findColumn(column)) == "text"
-datei	JdbcOutboxReadAccess.kt	25	0	25	0
+datei	JdbcOutboxReadAccess.kt	25	3	22	0
 zeile	Logik	OutboxReadValues.kt	93	} catch (_: IllegalArgumentException) {
 datei	OutboxReadValues.kt	1	1	0	0
 zeile	Logik	PostgresAuditChain.kt	17	    if (tx.scope != TransactionScope.Installation && tx.scope != scope) throw ScopeViolation()
 zeile	Logik	PostgresAuditChain.kt	18	    return when (scope) {
-zeile	Logik	PostgresAuditChain.kt	19	        is TransactionScope.Tenant -> PostgresAuditChain(tx.jdbc(scope.tenantId), scope.tenantId, null)
-zeile	Logik	PostgresAuditChain.kt	20	        TransactionScope.Installation -> PostgresAuditChain(
-zeile	Logik	PostgresAuditChain.kt	21	            tx.jdbc(null),
-zeile	Logik	PostgresAuditChain.kt	22	            null,
+zeile	JDBC	PostgresAuditChain.kt	19	        is TransactionScope.Tenant -> PostgresAuditChain(tx.jdbc(scope.tenantId), scope.tenantId, null)
+zeile	JDBC	PostgresAuditChain.kt	20	        TransactionScope.Installation -> PostgresAuditChain(
+zeile	JDBC	PostgresAuditChain.kt	21	            tx.jdbc(null),
+zeile	JDBC	PostgresAuditChain.kt	22	            null,
 zeile	Logik	PostgresAuditChain.kt	23	            installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID),
 zeile	JDBC	PostgresAuditChain.kt	28	internal class PostgresAuditChain(
 zeile	JDBC	PostgresAuditChain.kt	29	    val connection: Connection,
@@ -45,7 +45,7 @@ zeile	JDBC	PostgresAuditChain.kt	37	    val headKey = if (tenantId != null) "ten
 zeile	JDBC	PostgresAuditChain.kt	38	    val checkpointTable = if (tenantId != null) "blf_audit_checkpoint" else "blf_installation_audit_checkpoint"
 zeile	JDBC	PostgresAuditChain.kt	39	    val checkpointFilter = if (tenantId != null) " WHERE tenant_id = ?" else ""
 zeile	Logik	PostgresAuditChain.kt	40	    private val rootHash = installationId?.let(AuditJson::installationRoot)
-zeile	JDBC	PostgresAuditChain.kt	42	    private val head = PostgresAuditHead(JdbcAuditHeadAccess(this, rootHash), installationId, rootHash)
+zeile	Logik	PostgresAuditChain.kt	42	    private val head = PostgresAuditHead(JdbcAuditHeadAccess(this, rootHash), installationId, rootHash)
 zeile	Logik	PostgresAuditChain.kt	45	    fun lockHead(): Pair<Long, AuditHead> = head.lockHead()
 zeile	Logik	PostgresAuditChain.kt	48	    fun lockExistingHead(): Pair<Long, AuditHead>? = head.lockExistingHead()
 zeile	Logik	PostgresAuditChain.kt	50	    fun readHead(): AuditHead? = head.readHead()
@@ -67,7 +67,7 @@ zeile	JDBC	PostgresAuditChain.kt	113	        ).use {
 zeile	JDBC	PostgresAuditChain.kt	114	            chain.bindTenant(it, 1)
 zeile	JDBC	PostgresAuditChain.kt	115	            val result = if (lock) messmarke(PostgresMarke.AUDIT_HEAD_LOCK) { it.executeQuery() } else it.executeQuery()
 zeile	JDBC	PostgresAuditChain.kt	116	            result.use { rows -> if (rows.next()) project(JdbcAuditRow(rows)) else null }
-zeile	JDBC	PostgresAuditChain.kt	121	        val tenantId = chain.tenantId
+zeile	Logik	PostgresAuditChain.kt	121	        val tenantId = chain.tenantId
 zeile	Logik	PostgresAuditChain.kt	122	        if (tenantId != null) {
 zeile	JDBC	PostgresAuditChain.kt	123	            chain.connection.prepareStatement(
 zeile	JDBC	PostgresAuditChain.kt	124	                "INSERT INTO blf_audit_head (tenant_id, sequence) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING",
@@ -81,14 +81,14 @@ zeile	JDBC	PostgresAuditChain.kt	134	                it.setString(1, chain.insta
 zeile	JDBC	PostgresAuditChain.kt	135	                it.setString(2, rootHash)
 zeile	JDBC	PostgresAuditChain.kt	136	                it.executeUpdate()
 zeile	JDBC	PostgresAuditChain.kt	139	    }
-datei	PostgresAuditChain.kt	55	15	40	0
+datei	PostgresAuditChain.kt	55	13	42	0
 zeile	Logik	PostgresAuditChainStore.kt	28	    constructor() : this(null)
 zeile	JDBC	PostgresAuditChainStore.kt	113	private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : AuditStoreAccess {
-zeile	JDBC	PostgresAuditChainStore.kt	114	    override val tenantId: TenantId? get() = chain.tenantId
-zeile	JDBC	PostgresAuditChainStore.kt	116	    override fun lockHead(): AuditHead = chain.lockHead().second
-zeile	JDBC	PostgresAuditChainStore.kt	118	    override fun readHead(): AuditHead? = chain.readHead()
-zeile	JDBC	PostgresAuditChainStore.kt	120	    override fun lockExistingHead(): Boolean = chain.lockExistingHead() != null
-zeile	JDBC	PostgresAuditChainStore.kt	123	        chain.verifyInstallation()
+zeile	Logik	PostgresAuditChainStore.kt	114	    override val tenantId: TenantId? get() = chain.tenantId
+zeile	Logik	PostgresAuditChainStore.kt	116	    override fun lockHead(): AuditHead = chain.lockHead().second
+zeile	Logik	PostgresAuditChainStore.kt	118	    override fun readHead(): AuditHead? = chain.readHead()
+zeile	Logik	PostgresAuditChainStore.kt	120	    override fun lockExistingHead(): Boolean = chain.lockExistingHead() != null
+zeile	Logik	PostgresAuditChainStore.kt	123	        chain.verifyInstallation()
 zeile	JDBC	PostgresAuditChainStore.kt	124	        chain.connection.prepareStatement(
 zeile	JDBC	PostgresAuditChainStore.kt	131	                           SELECT sequence FROM ${chain.eventTable}
 zeile	JDBC	PostgresAuditChainStore.kt	132	                           WHERE ${chain.eventKey} = owner_id AND audit_id = after_id
@@ -167,11 +167,11 @@ zeile	JDBC	PostgresAuditChainStore.kt	240	        it.setString(1, chain.eventOwn
 zeile	JDBC	PostgresAuditChainStore.kt	241	        it.setObject(2, auditId)
 zeile	JDBC	PostgresAuditChainStore.kt	242	        it.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
 zeile	JDBC	PostgresAuditChainStore.kt	243	    }
-datei	PostgresAuditChainStore.kt	85	2	83	0
+datei	PostgresAuditChainStore.kt	85	7	78	0
 zeile	JDBC	PostgresAuditLog.kt	92	private class JdbcAuditAppendAccess(private val chain: PostgresAuditChain) : AuditAppendAccess {
-zeile	JDBC	PostgresAuditLog.kt	93	    override val tenantId: TenantId? get() = chain.tenantId
-zeile	JDBC	PostgresAuditLog.kt	94	    override val installationId: String? get() = chain.installationId
-zeile	JDBC	PostgresAuditLog.kt	96	    override fun lockHead(): Pair<Long, AuditHead> = chain.lockHead()
+zeile	Logik	PostgresAuditLog.kt	93	    override val tenantId: TenantId? get() = chain.tenantId
+zeile	Logik	PostgresAuditLog.kt	94	    override val installationId: String? get() = chain.installationId
+zeile	Logik	PostgresAuditLog.kt	96	    override fun lockHead(): Pair<Long, AuditHead> = chain.lockHead()
 zeile	Logik	PostgresAuditLog.kt	99	        val tenant = tenantId
 zeile	Logik	PostgresAuditLog.kt	100	        if (tenant != null) insertTenant(tenant.value, values)
 zeile	Logik	PostgresAuditLog.kt	101	        else insertInstallation(requireNotNull(installationId), values)
@@ -189,9 +189,9 @@ zeile	Logik	PostgresAuditLog.kt	117	        val tenantValues = requireNotNull(va
 zeile	JDBC	PostgresAuditLog.kt	118	        chain.connection.prepareStatement(
 zeile	JDBC	PostgresAuditLog.kt	119	            "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, " +
 zeile	JDBC	PostgresAuditLog.kt	125	        ).use {
-zeile	JDBC	PostgresAuditLog.kt	126	            val record = values.record
-zeile	JDBC	PostgresAuditLog.kt	127	            val event = record.event
-zeile	JDBC	PostgresAuditLog.kt	128	            val draft = event.draft
+zeile	Logik	PostgresAuditLog.kt	126	            val record = values.record
+zeile	Logik	PostgresAuditLog.kt	127	            val event = record.event
+zeile	Logik	PostgresAuditLog.kt	128	            val draft = event.draft
 zeile	JDBC	PostgresAuditLog.kt	129	            it.setString(1, tenant)
 zeile	JDBC	PostgresAuditLog.kt	130	            it.setLong(2, values.sequence)
 zeile	JDBC	PostgresAuditLog.kt	131	            it.setObject(3, draft.auditId)
@@ -222,9 +222,9 @@ zeile	JDBC	PostgresAuditLog.kt	156	    }
 zeile	JDBC	PostgresAuditLog.kt	159	        chain.connection.prepareStatement(
 zeile	JDBC	PostgresAuditLog.kt	160	            "INSERT INTO blf_installation_audit_event (installation_id, sequence, audit_id, action, occurred_at, " +
 zeile	JDBC	PostgresAuditLog.kt	163	        ).use {
-zeile	JDBC	PostgresAuditLog.kt	164	            val record = values.record
-zeile	JDBC	PostgresAuditLog.kt	165	            val event = record.event
-zeile	JDBC	PostgresAuditLog.kt	166	            val draft = event.draft
+zeile	Logik	PostgresAuditLog.kt	164	            val record = values.record
+zeile	Logik	PostgresAuditLog.kt	165	            val event = record.event
+zeile	Logik	PostgresAuditLog.kt	166	            val draft = event.draft
 zeile	JDBC	PostgresAuditLog.kt	167	            it.setString(1, id)
 zeile	JDBC	PostgresAuditLog.kt	168	            it.setLong(2, values.sequence)
 zeile	JDBC	PostgresAuditLog.kt	169	            it.setObject(3, draft.auditId)
@@ -246,7 +246,7 @@ zeile	JDBC	PostgresAuditLog.kt	189	    private fun PreparedStatement.bindSchemaT
 zeile	Logik	PostgresAuditLog.kt	193	    val remainder = time.nano % precisionNanos
 zeile	JDBC	PostgresAuditLog.kt	194	    if (remainder == 0) setNull(index, Types.BIGINT) else setLong(index, remainder.toLong())
 zeile	JDBC	PostgresAuditLog.kt	195	}
-datei	PostgresAuditLog.kt	78	5	73	0
+datei	PostgresAuditLog.kt	78	14	64	0
 zeile	Logik	PostgresAuditRows.kt	90	        else -> error("Der Audit-Zeitpunkt fehlt")
 datei	PostgresAuditRows.kt	1	1	0	0
 zeile	JDBC	PostgresCommandBatch.kt	16	internal class JdbcCommandBatch(private val connection: Connection) : CommandBatch {
@@ -267,27 +267,27 @@ datei	PostgresCommandBatch.kt	14	0	14	0
 zeile	Logik	PostgresConnectionPool.kt	27	    settings: PersistenceSettings = PersistenceSettings(),
 zeile	JDBC	PostgresConnectionPool.kt	111	        } catch (ignored: SQLException) {
 datei	PostgresConnectionPool.kt	2	1	1	0
-zeile	Logik	PostgresCounterStore.kt	19	        JdbcCounterAccess(tx.jdbc(tenant), tenant, (tx as? JdbcTransaction)?.prelockedRights == true)
+zeile	JDBC	PostgresCounterStore.kt	19	        JdbcCounterAccess(tx.jdbc(tenant), tenant, (tx as? JdbcTransaction)?.prelockedRights == true)
 zeile	JDBC	PostgresCounterStore.kt	49	    private class JdbcCounterAccess(
 zeile	JDBC	PostgresCounterStore.kt	50	        private val connection: Connection,
 zeile	JDBC	PostgresCounterStore.kt	51	        private val tenantId: TenantId,
 zeile	JDBC	PostgresCounterStore.kt	52	        override val prelockedRights: Boolean,
 zeile	JDBC	PostgresCounterStore.kt	54	        private val erasure: CounterErasure = JdbcCounterErasure(connection, tenantId)
 zeile	Logik	PostgresCounterStore.kt	56	        override fun slot(counter: CounterKey): CounterSlotAccess = when (counter) {
-zeile	Logik	PostgresCounterStore.kt	57	            CounterKey.Rights -> CounterSlot(connection, tenantId, null)
-zeile	Logik	PostgresCounterStore.kt	58	            is CounterKey.Package -> CounterSlot(connection, tenantId, counter.packageId)
+zeile	JDBC	PostgresCounterStore.kt	57	            CounterKey.Rights -> CounterSlot(connection, tenantId, null)
+zeile	JDBC	PostgresCounterStore.kt	58	            is CounterKey.Package -> CounterSlot(connection, tenantId, counter.packageId)
 zeile	JDBC	PostgresCounterStore.kt	59	        }
-zeile	JDBC	PostgresCounterStore.kt	61	        override fun eraseRights(): Int = erasure.eraseRights()
-zeile	JDBC	PostgresCounterStore.kt	63	        override fun erasePackages(limit: Int): Int = erasure.erasePackages(limit)
+zeile	Logik	PostgresCounterStore.kt	61	        override fun eraseRights(): Int = erasure.eraseRights()
+zeile	Logik	PostgresCounterStore.kt	63	        override fun erasePackages(limit: Int): Int = erasure.erasePackages(limit)
 zeile	JDBC	PostgresCounterStore.kt	66	    private class JdbcCounterSession(
 zeile	JDBC	PostgresCounterStore.kt	67	        private val connection: Connection,
 zeile	JDBC	PostgresCounterStore.kt	70	        private val slot by lazy(LazyThreadSafetyMode.NONE) { CounterSlot(connection, tenantId, null) }
 zeile	JDBC	PostgresCounterStore.kt	72	        override val autoCommit: Boolean get() = connection.autoCommit
-zeile	JDBC	PostgresCounterStore.kt	74	        override fun acquire() = slot.takeSharedSessionLock()
+zeile	Logik	PostgresCounterStore.kt	74	        override fun acquire() = slot.takeSharedSessionLock()
 zeile	JDBC	PostgresCounterStore.kt	76	        override fun rollback() = connection.rollback()
 zeile	JDBC	PostgresCounterStore.kt	79	            connection.autoCommit = true
 zeile	JDBC	PostgresCounterStore.kt	80	        }
-zeile	JDBC	PostgresCounterStore.kt	82	        override fun release() = slot.releaseSharedSessionLock()
+zeile	Logik	PostgresCounterStore.kt	82	        override fun release() = slot.releaseSharedSessionLock()
 zeile	JDBC	PostgresCounterStore.kt	84	        override fun discard() = connection.abort(Runnable::run)
 zeile	JDBC	PostgresCounterStore.kt	87	    private class CounterSlot(
 zeile	JDBC	PostgresCounterStore.kt	88	        private val connection: Connection,
@@ -301,7 +301,7 @@ zeile	JDBC	PostgresCounterStore.kt	99	            val function = if (mode == Cou
 zeile	JDBC	PostgresCounterStore.kt	101	            val marker = if (packageId == null) " /* rights:$mode */" else ""
 zeile	JDBC	PostgresCounterStore.kt	102	            connection.prepareStatement("SELECT $function(?)$marker").use { statement ->
 zeile	JDBC	PostgresCounterStore.kt	103	                statement.setLong(1, key)
-zeile	JDBC	PostgresCounterStore.kt	104	                if (packageId == null) {
+zeile	Logik	PostgresCounterStore.kt	104	                if (packageId == null) {
 zeile	JDBC	PostgresCounterStore.kt	105	                    messmarke(PostgresMarke.RIGHTS_LOCK, detail = mode.name) { statement.execute() }
 zeile	JDBC	PostgresCounterStore.kt	107	                    statement.execute()
 zeile	JDBC	PostgresCounterStore.kt	108	                }
@@ -324,7 +324,7 @@ zeile	JDBC	PostgresCounterStore.kt	131	        }
 zeile	JDBC	PostgresCounterStore.kt	134	            connection.prepareStatement(sql.write).use { statement ->
 zeile	JDBC	PostgresCounterStore.kt	135	                val next = bindKey(statement)
 zeile	JDBC	PostgresCounterStore.kt	136	                statement.setLong(next, value)
-zeile	JDBC	PostgresCounterStore.kt	137	                if (packageId == null) {
+zeile	Logik	PostgresCounterStore.kt	137	                if (packageId == null) {
 zeile	JDBC	PostgresCounterStore.kt	138	                    messmarke(PostgresMarke.RIGHTS_WRITE, detail = CounterMode.ADVANCE.name) { statement.executeUpdate() }
 zeile	JDBC	PostgresCounterStore.kt	140	                    statement.executeUpdate()
 zeile	JDBC	PostgresCounterStore.kt	141	                }
@@ -334,7 +334,7 @@ zeile	JDBC	PostgresCounterStore.kt	147	            val id = packageId ?: return 
 zeile	JDBC	PostgresCounterStore.kt	148	            statement.setString(2, id)
 zeile	JDBC	PostgresCounterStore.kt	149	            return 3
 zeile	JDBC	PostgresCounterStore.kt	158	            withCounterSession(JdbcCounterSession(connection, tenantId), work)
-datei	PostgresCounterStore.kt	67	7	60	0
+datei	PostgresCounterStore.kt	67	10	57	0
 zeile	Messung	PostgresJfr.kt	11	@Name("openiam.RecalculationPostgres")
 zeile	Messung	PostgresJfr.kt	15	    @JvmField var lauf: String = ""
 zeile	Messung	PostgresJfr.kt	18	    @JvmField var marke: String = ""
@@ -423,7 +423,7 @@ datei	PostgresObjectDeletionLog.kt	32	0	32	0
 zeile	Logik	PostgresObjectVersionProvenance.kt	22	    (this as JdbcTransaction).writtenObjectVersions.add(
 zeile	Logik	PostgresObjectVersionProvenance.kt	23	        WrittenObjectVersion(instance.tenantId, instance.typeId, instance.id, instance.version),
 zeile	Logik	PostgresObjectVersionProvenance.kt	25	}
-zeile	JDBC	PostgresObjectVersionProvenance.kt	38	        read(ProvenanceQuery(history, tenantId, objectId, fromVersion, throughVersion)) { query, collect ->
+zeile	Logik	PostgresObjectVersionProvenance.kt	38	        read(ProvenanceQuery(history, tenantId, objectId, fromVersion, throughVersion)) { query, collect ->
 zeile	JDBC	PostgresObjectVersionProvenance.kt	39	            val sql = "SELECT * FROM ${query.history} WHERE tenant_id = ? AND id = ? " +
 zeile	JDBC	PostgresObjectVersionProvenance.kt	41	            connection.prepareStatement(sql).use { statement ->
 zeile	JDBC	PostgresObjectVersionProvenance.kt	42	                statement.setString(1, query.tenantId.value)
@@ -435,7 +435,7 @@ zeile	JDBC	PostgresObjectVersionProvenance.kt	47	                    while (rows
 zeile	JDBC	PostgresObjectVersionProvenance.kt	48	                }
 zeile	JDBC	PostgresObjectVersionProvenance.kt	49	            }
 zeile	JDBC	PostgresObjectVersionProvenance.kt	50	        }
-zeile	Logik	PostgresObjectVersionProvenance.kt	63	        val connection = tx.jdbc(key.tenantId)
+zeile	JDBC	PostgresObjectVersionProvenance.kt	63	        val connection = tx.jdbc(key.tenantId)
 zeile	Logik	PostgresObjectVersionProvenance.kt	64	        val writtenVersions = (tx as JdbcTransaction).writtenObjectVersions
 zeile	Logik	PostgresObjectVersionProvenance.kt	65	        record(key, provenance, history, writtenVersions) { request ->
 zeile	JDBC	PostgresObjectVersionProvenance.kt	66	            connection.prepareStatement(
@@ -464,15 +464,15 @@ zeile	JDBC	PostgresOutboxStore.kt	41	            statement.setString(6, entry.ty
 zeile	JDBC	PostgresOutboxStore.kt	42	            statement.setString(7, entry.key)
 zeile	JDBC	PostgresOutboxStore.kt	43	            val legacyBytes = statement.parameterMetaData.getParameterTypeName(10) == "bytea"
 zeile	Logik	PostgresOutboxStore.kt	44	            val headers = CanonicalJson.write(entry.headers)
-zeile	Logik	PostgresOutboxStore.kt	46	            statement.setObject(8, if (legacyBytes) "\n$headers" else headers, Types.OTHER)
+zeile	JDBC	PostgresOutboxStore.kt	46	            statement.setObject(8, if (legacyBytes) "\n$headers" else headers, Types.OTHER)
 zeile	Logik	PostgresOutboxStore.kt	47	            val trace = entry.traceContext?.let {
 zeile	Logik	PostgresOutboxStore.kt	48	                CanonicalJson.write(mapOf("traceparent" to it.traceparent, "tracestate" to it.tracestate))
 zeile	JDBC	PostgresOutboxStore.kt	50	            statement.setObject(9, trace, Types.OTHER)
-zeile	JDBC	PostgresOutboxStore.kt	51	            if (legacyBytes) {
+zeile	Logik	PostgresOutboxStore.kt	51	            if (legacyBytes) {
 zeile	JDBC	PostgresOutboxStore.kt	52	                statement.setBytes(10, entry.body)
-zeile	Logik	PostgresOutboxStore.kt	54	                statement.setString(10, Base64.getUrlEncoder().withoutPadding().encodeToString(entry.body))
+zeile	JDBC	PostgresOutboxStore.kt	54	                statement.setString(10, Base64.getUrlEncoder().withoutPadding().encodeToString(entry.body))
 zeile	JDBC	PostgresOutboxStore.kt	56	            statement.setString(11, entry.messageDigest)
-zeile	Logik	PostgresOutboxStore.kt	57	            statement.setObject(12, CauseSetCodec.write(entry.causes), Types.OTHER)
+zeile	JDBC	PostgresOutboxStore.kt	57	            statement.setObject(12, CauseSetCodec.write(entry.causes), Types.OTHER)
 zeile	JDBC	PostgresOutboxStore.kt	58	            messmarke(PostgresMarke.OUTBOX_INSERT) { statement.executeUpdate() }
 zeile	JDBC	PostgresOutboxStore.kt	60	    }
 zeile	Logik	PostgresOutboxStore.kt	63	        reader.unsent(tx, tenantId, after, limit)
@@ -482,7 +482,7 @@ zeile	Logik	PostgresOutboxStore.kt	72	        writer.markSent(tx, tenantId, even
 zeile	Logik	PostgresOutboxStore.kt	75	        reader.trace(tx, tenantId, eventId)
 zeile	Logik	PostgresOutboxStore.kt	78	        writer.purgeSent(tx, tenantId, sentUntil, limit)
 zeile	Logik	PostgresOutboxStore.kt	81	        writer.eraseTenant(tx, tenantId, limit)
-datei	PostgresOutboxStore.kt	33	14	19	0
+datei	PostgresOutboxStore.kt	33	12	21	0
 zeile	JDBC	PostgresPolicyBudget.kt	25	        if (method.name in STATEMENT_FACTORIES) beforeRead()
 zeile	JDBC	PostgresPolicyBudget.kt	26	        when (val result = invoke(connection, method, arguments)) {
 zeile	JDBC	PostgresPolicyBudget.kt	27	            is CallableStatement -> statement(CallableStatement::class.java, result)
@@ -590,7 +590,7 @@ zeile	JDBC	PostgresPseudonymVault.kt	206	        val lookups = buildList {
 zeile	JDBC	PostgresPseudonymVault.kt	208	                getString(5)?.let { add(VaultLookupValues(it, getString(6))) }
 zeile	JDBC	PostgresPseudonymVault.kt	209	            } while (next())
 zeile	JDBC	PostgresPseudonymVault.kt	210	        }
-zeile	JDBC	PostgresPseudonymVault.kt	211	        return VaultEntryValues(token, sealKeyId, sealed, refCount, lookups)
+zeile	Logik	PostgresPseudonymVault.kt	211	        return VaultEntryValues(token, sealKeyId, sealed, refCount, lookups)
 zeile	JDBC	PostgresPseudonymVault.kt	215	    private fun <T> vaultQuery(sql: String, bind: PreparedStatement.() -> Unit, read: ResultSet.() -> T): T = try {
 zeile	JDBC	PostgresPseudonymVault.kt	216	        connection.prepareStatement(sql).use { statement ->
 zeile	JDBC	PostgresPseudonymVault.kt	217	            statement.bind()
@@ -598,7 +598,7 @@ zeile	JDBC	PostgresPseudonymVault.kt	218	            statement.executeQuery().us
 zeile	JDBC	PostgresPseudonymVault.kt	220	    } catch (failure: SQLException) {
 zeile	JDBC	PostgresPseudonymVault.kt	221	        throw SQLException("Tresorspeicher konnte die Operation nicht ausführen", failure.sqlState)
 zeile	JDBC	PostgresPseudonymVault.kt	222	    }
-datei	PostgresPseudonymVault.kt	71	0	71	0
+datei	PostgresPseudonymVault.kt	71	1	70	0
 zeile	JDBC	PostgresRecalculationAccess.kt	15	private class JdbcRecalculationAccess(private val connection: Connection) : RecalculationAccess {
 zeile	JDBC	PostgresRecalculationAccess.kt	16	    override val sql: RecordSql = JdbcRecordSql(connection)
 zeile	JDBC	PostgresRecalculationAccess.kt	23	    ): T = connection.prepareStatement(sql).use { statement ->
@@ -612,45 +612,45 @@ zeile	JDBC	PostgresRecalculationAccess.kt	31	        }
 zeile	JDBC	PostgresRecalculationAccess.kt	32	    }
 zeile	JDBC	PostgresRecalculationAccess.kt	36	    JdbcRecalculationAccess(tx.jdbc(tenantId))
 datei	PostgresRecalculationAccess.kt	12	0	12	0
-zeile	Logik	PostgresRecalculationInputs.kt	89	        openAccess(tx, tenantId).sql.update(
-zeile	Logik	PostgresRecalculationInputs.kt	101	            """.trimIndent(),
-zeile	Logik	PostgresRecalculationInputs.kt	102	            listOf(tenantId.value, objectId),
-zeile	Logik	PostgresRecalculationInputs.kt	104	    }
-datei	PostgresRecalculationInputs.kt	4	4	0	0
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	12	        require(connection.autoCommit)
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	13	        connection.autoCommit = false
+zeile	JDBC	PostgresRecalculationInputs.kt	89	        openAccess(tx, tenantId).sql.update(
+zeile	JDBC	PostgresRecalculationInputs.kt	101	            """.trimIndent(),
+zeile	JDBC	PostgresRecalculationInputs.kt	102	            listOf(tenantId.value, objectId),
+zeile	JDBC	PostgresRecalculationInputs.kt	104	    }
+datei	PostgresRecalculationInputs.kt	4	0	4	0
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	12	        require(connection.autoCommit)
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	13	        connection.autoCommit = false
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	14	        try {
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	15	            connection.createStatement().use { statement ->
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	16	                statement.execute("SET LOCAL search_path TO public")
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	17	                statement.execute(
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	18	                    "LOCK TABLE blf_recalculation_job, blf_activation_job, blf_rule_package_lifecycle, " +
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	21	                statement.executeQuery(jobConflict).use { rows ->
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	22	                    check(!rows.next()) {
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	23	                        val pending = rows.getString("pending_id")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	24	                        val completed = rows.getString("completed_id")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	25	                        val tenant = rows.getString("tenant_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	22	                    check(!rows.next()) {
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	23	                        val pending = rows.getString("pending_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	24	                        val completed = rows.getString("completed_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	25	                        val tenant = rows.getString("tenant_id")
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	26	                        "Berechnungsstand-Upgrade angehalten. Offener Auftrag $pending und Abschluss $completed " +
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	27	                            "im Mandanten $tenant."
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	29	                }
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	30	                statement.executeQuery(activationConflict).use { rows ->
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	31	                    check(!rows.next()) {
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	32	                        val packageId = rows.getString("package_id")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	33	                        val sequence = rows.getLong("sequence")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	34	                        val typeId = rows.getString("type_id")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	35	                        val completed = rows.getString("completed_id")
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	36	                        val tenant = rows.getString("tenant_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	31	                    check(!rows.next()) {
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	32	                        val packageId = rows.getString("package_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	33	                        val sequence = rows.getLong("sequence")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	34	                        val typeId = rows.getString("type_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	35	                        val completed = rows.getString("completed_id")
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	36	                        val tenant = rows.getString("tenant_id")
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	37	                        "Berechnungsstand-Upgrade angehalten. Offene Aktivierungsgruppe $packageId#$sequence/$typeId " +
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	38	                            "und Abschluss $completed im Mandanten $tenant."
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	40	                }
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	41	                statement.executeQuery("SELECT to_regclass('public.blf_recalculation_stand') IS NULL").use { rows ->
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	42	                    check(rows.next() && rows.getBoolean(1)) {
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	42	                    check(rows.next() && rows.getBoolean(1)) {
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	43	                        "Zieltabelle blf_recalculation_stand bereits vorhanden. Workerstart bleibt gesperrt. " +
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	44	                            "Die Anleitung beschreibt die Wiederherstellung vor einem erneuten Upgrade."
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	46	                }
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	47	                statement.execute(generatedDdl)
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	49	            connection.commit()
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	49	            connection.commit()
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	50	        } catch (failure: Exception) {
-zeile	Logik	PostgresRecalculationStandUpgrade.kt	51	            runCatching { connection.rollback() }.exceptionOrNull()?.let(failure::addSuppressed)
+zeile	JDBC	PostgresRecalculationStandUpgrade.kt	51	            runCatching { connection.rollback() }.exceptionOrNull()?.let(failure::addSuppressed)
 zeile	Logik	PostgresRecalculationStandUpgrade.kt	52	            throw failure
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	54	    }
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	61	        WHERE lifecycle.tenant_id = $job.tenant_id AND lifecycle.package_id = $job.rule_package_id
@@ -661,7 +661,7 @@ zeile	JDBC	PostgresRecalculationStandUpgrade.kt	73	        LEFT JOIN LATERAL (${
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	77	    """.trimIndent()
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	87	        LEFT JOIN LATERAL (${sequenceOf("completed")}) AS newer ON true
 zeile	JDBC	PostgresRecalculationStandUpgrade.kt	90	    """.trimIndent()
-datei	PostgresRecalculationStandUpgrade.kt	44	24	20	0
+datei	PostgresRecalculationStandUpgrade.kt	44	9	35	0
 zeile	JDBC	PostgresRecalculationStands.kt	47	private class JdbcRecalculationStandAccess(private val connection: Connection) : RecalculationStandAccess {
 zeile	JDBC	PostgresRecalculationStands.kt	49	        connection.prepareStatement(
 zeile	JDBC	PostgresRecalculationStands.kt	50	            "SELECT attribute_id, sequence FROM blf_recalculation_stand " +
@@ -739,33 +739,33 @@ zeile	Logik	PostgresRecordValues.kt	38	        else -> error("Spaltenart $type h
 zeile	JDBC	PostgresRecordValues.kt	90	    bindRecordParameter(index, recordParameter(value))
 zeile	Logik	PostgresRecordValues.kt	102	    else -> throw IllegalArgumentException("Wert hat keine RecordStore-Speicherform")
 datei	PostgresRecordValues.kt	3	2	1	0
-zeile	Logik	PostgresRegisteredObjectStore.kt	75	        val connection = tx.jdbc(tenantId)
+zeile	JDBC	PostgresRegisteredObjectStore.kt	75	        val connection = tx.jdbc(tenantId)
 zeile	Logik	PostgresRegisteredObjectStore.kt	76	        val layout = layouts[typeId] ?: return emptyList()
 zeile	JDBC	PostgresRegisteredObjectStore.kt	77	        return PostgresObjectVersionProvenance.read(connection, layout.history, tenantId, objectId,
 zeile	JDBC	PostgresRegisteredObjectStore.kt	78	            fromVersion, throughVersion) { rows -> layout.historical(JdbcRecordRows(rows), tenantId) }
-zeile	JDBC	PostgresRegisteredObjectStore.kt	84	    ) = PostgresObjectVersionProvenance.record(
-zeile	JDBC	PostgresRegisteredObjectStore.kt	85	        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
-zeile	JDBC	PostgresRegisteredObjectStore.kt	86	    ) { layout(typeId).history }
+zeile	Logik	PostgresRegisteredObjectStore.kt	84	    ) = PostgresObjectVersionProvenance.record(
+zeile	Logik	PostgresRegisteredObjectStore.kt	85	        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
+zeile	Logik	PostgresRegisteredObjectStore.kt	86	    ) { layout(typeId).history }
 zeile	Logik	PostgresRegisteredObjectStore.kt	294	            throw failure
 zeile	Logik	PostgresRegisteredObjectStore.kt	314	            else -> throw failure
 zeile	JDBC	PostgresRegisteredObjectStore.kt	334	private class JdbcRegisteredObjectAccess(private val tx: Transaction, private val connection: Connection) :
 zeile	JDBC	PostgresRegisteredObjectStore.kt	336	    override val sql: RecordSql = JdbcRecordSql(connection)
-zeile	JDBC	PostgresRegisteredObjectStore.kt	337	    override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
+zeile	Logik	PostgresRegisteredObjectStore.kt	337	    override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
 zeile	JDBC	PostgresRegisteredObjectStore.kt	339	        connection.removeRecalculationStands(tenantId, id)
-datei	PostgresRegisteredObjectStore.kt	13	4	9	0
+datei	PostgresRegisteredObjectStore.kt	13	7	6	0
 zeile	Logik	PostgresSchema.kt	67	            "Grundschema des PostgreSQL-Adapters fehlt"
 datei	PostgresSchema.kt	1	1	0	0
 zeile	JDBC	PostgresStores.kt	61	        val suffix = when (lock) {
 zeile	JDBC	PostgresStores.kt	62	            LockMode.NONE -> ""
 zeile	JDBC	PostgresStores.kt	63	            LockMode.SHARED -> " FOR SHARE"
 zeile	JDBC	PostgresStores.kt	64	            LockMode.EXCLUSIVE -> " FOR UPDATE"
-zeile	Logik	PostgresStores.kt	66	        val connection = tx.jdbc(tenantId)
-zeile	Logik	PostgresStores.kt	67	        if (lock != LockMode.NONE) connection.lockTenant(tenantId, shared = lock == LockMode.SHARED)
+zeile	JDBC	PostgresStores.kt	66	        val connection = tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	67	        if (lock != LockMode.NONE) connection.lockTenant(tenantId, shared = lock == LockMode.SHARED)
 zeile	JDBC	PostgresStores.kt	68	        return connection.prepareStatement("SELECT $READ_COLUMNS FROM blf_tenant WHERE tenant_id = ?$suffix").use {
 zeile	JDBC	PostgresStores.kt	69	            it.setString(1, tenantId.value)
 zeile	JDBC	PostgresStores.kt	70	            it.executeQuery().use { rows -> if (rows.next()) tenant(rows) else null }
-zeile	Logik	PostgresStores.kt	75	        val connection = tx.jdbc(tenant.tenantId)
-zeile	Logik	PostgresStores.kt	76	        connection.lockTenant(tenant.tenantId, shared = false)
+zeile	JDBC	PostgresStores.kt	75	        val connection = tx.jdbc(tenant.tenantId)
+zeile	JDBC	PostgresStores.kt	76	        connection.lockTenant(tenant.tenantId, shared = false)
 zeile	JDBC	PostgresStores.kt	77	        connection.prepareStatement(
 zeile	JDBC	PostgresStores.kt	78	            "INSERT INTO blf_tenant ($COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 zeile	JDBC	PostgresStores.kt	79	        ).use {
@@ -773,15 +773,15 @@ zeile	JDBC	PostgresStores.kt	80	            it.setString(1, tenant.tenantId.valu
 zeile	JDBC	PostgresStores.kt	81	            bindFields(connection, it, 2, tenant)
 zeile	JDBC	PostgresStores.kt	82	            it.executeUpdate()
 zeile	JDBC	PostgresStores.kt	84	    }
-zeile	Logik	PostgresStores.kt	87	        val connection = tx.jdbc(tenant.tenantId)
-zeile	Logik	PostgresStores.kt	88	        connection.lockTenant(tenant.tenantId, shared = false)
+zeile	JDBC	PostgresStores.kt	87	        val connection = tx.jdbc(tenant.tenantId)
+zeile	JDBC	PostgresStores.kt	88	        connection.lockTenant(tenant.tenantId, shared = false)
 zeile	JDBC	PostgresStores.kt	89	        return connection.prepareStatement(
 zeile	JDBC	PostgresStores.kt	90	            "UPDATE blf_tenant SET state = ?, version = ?, locks = ?, since = ?, deletion_due_at = ?, " +
 zeile	JDBC	PostgresStores.kt	93	        ).use {
 zeile	JDBC	PostgresStores.kt	94	            bindFields(connection, it, 1, tenant)
 zeile	JDBC	PostgresStores.kt	95	            it.setString(9, tenant.tenantId.value)
 zeile	JDBC	PostgresStores.kt	96	            it.setLong(10, expectedVersion)
-zeile	Logik	PostgresStores.kt	97	            it.executeUpdate() == 1
+zeile	JDBC	PostgresStores.kt	97	            it.executeUpdate() == 1
 zeile	Logik	PostgresStores.kt	102	        val key = Sha256.hex("open-iam/tenant-registry/v1\u0000${tenantId.value}").take(16).toULong(16).toLong()
 zeile	JDBC	PostgresStores.kt	103	        val function = if (shared) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
 zeile	JDBC	PostgresStores.kt	104	        prepareStatement("SELECT $function(?)").use { statement ->
@@ -797,7 +797,7 @@ zeile	JDBC	PostgresStores.kt	117	        statement.setObject(first + 5, tenant.e
 zeile	JDBC	PostgresStores.kt	118	        statement.setObject(first + 6, tenant.keyDestructionPending, Types.BOOLEAN)
 zeile	JDBC	PostgresStores.kt	119	        bindKeys(connection, statement, first + 7, tenant.recordedDestroyedKeys)
 zeile	JDBC	PostgresStores.kt	120	    }
-zeile	JDBC	PostgresStores.kt	123	        when {
+zeile	Logik	PostgresStores.kt	123	        when {
 zeile	JDBC	PostgresStores.kt	124	            keys == null -> statement.setNull(index, Types.OTHER)
 zeile	JDBC	PostgresStores.kt	125	            statement.parameterMetaData.getParameterType(index) == Types.ARRAY ->
 zeile	JDBC	PostgresStores.kt	126	                statement.setArray(index, connection.createArrayOf("text", keys.toTypedArray()))
@@ -810,12 +810,12 @@ zeile	JDBC	PostgresStores.kt	137	        ).use {
 zeile	JDBC	PostgresStores.kt	138	            state?.let { wanted -> it.setString(1, wanted.name) }
 zeile	JDBC	PostgresStores.kt	139	            it.executeQuery().use { rows -> buildList { while (rows.next()) add(tenant(rows)) } }
 zeile	JDBC	PostgresStores.kt	144	        val pending = rows.getBoolean(8).takeUnless { rows.wasNull() }
-zeile	Logik	PostgresStores.kt	145	        val keys = rows.getString(9)?.let { json -> (JsonReader.read(json) as List<*>).map { it as String } }
+zeile	JDBC	PostgresStores.kt	145	        val keys = rows.getString(9)?.let { json -> (JsonReader.read(json) as List<*>).map { it as String } }
 zeile	JDBC	PostgresStores.kt	146	        return Tenant(
 zeile	JDBC	PostgresStores.kt	147	            TenantId(rows.getString(1)),
 zeile	JDBC	PostgresStores.kt	148	            TenantState.valueOf(rows.getString(2)),
 zeile	JDBC	PostgresStores.kt	149	            rows.getLong(3),
-zeile	Logik	PostgresStores.kt	150	            checkNotNull(rows.instantAt(5)) { "Mandantensatz ohne since" },
+zeile	JDBC	PostgresStores.kt	150	            checkNotNull(rows.instantAt(5)) { "Mandantensatz ohne since" },
 zeile	JDBC	PostgresStores.kt	151	            decodeLocks(rows.getString(4)),
 zeile	JDBC	PostgresStores.kt	152	            rows.instantAt(6),
 zeile	JDBC	PostgresStores.kt	153	            rows.instantAt(7),
@@ -833,22 +833,22 @@ zeile	Logik	PostgresStores.kt	171	        }
 zeile	Logik	PostgresStores.kt	204	        throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
 zeile	JDBC	PostgresStores.kt	305	        PostgresObjectVersionProvenance.read(tx.jdbc(tenantId), "${table(typeId)}_history", tenantId, objectId,
 zeile	JDBC	PostgresStores.kt	306	            fromVersion, throughVersion) { rows -> instance(typeId, rows, historical = true) }
-zeile	JDBC	PostgresStores.kt	311	    ) = PostgresObjectVersionProvenance.record(
-zeile	JDBC	PostgresStores.kt	312	        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
-zeile	JDBC	PostgresStores.kt	313	    ) { "${table(typeId)}_history" }
-zeile	Logik	PostgresStores.kt	336	        tx.jdbc(tenantId)
+zeile	Logik	PostgresStores.kt	311	    ) = PostgresObjectVersionProvenance.record(
+zeile	Logik	PostgresStores.kt	312	        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
+zeile	Logik	PostgresStores.kt	313	    ) { "${table(typeId)}_history" }
+zeile	JDBC	PostgresStores.kt	336	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	337	        unsupported("typeOf")
-zeile	Logik	PostgresStores.kt	350	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	350	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	351	        unsupported("pageByValue")
-zeile	Logik	PostgresStores.kt	362	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	362	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	363	        unsupported("removeForms")
-zeile	Logik	PostgresStores.kt	367	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	367	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	368	        unsupported("recordDeletion")
-zeile	Logik	PostgresStores.kt	372	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	372	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	373	        unsupported("pendingDeletions")
-zeile	Logik	PostgresStores.kt	377	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	377	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	378	        unsupported("confirmArchived")
-zeile	Logik	PostgresStores.kt	382	        tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	382	        tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	383	        unsupported("eraseTenant")
 zeile	JDBC	PostgresStores.kt	433	private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
 zeile	JDBC	PostgresStores.kt	435	    override val sql: RecordSql = JdbcRecordSql(connection)
@@ -856,7 +856,7 @@ zeile	JDBC	PostgresStores.kt	438	        read(query, tenantId, objectId) { rows 
 zeile	JDBC	PostgresStores.kt	441	        read(query, tenantId, objectId) { rows ->
 zeile	JDBC	PostgresStores.kt	442	            buildList { while (rows.next()) add(instance(typeId, rows, historical = true)) }
 zeile	JDBC	PostgresStores.kt	443	        }
-zeile	JDBC	PostgresStores.kt	445	    override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
+zeile	Logik	PostgresStores.kt	445	    override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
 zeile	JDBC	PostgresStores.kt	448	        connection.removeRecalculationStands(tenantId, objectId)
 zeile	JDBC	PostgresStores.kt	451	        connection.prepareStatement(query).use {
 zeile	JDBC	PostgresStores.kt	452	            it.setString(1, tenantId.value)
@@ -878,10 +878,10 @@ zeile	JDBC	PostgresStores.kt	471	        rows.getString("schema_version"),
 zeile	JDBC	PostgresStores.kt	472	        rows.getLong("version"),
 zeile	JDBC	PostgresStores.kt	473	        properties,
 zeile	Logik	PostgresStores.kt	508	    constructor() : this(emptySet(), null, null)
-zeile	Logik	PostgresStores.kt	732	        val connection = tx.jdbc(tenantId)
+zeile	JDBC	PostgresStores.kt	732	        val connection = tx.jdbc(tenantId)
 zeile	Logik	PostgresStores.kt	733	        val declared = erasure
 zeile	Logik	PostgresStores.kt	734	            ?: throw UnsupportedOperationException("RecordStore.eraseTenant: die deklarierten Tabellen sind unbekannt")
-zeile	Logik	PostgresStores.kt	735	        return declared.erase(connection, tenantId, limit)
+zeile	JDBC	PostgresStores.kt	735	        return declared.erase(connection, tenantId, limit)
 zeile	Logik	PostgresStores.kt	896	    constructor(snapshots: Collection<SchemaSnapshot>? = null) :
 zeile	Logik	PostgresStores.kt	899	    constructor() : this(null)
 zeile	JDBC	PostgresStores.kt	907	        val column = when (end) {
@@ -896,15 +896,15 @@ zeile	JDBC	PostgresStores.kt	916	                check(rows.next())
 zeile	JDBC	PostgresStores.kt	917	                rows.getLong(1)
 zeile	JDBC	PostgresStores.kt	918	            }
 zeile	Logik	PostgresStores.kt	1094	    null -> null
-zeile	JDBC	PostgresStores.kt	1104	    val value: TypedValue = when (sqlType) {
+zeile	Logik	PostgresStores.kt	1104	    val value: TypedValue = when (sqlType) {
 zeile	JDBC	PostgresStores.kt	1106	            TypedValue.Text(rows.getString(index) ?: return null)
 zeile	JDBC	PostgresStores.kt	1107	        Types.BOOLEAN, Types.BIT -> rows.getBoolean(index)
 zeile	JDBC	PostgresStores.kt	1108	            .let { if (rows.wasNull()) return null else TypedValue.Bool(it) }
 zeile	JDBC	PostgresStores.kt	1109	        Types.BIGINT, Types.INTEGER, Types.SMALLINT -> rows.getLong(index)
 zeile	JDBC	PostgresStores.kt	1110	            .let { if (rows.wasNull()) return null else TypedValue.Integer(it) }
-zeile	JDBC	PostgresStores.kt	1111	        else -> error("Spaltenart $sqlType führt kein Attribut")
-zeile	JDBC	PostgresStores.kt	1113	    return value
-datei	PostgresStores.kt	149	39	110	0
+zeile	Logik	PostgresStores.kt	1111	        else -> error("Spaltenart $sqlType führt kein Attribut")
+zeile	Logik	PostgresStores.kt	1113	    return value
+datei	PostgresStores.kt	149	29	120	0
 zeile	Logik	PostgresUnitOfWork.kt	43	                    val tenant = (scope as? TransactionScope.Tenant)?.tenantId ?: throw ScopeViolation()
 zeile	Logik	PostgresUnitOfWork.kt	44	                    PostgresCounterStore.withSharedRights(it, tenant) { runTransaction(scope, it, work) }
 zeile	Logik	PostgresUnitOfWork.kt	46	            } catch (failure: SQLException) {
@@ -916,33 +916,33 @@ zeile	Logik	PostgresUnitOfWork.kt	79	                if (kind == TransactionFail
 zeile	Logik	PostgresUnitOfWork.kt	80	                failure,
 zeile	Logik	PostgresUnitOfWork.kt	88	        } catch (ignored: SQLException) {
 zeile	JDBC	PostgresUnitOfWork.kt	134	) : Transaction {
-zeile	JDBC	PostgresUnitOfWork.kt	142	        check(!closed && policyBudget == null)
+zeile	Logik	PostgresUnitOfWork.kt	142	        check(!closed && policyBudget == null)
 zeile	JDBC	PostgresUnitOfWork.kt	143	        val budget = PostgresPolicyBudget(connection, timeoutMillis)
-zeile	JDBC	PostgresUnitOfWork.kt	144	        policyBudget = budget
-zeile	JDBC	PostgresUnitOfWork.kt	145	        try {
-zeile	JDBC	PostgresUnitOfWork.kt	146	            return budget.read(work)
-zeile	JDBC	PostgresUnitOfWork.kt	148	            policyBudget = null
+zeile	Logik	PostgresUnitOfWork.kt	144	        policyBudget = budget
+zeile	Logik	PostgresUnitOfWork.kt	145	        try {
+zeile	Logik	PostgresUnitOfWork.kt	146	            return budget.read(work)
+zeile	Logik	PostgresUnitOfWork.kt	148	            policyBudget = null
 zeile	Logik	PostgresUnitOfWork.kt	157	        check(!closed) { "die Transaktion ist beendet" }
 zeile	Logik	PostgresUnitOfWork.kt	158	        scope.requireTenant(tenantId)
-zeile	Logik	PostgresUnitOfWork.kt	159	        return policyBudget?.statements ?: connection
-datei	PostgresUnitOfWork.kt	20	12	8	0
-zeile	Logik	PostgresVaultSetup.kt	9	    fun sql(ownerRole: String, runtimeRole: String, tableSchema: String = "public"): String {
-zeile	Logik	PostgresVaultSetup.kt	15	            .replace("{{table_schema}}", identifier(tableSchema))
-datei	PostgresVaultSetup.kt	2	2	0	0
+zeile	JDBC	PostgresUnitOfWork.kt	159	        return policyBudget?.statements ?: connection
+datei	PostgresUnitOfWork.kt	20	16	4	0
+zeile	JDBC	PostgresVaultSetup.kt	9	    fun sql(ownerRole: String, runtimeRole: String, tableSchema: String = "public"): String {
+zeile	JDBC	PostgresVaultSetup.kt	15	            .replace("{{table_schema}}", identifier(tableSchema))
+datei	PostgresVaultSetup.kt	2	0	2	0
 zeile	Logik	RecalculationBaselineJson.kt	25	            else -> invalid()
 zeile	Logik	RecalculationBaselineJson.kt	61	            else -> invalid()
 datei	RecalculationBaselineJson.kt	2	2	0	0
 zeile	Logik	RecordErasure.kt	20	        var removed = 0
 zeile	Logik	RecordErasure.kt	21	        for (table in order) {
 zeile	Logik	RecordErasure.kt	22	            if (removed == limit) break
-zeile	Logik	RecordErasure.kt	23	            val name = identifier(table)
+zeile	JDBC	RecordErasure.kt	23	            val name = identifier(table)
 zeile	JDBC	RecordErasure.kt	24	            val sql = "DELETE FROM $name WHERE ctid = ANY(ARRAY(SELECT ctid FROM $name WHERE tenant_id = ? LIMIT ?))"
 zeile	JDBC	RecordErasure.kt	25	            removed += connection.prepareStatement(sql).use {
 zeile	JDBC	RecordErasure.kt	26	                it.setString(1, tenantId.value)
 zeile	JDBC	RecordErasure.kt	27	                it.setInt(2, limit - removed)
 zeile	JDBC	RecordErasure.kt	28	                it.executeUpdate()
 zeile	Logik	RecordErasure.kt	31	        return removed
-datei	RecordErasure.kt	10	5	5	0
+datei	RecordErasure.kt	10	4	6	0
 zeile	Logik	RegisteredObjectValues.kt	42	        UndeterminedValue -> null
 zeile	Logik	RegisteredObjectValues.kt	108	        else -> error("unbekannter registrierter Listentyp")
 datei	RegisteredObjectValues.kt	2	2	0	0
@@ -954,4 +954,4 @@ zeile	Logik	SchemaYamlReader.kt	38	            is NodeEvent -> checkNode(event, 
 datei	SchemaYamlReader.kt	1	1	0	0
 zeile	Logik	SnapshotSchemaTables.kt	42	                "Schema enthält mehrere Spalten mit dem Namen $name.$column"
 datei	SnapshotSchemaTables.kt	1	1	0	0
-summe	921	173	698	50
+summe	921	165	706	50

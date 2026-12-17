@@ -162,23 +162,25 @@ awk -v wurzel=blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin \
 `messen.sh` ruft die Klasse mit JDK und Klassenpfad aus `build/stempel/abdeckung/werkzeug`, einmal mit
 `stempel/test-blf-persistence-postgresql-jdk*.abdeckung` (2293 Zeilen gedeckt) und einmal mit allen Messdateien der
 Herkunft; die zweite Summe ist die Modulzeile des Gates, 26 Zeilen deckt nur die Messdatei eines anderen Moduls.
-Ungedeckt sind 921 Zeilen. `einteilung.awk` hält das Urteil je Zeile: 173 Logik, deren Ergebnis ein Unit-Fall gegen
-Fakes der Nähte zusichern kann; 50 Messung über JFR (`PostgresJfr.kt`, `PostgresMessmarken.kt`); 698 JDBC. Ausgaben,
+Ungedeckt sind 921 Zeilen. `einteilung.awk` hält das Urteil je Zeile und sein Kriterium im Kopf: 165 Logik, die
+selbst kein Objekt aus `java.sql` braucht; 50 Messung über JFR (`PostgresJfr.kt`, `PostgresMessmarken.kt`); 706 JDBC.
+Jeder `java`-Lauf in `messen.sh` endet nach 300 Sekunden und hat höchstens 2 GiB Speicher. Ausgaben,
 Klassentabelle und Rechnung stehen im [Messbericht](../../adr/belege/0116/messbericht-startmessung.md).
 
 **Je Weg, Klassen mit ungedeckten Zeilen und rechnerische Reichweite:**
 
-- (a) Nähte und Unit-Fälle: Logik liegt vor allem in `PostgresStores.kt` 39 (Mandantenregister, nicht umgesetzte
-  Operationen des Objektspeichers, Löschbudget), `PostgresRecalculationStandUpgrade.kt` 24, `PostgresAuditChain.kt`
-  15, `PostgresOutboxStore.kt` 14, `PostgresUnitOfWork.kt` 12, `PostgresPolicyDataSource.kt` 12,
-  `PostgresPolicyBudget.kt` 8, `PostgresCounterStore.kt` 7, `PostgresObjectVersionProvenance.kt` 6, Rest 36. Reichweite
-  höchstens 173 Zeilen, mit Messung 223; gegen 273 fehlende.
+- (a) Nähte und Unit-Fälle: Logik liegt vor allem in `PostgresStores.kt` 29 (Mandantenregister, nicht umgesetzte
+  Operationen des Objektspeichers, Löschbudget, Standardzweige), `PostgresUnitOfWork.kt` 16, `PostgresAuditLog.kt` 14,
+  `PostgresAuditChain.kt` 13, `PostgresOutboxStore.kt` 12, `PostgresPolicyDataSource.kt` 12,
+  `PostgresCounterStore.kt` 10, `PostgresRecalculationStandUpgrade.kt` 9, `PostgresPolicyBudget.kt` 8, Rest 42.
+  Reichweite höchstens 165 Zeilen, mit Messung 215; gegen 273 fehlende.
 - (b) innerhalb der Grenzen: fünf weitere verzweigungsfreie Klassen, die größten `JdbcRecordSql` 19, Schreibteil von
   `JdbcObjectDeletionLogAccess` 18, Schreibteil von `JdbcRecalculationStandAccess` 15, `JdbcCommandBatch` 14,
   `JdbcRecalculationAccess` 11 (77 Zeilen). Der Abstand sinkt auf 212, über der Reichweite von (a) ohne Messung.
   Alle übrigen JDBC-Klassen haben Zweige.
-- (b) über die Grenzen: bei voll gedeckter Logik mindestens 125 ausgenommene Zeilen, mehr als zehn Klassen.
-- (c) Ziel 75 %: Abstand 111 ohne, 54 mit den fünf Klassen aus (b).
+- (b) über die Grenzen: bei voll gedeckter Logik mindestens 135 ausgenommene Zeilen; die acht zweiglosen Kandidaten
+  tragen 97, der Rest verlangt umgebaute Klassen, zusammen mehr als zehn Klassen. Bei 60 % der Logik 218 Zeilen.
+- (c) Ziel 75 %: Abstand 111 ohne, 54 mit den fünf Klassen aus (b); zwei Drittel bzw. ein Drittel der Logik.
 
 Entscheidung: [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md), `Proposed`; sie schlägt (c) mit (a)
 und (b) innerhalb der Grenzen vor und legt die Wahl zwischen (c) und (b) über die Grenzen dem Menschen vor.

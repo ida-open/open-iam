@@ -55,8 +55,9 @@ der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lese
 nennt den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
 Nach [slice-340](../done/wave-011-testabdeckung/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md)
 erfasst er in §3 den Modulwert,
-die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel von 80 % misst allein `make test`
-nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md). Die Untergrenze folgt der Empfehlung aus
+die Untergrenze und die ungedeckten Zeilen des eigenen Gegenstands neu. Das Ziel des Moduls misst allein `make test`
+nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md);
+sein Wert ist der aus §2. Die Untergrenze folgt der Empfehlung aus
 `make coverage-check` gemäß [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
 Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tatsächlichen Portzusagen.
 
@@ -111,11 +112,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [ ] Zustands- und Satztabelle: §3 nennt pro Satz und Grenzpaar den Unit-Fall, einen bestehenden Integrationsträger
       oder die begründete Grenze. Die Erwartungen folgen Lastenheft und Spezifikation.
-- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand mindestens 80 % Unit-Zeilenabdeckung für
-      `blf-persistence-postgresql`. §7 nennt den Messwert. `SPEC-539` und `tools/repo/coverage/untergrenzen.txt`
-      führen dieselbe bestätigte Untergrenze. Sie folgt der Sperrklinke gemäß
-      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7. Eine Erhöhung
-      hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
+- [ ] Abdeckung: `make coverage-check` bestätigt auf dem Closure-Stand für `blf-persistence-postgresql` mindestens das
+      Ziel des Moduls an Unit-Zeilenabdeckung: nach Annahme der
+      [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md)
+      der Wert, den sie festlegt, bis dahin 80 % nach
+      [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 1. §7 nennt Messwert und Ziel.
+      `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` führen dieselbe bestätigte Untergrenze.
+      Sie folgt der Sperrklinke gemäß
+      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
+      Eine Erhöhung hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
 - [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md). Jede testbare Zusage aus §3
@@ -558,12 +563,12 @@ belegt weitere Index- und Constraint-Grenzen der Schemaableitung. Die Lieferung 
 ### Zuschnitt nach ADR-0116
 
 [slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) misst auf `3744d2605`
-2319 von 3240 Zeilen (71.5 %) und teilt die 921 ungedeckten Zeilen in 173 Logik, 50 Messung über JFR und 698 JDBC
+2319 von 3240 Zeilen (71.5 %) und teilt die 921 ungedeckten Zeilen in 165 Logik, 50 Messung über JFR und 706 JDBC
 ([Messbericht](../../adr/belege/0116/messbericht-startmessung.md)). Die Versuche und Entscheidungen oben bleiben
 Grundlage; [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) schlägt den Zuschnitt vor und legt
 die Wahl dem Menschen vor. Er gilt, sobald sie `Accepted` ist:
 
-- **Bei Option C (Ziel 75 %, vorgeschlagen).** Abschluss bei 75 % statt 80 % nach §4.
+- **Bei Option C (Ziel 75 %, vorgeschlagen).** Das Ziel in §2 ist 75 %.
   1. Ausnahmen nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 für höchstens fünf
      weitere verzweigungsfreie Klassen, zusammen höchstens zehn: `JdbcRecordSql` (19 Zeilen, eigene Datei),
      Schreibteil von `JdbcObjectDeletionLogAccess` (18), Schreibteil von `JdbcRecalculationStandAccess` (15),
@@ -571,9 +576,10 @@ die Wahl dem Menschen vor. Er gilt, sobald sie `Accepted` ist:
      `JdbcCounterSession` (10), `JdbcRecordMetadata` (6), `JdbcRegisteredObjectAccess` (4). §3 nennt vor Code je
      Operation den Fall der Integrationseinheit; die Bedingte JDBC-Ausnahme unten gilt unverändert.
   2. Unit-Fälle für Logik, zuerst die Gruppen mit bestehender oder kleiner Naht: Policy-Lesesicht (12 Zeilen),
-     Weitergabe und Anlage der Outbox (14), nicht umgesetzte Operationen des Objektspeichers und Löschbudget in
-     `PostgresStores.kt` (19), Fehler- und Standardzweige kleiner Klassen (16); danach Transaktionsklammer (12),
-     Mandantenregister (16) und Audit-Kette (15). Mit den fünf Klassen fehlen bis 75 % 54 Zeilen, ohne sie 111.
+     Weitergabe und Anlage der Outbox (12), nicht umgesetzte Operationen des Objektspeichers und Löschbudget in
+     `PostgresStores.kt` (10), Fehler- und Standardzweige kleiner Klassen (16); danach Transaktionsklammer (16),
+     Mandantenregister (8) und Audit-Kette (13). Mit den fünf Klassen fehlen bis 75 % 54 Zeilen, ein Drittel der 165
+     Zeilen Logik, ohne sie 111.
   3. Gate: `make coverage-check` liest das Ziel je Modul und nennt den Abstand dazu, mit Fällen in
      `make coverage-fixtures`, `SPEC-537`, `SPEC-538`, Historie und Sensor-Beschreibung (Zeile „Erste tatsächliche
      JDBC-Klassenausnahme“ der Dateitabelle, um das Ziel je Modul erweitert).
@@ -660,12 +666,12 @@ nach Welle §5 ist frei. Die konkurrierenden Arbeiten
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
 in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
-belegbare Zuschnitt die in §2 geforderten 80 % rechnerisch erreichen kann.
+belegbare Zuschnitt das in §2 geforderte Ziel rechnerisch erreichen kann.
 [slice-489](../in-progress/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`; entscheidet
 er per
 ADR ein anderes Ziel, gilt dessen Wert statt der 80 %.
-[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist `Accepted`; ihr Zuschnitt in §3 gilt, und bei
-Option C ist das Ziel 75 %.
+[ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist `Accepted`; ihr Zuschnitt in §3 gilt, und das
+Ziel in §2 ist der Wert, den sie festlegt.
 
 **Rückführungen vorab:**
 
@@ -682,7 +688,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die DoD ist erfüllt, `make gates` ist auf `main` grün und `make coverage-check` bestätigt für
-`blf-persistence-postgresql` mindestens 80 % Unit-Zeilenabdeckung. Die Closure-Notiz verankert Review und
+`blf-persistence-postgresql` mindestens das Ziel aus §2 an Unit-Zeilenabdeckung. Die Closure-Notiz verankert Review und
 Verifikation.
 
 ## 6. Risiken und offene Punkte

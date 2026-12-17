@@ -1,35 +1,39 @@
-# Teilt jede ungedeckte Zeile von blf-persistence-postgresql in eine von drei Klassen ein:
-#   Logik  - ihr Ergebnis kann ein Unit-Fall zusichern, ohne Datenbank und ohne Doubles von JDBC: Entscheidung,
-#            Umrechnung, Fehlerzweig, Weitergabe an ein Interface des Moduls (ADR-0101 Nr. 7).
-#   JDBC   - SQL-Text, Parameterbindung, Ausführung, Zeilenschleife oder Lesen einer Spalte, oder die Zeile braucht ein
-#            Objekt aus java.sql; ihre Wirkung zeigt allein die Datenbank.
+# Teilt jede ungedeckte Zeile von blf-persistence-postgresql in eine von drei Klassen ein. Das Kriterium gilt je Zeile:
+#   JDBC    - die Zeile ruft eine Methode eines Typs aus java.sql oder einen Binde- oder Lesehelfer mit einem solchen
+#             Objekt (`it.`, `statement.`, `rows.`, `connection.`, `setX`, `bindX`, `tx.jdbc(...)`), sie deklariert,
+#             hält, erzeugt oder übergibt ein solches Objekt (Kopf einer Klasse mit `Connection`, `ResultSet`,
+#             `PreparedStatement`), ihr Ergebnis ist SQL-Text oder ein Teil davon (auch über `sql.update`), oder sie
+#             verteilt über Typen aus java.sql (Proxy des Policy-Budgets). Eine Zeile, die nur Teil eines solchen
+#             Ausdrucks ist (Argument, Klammer, `buildList` einer Zeilenschleife), folgt ihm.
+#   Logik   - jede andere ungedeckte Zeile: Entscheidung, Umrechnung, Fehlerzweig, Weitergabe an einen Typ des Moduls.
+#             Ein Unit-Fall kann ihr Ergebnis gegen Fakes einer Naht zusichern (ADR-0101 Nr. 7), wenn die Naht besteht
+#             oder eingezogen wird; die Zahl ist deshalb eine Obergrenze.
 #   Messung - Ereignisse und Zähler des Messlaufs über JFR (make skalierungsmessung).
 # Aufruf: awk -v wurzel=<Quellwurzel> -f einteilung.awk <Ausgabe von KlassenAbdeckung>
 # Ausgabe: je ungedeckter Zeile "zeile <Klasse> <Datei> <Nummer> <Text>", je Datei
-# "datei <Datei> <ungedeckt> <Logik> <JDBC> <Messung>", zuletzt "summe" mit denselben vier Zahlen.
-# Die Listen unten sind das Urteil des Architekten je Zeile; alle übrigen ungedeckten Zeilen sind JDBC.
+# "datei <Datei> <ungedeckt> <Logik> <JDBC> <Messung>", zuletzt "summe" mit denselben vier Zahlen. Eine als Logik
+# genannte Zeile, die nicht ungedeckt ist, steht als "fehler".
+# Die Listen unten sind das Urteil des Architekten je Zeile nach diesem Kriterium; alle übrigen ungedeckten Zeilen
+# außer der Messung sind JDBC.
 BEGIN {
 	FS = "\t"
-	logik["PostgresStores.kt"] = "66,67,75,76,87,88,97,102,133,145,150,165,168,169,170,171,204,336,337,350,351," \
-		"362,363,367,368,372,373,377,378,382,383,508,732,733,734,735,896,899,1094"
-	logik["PostgresAuditChainStore.kt"] = "28,155"
-	logik["PostgresAuditLog.kt"] = "99,100,101,117,193"
-	logik["PostgresCounterStore.kt"] = "19,56,57,58,93,94,95"
-	logik["PostgresAuditChain.kt"] = "17,18,19,20,21,22,23,35,40,45,48,50,52,55,122"
-	logik["PostgresRecalculationStandUpgrade.kt"] = "12,13,14,22,23,24,25,26,27,31,32,33,34,35,36,37,38,42,43,44,49,50," \
-		"51,52"
-	logik["PostgresOutboxStore.kt"] = "21,44,46,47,48,54,57,63,66,69,72,75,78,81"
+	logik["PostgresStores.kt"] = "102,123,133,165,168,169,170,171,204,311,312,313,337,351,363,368,373,378,383,445,508," \
+		"733,734,896,899,1094,1104,1111,1113"
+	logik["PostgresAuditChainStore.kt"] = "28,114,116,118,120,123,155"
+	logik["PostgresAuditLog.kt"] = "93,94,96,99,100,101,117,126,127,128,164,165,166,193"
+	logik["PostgresCounterStore.kt"] = "56,61,63,74,82,93,94,95,104,137"
+	logik["PostgresAuditChain.kt"] = "17,18,23,35,40,42,45,48,50,52,55,121,122"
+	logik["PostgresRecalculationStandUpgrade.kt"] = "14,26,27,37,38,43,44,50,52"
+	logik["PostgresOutboxStore.kt"] = "21,44,47,48,51,63,66,69,72,75,78,81"
 	logik["PostgresPolicyBudget.kt"] = "62,63,64,66,70,82,83,107"
-	logik["PostgresObjectVersionProvenance.kt"] = "22,23,25,63,64,65"
-	logik["PostgresUnitOfWork.kt"] = "43,44,46,76,77,78,79,80,88,157,158,159"
-	logik["PostgresRegisteredObjectStore.kt"] = "75,76,294,314"
+	logik["PostgresObjectVersionProvenance.kt"] = "22,23,25,38,64,65"
+	logik["PostgresUnitOfWork.kt"] = "43,44,46,76,77,78,79,80,88,142,144,145,146,148,157,158"
+	logik["PostgresRegisteredObjectStore.kt"] = "76,84,85,86,294,314,337"
 	logik["PostgresPolicyDataSource.kt"] = "36,37,44,49,56,57,58,60,61,62,63,64"
-	logik["RecordErasure.kt"] = "20,21,22,23,31"
-	logik["PostgresRecalculationInputs.kt"] = "89,101,102,104"
+	logik["RecordErasure.kt"] = "20,21,22,31"
 	logik["PostgresRecordValues.kt"] = "38,102"
 	logik["RegisteredObjectValues.kt"] = "42,108"
 	logik["RecalculationBaselineJson.kt"] = "25,61"
-	logik["PostgresVaultSetup.kt"] = "9,15"
 	logik["PostgresConnectionPool.kt"] = "27"
 	logik["SnapshotSchemaTables.kt"] = "42"
 	logik["SchemaYamlReader.kt"] = "38"
@@ -38,6 +42,8 @@ BEGIN {
 	logik["PostgresSchema.kt"] = "67"
 	logik["PostgresAuditRows.kt"] = "90"
 	logik["OutboxReadValues.kt"] = "93"
+	logik["JdbcOutboxReadAccess.kt"] = "91,92,93"
+	logik["PostgresPseudonymVault.kt"] = "211"
 	messung["PostgresJfr.kt"] = 1
 	messung["PostgresMessmarken.kt"] = 1
 }

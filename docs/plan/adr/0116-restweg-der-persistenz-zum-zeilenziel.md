@@ -14,7 +14,9 @@ Sperrklinke, Nr. 7 und Nr. 8 der ADR-0101 mit ihren Grenzen.
 **Bezug:** keine Anforderung des Lastenhefts; die Abdeckung ist ein Werkzeug der Entwicklung.
 [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und 8,
 [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) Nr. 1, 7 und 8 und ihr Re-Evaluierungs-Trigger zu den
-ausgenommenen Klassen, [ADR-0102](0102-teststufen-unit-integration-e2e.md) Nr. 6.
+ausgenommenen Klassen, [ADR-0102](0102-teststufen-unit-integration-e2e.md) Nr. 6. Anlass ist der Trigger der
+[ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) „ein Modul das Ziel an `make test` nur mit Fällen erreichen
+kann, die eine Testumgebung nachbauen“ (Kontext).
 
 **Schärft:** [`SPEC-538`](../../../spec/specification.md#3-defaults-und-konstanten) (Ziel je Modul),
 [`SPEC-537`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 8 Nr. 5 und 7 (Ziel je Modul in
@@ -32,18 +34,23 @@ Konfiguration und Bericht). Beide ziehen erst mit der Annahme nach.
 Abstand zum Ziel 8.5 Prozentpunkte; bis 80 % fehlen `ceil(0,8 × 3240) − 2319 = 273` Zeilen. Vier Klassen des Moduls
 sind nach Nr. 8 der ADR-0101 ausgenommen (64 Zeilen), mit `blf-archive-postgresql` fünf von zehn zulässigen.
 
-Ungedeckt sind 921 Zeilen. Ein Urteil je Zeile teilt sie in 173 Zeilen Logik, deren Ergebnis ein Unit-Fall gegen
-Fakes der Nähte zusichern kann, 50 Zeilen Messung über JFR und 698 Zeilen JDBC: SQL-Text, Bindung, Ausführung,
-Zeilenschleife und Lesen der Spalten. Die 173 sind eine Obergrenze; sie zählen auch Zeilen, für die noch keine Naht
-besteht. Den JDBC-Teil kann nach Nr. 7 der ADR-0101 kein Unit-Fall decken; er verlässt den Nenner nur als
-ausgenommene Klasse nach Nr. 8, und nur, wenn die Klasse keinen Zweig hat. Verzweigungsfrei sind heute fünf Klassen
-mit 60 Zeilen; mit zwei geteilten Klassen bringen die fünf größten 77 Zeilen.
+Ungedeckt sind 921 Zeilen. Ein Urteil je Zeile teilt sie in 165 Zeilen Logik, die selbst kein Objekt aus `java.sql`
+brauchen und deren Ergebnis ein Unit-Fall gegen Fakes einer Naht zusichern kann, 50 Zeilen Messung über JFR und
+706 Zeilen JDBC: Aufruf, Bindung oder Übergabe eines Objekts aus `java.sql`, SQL-Text und die Teile solcher Ausdrücke.
+Die 165 sind eine Obergrenze; sie zählen auch Zeilen, für die noch keine Naht besteht. Den JDBC-Teil kann nach
+Nr. 7 der ADR-0101 kein Unit-Fall decken; er verlässt den Nenner nur als ausgenommene Klasse nach Nr. 8, und nur, wenn
+die Klasse keinen Zweig hat. Verzweigungsfrei sind heute fünf Klassen mit 60 Zeilen; mit zwei geteilten Klassen
+bringen die fünf größten 77 Zeilen.
 
 Gerechnet (Tabelle im Messbericht): Mit fünf weiteren Ausnahmen (77 Zeilen) fehlen bei 80 % 212 Zeilen, mehr als die
-173 Zeilen Logik; erreichbar wäre das nur, wenn auch die Messung fast ganz gedeckt würde (223). Ohne weitere
-Ausnahme fehlen 273. Weg (a), Nähte und Unit-Fälle, und Weg (b) innerhalb der Grenzen der ADR-0101 schließen die
-Lücke also nicht mit belastbarem Abstand. Das deckt sich mit den Versuchen vom 2026-12-16 in Messkopien, deren
-kumulativer Stand mit sechs separat gezählten Klassen bei 283 fehlenden Zeilen endete.
+165 Zeilen Logik; erreichbar wäre das nur mit 212 der 215 Zeilen aus Logik und Messung. Ohne weitere Ausnahme fehlen
+273. Weg (a), Nähte und Unit-Fälle, und Weg (b) innerhalb der Grenzen der ADR-0101 schließen die Lücke
+also nicht mit belastbarem Abstand. Das deckt sich mit den Versuchen vom 2026-12-16 in Messkopien, deren kumulativer
+Stand mit sechs separat gezählten Klassen bei 283 fehlenden Zeilen endete.
+
+Damit liegt der Fall vor, den der Trigger der [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) zu Fällen mit
+nachgebauter Testumgebung beschreibt: Bei 80 % reichen Fälle ohne Testumgebung für dieses Modul nicht. Seine Messgröße,
+zwei Closure-Notizen nacheinander, wartet diese ADR nicht ab; die Rechnung zeigt das Ergebnis vorab.
 
 Vorgaben des Operators, die diese ADR festhält, nicht entscheidet: am 2026-12-16 zusätzliche fachliche
 Persistenzpfade bei weiterhin verbindlichen 80 %; am 2026-12-17 die Umplanung des Restwegs mit unveränderten Zielen
@@ -66,7 +73,7 @@ die Logik**. Offen ist die Wahl zwischen C und B (Frage an den Menschen am Ende 
    `JdbcRecalculationStandAccess` 15, `JdbcCommandBatch` 14, `JdbcRecalculationAccess` 11; Ersatz bei einem Befund
    `JdbcCounterSession` 10, `JdbcRecordMetadata` 6, `JdbcRegisteredObjectAccess` 4.
 3. **Logik.** Unit-Fälle gegen Fakes der Nähte decken Logik-Zeilen nach dem Messbericht; mit den fünf Klassen
-   fehlen bis 75 % 54 Zeilen, ohne sie 111.
+   fehlen bis 75 % 54 Zeilen, ein Drittel der 165 Zeilen Logik, ohne sie 111, zwei Drittel.
 4. **Sperrklinke unverändert.** Die Untergrenze folgt weiter
    [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7; sie steigt auf 75, sobald
    die Regel sie aus dem Ist ergibt.
@@ -80,17 +87,22 @@ Bis zur Antwort bleibt diese ADR `Proposed`, Spezifikation und Gate bleiben unve
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nichts tun: 80 % mit (a) und (b) innerhalb der Grenzen | Keine Lockerung, keine neue ADR | Rechnerisch nicht belastbar: Mit fünf Ausnahmen fehlen 212 Zeilen bei 173 Zeilen Logik; erreichbar nur mit nahezu jeder Logik- und Messzeile. Der Bau bliebe blockiert; die Versuche vom 2026-12-16 endeten bei 283 fehlenden Zeilen |
-| B — 80 % mit Ausnahmen über zehn Klassen (Weg (b) über die Grenze) | Ziel bleibt 80 %; die Regel „kein Zweig, jede Operation mit Integrationsfall“ bleibt; der JDBC-Teil des Adapters liegt einheitlich hinter Nähten | Mindestens 125 ausgenommene Zeilen bei voll gedeckter Logik, also mehr als zehn Klassen; deckt (a) nur 60 % der Logik, sind es 212 Zeilen und sieben bis neun weitere Klassen. Verlangt den Umbau von `JdbcAuditStoreAccess`, `JdbcAuditAppendAccess`, `JdbcVaultAccess` und `CounterSlot` in verzweigungsfreie Teile, mehrere Umbau-Slices mit Integrations- und E2E-Lauf an jeder Closure, und eine neue Grenze statt zehn Klassen. Die 80 % messen danach einen Nenner ohne 125 bis 212 Zeilen JDBC-Code |
-| **C — Ziel 75 % für das Modul, (a) und (b) innerhalb der Grenzen (vorgeschlagen)** | Mit fünf Klassen fehlen 54 von 173 Zeilen Logik, ohne sie 111: belastbar erreichbar; kein Umbau über die bestehenden Nähte des Adapters hinaus; Bezugsgröße und Sperrklinke bleiben | Lockerung des Ziels für ein Modul; zwei Zielwerte in `SPEC-538` und im Bericht; das Gate braucht ein Ziel je Modul |
+| A — Nichts tun: 80 % mit (a) und (b) innerhalb der Grenzen | Keine Lockerung, keine neue ADR | Rechnerisch nicht belastbar: Mit fünf Ausnahmen fehlen 212 Zeilen bei 165 Zeilen Logik; erreichbar nur mit 212 der 215 Logik- und Messzeilen. Der Bau bliebe blockiert; die Versuche vom 2026-12-16 endeten bei 283 fehlenden Zeilen |
+| B — 80 % mit Ausnahmen über zehn Klassen (Weg (b) über die Grenze) | Ziel bleibt 80 %; die Regel „kein Zweig, jede Operation mit Integrationsfall“ bleibt; der JDBC-Teil des Adapters liegt einheitlich hinter Nähten | Mindestens 135 ausgenommene Zeilen bei voll gedeckter Logik; die acht zweiglosen Kandidaten tragen 97, der Rest kommt aus umgebauten Klassen, also mindestens neun weitere Klassen und mehr als zehn insgesamt. Deckt (a) nur 60 % der Logik, sind es 218 Zeilen und mindestens elf weitere Klassen. Verlangt den Umbau von `JdbcAuditStoreAccess`, `JdbcAuditAppendAccess`, `JdbcVaultAccess` und `CounterSlot` in verzweigungsfreie Teile, mehrere Umbau-Slices mit Integrations- und E2E-Lauf an jeder Closure, und eine neue Grenze statt zehn Klassen. Die 80 % messen danach einen Nenner ohne 135 bis 218 Zeilen JDBC-Code |
+| **C — Ziel 75 % für das Modul, (a) und (b) innerhalb der Grenzen (vorgeschlagen)** | Mit fünf Klassen fehlen 54 Zeilen, ein Drittel der 165 Zeilen Logik: mit Abstand erreichbar, auch wenn die Obergrenze nicht ganz trägt; ohne sie 111, zwei Drittel; kein Umbau über die bestehenden Nähte des Adapters hinaus; Bezugsgröße und Sperrklinke bleiben | Lockerung des Ziels für ein Modul; zwei Zielwerte in `SPEC-538` und im Bericht; das Gate braucht ein Ziel je Modul |
 | D — Bezugsgröße des Moduls: `make test` vereinigt mit seiner Integrationseinheit | Misst, was die Integration prüft; 80 % ohne Umbau | Gegen A2 der [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md): Das Gate bräuchte Docker oder einen Wert aus einem Lauf außerhalb von `make gates`; Ziel und Untergrenze mäßen verschiedene Größen |
 | E — Generische SQL-Naht (`execute(sql, parameter)`) mit Fake im Unit-Fall | Macht fast jeden JDBC-Pfad zu „Logik“; 80 % ohne Ausnahme | Ein Fake der SQL-Ausführung ist ein Double von JDBC in anderer Form (J1 der ADR-0101): Der Fall sichert SQL-Text und Parameterpositionen zu, die allein die Datenbank prüfen kann |
 
 ## Konsequenzen
 
 - Positiv (C): Der Restweg ist mit Fällen erreichbar, die Logik zusichern; kein Fall prüft SQL-Text.
-- Positiv (C): Nähte und Ausnahmen bleiben in den Grenzen der ADR-0101; ihr Trigger tritt nicht ein.
-- Negativ, akzeptiert (C): Das Modul hat ein niedrigeres Ziel als alle anderen. Grund: 698 der 921 ungedeckten
+- Positiv (C): Nähte und Ausnahmen bleiben in den Grenzen der ADR-0101; ihr Trigger zu den ausgenommenen Klassen tritt
+  mit diesem Modul nicht ein.
+- Negativ, akzeptiert (C): Die fünf weiteren Ausnahmen schöpfen mit den fünf bestehenden die Grenze von zehn Klassen
+  über alle drei Module aus. Jede spätere Ausnahme, auch in `blf-archive-postgresql` oder `referenzanwendung`, lässt
+  den Trigger der ADR-0101 zu den ausgenommenen Klassen eintreten. Grund: Die Grenze ist eine Grenze für das ganze Repo,
+  und eine Ausnahme mehr ist dann eine eigene Entscheidung, keine Folge dieser.
+- Negativ, akzeptiert (C): Das Modul hat ein niedrigeres Ziel als alle anderen. Grund: 706 der 921 ungedeckten
   Zeilen sind JDBC, die nach Nr. 7 der ADR-0101 kein Unit-Fall decken soll; ihr Beleg ist die Integrationseinheit.
 - Negativ (B, falls gewählt): mehrere Umbau-Slices am Adapter; die Grenze von zehn Klassen ist neu zu setzen.
 - Folgepflicht bei Annahme (Spezifikation): `SPEC-538` nennt das Ziel je Modul, `SPEC-537` Anm. 8 Nr. 5 die Zeile
@@ -98,6 +110,12 @@ Bis zur Antwort bleibt diese ADR `Proposed`, Spezifikation und Gate bleiben unve
 - Folgepflicht bei Annahme (Gate): `make coverage-check` liest das Ziel je Modul und nennt den Abstand dazu;
   `make coverage-fixtures` trägt ein Modul mit eigenem Ziel und ein Ziel ohne Modul (Exit 2); die
   Sensor-Beschreibung nennt es. Träger ist der Slice, der die Fälle des Moduls schreibt.
+- Folgepflicht bei Annahme (Index): Der ADR-Index führt bei 0099 und 0101 im Status „teils abgelöst durch 0116“.
+- Folgepflicht bei Annahme (Trigger-Audit): Mit der Annahme tritt der Trigger der ADR-0101 zur Ablösung der
+  ADR-0099 in Nr. 7 ein. Seine Prüfung ist diese ADR: ADR-0101 gilt für jedes andere Modul unverändert fort; die
+  Annahme hält das mit dem Index-Eintrag fest. Gilt B, gelten `Supersedes`, Index-Eintrag und dieser Audit
+  nicht, weil B das Ziel nicht ablöst; dann tritt der Trigger der ADR-0101 zu den ausgenommenen Klassen ein, und die
+  Annahme setzt die neue Grenze.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -120,7 +138,8 @@ Erneut prüfen, wenn
   erreicht;
 - `make coverage-check` für ein anderes Modul unter 80 % meldet und dessen ungedeckte Zeilen überwiegend JDBC sind
   (Ort: derselbe Bericht und die Closure-Notiz des Slice, der es feststellt);
-- [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) in Nr. 1, 7 oder 8 abgelöst wird oder `Deprecated` wird.
+- eine andere ADR als diese [ADR-0101](0101-abdeckungsziel-allein-an-make-test.md) in Nr. 1, 7 oder 8 ablöst oder
+  ADR-0101 `Deprecated` wird.
 
 ## Belege
 

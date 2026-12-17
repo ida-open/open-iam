@@ -34,15 +34,17 @@ es 2293 Zeilen; 26 Zeilen deckt nur eine Messdatei eines anderen Moduls. Ungedec
 
 | Klasse | Zeilen | Bedeutung |
 |---|---:|---|
-| Logik | 173 | Entscheidung, Umrechnung, Fehlerzweig, Weitergabe an ein Interface des Moduls: ein Unit-Fall kann das Ergebnis zusichern, ohne Datenbank und ohne Doubles von JDBC |
+| Logik | 165 | jede andere Zeile: Entscheidung, Umrechnung, Fehlerzweig, Weitergabe an einen Typ des Moduls; ein Unit-Fall kann das Ergebnis gegen Fakes einer Naht zusichern, ohne Datenbank und ohne Doubles von JDBC |
 | Messung | 50 | `PostgresJfr.kt` (37) und `PostgresMessmarken.kt` (13): Ereignisse des Messlaufs über JFR; ein Fall kann sie mit einer Aufzeichnung in der Test-JVM zusichern |
-| JDBC | 698 | SQL-Text, Bindung, Ausführung, Zeilenschleife, Lesen einer Spalte oder Bedarf an einem Objekt aus `java.sql` |
+| JDBC | 706 | die Zeile selbst ruft oder bindet über ein Objekt aus `java.sql`, deklariert, erzeugt oder übergibt eines, trägt SQL-Text oder ist nur Teil eines solchen Ausdrucks |
 
-Die Zahlen sind eine **Obergrenze** für Weg (a): Das Urteil zählt eine Zeile als Logik, sobald ihr Ergebnis
-zusicherbar ist, gleich ob ihre Naht schon besteht. Größte Posten der Logik: `PostgresStores.kt` 39,
-`PostgresRecalculationStandUpgrade.kt` 24, `PostgresAuditChain.kt` 15, `PostgresOutboxStore.kt` 14,
-`PostgresUnitOfWork.kt` 12, `PostgresPolicyDataSource.kt` 12. Größte Posten von JDBC: `PostgresStores.kt` 110,
-`PostgresAuditChainStore.kt` 83, `PostgresAuditLog.kt` 73, `PostgresPseudonymVault.kt` 71, `PostgresCounterStore.kt` 60.
+Die Logik-Zahl ist eine **Obergrenze** für Weg (a): Das Urteil gilt je Zeile und zählt eine Zeile als Logik, wenn sie
+selbst kein Objekt aus `java.sql` braucht, gleich ob ihre Naht schon besteht. Liegt sie in einer Klasse, die eine
+`Connection` hält, erreicht ein Unit-Fall sie erst nach einer Naht. Größte Posten der Logik: `PostgresStores.kt` 29,
+`PostgresUnitOfWork.kt` 16, `PostgresAuditLog.kt` 14, `PostgresAuditChain.kt` 13, `PostgresOutboxStore.kt` 12,
+`PostgresPolicyDataSource.kt` 12, `PostgresCounterStore.kt` 10, `PostgresRecalculationStandUpgrade.kt` 9. Größte
+Posten von JDBC: `PostgresStores.kt` 120, `PostgresAuditChainStore.kt` 78, `PostgresPseudonymVault.kt` 70,
+`PostgresAuditLog.kt` 64, `PostgresCounterStore.kt` 57.
 
 ## Klassen für eine Ausnahme nach ADR-0101 Nr. 8
 
@@ -71,16 +73,17 @@ Zeilen sind ungedeckt, also sinkt nur der Nenner.
 
 | Weg | Ausgenommen | Nenner | Nötig gedeckt | Fehlende Zeilen | Reichweite von (a) |
 |---|---:|---:|---:|---:|---:|
-| (a) allein, Ziel 80 % | 0 | 3240 | 2592 | 273 | 173 Logik, mit Messung 223 |
-| (a) + (b) fünf Klassen ohne Teilung (19, 14, 11, 10, 6) | 60 | 3180 | 2544 | 225 | 173 / 223 |
-| (a) + (b) fünf größte nach Teilung (19, 18, 15, 14, 11) | 77 | 3163 | 2531 | 212 | 173 / 223 |
-| (a) + (b) über zehn Klassen, alle Logik gedeckt | ≥ 125 | ≤ 3115 | ≤ 2492 | ≤ 173 | 173 |
-| (c) Ziel 75 %, (a) allein | 0 | 3240 | 2430 | 111 | 173 / 223 |
-| (c) Ziel 75 %, (a) + (b) fünf größte nach Teilung | 77 | 3163 | 2373 | 54 | 173 / 223 |
+| (a) allein, Ziel 80 % | 0 | 3240 | 2592 | 273 | 165 Logik, mit Messung 215 |
+| (a) + (b) fünf Klassen ohne Teilung (19, 14, 11, 10, 6) | 60 | 3180 | 2544 | 225 | 165 / 215 |
+| (a) + (b) fünf größte nach Teilung (19, 18, 15, 14, 11) | 77 | 3163 | 2531 | 212 | 165 / 215 |
+| (a) + (b) über zehn Klassen, alle Logik gedeckt | ≥ 135 | ≤ 3105 | ≤ 2484 | ≤ 165 | 165 |
+| (c) Ziel 75 %, (a) allein | 0 | 3240 | 2430 | 111 | 165 / 215 |
+| (c) Ziel 75 %, (a) + (b) fünf größte nach Teilung | 77 | 3163 | 2373 | 54 | 165 / 215 |
 
-Zeile 4: `(273 − 173) / 0,8 = 125` ausgenommene Zeilen, über die 77 der fünf Klassen hinaus 48 weitere; schon damit
-sind mehr als zehn Klassen ausgenommen. Deckt (a) nicht jede Logikzeile, wächst der Bedarf um 1,25 Zeilen je
-ungedeckter Logikzeile.
+Zeile 4: `(273 − 165) / 0,8 = 135` ausgenommene Zeilen. Die acht zweiglosen Kandidaten oben tragen zusammen 97
+Zeilen; die übrigen 38 kämen nur aus Klassen mit Zweigen, also erst nach einem Umbau, der sie zweiglos macht. Mit den
+fünf bestehenden Ausnahmen sind es mehr als zehn Klassen. Deckt (a) nicht jede Logikzeile, wächst der Bedarf um 1,25
+Zeilen je ungedeckter Logikzeile; deckt (a) 60 % der Logik (99 Zeilen), sind es 218 Zeilen.
 
 ## Grenze
 
