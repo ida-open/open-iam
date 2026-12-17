@@ -8474,7 +8474,8 @@ Anm. 8: Abdeckung der Hauptquellen.
    Ein Projekt ohne Hauptcode steht nicht in der Konfiguration. Höchstens eine Zeile
    `ziele: <Eintrag>, <Eintrag>, …`, aufsteigend nach Projekt in Byte-Ordnung, je Eintrag
    `<Projekt> <ganze Zahl von 0 bis 100 außer 80>`, nennt jedes Projekt, dessen Ziel nach SPEC-538 nicht 80 % ist, und
-   kein anderes; jedes andere Projekt außer `testkit` hat das Ziel 80 %, ein Projekt mit `testkit` hat kein Ziel.
+   kein anderes; jedes andere Projekt außer `testkit` hat das Ziel 80 %, ein Projekt mit `testkit` hat kein Ziel. Jede
+   der beiden Zeilen hat mindestens einen Eintrag und keinen leeren.
    - a) **JDBC-Klassen.** `tools/repo/coverage/jdbc-ausnahmen.tsv` führt je Eintrag Projekt, repo-relativen
      Pfad der Hauptquelldatei und den Grund `trägt der Durchstich`, getrennt durch Tabulator. Leerzeilen und Zeilen
      mit `#` zählen nicht. Zulässige Projekte sind `blf-archive-postgresql`, `blf-persistence-postgresql` und
@@ -8534,8 +8535,9 @@ Anm. 8: Abdeckung der Hauptquellen.
    gleichnamige Quelle in einem anderen Projektverzeichnis und ein falsches oder unzulässiges Projekt.
    Zur Zeile `ziele:` stehen je Exit 0 ein Projekt mit eigenem Ziel der Abdeckung, dessen Abstand zu diesem Ziel
    Ausgabe und Bericht nennen, und je Exit 2 ein Eintrag ohne Projekt mit Hauptcode, ein Eintrag an einem Projekt
-   mit `testkit`, ein Wert über 100, der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen
-   `ziele:`.
+   mit `testkit`, ein Wert über 100, der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag, zwei Zeilen
+   `ziele:`, eine Zeile ohne Eintrag, ein leerer letzter Eintrag und ein Eintrag in anderer Form; zur Zeile
+   `untergrenzen:` je Exit 2 eine Zeile ohne Eintrag und ein leerer letzter Eintrag.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsätze `durchstich` und `integration`) zählen im Gate nicht, ihre Abdeckung berichtet
     `make durchstich-abdeckung` ohne Schwelle (Anm. 9); für die Adapter mit Tests mit Testumgebung hält das Gate die
@@ -24029,3 +24031,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Ziel der Zeilenabdeckung für `blf-persistence-postgresql` 75 %, alle übrigen Module 80 %; Zeile `ziele:` der Konfiguration, Ziel je Projekt in Ausgabe und Bericht, Exit 2 und Beispiele dazu (SPEC-538, SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9) |
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
+| 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
