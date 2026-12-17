@@ -11,7 +11,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) a) bis h),
 Happy, Boundary, Negative · aus Lastenheft 0.107.0 (Antrag „Reichweite des Notfallentzugs“): h) Reichweite je Mandant
 und Notfallentzug des Betreibers in mehreren Mandanten, „Happy Path (Reichweite)“, „Boundary (Reichweite)“, „Negative
-(Reichweite)“, dazu [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)
+(Reichweite)“, aus Lastenheft 0.107.1 „Negative (Reichweite des Betreibers)“, dazu
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)
 (Übergabe des Betreibers) und
 [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
 (Mandantengrenze) ·
@@ -115,7 +116,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g)); Fälle in
       `make test` und im Testkit.
 - [ ] **Notfallentzug und Bestätigung nach dem Restore:** Notfallentzug durch den Security Officer, auch bei nicht
-      auswertbarer Policy, Ablage der Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
+      auswertbarer Policy, Reichweite allein im Mandanten des Security Officers, Eingang des Betreibers für einen
+      Notfallentzug in mehreren Mandanten mit Audit in jedem betroffenen Mandanten, Fälle „Happy Path (Reichweite)“,
+      „Boundary (Reichweite)“, „Negative (Reichweite)“ und „Negative (Reichweite des Betreibers)“ zu
+      [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), Ablage der
+      Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) c): ein nach dem Restore
       wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen.
 

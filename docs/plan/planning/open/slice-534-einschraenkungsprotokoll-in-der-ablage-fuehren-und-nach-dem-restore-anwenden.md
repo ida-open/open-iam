@@ -14,7 +14,8 @@ Path“, „Boundary (Herkunft der Einträge)“, „Boundary (Reihenfolge)“, 
 (Restore ohne Angabe)“, „Boundary (Aufheben einer Sperre)“, „Boundary (Ablage nicht erreichbar)“, „Negative
 (gescheiterte Transaktion)“ · aus Lastenheft 0.106.0 (Antrag „Auslöser der Sicherheitssperre im
 Einschränkungsprotokoll“): b) und e) zum Auslöser einer Sicherheitssperre, „Happy Path (Auslöser der Sperre)“,
-„Boundary (Auslöser nicht in der Datenhaltung)“, „Negative (Aufheben durch den Auslöser nach dem Restore)“ ·
+„Boundary (Auslöser nicht in der Datenhaltung)“, „Negative (Aufheben durch den Auslöser nach dem Restore)“,
+aus Lastenheft 0.107.1 „Negative (Auslöser nicht prüfbar)“ ·
 Folgeänderungen aus Lastenheft 0.102.0:
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
@@ -163,8 +164,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Anwenden in der Initialisierung:** Schritt nach Festlegung c) und d) mit den Fällen „Happy Path“ und allen
       Boundary-Kriterien von [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
       außer der Wiederanlaufsperre, Audit je Anwenden, kein erneutes Anwenden eines enthaltenen Eintrags; die
-      Kriterien zum Auslöser der Sperre aus Lastenheft 0.106.0 (Bezug); die Restore-Fälle nach Festlegung f) in dem
-      Target, das die Festlegung nennt.
+      Kriterien zum Auslöser der Sperre aus Lastenheft 0.106.0 und 0.107.1 (Bezug); die Restore-Fälle nach
+      Festlegung f) in dem Target, das die Festlegung nennt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -278,6 +279,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Lastenheft 0.106.0 in
   [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) b) und e). Die Form legt
   Liefer-Punkt 1 a) und d) fest.
+- Kein Ausweg bei nicht prüfbarer Angabe zum Auslöser (Review F-3 zur Umsetzung der Operator-Entscheidungen, offen):
+  Ist der Schlüssel des Auslösers vernichtet oder ohne den alten gewechselt, bleibt eine angewendete Sicherheitssperre
+  nach [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e) unaufhebbar,
+  auch der fällige Austritt nach
+  [LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c). Ob es einen Ausweg
+  gibt, ist eine Frage zum Lastenheft und liegt beim Operator; die Antwort steht noch aus. Bis dahin baut der Slice die
+  Abweisung, wie sie zugesagt ist, und Festlegung 1 a) wählt Schlüssel und Wechsel so, dass die Angabe prüfbar bleibt,
+  solange der Mandant besteht. Verlangt die Antwort eine Lastenheft-Änderung, gilt die Rückführung nach §4.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) und
