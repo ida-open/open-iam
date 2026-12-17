@@ -382,7 +382,11 @@ class PostgresSchemaTest {
         }
     }
 
-    /** Zwei Attribute, deren Spaltennamen zusammenfallen, ergeben keine Tabelle. */
+    /**
+     * Zwei Attribute, deren Spaltennamen zusammenfallen, ergeben keine Tabelle.
+     *
+     * @spec SPEC-470 Nr. 3 b) · Spaltennamen sind je Tabelle eindeutig
+     */
     @Test
     fun `Attribute mit demselben Spaltennamen werden abgewiesen`() {
         val colliding = SchemaSnapshot(
@@ -396,6 +400,7 @@ class PostgresSchemaTest {
         }
         assertEquals("Schema enthält mehrere Spalten mit dem Namen obj_test.a_code", failure.message)
     }
+
     private fun assertInvalidResource(artifact: String, input: String, expectedCause: String) {
         resource(artifact, input)
         val failure = assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), artifact) }
