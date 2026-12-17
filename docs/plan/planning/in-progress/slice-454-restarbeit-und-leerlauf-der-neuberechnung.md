@@ -163,12 +163,15 @@ und unverändert“, Lesart zu
   geschriebene Aufträge zählen nicht zur Gruppe — rot im Fall `Uebersprungener Kandidat verkuerzt die Gruppe und der
   dritte Auftrag bleibt faellig` (`WorkResult(2, false)` statt `WorkResult(1, true)`).
 - **Vertragsfall von `due`** in `RecalculationStoreContract.kt`, neben `dueSelectsTheDueJobs`, für Testkit-Double und
-  PostgreSQL: In einer Transaktion liefert `due(limit = 2)` zwei Aufträge; die Transaktion setzt den ersten per
-  `update` auf `IN_PROGRESS` mit Lease nach `now`. Ein zweites `due` in derselben Transaktion liefert den zweiten und
-  den nächsten fälligen, den ersten nicht. Ob der Fall unter dem Double vor seiner Änderung rot wird, ist nicht
-  geprüft; §3 nennt die Mutation, unter der er rot wird. Nicht als Fall gebaut: der Commit einer fremden Transaktion
-  zwischen Lesen und Sperre. Er liegt im Fenster zwischen Lesen und Sperre in `due` selbst, das der Port nicht
-  anhalten lässt; das Double liest dafür denselben Zustand nach der Sperre wie PostgreSQL nach `FOR UPDATE`.
+  PostgreSQL (`dueSkipsOwnChanges`, Teil von `PERS-CT-12`): In einer Transaktion liefert `due(limit = 2)` zwei
+  Aufträge; die Transaktion setzt den ersten per `update` auf `IN_PROGRESS` mit Lease nach `now` und den zweiten nach
+  `QUARANTINED`. Ein zweites `due` in derselben Transaktion liefert den dritten und vierten fälligen, keinen der
+  beiden. Unter dem Double vor seiner Änderung bleibt der Fall grün: Es las die eigenen Schreibvorgänge der
+  Transaktion. Rot wird er unter der Mutation, die die Kandidaten aus dem festgeschriebenen Bestand liest und den vor
+  der Sperre gelesenen Stand liefert (Probe in einer Wegwerfkopie, `ContractGateTest`).
+  Nicht als Fall gebaut: der Commit einer fremden Transaktion zwischen Lesen und Sperre. Er liegt im Fenster zwischen
+  Lesen und Sperre in `due` selbst, das der Port nicht anhalten lässt; das Double liest dafür denselben Zustand nach
+  der Sperre wie PostgreSQL nach `FOR UPDATE`.
 
 **Sperre der Restprobe** (Implementer, 2026-12-17): Der Fall `Restprobe sperrt den Rechtezaehler vor dem Lesen des
 Mandanten` hält die Folge Sperre, Lesen am Ende des Aufrufs.
