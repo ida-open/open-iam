@@ -25,6 +25,14 @@ Rahmen: [ADR-0044](0044-vertrag-des-policy-ports.md) (Policy-Port der internen E
 und Nr. 5 (Invalidierung nicht über das Ereignis),
 [`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
 (Kategorien der dynamischen Policy),
+[`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 6
+(Rechtezähler und Sperrfolge),
+[`SPEC-549`](../../../spec/specification.md#spec-549--gemeinsamer-prüfweg-der-nachweisprofile)
+Nr. 1 (`TrustStatePort.entry`),
+[`SPEC-557`](../../../spec/specification.md#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore) Nr. 2 a)
+(Übernahme einer Sperre `PROTECTIVE`),
+die Zeile `CalculatedValuePreview` in
+[`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
 [`LH-FA-58.a`](../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung) bis
 [`LH-FA-61.a`](../../../spec/specification.md#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), die Zeile
 `blf-decision` in [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
@@ -94,8 +102,12 @@ Ablage**.
 9. **Vertrauen aus einer Hand.** `blf-decision` führt keinen eigenen Sperrstand für Vertrauensanker. Quellen nennen
    Einträge der Vertrauenskonfiguration, Signatur und Sperre prüft `TrustStatePort`, und die Schutzoperation
    `BLOCK_TRUST_ANCHOR` legt über den Vertrag `TrustProtection` eine Sperre des Mandanten in der Vertrauenskonfiguration
-   an. Ein zweiter Sperrstand neben dem der Nachweisprofile driftete gegen ihn, und ein Nachweis wäre in einem Weg
-   gesperrt und im anderen nicht.
+   an, zusammen mit ihrem Audit-Ereignis in der Transaktion der Schutzoperation. Ein zweiter Sperrstand neben dem der
+   Nachweisprofile driftete gegen ihn, und ein Nachweis wäre in einem Weg gesperrt und im anderen nicht.
+10. **Eigene Vorteile wie bei der Policy.** Die Prüfung auf eigene Vorteile des Entscheidungsmodells nutzt den
+    Rechtezähler und die Vorschau berechneter Werte der Policy, statt eigene Sperren und eine eigene Berechnung zu
+    führen; die Köpfe des Abhängigkeitsstands haben ihren Platz in derselben Sperrfolge. Zwei Sperrfolgen in einer
+    Transaktion ergäben Deadlocks, und eine eigene Berechnung wiche von der Neuberechnung ab.
 
 ## Verglichene Alternativen
 
@@ -129,7 +141,7 @@ Ablage**.
 |---|---|---|
 | a-check | `ARCH-NEG-36`: Import aus `io.github.pt9912.openiam.iam` oder `io.github.pt9912.openiam.blf.policy` in den Hauptquellen von `blf-decision` und jede Projektkante seiner Build-Datei außer `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | `make architecture-check` |
 | a-check | `ARCH-NEG-37`: Projektkante auf `blf-decision` aus einem Modul außer der Referenzanwendung und `blf-testing` | `make architecture-check` |
-| Testkit | `DEC-CT-01` bis `DEC-CT-16`, `SIG-CT-01` bis `SIG-CT-08`, `PEP-CT-01` bis `PEP-CT-07` | `make test` |
+| Testkit | `DEC-CT-01` bis `DEC-CT-16`, `SIG-CT-01` bis `SIG-CT-08`, `PEP-CT-01` bis `PEP-CT-08` | `make test` |
 
 Die Beispiele der beiden Regeln entstehen mit dem Modul (`make architecture-fixtures`); bis dahin hält das Review die
 Grenze.

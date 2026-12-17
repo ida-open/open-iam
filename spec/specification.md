@@ -4969,8 +4969,9 @@ jeder.
    Rechtetabelle gibt es nicht.
 6. **Nebenläufigkeit:** Je Mandant führt `blf_policy_revision` im Grundschema des Persistenzadapters den Rechtezähler,
    bei jeder Umsetzung der Policy und auch ohne aktives Modell. Ihn erhöhen als erste Anweisung die Transaktion, die
-   einen rechterelevanten Wert, eine rechterelevante Beziehung oder eine Eingabe nach SPEC-404 Nr. 1, auch eine, aus der
-   ein solcher Wert berechnet wird, ändert, die Rollenänderung, die Freigabe eines Zugriffsangebots, das Beenden oder
+   einen rechterelevanten Wert, eine rechterelevante Beziehung, einen entscheidungsrelevanten Wert (SPEC-648 Nr. 7 a))
+   oder eine Eingabe nach SPEC-404 Nr. 1, auch eine, aus der ein solcher Wert berechnet wird, ändert, die
+   Rollenänderung, die Freigabe eines Zugriffsangebots, das Beenden oder
    Verkürzen einer Zuweisung durch eine handelnde Person oder einen Prozess, jeder Befehl des Lebenszyklus, das
    Bestätigen ruhender Beziehungen, die Aktivierung eines Modells oder Regelpakets, die Freigabe einer Änderung der
    Abbildung (SPEC-408 Nr. 7), das Zuordnen eines Service-Accounts (SPEC-364 Nr. 4), die Übergabe, die ein Ziel entfernt
@@ -4986,7 +4987,8 @@ jeder.
    Sperren. Die Prüfung nimmt außerdem den Zähler der Zuordnungen (SPEC-348 Nr. 7). **Sperrreihenfolge** jeder
    Transaktion: Rechtezähler, Mandantensatz, Schlüssel der `commandId` (SPEC-443), Katalogeintrag des Pakets (SPEC-005
    Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen, Quellenzähler, `assignmentRevision`, Zielzähler (SPEC-424 Nr.
-   3), Objektzeilen (aufsteigend nach `typeId` und Kennung, SPEC-441 Nr. 4 b)), die Zeile des Siegelschlüssels
+   3), Objektzeilen (aufsteigend nach `typeId` und Kennung, SPEC-441 Nr. 4 b)), Köpfe der Abhängigkeiten externer
+   Entscheidungen (aufsteigend nach Schlüssel, SPEC-653 Nr. 2 f)), die Zeile des Siegelschlüssels
    (SPEC-236 Nr. 7), Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)), Prozessinstanzen (aufsteigend nach
    `instanceId`), zuletzt der Kettenkopf des Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die
    eine Abweisung erfasst, die Zeile des Zählers der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers
@@ -5476,7 +5478,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
    | `PolicyDataSource` | Persistenzadapter | mit `blf-policy` | `PolicyReadView` (Nr. 7, SPEC-385 Nr. 10): Objekt nach Kennung, Objekte eines Typs ab einer Kennung, Zahl und Beziehungen eines Knotens je Art und Richtung mit dem Kennzeichen ruhend, unbestimmte Werte (SPEC-340 Nr. 7) |
    | `RightsChangeGuard` | `blf-policy` | mit `blf-policy` | Prüfung auf eigene Vorteile nach a) und b) |
    | `PolicyModelCompiler` | `blf-policy` | mit `blf-policy` | Inhaltsprüfung und Prüffälle nach c) |
-   | `CalculatedValuePreview` | `blf-engine` | mit `blf-policy` oder registriertem `account` | Berechnete Werte vor und nach einer vorgesehenen Änderung nach d) |
+   | `CalculatedValuePreview` | `blf-engine` | mit `blf-policy`, `blf-decision` oder registriertem `account` | Berechnete Werte vor und nach einer vorgesehenen Änderung nach d) |
    | `CursorKeyProvider` | Schlüsselverwaltung | mit `blf-policy` | SPEC-387 Nr. 7 c) |
    | `EffectiveRoleSource` | `open-iam-access` | mit `blf-policy` und `open-iam-access` | Wirksame Rollen, nicht beendete Zuweisungen und offene Anfragen nach e) |
    | `PlannedRelationSource` | `open-iam-access` | mit `open-iam-access` und (`blf-policy` oder registriertem `account`) | Beziehungen aus vorgemerkten Zugriffen und offenen Anfragen nach e) |
@@ -12577,6 +12579,7 @@ und [LH-RB-18](lastenheft.md#lh-rb-18--normen-der-nachweisprofile) für die Prof
 
    ```text
    TrustStatePort  { entries(profile, authority, tenantId?): TrustEntry[],
+                     entry(entryId, tenantId?): TrustEntry?,
                      check(tenantId?, entryId, refs: TrustReferences): TrustCheck,
                      recordAssertion(entryId, jti, iat, expiresAt): Boolean }
    TrustReferences { evidenceRef?, keyRefs[], principal?, anchorRefs[] }
@@ -12585,6 +12588,7 @@ und [LH-RB-18](lastenheft.md#lh-rb-18--normen-der-nachweisprofile) für die Prof
 
    `entries` liefert die Einträge der Installation mit passendem Profil und passender `authority`, gleich für welche
    Mandanten sie gelten, und mit `tenantId` dazu die des Mandanten; Einträge eines anderen Mandanten liefert sie nie.
+   `entry` liefert den Eintrag mit der `entryId` unter derselben Regel für den Mandanten, sonst nichts.
    Ob ein Eintrag für den Mandanten gilt, sagt allein `check` (`NotPermitted`), sodass eine Abweisung am Mandanten
    nach der Prüfung des Nachweises entsteht und erfasst wird (Nr. 2 f)). `check` liest den Zähler nach SPEC-555 Nr. 4
    und vergleicht die Referenzen in der Form von SPEC-555 Nr. 3. `recordAssertion` steht in SPEC-553 Nr. 1 c). Ist die
@@ -13006,8 +13010,10 @@ und von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) f�
    übernommen, eine Sperre der Ablage, die der Datenhaltung fehlt, wird angelegt. Ist die Ablage nicht lesbar,
    scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`.
    - a) **Audit der Übernahme:** Jede übernommene Fassung und jede so angelegte Sperre schreibt in der Transaktion, die
-     sie übernimmt, das Audit-Ereignis ihres Wegs: `TRUST_CONFIGURATION_CHANGE` bzw. bei `reason = EMERGENCY`
-     `TRUST_EMERGENCY_REVOCATION`, mit `outcome` `EXECUTED`, `reasonCode` `TRUST_ARCHIVE_RECOVERED`, `trustChange`
+     sie übernimmt, das Audit-Ereignis ihres Wegs: `TRUST_CONFIGURATION_CHANGE`, bei `reason = EMERGENCY`
+     `TRUST_EMERGENCY_REVOCATION` bzw. bei `reason = PROTECTIVE` `PROTECTIVE_OPERATION` in der Kette des Mandanten mit
+     `decision { kind = BLOCK_TRUST_ANCHOR, operation = BLOCK_TRUST_ANCHOR, blockId }` (SPEC-657 Nr. 2), mit
+     `outcome` `EXECUTED`, `reasonCode` `TRUST_ARCHIVE_RECOVERED`, `trustChange`
      (SPEC-554 Nr. 6) und `actor { issuer = "system", principalId = "bootstrap" }`, in den Ketten, in die ihr Weg
      schreibt (SPEC-554 Nr. 4 d), SPEC-556 Nr. 2 d) und Nr. 3 b)), dazu das Sicherheitsereignis nach SPEC-555 Nr. 5.
      Eine Sperre `reason = STATUS_REVOKED` schreibt wie auf ihrem Weg allein das Sicherheitsereignis. Eine zweite
@@ -21194,7 +21200,7 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      workloadIdentity?: String, technicalAccounts[]: String,
      referenceSecretRefs[]?: SecretRef,                                           // SPEC-501
      singleHolder? { objectClass, justification },                     // Nr. 7
-     settings?: Map<String, List<String>>                              // Leser: Nr. 2 und Nr. 5
+     settings?: Map<String, List<String>>                // Leser: Nr. 2, Nr. 5 und SPEC-674 Nr. 4 a)
    }
    OperatorBindingPort { apply(tenantId, bindings[], removedBindingIds[], changedBy?) }
    ```
@@ -21229,7 +21235,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    `settings` einer Quellbindung
    liest allein der Adapter; die einer Zielbindung übernimmt `blf-security` unverändert (Nr. 5) und liest aus ihnen
    allein `referenceSearchBaseDns` und `referenceAccountBaseDns` für den Hinweis nach SPEC-501 Nr. 10, der die
-   Übernahme nie abweist. Eine Zielbindung
+   Übernahme nie abweist; `container` und `coordinationRef` liest `open-iam-provisioning` (SPEC-674 Nr. 4 a)).
+   Eine Zielbindung
    nennt `targetId` und mindestens einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede
    `SecretRef` (SPEC-095 f)), `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen
    mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung, eine
@@ -24826,7 +24833,8 @@ Stelle des Lastenhefts auslegt, deren Wortlaut mehr als eine Umsetzung zulässt.
    GuardResult = PASS { notAfter: Instant?, reasons: List<Reason> } | DENY { code: ErrorCode, reasons: List<Reason> }
    RecalculationStateView { pending(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: Text): Boolean }
    TrustProtection {
-     blockAnchor(tenantId: TenantId, operationId: UUID, entryId: Text, anchorRef: Text, reason: Text): TrustBlock
+     blockAnchor(tx: Transaction, tenantId: TenantId, operationId: UUID, entryId: Text, anchorRef: Text,
+                 reason: Text): TrustBlock
    }
    DecisionInvalidation {
      objectsChanged(tx: Transaction, tenantId: TenantId, change: PlannedChange): Int
@@ -24854,8 +24862,10 @@ Stelle des Lastenhefts auslegt, deren Wortlaut mehr als eine Umsetzung zulässt.
      der Neuberechnung offen ist oder der Wert unbestimmt ist (SPEC-004, SPEC-403).
    - c) `TrustProtection` setzt `blf-security` um; `blf-decision` ruft es allein für die Schutzoperation
      `BLOCK_TRUST_ANCHOR` (SPEC-654 Nr. 4 a)). Es legt eine Sperre `level = ANCHOR`, `scope = TENANT`,
-     `reason = PROTECTIVE` im Mandanten an (SPEC-555 Nr. 3), in der Reihenfolge nach SPEC-557 Nr. 1 b) und wie der
-     Notfallentzug ohne Scheitern an der Ablage (SPEC-556 Nr. 4). `anchorRef` hat die Form von `reference` bei
+     `reason = PROTECTIVE` im Mandanten an (SPEC-555 Nr. 3), `blockId` gleich `operationId`: zuerst `append` in die
+     Ablage, dann die Sperre in `tx`, der Transaktion der Schutzoperation, die auch ihr Audit-Ereignis schreibt
+     (SPEC-557 Nr. 1 b)). Wie beim Notfallentzug scheitert es nicht an der Ablage (SPEC-556 Nr. 4).
+     `anchorRef` hat die Form von `reference` bei
      `ANCHOR`; ist er kein Anker des Eintrags oder gilt der Eintrag nicht für den Mandanten, ist der Aufruf
      `PROTECTIVE_OPERATION_REJECTED`. Dieselbe `operationId` liefert die gespeicherte Sperre ohne weitere Wirkung. Ohne
      `blf-security` ist die Art nicht ausführbar (`PROTECTIVE_OPERATION_NOT_CONFIGURED`). Ob ein Nachweis oder eine
@@ -25087,7 +25097,7 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
 f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) b).
 1. **Modell:** Das Entscheidungsmodell ist ein Bestandteil eines Regelpakets des Mandanten (`decisionModel` neben
    `policyModel`, SPEC-027) und unterliegt dessen Entgegennahme, signierter Freigabe, Prüffällen, Simulation und
-   Aktivierung (SPEC-041, SPEC-185, SPEC-384 Nr. 4); eine zweite Verwaltung gibt es nicht
+   Aktivierung (SPEC-041, SPEC-185, SPEC-384 Nr. 4 und Nr. 5); eine zweite Verwaltung gibt es nicht
    ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) e)).
 
    ```text
@@ -25211,6 +25221,18 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
      Ausgewertet wird dreiwertig nach SPEC-386 Nr. 4 a) und b), mit `call.*`, `call.context.*` und `signal.*` als
      offen; eine Änderung, die ein eigenes Subjekt erst einem Principal zuordnet (`principalMatch`), wirkt zu Gunsten,
      wenn danach eine Erlaubnis für es möglich ist.
+   - e) **Berechnete Attribute:** Der Guard läuft im Schritt i) des Schreibwegs (SPEC-440 Nr. 5), vor dem Schreiben
+     berechneter Werte in k). Er bestimmt deshalb wie SPEC-386 Nr. 4 f) die von der Änderung betroffenen berechneten
+     Attribute im Speicher nach den aktiven Regelständen (`CalculatedValuePreview`, SPEC-388 Nr. 1 d)) und wertet mit
+     diesen Werten nach der Änderung aus, mit denen nach SPEC-386 Nr. 4 g) bei ausstehender Neuberechnung. Ein Wert, den
+     die Vorschau nicht bestimmen kann, gilt nach der Änderung als offen. Vorschau und Vergleich teilen die Grenzen der
+     Auswertung nach d).
+   - f) **Nebenläufigkeit:** Die entscheidungsrelevanten Werte und Beziehungen nach a) sind rechterelevant im Sinn von
+     SPEC-386 Nr. 6: Die Transaktion, die einen von ihnen oder eine Eingabe ändert, aus der ein solcher Wert berechnet
+     wird, erhöht als erste Anweisung den Rechtezähler (`blf_policy_revision`); welche Sperre sie braucht, bestimmt sie
+     vorab aus dem aktiven Entscheidungsmodell und vergleicht nach der Sperre dessen Version. Der Zähler besteht mit
+     und ohne `blf-policy`. So ergeben zwei Änderungen eines Principals, die nur zusammen eine eigene Gunst bilden,
+     nie beide eine Bestätigung.
    - d) Folge: `OWN_ADVANTAGE_REJECTED`, ohne Zustandsänderung, auditiert nach SPEC-442; überschreitet die Prüfung die
      Grenzen der Auswertung, `POLICY_LIMIT_EXCEEDED`, bei einem Fehler `POLICY_UNAVAILABLE`, beide ohne Wirkung. Ohne
      aktives Modell ist nichts entscheidungsrelevant. Zeitgesteuerte Übergänge und das Zurückschreiben berechneter
@@ -25277,10 +25299,19 @@ Technische Ausführung von
    - c) `type` und `typeVersion` stehen in `signalTypes`, Subjekt bzw. Ressource in `subjectScopes`, sonst
      `SIGNAL_NOT_AUTHORIZED`.
    - d) Verlangt eine Anforderung des aktiven Modells für diesen Typ `SIGNED`, prüft `blf-decision` `signature` mit
-     den Ankern bzw. Schlüsseln der Einträge aus `trustRefs` (`TrustStatePort.entries`) und fragt danach
+     den Einträgen aus `trustRefs`, die es über `TrustStatePort.entry(entryId, tenantId)` liest, und fragt danach
      `TrustStatePort.check(tenantId, entryId, refs)` mit den Referenzen von Schlüssel und Ankern der Prüfung in der
      Form von SPEC-555 Nr. 3; scheitert die Signatur oder ist das Ergebnis nicht `Usable`,
      `SIGNAL_INTEGRITY_FAILED`. Die Aussage speichert `entryId` und diese Referenzen.
+     - (1) **Einträge:** Ein Eintrag in `trustRefs` hat `role = ATTESTER` und das Profil `X509_MTLS` (`kind = ANCHOR`,
+       `authority` gleich `entryId`) oder `SPIFFE_JWT_SVID` (`kind = TRUST_DOMAIN`, `authority` der Name der
+       Vertrauensdomäne, SPEC-554 Nr. 1); ein anderer ist bei der Bindung `SIGNAL_SOURCE_INVALID` (Nr. 1 c)).
+     - (2) **Format:** `signature` ist eine JWS in kompakter Form mit abgetrennter Nutzlast (RFC 7515 Anhang F).
+       Die Nutzlast ist das kanonische JSON (RFC 8785) des Umschlags ohne `signature`. Der Kopf nennt `alg` aus
+       `PROOF_ALGORITHMS` (SPEC-563), eingeschränkt durch `algorithms` des Eintrags, und `typ = "blf-signal+jws"`.
+       Bei `X509_MTLS` nennt er `x5c`; die Kette endet an einem Anker des Eintrags und wird nach SPEC-550 geprüft.
+       Bei `SPIFFE_JWT_SVID` nennt er `kid` eines Schlüssels aus `jwtKeys`, und das Subjekt des Schlüssels liegt in
+       der Vertrauensdomäne. Weitere kritische Kopffelder (`crit`) sind `SIGNAL_INTEGRITY_FAILED`.
    - e) Zeit: `observedAt` ≤ Empfang + `DECISION_CLOCK_SKEW` (SPEC-664) und `validUntil` > `observedAt`, sonst
      `SIGNAL_TIME_INVALID`. Empfang und erneutes Lesen ändern `validUntil` nicht.
    - f) Wiederholung: `(sourceId, signalId)` ist je Mandant eindeutig; dieselbe mit gleichem Prüfwert über das
@@ -25447,7 +25478,7 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
 2. **Invalidierung,** jede in der Transaktion des Anlasses und vor deren Commit im autoritativen Stand; einen Weg nach
    dem Commit gibt es nicht. Scheitert sie, scheitert die Transaktion des Anlasses und wird nach SPEC-441 wiederholt.
    - a) Aktivierung eines Modellstands des Mandanten: alle Entscheidungen des Mandanten, weil neue Verbote und vorher
-     nicht zutreffende Regeln jede treffen können. Die Aktivierung (SPEC-384 Nr. 4) ruft
+     nicht zutreffende Regeln jede treffen können. Die Aktivierung (SPEC-384 Nr. 5, SPEC-041 g)) ruft
      `DecisionInvalidation.modelActivated` in ihrer Transaktion.
    - b) Änderung eines Objekts, einer Relation oder eines Attributs, auch das Zurückschreiben eines berechneten Werts:
      jede Entscheidung, deren Abhängigkeitsstand sie nennt, auch über `TYPE:<typeId>`. Die Objektkomponente ruft
@@ -25468,11 +25499,24 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
    Transaktion. Nach dem Commit ist jedes `open` des Zugriffs `REFUSED` mit `DECISION_INVALIDATED` (SPEC-652 Nr. 3 a)),
    auch bevor die Mitteilung zugestellt ist.
    - f) **Nebenläufigkeit:** Je Schlüssel des Abhängigkeitsstands (Nr. 1) führt `blf_dp_dependency_head` eine Zeile mit
-     der Folgenummer der letzten Invalidierung. Eine Entscheidung legt vor dem Lesen ihrer Eingaben die Zeilen ihrer
-     Schlüssel an bzw. sperrt sie geteilt und prüft vor ihrem Commit, dass keine Folgenummer nach ihrem Lesestand liegt;
-     sonst wiederholt sie die Auswertung nach SPEC-647 Nr. 5. Die Invalidierung sperrt die Zeilen der geänderten
-     Schlüssel, bei einem Objekt auch die seines Typs, exklusiv und liest danach den Abhängigkeitsindex. So trifft eine
-     Änderung jede Entscheidung, die vor ihr committet, und keine Entscheidung committet mit einem älteren Stand.
+     dem Zähler `seq` des Schlüssels; jede Invalidierung, die den Schlüssel trifft, erhöht ihn um 1. Verglichen wird
+     ein Kopf nur mit sich selbst, nie mit einem Lesestand oder einem anderen Kopf.
+     - (1) Die Entscheidung liest `seq` jedes Schlüssels, den sie liest, in demselben Lesestand wie ihre Eingaben;
+       eine fehlende Zeile zählt als 0.
+     - (2) Nach der Auswertung, wenn alle Schlüssel bekannt sind, auch Relationsziele, `TYPE:`-Schlüssel und die
+       `dependencies` eines `DecisionEvaluator`, legt sie fehlende Zeilen an und sperrt alle geteilt, aufsteigend
+       nach dem Schlüssel als UTF-8-Bytefolge.
+     - (3) Weicht danach ein `seq` vom Wert nach (1) ab, wertet sie unter den gehaltenen Sperren erneut aus; nennt die
+       neue Auswertung weitere Schlüssel, sperrt sie diese wie in (2) und prüft erneut. Nach
+       `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) Auswertungen ist sie `DENY` mit `DECISION_INPUT_INCONSISTENT`.
+     - (4) Die Invalidierung sperrt die Zeilen der getroffenen Schlüssel, bei einem Objekt auch die seines Typs,
+       exklusiv in derselben Reihenfolge, erhöht `seq` und liest danach den Abhängigkeitsindex.
+     - (5) Ihren Platz in der Sperrfolge nach SPEC-386 Nr. 6 haben die Köpfe nach den Objektzeilen und vor der Zeile
+       des Siegelschlüssels. Ein Deadlock aus nachgesperrten Schlüsseln nach (3) ist `CONFLICT` mit Wiederholung
+       (SPEC-441 Nr. 2).
+     So trifft eine Änderung jede Entscheidung, die vor ihr committet, und keine Entscheidung committet mit einem
+     älteren Stand. **Grenze:** Der Kopf `TYPE:<typeId>` serialisiert die Invalidierungen aller Schreiber des Typs
+     untereinander und mit Entscheidungen, die ihn nennen; Wiederholungen und Abbrüche misst SPEC-660 b).
    - g) Neue Sperre der Vertrauenskonfiguration und Fassung, die einen Eintrag oder Anker entfernt: jede Entscheidung
      mit `TRUST:<entryId>` des Eintrags. `blf-security` ruft `DecisionInvalidation.trustChanged` in der Transaktion, in
      der es die Sperre bzw. Fassung in der Datenhaltung speichert (SPEC-557 Nr. 1 b)), bei `scope = INSTALLATION` je
@@ -25567,11 +25611,13 @@ Technische Ausführung von [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-k
    zusätzlich einen Vermerk der Ablage (SPEC-655 Nr. 1).
    - a) `BLOCK_TRUST_ANCHOR` ruft nach der Autorisierung `TrustProtection.blockAnchor` mit `operationId` als Kennung;
      die Sperre steht danach als `TRUST_BLOCK` mit `tenantId` in der Ablage (SPEC-557 Nr. 1), nicht als Vermerk von
-     `blf-decision`, und ihre Invalidierung folgt SPEC-653 Nr. 2 g). `PROTECTIVE_OPERATION` nennt `blockId`.
-     Scheitert die Transaktion der Schutzoperation danach, bleibt die Sperre bestehen; die Wiederholung mit derselben
-     `operationId` schreibt keine zweite. Dauerhafte Solländerungen
-   übernimmt der `RevocationHandler`; Sitzungs- und Entzugsoperationen beim Enforcement Point sind keine automatisch
-   wiederholbaren Sollobjekte und folgen SPEC-653 Nr. 5 a).
+     `blf-decision`, und ihre Invalidierung folgt SPEC-653 Nr. 2 g). Sperre, Invalidierung, Ereignis nach SPEC-555 Nr.
+     5 und `PROTECTIVE_OPERATION` mit `blockId` stehen in einer Transaktion; ohne geschriebenes Audit-Ereignis entsteht
+     keine Sperre in der Datenhaltung (SPEC-657 Nr. 2 a)). Scheitert die Transaktion, nachdem der Eintrag in der Ablage
+     steht, übernimmt die nächste Initialisierung die Sperre mit ihrem Audit-Ereignis (SPEC-557 Nr. 2 a)); die
+     Wiederholung mit derselben `operationId` schreibt keine zweite.
+   Dauerhafte Solländerungen übernimmt der `RevocationHandler`; Sitzungs- und Entzugsoperationen beim Enforcement Point
+   sind keine automatisch wiederholbaren Sollobjekte und folgen SPEC-653 Nr. 5 a).
 
 ### SPEC-655 — Ablage, Neustart, Restore und Sperre externer Freigaben
 Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) e) und
@@ -25682,12 +25728,14 @@ Technische Ausführung von [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabh�
    ```text
    decision { kind: Text, decisionId: UUID?, accessId: Text?, pepId: Text?, sourceId: Text?, signalId: Text?,
               measureId: UUID?, obligationId: Text?, delegationId: UUID?, operation: ProtectiveKind?,
-              restoreId: UUID?, blockId: Text?, outcome: Outcome?, code: ErrorCode?, epoch: Long?, sequence: Long?,
-              policy: PolicyRef? }
+              restoreId: UUID?, blockId: Text?, subject: SubjectRef?, resource: ResourceRef?, action: Text?,
+              outcome: Outcome?, code: ErrorCode?, epoch: Long?, sequence: Long?, policy: PolicyRef? }
    ```
 
-   ohne Werte von Aussagen und Kontext und ohne Kennungen von Subjekt und Ressource; diese stehen allein im
-   Entscheidungssatz. Entscheidung, Zugriff und Wirkung sind über `decisionId`, `accessId` und `correlationId`
+   mit den Kennungen von Subjekt, Ressource und Aktion bei `ACCESS_DECISION`, `ACCESS_DECISION_REJECTED` und
+   `ACCESS_INVALIDATION`, ohne Werte von Aussagen, Attributen und Kontext; die Werte stehen allein im
+   Entscheidungssatz, der nach `DECISION_RECORD_RETENTION` entfällt, während das Ereignis nach SPEC-123 bleibt.
+   Entscheidung, Zugriff und Wirkung sind über `decisionId`, `accessId` und `correlationId`
    korrelierbar ([LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) f)).
 
    | `action` | Anlass, `decision.kind` | Transaktion |
@@ -25757,7 +25805,7 @@ er gilt.
    | `DEC-CT-10` | Historische Entscheidung mit gelöschter Aussage | `complete = false`, Aussage als `DELETED` |
    | `DEC-CT-11` | IAM-Guard mit `SECURITY_HOLD` bei erlaubender Regel | `DENY` mit dem Code des Guards |
    | `DEC-CT-12` | Änderung einer Abhängigkeit und Entscheidung nebenläufig, in beiden Reihenfolgen des Commits | keine `PERMIT` aus dem älteren Stand: invalidiert oder neu ausgewertet |
-   | `DEC-CT-13` | Principal ändert ein Attribut bzw. eine Relation, die eine Erlaubnis für sein eigenes Subjekt liest (`ATTRIBUTE` und `IDENTITY`), mit und ohne `blf-policy`; dieselbe Änderung an einem fremden Subjekt | `OWN_ADVANTAGE_REJECTED`, unverändert, auditiert; die fremde gelingt |
+   | `DEC-CT-13` | Principal ändert ein Attribut bzw. eine Relation, die eine Erlaubnis für sein eigenes Subjekt liest (`ATTRIBUTE` und `IDENTITY`), mit und ohne `blf-policy`; dieselbe Änderung an einem fremden Subjekt; Änderung einer Eingabe eines berechneten Attributs, das die Erlaubnis liest, bei laufender und bei ausstehender Neuberechnung; zwei nebenläufige Änderungen desselben Principals, die nur zusammen die Erlaubnis bilden | `OWN_ADVANTAGE_REJECTED`, unverändert, auditiert; die fremde gelingt; die Eingabe abgewiesen, ohne dass der berechnete Wert geschrieben ist; von den nebenläufigen höchstens eine bestätigt, die andere abgewiesen oder nach Wiederholung abgewiesen |
    | `DEC-CT-14` | Enforcement Point von derselben Person vorgelegt und freigegeben; von einer anderen | `FOUR_EYES_VIOLATION`, bleibt `PROPOSED`; `ACTIVE` |
    | `DEC-CT-15` | Stellvertretung mit dem Aufrufer bzw. derselben Person als Vertreter; Aktion außerhalb `delegations.actions` | `OWN_ADVANTAGE_REJECTED` bzw. `DELEGATION_NOT_AUTHORIZED`, ohne Wirkung, auditiert |
    | `DEC-CT-16` | Dieselben Regeln mit Auflagen in umgekehrter Reihenfolge im Modell | gleiche `obligations` mit gleicher `obligationId` und gleichen Parametern |
@@ -25770,7 +25818,7 @@ er gilt.
    | `SIG-CT-02` | Typ oder Subjekt außerhalb der Bindung; fremder Mandant | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_SOURCE_UNKNOWN`, nichts übernommen |
    | `SIG-CT-03` | Dieselbe Aussage erneut, mit anderem Inhalt | ohne Wirkung; `SIGNAL_REPLAY_REJECTED` |
    | `SIG-CT-04` | Verspätete ältere Aussage; erneutes Lesen | überschreibt nichts; `validUntil` unverändert |
-   | `SIG-CT-05` | Manipulierte Bindung im Umschlag, ungültige Signatur bei `SIGNED` | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_INTEGRITY_FAILED` |
+   | `SIG-CT-05` | Manipulierte Bindung im Umschlag, ungültige Signatur bei `SIGNED`, Kette nicht am Anker des Eintrags, `alg` außerhalb von `algorithms`, `kid` unbekannt, Nutzlast mit `signature` | `SIGNAL_NOT_AUTHORIZED` bzw. `SIGNAL_INTEGRITY_FAILED` |
    | `SIG-CT-06` | Quelle unerreichbar mit und ohne `offlineAllowed`, mit `live` | bis `validUntil` `VALID`, danach `STALE`; `UNAVAILABLE` |
    | `SIG-CT-07` | Gültige Aussage, danach Erhöhung der Epoche; frische Aussage; Widerruf allein als Vermerk der Ablage | `UNTRUSTED` bis zur frischen, dann `VALID`; die widerrufene `REVOKED` |
    | `SIG-CT-08` | Signierte Aussage gültig; danach Sperre ihres Ankers bzw. Schlüssels (`TrustStatePort.check` `Blocked`); Bindung mit `trustRefs` eines Eintrags, der für den Mandanten nicht gilt | `UNTRUSTED`, abhängige Entscheidungen invalidiert; neue Aussage `SIGNAL_INTEGRITY_FAILED`; `SIGNAL_SOURCE_INVALID` |
@@ -25788,6 +25836,7 @@ er gilt.
    | `PEP-CT-05` | Beendigung bestätigt, nicht verifiziert; verifiziert | `EFFECT_UNKNOWN` nach Frist; `TERMINATED_VERIFIED` |
    | `PEP-CT-06` | Enforcement Point ohne Fähigkeit für Aufzeichnung bzw. Ablauf | `OBLIGATION_UNSUPPORTED`, keine Freigabe |
    | `PEP-CT-07` | Änderung committet, Mitteilung nicht zugestellt; `open` des ausgestellten Zugriffs | `REFUSED` mit `DECISION_INVALIDATED`, kein Zugriff eröffnet |
+   | `PEP-CT-08` | `BLOCK_TRUST_ANCHOR`: Fehler nach dem `append` in die Ablage und vor dem Commit; Audit-Schreiben scheitert; Initialisierung danach mit und ohne `RestoreNotice`; Wiederholung mit derselben `operationId` | keine Sperre in der Datenhaltung ohne `PROTECTIVE_OPERATION`; nach der Initialisierung Sperre übernommen mit `PROTECTIVE_OPERATION`, `TRUST_ARCHIVE_RECOVERED`; keine zweite Sperre |
 
 ### SPEC-660 — Dynamische Policy: E2E-Szenarien, Messung und Gate
 Technische Ausführung von [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy). Die Szenarien laufen mit
@@ -25830,7 +25879,9 @@ Test gesetzter Uhr (SPEC-084). Eine Komposition ohne IAM-Module läuft zusätzli
   [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) (SPEC-188) je Komposition, lokale und externe getrennt: die
   Entscheidungslatenz (95. Perzentil und Fehlerrate) und die Zeit von der wirksamen Änderung bis zur Invalidierung, bis
   zur bestätigten und bis zur verifizierten Wirkung beim simulierten Enforcement Point, mit Ausfällen und verlorenen
-  Ereignissen. Das Protokoll `dynamicPolicyDuration` steht im Release-Nachweis. Bis der Auftraggeber die Werte nach
+  Ereignissen, dazu die Zahl der erneuten Auswertungen nach SPEC-653 Nr. 2 f) (3) und der Wiederholungen nach
+  `CONFLICT` je Komposition. Das Protokoll `dynamicPolicyDuration` steht im Release-Nachweis. Bis der Auftraggeber
+  die Werte nach
   [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) setzt, blockiert eine fehlende, nicht ausgeführte
   oder gescheiterte Messung, der gemessene Wert nicht; eine Freigabe nach verlorener Benachrichtigung über ihre
   Gültigkeitsgrenze hinaus lässt den Nachweis immer fehlschlagen.
@@ -25922,10 +25973,32 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    `open-iam-api` bleibt quellen- und binärkompatibel; `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen
    ändern sich nicht. Die IAM-Connectoren bleiben Umsetzungen von `ProvisioningTarget`; `open-iam-provisioning` bindet
    sie über einen Adapter `IamTargetConnector` an den Vertrag nach SPEC-678, der die Garantien nach SPEC-678 Nr. 2 aus
-   SPEC-137 und SPEC-138 meldet. Jedes Ziel der IAM-Provisionierung ist eine Zielbindung der Fachdomäne `iam` nach
-   SPEC-675 Nr. 3; `open-iam-provisioning` legt sie aus seiner Zielkonfiguration (SPEC-366 Nr. 3) vor, und ein Ziel
-   schreibt erst nach deren Freigabe. Der Signaturstand (SPEC-532) von `open-iam-api` bleibt unverändert; der von
-   `blf-provisioning-api` kommt neu hinzu.
+   SPEC-137 und SPEC-138 meldet. Der Signaturstand (SPEC-532) von `open-iam-api` bleibt unverändert; der von
+   `blf-provisioning-api` kommt neu hinzu. Für die Fachdomäne `iam`
+   ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)):
+   - a) **Zielbindung:** Jede Bindung des Betreibers mit `kind = TARGET` (SPEC-357 Nr. 1) ist eine Zielbindung der
+     Fachdomäne `iam` nach SPEC-675 Nr. 3 mit derselben `bindingId`, `targetKind = adapterType`, je Eintrag von
+     `endpoints` einem `endpoint` (Schema, Host und Port) und den Klassen des Connectors. `container` ist der Wert
+     des Schlüssels `container` in `settings`, ohne ihn das ganze Ziel; `coordinationRef` der Wert des Schlüssels
+     `coordinationRef`. Zwei Bindungen der Fachdomäne `iam` überschneiden sich nach SPEC-675 Nr. 3, wenn ein
+     `endpoint` gleich ist.
+   - b) **Vorlage und Freigabe** einer solchen Bindung ist allein die Übergabe über `OperatorBindingPort.apply`
+     ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) i)); `open-iam-provisioning` überträgt sie in derselben
+     Transaktion nach `blf_prov_binding`, mit der Prüfung auf Überschneidung nach SPEC-675 Nr. 3. Sie wird `ACTIVE`,
+     bei einer Überschneidung `BLOCKED` mit `BINDING_OVERLAP`, ohne dass die Übergabe scheitert. Eine entfernte Bindung
+     wird `BLOCKED`. Kein Principal legt eine Bindung der Fachdomäne `iam` vor, gibt sie frei oder sperrt sie.
+   - c) **`ProvisioningAuthority`** setzt `open-iam-provisioning` um und bildet die Operationen auf die Aktionen nach
+     SPEC-383 ab: `BINDING_PROPOSE`, `BINDING_APPROVE` und `BINDING_BLOCK` sind für jeden Principal `DENY` mit
+     `ACCESS_DENIED`; `ADOPT` ist `inventory.assign`, `RELEASE_REMOVAL` `provisioning.account.release`,
+     `ORDER_DECISION` `provisioning.order.decide`, `INVENTORY` `inventory.run`, jeweils mit Ressource und
+     Bedingungen wie dort; `RESTORE_RELEASE` folgt SPEC-680 Nr. 4. Eine neue Aktion entsteht nicht.
+   - d) **Übergang beim Upgrade:** Die erste Initialisierung mit `blf-provisioning` überträgt nach b) jede
+     übernommene Bindung mit `kind = TARGET` jedes Mandanten, ohne weitere Freigabe. Ein Ziel, dessen Bindung `ACTIVE`
+     wird, provisioniert ohne Unterbrechung weiter; Aufträge, Abbildungen und Zielkonfiguration (SPEC-453) behalten
+     ihre `bindingId`. Überschneiden sich bestehende Ziele, werden die betroffenen Bindungen `BLOCKED`, ihre Aufträge
+     bleiben `PENDING` ohne Schreibzugriff, und der Bericht der Initialisierung nennt sie mit `BINDING_OVERLAP`.
+     Gelöst wird das durch eine Übergabe des Betreibers mit getrenntem `container` oder gleicher `coordinationRef`;
+     danach laufen die Aufträge. Eine zweite Initialisierung überträgt nichts erneut.
 5. **Veröffentlichung:** Beide Module stehen in SPEC-107 und im `blf-bom` (SPEC-108); ihre Untergrenze der Abdeckung
    (SPEC-539) setzt der erste Lauf nach der dortigen Regel.
 
@@ -26214,6 +26287,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-24` | Negative (Redaction) | Kein Zugangsdatum und kein geschützter Wert in Fehler, Audit, Diagnose |
    | `PRV-CT-25` | Negative (Restore-Grundlage), Boundary (Zuordnung nach Restore) | Lesbarer Istzustand hebt `HELD` nicht auf; Entzug sofort, erweiternder Auftrag nach Freigabe mit geltendem Soll |
    | `PRV-CT-26` | Boundary (gemeinsame Ressource) | Sollzustand mit Entfernen und Hinzufügen von Mitgliedern: der einschränkende Auftrag ist `VERIFIED`, bevor der erweiternde schreibt |
+   | `PRV-CT-27` | Boundary (Upgrade `iam`), Negative (Bindung durch Principal) | Bestand mit zwei getrennten und zwei überschneidenden Zielen: die getrennten `ACTIVE` und schreiben ohne Pause, die überschneidenden `BLOCKED` mit `BINDING_OVERLAP` im Bericht und Aufträgen `PENDING`, nach Übergabe mit `container` `ACTIVE`; zweite Initialisierung ohne Wirkung; `proposeBinding`, `approveBinding`, `blockBinding` für `iam` `ACCESS_DENIED`; jede andere Operation nur mit der Aktion nach SPEC-674 Nr. 4 c) |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
 
@@ -26775,3 +26849,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-17 | Lastenheft 0.101.0, 0.104.0, 0.105.0 und 0.107.0 technisch ausgeführt: externe Zugriffsentscheidung mit Modul, Ports, Anfrage, Modell, Sicherheitsinformationen, Auflagen, Gültigkeit, Enforcement Points, Invalidierung, Schutzoperation mit Reichweite, Sperre externer Freigaben, Epoche in der Ablage, Fehlercodes, Defaults, Vertragsfällen, E2E und Messung (SPEC-646 bis SPEC-673); fachdomänenunabhängige Provisionierung als Bibliothek mit Modulen, Ressourcen, Sollzustand, Sperren, Connector-Vertrag, Restore-Sperre und Fällen (SPEC-674 bis SPEC-682); Abfrage der Zuordnungen je Principal und Person und Principals im Berechtigungsbericht (SPEC-349 Nr. 8, SPEC-313 Nr. 8); Bedrohungen `THR-201` bis `THR-208`; Zielwerte, Lastprofile, Höchstgültigkeit, Uhrabweichung und Eskalationsfrist der dynamischen Policy bleiben bis zum Auftraggeber offen; betroffene Anforderungen: [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen), [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur), [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy), [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
 | 2026-12-17 | Externe Zugriffsentscheidung und Provisionierungsbibliothek geschärft: Entscheidungen, Invalidierung, Auflagen und Durchsetzungsnachweise sind Audit-Ereignisse der Kette des Mandanten mit Ausfallsemantik (neue Aktionen, Blöcke `decision` und `domainProvisioning`, Objektbezüge in SPEC-123), Entscheidungssatz zusätzlich; Invalidierung allein in der Transaktion des Anlasses über `DecisionInvalidation` und `MutationParticipant`, Sperre der Abhängigkeitsköpfe statt Verbraucher der Outbox; Aussagen tragen die Epoche, ältere zählen nach einem Restore als `UNTRUSTED`, Vermerk `SIGNAL_REVOCATION`; Prüfung auf eigene Vorteile entscheidungsrelevanter Werte über `MutationGuard` und `ActorSubjects`; eigene Auswertung allein über `DecisionEvaluator`; vollständige Signaturen der Ports, Verträge und Typen beider Kapitel, Typmodul mit `decision_delegation`; IAM-Ziele als Zielbindungen; Ersatz allein der nicht bestimmbaren Gültigkeitsgrenze; Aufträge einschränkend, erweiternd und neutral nach deklarierter Wirkung; `DomainInventoryPort`, `ProvisioningAuthority`; Fälle `DEC-CT-12` bis `DEC-CT-16`, `SIG-CT-07`, `PEP-CT-07`, `PRV-CT-26`, `DPOL-E2E-022`; `PRV-CT-20` gegen Ziele der Fachdomäne `iam` |
 | 2026-12-17 | Dynamische Policy an die Vertrauensanker gebunden: `trustRefs` einer Quellenbindung sind Einträge der Vertrauenskonfiguration, Signatur und Sperrstand über `TrustStatePort`, eine Aussage mit gesperrtem Anker zählt als `UNTRUSTED`; Schutzoperation `BLOCK_TRUST_ANCHOR` legt über den Vertrag `TrustProtection` eine Sperre `ANCHOR` mit `reason = PROTECTIVE` im Mandanten an, gespeichert als `TRUST_BLOCK`, statt eigenem Sperrstand und Vermerk; Abgrenzung zum Notfallentzug; Invalidierung bei Sperre und Fassung über `DecisionInvalidation.trustChanged` in derselben Transaktion, Schlüssel `TRUST:<entryId>`; Vermerke der dynamischen Policy allein mandantengebunden; Fall `SIG-CT-08` |
+| 2026-12-17 | Eigene Vorteile im Entscheidungsmodell über Rechtezähler und Vorschau berechneter Werte; Schutzsperre eines Ankers allein mit ihrem Audit-Ereignis, Übernahme nach Restore mit `PROTECTIVE_OPERATION`; Köpfe des Abhängigkeitsstands mit eigenem Zähler, fester Sperrreihenfolge und erneuter Auswertung unter Sperre; `TrustStatePort.entry` und Signaturformat der Quellen; Audit der Entscheidungen mit Subjekt, Ressource und Aktion; Zielbindungen der Fachdomäne `iam` aus den Bindungen des Betreibers mit Übergang beim Upgrade und Abbildung von `ProvisioningAuthority` auf bestehende Aktionen. |

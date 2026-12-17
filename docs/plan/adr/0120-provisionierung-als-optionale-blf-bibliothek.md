@@ -31,6 +31,9 @@ Nr. 3 erster Satz,
 `blf-provisioning-api` und `blf-provisioning` in
 [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
 [`ARC-222`](../../../spec/architecture.md#arc-222), [`ARC-223`](../../../spec/architecture.md#arc-223),
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
+Nr. 1 und Nr. 2 (Leser von
+`settings`),
 [`ARC-043`](../../../spec/architecture.md#arc-043--provisionierungszustandsmaschine)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
@@ -67,6 +70,11 @@ Connectoren über einen Adapter an den generischen Vertrag**.
    manuellen Entscheidung.
 5. Alle Zielbindungen der Installation, auch die Ziele der Fachdomäne `iam`, stehen in einem Bestand; nur so greift
    die Prüfung auf überschneidende Verwaltungsbereiche über alle Fachdomänen.
+6. Die Zielbindungen der Fachdomäne `iam` sind die Bindungen des Betreibers; ihre Vorlage und Freigabe ist dessen
+   Übergabe, kein Principal legt sie vor. Beim Upgrade werden die bestehenden Ziele ohne weitere Freigabe übertragen und
+   provisionieren weiter; allein überschneidende Ziele werden gesperrt und im Bericht der Initialisierung genannt. So
+   bleibt die Zusage, dass allein der Betreiber Ort und Zugang eines Ziels festlegt, unverändert, und kein bestehendes
+   Ziel hält ohne Befund an.
 
 ## Verglichene Alternativen
 
@@ -92,7 +100,7 @@ Connectoren über einen Adapter an den generischen Vertrag**.
 |---|---|---|
 | a-check | `ARCH-NEG-38`: Import aus `io.github.pt9912.openiam.iam` in Haupt- oder Build-Quellen von `blf-provisioning-api` oder `blf-provisioning`, oder eine Projektkante außerhalb der Matrix | `make architecture-check` |
 | a-check | `ARCH-NEG-39`: Projektkante eines Kern-Moduls (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, `blf-decision`) auf eines der beiden | `make architecture-check` |
-| Testkit | `PRV-CT-01` bis `PRV-CT-26`, `PTC-CT-01` bis `PTC-CT-05` | `make test` |
+| Testkit | `PRV-CT-01` bis `PRV-CT-27`, `PTC-CT-01` bis `PTC-CT-05` | `make test` |
 | Signaturstand | Textstand von `blf-provisioning-api`; `open-iam-api` unverändert | `make port-signaturen-check` |
 
 Die Beispiele der beiden Regeln entstehen mit den Modulen (`make architecture-fixtures`); bis dahin hält das Review

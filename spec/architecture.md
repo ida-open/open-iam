@@ -111,7 +111,8 @@ flowchart TB
     PLB["ARC-222 Provisionierungsbibliothek"]
     PLP["ARC-223 Ports der Provisionierungsbibliothek"]
     PEP -->|"AccessDecisionPort, EnforcementPort"| DEC
-    SIQ -->|"SignalIntakePort, SignalSource"| DEC
+    SIQ -->|"SignalIntakePort"| DEC
+    DEC -->|"SignalSource"| SIQ
     DEC -->|"EnforcementPointNotifier"| PEP
     DEC -->|"DecisionSubjectGuard"| LCY
     UC -->|"MutationGuard, MutationParticipant"| DEC
