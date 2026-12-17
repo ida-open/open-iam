@@ -50,7 +50,7 @@ Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Sch
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [Slice 061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Entscheiden auf dem Stand des Ereignisses —
-  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../next/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - Prozessbefehl auf eine Beziehung des Objektmodells (`CREATE_RELATION`) — die Objektkomponente bindet für Prozesse
   keinen Relationsbefehl, und eine Zuweisung zählt nach
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) 1. nicht als Beziehung. Abweichung mit
@@ -336,7 +336,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-5, V-2: weiter offen mit Träger
     [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md).
   - F-6: behoben mit dem Absatz „Lesart im zweiten Fall“ in §3. V-3: bleibt als Zusicherung; ändert
-    [slice-057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) die Wahl der Kandidaten so, dass die
+    [slice-057](../next/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) die Wahl der Kandidaten so, dass die
     Zuweisung an `A` abgewiesen wird, stellt der Aufbau die Rolle anders her.
   - F-7: Hinweis, ohne Befund.
   - V-4: Träger genannt (A-4).
