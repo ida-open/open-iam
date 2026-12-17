@@ -162,8 +162,8 @@ unverändert; dort trägt auch die Vorschau `POLICY_LIMIT_EXCEEDED` (`SPEC-388` 
 - L1a: Inhalt eines anderen Stands (anderes `packageId`, damit anderer Digest) → wie L1.
 - L1b: wie L1 über `mutationModel` und `activeReadReferences` → `RejectedModelLoad` mit
   `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand; `SPEC-041` i).
-- L2: `packageId` passt nicht, `digest` passt → `FAILED`, `POLICY_UNAVAILABLE`; `rejectedStand` **offen** (DoD
-  Festlegung); `SPEC-041` d), `SPEC-382` Nr. 1 b).
+- L2: `packageId` passt nicht, `digest` passt → `FAILED`, `POLICY_UNAVAILABLE`; `rejectedStand` wie L1 mit
+  `RULE_PACKAGE_INTEGRITY_FAILED` (Festlegung des Architects unten); `SPEC-041` d), `SPEC-382` Nr. 1 b).
 - L3: `version` passt nicht, `digest` passt → wie L2.
 - L4: gespeicherte Form nicht kanonisch, Digest der kanonischen Form passt → wie L2; `SPEC-463` Nr. 3 und 4.
 - L5: gespeicherter Inhalt nicht lesbar (kein Objekt, `formatVersion`) → wie L2, der Digest lässt sich nicht bilden;
@@ -181,17 +181,17 @@ unverändert; dort trägt auch die Vorschau `POLICY_LIMIT_EXCEEDED` (`SPEC-388` 
 
 ### Fall → Ziel
 
-Der Fall wird nach den Zellen geteilt: L1 und L1a prüfen `rejectedStand`, L2 bis L5 nicht.
+Der Fall wird nach den Zellen geteilt: L1 und L1a prüfen `rejectedStand`, L2 bis L5 nach der Festlegung
+ebenso.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `TenantModelPolicyTest` „Inhalt eines anderen Stands wird nicht ausgewertet“ | `TenantModelPolicyTest` „Paket Version Form und unlesbarer Inhalt werden nicht ausgewertet“ | `TenantModelPolicyTest` „Digest der nicht zum Inhalt passt ergibt FAILED mit rejectedStand“ |
 
-**Offen bis zur Festlegung (DoD Punkt 1):** L2 bis L5 tragen `rejectedStand` erst nach der Entscheidung des Architects;
-bis dahin bleibt der Code dort, wie er ist, und die Fälle prüfen `FAILED` mit `POLICY_UNAVAILABLE` ohne Aussage über
-`rejectedStand`. L5 ist eine Zelle, die §1 nicht nennt; sie gehört zur selben Frage (Form).
+**Festgelegt (DoD Punkt 1):** L2 bis L5 tragen `rejectedStand`; L5 gehört zur selben Frage wie die Form. Siehe
+„Festlegung des Architects“ unten.
 
-**Benannt statt gebaut:** `rejectedStand` für L2 bis L5 (wartet auf die Festlegung) · die Code-Prüfung in
+**Benannt statt gebaut:** die Code-Prüfung in
 `ModelRightsChangeGuard` bei einer Sicht, die `POLICY_LIMIT_EXCEEDED` wirft (`SPEC-388` Nr. 1 a), außerhalb von §1).
 
 **Boundary und Negative der Bezüge:**
@@ -199,6 +199,70 @@ bis dahin bleibt der Code dort, wie er ist, und die Fälle prüfen `FAILED` mit 
 (ein manipulierter Stand wird nicht ausgewertet): L1 bis L5 je ein Fall, rot, wenn der Stand ausgewertet würde.
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (sicherer Fehler statt Erlaubnis): S1 bis S5
 je ein Fall, rot, wenn der Code nicht `POLICY_UNAVAILABLE` ist.
+
+### Festlegung des Architects (2026-12-17)
+
+**Entscheidung:** L2 bis L5 gehören zur Prüfung beim Laden. `SPEC-041` d) nennt sie jetzt als Teil der Prüfung des
+`digest`: kanonische Form, ein Digest nach `SPEC-463` Nr. 4, gültige `formatVersion`, `packageId` und `version`, und
+`packageId` und `version` sind die des Stands. Ein Verstoß ist ein falscher `digest`: `RULE_PACKAGE_INTEGRITY_FAILED`
+nach e), Audit nach i), `rejectedStand` nach `SPEC-382` Nr. 1 b). Der Wortlaut von d) sagt das nicht ausdrücklich,
+deshalb steht die Festlegung als Lesart zu
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) da. Gründe am
+Wortlaut:
+
+- [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+  Beschreibung: „nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest“. Ein Inhalt, aus dem sich
+  kein Digest bilden lässt (L5), hat keinen nachgewiesenen Digest. Ein gespeicherter Inhalt, der nicht kanonisch ist
+  (L4), ist nicht die Bytefolge, die die Entgegennahme gespeichert hat (`SPEC-463` Nr. 4).
+- [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+  Negative: Ein „nach Freigabe manipuliertes“ Paket wird beim Laden „vor jeder fachlichen Wirkung abgelehnt
+  … und der Vorfall wird auditiert“. L2 und L3 kann die Entgegennahme nicht erzeugen, denn sie weist ab, wenn
+  `packageId` oder `version` von der Datei abweichen (`SPEC-463` Nr. 7). Ein solcher Stand ist also nach der Freigabe
+  verändert. Ihn nur abzulehnen und nicht zu auditieren erfüllt die Hälfte des Kriteriums.
+- Gleiche Form im Bestand: Die Regelpakete behandeln dieselben Abweichungen schon als Prüfung beim Laden mit
+  `RULE_PACKAGE_INTEGRITY_FAILED` und Abweisung mit Stand (`RuleStands.verify`, `PackageContentReader.regular`).
+  Allein der Modellpfad weicht ab.
+- [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) bleibt gewahrt:
+  `decide` ergibt weiterhin `FAILED` mit `POLICY_UNAVAILABLE` und verweigert. Hinzu kommt allein die Angabe des Stands.
+
+Nicht dazu gehören die übrige Prüfung des Inhalts und die der Typen (`SPEC-463` Nr. 5). Ist der Digest nachgewiesen,
+ist der Inhalt der freigegebene. Scheitert danach `reader.read`, liegt das am Umfeld, etwa an geänderten Snapshots,
+nicht an einer Veränderung. Das bleibt `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`.
+
+**Keine ADR:** Die Entscheidung bringt keinen neuen Port und keinen neuen Typ (`RejectedModelLoad` und
+`rejectedStand` gibt es schon) und weicht von keiner Accepted-ADR ab.
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) sagt nichts über das Laden.
+
+**Geschlossene Menge, gegen den Bestand gehalten** (jede Stelle, an der ein gespeicherter Stand geladen wird):
+
+| Stelle | Prüft L2 bis L5 heute | Ausgang |
+|---|---|---|
+| `PackageContentReader.canonical` (Katalog: `activeModel`, `modelCandidate`, `standContent`) | Hash der gespeicherten Bytes gegen `digest`, Unterschriften; kanonische Form folgt daraus | passt; Kopf und Kennungen prüft der Leser (`RuleStandContent`: „der Leser prüft den Digest“) |
+| `PackageContentReader.regular` (Aktivierung, `activationStand`, Abhängigkeitsgraph) | Lesbarkeit, `digest`, `packageId`, `version` → `RULE_PACKAGE_INTEGRITY_FAILED` | passt |
+| `RuleStands.verify` (Regelpakete in `blf-engine`) | Lesbarkeit, `digest`, `packageId`, `version` → `RejectedRulePackageLoad` | passt |
+| `TenantModelPolicy.checkedActive` (`decide`, `activeReadReferences`, `mutationModel`, `ModelRightsChangeGuard.open`) | nur `digest` mit Stand; L2 bis L5 als `PackageFormatException` | **Nacharbeit 1** |
+| `ProcessKernel.definitions` (`blf-process`) | Lesbarkeit und `digest` mit Stand; `packageId` und `version` nicht | **Nacharbeit 2** |
+| `TenantModelPolicy.checkCandidate` | Prüfung vor der Aktivierung, nicht beim Laden | außerhalb (§1, slice-360) |
+
+**Nacharbeit für den Implementer:**
+
+1. `checkedActive`: Jedes Scheitern von `PackageEnvelope.read` und jede Abweichung in `checkedEnvelope` wird zu
+   `RejectedModelLoad` mit `RejectedStand(packageId, version, digest)` des Stands und
+   `RULE_PACKAGE_INTEGRITY_FAILED`. Nur auf diesem Weg: `checkCandidate` nutzt `checkedEnvelope` weiter mit
+   `PackageFormatException` und bleibt, wie er ist. Ein Scheitern von `reader.read` bleibt `PackageFormatException`.
+2. Fälle: Die Zellen **L2, L3, L4 und L5** prüfen jetzt wie L1 `FAILED`, `POLICY_UNAVAILABLE` und `rejectedStand`
+   mit `packageId`, `version` und `digest` des Stands. Über `decideForAuthorization` prüfen sie `RejectedModelLoad` mit
+   `RULE_PACKAGE_INTEGRITY_FAILED`. L5 hat zwei Fälle, „kein Objekt“ und „`formatVersion`“. Dazu kommt ein Fall für
+   die Grenze nach unten: ein Inhalt, dessen Digest passt, den aber `reader.read` abweist, etwa wegen eines fehlenden
+   Typs im Snapshot. Er ergibt `FAILED` mit `POLICY_UNAVAILABLE` **ohne** `rejectedStand`. Wie L1b genügt für L2 bis
+   L5 ein Fall über `mutationModel` oder `activeReadReferences`, weil derselbe Weg greift.
+3. `ProcessKernel.definitions`: Zur Bedingung kommen `read.content.packageId != packageId` und
+   `read.content.version != version`, mit `RejectedRulePackageLoad` wie beim Digest, dazu ein Fall. Das ist eine
+   Planänderung über §1 hinaus (Modul `blf-process`). Die Zeile in der Tabelle oben und die Begründung trägt der
+   Implementer nach. Mit dem ausgelieferten Katalog ist der Fall nicht erreichbar: Die Unterschriften decken
+   `packageId`, `version` und `digest`, und die Entgegennahme weist eine Abweichung ab. Die Abweichung vom Wortlaut
+   bleibt trotzdem, und sie zu schließen kostet eine Bedingung. Hält der Planner sie draußen, ist sie mit diesem Grund
+   ein akzeptiertes Negativ und steht so in §7.
 
 ## 4. Trigger
 
@@ -243,6 +307,25 @@ dasteht.
   [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im Zweig
   sind die beiden Dateien des Stempels `test-blf-persistence-postgresql-jdk21` entfernt, damit `make gates` die Einheit
   fährt und Stempel und Messdatei aus dem Lauf schreibt (`AGENTS.md` §3.8).
+- Festlegung (Architect, 2026-12-17): Die Zellen L2 bis L5 gehören zur Prüfung beim Laden und tragen `rejectedStand`.
+  Begründung und Nacharbeit stehen in §3 unter „Festlegung des Architects“. Die beiden Punkte darüber, Audit-Lücke und
+  wartende Zellen, haben damit ihren Weg. Ihren Ausgang bekommen sie an der Closure.
+- **Offen, Träger legt die Closure an:** `ModelRightsChangeGuard.outcome` behält `POLICY_LIMIT_EXCEEDED` und
+  `OWN_ADVANTAGE_REJECTED` aus **jeder** `BlfException`. `SPEC-388` Nr. 1 a) sagt aber: „Eine Ausnahme beim Lesen durch
+  die Mandantensicht oder durch die übrigen Verträge der Prüfung … ergeben `Reject(POLICY_UNAVAILABLE)`, wie bei
+  `decide`“. Wirft die Sicht oder ein anderer Vertrag (`EffectiveRoleSource`, `PlannedRelationSource`,
+  `RestrictedRelationSource`, `CalculatedValuePreview` außer `LimitExceeded`) eine `BlfException` mit einem dieser
+  Codes, behält der Guard ihn. Das ist ein Defekt gegen den Wortlaut, derselbe wie S2 bei `decide`. Seine Schwere ist
+  gering:
+  - Das Ergebnis bleibt `Reject`, die Prüfung schließt also sicher.
+  - `SPEC-382` Nr. 7 behandelt beide Codes bei der Wiederholung gleich.
+  - Im ausgelieferten Bestand wirft keine Sicht und kein Vertrag einen der beiden Codes (`grep` über die
+    Hauptquellen: nur die Auswertung, der eigene Vergleich `MutationModelComparison` und der Guard selbst).
+
+  Abweichen würden allein `reasonCode` und die Fehlerkennung bei einem anderen Adapter. Weg wie bei `decide`: Die
+  eigenen Grenzen des Guards (Zeilen mit `BlfException(POLICY_LIMIT_EXCEEDED)` für Aufwand und Vorschau) und der
+  Vorteil werfen eigene interne Typen, und `outcome` behält den Code allein für sie und für `PolicyLimitExceeded`.
+  Dieser Slice ändert dort nichts (§1). Der Träger legt die Closure an.
 
 ## 7. Closure-Notiz
 
