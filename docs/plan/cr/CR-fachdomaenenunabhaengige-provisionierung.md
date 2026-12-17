@@ -1,7 +1,13 @@
 # CR — Fachdomänenunabhängige Provisionierung
 
 **Projekt:** ida-open/open-iam  
-**Status:** Entschieden, Annahme in der Reihenfolge nach §6 ausstehend (2026-12-17)  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.105.0  
+**Vergebene Kennung:** Abschnitt 3 „Fachdomänenunabhängige Provisionierung“
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung);
+die Restore-Anforderung in l) ist
+[LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore),
+die Anforderung der dynamischen Policy in §4
+[LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen, mit zwei Änderungen: l) verweist für die
 Sperre erlaubender Aufträge und ihre Freigabe auf die Anforderung, die der Antrag zu den Einschränkungen nach dem
 Restore anlegt, statt deren Text zu wiederholen; dieser Antrag wird zuletzt angenommen (§6).  
