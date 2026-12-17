@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die [Ergebnisnotiz von wave-011-testabdeckung](../done/wave-011-testabdeckung-results.md): 71,6 % (2.319/3.240) bei
 Untergrenze 70, bis 80 % fehlen 273 Zeilen; fünf JDBC-Klassen sind nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 ausgenommen, die größte mit 29 Zeilen.
-[slice-350](../next/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen
+[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen
 Zuschnitt,
 der die Lücke rechnerisch schließt; seine §3 hält die Versuche fest. Abzuwägen sind drei Wege:
 
@@ -83,7 +83,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
       mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
       Entscheidung sie ändert.
-- [x] [slice-350](../next/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
+- [x] [slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in
   §3 und
       §4 den Zuschnitt aus der Entscheidung, oder ein Folge-Slice in `open/` trägt ihn; jeder Folge-Slice nennt den
       Teil, den er übernimmt.
@@ -117,7 +117,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/belege/0116/` | neu | Bericht der Startmessung, Proben und Einteilung als Beleg der ADR ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)) |
 | `tools/repo/environment-inventory.txt` | update | `timeout` und `systemd-run` als optionale Werkzeuge der Probe `messen.sh` |
 | [Spezifikation](../../../../spec/specification.md) (`SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9, `SPEC-538`, Historie) | update | Ziel 75 % für das Modul und Zeile `ziele:` der Konfiguration; `SPEC-539` bleibt, weil (c) Untergrenze und Ausnahmeregel nicht ändert |
-| [slice-350](../next/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) §2 bis §5 | update | Ziel 75 %, Zuschnitt nach (c), Gate-Zeile der Dateitabelle und Start-Trigger aus der Entscheidung |
+| [slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) §2 bis §5 | update | Ziel 75 %, Zuschnitt nach (c), Gate-Zeile der Dateitabelle und Start-Trigger aus der Entscheidung |
 | `docs/reviews/` (Review-Bericht des Slice) | neu | Review und Nachschau der Rolle Reviewer |
 | `docs/plan/planning/open/` (Folge-Slice) | entfällt | Der Bau einschließlich Gate liegt in slice-350; ein eigener Folge-Slice trägt nichts zusätzlich |
 
@@ -150,7 +150,7 @@ Stand `3744d2605` (Hauptzweig nach dem letzten Merge), eigener Arbeitsbaum ohne 
 | `klassenausnahmen` des Moduls | `JdbcAuditRow` 0/6, `JdbcCounterErasure` 0/15, `JdbcOutboxReadAccess` 0/22, `JdbcOutboxWriteAccess` 0/21, je 0 Zweige; dazu `JdbcArchiveWrites` 0/29 in `blf-archive-postgresql`: fünf von zehn |
 
 Die Werte gleichen der Lieferung von slice-483 in §3 von
-[slice-350](../next/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md); deren Commit
+[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md); deren Commit
 nennt §3 dort nicht, ein Vergleich der Ursachen entfällt.
 
 Zeilen je Datei, Klasse und Methode mit dem abgelegten Werkzeug, aus der Wurzel des Arbeitsbaums:
@@ -246,7 +246,7 @@ Grenzen von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) und
 C, Wahl des Menschen vom 2026-12-17). Die Startmessung auf `3744d2605`: 2319/3240 Zeilen, 921 ungedeckt, davon 165
 Logik, 706 JDBC, 50 Messung; bis 75 % fehlen mit den fünf Klassen 54 Zeilen. `SPEC-537` Anm. 8 und `SPEC-538` sind
 nachgezogen. Den Bau trägt
-[slice-350](../next/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md): Fälle,
+[slice-350](../in-progress/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md): Fälle,
 Ausnahmen, die Zeile `ziele:` im Gate mit Pin oder benannter Grenze und die Festlegung zum Wert 80.
 
 **Belege:** [Review](../../../reviews/2026-12-17-slice-489-review.md) mit Nachschau (`f7a763420`), Nachreview nach
