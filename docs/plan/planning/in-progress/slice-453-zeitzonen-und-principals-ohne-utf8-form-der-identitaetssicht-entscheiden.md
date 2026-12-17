@@ -83,20 +83,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
+- [x] Entscheidung: Der Architect legt je Nummer 1 und 2 eine Fassung fest; die Festlegung steht in
       `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`) mit Zeile in der
       Historie, ohne ADR und Slice im Text (§3 Nr. 1 und Nr. 2).
-- [ ] Angleichung: Die Fälle zu Nr. 2 in `IdentityViewGapsTest` tragen `@spec SPEC-346 Nr. 3 g)` und belegen je
+- [x] Angleichung: Die Fälle zu Nr. 2 in `IdentityViewGapsTest` tragen `@spec SPEC-346 Nr. 3 g)` und belegen je
       Operation den Ausgang nach §3 Nr. 2 (F1 bis F8), ohne Änderung am Hauptcode; jede Mutation „Prüfung entfällt“
       (M1, M2) wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
-- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -308,6 +308,71 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Spec-Nachreview: [Bericht](../../../reviews/2026-12-17-slice-453-spec-nachreview.md) (`8f9ba50d7`),
+Nachschau `a8a50e54e`, F-1 bis F-4 geschlossen, nicht blockierend. Review:
+[Report](../../../reviews/2026-12-17-slice-453-review.md) am Stand `242b813a3`, ohne HIGH und MEDIUM. Verifikation:
+[Bericht](../../../reviews/2026-12-17-slice-453-verifikation.md), DoD-Punkte 1 bis 5 bestätigt, M1, M2, M4 und M5
+selbst gefahren, LOW und INFO. Nacharbeit in `6d969d432`, Nachproben M6, G1 und M3 in §3: Review F-1 schließt F8 (M6
+färbt allein F8 rot); Verifikation F-1 schließt F3, das nur noch die Eingaben für den Principal ohne UTF-8-Form prüft
+(G1 mit getauschter Lesefolge grün). Verifikation F-2 schließt der Satz in §6. `make gates` ist auf `d2ec46e87` grün
+(Stempel und Matrix nach F8 dort committet). Review F-3 (Beleg-Commit `a29732b3d` nicht auf `main`) löst sich mit dem
+Merge ohne Rebase. Verifikation F-3 (Anforderung zur Authentisierung fehlt in den Commits der Lesart) trägt die
+Nachricht dieses Commits; sie nennt
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung).
+
+**E2E.** Kein Lauf. Der Diff gegen `main` berührt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, kein Skript eines E2E-Targets, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3. Die
+Verifikation hat das festgestellt; die Nacharbeit `6d969d432` und `d2ec46e87` ändert allein den Plan,
+`IdentityViewGapsTest`, Stempel unter `stempel/` und die Matrix.
+
+**Lesart (Frage an den Menschen, nicht blockierend).** `SPEC-346` Nr. 3 g) trägt eine Lesart der Spezifikation zu
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“. Ein Principal
+ohne UTF-8-Form endet dort, wo weder Zeile noch Suchschlüssel nötig ist, wie jeder Principal: `isDormant` ohne
+Ruheeintrag zu Art und `ref` ergibt `false`, `samePerson` mit sich selbst `true`. Gegenlesart ist `ACCESS_DENIED` vor
+jedem Lesen in allen vier Operationen. Nach außen ändert sie nichts, sie änderte aber Hauptcode von
+`open-iam-identity` und dessen Stempel (§3, M3 und M4). Der Operator ist gefragt. Empfehlung: die Lesart behalten. Ein
+Change Request nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) entsteht nur bei
+abweichender Antwort.
+
+**Ausgang der Risiken aus §6.**
+
+- Lesart B bzw. Gegenlesart: *weiter offen*, bis der Operator antwortet. Der Architect hat Lesart A festgelegt, sie
+  steht in der Spezifikation. Das Risiko tritt nur bei abweichender Antwort ein; dann gilt der Change Request oben, und
+  der Slice, der Code und Stempel ändert, entsteht mit ihm. Träger der Antwort: die Closure von
+  [wave-004-kern](../wave-004-kern.md), die sie liest.
+- Weg über die Konfiguration (`LIFECYCLE_TIME_ZONE`, `LIFECYCLE_CONFIGURATION_INVALID`, `iam_tenant_time_zone` bei der
+  Initialisierung, `IDN-E2E-012`): *weiter offen*, Träger
+  [slice-529](../open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md). Er führt die
+  sechs Sätze aus `SPEC-339` Nr. 2 im Ziel und in der DoD. Sein Start hängt an slice-522 und slice-510.
+- `fremde-kennung` in `make coverage-check` für `PostgresOutboxStore`: *eingetreten*, Träger der Ursache
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im Zweig
+  ist das Symptom seit dem Merge von `main` (`64eaa31d3`) weg, `make gates` auf `242b813a3` und `d2ec46e87` grün.
+
+**Lerneintrag.**
+
+- *Benannte Lücke mit Träger:* Der Satz zur Konfiguration in `SPEC-339` Nr. 2 und die Sätze zur Initialisierung und
+  zum Anlegen haben keinen Hauptcode; keine Stelle liest `LIFECYCLE_TIME_ZONE` oder schreibt `iam_tenant_time_zone`.
+  Die Spezifikation ist vollständig, es fehlt der Bau. Träger:
+  [slice-529](../open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md).
+- *Wiederkehr, gezählt, nicht verkörpert:* `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`
+  (Verifikation F-1, Review F-2). Diesmal verlangte schon die Fallbeschreibung im Plan die Lesefolge („keine andere
+  Eingabe ist zugelassen“). Das Review las F3 gegen den Plan und meldete INFO ohne Aktion. Erst die Verifikation las
+  ihn gegen `SPEC-346` Nr. 3 g) und färbte ihn mit einer spezifikationskonformen Probe rot. Die Klasse ist verkörpert
+  (Schritt 18 · seit wave-012-teststufen); die Wellen-Closure liest den Beleg.
+- *Wiederkehr, gezählt, nicht verkörpert:* `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1). Eine fehlende Zuordnung
+  auf einer Seite der Änderung hatte keinen Fall, bis F8 ihn brachte.
+
+**Beobachtungs-Register.** `evidence/slice-453.md` in
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` und in `BEO-ALL/tragende-stelle-ohne-fall` ergänzt.
+Beide Einträge sind verkörpert und lagen vor diesem Slice über 3×; keiner erreicht die Schwelle mit diesem Slice neu.
+Keine weitere Beobachtung: Review F-3 und Verifikation F-3 schließen mit dem Merge und dieser Nachricht, Verifikation
+F-2 mit der Nacharbeit.
+
+**Folge-Slice:**
+[slice-529](../open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) (Zeitzone der
+Installation lesen und bei der Initialisierung erfassen), eingetragen in [wave-004-kern](../wave-004-kern.md) §4.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
