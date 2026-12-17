@@ -92,7 +92,10 @@ abgleicht.
   gewöhnlicher Neustart behandelt werden. Bis zur sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise
   werden Änderungen gesperrt, die veraltete Berechtigungen wiederherstellen, Ressourcen unzulässig entfernen oder andere
   Sicherheitsgrenzen verletzen könnten. Die maßgebliche Grundlage muss nachweislich gültig sein; weder der externe
-  Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Die
+  Istzustand noch die wiederhergestellte Datenhaltung allein beweisen die Gültigkeit fachlicher Freigaben. Maßgebliche
+  Grundlage ist die wiederhergestellte Datenhaltung mit der bei der Initialisierung angewendeten Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). (Vorschlag, offen für den
+  Auftraggeber) Die
   bestehende Ablage außerhalb der wiederherzustellenden Datenhaltung und die Restore-Zusagen nach
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
@@ -104,6 +107,10 @@ abgleicht.
   öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
 - l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
   Die generische Erweiterbarkeit begründet keine zusätzlichen zulässigen Operationen für ausgelieferte IAM-Connectoren.
+  Die Restore-Regel nach j) gilt auch für die IAM-Provisionierung, mit der maßgeblichen Grundlage nach j): Was die
+  Datenhaltung nach dem Anwenden der Ablage führt, etwa die Zuordnungen der Principals nach
+  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d), ist gültige Grundlage.
+  (Vorschlag, offen für den Auftraggeber)
 
 **Akzeptanzkriterien:**
 
