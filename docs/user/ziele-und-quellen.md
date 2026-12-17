@@ -620,7 +620,7 @@ einer Person geprüft.
 | Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
 | Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
 | Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Der Connector verweigert, wenn sein Selbsttest scheitert |
-| Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
+| Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt oder weicht in der Schreibweise ab, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
 **Grenzen:**
 
@@ -1380,6 +1380,11 @@ grant { kind, name, qualifier? }
 - Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+- Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
+  Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
+  Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit
+  `TARGET_DEFINITION_MISSING`. Eine gehaltene Zuordnung in anderer Schreibweise liegt außerhalb der Positivliste und
+  wird nicht entzogen. Den Benutzernamen vergleicht das Framework ohne Groß- und Kleinschreibung.
 - `attributes`, Abgleichsmerkmal und Kennzeichen nennen kein
   [gesperrtes Feld](#nachschlagen-gesperrte-felder-je-ziel), ein freischaltbares ausgenommen mit Eintrag in
   `releasedFields`.
@@ -1476,7 +1481,7 @@ eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framewo
 | `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen |
 | `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte; bei PostgreSQL auch eine Mitgliedschaft, die ein anderer vergeben hat und die deshalb bestehen bleibt; bei Kubernetes und Vault auch ein Versuch, den der Eskalationsschutz des Ziels verweigert, denn die Antwort unterscheidet beide nicht; wiederaufnehmbar, nachdem Sie die Rechte der technischen Identität behoben haben |
 | `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht; bei Active Directory auch ein Konto ohne Zeitpunkt des Passworts, das aktiviert werden soll; bei PostgreSQL auch ein Konto oder eine Mitgliedschaft mit abhängigen Objekten oder Vergaben; bei AWS IAM Identity Center vorläufig jeder 403 mit nicht zugeordnetem Code |
-| `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel; bei Keycloak auch: Die Rolle ist vorhanden, aber für die technische Identität nicht zuweisbar oder ihr Client nicht sichtbar; bei SCIM eine Gruppe der Positivliste, die der Dienst nicht führt |
+| `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel; bei Keycloak auch: Die Rolle ist vorhanden, aber für die technische Identität nicht zuweisbar oder ihr Client nicht sichtbar, oder Rolle, `clientId` oder Gruppenpfad der Positivliste weicht in der Schreibweise ab; bei SCIM eine Gruppe der Positivliste, die der Dienst nicht führt |
 | `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder über den Rechten der technischen Identität, vom Connector vor dem Aufruf festgestellt, auch bei einem Service-Account mit Verwaltungsrechten (nur verwerfen, keine Wiederaufnahme); verweigert erst das Ziel, ist es `INSUFFICIENT_RIGHTS` |
 | `SCOPE_VIOLATION` | außerhalb des Geltungsbereichs, nicht verwaltetes oder ausgenommenes Objekt, fremder Server (nur verwerfen) |
 | `MAPPING_VIOLATION` | Wert oder Operation verletzt die Abbildung, Rückführung nicht zugelassen, unbestimmter Wert |
