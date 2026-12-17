@@ -1,15 +1,18 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.iam.identity.IdentityWelt.Companion.rejected
 import java.time.Instant
 import java.util.UUID
@@ -28,7 +31,9 @@ class IdentityViewGapsTest {
     private val principal = Actor("https://idp.example", "a-person")
     private var macSize = 32
     private val unencodable = listOf(Actor("\uD800", "a-person"), Actor("https://idp.example", "a-person\uDC00"))
+    private val other = Actor("https://idp.example", "someone-else")
     private val keyCalls = mutableListOf<String>()
+    private val macInputs = mutableListOf<String>()
     private val welt = IdentityWelt(lookupKeys = this::watched)
 
     private fun watched(keys: LookupKeyProvider): LookupKeyProvider = object : LookupKeyProvider by keys {
@@ -40,6 +45,7 @@ class IdentityViewGapsTest {
 
         override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
             keyCalls += "mac"
+            macInputs += String(input)
             return keys.mac(tenantId, keyId, input).copyOf(macSize)
         }
     }
@@ -120,36 +126,165 @@ class IdentityViewGapsTest {
     }
 
     /**
-     * Ist ohne Festlegung: Keine Stelle der Spezifikation sagt, wie die Ruhenssicht und der Personenvergleich einen
-     * Principal ohne UTF-8-Form behandeln. Vorbedingung: ein Ruheeintrag der Stellung. Ausgeführt: `isDormant`, dann
-     * `samePerson`, `belongsTo` und `identitiesOfActors` mit einem solchen Principal. Folge: Jede Operation endet mit
-     * `ACCESS_DENIED`; `isDormant` fragt `mac` nicht.
+     * Vorbedingung: ein Ruheeintrag eines anderen Principals zu Art `ROLE_OWNER` und `ref` `role-a`. Ausgeführt:
+     * `isDormant` dieser Stellung mit einem Principal ohne UTF-8-Form. Folge: `ACCESS_DENIED`; vorher sind die
+     * lesbaren Schlüssel gefragt (`readableKeyIds`), `mac` nicht.
+     *
+     * @spec SPEC-346 Nr. 3 g)
      */
     @Test
-    fun `ohne Festlegung ist der Ausgang von Ruhenssicht und Personenvergleich für einen Principal ohne UTF-8-Form`() {
-        welt.position(DormantPosition.ROLE_OWNER, "role-a", Actor("https://idp.example", "someone-else"))
-        keyCalls.clear()
+    fun `die Ruhenssicht mit Ruheeintrag zu Art und ref weist einen Principal ohne UTF-8-Form nach der Schlüsselprüfung ohne mac ab`() {
+        welt.position(DormantPosition.ROLE_OWNER, "role-a", other)
 
         unencodable.forEach { bad ->
-            val record = ActorRecord(bad.issuer, bad.principalId)
-            val other = ActorRecord("https://idp.example", "someone-else")
+            keyCalls.clear()
             rejected(ErrorCode.ACCESS_DENIED) {
                 welt.tx { welt.dormancy.isDormant(it, welt.tenant, DormantPosition.ROLE_OWNER, "role-a", bad) }
             }
-            rejected(ErrorCode.ACCESS_DENIED) { welt.tx { welt.principals.samePerson(it, welt.tenant, record, other) } }
+            assertEquals(listOf("readableKeyIds"), keyCalls)
+        }
+    }
+
+    /**
+     * Vorbedingung: Ruheeinträge eines anderen Principals allein zu `ROLE_OWNER`/`role-b` und
+     * `ROLE_APPROVER`/`role-a`. Ausgeführt: `isDormant` von `ROLE_OWNER`/`role-a` mit einem Principal ohne UTF-8-Form.
+     * Folge: `false` („ruht nicht“), ohne Aufruf des Ports der Schlüssel.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `die Ruhenssicht ohne Ruheeintrag zu Art und ref ergibt für einen Principal ohne UTF-8-Form ruht nicht, ohne Port`() {
+        welt.position(DormantPosition.ROLE_OWNER, "role-b", other)
+        welt.position(DormantPosition.ROLE_APPROVER, "role-a", other)
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
+            assertEquals(false, welt.tx {
+                welt.dormancy.isDormant(it, welt.tenant, DormantPosition.ROLE_OWNER, "role-a", bad)
+            })
+        }
+        assertEquals(emptyList<String>(), keyCalls)
+    }
+
+    /**
+     * Vorbedingung: ein Principal mit eigener Zeile auf eine Person; danach zusätzlich eine Zeile ohne Aussteller und
+     * Kennung eines dritten Principals und ein gewöhnlicher Principal ohne Zeile. Ausgeführt: `samePerson` eines
+     * Principals ohne UTF-8-Form mit dem Principal mit Zeile, dann mit dem ohne Zeile, je in beiden Reihenfolgen.
+     * Folge: jeweils `ACCESS_DENIED`. Ohne die Zeile ohne Aussteller und Kennung wird `mac` nicht gefragt; mit ihr
+     * fragt allein die Reihenfolge (gewöhnlich, ohne UTF-8-Form) `mac`, einmal und mit der Eingabe des gewöhnlichen
+     * Principals (Nr. 2).
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `der Personenvergleich mit einem anderen Principal weist einen Principal ohne UTF-8-Form in beiden Reihenfolgen ab`() {
+        welt.link(principal, welt.identity())
+        val linked = record(principal)
+        val plain = Actor("https://idp.example", "plain")
+
+        unencodable.forEach { bad ->
+            keyCalls.clear()
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(linked, record(bad)) }
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(bad), linked) }
+            assertEquals(emptyList<String>(), keyCalls.filter { it == "mac" })
+        }
+
+        welt.detached(Actor("https://idp.example", "gone"), UUID.randomUUID())
+        unencodable.forEach { bad ->
+            macInputs.clear()
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(bad), record(plain)) }
+            assertEquals(emptyList<String>(), macInputs)
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(plain), record(bad)) }
+            assertEquals(listOf(macInput(plain)), macInputs)
+        }
+    }
+
+    /**
+     * Ausgeführt: `samePerson` eines Principals ohne UTF-8-Form mit einem zweiten Datensatz desselben Ausstellers und
+     * derselben Kennung. Folge: `true` (dieselbe Person), ohne Aufruf des Ports der Schlüssel.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `der Personenvergleich eines Principals ohne UTF-8-Form mit sich selbst ergibt dieselbe Person`() {
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
+            assertEquals(true, samePerson(record(bad), ActorRecord(bad.issuer, bad.principalId)))
+        }
+        assertEquals(emptyList<String>(), keyCalls)
+    }
+
+    /**
+     * Vorbedingung: eine aktive Person. Ausgeführt: `belongsTo` eines Principals ohne UTF-8-Form zu dieser Identität.
+     * Folge: `ACCESS_DENIED`, ohne `mac`.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `belongsTo weist einen Principal ohne UTF-8-Form ab`() {
+        val person = welt.identity()
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
             rejected(ErrorCode.ACCESS_DENIED) {
-                welt.tx { welt.principals.belongsTo(it, welt.tenant, record, UUID.randomUUID(), null) }
-            }
-            rejected(ErrorCode.ACCESS_DENIED) {
-                welt.tx {
-                    welt.principals.identitiesOfActors(
-                        it, welt.tenant, listOf(record), IdentityMembershipChange(emptyList(), emptyList()),
-                    )
-                }
+                welt.tx { welt.principals.belongsTo(it, welt.tenant, record(bad), person, null) }
             }
         }
         assertEquals(emptyList<String>(), keyCalls.filter { it == "mac" })
     }
+
+    /**
+     * Vorbedingung: eine Änderung, die allein die Zuordnung eines anderen Principals nennt. Ausgeführt:
+     * `identitiesOfActors` mit einem Principal ohne UTF-8-Form. Folge: `ACCESS_DENIED`, ohne `mac`.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `identitiesOfActors weist einen Principal ohne UTF-8-Form ab, dessen Zuordnung die Änderung nicht nennt`() {
+        val person = welt.identity()
+        val change = IdentityMembershipChange(emptyList(), listOf(PrincipalIdentityChange(other, null, person)))
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
+            rejected(ErrorCode.ACCESS_DENIED) {
+                welt.tx { welt.principals.identitiesOfActors(it, welt.tenant, listOf(record(bad)), change) }
+            }
+        }
+        assertEquals(emptyList<String>(), keyCalls.filter { it == "mac" })
+    }
+
+    /**
+     * Vorbedingung: zwei aktive Personen P und Q; die Änderung nennt für den Principal ohne UTF-8-Form vorher P und
+     * nachher Q (SPEC-348 Nr. 7 a)). Ausgeführt: `identitiesOfActors` mit diesem Principal. Folge: keine Abweisung;
+     * vorher P mit ihren Identitäten, nachher Q mit ihren, ohne Aufruf des Ports der Schlüssel.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `identitiesOfActors liest einen Principal ohne UTF-8-Form, dessen Zuordnung die Änderung nennt, nach der Änderung`() {
+        val first = welt.identity()
+        val second = welt.identity()
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
+            val change = IdentityMembershipChange(emptyList(), listOf(PrincipalIdentityChange(bad, first, second)))
+            assertEquals(
+                listOf(ActorIdentities(mapOf(first to setOf(first)), mapOf(second to setOf(second)))),
+                welt.tx { welt.principals.identitiesOfActors(it, welt.tenant, listOf(record(bad)), change) },
+            )
+        }
+        assertEquals(emptyList<String>(), keyCalls)
+    }
+
+    private fun record(actor: Actor) = ActorRecord(actor.issuer, actor.principalId)
+
+    private fun samePerson(first: ActorRecord, second: ActorRecord) =
+        welt.tx { welt.principals.samePerson(it, welt.tenant, first, second) }
+
+    /** Eingabe von `mac` für [actor] nach SPEC-346 Nr. 2, als Text für den Vergleich. */
+    private fun macInput(actor: Actor) =
+        String(CanonicalJson.bytes(listOf("principal-link", welt.tenant.value, actor.issuer, actor.principalId)))
 
     /**
      * Ausgeführt: `lockAssignments` in einer Transaktion des Mandanten, dann in der eines anderen Mandanten.
