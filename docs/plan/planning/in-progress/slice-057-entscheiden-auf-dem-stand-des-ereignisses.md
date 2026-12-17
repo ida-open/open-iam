@@ -136,12 +136,12 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt` | update | Felder nach `SPEC-124` lesen und schreiben, `start_key` bilden |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `accept` bindet `triggerObjectVersion` und `triggerCauses`; `claimOne` liest unter `EXCLUSIVE` (R-15) |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `accept` bindet `triggerObjectVersion` und `triggerCauses`; `claimOne`, `finishExpiredLease` und `enqueueCancellation` lesen unter `EXCLUSIVE` in der Folge nach `SPEC-386` Nr. 6 (R-15) |
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten nach `SPEC-454` Nr. 11, Eindeutigkeit über `(tenant_id, start_key)` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/` (neues Migrationspaar neben `process-waiting-upgrade`, `referenzschema` neu geschrieben mit `make integration-ddl-schreiben-blf-persistence-postgresql`) | neu / update | Upgrade der Bestandszeilen |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen.kt` | update | Quelle des neuen Ausgangsschemas |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresRecordMigrationIntegrationTest.kt` | update | alter Schlüssel, Koexistenz beider Anlagearten, wiederholte Folgeanlage (`SPEC-454` Nr. 11) |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt` | update | Felder, Doppelzustellung, Bestandsinstanz ohne Wegwechselzahl, `EXCLUSIVE` je Weg |
+| `ProcessKernelGrundlageTest` unter `blf/core/blf-process/src/test/` | neu | Felder, Doppelzustellung, Grundlage über Schritt und neue Übernahme, Sperrfolge und Vergleich des gesperrten Stands je Weg (Matrix unten); eigener Speicher mit Sperrjournal, `ProcessKernelTest` bleibt unverändert |
 | `docs/referenzanwendung/registry-text-upgrade.md`, `harness/sensors/integration-test.md` | update | Upgrade und Migrationspaar |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | `aggregateVersion` aus dem Umschlag von `ObjectChanged.v2` lesen |
@@ -149,6 +149,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/` | neu | Ausgangsmodul `process-start-key-upgrade-before` (Prozesstabellen vor diesem Slice); das Paar `process-waiting-upgrade` endet dort statt im aktuellen Modul und bleibt byte-gleich |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/referenzschema/module/blf-process.yaml` | update | Kopie der Modulressource |
 | `ProcessInstancesTest` unter `blf/core/blf-process/src/test/` | neu | Lesen und Schreiben der Felder, Bestandszeile, `start_key` |
+| `EventTriggerTest`, `Events.kt` unter `blf/core/blf-process/src/test/` | update | Ereignisversion aus `aggregateVersion`, Gegenfälle fehlend, 0, negativ, keine Ganzzahl; `Events` nimmt Version und Urheber als Parameter |
+| `ProcessInstanceQueriesTest` unter `blf/testing/blf-testing/src/test/` | update | kopierte Instanzzeilen bekommen ihren eigenen gewöhnlichen Startschlüssel |
+| Umschläge von `ObjectChanged.v2` in Testquellen, die den Prozesskern erreichen (`ProcessWorld`, Broker-Fälle in `blf-testing`, Durchstiche unter `referenzanwendung/src/durchstich/`) | update | tragen `aggregateVersion` ab 1, weil der Kern sie als Pflichtfeld liest; welche, sagt der erste `make test` nach der strengen Lesung |
+| `NeutralesUpgradeIntegrationTest` unter `blf-persistence-postgresql/src/integration/` | update | beide Paare nacheinander mit Nachschritt, beide Anlagearten nebeneinander |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/berechnungsstand-vorher/` | update | neu geschrieben, weil es das aktuelle Prozessmodul einschließt |
+| [slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md) §1 und §2, [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | Rest der Instanzsperre mit Wortlaut beim Träger; R-15 löst sich mit diesem Slice auf, der Rest steht bei slice-543 |
 
 ### Abgleich und Satztabelle zu Teil a) (2026-12-17, Implementer)
 
@@ -160,7 +166,7 @@ Gemessen am Stand `9c1e9aa58`. Gelesen wurden SPEC-124, SPEC-454 Nr. 11, SPEC-38
 | Satz | Fall, Probe oder Träger |
 |---|---|
 | SPEC-124: Felder `triggerObjectVersion?`, `triggerCauses?`, `pathChanges?`, `branchReturns[]`, `followUpOf?`, `results[].processBasis?` | Fall `ProcessInstancesTest` (Lesen und Schreiben jedes Felds, `processBasis` nach SPEC-456 Nr. 5 a)) |
-| SPEC-124: Anlage aus `ObjectChanged.v2` bindet `aggregateVersion` und die ursprünglichen Urheber | Fall in `ProcessKernelGrundlageTest` |
+| SPEC-124: Anlage aus `ObjectChanged.v2` bindet `aggregateVersion` und die ursprünglichen Urheber | Fall in `ProcessKernelGrundlageTest`; Gegenfall (Review F-7): Anlage aus `RoleAssignmentChanged.v1` ohne `trigger_causes` und `trigger_object_version` |
 | SPEC-124: Diese Grundlage bleibt nach jedem Schritt erhalten | Fall in `ProcessKernelGrundlageTest`: Schritt und Verbrauch eines vorgemerkten Ereignisses (`causes` wächst, `triggerCauses` bleibt) |
 | SPEC-124: `pathChanges` beginnt bei 0, `branchReturns` leer bis zum ersten Rückwechsel | Fall bei der Anlage; Fortschreibung slice-544 |
 | SPEC-124: Beide Felder entstehen allein im Kern | Probe: `ProcessExecutionRef` und `ProcessAdvance` tragen keines der Felder (`make port-signaturen-check`); Fortschreibung slice-544 |
@@ -169,7 +175,7 @@ Gemessen am Stand `9c1e9aa58`. Gelesen wurden SPEC-124, SPEC-454 Nr. 11, SPEC-38
 | SPEC-124: Gewöhnliche Anlage je `(definitionId, triggerEventId)` eindeutig, Doppelzustellung ohne zweite Instanz | Fall in `ProcessKernelGrundlageTest`; PostgreSQL im Integrationsfall |
 | SPEC-124: Folgeinstanzen, `followUpOf`, Bezug nach SPEC-401 Nr. 4 f); fehlende Grundlage nach Nr. 4 g); `processBasis` befüllt | slice-543 |
 | SPEC-454 Nr. 11: Spalten `trigger_object_version`, `trigger_causes`, `path_changes`, `branch_returns`, `follow_up_of` | Schema `blf-process.yaml`, Fall in `ProcessKernelGrundlageTest` gegen die Zeile, PostgreSQL im Katalogvergleich |
-| SPEC-454 Nr. 11: Wer die Instanz ändert, liest sie unter `EXCLUSIVE` in der Reihenfolge nach SPEC-386 Nr. 6 | `claimOne` in allen drei Wegen und `finishExpiredLease` (R-15): je Weg ein Fall in `ProcessKernelGrundlageTest` über das Sperrjournal. Rest siehe unten |
+| SPEC-454 Nr. 11: Wer die Instanz ändert, liest sie unter `EXCLUSIVE` in der Reihenfolge nach SPEC-386 Nr. 6 | `claimOne` in allen drei Wegen, `finishExpiredLease` und `enqueueCancellation` (R-15): Matrix „Sperrfolge je Weg“ unten. Rest siehe unten |
 | SPEC-454 Nr. 11: `start_key` als kanonisches JSON-Array, `ordinary` und `followUp` | Fall `ProcessInstancesTest` (beide Formen); Anlage `followUp` slice-543 |
 | SPEC-454 Nr. 11: `(tenant_id, start_key)` eindeutig | Schema; Integrationsfall: wiederholte Einfügung derselben Folgeanlage und desselben gewöhnlichen Schlüssels mit `23505` |
 | SPEC-454 Nr. 11: Upgrade bindet Bestandszeilen an gewöhnliche Schlüssel und ersetzt die Eindeutigkeit vor der Folgeanlage | Integrationsfall: Bestandszeile nach Hinweg und Nachschritt mit `["ordinary",definitionId,triggerEventId]`, Katalog gleich `referenzschema` |
@@ -182,10 +188,38 @@ durch den Kern schreibt sie. Den Bestand bindet der Nachschritt des Adapters in 
 des Vorschritts `postgresql-record-types.sql`; ohne Nachschritt bliebe eine Bestandszeile ohne Schlüssel und die
 gewöhnliche Eindeutigkeit für sie offen.
 
-**Lesart zur Ereignisversion:** Ein Umschlag von `ObjectChanged.v2` ohne ganzzahlige `aggregateVersion` legt die
-Instanz ohne `triggerObjectVersion` an, statt die Anlage abzuweisen. Das Feld ist nach SPEC-124 optional. Mehrere
-Testumschläge und Durchstiche bauen Umschläge ohne das Feld; die Folge einer fehlenden Grundlage trägt slice-543.
-`triggerCauses` hängt allein am Typ `ObjectChanged.v2`.
+**Ereignisversion, streng gelesen** (Review F-2): `aggregateVersion` ist nach SPEC-465 Nr. 1 eine Ganzzahl ab 1 und
+Pflicht. Der Kern liest sie aus dem Umschlag von `ObjectChanged.v2`; fehlt sie, ist sie keine Ganzzahl oder liegt sie
+unter 1, ist das wie jedes andere fehlende Pflichtfeld des Typs ein Fehler des Schreibers: `EventTrigger` wirft, die
+Transaktion des Schreibers bzw. des Brokereingangs rollt zurück. Einen eigenen Ausgang für den Prozesskern nennt die
+Spezifikation nicht; `IntakeRejection` liegt in `blf-engine` und gilt der Eingangsprüfung, nicht dem Kern. Bei
+anderen Typen liest der Kern die Version nicht, `triggerObjectVersion` und `triggerCauses` fehlen dort. Testumschläge,
+die den Kern erreichen, tragen das Feld.
+
+### Sperrfolge je Weg (Review F-1, F-8)
+
+Folge nach SPEC-386 Nr. 6: Rechtezähler, Mandantensatz, Schlüssel der `commandId`, Prozessinstanzen aufsteigend nach
+`instanceId`, Kettenkopf des Audits. `finishExpiredLease` liest die Instanz zuerst ohne Sperre, entfernt die
+Befehlsschlüssel, sperrt dann `EXCLUSIVE` und vergleicht den gesperrten Stand mit dem gelesenen; eine Abweichung ist
+`CONFLICT` mit Wiederholung. Das Journal des Testspeichers führt `SHARED`/`ADVANCE` (Zähler), `tenant`, `commands`
+(`removeByCaller` und `lookup` des Ledgers), `instance` (`get` mit `EXCLUSIVE`) und `audit`.
+
+| Weg | erwartete Folge | Fall in `ProcessKernelGrundlageTest` | Mutation, die ihn rot macht |
+|---|---|---|---|
+| `claimOne` regulär | `SHARED`, `tenant`, `instance` | reguläre Übernahme | Sperre auf `NONE` |
+| `claimOne` erschöpft | `SHARED`, `tenant`, `commands`, `instance` | Übernahme einer erschöpften Instanz | `clearCommands` nach `claimOne` |
+| `claimOne` Warteschritt | `SHARED`, `tenant`, `instance` | Übernahme eines Warteschritts | Sperre auf `NONE` |
+| `claimDue` mit zwei Instanzen | Instanzsperren aufsteigend nach `instanceId` | zwei Instanzen, Speicher liefert absteigend | Sortierung entfernt |
+| `finishExpiredLease` | `SHARED`, `tenant`, `commands`, `instance`, `audit` nach der abgewiesenen Übernahme | erschöpfte Instanz mit abgelaufener Lease | `clearCommands` nach der Sperre |
+| `advance` erschöpft | `SHARED`, `tenant`, `commands`, `instance` | `advance` einer erschöpften Instanz | `clearCommands` nach `claimOne` |
+| `enqueueCancellation` | `instance` | Vormerkung des Abbruchs | Sperre auf `NONE` |
+| Vergleich regulär | gesperrter Stand mit erschöpften Versuchen: Wiederholung endet `FAILED` | nebenläufige Änderung an der Sperre | Vergleich entfernt |
+| Vergleich erschöpft | gesperrter Stand mit Versuchen unter der Grenze: Wiederholung übernimmt | nebenläufige Änderung an der Sperre | Vergleich entfernt |
+| Vergleich `finishExpiredLease` | gesperrter Stand mit verlängerter Lease: kein `FAILED` | nebenläufige Änderung an der Sperre | Vergleich entfernt |
+
+Die nebenläufige Änderung schreibt der Testspeicher beim ersten `get` mit `EXCLUSIVE` in den Stand, auf den ein
+Rollback zurücksetzt; sie trifft Felder außerhalb des Compare-and-Set (`step_attempts`, `lease_until`), sodass allein
+der Vergleich sie erkennt.
 
 **Nachgezogen im Lauf:** `ProcessInstanceQueriesTest` (blf-testing) kopiert eine Instanzzeile mit neuer
 Triggerkennung und gibt der Kopie ihren eigenen gewöhnlichen Startschlüssel; `Events.kt` nimmt Ereignisversion und
@@ -193,12 +227,14 @@ Urheber als Parameter; `EventTriggerTest` und `NeutralesUpgradeIntegrationTest` 
 am Kern stehen in `ProcessKernelGrundlageTest` mit eigenem Speicher samt Sperrjournal, weil `ProcessKernelTest` sonst
 die Klassenlänge `MAX_LINES_PER_CLASS` überschreitet.
 
-**Rest zu „Wer die Instanz ändert, liest sie unter `EXCLUSIVE`“:** Die Schrittausführung (`held` vor `applyStep`
-und `fail`), `enqueueCancellation` und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben weiter per
-Compare-and-Set ohne vorherige Sperre. Im Schritt sperren Befehle Objektzeilen, die nach SPEC-386 Nr. 6 vor den
-Prozessinstanzen stehen; eine frühe Instanzsperre verletzte diese Folge. Träger:
-[slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md), das die Objektsperre vor der Wahl setzt
-(Vorschlag des Implementers, vom Planner in slice-543 aufzunehmen).
+**Rest zu „Wer die Instanz ändert, liest sie unter `EXCLUSIVE`“:** `enqueueCancellation` sperrt in diesem Slice; es
+nimmt allein die Instanz, und die Folge davor bestimmt der Aufrufer. Die Schrittausführung (`held` vor `applyStep`
+und `fail`) und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben weiter per Compare-and-Set ohne
+vorherige Sperre. Im Schritt sperren Befehle Objektzeilen, die nach SPEC-386 Nr. 6 vor den Prozessinstanzen stehen;
+eine frühe Instanzsperre verletzte diese Folge. Träger mit Wortlaut in §1 und §2:
+[slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md), das die Objektsperre vor der Wahl setzt.
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) vermerkt R-15 als mit diesem Slice
+aufgelöst und den Rest bei slice-543.
 
 ### Startabgleich vor dem Code (2026-12-17, Implementer)
 

@@ -85,7 +85,9 @@ gilt seit `SPEC-531` auf `main` und ist mit
 [`slice-054`](../planning/done/wave-002-ports/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md)
 aufgelöst.
 R-15 löst sich mit [Slice 057](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) auf;
-er braucht den exklusiven Instanzlesezugriff im Übernahme- und Abschlussvorgang nach `SPEC-454` Nr. 11.
+er braucht den exklusiven Instanzlesezugriff im Übernahme- und Abschlussvorgang nach `SPEC-454` Nr. 11. Den Rest
+der Instanzsperre, Schrittausführung und Aufrufe des Prozess-Adapters, trägt
+[Slice 543](../planning/open/slice-543-standwahl-ohne-eigenaenderungen.md).
 Die übergreifende Sperrfolge zu R-16 löst sich mit
 [Slice 543](../planning/open/slice-543-standwahl-ohne-eigenaenderungen.md) auf.
 R-23 braucht die belegte Standwahl nach `SPEC-401` Nr. 4 ganz: Slice 543 und Slice 544 tragen Teilbelege, aufgelöst
@@ -213,3 +215,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-17 | Nachtrag zum Audit vom 2026-12-16: Der Starttrigger zu R-46 gilt gemeinsam für alle fünf Klassen der Zeile; slice-454 ändert `RecalculationRunner.kt`, nennt R-46 aber nicht. Ausführender Slice ist [slice-488](../planning/open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) in `wave-004-kern`. | [Review von Slice 484](../planning/done/wave-011-testabdeckung/archive.zip) F-1, F-2 |
 | 2026-12-17 | Weiter aktiv, 49 Kennungen. Die Restabdeckungs-Welle ändert Code allein in `blf-persistence-postgresql`; dort führt die Tabelle nur das aufgelöste R-7. Kein Folge-Slice eines offenen Punkts liegt neu in `done/`; `slice-454` liegt weiter in `in-progress/`, `slice-488` in `open/`. | [Audit in Slice 526 §7](../planning/done/wave-015-restabdeckung/slice-526-carveouts-der-welle-015-pruefen.md) |
 | 2026-12-17 | Slice 057 zerlegt: R-15 bleibt bei Slice 057, die übergreifende Sperrfolge zu R-16 geht an Slice 543, R-23 an Slice 543 bis Slice 545 und löst sich mit Slice 545 auf. | [Startabgleich in Slice 057 §3](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md#3-plan-vor-code) |
+| 2026-12-17 | Rest der Instanzsperre zu R-15 (Schrittausführung, Aufrufe des Prozess-Adapters) an Slice 543; die Vormerkung des Abbruchs sperrt mit Slice 057. R-15 löst sich mit Slice 057 auf. | [Plan von Slice 057 §3](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md#3-plan-vor-code) |

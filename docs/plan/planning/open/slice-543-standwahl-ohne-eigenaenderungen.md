@@ -55,9 +55,16 @@ den Kandidaten O auf der Ereignisversion und N am gesperrten Stand, wählt zwisc
 mit `OWN_ADVANTAGE_REJECTED` für I2. Der Slice gilt für Profile ohne Eigenänderungen: Solange kein Prozess eine
 Attributposition des auslösenden Objekts schreibt, besteht O allein aus der Ereignisversion.
 
+Dazu schließt er den Rest der Instanzsperre nach `SPEC-454` Nr. 11: „Wer die Instanz ändert, liest sie … mit `lock`
+`EXCLUSIVE`, in der Reihenfolge nach SPEC-386 Nr. 6.“ Die Schrittausführung (`held` vor `applyStep` und `fail` in
+`ProcessKernel`) und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben noch per Compare-and-Set ohne
+Sperre. Im Schritt sperrt der Befehl Objektzeilen, die vor den Prozessinstanzen stehen; die Instanzsperre folgt
+deshalb erst nach der Objektsperre vor der Wahl.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Felder der Instanz nach `SPEC-124`, `start_key` mit Upgrade und der Instanzlesezugriff unter `EXCLUSIVE` —
+- Felder der Instanz nach `SPEC-124`, `start_key` mit Upgrade und der Instanzlesezugriff unter `EXCLUSIVE` bei
+  Übernahme, Abschluss nach abgelaufener Lease und Vormerkung des Abbruchs —
   [slice-057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
   dieser Slice schreibt in die Felder, er legt sie nicht an.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
@@ -99,8 +106,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Decision Trace `processBasis` (`SPEC-456` Nr. 5) für diese Anlässe. Die Fälle folgen aus der Matrix in §3.
 - [ ] **Sperrfolge und Beispiel am produktiven Weg.** `AssignmentGate` hält die übergreifende Sperrfolge nach
       `SPEC-386` Nr. 6 beim Rollenentzug ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
-      R-16). Das Beispiel aus §1 läuft in beiden Reihenfolgen mit erzwungener Reihenfolge am produktiven `advance` in
-      `make e2e-embedded`: keine Zuweisung an P2, `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401`
+      R-16); Schritt und `ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den Objektzeilen, je Weg ein Fall,
+      der bei vertauschter Folge rot wird. Das Beispiel aus §1 läuft in beiden Reihenfolgen mit erzwungener
+      Reihenfolge am produktiven `advance` in `make e2e-embedded`: keine Zuweisung an P2, `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401`
       Nr. 4 h) letzter Satz zeigt, dass der Commit bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen
       Ausführung von O entspricht.
 
