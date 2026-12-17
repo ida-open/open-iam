@@ -106,7 +106,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nach Nr. 1
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nach Nr. 1
       einmal, nacheinander, auf dem Stand, der nach `main` geht; Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
@@ -471,6 +471,9 @@ einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Nachschau zu F-10, Verifikation V
 ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); Exit und Commit trägt die
 Closure hier nach. Ist einer rot, geht der Slice an den Implementer zurück
 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b)).
+**Beleg E2E** auf `d13352a56` (Merge von `main` `d2d8eee37`, `make gates` Exit 0): `make e2e-embedded` Exit 0
+(`durchstichTest` 176 Fälle, 0 Fehler), danach `make keycloak-e2e-embedded` Exit 0 (`keycloakTest` 12 Fälle,
+`ganzerWegTest` 1 Fall, 0 Fehler).
 
 **Entscheidung zur Rolle `recalculation`.** Der Operator-Vertreter hat am 2026-12-17 bestätigt, dass
 `CalculationEvent` eine Änderungsart außerhalb des Katalogs nach `SPEC-465` Nr. 4 als `unreadable` abweist statt mit
