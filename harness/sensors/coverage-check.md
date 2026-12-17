@@ -12,13 +12,15 @@ keine Einheit, eine Kennung der Herkunft ist keine gemessene Einheit (`test-<Pro
 Einheiten oder Zieldatei
 fehlen, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
 eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
-ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode. Exit-Codes nach
+ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode, oder ein Eintrag der Zeile
+`ziele:` verletzt seine Form (Abschnitt Ziele). Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Vertrag, Messdatei
 und Bericht nach [`SPEC-537`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 8), Ziel
 [`SPEC-538`](../../spec/specification.md#3-defaults-und-konstanten), Untergrenzen und Regel
 [`SPEC-539`](../../spec/specification.md#3-defaults-und-konstanten); Entscheidung
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Bezugsgröße des
-Ziels allein `make test`: [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md).
+Ziels allein `make test`: [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md); eigenes Ziel von
+`blf-persistence-postgresql`: [ADR-0116](../../docs/plan/adr/0116-restweg-der-persistenz-zum-zeilenziel.md).
 
 `make coverage-check` steht in `make gates` nach `make test` und fährt keinen Test. Gemessen wird in den Test-Tasks von
 `make test`, allein auf dem Übersetzungsziel jedes Projekts; der Lauf legt die Messdatei `stempel/<Kennung>.abdeckung`
@@ -41,6 +43,15 @@ in `SPEC-539` hält der Pin `coverage-line-floor` des Moduls `pinsync` von `make
 `open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft. Die Menge ist
 geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Ausnahme braucht eine ADR.
 
+## Ziele
+
+Das Ziel jedes Moduls ist 80 %; die Zeile `ziele:` der Konfiguration nennt jedes Modul mit anderem Ziel, aufsteigend
+nach Modul, je Eintrag Modul und ganze Zahl von 0 bis 100 außer 80. Das Gate prüft das Ziel nicht, es nennt je Modul
+den Abstand dazu in Prozentpunkten: in der Ausgabe als `Abstand zum Ziel <Ziel> %: <Abstand>`, im JSON-Bericht in
+`ziel` und `abstandZiel` je Befund. Ein Modul mit `testkit` hat kein Ziel (`ohne Ziel`, im Bericht `null`). Exit 2:
+zwei Zeilen `ziele:`, ein Eintrag ohne Modul mit Hauptcode, an einem Modul mit `testkit`, mit einem Wert über 100 oder
+gleich 80, außer Ordnung oder doppelt.
+
 ## JDBC-Klassen
 
 `tools/repo/coverage/jdbc-ausnahmen.tsv` führt Modul, genauen Quelldateipfad und den Grund `trägt der Durchstich`.
@@ -55,7 +66,8 @@ Modulzugehörigkeit oder einen JaCoCo-Zweig. Der reguläre Integrationslauf häl
 `make coverage-fixtures` ist der Fixture-Satz `fixtures-coverage-check`: Zwei Beispielmodule unter
 `tools/repo/coverage/fixtures/quelle/` werden übersetzt, mit dem Agent gefahren und umgewandelt; dann fährt das Gate
 mit gestellter Herkunft und Konfiguration. Die JDBC-Beispiele halten auch die Auflösung von gleichnamigen Klassen
-in verschiedenen Paketen und die Ablehnung eines Zweigs, eines falschen Moduls und einer fehlenden Klasse.
+in verschiedenen Paketen und die Ablehnung eines Zweigs, eines falschen Moduls und einer fehlenden Klasse. Die Beispiele
+der Zeile `ziele:` halten das eigene Ziel mit seinem Abstand in Ausgabe und Bericht und je Abweisung einen Fall.
 Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird übernommen.
 
 ## Grenze

@@ -13,7 +13,9 @@
 # einer Option gilt ab dem Arbeitsverzeichnis des Aufrufs.
 # Konfiguration: Zeilen mit # und Leerzeilen zaehlen nicht; genau eine Zeile `untergrenzen: <eintrag>, <eintrag>, ...`,
 # je Eintrag `<modul> <ganze Zahl 0 bis 100>` oder `<modul> testkit`, aufsteigend nach Modul in Byte-Ordnung;
-# testkit tragen allein blf-testing und open-iam-testing (TESTKITS).
+# testkit tragen allein blf-testing und open-iam-testing (TESTKITS). Hoechstens eine Zeile `ziele: <eintrag>, ...`, je
+# Eintrag `<modul> <ganze Zahl 0 bis 100 ausser 80>`, aufsteigend nach Modul, nennt ein Modul mit eigenem Ziel; jedes
+# andere Modul ausser testkit hat das Ziel 80.
 # Gezaehlt sind die Zeilen und Zweige des Quellsatzes main je Modul nach JaCoCo ueber alle Messdateien der Herkunft;
 # Hauptcode hat ein Modul mit mindestens einer Zeile.
 # Zusage: Exit 0, wenn jedes Modul ausser testkit seine Untergrenze haelt (gedeckt * 100 >= Untergrenze * gesamt);
@@ -24,13 +26,14 @@
 # einheit, hash) traegt, die
 # Herkunft leer ist, die Auswertung scheitert oder einen Befund meldet (unlesbare Messdatei, auch ausser Byte-Ordnung,
 # fremde Klassen-Kennung, unvertraegliche Messdaten, Klasse in zwei Modulen), ein Modul mit Hauptcode keinen Eintrag hat
-# oder ein Eintrag kein Modul mit Hauptcode nennt.
+# oder ein Eintrag kein Modul mit Hauptcode nennt, oder ein Ziel kein Modul mit Hauptcode oder eines mit testkit.
 # Bericht: je Modul eine Zeile auf stdout; unter <bericht> coverage-check.json (gate, status, ziel, befunde[] mit
-# ruleId, modul, ergebnis, exceptionId, ausnahme, Zeilen und Zweige gedeckt und gesamt, untergrenze, abstandZiel,
+# ruleId, modul, ergebnis, exceptionId, ausnahme, Zeilen und Zweige gedeckt und gesamt, untergrenze, ziel und
+# abstandZiel des Moduls (null bei testkit),
 # regelUntergrenze; einheiten[] mit einheit, herkunft, hash, ergebnis) und coverage-check.xml (JUnit), dazu roh.txt
 # der Auswertung. Ergibt die Regel nach SPEC-539 eine hoehere Untergrenze als die geltende, nennt der Bericht sie als
 # Hinweis, Exit 0.
-# Kopplung: tools/repo/coverage-fixtures.sh prueft dieses Skript; das Ziel 80 steht in SPEC-538.
+# Kopplung: tools/repo/coverage-fixtures.sh prueft dieses Skript; das Ziel 80 und die eigenen Ziele stehen in SPEC-538.
 set -euo pipefail
 export LC_ALL=C
 
@@ -81,12 +84,30 @@ mkdir -p "$bericht" || die "mkdir $bericht scheitert"
 arbeit="$(mktemp -d)" || die "mktemp scheitert"
 trap 'rm -rf "$arbeit"' EXIT
 
-# (1) Konfiguration: UNTERGRENZE[modul] ist eine Zahl oder testkit.
+# (1) Konfiguration: UNTERGRENZE[modul] ist eine Zahl oder testkit, ZIEL[modul] ein eigenes Ziel ausser ziel.
 [ -f "$konfiguration" ] && [ -r "$konfiguration" ] || die "$konfiguration fehlt oder ist nicht lesbar"
-declare -A UNTERGRENZE=()
-zeile_gesehen=0
+declare -A UNTERGRENZE=() ZIEL=()
+zeile_gesehen=0 ziele_gesehen=0
 while IFS= read -r zeile || [ -n "$zeile" ]; do
 	[[ "$zeile" =~ ^[[:space:]]*(#|$) ]] && continue
+	if [[ "$zeile" == "ziele: "* ]]; then
+		[ "$ziele_gesehen" -eq 0 ] || die "$konfiguration: mehr als eine Zeile ziele"
+		ziele_gesehen=1
+		vorher=""
+		IFS=',' read -r -a eintraege <<<"${zeile#ziele: }"
+		for eintrag in "${eintraege[@]}"; do
+			eintrag="${eintrag# }"
+			[[ "$eintrag" =~ ^([a-z0-9][a-z0-9.-]*)\ ([0-9]+)$ ]] || die "$konfiguration: Ziel '$eintrag'"
+			m="${BASH_REMATCH[1]}" w="${BASH_REMATCH[2]}"
+			[[ "$w" =~ ^(0|[1-9][0-9]?|100)$ ]] || die "$konfiguration: Ziel $w von $m liegt nicht in 0 bis 100"
+			[ "$w" != "$ziel" ] || die "$konfiguration: Ziel $w von $m ist das Ziel aller Module und steht nicht in ziele"
+			[ -z "${ZIEL[$m]+x}" ] || die "$konfiguration: Ziel von $m steht doppelt"
+			[ -z "$vorher" ] || [[ "$vorher" < "$m" ]] || die "$konfiguration: Ziel von $m steht nicht aufsteigend nach $vorher"
+			vorher="$m"
+			ZIEL[$m]="$w"
+		done
+		continue
+	fi
 	[[ "$zeile" == "untergrenzen: "* ]] || die "$konfiguration: fremde Zeile: $zeile"
 	[ "$zeile_gesehen" -eq 0 ] || die "$konfiguration: mehr als eine Zeile untergrenzen"
 	zeile_gesehen=1
@@ -169,9 +190,14 @@ while IFS=$'\t' read -r art name lc lt bc bt; do
 	GESEHEN[$name]=1
 	[ -n "${UNTERGRENZE[$name]+x}" ] || die "Modul $name hat Hauptcode, aber keinen Eintrag in $konfiguration"
 	untergrenze="${UNTERGRENZE[$name]}"
+	modulziel="${ZIEL[$name]:-$ziel}"
 	p10=$((lc * 1000 / lt))
 	abstand=0
-	[ "$p10" -ge $((ziel * 10)) ] || abstand=$((ziel * 10 - p10))
+	[ "$p10" -ge $((modulziel * 10)) ] || abstand=$((modulziel * 10 - p10))
+	if [ "$untergrenze" = testkit ]; then
+		[ -z "${ZIEL[$name]+x}" ] || die "Ziel von $name in $konfiguration an einem Modul mit testkit"
+		modulziel=- abstand=-
+	fi
 	nach_regel=0
 	[ "$lc" -eq 0 ] || nach_regel=$((5 * ((lc * 20 + lt - 1) / lt - 1)))
 	if [ "$untergrenze" = testkit ]; then
@@ -182,11 +208,14 @@ while IFS=$'\t' read -r art name lc lt bc bt; do
 		ergebnis=FAIL
 		fail=1
 	fi
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ergebnis" "$untergrenze" "$lc" "$lt" "$bc" "$bt" "$abstand" \
-		"$nach_regel" >>"$arbeit/ergebnis"
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ergebnis" "$untergrenze" "$lc" "$lt" "$bc" "$bt" \
+		"$modulziel" "$abstand" "$nach_regel" >>"$arbeit/ergebnis"
 done <"$arbeit/module"
 for name in "${!UNTERGRENZE[@]}"; do
 	[ -n "${GESEHEN[$name]+x}" ] || die "Eintrag $name in $konfiguration nennt kein Modul mit Hauptcode"
+done
+for name in "${!ZIEL[@]}"; do
+	[ -n "${GESEHEN[$name]+x}" ] || die "Ziel von $name in $konfiguration nennt kein Modul mit Hauptcode"
 done
 
 # (6) Bericht
@@ -201,17 +230,19 @@ anzahl=0 fehler=0
 {
 	printf '{"gate":"coverage-check","status":"%s","ziel":%s,"befunde":[' "$status" "$ziel"
 	trenner=""
-	while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt abstand nach_regel; do
-		ausnahme=null grenze="$untergrenze" hoeher=null
+	while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt modulziel abstand nach_regel; do
+		ausnahme=null grenze="$untergrenze" hoeher=null modulziel_json="$modulziel" abstand_json=
 		if [ "$untergrenze" = testkit ]; then
-			ausnahme='"testkit"' grenze=null
+			ausnahme='"testkit"' grenze=null modulziel_json=null abstand_json=null
 		elif [ "$nach_regel" -gt "$untergrenze" ]; then
 			hoeher="$nach_regel"
 		fi
 		printf '%s{"ruleId":"%s","modul":"%s","ergebnis":"%s","exceptionId":null,"ausnahme":%s,' "$trenner" "$regel" \
 			"$name" "$ergebnis" "$ausnahme"
 		printf '"zeilenGedeckt":%s,"zeilenGesamt":%s,"zweigeGedeckt":%s,"zweigeGesamt":%s,' "$lc" "$lt" "$bc" "$bt"
-		printf '"untergrenze":%s,"abstandZiel":%s,"regelUntergrenze":%s}' "$grenze" "$(zehntel "$abstand")" "$hoeher"
+		[ -n "$abstand_json" ] || abstand_json="$(zehntel "$abstand")"
+		printf '"untergrenze":%s,"ziel":%s,"abstandZiel":%s,"regelUntergrenze":%s}' "$grenze" "$modulziel_json" \
+			"$abstand_json" "$hoeher"
 		trenner=","
 	done <"$arbeit/ergebnis"
 	printf '],"klassenausnahmen":['
@@ -232,7 +263,7 @@ anzahl=0 fehler=0
 	printf ']}\n'
 } >"$bericht/coverage-check.json"
 {
-	while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt abstand nach_regel; do
+	while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt modulziel abstand nach_regel; do
 		anzahl=$((anzahl + 1))
 		printf '  <testcase classname="%s" name="%s">' "$name" "$regel"
 		if [ "$ergebnis" = FAIL ]; then
@@ -252,15 +283,14 @@ read -r anzahl fehler <"$arbeit/zahlen"
 	printf '</testsuite>\n'
 } >"$bericht/coverage-check.xml"
 
-while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt abstand nach_regel; do
+while IFS=$'\t' read -r name ergebnis untergrenze lc lt bc bt modulziel abstand nach_regel; do
 	if [ "$untergrenze" = testkit ]; then
-		grenze="Ausnahme testkit"
+		grenze="Ausnahme testkit, ohne Ziel"
 	else
-		grenze="Untergrenze $untergrenze %"
+		grenze="Untergrenze $untergrenze %, Abstand zum Ziel $modulziel %: $(zehntel "$abstand")"
 	fi
-	printf '%s: Zeilen %s (%s/%s), Zweige %s (%s/%s), %s, Abstand zum Ziel %s %s\n' "$name" \
-		"$(prozent "$lc" "$lt")" "$lc" "$lt" "$(prozent "$bc" "$bt")" "$bc" "$bt" "$grenze" "$(zehntel "$abstand")" \
-		"$ergebnis"
+	printf '%s: Zeilen %s (%s/%s), Zweige %s (%s/%s), %s %s\n' "$name" \
+		"$(prozent "$lc" "$lt")" "$lc" "$lt" "$(prozent "$bc" "$bt")" "$bc" "$bt" "$grenze" "$ergebnis"
 	if [ "$ergebnis" = FAIL ]; then
 		echo "coverage-check: $name Zeilen $(prozent "$lc" "$lt") unter der Untergrenze $untergrenze %" >&2
 	elif [ "$untergrenze" != testkit ] && [ "$nach_regel" -gt "$untergrenze" ]; then
