@@ -152,9 +152,8 @@ class ObjectComponent(
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
 
     /** Relationsbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)) mit Sperrwahl; die Komposition bindet sie. */
-    val processRelations = ObjectProcessRelationCommands(
-        objects, catalog, relationWriter, writer, mutations, rightsMutation, isManagedType, audit, clock, effectIds,
-    )
+    val processRelations = ObjectProcessRelationCommands(objects, catalog, relationWriter, writer, mutations,
+        rightsMutation, isManagedType, audit, clock, effectIds)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
@@ -335,7 +334,7 @@ class ObjectComponent(
         }
         val objectResult = applied.results.single().result
         val objectEvents = if (auditDraft == null) applied.auditEvents else applied.auditEvents.map(auditDraft)
-        val relationEvents = relationEvents(tx, checkedWrite, related)
+        val relationEvents = related.events(tx, checkedWrite, writer.effects)
         val events = objectEvents + if (checked?.audit == null) relationEvents else
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
@@ -360,16 +359,6 @@ class ObjectComponent(
         }
         return RelationEffects(relationWriter.apply(tx, write.tenantId, source, plan), deletions)
     }
-
-    private fun relationEvents(tx: Transaction, write: WriteContext, applied: RelationEffects): List<AuditEventDraft> {
-        return applied.relations.removed.map {
-            writer.effects.relation(tx, it, write, applied.deletions.getValue(it))
-        } + applied.relations.added.map { writer.effects.relation(tx, it, write) }
-    }
-
-    private data class RelationEffects(
-        val relations: AppliedRelations, val deletions: Map<RelationInstance, UUID>,
-    )
 
     /** Rechtezähler und Mandant vor dem Ledger, Teilnehmersperren vor der neuen fachlichen Änderung. */
     private fun commandAccess(
@@ -518,7 +507,7 @@ class ObjectComponent(
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
             commands.dropDigests(tx, tenantId, before.id)
             val deletionEvent = writer.effects.deletedObject(tx, before, write)
-            val events = (relationEvents(tx, write, removed) + deletionEvent).withRights(checked)
+            val events = (removed.events(tx, write, writer.effects) + deletionEvent).withRights(checked)
             mutations.applied(tx, tenantId, planned)
             val result = objectWriteResult(before).copy(version = before.version + 1)
             commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
@@ -574,7 +563,7 @@ class ObjectComponent(
             val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
             finishRelation(tx, key, content, authorized.questions, result,
-                relationEvents(tx, write, applied).withRights(checked))
+                applied.events(tx, write, writer.effects).withRights(checked))
         }
     }
 
@@ -618,7 +607,7 @@ class ObjectComponent(
             mutations.applied(tx, tenantId, applied.relations.mutation())
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
             finishRelation(tx, key, content, authorized.questions, result,
-                relationEvents(tx, write, applied).withRights(checked))
+                applied.events(tx, write, writer.effects).withRights(checked))
         }
     }
 
@@ -778,4 +767,12 @@ class ObjectComponent(
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
         private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
     }
+}
+
+/** Angewandte Relationsänderung mit den Löschereignissen je entfernter Relation. */
+private data class RelationEffects(val relations: AppliedRelations, val deletions: Map<RelationInstance, UUID>) {
+    /** Ereignisse der entfernten, dann der angelegten Relationen. */
+    fun events(tx: Transaction, write: WriteContext, effects: ObjectWriteEffects): List<AuditEventDraft> =
+        relations.removed.map { effects.relation(tx, it, write, deletions.getValue(it)) } +
+            relations.added.map { effects.relation(tx, it, write) }
 }
