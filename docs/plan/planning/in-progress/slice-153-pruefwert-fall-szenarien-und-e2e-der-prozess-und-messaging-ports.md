@@ -61,9 +61,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `MSG-CT-15` (`SPEC-429` Nr. 11 f) und i)) steht im Testkit mit den Mitteln des Aufrufers (Umsetzung von
-      `MessageIntakePort`, anstehende Verarbeitung unter einer `eventId`), läuft in `blf-engine` grün gegen die
-      Umsetzung und rot gegen eine, die ein verändertes `type` oder Byte in `body` nicht abweist; ohne die Mittel führt
-      der Bericht den Fall nicht als bestanden (`SPEC-081`).
+      `MessageIntakePort`, anstehende Verarbeitung unter einer `eventId`), läuft in `blf-testing` (`src/test`) grün
+      gegen die Umsetzung aus `blf-engine` und rot gegen eine, die ein verändertes `type` oder Byte in `body` nicht
+      abweist; ohne die Mittel führt der Bericht den Fall nicht als bestanden (`SPEC-081`).
 - [ ] `REG-E2E-018` und `SEC-95` laufen gegen `ProcessStepPort`, `E2E-040` und `SEC-93` gegen
       `ProcessInstanceQueryPort`, je gegen die Umsetzung in `blf-process`, grün; was ein Lauf braucht, das es noch nicht
       gibt, steht im Bericht als Lücke, nicht als bestanden.
@@ -102,6 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`test`): `ProcessInstanceQueryScenarioTest.kt` (neu) | neu | `E2E-040` und `SEC-93` (Teil des Ports) gegen `ProcessInstanceQueries` |
 | `harness/sensors/test.md` | update | Satz zu den Engine-Fällen nennt den Prüfwert-Fall und die Port-Szenarien |
 | `docs/plan/planning/open/slice-446-…` | update | Nr. 8 nennt den umbenannten Fall aus `EngineContractsTest` |
+| `docs/plan/planning/open/slice-463-…`, `slice-304-…`, `slice-248-…` | update | Träger mit Kennung: gleichzeitige `advance` aus `SEC-95` (463), `SEC-93` mit `schema.read` (304) und mit `recalculation.resume` (248) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `spec/specification.md` §Bereiche der Vertragskennungen, Historie | update | Zeile `MSG-CT` von `01–14` auf `01–15`: `SPEC-429` Nr. 11 g) definiert `MSG-CT-15`, die Bereichstabelle führt ihn nicht, und `make spec-abdeckung` weist die Kennung aus dem Bericht ab (`vertrag-kennung-nicht-definiert`) |
 
@@ -139,9 +140,11 @@ Boundary und Negative. Gelesener Code: `BrokerMessageIntake.receiveAdmitted`/`ve
 | `SEC-95` | unbekannte Instanz, fremde Korrelationskennung, unbekannter Mandant, gelöschter Mandant | `DONE`, keine Wirkung | `SPEC-454` Nr. 3 a) |
 | `SEC-95` | gesperrter Mandant (`SUSPENDED`) | `WAIT` mit `delay` des Backoffs nach SPEC-166 für Versuch 1 (1,6 s bis 2,4 s), keine Wirkung | `SPEC-454` Nr. 3 a) |
 | `SEC-95` | `wake` vorgemerkt, Lauf `PROCESS_WAKE` zweimal; `cancel` vorgemerkt, zweimal | je genau ein Aufruf mit genau `ProcessExecutionRef`, der zweite Lauf ruft nichts; Schritt und Versuche gleich | `SPEC-454` Nr. 4, Nr. 8 |
+| `SEC-95` | nach erfolgreichem `wake`: Uhr über `STEP_TIMEOUT`, dann `restoreExecutions` (neue Initialisierung) | vor dem Restore kein Aufruf; danach genau ein `wake` mit der Ausführung, ein weiterer Lauf ruft nicht | `SPEC-454` Nr. 4, Nr. 10, `SPEC-124` |
 | `E2E-040` | Instanzen in `RUNNING`, `COMPLETED`, `FAILED`, `ABORTED` | `get`/`list` mit Filtern: Status, Schritt, Korrelationskennung wie gespeichert | `SPEC-491`, `SPEC-085` |
 | `E2E-040`, `SEC-93` | ohne `process.read`; fremde Instanz; unbekannte Kennung | `ACCESS_DENIED`, nichts geändert | `SPEC-491` Nr. 1, 2 |
 | `E2E-040`, `SEC-93` | mit `process.read`, ohne Leserecht am Objekt | `subjectId` fehlt | `SPEC-491` Nr. 1 |
+| `E2E-040` | zwei Instanzen in `RUNNING`, je zwei Filterangaben zugleich, `definitionId` mit mehreren Treffern, `limit` 1 | Filter gelten zugleich; aufsteigend nach `instanceId`; höchstens `limit` mit Cursor | `SPEC-491` Nr. 3 |
 | `SEC-93` | Sicht | allein die Felder von `ProcessInstanceView` nach `SPEC-491`, kein `causes`, Ergebnis, Wert, vorgemerktes Ereignis | `SPEC-491` Nr. 2 |
 
 **Kriterien der `LH-*` im Bezug gegen den Weg:**
@@ -159,11 +162,19 @@ Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boun
 
 - `SEC-95` „gleichzeitige Aufrufe führen genau einen Schritt aus“: Der Satzspeicher des Testkits erkennt keinen
   Schreibkonflikt zweier Transaktionen; die Zusage hängt am Compare-and-Set der Datenhaltung und braucht PostgreSQL
-  mit dem Prozesskern, also das E2E-Gerüst (§4). Träger: an der Closure zu benennen (Vorschlag
-  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)).
-- `SEC-95` `ARCH-NEG-20` hält `make architecture-fixtures` (`SPEC-082`); kein Fall dieses Slice.
+  mit dem Prozesskern, also das E2E-Gerüst (§4). Träger:
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md), Zeile `SEC-95` in §3
+  und Liefer-Punkt der DoD.
+- `SEC-95` `ARCH-NEG-20`: Kein Gate hält die Regel heute; `tools/repo/architecture/beispiele` führt kein Beispiel mit
+  `ProcessStepPort`. Träger:
+  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md), dessen §1
+  Nr. (3) die Regel für `ProcessStepPort` nennt; kein Fall dieses Slice.
 - `SEC-93` außerhalb von `ProcessInstanceQueryPort` (`schema.read` mit `analyzeDependencies`, `recalculation.resume`
-  mit `list`/`resume`): `SPEC-454` Nr. 12 e) ordnet diesem Slice allein den Teil des Ports zu.
+  mit `list`/`resume`): `SPEC-454` Nr. 12 e) ordnet diesem Slice allein den Teil des Ports zu. Träger des Teils
+  `schema.read`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); Träger des Teils
+  `recalculation.resume`:
+  [slice-248](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md); beide nennen `SEC-93`
+  in der DoD.
 - `E2E-040` in den Kompositionen („beide“) und `REG-E2E-018` als E2E: Träger
   [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - `ABORTED` entsteht über keinen Port des Kerns (Abbruchanforderung:
@@ -173,6 +184,10 @@ Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boun
   Architect fest; dieser Lauf ändert die Spezifikation allein in der Bereichstabelle (Zeile `MSG-CT`).
 - **Planänderung 2026-12-17** (Implementer, nach `make spec-abdeckung` Exit 2): Die Bereichstabelle der
   Vertragskennungen zieht `SPEC-429` Nr. 11 g) nach; eine neue Festlegung ist das nicht.
+- **Planänderung 2026-12-17** (Implementer, nach Review F-1 bis F-4 und F-6): Ein Fall in `ProcessStepScenarioTest`
+  beobachtet die Vormerkung nach erfolgreichem `wake` über Uhr und neue Initialisierung; ein Fall in
+  `ProcessInstanceQueryScenarioTest` hält `SPEC-491` Nr. 3, der Tag des ersten Falls nennt Nr. 1 allein. Die Träger
+  der Liste darunter sind mit Kennung in den offenen Slices eingetragen.
 
 ### Fall → Ziel
 
@@ -233,6 +248,9 @@ dasteht.
   wie `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7 sie führen — **Ausgang:** bei Closure.
 - Ein Szenario ist nach Lesung äquivalent zu einem, das der Kern schon trägt (`REG-E2E-018` und `SEC-95` überlappen) —
   **Ausgang:** bei Closure.
+- Teile der Szenarien sind mit den Mitteln dieses Slice nicht prüfbar: gleichzeitige `advance` (`SEC-95`), `ARCH-NEG-20`
+  und `SEC-93` außerhalb des Ports — **Ausgang:** weiter offen, mit Träger nach §3 „Benannt statt gebaut“
+  (slice-463, slice-078, slice-304, slice-248).
 
 ## 7. Closure-Notiz
 
