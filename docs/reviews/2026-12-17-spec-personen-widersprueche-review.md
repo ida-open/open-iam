@@ -130,3 +130,85 @@ Lastenhefts.
 
 **Übergabe:** Die Findings gehen an den Verfasser bzw. an die genannten Slices. Die Finding-Klassen gehen in die
 Closure von slice-532. Dieser Report ersetzt keine Verifikation.
+
+---
+
+## Nachschau
+
+**Gegenstand:** `git diff 7150f62f0..HEAD` auf dem Zweig `spec-personen-widersprueche`, zwei Commits: `4b2dd45ae`
+(`spec/specification.md`: `SPEC-383`, `SPEC-313` Nr. 1 und 5, `SPEC-312` Nr. 6, `SPEC-314` Nr. 2, `SPEC-317`
+`GOV-E2E-012`, `SPEC-338` Nr. 8, Historie-Zeile) und `eee721efc` (Pläne slice-532 Kopf und Liefer-Punkt 1 d),
+slice-533 Liefer-Punkte, §4 und §6). Die drei Commits liegen bisher nur auf dem Zweig.
+
+**Lauf:** einzige Nachschau nach Skill §Spec-Review, Budget und Ende Nr. 4, in frischem Kontext; geprüft sind allein
+die Korrekturen zu F-1 bis F-11. Danach wird nicht mehr korrigiert.
+
+**Skill:** `.harness/skills/reviewer.md` @ Version 12 · **Modell:** claude-opus-5-5 · **Datum:** 2026-12-17
+
+### Ausgang je Befund
+
+| ID | Geschlossen | Stelle |
+|---|---|---|
+| F-1 | ja | `SPEC-313` Nr. 1 · „Lesart der Spezifikation zu [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) „Boundary (leer)“ und e), Frage an den Operator offen“; Orakel von `GOV-E2E-012` „leer ohne Fehler (SPEC-313 Nr. 1)“. Bericht nach Rolle oder Angebot ohne Zuweisung bzw. Zugriff ist wieder „leer und kein Fehler“. |
+| F-2 | nein, außerhalb des Gegenstands | Der Widerspruch im Lastenheft besteht weiter. Die Spezifikation weist ihn in `SPEC-313` Nr. 1 als offene Frage aus, slice-532 d) hält die Form „auch nach der Antwort des Operators“ offen. Einen Change Request dazu gibt es unter `docs/plan/cr/` nicht; er gehört an den Verfasser des Lastenhefts (MR-006). |
+| F-3 | ja | `SPEC-313` Nr. 5 · „Exporte nach jeder Identität, jeder Rolle und jedem Angebot“ und „läuft mit einem Aufrufer, der `access.report.read` an jedem dieser Objekte hat und die Zuordnungen lesen darf (`principal.link.read`)“. |
+| F-4 | ja | `SPEC-338` Nr. 8 · „(Lesart der Spezifikation: [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) f) nennt die Person für „die Berichte“, [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) legt sie allein für Abruf und Export nach b) fest)“. |
+| F-5 | ja | `SPEC-314` Nr. 2 · „SPEC-313 Nr. 1 nennt für `byIdentity` die Existenzaussage und den leeren Bericht …; weitere Identitäten der Person nennt sie nicht“; `SPEC-312` Nr. 6 · „die Attribute der Identität der Position, die der Aufrufer nach SPEC-126 lesen darf“. |
+| F-6 | ja | slice-532 d) · „ob der Bericht nach Angebot (`byOffer`) und der Export mit `offerId` Person und Principals nennen“, samt [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten). |
+| F-7 | ja | slice-532 d) · „die Form einer Identität ohne Eintrag … muss sie samt Principals tragen und mit der Lesart zu „Boundary (leer)“ in `SPEC-313` Nr. 1 übereinstimmen“. |
+| F-8 | ja | slice-532 d) · „Welcher Wegfall: der nach [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) (Austritt, `DELETED`, Löschen), also `lost` nach `SPEC-338` Nr. 5“. Gegen `SPEC-338` Nr. 5 gelesen: `lost` wird allein bei `DISABLED` mit `LEFT` und beim Löschen wahr, der Wegfalleintrag auch bei Sperre und `EXIT_DUE`. Die Unterscheidung stimmt. |
+| F-9 | ja | slice-533 §4 · „mehr als die Entscheidung über `access.report.read` am Objekt des Filters und je weitere Identität der Person (`SPEC-383`)“; §6 · „`SPEC-383` prüft `access.report.read` am Objekt des Filters“; Liefer-Punkt 1 (KDoc von `AccessReportPort`) und 2 (`RPT-SC-05` mit Gegenfall). Beide KDoc-Zitate stehen so im Bestand (`AccessReports.kt`, `AccessReportContract.kt`). |
+| F-10 | ja | `SPEC-383` · „je weitere Identität der Person nach [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e)“; Historie-Zeile gleich. |
+| F-11 | ja | slice-532 Kopf nennt statt des Commits die Historie-Zeile „Lastenheft 0.101.0, Personen im Berechtigungsexport“. In beiden Plänen steht kein Commit-Hash mehr. |
+
+### Antworten auf die Prüffragen
+
+1. **Lesart zu „Boundary (leer)“ (`SPEC-313` Nr. 1).** Sie bleibt dem Wortlaut am nächsten. Im Aufbau des Kriteriums
+   (eine Identität bzw. Rolle ohne Zuweisung, keine weitere Identität) ist der Bericht leer und kein Fehler, wie das
+   Kriterium sagt. Abgewichen wird allein im Fall, den das Kriterium nicht aufbaut und den e) ausdrücklich regelt: Eine
+   weitere Identität der Person erscheint „auch ohne Zuweisung“. „Erscheint“ bindet die Ausnahme an das Leserecht
+   (Nr. 3); ohne Recht auf die weitere Identität bleibt der Bericht leer, das trifft e) „ohne Hinweis, dass etwas
+   fehlt“. Für Rolle und Angebot sagt die Fassung wieder „leer“ zu, damit ist der Fall aus F-1 (Blöcke zu Person oder
+   Principals im leeren Rollenbericht) ausgeschlossen. Als Lesart mit offener Frage an den Operator ist sie klar
+   markiert („Frage an den Operator offen“, „Bis zur Antwort“); dieselbe Form führt die Spezifikation schon bei
+   `THR-043` („Offen, Entscheidung des Operators“). Offen bleibt nach e), ob eine Identität ohne Zuweisung, aber mit
+   Principals ihre Principals nennt; die Lesart sagt „leer“, das ist die Seite des Kriteriums und keine Erweiterung.
+2. **Lesart zu Nr. 5 gegen [LH-QA-37](../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e).** Die
+   Messmethode verlangt den Scanner „über die Exporte“ mit synthetischen Kennungen der Zuordnung einer gelöschten
+   Identität. Mit Angebot und dem Aufrufer, der `access.report.read` an jedem Objekt und `principal.link.read` hat,
+   deckt die Prüfmenge jeden Export, den `SPEC-314` Nr. 8 a) zulässt, und ein grüner Scanner sagt etwas aus.
+   `principal.link.read` ist die Berechtigung für das Lesen der Zuordnungen (`SPEC-383`, Zeile Principal-Zuordnung).
+   Die Vermerke in `SPEC-338` Nr. 8, `SPEC-314` Nr. 2, `SPEC-312` Nr. 6 und `SPEC-383` stimmen mit `SPEC-313` Nr. 1,
+   3 und 5 überein; `SPEC-314` Nr. 2 verkürzt die Bedingung von Nr. 1 auf „ohne Zuweisung“, schließt aber weitere
+   Identitäten für `assignments` ausdrücklich aus, das trägt die leere Seite.
+3. **Neue Widersprüche, Decken-Regel, Historie.** Kein neuer Widerspruch zwischen Lastenheft und Spezifikation oder
+   innerhalb der Spezifikation. Im Spec-Diff steht keine ADR, kein Slice, keine Welle, kein Commit; „Operator“ ist eine
+   Rolle. Die Historie-Zeile ersetzt die Zeile aus `7021a5604`; da diese nie auf `main` lag, ist das eine Änderung und
+   kein rückwirkend geändertes Protokoll. Ihr Inhalt deckt jede geänderte Stelle (siehe N-2).
+4. **Pläne.** slice-532 d) stellt die drei fehlenden Fragen (F-6 bis F-8) vollständig. slice-533 §4, §6 und die
+   Liefer-Punkte 1 bis 3 sind nachgezogen; Liefer-Punkt 3 nennt den Export nach jedem Angebot und den Aufrufer mit
+   Leserecht auf die Zuordnungen. Der vorläufige Zustandsraum in slice-533 §3 ist nicht nachgezogen (N-1).
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | slice-532 d) sagt „die Matrix führt den fälligen Austritt als eigenen Stand“, der Zustandsraum in slice-533 §3 führt bei der Verantwortlichen aber nur „wirksam · unter `SECURITY_HOLD` · gewechselt (I3) · gelöscht · ausgetreten“. Liefer-Punkt 1 von slice-533 gibt die Lesart als „leer nur ohne weitere Identität der Person“ wieder, `SPEC-313` Nr. 1 sagt „keine weitere Identität ihrer Person erscheint“ (ohne Leserecht auf sie ist der Bericht leer). Zweites Auftreten der Klasse aus F-9: Verlangt ist die vollständige Abdeckung, also slice-533 §2 und §3 ganz gegen die Korrekturen dieses Zweigs zu lesen, nicht nur diese zwei Stellen. | Maintainability (Reviewer-Typ, Klasse in der Nachschau, seit slice-330) | `docs/plan/planning/open/slice-533-…` · „gewechselt (I3) · gelöscht · ausgetreten“ und „leer nur ohne“ | nein | Planstand nach Spec-Änderung nicht nachgezogen |
+| N-2 | INFO | Die Historie-Zeile sagt zu `SPEC-312` Nr. 6 „Attribute der Position ohne Verweis darauf“; die Stelle trägt weiter „(wie SPEC-313 Nr. 3 bei der Identität einer Zuweisung)“, nun als Vergleich, nicht als Quelle der Regel. Wirkung auf das Verhalten hat das nicht. | Maintainability | `spec/specification.md` · „Attribute der Position ohne Verweis darauf“ | nein | Wortlaut ohne Wirkung |
+
+### Negativbefunde der Nachschau
+
+| Bereich | Ergebnis |
+|---|---|
+| `spec/specification.md` `SPEC-383`, `SPEC-313` Nr. 1, 3 und 5, `SPEC-312` Nr. 6, `SPEC-314` Nr. 2, `SPEC-317` `GOV-E2E-012`, `SPEC-338` Nr. 8 | geprüft, ohne neuen Widerspruch; Decken-Regel eingehalten |
+| `spec/specification.md` Historie-Zeile | geprüft; Befund allein N-2 (INFO) |
+| slice-532 Kopf und Liefer-Punkt 1 d) | geprüft, ohne Befund |
+| slice-533 Liefer-Punkte 1 bis 3, §4, §6 | geprüft; Befund N-1 (zusammen mit §3) |
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** nein. Zehn der elf Befunde sind geschlossen; F-2 liegt außerhalb des Gegenstands und geht als
+Change Request an den Verfasser des Lastenhefts. Es gibt keinen Widerspruch zum Lastenheft oder zu einer ADR, keinen
+Verstoß gegen die Decken-Regel und keine Zusage ohne Prüfform; kein HIGH ist offen, ein Slice in `open/` ist daher
+nicht nötig. N-1 geht an slice-533 vor dessen Start (Matrix vor dem Code), N-2 bleibt im Bericht. Nach dieser
+Nachschau wird nicht mehr korrigiert.
