@@ -527,7 +527,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 11 | 0 | 0 | 5 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 28 | 0 | 2 | 1 |
-| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 6 | 0 | 0 | 6 |
+| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 15 | 0 | 0 | 6 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 1 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
@@ -616,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 6 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 68 | 0 | 0 | 4 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 77 | 0 | 0 | 5 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 191 | 0 | 0 | 19 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 197 | 0 | 0 | 19 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 101 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 155 | 0 | 0 | 1 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -636,7 +636,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
-| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 21 | 0 | 0 | 4 |
+| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 23 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 63 | 0 | 0 | 3 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 222 | 0 | 85 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 9 | 0 | 0 | 3 |
@@ -648,8 +648,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
-| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 28 | 0 | 0 | 9 |
+| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 41 | 0 | 1 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
+| [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 2 | 0 | 0 | 0 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 11 | 0 | 0 | 0 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 2 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 101 | 0 | 0 | 3 |
@@ -657,7 +658,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 13 | 0 | 0 | 6 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 28 | 0 | 0 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
-| [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 18 | 0 | 0 | 2 |
+| [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 21 | 0 | 0 | 2 |
 | [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 8 | 0 | 0 | 2 |
@@ -1211,7 +1212,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-435](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-436](../../spec/specification.md#spec-436--sammelanfrage) |
 | [SPEC-437](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) |
 | [SPEC-466](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) |
 | [SPEC-467](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-481](../../spec/specification.md#spec-481--port-zum-lesen-der-audit-ereignisse) |
@@ -1235,6 +1235,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-536](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-538](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-539](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-546](../../spec/specification.md#3-defaults-und-konstanten) |
 
 ## Allein außerhalb von `make test`
 
@@ -1260,9 +1261,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 
