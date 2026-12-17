@@ -81,7 +81,8 @@ internal fun ProcessInstance.stepRef(stepId: String) =
 /**
  * Schlüssel der Anlage (`start_key`, SPEC-454 Nr. 11): die kanonische JSON-Textform eines Arrays, für die gewöhnliche
  * Anlage `["ordinary", definitionId, triggerEventId]`, für eine Folgeanlage `["followUp", parentInstanceId,
- * sourceStepId]`. Kennungen stehen in Kleinschreibung.
+ * sourceStepId]`. Die UUIDs `triggerEventId` und `parentInstanceId` stehen in Kleinschreibung; `definitionId` und
+ * `sourceStepId` unverändert.
  */
 internal object StartKey {
     fun ordinary(definitionId: String, triggerEventId: UUID): String =
