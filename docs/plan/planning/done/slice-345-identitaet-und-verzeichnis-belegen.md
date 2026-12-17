@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
 [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) ·
@@ -480,7 +480,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/kriteriums-tag-an-einem-baustein-fall/evidence/slice-345.md);
   1×) · `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (F-2;
   [Beleg](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-345.md);
-  3×, Schwelle erreicht, wartet auf die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)) ·
+  3×, Schwelle erreicht, wartet auf die Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md)) ·
   `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (F-4;
   [Beleg](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-345.md); verkörpert) ·
   `BEO-ALL/tragende-stelle-ohne-fall` (V-1;

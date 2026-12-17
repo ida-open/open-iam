@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
 schließt die Klasse, die slice-424 in der Nachschau hinterlässt.
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
@@ -404,7 +404,7 @@ Nacharbeit
   Mal im Review (slice-420, slice-447, slice-441); jedes Mal trug der Plan den Hinweis, aber die Nummer des Trägers
   fehlte. Träger der Beobachtung: `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (Evidence `slice-441.md`); die
   Regeln
-  7 und 11 des Eintrags „seit slice-424“ und „seit slice-447“ in `docs/plan/planning/wave-011-testabdeckung.md` §5
+  7 und 11 des Eintrags „seit slice-424“ und „seit slice-447“ in `docs/plan/planning/done/wave-011-testabdeckung.md` §5
   tragen die Klasse, ein weiterer Satz wäre dieselbe Forderung ein viertes Mal. Die Wellen-Closure liest den Eintrag.
   Benannt, ohne Träger außer dem Plan: Eine Zahl „Fälle ohne Kennung“ aus `@spec`-Zeilen minus Fällen zählt
   Mehrfach-Tags, nicht Nachtags; Plan §3 trägt die Messung je Datei.

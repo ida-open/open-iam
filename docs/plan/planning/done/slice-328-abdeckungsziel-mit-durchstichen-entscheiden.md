@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und Nr. 9 ·
 [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) ·
@@ -110,7 +110,7 @@ ohne Testumgebung auf.
   JDBC-Rand folgen Nr. 7 und Nr. 8 der ADR, und der Satz zu `make durchstich-abdeckung` folgt Nr. 4 der ADR („je
   Modul, wie viele Zeilen …“, F-13 im Design-Review); Liefer-Punkte, Gegenstand und Reihenfolge bleiben, wie der
   Planner sie geschnitten hat.
-- Kein Neuschnitt der Fall-Slices — ihn hat der Planner gemacht ([Welle](../wave-011-testabdeckung.md) §5); die
+- Kein Neuschnitt der Fall-Slices — ihn hat der Planner gemacht ([Welle](wave-011-testabdeckung.md) §5); die
   Modul-Slices setzen allein die Folge-ADR aus diesem Slice als `Accepted` voraus, nicht slice-342.
 - Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md),
@@ -166,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/open/slice-330-…` bis `slice-353-…` ohne slice-342 | update | DoD: die Closure fährt die drei Durchstiche nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), parallel zum Review (Review r4, F-31); slice-329 gleicht sein eigener Zweig an |
 | `docs/plan/planning/open/slice-338-…` bis `slice-341-…`, `slice-347-…` bis `slice-353-…` | update | JDBC-Rand nach Nr. 7 und Nr. 8 der ADR (Review r4, F-32); in slice-347 zusätzlich die Ausnahme je JDBC-Klasse |
 | `docs/plan/planning/open/slice-330-…` bis `slice-353-…` ohne slice-342, dazu slice-329 | update | Satz zu `make durchstich-abdeckung`: „je Modul, wie viele Zeilen die Durchstiche über `make test` hinaus erreichen; welche es sind, zeigt er nicht“, nach Nr. 4 der ADR (Design-Review F-13; V-6 der Verifikation von slice-327) |
-| `docs/plan/planning/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
+| `docs/plan/planning/done/wave-011-testabdeckung.md` | update | §5: Werte abgeschnitten statt gerundet |
 | `stempel/fixtures-coverage-check` | update | schreibt allein der Lauf von `make gates` fort (`AGENTS.md` §3.8) |
 | `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Bindung an die Folge-ADR, Exit-2-Zweig des Gates |
 
@@ -338,7 +338,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Kennung, die Teilzeichenkette einer Einheit ist.
   - F-30 (Träger vor der Annahme wirksam): entfallen, die Träger in `.claude/` sind gegen die Merge-Basis unverändert.
   - F-33 (Trigger „länger als 20 Minuten“ ohne Messort): hingenommen, die ADR ist `Accepted` und wird nicht geändert.
-    Messort ist jetzt §3 der [Welle](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt): Jede Closure eines
+    Messort ist jetzt §3 der [Welle](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt): Jede Closure eines
     Slice der Welle nennt die Dauern ihrer Durchstiche, das Trigger-Audit liest sie; Ausgangswert 564 s oben.
   - F-34 (Bestand an Fällen gegen Doubles von JDBC): hingenommen; Nr. 7 lässt sie stehen, ob sie auf Fakes umziehen,
     entscheidet [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)
@@ -358,7 +358,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md), der erste Slice
   mit JDBC-Rand in der Reihenfolge der Welle; der Satz stand dort nur in §3. Die DoD-Zeile „Reiner Test-Slice“
   schloss den Bau aus. In dieser Closure nennen Ziel und DoD von slice-347 die Folgepflicht, und [Welle
-  §5](../wave-011-testabdeckung.md#5-abhängigkeiten) gibt sie an den nächsten Slice weiter, wenn slice-347 keine Klasse
+  §5](wave-011-testabdeckung.md#5-abhängigkeiten) gibt sie an den nächsten Slice weiter, wenn slice-347 keine Klasse
   ausnimmt.
 - **Steering-Loop-Eintrag (benannte Lücke im Schnitt):** Eine Ausnahme von einer Pflicht einer `Accepted`-ADR wurde in
   der `Proposed`-Folge-ADR vorgeschlagen und im selben Lauf mit eigenem Gate gebaut. Das Gate wuchs mit jeder Nachschau
@@ -366,7 +366,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   der Operator nahm die Ausnahme zurück. Lehre für den Plan: Bevor ein Lauf einen Wächter für eine Ausnahme baut, legt
   der Plan Pflegeumfang und Ersparnis nebeneinander dem Operator vor, und der Bau wartet auf die angenommene ADR.
   Verkörpert ist nichts mit diesem Slice: Die Klasse `BEO-ALL/umsetzung-vor-der-abloesenden-adr` erreicht mit ihm 3× und
-  geht in den Lese-Schritt der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Abwägungsteil ist
+  geht in den Lese-Schritt der Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md); der Abwägungsteil ist
   neu als `BEO-ALL/waechter-kostet-mehr-als-die-ausnahme-spart` gezählt.
 - **Beobachtungs-Register:** `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (Gate und Träger vor der Annahme, F-20 bis
   F-23, F-30; [Beleg](../observations/BEO-ALL/umsetzung-vor-der-abloesenden-adr/evidence/slice-328.md); 3×) ·
@@ -404,7 +404,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   sie keine Klasse über den Befund hinaus zeigen: F-9 (Herkunft einer Zahl, behoben), F-17 (Kopplung der Fixtures,
   behoben), F-29 und F-35 (äquivalente Mutation), F-34 (Bestand, Träger slice-347). Lese-Schritt:
   `umsetzung-vor-der-abloesenden-adr` und `trigger-nicht-beobachtbar` erreichen mit diesem Slice 3× und wandern in die
-  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
+  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md); der Ausgang steht
   danach in ihrer `state.md`. `plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (4×) liest schon die Closure von
   `wave-004-kern` (slice-300).
 - **Folge-Slices:** keiner neu. Die Modul-Slices der Welle können starten (Welle §5); `slice-329` läuft mit

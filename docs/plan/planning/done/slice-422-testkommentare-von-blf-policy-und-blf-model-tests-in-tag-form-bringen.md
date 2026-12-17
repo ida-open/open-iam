@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -338,7 +338,7 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
   tragenden Audit-Fälle sind einzeln getaggt. (2) Ausstehende Läufe für geänderte Testeingänge:
   entfallen. Die betroffenen Einheiten sind gelaufen und ihre Stempel sind committet. (3) Matrix nach Integration
   veraltet: entfallen. Der Matrixlauf auf `f01ddc314` erzeugte die gemeinsame Matrix nach dem letzten Merge von `main`.
-  Die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md) liest
+  Die Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md) liest
   `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet`.
 - **Beobachtungs-Register.** Evidence `slice-422.md` liegt in `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`,
   `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`, `BEO-ALL/abschliessende-liste-unvollstaendig` und
@@ -346,7 +346,7 @@ Aufbau, einen anderen Testgegenstand oder eine Grenze der beobachteten Zusage.
 - **Lerneintrag (geschärfte Regel).** Für das Inventar der Fälle ohne Tag gleicht die Verifikation je Datei die
   Quellfälle mit den eindeutigen Fällen aus `build/spec-abdeckung/faelle.tsv` ab und prüft den Rest gegen die
   Inventartabelle in §7. V-1 zeigte eine in §3 eingetragene Zeile, die in §7 fehlte.
-  Die Regel `liegt in` `docs/plan/planning/wave-011-testabdeckung.md §5`, seit slice-422.
+  Die Regel `liegt in` `docs/plan/planning/done/wave-011-testabdeckung.md §5`, seit slice-422.
   Regel 11 der Welle gilt auch für die nach F-3 neu gesetzten Tags.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

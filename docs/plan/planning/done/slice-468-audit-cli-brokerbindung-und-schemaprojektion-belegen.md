@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
@@ -37,7 +37,7 @@ Fünf reguläre Unit-Fälle belegen den Start der Audit-CLI bis zum ersten Verbi
 Brokeranfrage beim Bau der Basiskomposition und die neutrale Herkunftsprojektion aus Legacy-Ressource
 oder expliziter Modelldatei. Der gemeinsame Stand folgt auf
 [Slice 467](../done/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md). Das Modulziel bleibt bei
-[80 % in Welle 011 §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+[80 % in Welle 011 §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 Die Standardaufrufe der Audit-CLI und der Schema-CLI binden Umgebung, JDBC und Ausgabe an interne
 Funktionen. Die Funktionsparameter dienen der Unit-Prüfung. Die öffentliche Oberfläche ist auf die vorhandenen
@@ -135,7 +135,7 @@ Zeilen erforderlich. Der Zielrest sinkt netto um 23 Zeilen auf 46. Die Sperrklin
 **Start** (`next` → `in-progress`):
 [Slice 467](../done/slice-467-audit-aufbau-und-gebundenen-migrationsablauf-belegen.md)
 liegt auf veröffentlichtem `main` in `done/`. Der nächste Modulplatz nach
-[Welle 011 §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. §3 hält den technischen Ausgang und
+[Welle 011 §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. §3 hält den technischen Ausgang und
 seinen Bezug zum veröffentlichten Stand fest. Der Pfadabgleich umfasst die sechs Quelldateien und die
 wellenweit gemeinsam erzeugten Nachweise.
 
@@ -183,7 +183,7 @@ am 16.12.2026 um 13:33:46 MEZ mit Exit 0 (`technik-unit-ende.tsv`). Die fünf ne
 und 25. `technik-unit.log` belegt 924/1.212 Zeilen (76,2 %), 447/749 Zweige, die Untergrenze von 75 % und die
 Matrix mit 2.348 Fällen mit Kennung, 504 Festlegungen ohne Nachweis und 0 Befunden. Gegenüber dem über
 `d78025267` veröffentlichten Messstand `3cd881b1e` steigen der Zähler um 25 und der Nenner um 3. Für das
-[80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind 970 gedeckte Zeilen nötig.
+[80-%-Ziel](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind 970 gedeckte Zeilen nötig.
 Der Rest sinkt netto um 23 auf 46 Zeilen. `SPEC-539`, Spezifikationshistorie und Gate-Konfiguration führen
 75 % für die Referenzanwendung.
 

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
@@ -48,7 +48,7 @@ der Offline-Auditprüfung. §3 ordnet die physische Wirkung den bestehenden Post
 Der Abschluss belegt die drei Lieferpunkte. §7 hält den Modulwert, die Untergrenze und den gemessenen Rest bis
 80 % fest und ordnet offene Fallfamilien ihren vorhandenen Nachweisplänen oder der offenen Planung zu.
 Das Modulziel von 80 % Unit-Zeilenabdeckung gehört zur
-[Wellen-Closure](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+[Wellen-Closure](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 **Abgrenzung**
 
@@ -112,7 +112,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 7 und steht an beiden Stellen gleich. §7 nennt Ausgangs- und Schlussmessung mit Commit, gedeckten und
       gesamten Zeilen, Untergrenze sowie `max(0, ceil(0,8 × gesamte Zeilen) − gedeckte Zeilen)` als Modulrest.
       Der Schnitt hält die freigegebene Untergrenze von 35 % oder hebt sie nach der Sperrklinke an.
-- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage der Etappe
+- [x] Nachweise gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage der Etappe
       verweist in §3 auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. §7 verankert die verbleibenden Nachweisgrenzen.
 - [x] Der Diff enthält Unit-Fälle, schmale Testnähte nach Bedarf, die generierte Matrix, Laufstempel und eine
@@ -267,7 +267,7 @@ liegt in `done/`; seine [Folgeentscheidung](../../adr/0101-abdeckungsziel-allein
 liegt in `done/`.
 [slice-459](../done/slice-459-referenzanwendung-unit-testkommentare-in-tag-form-bringen.md) liegt auf `main`
 in `done/`. Der fachliche Etappenzuschnitt und der gemessene Startstand stehen in §1 und §3.
-Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In Welle 004
+Der Modul-WIP-Platz nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. In Welle 004
 sind weder 315, 316 noch ein gleichzeitig an der Referenzkomposition schreibender Slice in `in-progress/`.
 
 **Rückführungen**
@@ -328,7 +328,7 @@ und 25. §3 hält die regulären Fehlerorakel je Familie und die Träger der nat
 
 Der Gewinn beträgt 175 gedeckte Zeilen bei gleichem Nenner. Für das Modulziel sind bei diesem Nenner 950
 abgedeckte Zeilen nötig. Die Sperrklinke erhöht die Untergrenze in `SPEC-539` und in der Gate-Konfiguration
-auf 50 %. Das Modulziel bleibt in der [Wellen-Closure](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+auf 50 %. Das Modulziel bleibt in der [Wellen-Closure](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 **Verbleibende Nachweise.**
 

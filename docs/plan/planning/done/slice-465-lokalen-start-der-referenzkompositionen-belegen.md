@@ -3,7 +3,7 @@
 **Lifecycle:** Das Verzeichnis zeigt den Zustand dieses Slice. Ein reines `git mv` wechselt ihn.
 Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
@@ -177,7 +177,7 @@ sowie 375/749 Zweige (50,0 %). Beide Fälle bestanden auf JDK 21 und 25. Der Gew
 bei gleichem Nenner. `SPEC-539` und die Gate-Konfiguration führen 65 %. Die Matrix zählt 2.340 Fälle
 mit Kennung, 504 Festlegungen ohne Nachweis und 0 Formbefunde. `3b5ccd238` übernimmt Matrix und
 Unit-Stempel zu unveränderten Testquellen. 136 Zeilen fehlen bis zum
-[80-%-Ziel der Welle 011](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+[80-%-Ziel der Welle 011](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 ### Prüfbelege
 

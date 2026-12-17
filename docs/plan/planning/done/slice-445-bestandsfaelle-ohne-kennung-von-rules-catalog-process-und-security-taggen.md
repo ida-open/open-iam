@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 5) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -355,8 +355,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices dieser Closure** (wenige Träger, keiner je Befund; Bündelung vor Neuanlage): kein neuer Slice.
   Die Abweichungen gehen als Nr. 7 bis 13 an slice-444 und als Nr. 9 bis 12 an slice-448 (oben); beide stehen in
   `wave-004-kern`.
-- **Steering-Loop-Eintrag (Lerneintrag):** Regel 9 des Eintrags „seit slice-419“ geschärft, `liegt in`
-  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Eintrag „seit slice-445“) · seit slice-445: (9, geschärft) Ein Satz
+- **Steering-Loop-Eintrag (Lerneintrag):** Regel 9 des Eintrags „seit slice-419“ geschärft,
+  `liegt in` `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Eintrag „seit slice-445“)
+  · seit slice-445: (9, geschärft) Ein Satz
   „gilt so im Code“ liest den Hauptcode der Stelle, nicht den Aufbau des Falls; erzeugt ein Stand-In oder Double das
   Ist, nennt das KDoc den Aufbau und die Stelle der Spezifikation, die der Fall nicht prüft. Durchsetzung: Review und
   Verifikation; Auflösungs-Trigger: Closure der Welle `wave-011-testabdeckung`. Keine weitere Regel: Die Klasse am

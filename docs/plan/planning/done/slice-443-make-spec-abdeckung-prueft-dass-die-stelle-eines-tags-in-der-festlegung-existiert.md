@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
 slice-371 und slice-407 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
 
@@ -558,7 +558,7 @@ Die Zellen bezeichnen Beispiele in `tools/repo/spec-abdeckung/beispiele.sh` ohne
   linksbündig und prüfen die Wortgrenze nach einem vollständigen Marker. Die Unicode-Klassifikation gehört
   zum Tagleser. Der Leser nutzt dieselben Unterpunktgrenzen vor den Trennwörtern in der Folge und nach
   der eröffnenden Anmerkung.
-- liegt in: `docs/plan/planning/wave-011-testabdeckung.md §5 Regel 3`
+- liegt in: `docs/plan/planning/done/wave-011-testabdeckung.md §5 Regel 3`
 - **Beobachtungs-Register:** Die Formgrenze ist im Register belegt.
   [BEO-ALL/waechter-zusage-gilt-am-rand-nicht](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-443.md)
   hält die nachgewiesenen Satzzeichenfälle. Die Beobachtung

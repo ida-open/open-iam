@@ -4,7 +4,7 @@
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md); Träger aus
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md); Träger aus
 [slice-332](../done/slice-332-betreiberbindung-belegen.md) §3.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i) ·
@@ -92,7 +92,7 @@ Regel ein Fall in beiden Richtungen. Code ändert sich allein für E1 und E2.
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` (R-45, R-46, Auflösungs-Trigger, Geschichte) | update | Träger von E7 a) und der Budgets unter 1 außerhalb des Gegenstands (Review F-3, F-5; Verifikation V-1) |
 | `docs/plan/planning/wave-004-kern.md` | update | Träger von R-46 in der Kernwelle (Review F-5) |
-| `docs/plan/planning/wave-011-testabdeckung.md` (§4, §5) | update | Aufnahme des Slice in die Welle, Stand nach der Closure |
+| `docs/plan/planning/done/wave-011-testabdeckung.md` (§4, §5) | update | Aufnahme des Slice in die Welle, Stand nach der Closure |
 | `docs/plan/planning/open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md` | add | Träger der Fragen zu E9 und zur Reaktivierung (§6) |
 | `docs/plan/planning/observations/BEO-ALL/` | update | Belege der Closure |
 

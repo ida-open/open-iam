@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Werkzeug-Slice ohne eigene Untergrenze, wie
 [slice-443](../done/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md) und
 slice-371 (§4 der Welle); er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder
 `tools/repo/coverage/untergrenzen.txt` noch `SPEC-539` schreibt.
@@ -304,7 +304,7 @@ Der Validator ist bei der internen Werkzeugänderung ohne Endnutzerwirkung nicht
 Beim nächsten Vertragsfall meldet `make spec-abdeckung` undefinierte Berichtskennungen, wiederholte Port-Regel-Paare und
 unzulässige Matrixziele vor dem Review. Der Satz zur Werkzeugprüfung in der Welle trägt diese Zusage.
 
-liegt in `docs/plan/planning/wave-011-testabdeckung.md §5 Abhängigkeiten, Regel 3`.
+liegt in `docs/plan/planning/done/wave-011-testabdeckung.md §5 Abhängigkeiten, Regel 3`.
 
 - [Wächter am Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-451.md)
 - [Werkzeug-Inventar](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/evidence/slice-451.md)

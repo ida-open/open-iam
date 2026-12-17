@@ -120,7 +120,8 @@ nach `SPEC-542` Anm. 10 Nr. 7, siehe V-2.
 
 Jede Zeile der Tabelle in §3 hat ihre Änderung im Diff. Jede Zelle der Matrix hat ihren Fall mit genauer Erwartung
 (`assertEquals` auf Befundmenge bzw. Code und Stelle). T4 trägt die Zelle aus F-2, T5 die genaue Befundmenge aus F-3.
-Der Plan-Kopf nennt die Welle [wave-011-testabdeckung](../plan/planning/wave-011-testabdeckung.md), und wave-011 führt
+Der Plan-Kopf nennt die Welle
+[wave-011-testabdeckung](../plan/planning/done/wave-011-testabdeckung.md), und wave-011 führt
 slice-409. Abweichungen vom Plan habe ich nicht gefunden, abgesehen von §5 (V-2).
 
 ## Befunde

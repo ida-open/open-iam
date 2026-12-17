@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; der Slice
 schließt die Klasse „Tragende Stelle ohne Fall“ an der Mandantenkennung.
 
 **Bezug:** [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·

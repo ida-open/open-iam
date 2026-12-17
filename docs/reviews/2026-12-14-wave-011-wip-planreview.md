@@ -2,7 +2,7 @@
 
 **Review-Art:** Plan-Review gegen Spezifikation, ADRs und Betriebsregeln.
 
-**Gegenstand:** [Welle 011](../plan/planning/wave-011-testabdeckung.md) §5 und das Drift-Log sowie die Starttrigger
+**Gegenstand:** [Welle 011](../plan/planning/done/wave-011-testabdeckung.md) §5 und das Drift-Log sowie die Starttrigger
 von `slice-437`, `slice-439` und `slice-421` im Diff `a01802dc5..1a839d251aa1a13e85e2b57db4ab4c743f529a85`.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 12 ·

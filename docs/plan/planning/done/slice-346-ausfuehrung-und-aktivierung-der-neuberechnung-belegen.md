@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
@@ -107,7 +107,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [x] `make gates` auf `main` grün. Die Closure prüft die Integrations- und Generatorstempel nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a). Ändert der Diff einen Auslöser
       nach `SPEC-542` Anm. 10 Nr. 7, fährt sie alle bestehenden E2E-Targets je einmal und nacheinander nach der

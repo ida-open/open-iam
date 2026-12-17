@@ -27,7 +27,7 @@ dem Vorabdiff `versuchsquellen.diff` auf `484e042c21dcc374a19fb7a39e88e268aba831
 
 **Eingangs-Kontext**
 
-- Slice 470 §1 und §3, [Welle 011 §3](../plan/planning/wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+- Slice 470 §1 und §3, [Welle 011 §3](../plan/planning/done/wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 - [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich),
   beide Sätze des Boundary-Kriteriums.
 - `SPEC-002`, `SPEC-008`, `SPEC-027`, `SPEC-255` Nr. 1 bis 3, `SPEC-513` Anm. 6, `SPEC-542` Anm. 10 Nr. 6 und 7

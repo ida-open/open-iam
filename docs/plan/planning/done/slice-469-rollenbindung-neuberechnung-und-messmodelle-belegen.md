@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -37,7 +37,7 @@ Die Komposition bindet weiterhin die produktiven Rollen-, Modell- und Zielquelle
 Anreicherung und Projektion im gebundenen Lesestand, Worker-Konfigurationsgrenzen, die ungebundene Zugriffslesesicht
 und die erzeugten Modellpakete. Für aktive Autorisierung, Sperren, Katalogaktivierung, laufende Worker und
 Adapterwirkung gelten die bestehenden fachlichen und nativen Träger aus §3. Weitere Module liegen außerhalb dieses
-Referenzschnitts. Der [Wellen-Closure-Trigger](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt)
+Referenzschnitts. Der [Wellen-Closure-Trigger](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt)
 prüft die übrigen Module und die Matrix separat.
 
 ## 2. Definition of Done
@@ -122,7 +122,7 @@ Die größte Fünfergrenze unter dem Messwert beträgt 80 %. §7 nennt den best�
 **Start** (`next` → `in-progress`):
 [Slice 468](../done/slice-468-audit-cli-brokerbindung-und-schemaprojektion-belegen.md) liegt auf veröffentlichtem
 `main` in `done/`. Sein technischer Stand ist `7a94687d6`. Die kombinierte Vorabmessung aus §3 erreicht 80 %.
-Der Referenz-Modulplatz nach [Welle 011 §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Der Pfadabgleich
+Der Referenz-Modulplatz nach [Welle 011 §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Der Pfadabgleich
 umfasst die acht Kotlin-Dateien und die gemeinsamen Nachweise.
 
 **Rückführungen**
@@ -164,7 +164,7 @@ Kandidatenprüfer meldet die drei erwarteten Fallwirkungen ohne Inhaltsfehler.
 (`technik-unit-ende.tsv`). Je JDK 21 und 25 bestanden die zehn neuen Unit-Fälle. `technik-unit.log` belegt
 982/1.218 Zeilen (80,6 %), 470/749 Zweige, 80 % Untergrenze und 2.353 Fälle mit Kennung, 504 Festlegungen
 ohne Nachweis und 0 Befunde. Gegenüber dem Technikstand von Slice 468 `7a94687d6` steigen Zähler und Nenner
-um 58 und sechs. Für das [80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind
+um 58 und sechs. Für das [80-%-Ziel](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sind
 975 Zeilen nötig. Die Referenzanwendung liegt sieben gedeckte Zeilen über der Zielmarke. `SPEC-539`,
 Spezifikationshistorie und Gate-Konfiguration führen 80 % für das Modul. Der technische Kandidat
 `ae435def0` übernimmt Matrix und echte Stempel des Nachlaufs bei unveränderten Quell- und Testdateien.

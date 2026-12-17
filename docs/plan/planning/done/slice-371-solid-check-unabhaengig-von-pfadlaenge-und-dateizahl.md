@@ -9,9 +9,9 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — keine offene Welle trägt die Gates selbst; die
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — keine offene Welle trägt die Gates selbst; die
 Welle verlangt `make gates` grün auf `main` und lässt mit ihren Fällen die Prüfmenge wachsen, die das Gate bricht
-(Begründung in [Welle §4](../wave-011-testabdeckung.md#4-slices-in-dieser-welle)).
+(Begründung in [Welle §4](wave-011-testabdeckung.md#4-slices-in-dieser-welle)).
 
 **Bezug:**
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·

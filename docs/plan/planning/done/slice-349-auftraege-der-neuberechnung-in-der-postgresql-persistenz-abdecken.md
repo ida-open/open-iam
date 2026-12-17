@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
@@ -119,7 +119,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Untergrenze.
 - [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
@@ -334,12 +334,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-338](../done/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
 liegt in `done/` auf `main`,
-der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus
+der Modul-WIP-Platz nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus
 `wave-004-kern`, der dieselbe Komponente ändert (slice-289, slice-290, slice-304), liegt in `in-progress/`.
 Der Lauf trägt den gültigen Hauptzweigstand und die Startmessung in §3 ein und hält dort vor dem Code fest,
 welche Naht mit welchem konkreten Integrationsträger den JDBC-Rand belegt. §3 prüft am Hauptzweig, ob die Auswertung
 für Klassenausnahmen bereits vorliegt. Eine neue Ausnahme setzt den übersetzten Nachweis und die Gate-Bindung nach
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) voraus.
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

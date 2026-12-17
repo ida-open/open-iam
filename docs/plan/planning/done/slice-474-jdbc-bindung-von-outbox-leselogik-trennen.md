@@ -59,7 +59,7 @@ Beispielstruktur für Kundennutzen und Testbarkeit an zwei zusammengehörigen Le
   [Slice 350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md#4-trigger)
   gelten.
 - Die modulweite Umstellung ist ein separater Planungsgegenstand. Der Schnitt liefert ein überprüftes Muster.
-  [Welle 011 §6](../wave-011-testabdeckung.md#6-out-of-scope-für-diese-welle) begrenzt die Welle auf ihre Testarbeit.
+  [Welle 011 §6](wave-011-testabdeckung.md#6-out-of-scope-für-diese-welle) begrenzt die Welle auf ihre Testarbeit.
   Die Freigabe umfasst den eigenständigen Pilot außerhalb dieser Welle.
 
 ## 2. Definition of Done

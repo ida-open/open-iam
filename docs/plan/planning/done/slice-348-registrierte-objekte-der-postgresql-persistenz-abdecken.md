@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -519,11 +519,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-347](../done/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) liegt in `done/`.
-Der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
+Der Modul-WIP-Platz nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liegt außerhalb `in-progress/`.
 §3 hält die Startmessung vor dem ersten Fall. Bei einer geplanten JDBC-Ausnahme prüft §3, ob `main` die
 Auswertung für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Ohne vollständigen Integrationsträger bleibt die Klasse
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Ohne vollständigen Integrationsträger bleibt die Klasse
 in der Messung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

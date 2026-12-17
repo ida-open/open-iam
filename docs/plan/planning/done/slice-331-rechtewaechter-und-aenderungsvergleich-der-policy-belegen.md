@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
@@ -691,7 +691,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-331.md); verkörpert) ·
   `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-3, N-4;
   [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-331.md);
-  5×, wartet auf die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)). Keine neue Beobachtung;
+  5×, wartet auf die Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md)). Keine neue Beobachtung;
   F-1 und N-2 sind Befunde am Hauptcode mit Träger slice-391, N-1, N-5, N-6 und NV-1 zeigen keine Klasse über den
   Befund hinaus.
 - **Risiken aus §6:** eines entfallen (80 %), die übrigen eingetreten mit Träger slice-391 bzw. `wave-005-iam`,

@@ -2,7 +2,7 @@
 
 **Review-Art:** Plan-Review gegen Spezifikation, ADRs und Harness-Regeln.
 
-**Gegenstand:** [Welle 011 §5](../plan/planning/wave-011-testabdeckung.md#5-abhängigkeiten), die Startbedingungen
+**Gegenstand:** [Welle 011 §5](../plan/planning/done/wave-011-testabdeckung.md#5-abhängigkeiten), die Startbedingungen
 für `slice-341` und `slice-351` und der Roadmap-Eintrag im Diff `4de439d32..ae0b816a6`.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 12 ·

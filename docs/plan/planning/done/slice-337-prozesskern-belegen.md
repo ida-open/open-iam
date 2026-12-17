@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-QA-22](../../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) ·
@@ -123,7 +123,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [x] `make gates` ist grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, fährt der Implementer `make contract-test` und `make integration-test` und committet die entstandenen
       Stempel. Die Verifikation prüft die Stempel auf ihrem Stand
@@ -307,7 +307,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-336](../done/slice-336-nachrichteneingang-der-engine-belegen.md) liegt in `done/`. Der Modul-WIP-Platz nach
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus `wave-004-kern`, der dieselbe Komponente
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Keiner aus `wave-004-kern`, der dieselbe Komponente
 ändert (slice-057, slice-061, slice-153, slice-289, slice-296, slice-297, slice-312), liegt in `in-progress/`. Die
 Datei-Tabelle und die Startmessung in §3 werden vor dem Start am dann gültigen Hauptzweig abgeglichen.
 

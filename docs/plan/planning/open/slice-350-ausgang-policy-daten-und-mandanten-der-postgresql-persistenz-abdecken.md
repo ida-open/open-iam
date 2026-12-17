@@ -116,7 +116,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
-- [ ] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Scope-Diff in §7: Testquellen, geplante Modulnähte, Messkonfiguration und zugehörige Dokumente, Matrix
@@ -613,7 +613,7 @@ Adapterbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Welle 
 und Grund, Auswertung und Bericht sowie `SPEC-537` und `SPEC-539`. Der Prüfsatz hält eine gültige Klasse und
 Exit 2 für eine Klasse mit Zweig, einen leeren Klassentreffer oder ein unzulässiges Modul. Der Startabgleich prüft,
 ob `main` die Auswertung für Klassenausnahmen trägt. Besteht die Bindung, prüft sie den begründeten Eintrag.
-Für den ersten Ausschluss gilt die Zuweisung aus [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+Für den ersten Ausschluss gilt die Zuweisung aus [Welle §5](../done/wave-011-testabdeckung.md#5-abhängigkeiten).
 
 ## 4. Trigger
 

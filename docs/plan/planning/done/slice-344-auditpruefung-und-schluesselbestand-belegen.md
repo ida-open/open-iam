@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
@@ -610,7 +610,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Gate-Beleg oben; V-3 oben, mit den E2E-Targets statt der abgelösten Durchstiche.
 - **Beobachtungs-Register:** `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (F-2;
   [Beleg](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-344.md); 3×, Schwelle erreicht,
-  wartet auf die Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)) ·
+  wartet auf die Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md)) ·
   `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-3;
   [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-344.md); 8×, wartet auf dieselbe
   Closure) · `BEO-ALL/tragende-stelle-ohne-fall` (F-1;

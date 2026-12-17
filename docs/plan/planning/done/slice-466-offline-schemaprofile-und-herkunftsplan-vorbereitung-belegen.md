@@ -4,7 +4,7 @@
 **Lifecycle:** Das Verzeichnis zeigt den Zustand dieses Slice. Ein reines `git mv` wechselt ihn.
 Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung),
@@ -36,7 +36,7 @@ neutrale Herkunftsprojektion. Hier kommen geschriebene Dateien am regulären Pro
 Erreichbarkeit des Quelllieferanten bei passenden Planartefakten hinzu.
 [Slice 465](../done/slice-465-lokalen-start-der-referenzkompositionen-belegen.md) belegt die lokalen
 Konstruktorpfade und 814 von 1.187 gedeckte Unit-Zeilen. Die Etappe setzt daran an. Das Modulziel von
-80 % bleibt in [Welle 011 §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+80 % bleibt in [Welle 011 §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 Die Unit-Fälle lesen und schreiben temporäre Dateien. Die Vorbereitung erhält eine kontrollierte
 `SQLException` vom Quelllieferanten, bevor eine Verbindung bereitsteht. PostgreSQL-Installation,
@@ -140,7 +140,7 @@ Wellen-Closure trägt weiterhin das 80-%-Ziel.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Slice 465 ist auf `main` veröffentlicht und liegt in `done/`.
-Der Modul-WIP-Platz nach [Welle 011 §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
+Der Modul-WIP-Platz nach [Welle 011 §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 Der Pfadabgleich hält die geplanten Schreibpfade gegen die gleichzeitig laufenden Slices.
 Der Startabgleich hält den aktuellen Unit-Stand und die belegbare Reichweite der zwei Lieferpunkte fest.
 
@@ -189,7 +189,7 @@ mit 814/1.187 gedeckten Unit-Zeilen erreichte der reguläre Lauf auf `12e4b1284`
 belegen die vier regulären Fälle. Der Gewinn beträgt 43 Zeilen. Untergrenze und Spec-Historie
 führen 70 %. Die Matrix zählt 2.344 Fälle mit Kennung, 504 Festlegungen ohne Nachweis und 0 Befunde.
 `a8f98681b` übernimmt Matrix und Unit-Stempel bei gleichen Testquellen. 93 Zeilen fehlen bis zum
-[80-%-Ziel der Welle 011](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+[80-%-Ziel der Welle 011](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 
 ### Prüfbelege
 

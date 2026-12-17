@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
@@ -866,7 +866,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   laufende Zeile steht dort nicht); Ordnung, Schrittfolge und „nichts geschrieben“ stehen im Fall nur, wo die
   Spezifikation sie nennt; die Stellennummer jedes Tags ist gegen den Wortlaut gelesen, weil das Werkzeug nur Form und
   Existenz der Kennung prüft; ersetzt ein Lauf eine KDoc, liest er die Datei auf die alte; die Mutationsläufe sind ein
-  Plan-Posten. — liegt in `docs/plan/planning/wave-011-testabdeckung.md` §5 · seit slice-334 — Durchsetzung: Review und
+  Plan-Posten. — liegt in
+  `docs/plan/planning/done/wave-011-testabdeckung.md` §5 · seit slice-334 — Durchsetzung: Review und
   Verifikation; Auflösungs-Trigger: Closure der Welle. Auslöser: `BEO-ALL/tragende-stelle-ohne-fall` (132×, dazu
   slice-334), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (9×),
   `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`

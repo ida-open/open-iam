@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne eigene
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne eigene
 Untergrenze wie
 [slice-432](../done/slice-432-ergebnis-der-integrations-und-e2e-faelle-in-die-matrix-aufnehmen.md).
 

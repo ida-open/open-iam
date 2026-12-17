@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -516,7 +516,7 @@ hätte es F-1 und F-3 gefangen.
 `BEO-ALL/kriteriums-tag-an-einem-baustein-fall` (F-2) und `BEO-ALL/dod-verlangt-mehr-als-die-spezifikation` (V-1).
 Keine neue Beobachtung.
 
-**Welle.** [wave-011-testabdeckung](../wave-011-testabdeckung.md) führt Nr. 8 mit den Ergebnissen und slice-416 als
+**Welle.** [wave-011-testabdeckung](wave-011-testabdeckung.md) führt Nr. 8 mit den Ergebnissen und slice-416 als
 Folge-Slice in der Tabelle; die Prüfung der drei Paarungen ist Sache der Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

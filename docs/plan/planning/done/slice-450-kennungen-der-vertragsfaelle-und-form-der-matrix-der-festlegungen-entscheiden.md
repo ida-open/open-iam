@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Architect-Slice am Werkzeug der Matrix, ohne
 eigene Untergrenze wie
 [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md);
 er zählt nicht gegen das WIP-Limit in §5 der Welle, weil er weder `tools/repo/coverage/untergrenzen.txt` noch

@@ -28,7 +28,7 @@ geschriebenen Unit-Stempel.
 
 **Eingangs-Kontext**
 
-- Slice 469 §1 und §3, [Welle 011 §3 und §5](../plan/planning/wave-011-testabdeckung.md).
+- Slice 469 §1 und §3, [Welle 011 §3 und §5](../plan/planning/done/wave-011-testabdeckung.md).
 - `SPEC-386` Nr. 6, `SPEC-387` Nr. 9 b), `SPEC-388` Nr. 1 c) und e) (1), `SPEC-453` Nr. 1,
   `SPEC-511`, `SPEC-512`, `SPEC-538`, `SPEC-539` und `SPEC-542` Anm. 10. [Spezifikation](../../spec/specification.md)
 - `ARC-069`, `ARC-082`, `ARC-083`, `ARC-101` und `ARC-103` für Referenzkomposition, Policy und Worker.

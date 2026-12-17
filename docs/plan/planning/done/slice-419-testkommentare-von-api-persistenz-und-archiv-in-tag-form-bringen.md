@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -408,7 +408,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   slice-445 sieht in diesem Fall die Teilung nach Modulen vor; Vorbild: slice-447 für `blf-testing`). Die Welle führt
   slice-448 in `wave-004-kern` §4 und slice-449 in `wave-011-testabdeckung` §4 und §5.
 - **Steering-Loop-Eintrag (Lerneintrag):** Geschärfte Regel 9 für einen Nachtag-Slice, `liegt in`
-  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regel 9, geschärft, im Eintrag „seit slice-419“) · seit
+  `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Regel 9, geschärft, im Eintrag „seit slice-419“) · seit
   slice-419: (9, geschärft) Der Lauf nennt in seinem Bericht je Satz, der die Spezifikation verneint („gilt so im
   Code“, „legt … nicht fest“, „nennt … nicht“, „schweigt“), die Suchbegriffe, mit denen er `spec/specification.md`
   durchsucht hat; zu ihnen gehören neben Stichwort, Fehlercode und Operation der Typ-, Feld- und Spaltenname des

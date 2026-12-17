@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
@@ -103,7 +103,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperrklinke aus [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
       §7 nennt den gemessenen Ausgangswert und den neuen Stand, einschließlich des Restes bis zum Modulziel.
       Eine Anhebung steht in beiden Einträgen und in der Historie der Spezifikation.
-- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [x] Der Diff in §7 bleibt auf die Datei-Tabelle in §3 begrenzt. Jeder neue oder geänderte Fall hat seine tatsächlich
@@ -318,7 +318,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) liegt in `done/` und
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-351](../done/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) liegt in `done/` und der
-Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. §3 hält den Startabgleich
+Modul-WIP-Platz nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. §3 hält den Startabgleich
 und die konkret benötigten Nähte. Der Lauf prüft die aktiven Slices von Welle 004 auf gemeinsame Dateien der
 Referenzanwendung. Ein laufender Slice derselben Komponente sperrt den Start.
 

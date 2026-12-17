@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
@@ -45,7 +45,7 @@ schmaler Interfaces (§3). Als erster Slice der Welle mit JDBC-Rand prüft er di
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 am konkreten Schnitt.
 Mit dem ersten tatsächlichen Ausschluss einer JDBC-Klasse baut der Slice die Ausnahme je Klasse (§3).
 Andernfalls geht die Folgepflicht an den nächsten Slice der Reihenfolge, der eine Klasse ausnimmt
-([Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)).
+([Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten)).
 
 **Ist und Ziel:** Die Vorabmessung vom 2026-12-14 mit `make coverage-check` auf `f4a6dcbb2` meldet
 `blf-persistence-postgresql` mit 23,6 % (762 von 3217 Zeilen, Untergrenze 20). Bis `05c3deda6` änderten sich allein
@@ -521,7 +521,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`, und seine Folge-ADR zu
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
 [slice-337](../done/slice-337-prozesskern-belegen.md) liegt in `done/`;
-der Modul-WIP-Platz nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei;
+der Modul-WIP-Platz nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei;
 keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-317), liegt in `in-progress/`. slice-342 ist keine
 Bedingung.
 
@@ -584,7 +584,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   und 34,2 % Zweige (662/1932) aus.
   Die Sperrklinke hebt `SPEC-539` und die Gate-Konfiguration von 20 auf 30. Alle Klassen bleiben im Nenner.
   Die gemeinsame Folgepflicht für die erste tatsächliche JDBC-Klassenausnahme folgt
-  [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+  [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten).
 - **Mutationsbelege:** §3 bindet 67 unveränderte normative Altbelege und die neuen Einzelproben an ihre tatsächlichen
   JUnit-Fälle. 19 normative und vier technische Varianten waren auf JDK 21 und 25 rot. Der Vergleich derselben
   Schlüsselmenge bei geänderter Reihenfolge war auf beiden JDKs grün. Die eigenständige PostgreSQL-Gegenprobe

@@ -226,7 +226,7 @@ Die DoD verlangt je Ausnahme eine Zeile mit Datei in §7; folgende sind nach mei
 Konfliktfrei: `main` steht auf `4f4dd19e7`, der Basis des Merges. Gegen `slice-420` (in der Closure, Kopf
 `96e06d4ee`, noch nicht auf `main`) zeigt `git merge-tree --write-tree HEAD slice-420` **zwei Konflikte**:
 `docs/developer/spec-abdeckung.md` (die Matrix, wird nie von Hand gelöst, sondern neu erzeugt) und
-`docs/plan/planning/wave-011-testabdeckung.md`. Die 18 Stempel, die beide Zweige ändern (`test-blf-testing`,
+`docs/plan/planning/done/wave-011-testabdeckung.md`. Die 18 Stempel, die beide Zweige ändern (`test-blf-testing`,
 `test-open-iam-testing`, `-access`, `-connector-keycloak`, `-identity` je `-jdk21`, `-jdk21.abdeckung`,
 `-jdk25`, dazu die drei `integration-*`), „mergen“ ohne Konflikt, tragen danach aber die Seite des einen Zweigs
 und sind für den vereinten Eingang ungültig (`AGENTS.md` §3.8): Die Einheiten fahren, `make gates` schreibt sie

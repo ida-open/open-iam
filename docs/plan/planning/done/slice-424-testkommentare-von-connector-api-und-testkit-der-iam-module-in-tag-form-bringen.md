@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -307,7 +307,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: Werkzeugrand und Herkunft).
 - **Steering-Loop-Eintrag (Lerneintrag):** Fünfte, sechste und siebte Regel für einen Test-Slice, der Kommentare in
-  Tag-Form bringt, `liegt in` `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regeln 5 bis 7 des Eintrags „seit
+  Tag-Form bringt, `liegt in` `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Regeln 5 bis 7 des Eintrags „seit
   slice-424“) · seit slice-424: (5) Ein Review, der einen Gegenstand dem Folge-Slice zuweist, nennt die Stelle im Plan
   (§1 oder §3), die ihn ausschließt; fehlt sie, gehört er in den Slice (V-1: ein Review, der den Plan nicht liest,
   schiebt Gegenstand ab). (6) Die Liste der entfallenen Kennungen entsteht gegen die Quellen der Basis, je Datei und

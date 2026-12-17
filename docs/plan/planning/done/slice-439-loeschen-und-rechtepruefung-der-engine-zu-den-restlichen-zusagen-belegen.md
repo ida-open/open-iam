@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; er trägt die
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md) — Test-Slice ohne eigene Untergrenze; er trägt die
 DoD-Zeilen 2 und 3 von slice-334, die dessen Klassen nicht trugen.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -333,7 +333,7 @@ liegt in `done/` und ist auf `main` gemergt. Die Entscheidung zu N-4 steht in §
 [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1 Nr. 18.
 Die Closure von
 [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
-liegt nach der [Engine-Folge in Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) auf `main`. Die
+liegt nach der [Engine-Folge in Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) auf `main`. Die
 Testdateien von `blf-engine` sind frei von laufenden Änderungen in großem Umfang.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

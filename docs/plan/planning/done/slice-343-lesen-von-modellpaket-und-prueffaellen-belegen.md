@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -651,7 +651,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Fälle, 442 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 60 s) und `make durchstich-ganzer-weg` (Exit 0, 1 Fall,
   55 s), je ohne Fehlschlag; zusammen 557 s, der Messwert für den Trigger von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) in [Welle
-  §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt). Danach ändern sich allein Dokumente unter `docs/`
+  §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt). Danach ändern sich allein Dokumente unter `docs/`
   und, was `make gates` schreibt, `stempel/`.
 - **Notizen mit Ausgang:** - F-1, V-1: behoben, Fehlt-Fälle je Pflichtfeld und zwei Fälle zu `SPEC-384` Nr. 3; die
   Proben `F*`, `G*`, `E*`, V6 bis V7c und W1 bis W4 sind rot oder als Paar äquivalent. - F-2, F-3, F-5, F-8, F-9, V-2:
@@ -699,7 +699,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   zu („jede genannte Abweisung“, „ein Pflichtfeld als optional gelesen“), läuft die Mutationstabelle je Glied der
   Aufzählung an der Stelle der Spezifikation, nicht je Beispiel (F-1, V-1). Und jeder Punkt in §6 wird gegen den
   Wortlaut gelesen, bevor er „Lücke“ heißt: Steht das Feld ohne `?` oder sagt die Stelle „je“, ist er eine Abweichung
-  (F-4, H-3). Beides steht für die übrigen Modul-Slices in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+  (F-4, H-3). Beides steht für die übrigen Modul-Slices in [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten).
   Verkörpert als Regel ist mit diesem Slice nichts.
 - **Beobachtungs-Register** (Auflage A-4): `BEO-ALL/tragende-stelle-ohne-fall` (F-1, V-1;
   [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-343.md)) ·
@@ -718,7 +718,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   weil sie keine Klasse über den Befund hinaus zeigen: F-6 (zwei Lesarten, Träger slice-361), F-7 (Fall am Rand der
   Abgrenzung, Hinweis an slice-330), H-1 (äquivalent), H-2 (Auflage an slice-363), H-4 (Hinweise anderer Module).
   Lese-Schritt: `rang-zeiger-traegt-aussage-nicht` erreicht mit diesem Slice 3× und wandert in die
-  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md); der Ausgang steht
+  Steering-Loop-Einträge der Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md); der Ausgang steht
   danach in ihrer `state.md`. Die übrigen Klassen über der Schwelle sind schon verkörpert.
 - **Folge-Slices:** [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md),
   [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md),

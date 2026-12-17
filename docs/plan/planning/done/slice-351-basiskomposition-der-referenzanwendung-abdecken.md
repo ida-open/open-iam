@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
@@ -117,7 +117,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Historie der Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze.
 - [x] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
       Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
-- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [x] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
@@ -195,7 +195,7 @@ Zeilen bis zum Modulziel werden vor den folgenden Ansprüchen neu abgeglichen.
 verwendet deren schreibfreien Lesestand. Die Referenzanwendung bindet auch die Persistenz-Fixtures ein. Beim
 späteren Anspruch von Slice 350 werden Port- und Fixture-Diff sowie die zugehörigen Prüfungen gegen den
 veröffentlichten Referenzstand abgeglichen. Der Modul-WIP-Platz und die gemeinsamen Abschlussläufe folgen
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten).
 
 Der Startabgleich auf `9ddacb7e6` zählt 14 Dateien unter `referenzanwendung/src/test` und 64 Testdeklarationen.
 Die Bestandsabfrage verwendet `git ls-files referenzanwendung/src/test` und
@@ -380,14 +380,14 @@ liegt in `done/`; seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an
 [slice-341](../done/slice-341-postgresql-archiv-abdecken.md) und
 [slice-340](../done/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md) liegen auf `main` in `done/`.
 Der Platz für einen Modul-Slice nach
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Kein Slice der Kernwelle, insbesondere
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei. Kein Slice der Kernwelle, insbesondere
 073, 279, 315 und 316, ändert gleichzeitig diese Kompositionsdateien. §3 enthält die Messung am geltenden
 Startstand, den Pfadabgleich sowie den Abgleich der vorhandenen Fälle und Nähte.
 
 **Rückführungen**
 
 - `in-progress` → `next`, wenn der gemessene notwendige Umbau über die interne Naht aus §3 hinausgeht oder der
-  Zuschnitt der belegbaren Gegenstände über den in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)
+  Zuschnitt der belegbaren Gegenstände über den in [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten)
   begrenzten Umfang wächst. §3 benennt betroffene Dateien und begründet den kleineren Schnitt.
 - `in-progress` → `open`, wenn ein laufender Slice der Kernwelle dieselben Kompositionsdateien ändert und damit
   der Prüfstand wechselt. Wiederaufnahme nach dessen Merge mit neuer Startmessung.

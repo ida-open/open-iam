@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -452,7 +452,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ist `Accepted`, `make spec-abdeckung` und sein Selbsttest liegen auf `main`;
 [slice-334](../done/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md) liegt in `done/`.
 Die Closures von Slice 335, 336, 346 und 438 sind für den Engine-Bestand übernommen. Die Engine-Startinventur misst
-den Rest nach Slice 337 und den beiden Fall-Slices gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+den Rest nach Slice 337 und den beiden Fall-Slices gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten).
 Die Closures von
 [slice-437](../done/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 und [slice-439](../done/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)

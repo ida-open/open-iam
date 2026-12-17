@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -104,7 +104,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Normative Erwartungen folgen dem Lastenheft oder der Spezifikation. Der Fall nennt die belegte
       `LH-*`- oder `SPEC-*`-Stelle im KDoc. Die technischen Bestandsproben zur ungültigen Codec-Form und zum
       Löschlimit null haben ihre Prüfgrenze in §3.
-- [x] Nachweise gemäß [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [x] Nachweise gemäß [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [x] Reiner Test-Slice. §7 belegt den Diff zum Ausgangscommit. Der Umfang folgt der Datei-Tabelle in §3.
@@ -298,11 +298,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und seine Folge-[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-349](../done/slice-349-auftraege-der-neuberechnung-in-der-postgresql-persistenz-abdecken.md)
 liegt in `done/`, der
-Modul-WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner der
+Modul-WIP-Platz nach [§5 der Welle](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei, und keiner der
 Kern-Slices mit diesem Persistenzgegenstand (slice-289, slice-290, slice-304) liegt in `in-progress/`.
 §3 enthält die Startmessung und nennt den tatsächlichen Träger der Integration. Für eine geplante JDBC-Ausnahme
 steht dort, ob `main` die Auswertung für Klassenausnahmen trägt. Für den ersten Ausschluss gilt die Zuweisung aus
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin bleibt die Klasse in der Abdeckung.
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin bleibt die Klasse in der Abdeckung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

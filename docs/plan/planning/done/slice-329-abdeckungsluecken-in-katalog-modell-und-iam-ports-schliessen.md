@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
@@ -393,7 +393,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   372 Fälle, 446 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 63 s) und `make durchstich-ganzer-weg` (Exit 0,
   1 Fall, 63 s), je ohne Fehlschlag; zusammen 572 s, der Messwert für den Trigger von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) in
-  [Welle §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+  [Welle §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 - **Notizen mit Ausgang:**
   - F-1, F-2, F-4: behoben, neue Fälle mit roter Mutation (Nachschau, Tabelle der Mutationsproben).
   - F-3: Lücke 1 und 2 → [slice-357](../done/slice-357-untergruppe-der-ed25519-freigabeschluessel-festlegen.md)
@@ -407,7 +407,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `ordered` hält, trägt jetzt eine eigene Zeile in [wave-004-kern](../wave-004-kern.md#4-slices-in-dieser-welle) §4
     mit Fall, Mutationen und Trigger; §3 zeigt darauf (Auflage A-3).
   - F-9: hingenommen (INFO); `blf-catalog` liegt 13 Zeilen über der Untergrenze 90 (Nachschau F-9). Wer Code des
-    Moduls ändert, bringt die Fälle mit ([Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten)).
+    Moduls ändert, bringt die Fälle mit ([Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten)).
   - R2-1: behoben, §3 nennt die drei Aufrufstellen.
   - R2-4: hingenommen (INFO), Grenze und Träger stimmen dem Inhalt nach; siehe Risiko 2 in §6.
   - V-1, V-2: behoben laut Nachverifikation.
@@ -427,7 +427,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Grenzen auf; den Schlüssel probte weder der Implementer noch zwei Review-Runden, die Verifikation fand ihn. Zweite
   Lehre: Sagt die Spezifikation die Form einer Antwort nicht zu, lässt der Fall jede zu, statt die Form des Ist
   festzuschreiben; drei Runden änderten nur das KDoc, bis der Fall selbst geändert war. Beides steht für die übrigen
-  Modul-Slices in [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten), und die erste Lehre ergänzt den geplanten
+  Modul-Slices in [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten), und die erste Lehre ergänzt den geplanten
   zweiten Zielort von `BEO-ALL/tragende-stelle-ohne-fall` in seiner
   [state.md](../observations/BEO-ALL/tragende-stelle-ohne-fall/state.md), den die Closure von `wave-004-kern` schreibt.
   Verkörpert als Regel ist mit diesem Slice nichts.

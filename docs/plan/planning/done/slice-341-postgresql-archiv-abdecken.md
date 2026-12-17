@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -188,7 +188,7 @@ Die Matrix zählt die Zuordnungen.
 Startcommit mit allen Archivklassen im Nenner. Beide Adapter binden `blf-api`, `blf-model` und für die Integration
 `blf-testing` über eigene Build-Dateien ein. Die Archiveinheit bindet ihr eigenes `src/integration/compose.yaml`
 und `src/integration/fixtures/ddl/schema.sql`. Die Testnähte bleiben im Archivmodul. Beim Anspruch und vor dem
-Merge gilt der Pfadabgleich aus [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten).
+Merge gilt der Pfadabgleich aus [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten).
 Die Auswertung nennt ungeprüfte Zeilen je `PostgresArchive`, `ArchiveCursors`, `ArchiveConnection`,
 `ArchiveDatabaseConfiguration`, `ArchiveJdbcSocketFactory`, `ArchiveTlsProfile`, `ArchiveServerTrust` und
 `CertificateSignatures`. Sie hält diese Zeilen gegen die Tabelle, beziffert Zeilen mit belegbarer Zusage,
@@ -311,7 +311,7 @@ bleibt auch die ausgelagerte JDBC-Klasse im Nenner. Das gilt für die Klasse mit
 deren Mandantenbindung keinen eigenen Beleg in der Archiveinheit hat. Die Archivarbeit beginnt mit sämtlichen
 Klassen im Nenner. Zeigt die Messung einen zulässigen Ausschluss, benennt §3 die Klasse und den Träger. Ist die
 Auswertung auf `main` offen, folgt der gemeinsame Schnitt erst nach der Zuweisung aus
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin laufen die Archivproben mit vollem Nenner.
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten). Bis dahin laufen die Archivproben mit vollem Nenner.
 Beim Ausschluss trägt der Klasseneintrag den Quellpfad und den Integrationsträger. `make coverage-check` weist
 die Klasse separat aus und nimmt ihre Zeilen und Zweige aus der Modulwertung. `make coverage-fixtures` belegt
 den zulässigen Eintrag und Exit 2 jeweils bei JaCoCo-Zweig, fehlender übersetzter Klasse und Eintrag außerhalb
@@ -528,7 +528,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`). [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`. [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) steht auf `Accepted`.
-Beim Anspruch nach [Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) liegen die geplanten Schreibpfade
+Beim Anspruch nach [Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) liegen die geplanten Schreibpfade
 in Archivquellen und -fixtures außerhalb der Schreibbereiche der laufenden Slices. Weder
 [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) noch
 [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) halten die betroffene Komposition `in-progress/`.

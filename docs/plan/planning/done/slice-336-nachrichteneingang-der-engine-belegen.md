@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
@@ -104,7 +104,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [x] `make gates` grün. Nennt `make stempel-check` eine Integrations- oder Generator-Einheit ohne gültigen
       Stempel, fährt die Closure `make integration-test` und committet die entstandenen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -436,7 +436,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-328](../done/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 und slice-346 liegen auf `main` in `done/`, und
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`. Nach
-[Welle §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist der Platz für den seriellen Modul-Slice frei und
+[Welle §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist der Platz für den seriellen Modul-Slice frei und
 kein aktiver Slice aus `wave-004-kern` ändert die Komponente (slice-296, slice-297). Maßstab sind die §3-Dateitabellen
 der aktiven Pläne auf `main`. Die WIP-Ausnahme gilt für die Nachtag-Slices slice-426 und slice-429. Ihre
 Testdateien liegen in den Integrationsquellen von Persistenz, Archiv und Keycloak-Connector beziehungsweise

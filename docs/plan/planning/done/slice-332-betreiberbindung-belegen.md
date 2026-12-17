@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
@@ -428,7 +428,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung/evidence/slice-332.md); neu, 1×) ·
   `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (F-2 nach V-1;
   [Beleg](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-332.md); 5×, wartet auf die
-  Closure von [wave-011-testabdeckung](../wave-011-testabdeckung.md)) · `BEO-ALL/rang-zeiger-traegt-aussage-nicht`
+  Closure von [wave-011-testabdeckung](wave-011-testabdeckung.md)) · `BEO-ALL/rang-zeiger-traegt-aussage-nicht`
   (KDoc von K2 und V7, V-1;
   [Beleg](../observations/BEO-ALL/rang-zeiger-traegt-aussage-nicht/evidence/slice-332.md); 7×, wartet auf dieselbe
   Closure) · `BEO-ALL/tragende-stelle-ohne-fall` (D7, F-5, V-2;

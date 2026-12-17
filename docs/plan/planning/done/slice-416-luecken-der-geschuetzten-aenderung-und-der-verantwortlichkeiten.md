@@ -4,7 +4,7 @@
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -118,7 +118,7 @@ und den Wächter in `open-iam-identity` sowie die Rollen-, Verantwortlichkeits- 
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../wave-011-testabdeckung.md) §4), nicht dieser Slice.
+      ([wave-011-testabdeckung](wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [x] `make gates` grün. `make stempel-check` weist gültige Stempel für Integrations- und Generator-Einheiten aus.
       E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b), wenn der Diff einen
       Auslöser ändert.
@@ -330,7 +330,7 @@ den Endpunkthook für beide Referenzen vor dem Relationslesen.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): [slice-333](../done/slice-333-identitaeten-und-zugriffssicht-belegen.md) liegt
-in `done/` und der WIP-Platz nach [§5 der Welle](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
+in `done/` und der WIP-Platz nach [§5 der Welle](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 Der isolierte Teilnehmerfall nutzt den vorhandenen Mutations- und Speichervertrag. Die bestehende Komposition
 enthält den Wurzelanlage-Einstieg. Für G13 sind Quellwächter und technischer Abbruch am Vergleichsport getrennt
 prüfbar.

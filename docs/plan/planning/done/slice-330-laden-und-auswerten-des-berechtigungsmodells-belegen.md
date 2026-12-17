@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
@@ -808,7 +808,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   432 Fälle, 716 s), `make durchstich-keycloak` (Exit 0, 13 Fälle, 58 s) und `make durchstich-ganzer-weg` (Exit 0,
   1 Fall, 48 s), je ohne Fehlschlag. Zusammen 822 s, der Messwert für den Trigger von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) in
-  [Welle §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt). Der letzte Merge (`7dbd71d29`) liegt vor
+  [Welle §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt). Der letzte Merge (`7dbd71d29`) liegt vor
   diesem Beleg; danach ändern die Commits allein `docs/` und `stempel/`, die Durchstiche laufen nicht neu.
 - **Finding-Klassen r1 bis r6 mit Ausgang** (Auflage A-7):
   - Code-Review: Glied einer Bedingung ohne roten Fall (F-1) · Spec-Abweisung ohne Fall (F-2) · Unerreichbarkeit ohne
@@ -881,7 +881,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   löst nach dem Merge auf), V-5 (Träger außerhalb des Plans), V-6 (Lesart, Träger slice-375), X-2 (Gegenprobe
   fehlte), Y-3 (Plan-Satz gegen den eigenen Fall), Z-4 (Ausnahme fehlte in der Regel). Lese-Schritt:
   `rang-zeiger-traegt-aussage-nicht` stand schon bei 3× und wartet auf die Closure von
-  [wave-011-testabdeckung](../wave-011-testabdeckung.md); kein weiterer Eintrag überschreitet mit diesem Slice die
+  [wave-011-testabdeckung](wave-011-testabdeckung.md); kein weiterer Eintrag überschreitet mit diesem Slice die
   Schwelle, die übrigen darüber sind verkörpert.
 - **Folge-Slices:**
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),

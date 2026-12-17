@@ -3,7 +3,7 @@
 **Lifecycle:** Das Verzeichnis zeigt den Zustand dieses Slice. Ein reines `git mv` wechselt ihn.
 Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
@@ -35,7 +35,7 @@ und -installation. Für die Migrationsübergaben bindet die Anwendung ihre vorha
 trägt die bisherigen Offline-Audit- und Versionswechsel-Orakel. Slice 466 trägt Profil-Dateien und die
 Erreichbarkeit des Quelllieferanten bei passenden Herkunftsplan-Dateien. Die neue Etappe beobachtet
 die vollständige Vorbereitung bis zum Manifest sowie den Ablauf der Installation an der internen
-Sitzungsnaht. Das Modulziel bleibt in [Welle 011 §3](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt)
+Sitzungsnaht. Das Modulziel bleibt in [Welle 011 §3](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt)
 bei 80 %.
 
 Die bestehenden öffentlichen Java- und Kotlin-Aufrufe, der DDL-Einstieg und das Betriebsverhalten sind
@@ -150,7 +150,7 @@ erneut anhand des veröffentlichten beziehungsweise zusammengeführten Stands.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Slice 466 liegt in `done/` auf dem veröffentlichten `main`;
-der Referenz-Modulplatz nach [Welle 011 §5](../wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
+der Referenz-Modulplatz nach [Welle 011 §5](wave-011-testabdeckung.md#5-abhängigkeiten) ist frei.
 Der Pfadabgleich hält die Migrationsquelle und die gemeinsam erzeugten Nachweise gegen den
 veröffentlichten Stand und die laufenden Slices. Der Startabgleich verankert die Vergleichsmessung
 und den gemessenen Modulrest.
@@ -196,7 +196,7 @@ neuen Fälle bestanden auf JDK 21 und 25. Zähler und Nenner steigen um 42 bezie
 Die Untergrenze nach `SPEC-539` bleibt 70 %. Die Matrix zählt 2.347 Fälle mit Kennung, 504
 Festlegungen ohne Nachweis und 0 Befunde. `3cd881b1e` übernimmt Matrix und echte Unit-Stempel
 bei unveränderten Testquellen. 968 Zeilen sind mit dem neuen Nenner nötig.
-Der Rest zum [80-%-Ziel](../wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sinkt netto um 24 auf 69 Zeilen.
+Der Rest zum [80-%-Ziel](wave-011-testabdeckung.md#3-closure-trigger-welle-schließt) sinkt netto um 24 auf 69 Zeilen.
 
 ### Prüfbelege
 

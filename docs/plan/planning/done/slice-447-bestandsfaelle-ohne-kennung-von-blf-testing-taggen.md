@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 1 und Nr. 5) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -379,8 +379,9 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   Entscheidung betreffen. Die 21 Fälle ohne Tag (Selbstprüfungen, Fadenhygiene, Kontrollfälle, Hilfen der Testquelle)
   haben keinen Träger: Kein Satz trägt sie, und die Matrix führt keine Festlegung, die sie bräuchte; ob ein Satz dafür
   nötig ist, entscheidet der Architect.
-- **Steering-Loop-Eintrag (Lerneintrag):** Regel 11 des Eintrags „seit slice-420“ geschärft, `liegt in`
-  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Eintrag „seit slice-447“) · seit slice-447: (11, geschärft) Ein
+- **Steering-Loop-Eintrag (Lerneintrag):** Regel 11 des Eintrags „seit slice-420“ geschärft,
+  `liegt in` `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Eintrag „seit slice-447“)
+  · seit slice-447: (11, geschärft) Ein
   Tag, den die Nacharbeit neu setzt, auch zu einem Befund „vergessene Zuordnung“, ist ein neuer Tag: Der Lauf liest ihn
   vor dem Commit Satz für Satz gegen den Rumpf, einschließlich dessen, was der Rumpf überspringt (`continue`, `?:
   return`, nicht geprüfte Zweige), und der Tag nennt allein die Teile, die der Fall prüft (V-2). Durchsetzung: Review

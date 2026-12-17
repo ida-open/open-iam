@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -402,8 +402,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (wave-011-testabdeckung, Test-Slice: 85 Bestandsfälle ohne Kennung, F-7, V-6) und die Erweiterung von
   [slice-442](../done/slice-442-eingerueckte-tabelle-und-herkunft-des-verbraucher-projekts-in-der-abdeckung-entscheiden.md)
   (wave-011-testabdeckung, Architect: `POL-CT-20` als zweiter Fall des Rands, F-8, V-5).
-- **Steering-Loop-Eintrag (Lerneintrag):** Achte, neunte und zehnte Regel für einen Nachtag-Slice, `liegt in`
-  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regeln 8 bis 10 des Eintrags „seit slice-418“) · seit slice-418:
+- **Steering-Loop-Eintrag (Lerneintrag):** Achte, neunte und zehnte Regel für einen Nachtag-Slice,
+  `liegt in` `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Regeln 8 bis 10 des Eintrags „seit slice-418“)
+  · seit slice-418:
   (8) Ein Klassen-KDoc, das eine Kennung nannte, bindet jeden Fall der Klasse; wer sie beim Umformen kürzt, entscheidet
   je Fall zwischen Tag und Ausnahme in §7 (V-1: acht Fälle ohne Nachweis). (9) Ein Kommentar, der die Spezifikation
   verneint, sagt es erst nach einer Suche nach Stichwort, Fehlercode und Operation (F-1: vier Sätze verneinten eine

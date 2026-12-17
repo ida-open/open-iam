@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** keine. Geprüft bei der Closure am 2026-12-14: [wave-011-testabdeckung](../wave-011-testabdeckung.md)
+**Welle:** keine. Geprüft bei der Closure am 2026-12-14: [wave-011-testabdeckung](wave-011-testabdeckung.md)
 misst die Abdeckung der Festlegungen und die Zeilenabdeckung, [wave-004-kern](../wave-004-kern.md) führt Kern und
 Spezifikationsentscheidungen, die Closure von [wave-012-teststufen](../done/wave-012-teststufen-results.md) führte
 diesen Slice wellenlos; die Stabilisierung eines Falls dient keiner von ihnen, und es entsteht keine Welle dafür.

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Accepted; Nr. 1 und Nr.
 5) · [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
@@ -414,7 +414,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   verlangten zwei Läufe unter einem Plan; §4 von slice-445 sieht in diesem Fall die Teilung nach Modulen vor. Die Welle
   führt beide in §4 (wave-011) bzw. in der Tabelle der Träger (wave-004-kern).
 - **Steering-Loop-Eintrag (Lerneintrag):** Elfte Regel für einen Nachtag-Slice, `liegt in`
-  `docs/plan/planning/wave-011-testabdeckung.md` §5 (Regel 11 des Eintrags „seit slice-420“) · seit slice-420:
+  `docs/plan/planning/done/wave-011-testabdeckung.md` §5 (Regel 11 des Eintrags „seit slice-420“) · seit slice-420:
   (11) Eine Nacharbeit zu einem Befund an einem Tag liest danach jeden Tag desselben Falls und jeden Klassen-Tag der
   Datei gegen den Rumpf und ergänzt, wo der Rumpf mehr als eine Festlegung prüft, den Tag für den Teil, den die
   korrigierte Stelle nicht trägt, statt den alten zu ersetzen; ein Tag, den der Basistext lieferte, gilt dabei nicht

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+**Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
@@ -68,7 +68,7 @@ Die Form entscheidet [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-ta
 - Keine Änderung an Lastenheft oder Wortlaut der Festlegungen — die Matrix liest Kennungen; eine Festlegung ohne
   prüfbares Kriterium ist eine benannte Spec-Lücke, kein Gegenstand dieses Slice.
 - Kein Schnitt von Fall-Slices — ihn macht der Planner nach der Matrix; die Modul-Slices sind schon geschnitten
-  ([Welle](../wave-011-testabdeckung.md) §5).
+  ([Welle](wave-011-testabdeckung.md) §5).
 - Kein Nachtaggen des Bestands über die Probe hinaus — es trägt
   [slice-410](../done/slice-410-bestand-der-testkommentare-in-tag-form-bringen.md)
   ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5); so wartet der Abnehmer der
@@ -368,7 +368,7 @@ Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
   (F-1). F-8 und F-9 (INFO) ohne Eintrag.
 - **Paarungen (vorgeprüft):** Kein Steering-Loop-Eintrag trägt `liegt in`, (a) ist leer. Folge-Slices slice-410 und
   slice-390 liegen in `open/` (b). Jede genannte `BEO-ALL/<slug>` existiert mit nicht leerem `evidence/` (c). Das
-  Kästchen der DoD setzt die Closure von [wave-011](../wave-011-testabdeckung.md).
+  Kästchen der DoD setzt die Closure von [wave-011](wave-011-testabdeckung.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

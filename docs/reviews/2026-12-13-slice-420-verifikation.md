@@ -177,7 +177,7 @@ zurück“ steht in `SPEC-440` Nr. 5, ohne Kennung im Basistext); einer der Fall
 ## Rückführung von `main` (`git merge-tree --write-tree HEAD main`)
 
 Gegen `main` (`e48b8c729`): konfliktfrei. `main` hat seit der Basis allein
-`docs/plan/planning/wave-011-testabdeckung.md`,
+`docs/plan/planning/done/wave-011-testabdeckung.md`,
 einen Slice in `open/` und `.claude/commands/implement-slice.md` geändert (nicht dieser Slice); keine Testquelle, kein
 Stempel, keine Matrix. Die Stempel bleiben nach dem Merge gültig. Simuliert gegen den Zweig `slice-418`
 (`git merge-tree --write-tree --name-only HEAD slice-418`): **ein Konflikt in `docs/developer/spec-abdeckung.md`**

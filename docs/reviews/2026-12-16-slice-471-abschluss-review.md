@@ -28,7 +28,7 @@ und die im Unit-Lauf geschriebenen Stempel hinzu.
 
 **Eingangs-Kontext**
 
-- Slice 471 §1 und §3, [Welle 011 §3](../plan/planning/wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
+- Slice 471 §1 und §3, [Welle 011 §3](../plan/planning/done/wave-011-testabdeckung.md#3-closure-trigger-welle-schließt).
 - [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), Happy Path.
 - `SPEC-009`, `SPEC-126`, `SPEC-249`, `SPEC-440`, `SPEC-441`, `SPEC-542` Anm. 10 Nr. 6 und 7 und `SPEC-545`
   Anm. 12. [Spezifikation](../../spec/specification.md)
