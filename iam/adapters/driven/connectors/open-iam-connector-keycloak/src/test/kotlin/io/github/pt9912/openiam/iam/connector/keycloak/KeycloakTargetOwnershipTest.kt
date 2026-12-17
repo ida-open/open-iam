@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -69,10 +70,11 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(listOf("gespeichert"), attributes(bodies.first())["openiam_owner"])
     }
 
-    /** @spec SPEC-365 Nr. 3 allein, dass der Connector nichts anlegt; den Code MAPPING_VIOLATION nennt die Festlegung nicht, der Fall hält das Ist fest */
-    @Test
-    fun `ohne Feld für das Kennzeichen in der Abbildung legt der Connector nichts an`() {
-        val unmarked = ref.copy(mapping = ref.mapping.copy(objects = ref.mapping.objects.map { it.copy(ownershipMarker = null) }))
+    private fun marker(field: String?) =
+        ref.copy(mapping = ref.mapping.copy(objects = ref.mapping.objects.map { it.copy(ownershipMarker = field) }))
+
+    /** `apply` mit verlangter Anlage endet dauerhaft mit `MAPPING_VIOLATION`, ohne Aufruf, Token und Nachweis. */
+    private fun assertNothingCreated(unmarked: TargetRef) {
         val session = Session()
 
         val result = connector.apply(command(obj()).copy(target = unmarked), session)
@@ -80,8 +82,39 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertEquals(Outcome.FAILED, result.outcome)
         assertEquals(ErrorClass.PERMANENT, result.failure!!.errorClass)
         assertEquals("MAPPING_VIOLATION", result.failure!!.reasonCode)
-        assertEquals(0, session.writes)
-        assertTrue(calls.none { it.startsWith("POST ") }, calls.toString())
+        assertTrue(session.order.isEmpty() && session.creations.isEmpty(), "weder recordCreation noch beforeWrite: ${session.order}")
+        assertTrue(calls.isEmpty(), "kein Aufruf am Ziel: $calls")
+        assertEquals(0, tokens)
+    }
+
+    /**
+     * Grenze: Die Abweisung in `checkMapping` prüft der Fall nicht, der Port führt `checkMapping` nicht; Träger: slice-247.
+     *
+     * @spec SPEC-220 Nr. 1 b) ownershipMarker fehlt: apply mit verlangter Anlage dauerhaft MAPPING_VIOLATION, vor jedem Aufruf am Ziel und ohne recordCreation
+     */
+    @Test
+    fun `ohne Feld für das Kennzeichen in der Abbildung legt der Connector nichts an`() {
+        assertNothingCreated(marker(null))
+    }
+
+    /**
+     * `ownershipMarker = NONE`: `apply` legt nichts an und schreibt kein Attribut `NONE`; ein gelesener Benutzer mit einem
+     * Attribut `NONE` hat kein Kennzeichen.
+     *
+     * @spec SPEC-220 Nr. 1 b) ownershipMarker ist NONE: apply mit verlangter Anlage dauerhaft MAPPING_VIOLATION, vor jedem Aufruf am Ziel und ohne recordCreation; NONE ist nie der Name eines Attributs
+     */
+    @Test
+    fun `mit NONE als Feld für das Kennzeichen legt der Connector nichts an und liest kein Attribut NONE`() {
+        assertNothingCreated(marker("NONE"))
+
+        noGrants()
+        answer(
+            "GET /admin/realms/ziel/users/u-1",
+            200,
+            """{"id":"u-1","username":"ada@example.org","enabled":true,"attributes":{"NONE":["abc"]}}""",
+        )
+
+        assertNull(connector.readState(marker("NONE"), obj(externalId = "u-1")).matches.single().marker)
     }
 
     /** @spec SPEC-365 Nr. 3 c) Lesen zeigt das Kennzeichen */

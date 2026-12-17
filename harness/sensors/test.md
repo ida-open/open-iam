@@ -236,6 +236,13 @@ Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesesta
 die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
 mit produktiver Kandidatenprüfung. · seit slice-469
 
+## Testbindung der Java-Nutzbarkeit von `open-iam-api`
+
+Ein Java-Fall liest jedes öffentliche Interface aus dem Klassenverzeichnis oder Archiv des Hauptquellsatzes von
+`open-iam-api` und prüft jede Operation, die es selbst deklariert: keine `@JvmInline` Value Class in Parameter, Rückgabe
+oder Typargument, kein von Kotlin veränderter Name und kein `suspend` (`SPEC-104`). Gestellte Kotlin-Interfaces des
+Testquellsatzes geben je Zweig der Prüfung eine Gegenprobe. · seit slice-440
+
 ## Grenze
 
 Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess. Adapter gegen ihre Testumgebungen prüft
