@@ -204,6 +204,42 @@ internal class ProcessStepScenarioTest {
         assertEquals("ABORTED", test.field(aborted, "status"))
     }
 
+    /**
+     * Ein gelungenes `wake` lässt keinen offenen Aufruf zurück: Nach Ablauf der Lease des Aufrufs (`STEP_TIMEOUT`) ruft
+     * der Dispatch nicht erneut, und nach einer neuen Initialisierung (`restoreExecutions`) ruft er genau einmal `wake`
+     * mit der Ausführung der laufenden Instanz, danach nicht mehr.
+     *
+     * @spec SEC-95
+     * @spec SPEC-454 Nr. 4 und 10
+     */
+    @Test
+    fun `nach gelungenem wake weckt erst eine neue Initialisierung die Instanz genau einmal`() {
+        val tenant = test.tenant("wiederanlauf", LONG_WAIT)
+        val calls = mutableListOf<ProcessExecutionRef>()
+        lateinit var kernel: ProcessKernel
+        val engine = MemoryProcessEngine(ProcessStepPort { kernel.advance(it) }, null).also { engines += it }
+        val adapter = object : ProcessExecution by engine {
+            override fun wake(execution: ProcessExecutionRef) {
+                calls += execution
+                engine.wake(execution)
+            }
+        }
+        kernel = test.kernel(execution = adapter)
+        val ref = test.startWaiting(kernel, tenant)
+        val scope = WorkScope.Tenant(tenant)
+        assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_WAKE, scope))
+        assertEquals(listOf(ref), calls)
+
+        test.offset = ProcessKernel.STEP_TIMEOUT.plusSeconds(1)
+        assertEquals(WorkResult(0, false), kernel.runDue(BackgroundWork.PROCESS_WAKE, scope))
+        assertEquals(listOf(ref), calls)
+
+        kernel.restoreExecutions()
+        assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_WAKE, scope))
+        assertEquals(WorkResult(0, false), kernel.runDue(BackgroundWork.PROCESS_WAKE, scope))
+        assertEquals(listOf(ref, ref), calls)
+    }
+
     /** Instanzsatz, vorgemerkte Ereignisse, ausgeführte Befehle und übergebene Auditereignisse des Mandanten. */
     private fun state(tenant: TenantId) =
         listOf(test.instances(tenant), test.expected(tenant), test.assigned.toList(), test.audited.toList())
@@ -238,6 +274,9 @@ internal class ProcessStepScenarioTest {
               "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
               "steps":[{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":"$TIMER_SECONDS"}]}]}
         """.trimIndent()
+
+        /** [ProcessWorld.WAITING] mit einer Frist von einer Stunde, länger als `STEP_TIMEOUT`. */
+        val LONG_WAIT = ProcessWorld.WAITING.replace(""""timeoutSeconds":"60"""", """"timeoutSeconds":"3600"""")
 
         /** [ProcessWorld.ASSIGNING] mit einem Schritt-Timeout von 30 Sekunden. */
         val LEASED = ProcessWorld.ASSIGNING.replace(

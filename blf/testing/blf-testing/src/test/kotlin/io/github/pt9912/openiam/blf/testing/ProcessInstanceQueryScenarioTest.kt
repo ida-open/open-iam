@@ -48,7 +48,7 @@ internal class ProcessInstanceQueryScenarioTest {
      * Filter der Korrelationskennung trifft genau seine Instanz; ohne Leserecht am Objekt fehlt `subjectId`.
      *
      * @spec E2E-040
-     * @spec SPEC-491 Nr. 1 und 3
+     * @spec SPEC-491 Nr. 1
      */
     @Test
     fun `get und list zeigen jeden Status wie gespeichert und subjectId nur mit Leserecht`() {
@@ -70,6 +70,42 @@ internal class ProcessInstanceQueryScenarioTest {
             assertEquals(listOf(view.copy(subjectId = null)), port.list(processOnly, byCorrelation).items)
         }
         assertEquals(stored, test.instances(tenant))
+    }
+
+    /**
+     * Neben den vier Instanzen eine zweite in `RUNNING`: Status und Korrelationskennung gelten zugleich, der Filter der
+     * Definition trifft alle fünf, jede Liste steht aufsteigend nach `instanceId`, und `limit` 1 liefert die erste mit
+     * Cursor auf die zweite.
+     *
+     * @spec E2E-040
+     * @spec SPEC-491 Nr. 3
+     */
+    @Test
+    fun `list verbindet die Filter und ordnet nach instanceId bis limit`() {
+        val instances = fourStates()
+        val second = start(tenant, "laufend-2")
+        val running = listOf(instances.getValue(ProcessStatus.RUNNING).id, second.id).sortedBy { it.toString() }
+        val all = (instances.values.map { it.id } + second.id).sortedBy { it.toString() }
+        val definition = port.get(reader, second.id).definitionId
+
+        fun ids(filter: ProcessInstanceFilter, limit: Int? = null) =
+            port.list(reader, filter, limit = limit).items.map { it.instanceId }
+
+        assertEquals(running, ids(ProcessInstanceFilter(status = ProcessStatus.RUNNING)))
+        assertEquals(listOf(second.id),
+            ids(ProcessInstanceFilter(status = ProcessStatus.RUNNING, correlationId = second.correlation)))
+        assertEquals(emptyList<UUID>(),
+            ids(ProcessInstanceFilter(status = ProcessStatus.COMPLETED, correlationId = second.correlation)))
+        assertEquals(all, ids(ProcessInstanceFilter(definitionId = definition)))
+        assertEquals(running, ids(ProcessInstanceFilter(status = ProcessStatus.RUNNING, definitionId = definition)))
+        assertEquals(emptyList<UUID>(), ids(ProcessInstanceFilter(definitionId = "andere")))
+
+        val first = port.list(reader, ProcessInstanceFilter(status = ProcessStatus.RUNNING), limit = 1)
+        assertEquals(listOf(running.first()), first.items.map { it.instanceId })
+        val next = port.list(reader, ProcessInstanceFilter(status = ProcessStatus.RUNNING),
+            cursor = requireNotNull(first.nextCursor), limit = 1)
+        assertEquals(listOf(running.last()), next.items.map { it.instanceId })
+        assertNull(next.nextCursor)
     }
 
     /**
