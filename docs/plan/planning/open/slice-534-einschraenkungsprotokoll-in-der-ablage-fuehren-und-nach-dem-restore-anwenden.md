@@ -132,7 +132,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            samt Schlüssel und dessen Wechsel (Lastenheft 0.106.0): Ein früherer Schlüssel bleibt erhalten, solange
            ein Eintrag ihn braucht, und wird allein mit dem Mandanten vernichtet
            ([LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)), sodass ein Wechsel keine
-           bestehende Angabe unprüfbar macht (Lastenheft 0.108.0); der PostgreSQL-Adapter.
+           bestehende Angabe unprüfbar macht (Lastenheft 0.108.0). Der Schlüssel gehört zu einer eigenen Klasse:
+           nicht zu den Schlüsseln der Absicherung, die das Löschen des Mandanten nach
+           [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c) erhält, und nicht zu denen
+           der Pseudonymisierung, die
+           [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) über
+           ihren Port auch vorher vernichten lässt; vernichtet wird er allein mit den Einträgen beim Löschen des
+           Mandanten. Der PostgreSQL-Adapter.
       - b) **Schreiben:** Eintrag nach dem Abschluss der Transaktion, „enthalten“-Vermerk in der Datenhaltung in der
            Transaktion der Einschränkung und in der des Anwendens, Nachholen und Meldung des Rückstands, Zeitpunkt der
            Bestätigung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c)).
@@ -297,6 +303,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Security Officer verschiedener Personen gemeinsam auf, auch durch den Wechsel nach `LEFT` beim fälligen Austritt
   ([LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c)). Die Form legen
   Liefer-Punkt 1 a) und d) fest. Die Rückführung nach §4 gilt nicht: Die Zusage ist angenommen.
+- Das gemeinsame Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser
+  ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e), Lastenheft 0.108.0
+  und 0.108.1) baut kein Slice verbindlich (Review A-3 zum Antrag „Ausweg bei nicht prüfbarem Auslöser der
+  Sicherheitssperre“, *weiter offen*): Es braucht einen Befehl am `IdentityLifecyclePort` und den Zustand einer offenen
+  ersten Zustimmung. Dieser Slice nimmt die Kriterien in Bezug und Liefer-Punkt 3, schließt in §1 aber die Wege des
+  Lebenszyklus aus, die am Start nicht in `src/main` liegen, und §3 nennt weder `open-iam-api` noch den
+  Lebenszyklus-Dienst. [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut die
+  Übergänge, nennt [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) aber
+  nicht. Dasselbe gilt schon für das abgewiesene Aufheben durch den Auslöser nach dem Restore (Lastenheft 0.106.0).
+  Den Schnitt entscheidet der Planner vor dem Start; Liefer-Punkt 1 d) legt die Form unabhängig davon fest.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) und
