@@ -652,7 +652,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 25 | 0 | 0 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 18 | 0 | 0 | 2 |
-| [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 10 | 0 | 0 | 0 |
+| [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 8 | 0 | 0 | 2 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
