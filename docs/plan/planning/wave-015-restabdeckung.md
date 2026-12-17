@@ -156,5 +156,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: `wave-015-restabdeckung-results.md` in `done/`, neben dieser Datei — entsteht bei der Closure.
-Zähler: das Beobachtungs-Register `observations/` neben `done/`, eine Ebene über dem Ruheort.
+Ergebnis: `wave-015-restabdeckung-results.md` in `done/`, neben dieser Datei.
+
+Zähler: ../observations/README.md (Ruheort-Pfad).
