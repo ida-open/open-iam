@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger. Positionen sind die
 Kriterien Happy, Boundary und Negative einer `LH-FA` und jede `LH-QA`; am Planstand `0fef4057d` sind es 185 (147 und
 38). Die Klassen der Träger legt die Entscheidung von
-[slice-485](../next/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; mindestens sind es ein
+[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; mindestens sind es ein
 Test-Slice (Fall auf gebautem Code), ein Produkt-Slice einer offenen oder geplanten Welle (der Fall kommt mit dem
 Bau), eine Spec-Lücke (ein Slice an den Architect) und ein Gate. Ein bestehender Slice ist Träger erst, wenn seine
 Datei die Position annimmt; fehlt ein Träger, entsteht er per `cp` aus der Vorlage als Datei in `open/`.
@@ -125,7 +125,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-485](../next/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) liegt in `done/`, und seine
+[slice-485](../in-progress/slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) liegt in `done/`, und seine
 Entscheidung ist `Accepted`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
