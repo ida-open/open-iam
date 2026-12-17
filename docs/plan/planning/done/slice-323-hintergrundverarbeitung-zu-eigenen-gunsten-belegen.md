@@ -251,7 +251,7 @@ dasteht.
   Befehls mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)) ist darum nicht belegt; belegt ist SPEC-309 Nr. 3 h) über die
   Zuweisung, die nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) 1. keine Beziehung
   ist. — **Ausgang:** eingetreten, Folge-Slice
-  [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
+  [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
 - Der `DesiredStateRecorder` liest `permissions` der registrierten Rolle als Text und lässt jede Zuweisung über einen
   Prozess scheitern; die Fixture bindet einen eigenen Teilnehmer. Träger:
   [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md). — **Ausgang:** eingetreten, Folge-Slice
@@ -316,7 +316,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md): Dessen
     Gegenstand ist die Person der zugewiesenen Identität beim Auslösen, er wartet auf eine Festlegung der
     Spezifikation und auf `wave-005-iam`, und seine DoD trägt schon drei Liefer-Punkte.
-  - A-3: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) führt die
+  - A-3: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) führt die
     Relations-
     und Objektbefehle eines Prozesses nach SPEC-401 Nr. 3 b) und ihre Prüfung nach SPEC-386 Nr. 4 d); §6 nennt ihn.
     Die Objektbefehle stehen im selben Satz von Nr. 3 b), haben ebenfalls keinen Handler und kommen darum mit.
@@ -326,7 +326,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - A-5: Jedes Risiko aus §6 trägt seinen Ausgang; die Finding-Klassen stehen oben.
 - **Notizen mit Ausgang:**
   - F-1, N-1: behoben in DoD und §1 (`2685e5d44`, `2f7c12ad8`); die Abweichung trägt
-    [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
+    [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md).
   - F-2: behoben (`2685e5d44`); die Ersetzung des `DesiredStateRecorder` trägt
     [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md) („Der produktive Sollzustands-Recorder
     verwendet den typisierten Wert“).
@@ -368,7 +368,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` steht bei 2×, die übrigen lagen schon über der Schwelle und
   sind verkörpert.
 - **Folge-Slices:**
-  [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und
+  [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und
   Relationsbefehle
   eines Prozesses) und
   [slice-381](../open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) (Personen des

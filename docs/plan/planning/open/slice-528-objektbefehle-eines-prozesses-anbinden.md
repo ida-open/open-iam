@@ -41,13 +41,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Ein Prozess führt `CREATE_OBJECT` und `UPDATE_OBJECT` aus SPEC-401 Nr. 1 über die Objektkomponente aus,
 nachdem der Architect festgelegt hat, wie `properties` deklariert, typisiert, übergeben und ausgewertet wird.
 SPEC-401 Nr. 3 b) sagt, die Objektkomponente stelle „die Objekt- und Relationsbefehle“; nach
-[slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) sind die
+[slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) sind die
 Relationsbefehle gebunden, die Objektbefehle nicht, und ein Regelpaket mit ihnen weist schon das Lesen ab
 (`RulePackage.commandStep`).
 [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) nennt
 beide Befehle als verfügbar; der Slice macht diese Zusage wahr.
 
-Herkunft: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §1 und §6
+Herkunft: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §1 und §6
 (Rückführung „zu groß“ beim Abgleich vor dem Code). Der dortige Eintrag in §6 beschreibt die offene Frage mit den
 Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt sie Punkt für Punkt.
 
@@ -92,7 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation; eine ADR mit `Schärft:` dort, wo
       die Antwort Architektur-Wirkung hat (etwa ein Zugriff von `blf-catalog` auf das Schema oder neue Varianten des
       öffentlichen `TypedValue`). Beantwortet ist jede der fünf Fragen aus §6 von
-      [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
+      [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
       a) wie ein Handler das typabhängige `properties` in `ProcessDeclarations` und `ProcessCommandHandler.fields`
       deklariert, woher `blf-catalog` bei Übergabe und Aktivierung Attribute und Typen von `typeId` nimmt
       (SPEC-457 Nr. 3, SPEC-253), und was gilt, wenn sich das Schema zwischen Aktivierung und Ausführung ändert;
@@ -193,7 +193,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in `done/` (er
+[slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in `done/` (er
 liefert `ObjectProcessRelationCommands`, die Bindung in `Basiskomposition` und den Aufbau des Durchstichs, auf denen
 dieser Slice aufsetzt), und kein Slice in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die
 Dateien von `blf-api` aus §3.
@@ -225,7 +225,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `ObjectComponent` liegt nach dem Review von
-  [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) knapp unter
+  [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) knapp unter
   `allowedLines` von `LargeClass` (`tools/repo/solid/detekt.yml`, `make solid-check`). Die Handler liegen deshalb in
   einer eigenen Klasse, `ObjectComponent` erhält nur die Weitergabe; der Implementer misst die Zeilen beim Start und
   nach dem Code. Eine Ausnahme in `tools/repo/solid/ausnahmen.txt` ist kein Ausweg dieses Slice.

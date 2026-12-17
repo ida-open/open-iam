@@ -60,7 +60,7 @@ Drei Abweichungen des Bestands schließt der Slice:
 Heute ist a) und b) unerreichbar: Kein Hauptquelltext setzt `onlyBy`; allein `CauseSetCodec` in `blf-api` bildet es
 beim Lesen. Die Auswahl muss stehen, bevor der erste Schreiber landet (§4).
 
-Herkunft: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md), Code-Review
+Herkunft: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md), Code-Review
 F-3 und Nachschau N-1 (a) und (b), §3 „Benannt statt gebaut“ und §6; c) ist N-2 der Nachschau zum Code-Review von
 [slice-376](../in-progress/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md), dort mit diesem Slice
 als Träger.
@@ -176,7 +176,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 über `blf`, `iam` und `referenzanwendung`, Treffer unter `src/main/`, auf dem Zweig jenes Slice; heute nennt es
 allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
 [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
-Abhängigkeit: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
+Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
 `done/`. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
 diesen Slice heraus.
