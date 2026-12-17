@@ -1,7 +1,9 @@
 # CR — Providerneutrale kryptografische Identitätsnachweise
 
 **Projekt:** ida-open/open-iam  
-**Status:** Vorgeschlagen – nach Review überarbeitet  
+**Status:** Entschieden, Annahme in der Reihenfolge nach §5 ausstehend (2026-12-17)  
+**Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
+Annahme in §5, der Antrag zur Provisionierung kommt zuletzt. Die Punkte in §6 berührt die Entscheidung nicht.  
 
 ## 1. Ausgangssituation und Ziel
 
@@ -36,8 +38,7 @@ stellt einen providerneutralen Sicherheitskontext bereit.
   der nach
   [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
   keinen Netzwerkdienst voraussetzt. Das Framework prüft das vom Driving Adapter gelieferte Ergebnis des Handshakes
-  mit Zertifikatspfad und Nachweis des Schlüsselbesitzes und weist ein Ergebnis ohne Besitznachweis ab. (Vorschlag,
-  offen für den Auftraggeber)
+  mit Zertifikatspfad und Nachweis des Schlüsselbesitzes und weist ein Ergebnis ohne Besitznachweis ab.
 - d) Principal-Kennungen sind eindeutig innerhalb eines autorisierten Namensraums; unterschiedliche Nachweisarten oder
   Vertrauensdomänen werden nicht durch bloße Namensgleichheit zusammengeführt. Mandantenbindung und Zuordnung zur
   fachlichen Identität bleiben autoritativ;
@@ -72,7 +73,7 @@ stellt einen providerneutralen Sicherheitskontext bereit.
   darunter, mit derselben Erfassung im Bericht der Initialisierung und im Audit. Andere Verfahren sind nicht schwächer,
   als BSI TR-02102-1 nach
   [LH-RB-14](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) empfiehlt. Kein Profil
-  unterschreitet die für OIDC geltende Grenze. (Vorschlag, offen für den Auftraggeber)
+  unterschreitet die für OIDC geltende Grenze.
 
 **Akzeptanzkriterien:**
 
@@ -123,8 +124,7 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   sind. Ohne Restore-Angabe gilt der Restore als Neustart, und die Bestätigung nach Restore entfällt. Das Recovery
   Time Objective nach
   [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert; der Abgleich
-  mit der Ablage gehört zur bestätigten Konsistenzprüfung. (Vorschlag, offen für den Auftraggeber, für die Sätze ab
-  „Bestätigt wird sie bei der Initialisierung“)
+  mit der Ablage gehört zur bestätigten Konsistenzprüfung.
 - d) Änderungen des Vertrauensstatus werden als gebundene Sicherheitsereignisse an die dynamische Policy übergeben.
   Diese übernimmt Entscheidungsgültigkeit, Invalidierung und Neubewertung nach den Anforderungen an die Policy
   ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)). Diese Anforderung verspricht keinen
@@ -158,7 +158,7 @@ Vertrauenskonfiguration und profilabhängiger Statusinformationen.
   keine Erlaubnis der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach
   [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) gelten, eine Freigabe durch
   eine zweite Person ist nicht verlangt. Der Notfallentzug ergänzt die Wege ohne Erlaubnis der Policy nach
-  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). (Vorschlag, offen für den Auftraggeber)
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 
 **Akzeptanzkriterien:**
 
@@ -252,7 +252,7 @@ gilt für die Leistung dasselbe wie für die Dauer nach
 [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung): In jedem Release wird in jeder
 Komposition gemessen und im Release-Nachweis ausgewiesen; eine fehlende, nicht ausgeführte oder gescheiterte Messung
 blockiert die Veröffentlichung, die gemessene Dauer nicht. Die verbindliche Abnahme der Zeile Leistung setzt den Wert
-voraus. (Vorschlag, offen für den Auftraggeber)
+voraus.
 
 ## 5. Architekturfolgen und Abnahme
 
@@ -279,15 +279,14 @@ Anforderungen, darunter [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governa
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls, ebenso der Antrag
 [CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md). Angenommen wird zuerst
-der Antrag zu den Einschränkungen nach dem Restore, danach der zur Provisionierung, danach dieser, danach der zur
-dynamischen Policy; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen.
-Die Stelle des Antrags zur Provisionierung ist ein Vorschlag, offen für den Auftraggeber. Der Antrag
-[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
+der Antrag zu den Einschränkungen nach dem Restore, danach dieser, danach der zur dynamischen Policy, zuletzt der zur
+Provisionierung; der später angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen.
+Der Antrag [CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
 Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Der Notfallentzug nach Widerruf h) ist ein Fall der Schutzoperation, die der Antrag zur dynamischen Policy
-führt; wird dieser Antrag zuerst angenommen, steht der Notfallentzug bis dahin allein in
-[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). (Vorschlag, offen für den Auftraggeber)
+führt; weil dieser Antrag vor ihm angenommen wird, steht der Notfallentzug bis zu dessen Annahme allein in
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 
 ## 6. Offene Entscheidungen
 
