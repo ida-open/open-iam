@@ -91,6 +91,9 @@ internal class GuardWorld(
     /** Ist er gesetzt, wirft das Bilden der Sicht (`PolicyDataSource.view`), was er liefert. */
     var viewFailure: (() -> Throwable)? = null
 
+    /** Ist er gesetzt, wirft die Sperre der Zuweisungen in `open`, was er liefert. */
+    var lockFailure: (() -> Throwable)? = null
+
     /** Ist er gesetzt, wirft `EffectiveRoleSource.unended`, was er liefert. */
     var roleFailure: (() -> Throwable)? = null
 
@@ -187,7 +190,10 @@ internal class GuardWorld(
 
     /** Wächter mit der Grenze [limit]; ohne Angabe die des Wächters. */
     fun guard(limit: Long? = null): ModelRightsChangeGuard {
-        val lock = { tx: Transaction, tenant: TenantId -> locks += tx to tenant }
+        val lock = { tx: Transaction, tenant: TenantId ->
+            lockFailure?.let { throw it() }
+            locks += tx to tenant
+        }
         return if (limit == null) {
             ModelRightsChangeGuard(policy, data, principals, values, roles, planned, { _, _, r -> r.map { false } },
                 lockAssignments = lock)

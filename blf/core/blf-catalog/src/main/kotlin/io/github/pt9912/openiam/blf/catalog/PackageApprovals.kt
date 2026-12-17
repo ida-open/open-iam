@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -16,6 +17,7 @@ import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.security.GeneralSecurityException
 import java.security.Signature
 import java.time.Instant
@@ -82,7 +84,7 @@ internal data class ReceivedApproval(
             }
             ReceivedApproval(root["installationId"] as String, scope, signatures)
         } catch (failure: RuntimeException) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Nachweis des Stands unlesbar")
+            throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Nachweis des Stands unlesbar")
         }
     }
 }
@@ -238,14 +240,16 @@ internal class PackageApprovals(
         if (received.signatures.none { it.role == ApprovalRole.AUTHOR } ||
             (requireApprover && received.signatures.none { it.role == ApprovalRole.APPROVER })
         ) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Unterschrift fehlt")
+            throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Unterschrift fehlt")
         }
         val histories = mutableMapOf<Long, List<AllowlistEntry>>()
         received.signatures.forEach { signature ->
             val bytes = tuple(stand, received, signature).bytes(signature.role, signature.signedAt)
             val version = signature.allowlistVersion
-            val entries = if (version == null) legacyKeys(tenantId) else histories.getOrPut(version) {
-                allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
+            val entries = keys {
+                if (version == null) legacyKeys(tenantId) else histories.getOrPut(version) {
+                    allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
+                }
             }
             checkHistoricalSignature(signature, bytes, entries)
         }
@@ -262,16 +266,29 @@ internal class PackageApprovals(
             entries.filter { it.keyId == signature.keyId && it.principal == signature.principal }
         }
         if (candidates.none { verified(it, bytes, signature.signature) }) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Schlüssel oder Signatur unbestätigt")
+            throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Schlüssel oder Signatur unbestätigt")
         }
     }
 
     private fun current(tx: Transaction, tenantId: TenantId): AdoptedAllowlist =
-        allowlist?.current(tx, tenantId) ?: AdoptedAllowlist(0, legacyKeys(tenantId))
+        keys { allowlist?.current(tx, tenantId) ?: AdoptedAllowlist(0, legacyKeys(tenantId)) }
+
+    /**
+     * Lesen der Schlüssel aus Allowlist oder Anwendung. Eine Abweisung beim Laden, die es wirft, nennt einen Stand, den
+     * diese Prüfung nicht geladen hat: sie erreicht den Aufrufer als `BlfException` mit ihrem Code ohne Stand
+     * (SPEC-041 i)).
+     */
+    private fun <T> keys(read: () -> T): T = try {
+        read()
+    } catch (failure: RejectedRulePackageLoad) {
+        throw BlfException(failure.code, failure.message ?: failure.code.name)
+    } catch (failure: RejectedModelLoad) {
+        throw BlfException(failure.code, failure.message ?: failure.code.name)
+    }
 
     private fun checkBinding(tenantId: TenantId, received: ReceivedApproval) {
         if (received.installationId != installationId || received.scope != TransactionScope.Tenant(tenantId)) {
-            throw BlfException(
+            throw LoadCheckFailed(
                 ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH,
                 "Stand einer anderen Installation oder eines anderen Mandanten",
             )

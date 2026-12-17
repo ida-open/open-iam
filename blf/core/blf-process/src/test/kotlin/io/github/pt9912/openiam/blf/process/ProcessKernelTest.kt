@@ -374,6 +374,42 @@ class ProcessKernelTest {
     }
 
     /**
+     * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
+     * wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
+     * `dateAdd` ab. „danach“: Die Regel `r` mit `dateAdd` steht vor dem Prozess mit `FREMD`. Ohne Operation ist
+     * derselbe fehlende Befehl nicht ladbar.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `eine nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
+        val step = """"commandType":"TEST_CMD","fields":{}"""
+        fun foreign(field: String) = """"commandType":"FREMD","fields":{"x":$field}"""
+        val text = """{"op":"literal","type":"TEXT","value":"x"}"""
+        val cells = mapOf(
+            "davor" to read.canonical.replaceFirst(step, foreign("""{"args":[],"op":"dateAdd"}""")),
+            "danach" to read.canonical.replaceFirst(step, foreign(text)).replace(
+                """"ruleId":"r","typeId":"identity"}""",
+                """"ruleId":"r","typeId":"identity","when":{"args":[],"op":"dateAdd"}}""",
+            ),
+        )
+        for ((cell, changed) in cells) {
+            check(changed.contains("dateAdd") && changed.contains("FREMD")) { cell }
+            val (loaded, stored) = digested(changed)
+            val failure = assertThrows<RejectedRulePackageLoad> { startWith(loaded, stored) }
+            assertEquals(
+                RejectedStand("p", "1", loaded.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                failure.rejectedStand to failure.code, cell,
+            )
+        }
+        val (loaded, stored) = digested(read.canonical.replaceFirst(step, foreign(text)))
+        val failure = assertThrows<BlfException> { startWith(loaded, stored) }
+        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+        assertEquals(false, failure is RejectedRulePackageLoad)
+    }
+
+    /**
      * (U): Weist das Lesen den Inhalt aus einem Grund außerhalb der Prüfung beim Laden ab (ein Ereignistyp, den die
      * Deklarationen nicht führen), ist der Stand nicht ladbar: `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand.
      *

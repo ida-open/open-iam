@@ -107,6 +107,49 @@ internal class RuleStandsLoadCheckTest {
         assertEquals(canonical, loader.active(tx, tenant).single().stand, "derselbe Inhalt in kanonischer Form lädt")
     }
 
+    /**
+     * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
+     * wird. „davor“: Der Befehl des Schritts fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
+     * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
+     * ist derselbe fehlende Befehl nicht ladbar.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
+        val cells = mapOf(
+            "davor" to command(field = """{"op":"dateAdd","args":[]}""", rules = ""),
+            "danach" to command(
+                field = """{"op":"literal","type":"TEXT","value":"x"}""",
+                rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"dateAdd","args":[]},
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"x"}}],""",
+            ),
+        )
+        for ((cell, text) in cells) {
+            val stand = store(text)
+            for (load in loads(stand)) {
+                val rejected = assertThrows<RejectedRulePackageLoad> { load() }
+                assertEquals(
+                    ref(stand) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                    rejected.rejectedStand to rejected.code, cell,
+                )
+            }
+        }
+        val alone = store(command(field = """{"op":"literal","type":"TEXT","value":"x"}""", rules = ""))
+        for (load in loads(alone)) {
+            val failure = assertThrows<BlfException> { load() }
+            assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code, "ohne Operation nicht ladbar")
+            assertFalse(failure is RejectedRulePackageLoad)
+        }
+    }
+
+    /** Paket mit einem Prozess, dessen Schritt den nicht deklarierten Befehl `FREMD` mit dem Feld [field] ruft. */
+    private fun command(field: String, rules: String) =
+        """{"formatVersion":"1","packageId":"p","version":"1",$rules"processes":[{"id":"w",
+        "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+        "steps":[{"stepId":"s","type":"APPLY_COMMAND","commandType":"FREMD","fields":{"x":$field}}]}]}"""
+
     private fun ref(stand: RuleStand) = RejectedStand(stand.packageId, stand.version, stand.digest)
 
     private fun rule(condition: String) =

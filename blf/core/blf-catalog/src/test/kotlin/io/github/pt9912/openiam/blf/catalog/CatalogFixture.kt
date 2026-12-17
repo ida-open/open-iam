@@ -206,6 +206,9 @@ internal class CatalogFixture {
     val approverKey = TestKey()
     val author = Signer(authorKey, "k-author")
     val approver = Signer(approverKey, "k-approver")
+    /** Ist er gesetzt, wirft das Lesen der Schlüssel des Mandanten im Katalog aus [catalog] diese Ausnahme. */
+    var keysFailure: RuntimeException? = null
+
     var allowlist = listOf(authorKey.entry("k-author", Actor(ISSUER, "autorin")), approverKey.entry("k-approver", Actor(ISSUER, "freigeber")))
 
     val unitOfWork = object : UnitOfWork {
@@ -287,7 +290,11 @@ internal class CatalogFixture {
         identity: SchemaSnapshot = IDENTITY,
     ) = RulePackageCatalog(
         unitOfWork, records, authorization, writer, listOf(identity), declarations, { now }, installationId,
-        { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() }, counters,
+        { tenantId ->
+            keysFailure?.let { throw it }
+            allowlist.takeIf { tenantId == tenant }.orEmpty()
+        },
+        counters,
         activationJobs = { _, _, _ -> },
     )
 

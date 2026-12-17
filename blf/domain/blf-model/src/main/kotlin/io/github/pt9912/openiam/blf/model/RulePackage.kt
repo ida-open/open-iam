@@ -268,6 +268,29 @@ object RulePackageReader {
     }
 
     /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
+    /**
+     * Wahr, wenn unter `rules` oder `processes` von [root] ein Knoten eine Operation (`op`) außer `literal`, `attr` und
+     * [OPERATIONS] nennt, gleich ob das Lesen ihn erreicht (SPEC-041 d)). Den Wert eines Literals liest sie nicht.
+     */
+    fun containsForeignOperation(root: JsonValue.Obj): Boolean =
+        listOf("rules", "processes").any { key -> root.fields[key]?.let { foreign(it, OPERATIONS.keys) } == true }
+
+    /** Wie [containsForeignOperation] für die Regeln eines Modells unter [rules], mit den Operationen der Policy. */
+    fun containsForeignPolicyOperation(rules: JsonValue): Boolean = foreign(rules, POLICY_OPERATIONS.keys)
+
+    private fun foreign(json: JsonValue, operations: Set<String>): Boolean = when (json) {
+        is JsonValue.Obj -> {
+            val op = (json.fields["op"] as? JsonValue.Str)?.value
+            when {
+                op == "literal" -> false
+                op != null && op != "attr" && op !in operations -> true
+                else -> json.fields.values.any { foreign(it, operations) }
+            }
+        }
+        is JsonValue.Arr -> json.items.any { foreign(it, operations) }
+        else -> false
+    }
+
     fun readPolicyExpression(json: JsonValue, path: String): Expr = expr(json, path, POLICY_OPERATIONS)
 
     /**

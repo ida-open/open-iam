@@ -50,20 +50,27 @@ class ModelRightsChangeGuard(
 ) : RightsChangeGuard {
     /**
      * Bindet Modell und Mandantensicht. Eine Abweisung beim Laden des Modells erreicht den Aufrufer als
-     * `RejectedModelLoad` (SPEC-041 i)). Eine `BlfException` beim Bilden der Sicht trägt weder Stand noch Code der
-     * Sicht: sie ist `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)).
+     * `RejectedModelLoad` (SPEC-041 i)). Eine Ausnahme der Sperre der Zuweisungen oder beim Bilden der Sicht trägt
+     * weder Stand noch Code: sie ist `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)); `TransactionFailed` und
+     * `ScopeViolation` erreichen den Aufrufer unverändert.
      */
     override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
         val scope = TransactionScope.Tenant(tenantId)
         if (tx.scope != scope) throw ScopeViolation()
-        lockAssignments(tx, tenantId)
+        unavailable { lockAssignments(tx, tenantId) }
         val active = policy.checkedActive(tx, scope)
-        val view = try {
-            data.view(tx, scope, restricted)
-        } catch (_: BlfException) {
-            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-        }
+        val view = unavailable { data.view(tx, scope, restricted) }
         return Handle(this, tx, tenantId, active?.second, view)
+    }
+
+    private fun <T> unavailable(read: () -> T): T = try {
+        read()
+    } catch (failure: TransactionFailed) {
+        throw failure
+    } catch (failure: ScopeViolation) {
+        throw failure
+    } catch (_: RuntimeException) {
+        throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
     }
 
     override fun check(

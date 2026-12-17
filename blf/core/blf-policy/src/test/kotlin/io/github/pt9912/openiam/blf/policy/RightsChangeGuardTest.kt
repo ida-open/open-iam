@@ -56,6 +56,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -247,26 +248,32 @@ class RightsChangeGuardTest {
     }
 
     /**
-     * SPEC-388 Nr. 1 a): Wirft das Bilden der Mandantensicht in `open` eine `BlfException`, ist das `POLICY_UNAVAILABLE`
-     * ohne den Code der Sicht und ohne Stand, auch bei einer `RejectedModelLoad` oder `OWN_ADVANTAGE_REJECTED`.
-     * `TransactionFailed` erreicht den Aufrufer unverändert.
+     * SPEC-388 Nr. 1 a): Wirft die Sperre der Zuweisungen oder das Bilden der Mandantensicht in `open` eine Ausnahme,
+     * ist das `POLICY_UNAVAILABLE` ohne fremden Code und ohne Stand: eine `RejectedModelLoad`, `OWN_ADVANTAGE_REJECTED`
+     * und eine `IllegalStateException`. `TransactionFailed` und `ScopeViolation` erreichen den Aufrufer unverändert.
      *
-     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht ist POLICY_UNAVAILABLE
+     * @spec SPEC-388 Nr. 1 a) Ausnahme der Sicht oder der übrigen Verträge ist POLICY_UNAVAILABLE
      */
     @Test
     fun `Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand`() {
         val foreign = RejectedModelLoad(RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)),
             ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        val failures = listOf(foreign, BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED))
-        for (failure in failures) {
-            val world = world().apply { viewFailure = { failure } }
-            val thrown = assertThrows<BlfException> { world.guard().open(tx(), TENANT) }
-            assertEquals(ErrorCode.POLICY_UNAVAILABLE, thrown.code, "${failure.code}")
-            assertTrue(thrown !is RejectedModelLoad, "${failure.code}")
+        val failures = listOf(foreign, BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED), IllegalStateException("Sicht"))
+        val hooks = listOf<(GuardWorld, () -> Throwable) -> Unit>(
+            { world, failure -> world.viewFailure = failure }, { world, failure -> world.lockFailure = failure },
+        )
+        for ((index, hook) in hooks.withIndex()) {
+            for (failure in failures) {
+                val world = world().also { hook(it, { failure }) }
+                val thrown = assertThrows<BlfException> { world.guard().open(tx(), TENANT) }
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, thrown.code, "$index $failure")
+                assertTrue(thrown !is RejectedModelLoad, "$index $failure")
+            }
+            for (passing in listOf(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), ScopeViolation())) {
+                val world = world().also { hook(it, { passing }) }
+                assertSame(passing, assertThrows<RuntimeException> { world.guard().open(tx(), TENANT) }, "$index")
+            }
         }
-        val unavailable = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-        val world = world().apply { viewFailure = { unavailable } }
-        assertEquals(unavailable, assertThrows<TransactionFailed> { world.guard().open(tx(), TENANT) })
     }
 
     /**

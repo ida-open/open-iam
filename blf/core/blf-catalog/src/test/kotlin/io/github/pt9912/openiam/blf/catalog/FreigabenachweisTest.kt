@@ -1,11 +1,13 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -13,7 +15,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
 import io.github.pt9912.openiam.blf.model.ApprovalRole
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -345,6 +349,33 @@ class FreigabenachweisTest {
         assertEquals(first.version to first.digest, approval.version to approval.digest)
         assertNull(approval.author)
         assertNull(approval.approver)
+    }
+
+    /**
+     * SPEC-041 i): Den Stand trägt allein eine Abweisung der Prüfung beim Laden. Wirft das Lesen der Schlüssel eine
+     * `BlfException` oder eine `RejectedRulePackageLoad` eines anderen Stands, erreicht ihr Code den Aufrufer von
+     * `standContent` ohne Stand, und die Aktivierung des Nachfolgers erfasst keinen Ladevorgang.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     */
+    @Test
+    fun `Ausnahme eines anderen Vertrags beim Laden traegt keinen Stand`() {
+        val (first, next) = second()
+        val foreign = RejectedRulePackageLoad(
+            RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)), ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH,
+        )
+        val failures = listOf(BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE), foreign)
+        for (failure in failures) {
+            fixture.keysFailure = failure
+            val thrown = assertThrows<BlfException> { load(first) }
+            assertEquals(failure.code, thrown.code)
+            assertFalse(thrown is RejectedRulePackageLoad, "${failure.code}")
+            val before = fixture.audit.size
+            assertThrows<BlfException> { activate(next) }
+            assertNull(fixture.audit.drop(before).firstNotNullOfOrNull { it.ruleApproval }, "${failure.code}")
+            fixture.keysFailure = null
+        }
+        assertEquals(listOf(first), active())
     }
 
     private fun tamperSignature(role: ApprovalRole, earliest: Boolean) = tamper("signatures") {

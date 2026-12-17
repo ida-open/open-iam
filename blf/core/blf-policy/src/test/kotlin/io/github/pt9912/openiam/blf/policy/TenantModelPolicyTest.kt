@@ -384,6 +384,37 @@ class TenantModelPolicyTest {
     }
 
     /**
+     * SPEC-041 d) (N-1): Eine nicht zugelassene Operation entscheidet die Abweisung mit Stand auch neben einem anderen
+     * Verstoß, gleich in welcher Reihenfolge der Leser sie trifft. „davor“: Ein Ziel ohne Relationsfrage bricht das
+     * Lesen des Ziels ab, bevor seine Bedingung mit `dateAdd` gelesen wird. „danach“: Eine Regel mit `dateAdd` steht
+     * vor einer Regel mit nicht registriertem Typ.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
+        val dateAdd = op("dateAdd", integer("1"))
+        val cells = mapOf(
+            "davor" to model(rule("read_t", "object.read") +
+                ("target" to mapOf("typeId" to "document", "condition" to dateAdd))),
+            "danach" to model(rule("read_op", "object.read") + ("condition" to dateAdd),
+                rule("read_invoice", "object.read", resource = typed("invoice"))),
+        )
+        for ((cell, content) in cells) {
+            val stored = stand(content)
+            val rejected = RejectedStand("model", "1", stored.stand.digest)
+            val policy = policy(Catalog { stored })
+            assertEquals(
+                PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = rejected),
+                policy.decide(state().view(), request()), cell,
+            )
+            val thrown = assertThrows(RejectedModelLoad::class.java) { policy.mutationModel(tx(TENANT), TENANT) }
+            assertEquals(rejected to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, thrown.stand to thrown.code, cell)
+        }
+    }
+
+    /**
      * SPEC-382 Nr. 1 b): Wirft die Sicht oder ihr `withinPolicyBudget` eine `RejectedModelLoad`, ist das ein Ausfall
      * beim Lesen und kein Laden: `FAILED` mit `POLICY_UNAVAILABLE` ohne `rejectedStand`, und `decideForAuthorization`
      * wirft nicht. Eine Abweisung des Katalogs beim Laden behält ihren Stand.

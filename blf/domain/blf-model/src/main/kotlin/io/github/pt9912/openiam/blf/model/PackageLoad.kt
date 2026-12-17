@@ -8,9 +8,11 @@ import io.github.pt9912.openiam.blf.api.RejectedStand
 /**
  * Prüfung eines gespeicherten Regelpakets beim Laden (SPEC-041 d)). Zuerst der Umschlag: [PackageEnvelope.read] und der
  * Abgleich von `digest`, `packageId` und `version` mit [stand] und des gespeicherten Texts mit der kanonischen Form
- * (SPEC-463 Nr. 3 und 4). Danach der Inhalt mit [RulePackageReader]. Ein Verstoß im Umschlag und eine nicht zugelassene
- * Operation sind [RejectedRulePackageLoad] mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED` (e), i)). Jede andere
- * Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand (SPEC-463 Nr. 5).
+ * (SPEC-463 Nr. 3 und 4). Danach der Inhalt mit [RulePackageReader]. Ein Verstoß im Umschlag ist
+ * [RejectedRulePackageLoad] mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED` (e), i)), ebenso jede Abweisung des
+ * Inhalts, wenn er irgendwo eine nicht zugelassene Operation nennt ([RulePackageReader.containsForeignOperation]),
+ * gleich welcher Verstoß zuerst gemeldet ist. Jede andere Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE` ohne
+ * Stand (SPEC-463 Nr. 5).
  */
 object PackageLoad {
     fun read(stored: String, stand: RejectedStand, declarations: ProcessDeclarations?): ReadPackage {
@@ -25,7 +27,7 @@ object PackageLoad {
         return try {
             RulePackageReader.read(envelope, declarations)
         } catch (failure: PackageFormatException) {
-            if (failure.operation) throw rejected(stand)
+            if (failure.operation || RulePackageReader.containsForeignOperation(envelope.root)) throw rejected(stand)
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
     }

@@ -130,6 +130,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/domain/blf-model/src/main/` (`PackageLoad`) | neu | Umschlag, Abgleich und Kennzeichen an einer Stelle für die drei Ladestellen der Regelpakete (Nacharbeit 4 Punkt 2) |
 | `blf/testing/blf-testing/src/test/` (`RuleActivationRejectionTest`) | update | (O) und (U) am Katalog über `activationStand`: Der Fall braucht einen regulär signierten Beleg, den das Modul `blf-testing` stellt; `blf-catalog` hat dafür keine Hilfe |
 | `blf/core/blf-policy/src/main/` (`TenantModelPolicy`, `ModelRightsChangeGuard`, `MutationModelComparison`), `blf/core/blf-process/src/main/` (`ProcessKernel`) | update | Review F-1: Stand und Code allein aus der eigenen Quelle; Review F-3 und F-5 |
+| `blf/domain/blf-model/src/main/` (`RulePackageReader`, `PackageLoad`), `blf/core/blf-policy/src/main/` (`TenantModelPolicy`) | update | Nachschau N-1: nicht zugelassene Operation unabhängig von der Reihenfolge der Prüfungen |
+| `blf/core/blf-catalog/src/main/` (`PackageContentReader`, `PackageApprovals`, `RulePackageCatalog`), `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard`) | update | Nachschau N-3: Stand allein aus der Prüfung beim Laden; jede Ausnahme in `open` ist `POLICY_UNAVAILABLE` |
+| `blf/core/blf-catalog/src/test/` (`CatalogFixture`, `FreigabenachweisTest`), `blf/core/blf-policy/src/test/` (`GuardFixture`, `RightsChangeGuardTest`, `TenantModelPolicyTest`), `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/testing/blf-testing/src/test/` | update | Fälle zu N-1 und N-3 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -413,14 +416,19 @@ einen fachlichen Code oder einen Stand in das Ergebnis bringt:
 | Stelle | fremde Quelle | Weg |
 |---|---|---|
 | `TenantModelPolicy.attempt` (`decide`, `decideForAuthorization`, `evaluate`) | Sicht, `withinPolicyBudget` | `RejectedModelLoad` verlässt `attempt` allein aus `checkedActive`, verpackt in `decideFromActive`. Aus Sicht und Budget ist sie `POLICY_UNAVAILABLE` ohne Stand (`SPEC-382` Nr. 1 b)). Den Code `POLICY_LIMIT_EXCEEDED` behält allein `PolicyLimitExceeded` |
-| `ModelRightsChangeGuard.open` | `PolicyDataSource.view` | jede `BlfException` ist `POLICY_UNAVAILABLE` (`SPEC-388` Nr. 1 a)); `TransactionFailed` und `ScopeViolation` bleiben |
+| `ModelRightsChangeGuard.open` | `lockAssignments`, `PolicyDataSource.view` | jede Ausnahme ist `POLICY_UNAVAILABLE` (`SPEC-388` Nr. 1 a)); `TransactionFailed` und `ScopeViolation` bleiben (Nachschau N-3) |
+| `RulePackageCatalog.checkedLoad` und `activeModel` | `RecordStore`, Schlüssel aus Allowlist oder Anwendung | den Stand trägt allein `LoadCheckFailed`, die Abweisung der Prüfung beim Laden (Digest, Bindung, Unterschriften, Nachweis, Inhalt vorhanden, `PackageLoad`); jede andere `BlfException` bleibt ohne Stand, eine fremde Ladeabweisung verliert ihn (Nachschau N-3) |
+| `PackageApprovals` (Lesen der Schlüssel) | Allowlist, `legacyKeys` | eine Ladeabweisung daraus ist `BlfException` mit ihrem Code ohne Stand; sonst erfasste `Rejection.unless` sie bei der Aktivierung als Ladevorgang eines fremden Stands (Nachschau N-3) |
 | `ModelRightsChangeGuard.check` und `outcome` | Sicht, Rollen, Vorschau, vorgemerkte Beziehungen | nach Typ, schon gebaut (G1) |
 | `ProcessKernel.step` und `finishStepFailure` | Datensätze, Ledger, Zähler, Mandanten, Audit | Ladeabweisung, Abweisungsereignis und Code allein aus Definition, Auswertung und Befehl (`stepSource`). Eine Ausnahme eines anderen Vertrags zählt als Versuch ohne Code und ohne Stand |
 | `ProcessClaimPlanner` | — | im Block allein `definitions` und Auswertung, keine fremde Quelle |
 
-Die Grenze: `ProcessKernel` wertet einen Code aus `stepSource` weiter nach dem Code aus. Eine `BlfException` mit
-`OWN_ADVANTAGE_REJECTED`, die ein Befehl aus einem Adapter durchreicht, beendet den Schritt also weiter. Der Befehl ist
-die Quelle, die `SPEC-401` Nr. 3 e) nennt.
+Grenze (Nachschau N-2): `ProcessKernel` wertet einen Code aus `stepSource` weiter nach dem Code aus. `SPEC-401` Nr. 3 e)
+trägt das für `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` ((3): kein Versuch, Wiederholung ohne Höchstzahl). Eine
+`BlfException` mit `OWN_ADVANTAGE_REJECTED`, die ein Befehl durchreicht, ist nach dem Wortlaut keine Abweisung, sondern
+eine andere Ausnahme und damit ein gescheiterter Versuch; `ProcessKernel` beendet den Schritt dennoch. Das ist nicht
+getragen. Träger: slice-530, der die Auswahl der auslösenden Einträge anlegt und mit der Closure von slice-380 angelegt
+wird.
 
 **Fälle der Nacharbeit 4 und der Befunde**, alle mit einem Stand, dessen `digest` zum Inhalt passt:
 
@@ -461,6 +469,44 @@ Gesehen rot, je Mutation an `b9e85cf1e` in einer Wegwerfkopie, jede rot:
   `TypeQuestionPrecedenceTest`; `ExpressionValues.checkValueBytes` (Wertgröße) → zwei Fälle von
   `ModelPathDecisionTest` und einer von `ModelConditionNestingTest`; `ModelPath` (Tiefe) → vier Fälle von
   `ModelPathDecisionTest`.
+
+### Nachschau N-1 und N-3 (Implementer, 2026-12-17)
+
+**N-1.** Ob eine nicht zugelassene Operation den Stand mit Audit abweist, hängt nicht mehr davon ab, welchen Verstoß
+der Leser zuerst meldet. `RulePackageReader.containsForeignOperation` durchsucht `rules` und `processes` nach einem
+Knoten mit `op` außerhalb von `literal`, `attr` und den zugelassenen Operationen; den Wert eines Literals liest sie
+nicht. `PackageLoad` weist mit Stand ab, wenn das Kennzeichen gesetzt ist oder die Suche anschlägt.
+`containsForeignPolicyOperation` tut dasselbe für `policyModel.rules` mit den Operationen der Policy, und
+`checkedActive` wertet sie neben dem Kennzeichen aus.
+
+**N-3.** `checkedLoad` und `activeModel` geben den Stand allein `LoadCheckFailed` mit, dem internen Typ der Prüfung
+beim Laden. Jede andere `BlfException` bleibt ohne Stand, auch aus `RecordStore`. Eine fremde Ladeabweisung verliert
+ihn. `ScopeViolation` bleibt unverändert. Das Lesen der Schlüssel in `PackageApprovals` macht eine Ladeabweisung zur
+`BlfException` mit ihrem Code. `ModelRightsChangeGuard.open` macht jede Ausnahme aus `lockAssignments` und `view` zu
+`POLICY_UNAVAILABLE`, außer `TransactionFailed` und `ScopeViolation`.
+
+Fälle, je mit einem Stand, dessen `digest` zum Inhalt passt, und beiden Reihenfolgen. Bei „davor“ weist der Leser einen
+anderen Verstoß vor der Operation ab, bei „danach“ steht die Operation zuerst:
+
+- N-1, Regelpakete: Bei „davor“ führt der Schritt den Befehl `FREMD`, den die Komposition nicht kennt, mit `dateAdd` im
+  Feldausdruck. Bei „danach“ steht vor diesem Prozess eine Regel mit `dateAdd` in `when`. Die Fälle heißen
+  `RuleStandsLoadCheckTest` „nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen“ (aktiv und
+  referenziert), `ProcessKernelTest` „eine nicht zugelassene Operation neben anderem Verstoss wird mit Stand
+  abgewiesen“ und `RuleActivationRejectionTest` „nicht zugelassene Operation neben anderem Verstoss wird beim Laden mit
+  Stand abgewiesen“. Ohne Operation ist derselbe Befehl nicht ladbar (Kontrolle in den ersten beiden Fällen).
+- N-1, Modell: Bei „davor“ hat das Ziel einer Regel ohne Relationsfrage die Bedingung `dateAdd`. Bei „danach“ steht die
+  Regel mit `dateAdd` vor einer Regel mit nicht registriertem Typ. Fall `TenantModelPolicyTest` „nicht zugelassene
+  Operation neben anderem Verstoss wird mit Stand abgewiesen“, mit `decide` und `mutationModel`.
+- N-3, Katalog: Das Lesen der Schlüssel wirft `PERSISTENCE_UNAVAILABLE` oder eine Ladeabweisung eines fremden Stands.
+  `standContent` meldet dann den Code ohne Stand, und die Aktivierung des Nachfolgers erfasst keinen Ladevorgang. Fall
+  `FreigabenachweisTest` „Ausnahme eines anderen Vertrags beim Laden traegt keinen Stand“.
+- N-3, Guard: `lockAssignments` und `view` werfen je `RejectedModelLoad`, `OWN_ADVANTAGE_REJECTED` und
+  `IllegalStateException`, dazu `TransactionFailed` und `ScopeViolation`. Fall `RightsChangeGuardTest` „Ausnahme beim
+  Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand“.
+
+Der Fall im `RightsChangeGuardTest` ist erweitert. Kein Fall zieht um und keiner fällt weg.
+
+Gesehen rot: GESEHEN_ROT
 
 ## 4. Trigger
 
@@ -537,6 +583,17 @@ dasteht.
   verengte das Lastenheft und ist ersetzt. Ein Change Request ist nicht nötig. Begründung und Nacharbeit 4 stehen in
   §3 unter „Festlegung des Architects zu F-4“. Ausgang an der Closure: eingetreten und geschlossen, wenn die Fälle (O),
   (U) und (F) und die Mutationen belegt sind.
+- **Grenze aus der Nachschau N-2:** Eine `BlfException` mit `OWN_ADVANTAGE_REJECTED`, die ein Befehl durchreicht,
+  beendet den Schritt in `ProcessKernel`, obwohl `SPEC-401` Nr. 3 e) sie als gescheiterten Versuch führt (§3,
+  Abschnitt zu Review F-1). Träger ist slice-530, der die Auswahl der auslösenden Einträge anlegt und mit der Closure
+  von slice-380 angelegt wird. Ausgang: weiter offen, mit Träger.
+- **Rest der Klasse aus der Nachschau N-3:** `Rejection.unless` im Katalog erfasst jede `RejectedRulePackageLoad` und
+  `RejectedModelLoad` aus seinem Block als Ladevorgang. Den Stand bringen jetzt allein `checkedLoad`, `activeModel`
+  und die Prüfung des Modells dorthin. Das Lesen der Schlüssel ist abgefangen. Im Block bleiben `RecordStore`,
+  `AuditWriter` und `TenantAllowlist.ordered`. Keiner von ihnen lädt einen Stand, und kein Adapter im Bestand erzeugt
+  die beiden Typen. Die Fänger derselben Typen in `blf-engine` und `blf-security` (`ObjectTransactions`,
+  `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `DefaultAuthorizationStep`) liegen außerhalb der
+  Ladestellen dieses Slices. Ausgang: weiter offen. Der Träger ist an den Coordinator gemeldet.
 
 ## 7. Closure-Notiz
 

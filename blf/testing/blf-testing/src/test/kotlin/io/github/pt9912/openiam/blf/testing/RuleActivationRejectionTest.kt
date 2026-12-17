@@ -117,6 +117,40 @@ class RuleActivationRejectionTest {
         assertTrue(failure.message!!.contains(".eventType"), failure.message)
     }
 
+    /**
+     * N-1 am Katalog: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst
+     * gelesen wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
+     * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit `FREMD`.
+     *
+     * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
+     * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
+     */
+    @Test
+    fun `nicht zugelassene Operation neben anderem Verstoss wird beim Laden mit Stand abgewiesen`() {
+        val dateAdd = """{"op":"dateAdd","args":[]}"""
+        val text = """{"op":"literal","type":"TEXT","value":"x"}"""
+        val rule = """"rules":[{"ruleId":"observe","typeId":"$FIRST","when":$dateAdd,
+            "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}],"""
+        val cells = listOf("davor" to foreignCommand("n0", dateAdd, ""), "danach" to foreignCommand("n1", text, rule))
+        for ((index, cell) in cells.withIndex()) {
+            val stand = read { storeLegacyReceipt(it, cell.second, 30L + index, "PUBLISHED") }
+            val rejected = assertThrows<RejectedRulePackageLoad> {
+                read { instanz.catalog.activationStand(it, tenant, stand.packageId, stand.sequence) }
+            }
+            assertEquals(
+                RejectedStand(stand.packageId, stand.version, stand.digest) to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                rejected.rejectedStand to rejected.code, cell.first,
+            )
+        }
+    }
+
+    /** Paket mit einem Prozess, dessen Schritt den nicht deklarierten Befehl `FREMD` mit dem Feld [field] ruft. */
+    private fun foreignCommand(version: String, field: String, rules: String): ByteArray = """
+        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],$rules
+         "processes":[{"id":"apply","trigger":{"eventType":"ObjectChanged.v2","typeId":"$FIRST"},
+           "steps":[{"stepId":"apply","type":"APPLY_COMMAND","commandType":"FREMD","fields":{"x":$field}}]}]}
+    """.trimIndent().encodeToByteArray()
+
     private fun decision(condition: String, version: String): ByteArray = """
         {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],
          "rules":[{"ruleId":"observe","typeId":"$FIRST","when":$condition,

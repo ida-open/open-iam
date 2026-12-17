@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ReadPackage
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
 
@@ -26,7 +27,7 @@ internal class PackageContentReader(
     ): String {
         val content = text(receipt, "content")
         if ("sha256:" + Sha256.hex(content) != stand.digest) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
+            throw LoadCheckFailed(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
         approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), requireApprover)
         return content
@@ -43,7 +44,11 @@ internal class PackageContentReader(
     ): ReadPackage {
         val stored = canonical(tx, tenantId, stand, receipt)
         if (!activating) {
-            return PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
+            return try {
+                PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
+            } catch (failure: RejectedRulePackageLoad) {
+                throw LoadCheckFailed(failure.code, "${stand.packageId}: Prüfung beim Laden")
+            }
         }
         val read = try {
             RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declarations)
@@ -65,3 +70,10 @@ internal class PackageContentReader(
 
     private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value
 }
+
+/**
+ * Abweisung durch die Prüfung beim Laden selbst (SPEC-041 d)): Digest, Bindung, Unterschriften, lesbarer Nachweis,
+ * vorhandener Inhalt und [PackageLoad]. Allein sie trägt in `RulePackageCatalog.checkedLoad` den Stand; eine Ausnahme
+ * eines anderen Vertrags im selben Block erreicht den Aufrufer ohne ihn.
+ */
+internal class LoadCheckFailed(code: ErrorCode, message: String) : BlfException(code, message)

@@ -186,9 +186,11 @@ class TenantModelPolicy(
 
     /**
      * Aktiver Stand mit seinen Regeln. Ist der Inhalt kein lesbares Objekt in kanonischer Form, weichen sein Digest,
-     * `packageId` oder `version` vom Stand ab oder ist eine Operation nicht zugelassen, ist das `RejectedModelLoad` mit
-     * dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Weist das Lesen der Regeln den Inhalt aus
-     * einem anderen Grund ab, ist es eine `PackageFormatException` ohne Stand.
+     * `packageId` oder `version` vom Stand ab, ist das `RejectedModelLoad` mit dem Stand und
+     * `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 d), e) und i)). Weist das Lesen der Regeln den Inhalt ab, gilt
+     * dasselbe, wenn eine Verletzung eine Operation betrifft oder die Regeln irgendwo eine nicht zugelassene
+     * Operation nennen ([RulePackageReader.containsForeignPolicyOperation]); sonst ist es eine
+     * `PackageFormatException` ohne Stand.
      */
     internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
@@ -201,12 +203,17 @@ class TenantModelPolicy(
         }
         val violations = ModelViolations()
         val (rules) = reader.read(checked, violations, includeCases = false) ?: run {
-            if (violations.all.any { it.operation }) {
+            if (violations.all.any { it.operation } || foreignOperation(checked)) {
                 throw RejectedModelLoad(rejected, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
             }
             throw PackageFormatException(violations.all.first().path, "Inhalt des aktiven Stands")
         }
         return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
+    }
+
+    private fun foreignOperation(envelope: PackageEnvelope): Boolean {
+        val model = envelope.root.fields["policyModel"] as? JsonValue.Obj ?: return false
+        return model.fields["rules"]?.let(RulePackageReader::containsForeignPolicyOperation) == true
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) = requests.map { decide(view, it) }
