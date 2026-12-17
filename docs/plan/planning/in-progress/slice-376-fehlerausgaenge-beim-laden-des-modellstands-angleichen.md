@@ -441,6 +441,27 @@ die Quelle, die `SPEC-401` Nr. 3 e) nennt.
   fremden Vertrag entscheiden den Schritt nicht“.
 - F-2: Die Zellen L5 tragen einen Stand mit dem Digest des geänderten Inhalts.
 
+Gesehen rot, je Mutation an `b9e85cf1e` in einer Wegwerfkopie, jede rot:
+
+- `PackageLoad` wertet das Kennzeichen nicht aus → (O) an `RuleStands`, `ProcessKernel` und am Katalog.
+- `PackageLoad` macht jede Abweisung des Lesers zur Abweisung mit Stand → (U) an den drei Stellen.
+- `PackageLoad` ohne Abgleich der Form → (F) an `RuleStands` und `ProcessKernel`.
+- `checkedLoad` reicht `RULE_SNAPSHOT_UNAVAILABLE` nicht durch → (U) am Katalog.
+- `checkedActive` wertet das Kennzeichen nicht aus → (O) am Modell.
+- `attempt` lässt jede `RejectedModelLoad` durch → F-1 „Ladeabweisung aus Sicht oder Budget ist ein Ausfall ohne
+  Stand“.
+- `open` reicht die Ausnahme der Sicht durch → F-1 „Ausnahme beim Bilden der Sicht ist POLICY_UNAVAILABLE ohne Stand“.
+- `finishStepFailure` nimmt Stand und Code aus jeder Ausnahme → F-1 „Stand oder Code aus einem fremden Vertrag
+  entscheiden den Schritt nicht“.
+- `PackageEnvelope.read` ohne Prüfung von `formatVersion` → L5 `formatVersion` (F-2).
+- Probe aus slice-330 §6, `attempt` übernimmt `POLICY_LIMIT_EXCEEDED` nach dem Code jeder `BlfException` → S2, S4 und
+  S5.
+- Die drei Wurfstellen der Auswertung werfen eine allgemeine `BlfException` mit `POLICY_LIMIT_EXCEEDED`:
+  `ModelEvaluation.step` (Aufwand) → sieben Fälle von `ModelPathDecisionTest` und einer von
+  `TypeQuestionPrecedenceTest`; `ExpressionValues.checkValueBytes` (Wertgröße) → zwei Fälle von
+  `ModelPathDecisionTest` und einer von `ModelConditionNestingTest`; `ModelPath` (Tiefe) → vier Fälle von
+  `ModelPathDecisionTest`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
