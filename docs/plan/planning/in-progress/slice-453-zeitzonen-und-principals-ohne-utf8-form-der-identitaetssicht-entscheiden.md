@@ -87,7 +87,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`) mit Zeile in der
       Historie, ohne ADR und Slice im Text (§3 Nr. 1 und Nr. 2).
 - [ ] Angleichung: Die Fälle zu Nr. 2 in `IdentityViewGapsTest` tragen `@spec SPEC-346 Nr. 3 g)` und belegen je
-      Operation den Ausgang nach §3 Nr. 2 (F1 bis F7), ohne Änderung am Hauptcode; jede Mutation „Prüfung entfällt“
+      Operation den Ausgang nach §3 Nr. 2 (F1 bis F8), ohne Änderung am Hauptcode; jede Mutation „Prüfung entfällt“
       (M1, M2) wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`, Historie) | update (Architect, schon eingetragen; Implementer: Nachschau N-1 und N-2) | Fassungen Nr. 1 und Nr. 2; Zeitbezug der Paraphrase von „Ruhende Beziehungen“ in g) und Historie-Zeile vom 2026-12-17 (Zuordnung für Stellungen, Vermerk der Lesart) |
-| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Fall `ohne Festlegung ist der Ausgang …` geht in F1, F3, F5 und F6 auf (Fall → Ziel); Fälle F1 bis F7 |
+| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Fall `ohne Festlegung ist der Ausgang …` geht in F1, F3, F5 und F6 auf (Fall → Ziel); Fälle F1 bis F8 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen, Nr. 2).
@@ -180,18 +180,22 @@ Nr. 3 a) und Nr. 4 a); im Hauptcode `PrincipalRecords.find`, `PrincipalKeys.key`
   nennt die Lesart und stellt die Frage; ein Change Request entsteht nur bei abweichender Antwort.
 - **Fälle** (`IdentityViewGapsTest`, je mit beiden Principals aus `unencodable`, `@spec SPEC-346 Nr. 3 g)`; der Fall
   `ohne Festlegung ist der Ausgang …` geht in F1, F3, F5 und F6 auf, die je eine seiner vier Operationen tragen; F2,
-  F4 und F7 sind neu):
+  F4, F7 und F8 sind neu):
   - F1 `isDormant` mit Ruheeintrag eines anderen Principals zu Art und `ref`: `ACCESS_DENIED`, `readableKeyIds`
     gefragt, `mac` nicht.
   - F2 `isDormant` ohne Ruheeintrag zu Art und `ref`: `false`, kein Aufruf des Ports.
-  - F3 `samePerson` mit einem anderen Principal, in beiden Reihenfolgen: `ACCESS_DENIED`, `mac` für ihn nicht
-    gefragt; führt der Mandant eine Zeile ohne Aussteller und Kennung, fragt die Reihenfolge (gewöhnlich, ohne
-    UTF-8-Form) `mac` allein für den gewöhnlichen Principal.
+  - F3 `samePerson` mit einem anderen Principal, in beiden Reihenfolgen, ohne und mit einer Zeile ohne Aussteller und
+    Kennung: `ACCESS_DENIED`; jede Eingabe von `mac` ist die eines gewöhnlichen Principals, für den Principal ohne
+    UTF-8-Form wird `mac` nie gefragt. Die Lesereihenfolge legt g) nicht fest, der Fall prüft sie nicht
+    (Verifikation F-1).
   - F4 `samePerson` des Principals mit sich selbst: `true`.
   - F5 `belongsTo`: `ACCESS_DENIED`.
   - F6 `identitiesOfActors`, der Principal nicht in `change.principalLinks`: `ACCESS_DENIED`.
   - F7 `identitiesOfActors`, der Principal in `change.principalLinks` mit `beforeIdentityId` und `afterIdentityId` auf
     zwei Identitäten verschiedener Personen: keine Abweisung; vorher die Person der ersten, nachher die der zweiten.
+  - F8 `identitiesOfActors`, der Principal in `change.principalLinks` mit `beforeIdentityId` `null` und
+    `afterIdentityId` auf eine Person, dann umgekehrt: keine Abweisung; die Seite ohne Zuordnung hat keine Person
+    (`SPEC-348` Nr. 7 a)), die andere die genannte (Review F-1).
 - **Mutationen** (eigener Arbeitsbaum, `AGENTS.md` §6): M1 die Prüfung in `PrincipalRecords.find` entfällt → F3, F5,
   F6 und der Fall zu `resolve` werden rot (die Fälle führen keine Zeile ohne Aussteller und Kennung, sonst fängt die
   Prüfung in `PrincipalKeys.key` sie auf); M2 die Prüfung in `PrincipalKeys.key` entfällt → F1 wird rot (`mac`
@@ -202,13 +206,14 @@ Nr. 3 a) und Nr. 4 a); im Hauptcode `PrincipalRecords.find`, `PrincipalKeys.key`
   einen Principal ohne UTF-8-Form in beiden Reihenfolgen ab“, F4 „der Personenvergleich eines Principals ohne
   UTF-8-Form mit sich selbst ergibt dieselbe Person“, F5 „belongsTo weist einen Principal ohne UTF-8-Form ab“, F6
   „identitiesOfActors weist einen Principal ohne UTF-8-Form ab, dessen Zuordnung die Änderung nicht nennt“, F7
-  „identitiesOfActors liest einen Principal ohne UTF-8-Form, dessen Zuordnung die Änderung nennt, nach der Änderung“.
-  F3 hält die Mac-Eingaben fest (Liste der Eingaben je Aufruf von `mac`), damit „allein für den gewöhnlichen
-  Principal“ ein Vergleich mit dessen Eingabe nach `SPEC-346` Nr. 2 ist, nicht eine Zählung.
+  „identitiesOfActors liest einen Principal ohne UTF-8-Form, dessen Zuordnung die Änderung nennt, nach der Änderung“,
+  F8 „identitiesOfActors liest einen Principal ohne UTF-8-Form ohne Zuordnung auf einer Seite der Änderung nach der
+  Änderung“. F3 hält die Mac-Eingaben fest (Liste der Eingaben je Aufruf von `mac`) und vergleicht sie mit den
+  Eingaben der beiden gewöhnlichen Principals nach `SPEC-346` Nr. 2; keine andere Eingabe ist zugelassen.
 - **Kriterien im Bezug:** Die Boundary- und Negative-Kriterien von
   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) bleiben vom Slice unberührt:
-  Er ändert keinen Hauptcode, und die Fälle F1 bis F7 halten allein `SPEC-346` Nr. 3 g); das Deny-by-default
+  Er ändert keinen Hauptcode, und die Fälle F1 bis F8 halten allein `SPEC-346` Nr. 3 g); das Deny-by-default
   tragen F1, F3, F5 und F6 als `ACCESS_DENIED`.
 - **Akzeptiertes Negativ:** `PrincipalLinkPort` (Eingabe eines solchen Principals bei `LINK` und Anforderung) hat im
   Hauptcode keine Umsetzung; `SPEC-346` Nr. 3 g) regelt die Lesesichten, nicht die Eingaben nach Nr. 4 a). Kein Pfad
@@ -227,6 +232,15 @@ Nr. 3 a) und Nr. 4 a); im Hauptcode `PrincipalRecords.find`, `PrincipalKeys.key`
 | M3 Gegenlesart: Prüfung beider Principals vor dem Vergleich des Paars | `RecordPrincipalIdentity.samePerson` | F4 (und F3) |
 | M4 Gegenlesart: Prüfung vor dem Lesen der Einträge | `RecordDormancy.isDormant` | F2 (und F1) |
 | M5 Overlay der Änderung entfällt | `ActorMembershipView.link` | F7 |
+
+**Nachprobe zu Review F-1 und Verifikation F-1** am Commit der Fälle F3 (neu) und F8, ebenso, je allein
+`IdentityViewGapsTest` (12 Fälle); erwartet:
+
+| Mutation | Ort | erwartet |
+|---|---|---|
+| M6 `principal in links` wird `links[principal] != null` | `ActorMembershipView.link` | F8 rot |
+| G1 Gegenprobe: Lesefolge getauscht (`people(second)` vor `people(first)`) | `RecordPrincipalIdentity.samePerson` | grün |
+| M3 wie oben | `RecordPrincipalIdentity.samePerson` | F4 rot; F3 grün, denn M3 ändert allein, ob der gewöhnliche Principal vor der Abweisung gelesen wird, und das legt g) nicht fest |
 
 ### Fall → Ziel
 
@@ -274,9 +288,10 @@ dasteht.
   (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des Build-Verzeichnisses
   von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse ist im Worktree von
   slice-376 bytegleich, dort trat derselbe Befund auf. Träger der Ursache:
-  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im
-  Zweig sind die beiden Dateien des Stempels `test-blf-persistence-postgresql-jdk21` entfernt, damit `make gates` die
-  Einheit fährt und Stempel und Messdatei aus dem Lauf schreibt (`AGENTS.md` §3.8), wie in slice-376.
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  Stempel und Messdatei von `test-blf-persistence-postgresql-jdk21` sind seit dem Merge von `main` (`64eaa31d3`)
+  gleich denen auf `main`, die slice-486 aus frischer Übersetzung schrieb; `make gates` ist danach auf `242b813a3`
+  grün.
 
 ## 7. Closure-Notiz
 

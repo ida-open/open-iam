@@ -170,9 +170,10 @@ class IdentityViewGapsTest {
      * Vorbedingung: ein Principal mit eigener Zeile auf eine Person; danach zusätzlich eine Zeile ohne Aussteller und
      * Kennung eines dritten Principals und ein gewöhnlicher Principal ohne Zeile. Ausgeführt: `samePerson` eines
      * Principals ohne UTF-8-Form mit dem Principal mit Zeile, dann mit dem ohne Zeile, je in beiden Reihenfolgen.
-     * Folge: jeweils `ACCESS_DENIED`. Ohne die Zeile ohne Aussteller und Kennung wird `mac` nicht gefragt; mit ihr
-     * fragt allein die Reihenfolge (gewöhnlich, ohne UTF-8-Form) `mac`, einmal und mit der Eingabe des gewöhnlichen
-     * Principals (Nr. 2).
+     * Folge: jeweils `ACCESS_DENIED`; jede Eingabe von `mac` ist die eines der beiden gewöhnlichen Principals
+     * (Nr. 2), für den Principal ohne UTF-8-Form wird `mac` nie gefragt. In welcher Reihenfolge der Vergleich die
+     * beiden Principals liest und ob er den gewöhnlichen vor der Abweisung über den Suchschlüssel sucht, legt g) nicht
+     * fest; der Fall prüft es nicht.
      *
      * @spec SPEC-346 Nr. 3 g)
      */
@@ -181,22 +182,17 @@ class IdentityViewGapsTest {
         welt.link(principal, welt.identity())
         val linked = record(principal)
         val plain = Actor("https://idp.example", "plain")
-
-        unencodable.forEach { bad ->
-            keyCalls.clear()
-            rejected(ErrorCode.ACCESS_DENIED) { samePerson(linked, record(bad)) }
-            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(bad), linked) }
-            assertEquals(emptyList<String>(), keyCalls.filter { it == "mac" })
-        }
-
-        welt.detached(Actor("https://idp.example", "gone"), UUID.randomUUID())
-        unencodable.forEach { bad ->
+        val ordinary = setOf(macInput(principal), macInput(plain))
+        fun bothOrders(bad: Actor, other: ActorRecord) {
             macInputs.clear()
-            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(bad), record(plain)) }
-            assertEquals(emptyList<String>(), macInputs)
-            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(plain), record(bad)) }
-            assertEquals(listOf(macInput(plain)), macInputs)
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(other, record(bad)) }
+            rejected(ErrorCode.ACCESS_DENIED) { samePerson(record(bad), other) }
+            assertEquals(emptyList<String>(), macInputs - ordinary)
         }
+
+        unencodable.forEach { bad -> bothOrders(bad, linked) }
+        welt.detached(Actor("https://idp.example", "gone"), UUID.randomUUID())
+        unencodable.forEach { bad -> bothOrders(bad, record(plain)) }
     }
 
     /**
@@ -273,6 +269,31 @@ class IdentityViewGapsTest {
                 listOf(ActorIdentities(mapOf(first to setOf(first)), mapOf(second to setOf(second)))),
                 welt.tx { welt.principals.identitiesOfActors(it, welt.tenant, listOf(record(bad)), change) },
             )
+        }
+        assertEquals(emptyList<String>(), keyCalls)
+    }
+
+    /**
+     * Vorbedingung: zwei aktive Personen P und Q; die Änderung nennt für den Principal ohne UTF-8-Form einmal vorher
+     * keine Zuordnung und nachher Q, einmal vorher P und nachher keine (SPEC-348 Nr. 7 a)). Ausgeführt:
+     * `identitiesOfActors` mit diesem Principal. Folge: keine Abweisung; die Seite ohne Zuordnung hat keine Person,
+     * die andere die genannte mit ihren Identitäten, ohne Aufruf des Ports der Schlüssel.
+     *
+     * @spec SPEC-346 Nr. 3 g)
+     */
+    @Test
+    fun `identitiesOfActors liest einen Principal ohne UTF-8-Form ohne Zuordnung auf einer Seite der Änderung nach der Änderung`() {
+        val first = welt.identity()
+        val second = welt.identity()
+        keyCalls.clear()
+
+        unencodable.forEach { bad ->
+            fun read(before: UUID?, after: UUID?) = welt.tx {
+                val change = IdentityMembershipChange(emptyList(), listOf(PrincipalIdentityChange(bad, before, after)))
+                welt.principals.identitiesOfActors(it, welt.tenant, listOf(record(bad)), change)
+            }
+            assertEquals(listOf(ActorIdentities(emptyMap(), mapOf(second to setOf(second)))), read(null, second))
+            assertEquals(listOf(ActorIdentities(mapOf(first to setOf(first)), emptyMap())), read(first, null))
         }
         assertEquals(emptyList<String>(), keyCalls)
     }
