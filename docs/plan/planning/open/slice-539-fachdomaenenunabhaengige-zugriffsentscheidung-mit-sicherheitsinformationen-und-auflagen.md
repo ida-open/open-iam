@@ -6,8 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
-Aufnahme entscheidet der Mensch.
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
 **Bezug:** [LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a) bis g),
 Happy, Boundary, Negative ·
