@@ -280,7 +280,7 @@ Servers, die der Connector nicht kennt, kein Fall trennt beides.
 | 3 | fehlt, ohne Anlage | Ausnahme: Nr. 1 b) gilt allein für eine verlangte Anlage, der Weg ohne Anlage hat dort keine Reaktion | — | — |
 | 3 | Pfad `checkMapping` | Ausnahme: der Port führt `checkMapping` nicht | `SPEC-220` Nr. 1 b) | Träger [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) |
 | 4 | `master` in `readState` (`master`, `Master`, `MASTER`) | dauerhaft `MAPPING_VIOLATION`, kein Aufruf, kein Token | `SPEC-220` Nr. 1 a) | `Test` „Realm master ist kein Ziel“; Integration „der Realm master wird in jeder Schreibweise …“ |
-| 4 | `master` in `apply` | wie oben, kein `beforeWrite` | `SPEC-220` Nr. 1 a) | dieselben zwei Fälle |
+| 4 | `master` in `apply` (`master`, `Master`, `MASTER`) | wie oben, kein `beforeWrite` | `SPEC-220` Nr. 1 a) | dieselben zwei Fälle |
 | 4 | anderer Realm | Aufruf am Ziel wie gewohnt | `SPEC-220` Nr. 1 | jeder übrige Fall der Klassen (Realm `ziel`, `Kunden`) |
 | 4 | `checkMapping`, Vorlegen, Freigeben | Ausnahme: der Port führt `checkMapping` nicht | `SPEC-220` Nr. 1 a) | Träger slice-247 |
 | 4 | `listAccounts` | Ausnahme: der Port führt `listAccounts` nicht | `SPEC-220` Nr. 1 a) | Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
@@ -289,6 +289,7 @@ Servers, die der Connector nicht kennt, kein Fall trennt beides.
 | 5 | Zuordnen bei zuweisbaren `Viewer` und `viewer` / allein `Viewer` | genau `viewer` mit Kennung / `TARGET_DEFINITION_MISSING` ohne Schreiben | `SPEC-220` Nr. 6 b), Nr. 2 | `VergleichTest` „beim Zuordnen gilt der genaue Rollenname …“ |
 | 5 | `clientId` gleich / nur im Fall verschieden | `sameGrant` falsch; Suche des Clients genau, Lesen `TARGET_DEFINITION_MISSING` | `SPEC-220` Nr. 6 b), Nr. 10 b) | `VergleichTest` „Art und Client …“; `KindsTest` „ein Client, dessen clientId sich allein …“ |
 | 5 | Gruppenpfad gleich / nur im Fall verschieden | gleich / außerhalb der Positivliste, nicht entzogen | `SPEC-220` Nr. 6 b) | `VergleichTest` „der Pfad einer Gruppe gilt genau“; `KindsTest` „der Gruppenpfad gilt genau …“ |
+| 5 | Zuordnen einer Gruppe, `group-by-path` liefert den Pfad in anderer Schreibweise | `TARGET_DEFINITION_MISSING`, keine Zuordnung | `SPEC-220` Nr. 6 b) | `KindsTest` „liefert das Ziel zum Pfad eine Gruppe in anderer Schreibweise …“ |
 | 6 | `TGT-CT-07` bis `-10`, `-13`, `-15` auf Double und Connector | Ausnahme: Operation oder Feld fehlt im Port | `SPEC-450` Nr. 10 | Träger Zeile `wave-006-adapter`, slice-250 (`-07`), slice-247 (`-08`); Kommentar in `ContractGateTest` und `KeycloakIntegrationTest` |
 | 6 | Teilfälle `TGT-CT-11`, `-12`, `-14` | `teil` | `SPEC-299` Nr. 2 c) | bestehende Prüfung in `ContractGateTest`; Träger Zeile `wave-006-adapter` |
 | 7 | `SourcePort` aus drei Teilen | Vereinigung ohne eigene Operation | `SPEC-441` Nr. 10 b), `SPEC-366` Nr. 10 | `JavaCallersTest` `sourcePortBestehtAusDreiTeilenOhneEigeneOperation` |
@@ -349,6 +350,11 @@ dasteht.
 - Eine Lesart widerspräche dem Lastenheft
   ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), Lastenheft sticht);
   sie wird eine benannte Grenze mit Träger, keine Festlegung.
+- N-2 (Nachschau der Spec-Review): Keycloak bildet den Namen der Standard-Rolle mit der Sprachumgebung seines Servers,
+  der Connector mit `lowercase()` ohne Sprachumgebung (`Locale.ROOT`); unter einer Sprachumgebung wie Türkisch und
+  einem Realm mit `I` weichen beide ab. Ausgang: akzeptiert, ohne Träger. Der Connector liefert die Standard-Rolle
+  dann als Fremdbestand in `readState` (`SPEC-220` Nr. 6 a) letzter Satz): sichtbar und außerhalb der Positivliste
+  nie entzogen, kein Schutzverlust; die Sprachumgebung des Servers kennt der Connector nicht, Arbeit bleibt keine.
 
 ## 7. Closure-Notiz
 
