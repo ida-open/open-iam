@@ -12,6 +12,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary ·
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy, Boundary ·
 [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy, Boundary, Negative ·
 [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Happy, Boundary, Negative ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Happy, Boundary,
@@ -19,6 +20,7 @@ Negative ·
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Happy,
 Boundary, Negative ·
 [LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) Happy, Boundary, Negative ·
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
 [LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) ·
 [LH-QA-38](../../../../spec/lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)
 ·
@@ -124,7 +126,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3 nennt
 höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
-Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
+Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Der Teil mit den Positionen
+des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
+(Zugriffsanfragen) in `done/` liegen; der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt,
+der das Aufbewahrungsverfahren baut (heute slice-514).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -151,6 +156,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
+- Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
+  slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

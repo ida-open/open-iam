@@ -1,4 +1,4 @@
-# Slice slice-514: Kriterien von Audit, Mandanten, Policy und Keycloak belegen
+# Slice slice-514: Aufbewahrungsverfahren, Berechtigungsabfragen und TLS-Prüfung des Kerns bauen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,13 +11,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
-**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Happy ·
-[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy, Boundary ·
-[LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Boundary ·
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Happy, Boundary ·
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Happy ·
+**Bezug:**
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Negative
+·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Happy, Boundary, Negative ·
-[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** — (gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects).
@@ -37,19 +35,23 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Kriterien in **Bezug**, deren Code gebaut ist (Audit, Mandantentrennung, Policy,
-Persistenz, Keycloak-Connector), tragen je mindestens einen Fall mit ihrem Tag.
+**Ziel:** Drei Ports und Prüfungen des Kerns ohne Umsetzung in `src/main` bekommen eine: das Aufbewahrungsverfahren des
+Audits (`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer und Ablauf der Frist, die Berechtigungsabfragen
+(`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`) und die Prüfung der TLS-Einstellung samt `tlsDeviations` bei
+der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge.
 
 **Herkunft:** [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
-diesem Slice die Positionen in **Bezug** zu (Klasse Test nach
+diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Produktcode — jede Position hier ist gebaut; zeigt die Satztabelle einen ungebauten Satz, geht er nach §4 zurück
-  an den Planner statt in diesen Slice.
-- Positionen des Kerns — sie trägt slice-500.
+- Die Mandantenverwaltung und das Audit gelöschter Mandanten — sie baut slice-510; die Positionen
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary und
+  [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
+  trägt slice-510, das nach diesem Slice startet.
+- Die Fälle für gebauten Code von Audit, Mandanten und Policy — sie trägt slice-500.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../in-progress/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
@@ -64,11 +66,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] §3 trägt vor `next` → `in-progress` je Position die Matrix des Zustandsraums aus dem Wortlaut und die Satztabelle
-      (jeder Satz mit Fall, Probe mit Träger oder Ausnahme mit Grund); die Fälle folgen aus der Matrix.
-- [ ] Ein bestehender Fall bekommt den Tag der Position nur, wenn er ihren Satz prüft; fehlt ein Fall, entsteht er neu.
-      Ein Fall, den ein Tag mehr zusagen ließe als er prüft, bleibt ohne Tag
-      ([ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 5).
+- [ ] `AuditRetention` hat eine Umsetzung, die der Worker des Kerns fällig ausführt; die Vertragsfälle des Testkits
+      laufen gegen sie, und jeder Lauf löst einen Prüfpunkt aus.
+- [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
+      laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
+      ohne Begründung mit eindeutiger Fehlerkennung ab.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
       Kriterium nennt ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
@@ -100,29 +102,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Testquellen in `blf/core/blf-security`, `blf-policy`, `blf-engine` | update | Tag je Position |
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` | update | Tag für [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Boundary |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | Tag für [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy und Boundary |
+| `blf/core/blf-security/src/main/` | update | Aufbewahrungsverfahren nach `ARC-056` |
+| `blf/core/blf-policy/src/main/` | update | Umsetzung von `PolicyQueryPort` nach `ARC-084` |
+| `blf/core/blf-engine/src/main/` | update | Prüfung der TLS-Einstellung bei der Initialisierung |
+| `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
-
-**Zustandsraum und Satztabelle.** Vor dem Start trägt §3 je Position aus **Bezug** die Matrix des Zustandsraums, den
-der Wortlaut des Kriteriums aufspannt (je Eingang seine Stände, Paare dort, wo das Kriterium eine Rangfolge setzt),
-und die Satztabelle: jeder Satz des Kriteriums mit seinem Ausgang — Zelle mit Fall, Probe mit Träger oder Ausnahme
-mit Grund.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert eine der Testquellen aus §3, und §3 trägt Matrix
-und Satztabelle je Position.
+**Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
+eröffnet, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile
+übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Satztabelle zeigt für mehr als eine Position einen Satz
-  ohne gebauten Code; der Planner ordnet die Position dann einem Produkt-Slice zu und schreibt die Zuordnung in
-  slice-490 fort.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 wächst im Lauf um ein Modul außerhalb
+  der genannten.
 - `in-progress` → `open` (blockiert — Carveout?): Ein Kriterium aus **Bezug** verlangt einen Satz, den weder
   Lastenheft noch Spezifikation tragen; §6 nennt das Kriterium, und der Slice wartet auf die Entscheidung des
   Architects (beim Lastenheft auf den Change Request).
@@ -143,8 +141,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein bestehender Fall prüft nur einen Teil des Satzes und bekommt doch den Tag
-  (`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`). — **Ausgang:** bei der Closure.
+- slice-510 wartet für die beiden Audit-Positionen aus §1 auf das Aufbewahrungsverfahren; teilt sich dieser Slice, nennt
+  der Start von slice-510 den Teil, der es baut. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -176,7 +174,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Testquellen.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Module des Kerns und die
+Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen das [Register](../observations/README.md) zu
 sichten; beim Anlegen gesichtet am 2026-12-17: `BEO-ALL/zusage-als-spec-luecke-gefuehrt` — ein Kriterium, das kein
