@@ -27,7 +27,8 @@ Verträge der Authentisierung) · [LH-RB-07](../../../../spec/lastenheft.md#lh-r
 **Berührte Spec-Stellen:** `SPEC-547` (Feld `proof` in `SecurityContext` und `Call`, Pfade der Bedingungen,
 `POL-CT-21` bis `POL-CT-23`) · `SPEC-548` (Namensräume je Profil, Migration ohne Umschreiben, mehrere Nachweise eines
 Aufrufs) · `SPEC-042` · `SPEC-092` · `SPEC-091` Nr. 6 (`proof` des OIDC-Profils) · `SPEC-382` Nr. 1 d) · `SPEC-384`
-Nr. 2 d) · `SPEC-532` (Signaturstand) · `SEC-128` (`SPEC-057`) · `ARC-115`, `ARC-082`. Die Spezifikation legt alles
+Nr. 2 d) · `SPEC-532` (Signaturstand) · `ARC-115`, `ARC-082`; `SEC-128` und `PROOF_CONFLICT` (`SPEC-548` Nr. 4)
+brauchen den Prüfweg und gehören zu slice-537. Die Spezifikation legt alles
 fest, was dieser Slice baut; er ändert sie nicht.
 
 **Verantwortlich:** —
@@ -89,9 +90,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Sicherheitskontext und `Call`:** `ProofAttributes` und `AttestationAttributes` nach `SPEC-547` Nr. 1 in
-      `Context.kt` und `Authorization.kt`, Signaturstand, Übergabe in den Autorisierungsschritt, Namensräume nach
-      `SPEC-548` ohne Umschreiben der OIDC-Zuordnungen und mit `PROOF_CONFLICT` bei widersprüchlichen Nachweisen; Fälle
-      in `make test` (darunter `SEC-128`) und in den Vertragsfällen des Policy-Ports (`make contract-test`).
+      `Context.kt` und `Authorization.kt`, darunter `entryId` und `trustRefs`, Signaturstand, Übergabe in den
+      Autorisierungsschritt, Namensraum des OIDC-Profils nach `SPEC-548` Nr. 1 und Nr. 2 ohne Umschreiben der
+      Zuordnungen; Fälle in `make test` und in den Vertragsfällen des Policy-Ports (`make contract-test`).
 - [ ] **Merkmale als Quellen von Bedingungen:** `ModelPackageReader` nimmt die Pfade nach `SPEC-547` Nr. 2 an und weist
       einen anderen unter `call.proof` mit `RULE_PACKAGE_REJECTED` ab, `ModelEvaluation` liest sie, eine Bedingung über
       ein fehlendes Merkmal ist nicht erfüllt; `PolicyTestCase.call` nimmt `proof` an; `POL-CT-21` bis `POL-CT-23` und

@@ -34,11 +34,13 @@ sind keine Vertrauensanker) · [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-0
 **Berührte Spec-Stellen:** `SPEC-554` (Eintrag, zwei Herkünfte, `TrustConfigurationPort`, Rotation, Tabellen) ·
 `SPEC-555` Nr. 2 bis Nr. 6 (Ebenen, `TrustBlock`, `trustRevision`, Ereignis `blf.trust.status-changed`, Neubewertung
 langlebiger Verbindungen) · `SPEC-556` (Notfallentzug des Security Officers und des Betreibers) · `SPEC-557` (Ablage und
-Bestätigung nach Restore) · `SPEC-558` · `SPEC-569`, `SPEC-571`, `SPEC-572` · `SPEC-573` (`TCF-SC-01` bis `TCF-SC-08`,
-`EMR-SC-01` bis `EMR-SC-08`) · `SPEC-549` Nr. 1 (Umsetzung von `TrustStatePort`) · `SPEC-091` Nr. 6, `SPEC-480` Nr. 1 d)
+Bestätigung nach Restore) · `SPEC-558` · `SPEC-569`, `SPEC-572` · `SPEC-573` (`TCF-SC-01` bis `TCF-SC-10`,
+`EMR-SC-01` bis `EMR-SC-10`) · `SPEC-549` Nr. 1 (Umsetzung von `TrustStatePort` samt `recordAssertion`) · `SPEC-553`
+Nr. 1 c) (Replay-Schutz in der Datenhaltung) · `SPEC-091` Nr. 6, `SPEC-480` Nr. 1 d)
 (OIDC-Aussteller als Einträge) · `SPEC-383` · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) (allein der Notfallentzug) ·
 `SPEC-300` Nr. 3 f) · `SPEC-123` · `SPEC-352` Nr. 6 · `SPEC-362` · `SPEC-411` Nr. 1 · `SPEC-428` · `SPEC-446` Nr. 5 ·
-`SPEC-129` · `SEC-124` bis `SEC-126` · `E2E-061`, `E2E-062` · `ARC-116`, `ARC-117`. Die Spezifikation legt alles fest,
+`SPEC-129` · `SEC-122`, `SEC-124` bis `SEC-126`, `SEC-129` · `E2E-061`, `E2E-062` · `ARC-116`, `ARC-117`. Die
+Spezifikation legt alles fest,
 was dieser Slice baut; er ändert sie nicht.
 
 **Verantwortlich:** —
@@ -108,7 +110,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mandanten über `TrustConfigurationPort` (`SPEC-554`), `TrustStatePort` in `blf-security`, `TrustBlock`,
       `trustRevision` und Ereignis (`SPEC-555` Nr. 2 bis Nr. 5), Ende langlebiger Verbindungen nach Sperre
       ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) g), `SPEC-555`
-      Nr. 6), Tabellen nach `SPEC-446` Nr. 5; Fälle in `make test`, `TCF-SC-01` bis `TCF-SC-08` im Testkit, `SEC-126`.
+      Nr. 6, mit der Prüfung jedes Kontexts mit `proof` am Driving Port), Freigabe der Konfiguration der Installation
+      nach `SPEC-554` Nr. 2 a) samt ausstehender Freigabe, Replay-Schutz über Instanzen (`SPEC-553` Nr. 1 c)), Tabellen
+      nach `SPEC-446` Nr. 5; Fälle in `make test`, `TCF-SC-01` bis `TCF-SC-10` im Testkit, `SEC-122`, `SEC-126`,
+      `SEC-129`.
 - [ ] **Notfallentzug und Bestätigung nach dem Restore** nach `SPEC-556` und `SPEC-557`: Notfallentzug durch den
       Security Officer, auch bei nicht
       auswertbarer Policy, Reichweite allein im Mandanten des Security Officers, Eingang des Betreibers für einen
@@ -117,16 +122,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h), Ablage der
       Stände, Bestätigung bei der Initialisierung; Gegenprobe nach
       [LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) c): ein nach dem Restore
-      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen; `EMR-SC-01` bis `EMR-SC-08`, `SEC-124`,
+      wieder angenommener entfernter Anker lässt den Nachweis fehlschlagen; `EMR-SC-01` bis `EMR-SC-10`, `SEC-124`,
       `SEC-125`, `E2E-061` und `E2E-062`.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und jeden Satz der zitierten Kriterien
       und der berührten Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund.
-- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Statusprüfung bei unbekanntem Status übersprungen,
-      abgelaufener Cache-Eintrag angenommen, Bestätigung nach dem Restore entfernt, Notfallentzug über die Policy statt
-      an ihr vorbei, Änderung durch die zu prüfende Quelle zugelassen; je mit dem Fall, der rot wird, in §3.
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Bestätigung nach dem Restore entfernt, Notfallentzug über
+      die Policy statt an ihr vorbei, Änderung durch die zu prüfende Quelle zugelassen, Sperre nach der Datenhaltung
+      statt zuerst in die Ablage geschrieben, Sperre der Installation je Mandant statt ohne Mandant abgelegt,
+      Vier-Augen-Vergleich über den Principal statt die Person, Prüfung des Kontexts am Driving Port übersprungen,
+      `recordAssertion` je Instanz im Speicher; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -177,7 +184,9 @@ Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabell
 | Achse | Stände |
 |---|---|
 | Anker | aktiv · im Überlappungsfenster · entfernt · per Notfallentzug entzogen |
-| Status | gültig · widerrufen · unbekannt · Quelle nicht erreichbar · manipuliert |
+| Sperre | keine · `TENANT` · `INSTALLATION` (auch für einen später angelegten Mandanten) · Ablage nicht erreichbar (ausstehend) |
+| Kontext | jünger als die Grenze der Neubewertung · älter · nach einer Sperre |
+| Freigabe der Installation | gültig · ausstehend vor der Übernahme der Allowlist · ungültig · Schlüssel ohne `principal` |
 | Zeit | innerhalb · auf der Uhrtoleranz · darüber |
 | Initialisierung | mit Restore-Angabe und lesbarer Ablage · ohne lesbare Ablage · ohne Restore-Angabe |
 | Policy | auswertbar · nicht auswertbar (Notfallentzug läuft) |

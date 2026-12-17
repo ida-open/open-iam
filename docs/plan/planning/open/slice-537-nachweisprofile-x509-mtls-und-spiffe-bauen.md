@@ -22,8 +22,10 @@ der Profile) · [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung
 **Berührte Spec-Stellen:** `SPEC-549` (Eingang, `TrustStatePort`, Prüfreihenfolge, Algorithmen, Grenzen, Normen) ·
 `SPEC-550` · `SPEC-551` · `SPEC-552` · `SPEC-553` (Proxy und Attestierung) · `SPEC-555` Nr. 1 (Statusprüfung mit CRL
 und OCSP, Cache) · `SPEC-558` (Gründe) · `SPEC-559` bis `SPEC-572` (Konstanten) · `SPEC-573` (`PRV-SC-01` bis
-`PRV-SC-24`, Testvektoren, Messlauf) · `SPEC-548` Nr. 1 · `SPEC-107`, `SPEC-279`, `ARCH-NEG-14` (Modul
-`blf-security-proof`) · `SEC-121` bis `SEC-123`, `SEC-127` · `ARC-115`, `ARC-118`, `ARC-119`. Die Spezifikation legt
+`PRV-SC-29`, Testvektoren, Messlauf) · `SPEC-548` Nr. 1 und Nr. 4 (`PROOF_CONFLICT`) · `SPEC-107`, `SPEC-279`,
+`ARCH-NEG-14` (Modul `blf-security-proof`) · `SEC-121`, `SEC-123`, `SEC-127`, `SEC-128` · `ARC-115`, `ARC-118`,
+`ARC-119`; `SEC-122` über Instanzen und `SPEC-555` Nr. 6 brauchen die Umsetzung von `TrustStatePort` und gehören zu
+slice-538. Die Spezifikation legt
 alles fest,
 was dieser Slice baut; er ändert sie nicht.
 
@@ -92,7 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md) mit der a-check-Regel
       der Build-Form und `ARCH-NEG-14`; `ProofVerifier` mit der Reihenfolge nach `SPEC-549` Nr. 2, Algorithmen,
       Schlüssellängen und Grenzen (`SPEC-559` bis `SPEC-563`), `TrustStatePort` in `blf-api` mit Double im Testkit,
-      Statusabfrage nach `SPEC-555` Nr. 1; Vertragsfälle `PRV-SC-01` bis `PRV-SC-24`, je Grenze ein Nachweis genau auf
+      Statusabfrage mit Cache und `STATUS_INVALID` nach `SPEC-555` Nr. 1 mit `SPEC-570` und `SPEC-571`, Aufruf von
+      `recordAssertion` gegen das Double, `PROOF_CONFLICT` nach `SPEC-548` Nr. 4; Vertragsfälle `PRV-SC-01` bis
+      `PRV-SC-29` (darunter die Attestierung), `SEC-123` und `SEC-128`, je Grenze ein Nachweis genau auf
       und einer über der Grenze.
 - [ ] **Profil X.509 mit mTLS, Proxy und Attestierung:** `SPEC-550` und `SPEC-553`, Besitznachweis am
       Handshake-Ergebnis, Abweisung eines Zertifikats allein im Header; positive und negative Testvektoren je Norm
@@ -106,7 +110,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und der berührten Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Besitznachweis übersprungen, Zertifikat im Header
       angenommen, JWT-SVID als OIDC-Token geprüft, Namensraum beim Principal-Vergleich weggelassen, Schlüssellänge unter
-      der Untergrenze angenommen; je mit dem Fall, der rot wird, in §3.
+      der Untergrenze angenommen, Statusprüfung bei unbekanntem Status übersprungen, abgelaufene Antwort aus dem Cache
+      angenommen, manipulierte Antwort bei `statusRequired = false` angenommen, `recordAssertion` übergangen,
+      nicht gebundene Attestierung als Merkmal übernommen; je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -161,6 +167,8 @@ Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabell
 | Besitz | am Handshake nachgewiesen · fehlt · nur im Header · über autorisierten Proxy |
 | Größe und Pfadlänge | auf der Grenze · über der Grenze |
 | Schlüssel | Länge auf der Untergrenze · darunter |
+| Status | gültig · widerrufen · unbekannt · Quelle nicht erreichbar · abgelaufen · manipuliert; je mit `statusRequired` wahr und falsch |
+| Attestierung | gebunden und frisch · abgelaufen · fremdes `sub` · Instanz ohne `role = ATTESTER` |
 | Principal | eigener Namensraum · gleicher Name in anderem Profil oder anderer Vertrauensdomäne |
 
 Paare mit Rangfolge: Besitz × gültiger Pfad (ohne Besitz Abweisung); Größe × Prüfung (Grenze vor der Pfadprüfung).
