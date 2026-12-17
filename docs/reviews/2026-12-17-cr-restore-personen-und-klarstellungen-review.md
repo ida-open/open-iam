@@ -433,3 +433,142 @@ Bericht ist Lauf-Beleg; die Abnahme eines Antrags entscheidet der Auftraggeber.
 ## Lauf
 
 `make docs-check-host`: 0 Befunde, mit Bericht im Arbeitsbaum.
+
+## Nachschau
+
+Einzige Nachschau nach dem Skill. Basis f4fb7a67c (dieser Bericht); geprüft `git diff f4fb7a67c..1d017ab9a --
+docs/plan/cr/` mit den Commits aea0d514d (Restore-CR), 846f10df8 (Personen-CR), f035f2d47 (Policy-CR), e31ed402e
+(Security-CR) und 1d017ab9a (Provisionierungs-CR). Lastenheft unverändert.
+
+### Befunde der ersten Runde
+
+- **H1:** ja — Policy-CR Neubewertung f) erklärt den wiederhergestellten Stand ausdrücklich für nicht aktuell und führt
+  die Sperre externer Freigaben; j) stützt sich auf sie; Kriterium „Negative (Restore)“
+- **H2:** ja — Provisionierungs-CR j): festgestellt ist allein, was die Einträge in der Ablage enthalten; l): eine
+  Zuordnung allein aus der Datenhaltung ist keine Grundlage; Antrag steht in der Reihenfolge aller vier Anträge
+- **H3:** ja — Restore-CR c): Eintrag erst nach Abschluss der Transaktion, angewendet nur zu bestätigter Einschränkung;
+  „Negative (gescheiterte Transaktion)“ mit Gegenprobe
+- **M1:** ja — Kopfzusage auf „deren Eintrag in der Ablage steht“ begrenzt, Rückstand ausdrücklich ausgenommen
+- **M2:** ja — g): erlaubend ist auch ein Feld, aus dem Rechte oder Anmeldung nach
+  [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) e) folgen; Kriterium „gemischter Auftrag und Felder“
+- **M3:** ja — Beurlaubung im Out-of-Scope, mit Folge für erlaubende Aufträge
+- **M4:** ja — „Wiederanlaufsperre“ in g) bestimmt und als Glossareintrag beantragt; Policy-CR mit eigenem Begriff
+  „Sperre externer Freigaben“
+- **M5 (blockierende Teile):** ja — [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)
+  Löschfrist, [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und Happy Path von
+  [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) (e) gilt jetzt für Abruf und Export) in den
+  Tabellen
+- **M5 (übrige Teile):** ja — [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+  [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b),
+  [LH-FA-23](../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+  Glossar, Aussage zum Security-CR in §6, Überschneidungen im Personen-CR
+- **M6:** ja — Restore-CR: Kriterien zu gesperrtem Mandanten, Reihenfolge mit Lauf und Zeitsteuerung, Zugriff aus
+  Zugriffsangebot, Löschung, Löschfrist, Abfrage, zweiter Initialisierung; Personen-CR: gelöschte Identität in j),
+  Austritt der Verantwortlichen
+- **M7:** ja — weitere Identität nur bei Leserecht zu ihr; Kriterium „Leserecht je Identität“
+- **L3:** teilweise — siehe N6
+
+L1, L2, L4 und L5 sind behoben (Begriff „Einschränkungsprotokoll“, „zurückhalten“; Satz am Absatz `SECURITY_HOLD`;
+Freigabe eigener Aufträge bei fehlender zweiter Person benannt; gelöschte Zuordnung in der Abfrage ausgewiesen).
+
+### Neue Befunde
+
+**N1 — Restore-Sperre der Provisionierung hält Entzüge an, die der Restore-CR sofort laufen lässt (Klasse
+wiederkehrend)**
+
+- `kategorie`: MEDIUM · blockiert (Widerspruch zum Lastenheft nach Annahme des Restore-CR) · `quelle`: Skill Prüffrage 3
+- `pfad`: Provisionierungs-CR §3 j) und l); Restore-CR §3 g) und h)
+- `befund`: j) sperrt für jede Vorgabe ohne Eintrag in der Ablage auch Änderungen, die „Ressourcen unzulässig entfernen
+  … könnten“, bis zur „autorisierten Auflösung“; l) erstreckt das auf die IAM-Provisionierung. Der Restore-CR, nach der
+  Reihenfolge vorher angenommen, lässt nach g) Entziehen, Deaktivieren und Löschen sofort laufen (Entscheidung des
+  Menschen) und gibt nach h) mit einer Freigabe alle zurückgehaltenen Aufträge frei. Ungünstig gelesen bleibt ein Entzug
+  aus einem offenen Auftrag des Sicherungsstands in IAM gesperrt, und eine Zuordnung bleibt nach l) auch nach der
+  Freigabe nach h) gesperrt, weil l) nicht sagt, dass diese Freigabe die autorisierte Auflösung ist.
+- `vorschlag`: l) bindet die IAM-Provisionierung an Wiederanlaufsperre und Freigabe des Lastenhefts und nimmt Entzüge
+  von der Sperre nach j) aus; ein Kriterium dazu.
+- `verifizierbar`: ja · `klasse`: Wiederanlauf-Vertrag mehrfach und uneinheitlich geführt
+
+**N2 — „Restore nicht als Neustart“ ohne Bezug zur Restore-Angabe**
+
+- `kategorie`: LOW · `quelle`: Skill Prüffrage 3
+- `pfad`: Provisionierungs-CR §3 j) Satz 2
+- `befund`: Nach
+  [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  erkennt das Framework einen Restore allein an der Angabe des Betreibers; Policy-CR f) und Restore-CR „Boundary
+  (Restore ohne Angabe)“ behandeln einen Restore ohne Angabe als Neustart. j) verlangt ohne Einschränkung, einen Restore
+  nicht als Neustart zu behandeln. Bestand aus der ersten Runde, durch die neuen Sätze der anderen Anträge sichtbar.
+- `vorschlag`: „Ein Restore mit Angabe nach
+  [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) …“
+- `klasse`: Wiederanlauf-Vertrag mehrfach und uneinheitlich geführt
+
+**N3 — Abgrenzung der Policy-Sperre im Restore-CR zweimal verschieden**
+
+- `kategorie`: LOW · `quelle`: Skill Prüffrage 3
+- `pfad`: Restore-CR §2 „Nicht Gegenstand“ gegen Out-of-Scope der neuen Anforderung
+- `befund`: §2 schließt „eine Sperre … der Entscheidungen der Policy“ aus, das Out-of-Scope nur „eine Sperre interner
+  Entscheidungen“; der Policy-CR führt eine Sperre externer Entscheidungen. Normativ ist allein das Out-of-Scope; §2
+  sollte ihm folgen.
+- `klasse`: Wiederanlauf-Vertrag mehrfach und uneinheitlich geführt
+
+**N4 — Satz ohne Prädikat im Out-of-Scope des Restore-CR**
+
+- `kategorie`: LOW · `quelle`: Skill Prüffrage 2
+- `pfad`: Restore-CR §3 Out-of-Scope, vorletzter Satz „Das Kürzen des Protokolls, … und eine Sperre interner
+  Entscheidungen nach einem Restore.“
+- `befund`: Der Satz nennt Gegenstände, aber nicht, dass sie ausgeschlossen sind; im Lastenheft steht er als Fragment.
+
+**N5 — Absätze nach Punkt e) im Personen-CR nicht als Teil von e) erkennbar**
+
+- `kategorie`: LOW · `quelle`: Skill Prüffrage 2
+- `pfad`: Personen-CR §3 Beschreibung
+- `befund`: Die zwei Absätze nach „- e)“ stehen ohne Einzug; in
+  [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) übernommen, stünden sie nach dem Punkt e) als
+  Text der ganzen Anforderung.
+
+**N6 — Vorschlagsvermerk mit unbestimmtem Geltungsumfang (Klasse aus L3)**
+
+- `kategorie`: LOW · `quelle`: Auftrag, Vorgabe zu L3
+- `pfad`: Restore-CR §3 c), d), g), h); Provisionierungs-CR §6
+- `befund`: Policy-CR §6 und Security-CR §6 begrenzen den Vermerk auf die Stelle der Provisionierung, Restore-CR §6
+  ebenso. In c), d), g) und h) des Restore-CR steht der Vermerk dagegen am Ende eines Punktes, der die Entscheidungen
+  des Menschen trägt (Eintrag in der Transaktion, Geltung ohne Ablage mit Rückstand, Anwenden vor allem anderen,
+  Wiederanlaufsperre, auditierte Freigabe); im Provisionierungs-CR §6 umfasst er auch die vorgegebene Reihenfolge
+  Security vor Policy. Wer liest, kann nicht erkennen, welcher Satz offen ist.
+- `vorschlag`: Nach der Regel seit slice-330 die ganze Klasse abdecken: in allen fünf Anträgen je Vermerk den
+  Geltungsumfang benennen oder die entschiedenen Sätze aus dem Punkt lösen.
+- `klasse`: Entscheidung des Verfassers nicht als Vorschlag erkennbar
+
+### Wiederkehrende Klasse
+
+**Wiederanlauf-Vertrag mehrfach und uneinheitlich geführt** (erste Runde H1, H2, M4; hier N1 bis N3). Nach der Regel
+seit slice-330 genügt keine Einzelkorrektur an l): Der Verfasser prüft die vier Restore-Regeln (Restore-CR g) und h),
+Policy-CR Neubewertung f), Provisionierungs-CR j) und l), Security-CR Widerruf c) und h)) gemeinsam auf vier Fragen: Was
+wird angehalten, was läuft sofort, wer gibt frei und mit welcher Berechtigung, gilt es mit oder ohne Restore-Angabe.
+Jede Antwort steht in genau einem Antrag, die anderen verweisen nicht normativ darauf (MR-006).
+
+### Geprüft ohne Befund
+
+- Reihenfolge Restore → Provisionierung → Security → Policy, Personen-CR unabhängig: in allen fünf Anträgen gleich.
+- Policy-CR f): Verweigerung bis zur Freigabe entspricht
+  [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a); Invalidierungen, Entzüge und Schutzoperationen
+  laufen sofort; die Wiederkehr einer im Verlustfenster entfernten Beziehung ist als Grenze benannt. Eine Ausnahme nach
+  [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) braucht die Freigabe nicht, weil
+  sie keiner Identität gilt.
+- Zwei Freigaben nach einem angegebenen Restore (Restore-CR h), Policy-CR f)) durch dieselbe Systemrolle sind zwei
+  Handlungen an verschiedenen Gegenständen, kein Widerspruch.
+- Provisionierungs-CR „Boundary (Zuordnung nach Restore)“ gegen das Einschränkungsprotokoll: Fällt der Eintrag aus
+  (Rückstand), greift die Sperre der Provisionierung; kein Widerspruch.
+- Personen-CR: Austritt der Verantwortlichen folgt
+  [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b); die Kennung von I1 im Fall „Leserecht
+  je Identität“ nennt [LH-FA-43](../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) a) schon heute.
+- Decken-Regel: keine neue `SPEC-*`-, `ARC-*`-, ADR- oder Slice-Kennung im normativen Teil.
+
+### Verdikt der Nachschau
+
+**Annehmbar:** Restore-CR, Personen-CR, Security-CR und Policy-CR; N3 bis N6 gehen an den Verfasser.
+**Annahme-blockierend:** Provisionierungs-CR wegen N1, samt der Abdeckung der Klasse. Eine weitere Nachschau gibt es
+nach dem Skill nicht; ob N1 behoben ist, prüft der Auftraggeber bei der Annahme. Da der Provisionierungs-CR nach dem
+Restore-CR und vor dem Security-CR steht, hält N1 die Annahme von Security- und Policy-CR in der vorgeschlagenen
+Reihenfolge auf, nicht ihren Inhalt.
+
+`make docs-check-host`: 0 Befunde, mit Nachschau im Arbeitsbaum.
