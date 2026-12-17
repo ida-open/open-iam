@@ -111,8 +111,8 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
    unter Last stabil, ohne die Zusicherung zu
    ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
-8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double
-   ohne Einschraenkung keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
+8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar
+   und gegen das Double keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
    bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
    wann ein `teil` steht. Lesart A: `SPEC-299` Nr. 2 c) nennt den Bericht des Doubles ohne `teil`. Lesart B: Der zweite
    Teil ist Ist; der Tag trägt allein den ersten.
