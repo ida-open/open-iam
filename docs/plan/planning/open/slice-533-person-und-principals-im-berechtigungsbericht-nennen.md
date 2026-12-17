@@ -97,7 +97,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Identität nur mit Leserecht auf ihren Bericht, sonst ohne Spur; Principals mit Aussteller und Kennung nur mit dem
       Leserecht auf die Zuordnungen, sonst ausgewiesen ohne; keine Attribute außer der Kennung für eine Identität, die
       allein als Person oder weitere Identität erscheint; eine Zuordnung zu einer gelöschten Identität erscheint nicht.
-      Abruf und Export tragen dasselbe (`SPEC-313` Nr. 5).
+      Abruf und Export tragen dasselbe (`SPEC-313` Nr. 5). Das KDoc von `AccessReportPort` in `AccessReports.kt`
+      („ohne Zuweisung und ohne Zugriff ist das Ergebnis leer“) folgt der Lesart in `SPEC-313` Nr. 1:
+      leer nur, wenn keine weitere Identität ihrer Person erscheint; nach Rolle oder Angebot ohne Einträge.
 - [ ] **Fälle in `make test`** entlang der Matrix in §3, im Modul und als Vertragsfälle in `AccessReportContract`,
       gegen Double und Umsetzung: je ein Fall für „Happy Path (Person)“, „Boundary (Rolle)“, „Boundary
       (Verantwortung)“ mit allen drei Stufen, „Boundary (Austritt der Verantwortlichen)“, „Boundary (Leserecht je
@@ -105,14 +107,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Leserecht auf Zuordnungen)“, „Boundary (Pseudonym bei Person)“ (weder Pseudonym noch Klartext), „Negative
       (Mandant)“ (P1 in A und B, nur I1), „Negative (Deny-by-default)“ und „Negative (gelöschte Identität)“; dazu die
       bestehenden Kriterien von [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) mit den
-      neuen Feldern unverändert grün.
+      neuen Feldern unverändert grün. `RPT-SC-05` in `AccessReportContract` (KDoc „ohne Zuweisung und ohne Zugriff
+      leer“) folgt derselben Lesart, mit einem Gegenfall: Identität ohne Zuweisung, deren weitere Identität der Person
+      erscheint, ist nicht leer.
 - [ ] **Pflichtfälle der E2E in der Basiskomposition**: die Szenarien, die Liefer-Punkt 1 von slice-532 in `SPEC-317`
       festlegt (Export mit Person und Principals, ohne Leserecht auf die Zuordnungen, über die Mandantengrenze), die
       Erweiterung von `TEN-E2E-008` um die Personen im Export und die Abfrage der Zuordnungen nach
     [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
-      und der Payload-Scanner (`SEC-34`) über den Export des ganzen Mandanten mit synthetischen Kennungen der
-      Zuordnung einer gelöschten Identität ohne Treffer; je mit Gegenprobe (entfernter Fall lässt das Target
-      scheitern).
+      und der Payload-Scanner (`SEC-34`) über den Export des ganzen Mandanten (Exporte nach jeder Identität, Rolle und
+      jedem Angebot, `SPEC-313` Nr. 5) mit synthetischen Kennungen der Zuordnung einer gelöschten Identität ohne
+      Treffer, ausgeführt von einem Aufrufer mit Leserecht auf die Zuordnungen; je mit Gegenprobe
+      (entfernter Fall lässt das Target scheitern).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -169,7 +174,8 @@ Komponente ist eine Planänderung.
 | Governance-E2E der Basiskomposition (Ort aus slice-509) | update | neue Szenarien aus `SPEC-317`, Erweiterung `TEN-E2E-008`, `SEC-34` über den Export |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 
-**Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier):**
+**Zustandsraum (vorläufig; die Matrix mit Fällen steht vor dem Code hier). Vor dem Start liest der Planner §2 und
+§3 ganz gegen `SPEC-313`, `SPEC-338`, `SPEC-383` und Liefer-Punkt 1 von slice-532:**
 
 | Achse | Stände |
 |---|---|
@@ -178,7 +184,7 @@ Komponente ist eine Planänderung.
 | Leserecht auf die Zuordnungen | ja · nein |
 | Sicht | nach Identität I1 · nach Identität I2 · nach Rolle · Export je Filter · Export des ganzen Mandanten |
 | Identitätsart | `PERSON` · Dienstidentität |
-| Verantwortliche der Dienstidentität | wirksam · unter `SECURITY_HOLD` · gewechselt (I3) · gelöscht · ausgetreten |
+| Verantwortliche der Dienstidentität | wirksam · unter `SECURITY_HOLD` · gewechselt (I3) · gelöscht · ausgetreten · Austritt fällig, noch nicht ausgeführt |
 | Principals der Identität | keiner · einer · mehrere · einer auch in Mandant B zugeordnet |
 | Attribute | ohne Pseudonym · mit pseudonymisiertem Attribut |
 | Zuordnung einer gelöschten Identität | keine · vorhanden |
@@ -211,10 +217,10 @@ iam/application/*/src/main` nennt eine Klasse, die sie umsetzt.
   Aufbau, den die Governance-E2E aus slice-509 nicht hat (etwa einen zweiten Mandanten mit demselben Principal oder
   einen Lauf des Payload-Scanners über Exporte). Dann trägt ein eigener Slice die E2E, und dieser behält Liefer-Punkte
   1 und 2.
-- `in-progress` → `open` (blockiert): Die Prüfung des Leserechts je Identität verlangt eine Entscheidung der Policy je
-  Identität, die `SPEC-313` Nr. 1 (allein `access.report.read`, ohne weitere Leseberechtigung des Typs) nicht trägt,
-  und die Festlegung aus slice-532 deckt sie nicht. Dann wartet der Slice auf den Architect, oder, wenn die Zusage
-  fehlt, auf den Change Request nach
+- `in-progress` → `open` (blockiert): Die Prüfung des Leserechts je Identität verlangt mehr als die Entscheidung über
+  `access.report.read` am Objekt des Filters und je weitere Identität der Person (`SPEC-383`), etwa eine Prüfung je
+  Zuweisung im Bericht nach Rolle, und die Festlegung aus slice-532 deckt sie nicht. Dann wartet der Slice auf den
+  Architect, oder, wenn die Zusage fehlt, auf den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 
 ## 5. Closure-Trigger
@@ -233,9 +239,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Leserecht je Identität ist im Bestand nicht vorgesehen: `SPEC-313` Nr. 1 macht `access.report.read` zur
-  einzigen Leseberechtigung je Mandant. „Boundary (Leserecht je Identität)“ verlangt eine Prüfung je Identität der
-  Person, im Bericht nach Rolle je Zuweisung. Je nach Festlegung kostet das eine Entscheidung der Policy je Identität
+- Das Leserecht je Identität kostet Entscheidungen der Policy: `SPEC-383` prüft `access.report.read` am Objekt des
+  Filters und im Bericht nach Identität je weitere Identität der Person. „Boundary (Leserecht je Identität)“ verlangt
+  diese Prüfung je Identität der Person. Je nach Festlegung kostet das eine Entscheidung der Policy je Identität
   und berührt die Antwortzeit ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)); Rückführung
   nach §4.
 - Die Person einer Dienstidentität hängt am Stand der Verantwortung zum Abruf. Unter `SECURITY_HOLD` gilt die

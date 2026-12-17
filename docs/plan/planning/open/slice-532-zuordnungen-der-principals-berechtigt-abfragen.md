@@ -23,9 +23,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Zuordnung, Schlüssel, Zuordnung einer gelöschten Identität) · `SPEC-313` (Liefer-Punkt 1, für
 [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md)) · `SPEC-314` (Fehlercodes,
 Berechtigungen der Governance) · `SPEC-126` · `SPEC-351` (`GET /v1/principal-links`) · `SPEC-317`
-(Governance-E2E) · `SPEC-304` (`TEN-E2E-008`) · `SPEC-057` (`SEC-34`) · Rückverfolgbarkeitstabelle der
-Spezifikation (Zeilen der Authentisierung und der Berechtigungsberichte) — geändert allein in Liefer-Punkt 1 durch
-den Architect.
+(Governance-E2E) · `SPEC-304` (`TEN-E2E-008`) · `SPEC-057` (`SEC-34`) · `SPEC-383` (Ressource von
+`access.report.read`) · `SPEC-338` (Verantwortliche, Wegfall, `lost`) · `SPEC-348` (Person nach Nr. 5,
+`PrincipalIdentity`) · Rückverfolgbarkeitstabelle der Spezifikation (Zeilen der Authentisierung, der
+Berechtigungsberichte, der Dienstidentitäten, der Mandantentrennungs-E2E, der Governance-E2E und des Datenschutzes) ·
+`spec/architecture.md` (`ARC-080`, Schichtzeile der Governance, Zusage zu den Berichten) — geändert allein in
+Liefer-Punkt 1 durch den Architect. Schon in der Spezifikation, Historie-Zeile „Lastenheft 0.101.0, Personen im
+Berechtigungsexport“: Ressource von `access.report.read` am Objekt des Filters und je weitere Identität der Person
+(`SPEC-383`), leerer Bericht als Lesart zu „Boundary (leer)“ und e) mit offener Frage an den Operator (`SPEC-313`
+Nr. 1), `identityAttributes` einer weiteren Identität der Person leer (Nr. 3), Lesart zum Export des ganzen Mandanten
+samt Nachweis mit Leserecht auf die Zuordnungen (Nr. 5), Person in `SPEC-338` Nr. 8.
 
 **Verantwortlich:** —
 
@@ -133,15 +140,46 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
         Principals je Identität mit Aussteller und Kennung, die Auszeichnung „ohne Verantwortliche“ und „Principals
         nicht ausgewiesen“ (ohne Leserecht auf die Zuordnungen), keine Auszeichnung für ausgelassene Identitäten,
         weitere Identitäten der Person allein mit Kennung; Reihenfolge im Export (`SPEC-313` Nr. 5); die Prüfung des
-        Leserechts je Identität der Person; Schema des Exports.
+        Leserechts je Identität der Person; Schema des Exports. Dazu der Person-Begriff des Berichts gegen `SPEC-348`
+        Nr. 5: Dort ist die Person einer Dienstidentität das Ziel von `identity_responsible` auch bei `lost` wahr
+        (nach Austritt, `SPEC-338` Nr. 5) und ohne Relation sie selbst (nach Löschen); der Bericht verlangt in beiden
+        Fällen „ohne Person“, unter `SECURITY_HOLD` und `TEMPORARY_ABSENCE` aber die Verantwortliche. Festzulegen sind
+        die Herkunft der Person im Bericht (Erweiterung von `PrincipalIdentity` oder die Daten nach `SPEC-338`; der
+        Vergleich bleibt allein bei `PrincipalIdentity`) und ein Feld für den Wegfall, weil
+        `responsible { identityId?, effective }` Sperre und Wegfall nicht unterscheidet. Welcher Wegfall: der nach
+        [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) (Austritt, `DELETED`,
+        Löschen), also `lost` nach `SPEC-338` Nr. 5, nicht der Wegfalleintrag, den `SPEC-338` Nr. 5 auch bei
+        Sicherheitssperre und fälligem, noch nicht vollzogenem Austritt schreibt; bei beiden bleibt die Person
+        („Boundary (Verantwortung)“, e) „auch während diese Verantwortung nicht wirksam ist“), und die Matrix führt
+        den fälligen Austritt als eigenen Stand. Ferner: ob der Bericht nach Angebot (`byOffer`) und der Export mit
+        `offerId` Person und Principals nennen —
+        [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) e) bindet sie an Abruf und Export
+        nach b) (nach Identität und nach Rolle), d) nennt die Zugriffe aus Angeboten; Kennungen von Principals in einer
+        Sicht, die das Lastenheft dafür nicht nennt, berühren
+        [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten). Und die Form einer
+        Identität ohne Eintrag: `AccessReportEntry` steht je Zuweisung bzw. Zugriff, eine weitere Identität erscheint
+        mit ihren Principals aber „auch ohne Zuweisung“; die Form muss sie samt Principals tragen und mit der Lesart
+        zu „Boundary (leer)“ in `SPEC-313` Nr. 1 übereinstimmen, auch nach der Antwort des Operators.
       - e) **Fälle:** neue Szenarien in `SPEC-317`, `TEN-E2E-008` in `SPEC-304` und `SEC-34` in `SPEC-057` für die
         Kriterien der drei Anforderungen und die Pflichtfälle von
         [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), dazu die Zeilen der
-        Rückverfolgbarkeitstabelle.
+        Rückverfolgbarkeitstabelle (`SPEC-280`), auch die zu
+        [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten),
+    [LH-FA-23](../../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+        [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) und
+        [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
       - f) **Bedrohung:** die Offenlegung von Aussteller und Kennung über Abfrage, Export, Fehlerantwort, Log und
         Mandantengrenze im Bedrohungsregister nach
         [MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md) — `THR-035` erweitert oder eine neue
-        Kennung, mit Ausgang.
+        Kennung, mit Ausgang; dazu in
+        [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
+        (Proposed) die Zeile zu `THR-035` mit „Warum tragbar“ und Trigger, weil ein weitergegebener Export jetzt
+        Kennungen von Principals tragen kann, auch eine E-Mail-Adresse.
+      - g) **Sicht:** `ARC-080`, die Schichtzeile von `ARC-077` bis `ARC-080` (über welchen Vertrag
+        `open-iam-governance` die Zuordnungen liest) und die Zusage zu den Berechtigungsberichten in der Tabelle der
+        Sicherheitszusagen von `spec/architecture.md` nennen Person und Principals.
+      - h) **Komposition ohne Identitäten:** was der Bericht zu Person und Principals nennt, wenn die Identitäten
+        nicht eingebunden sind (`SPEC-348` Nr. 3, `LIB-E2E-002`).
       Jede verworfene Alternative steht mit Grund in der ADR oder neben der Festlegung.
 - [ ] **Abfrage der Zuordnungen** in `open-iam-identity` nach der Festlegung a) bis c), mit Fällen in `make test`
       entlang der Matrix in §3: „Happy Path (Abfrage)“ (Zuordnungen von I1 sind P1 und P2, die von P3 ist I2);
