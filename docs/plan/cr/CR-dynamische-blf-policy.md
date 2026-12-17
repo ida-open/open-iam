@@ -1,7 +1,17 @@
 # CR — Fachdomänenunabhängige dynamische Policy-Entscheidungen
 
 **Projekt:** ida-open/open-iam  
-**Status:** Entschieden, Annahme in der Reihenfolge nach §7 ausstehend (2026-12-17)  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.104.0  
+**Vergebene Kennungen:** in Abschnitt 3 „Fachdomänenunabhängige Zugriffsentscheidung“
+[LH-FA-58](../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung),
+„Vertrauenswürdige Sicherheitsinformationen und verpflichtende Auflagen“
+[LH-FA-59](../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen),
+„Generische Trust-Infrastruktur“ [LH-FA-60](../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur),
+„Neubewertung und kontrollierte Durchsetzung“
+[LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung);
+„Datenhaltung, Begriffe und globaler Ausschluss“ ohne eigene Kennung, eingearbeitet in
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a), Abschnitt 5 und das Glossar; Abschnitt 5
+[LH-QA-43](../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
 Annahme in §7, der Antrag zur Provisionierung kommt zuletzt. Die offenen Punkte in §7 sind nicht entschieden; wer sie
 entscheidet, sagt §7.  
