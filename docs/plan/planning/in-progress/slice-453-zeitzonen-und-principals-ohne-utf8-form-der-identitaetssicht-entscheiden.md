@@ -173,7 +173,8 @@ Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen
   im Klassenpfad nennen, neu (§6). Im Verhalten nach außen ändert sie nach dem Absatz oben nichts. Die Closure-Notiz
   nennt die Lesart und stellt die Frage; ein Change Request entsteht nur bei abweichender Antwort.
 - **Fälle** (`IdentityViewGapsTest`, je mit beiden Principals aus `unencodable`, `@spec SPEC-346 Nr. 3 g)`; der Fall
-  `ohne Festlegung ist der Ausgang …` geht in F1 bis F5 auf und verliert „ohne Festlegung“ im Namen und im KDoc):
+  `ohne Festlegung ist der Ausgang …` geht in F1, F3, F5 und F6 auf, die je eine seiner vier Operationen tragen; F2,
+  F4 und F7 sind neu):
   - F1 `isDormant` mit Ruheeintrag eines anderen Principals zu Art und `ref`: `ACCESS_DENIED`, `readableKeyIds`
     gefragt, `mac` nicht.
   - F2 `isDormant` ohne Ruheeintrag zu Art und `ref`: `false`, kein Aufruf des Ports.
@@ -189,12 +190,32 @@ Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen
   F6 und der Fall zu `resolve` werden rot (die Fälle führen keine Zeile ohne Aussteller und Kennung, sonst fängt die
   Prüfung in `PrincipalKeys.key` sie auf); M2 die Prüfung in `PrincipalKeys.key` entfällt → F1 wird rot (`mac`
   gefragt oder anderer Ausgang).
+- **Namen der Fälle** (Implementer): F1 „die Ruhenssicht mit Ruheeintrag zu Art und ref weist einen Principal ohne
+  UTF-8-Form nach der Schlüsselprüfung ohne mac ab“, F2 „die Ruhenssicht ohne Ruheeintrag zu Art und ref ergibt für
+  einen Principal ohne UTF-8-Form ruht nicht, ohne Port“, F3 „der Personenvergleich mit einem anderen Principal weist
+  einen Principal ohne UTF-8-Form in beiden Reihenfolgen ab“, F4 „der Personenvergleich eines Principals ohne
+  UTF-8-Form mit sich selbst ergibt dieselbe Person“, F5 „belongsTo weist einen Principal ohne UTF-8-Form ab“, F6
+  „identitiesOfActors weist einen Principal ohne UTF-8-Form ab, dessen Zuordnung die Änderung nicht nennt“, F7
+  „identitiesOfActors liest einen Principal ohne UTF-8-Form, dessen Zuordnung die Änderung nennt, nach der Änderung“.
+  F3 hält die Mac-Eingaben fest (Liste der Eingaben je Aufruf von `mac`), damit „allein für den gewöhnlichen
+  Principal“ ein Vergleich mit dessen Eingabe nach `SPEC-346` Nr. 2 ist, nicht eine Zählung.
+- **Kriterien im Bezug:** Die Boundary- und Negative-Kriterien von
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) bleiben vom Slice unberührt:
+  Er ändert keinen Hauptcode, und die Fälle F1 bis F7 halten allein `SPEC-346` Nr. 3 g); das Deny-by-default
+  tragen F1, F3, F5 und F6 als `ACCESS_DENIED`.
 - **Akzeptiertes Negativ:** `PrincipalLinkPort` (Eingabe eines solchen Principals bei `LINK` und Anforderung) hat im
   Hauptcode keine Umsetzung; `SPEC-346` Nr. 3 g) regelt die Lesesichten, nicht die Eingaben nach Nr. 4 a). Kein Pfad
   reicht heute einen solchen Principal dorthin; der Slice, der den Port umsetzt, liest Nr. 3 g) und Nr. 4 a) für seine
   Eingaben. Keine eigene Folgepflicht.
 - Keine ADR: Die Fassungen präzisieren die Spezifikation ohne Architektur-Wirkung und weichen von keiner `Accepted`-ADR
   ab.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `IdentityViewGapsTest` „ohne Festlegung ist der Ausgang von Ruhenssicht und Personenvergleich für einen Principal ohne UTF-8-Form“ | `IdentityViewGapsTest` „die Ruhenssicht mit Ruheeintrag zu Art und ref weist einen Principal ohne UTF-8-Form nach der Schlüsselprüfung ohne mac ab“ | `IdentityViewGapsTest` „der Personenvergleich mit einem anderen Principal weist einen Principal ohne UTF-8-Form in beiden Reihenfolgen ab“ · `IdentityViewGapsTest` „belongsTo weist einen Principal ohne UTF-8-Form ab“ · `IdentityViewGapsTest` „identitiesOfActors weist einen Principal ohne UTF-8-Form ab, dessen Zuordnung die Änderung nicht nennt“ |
 
 ## 4. Trigger
 
