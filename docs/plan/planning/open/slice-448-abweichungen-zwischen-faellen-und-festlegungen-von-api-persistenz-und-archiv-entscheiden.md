@@ -22,7 +22,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` · `SPEC-382` Nr. 1 h) · `SPEC-383`
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
+`SPEC-382` Nr. 1 h) · `SPEC-383`
 · `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
