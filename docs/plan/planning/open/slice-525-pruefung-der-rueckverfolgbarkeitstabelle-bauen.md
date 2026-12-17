@@ -39,7 +39,7 @@ Security-Testkatalogs oder Inspektion). Heute prüft weder ein Gate noch eine Re
 die Tabelle.
 
 **Herkunft:**
-[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund mit dem gelesenen Pfad.

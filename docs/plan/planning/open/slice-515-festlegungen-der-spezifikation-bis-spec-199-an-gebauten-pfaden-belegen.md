@@ -45,7 +45,7 @@ tragen je mindestens einen Fall mit ihrem Tag: bestehende Fälle bekommen den Ta
 entstehen.
 
 **Herkunft:**
-[slice-491](../done/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
+[slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Test nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund mit dem gelesenen Produktpfad.

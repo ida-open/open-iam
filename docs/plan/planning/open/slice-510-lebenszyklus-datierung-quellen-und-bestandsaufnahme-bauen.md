@@ -33,7 +33,7 @@ Boundary, Negative ·
 nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
 eigener Schritt des Architects.
 Träger nach
-[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-226`
 · `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` · `SPEC-233` · `SPEC-305` · `SPEC-306` · `SPEC-361` · `SPEC-363` ·
 `SPEC-364` · `SPEC-369` · `SPEC-370` · `SPEC-371` · `SPEC-372` · `SPEC-373` · `SPEC-374` · `SPEC-375` · `SPEC-376` ·
@@ -59,7 +59,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 produktiv in der Referenzanwendung. Lebenszyklus, Datierung und Löschfrist des Mandanten teilen die Zeitsteuerung
 `ARC-060`, die fällige Daten und Löschfristen prüft und den Löschlauf der Mandanten ausführt.
 
-**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -70,7 +70,7 @@ Grund.
 - Löschung mit Sperrvermerken — sie trägt slice-460.
 - Der E2E-Beleg des Mandantenlöschlaufs — ihn trägt slice-458; er setzt die hier gebaute Mandantenverwaltung voraus.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 

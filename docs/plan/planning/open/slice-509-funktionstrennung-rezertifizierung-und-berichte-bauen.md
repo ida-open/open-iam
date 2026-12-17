@@ -23,7 +23,7 @@ Boundary ·
 
 **Berührte Spec-Stellen:** `SPEC-311` · `SPEC-312` · `SPEC-313` · `SPEC-316` · `SPEC-318` · `SPEC-324` · `SPEC-325` ·
 `SPEC-326` · `SPEC-333` — gelesen, nicht geändert; Träger dieser Stellen nach
-[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects.
 
@@ -45,7 +45,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `open-iam-governance` setzt Funktionstrennung mit Ausnahmen, Rezertifizierungskampagnen und
 Berechtigungsberichte produktiv um; die Governance-E2E laufen in der Basiskomposition.
 
-**Herkunft:** [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
+**Herkunft:** [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) ordnet
 diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
@@ -55,7 +55,7 @@ Grund.
 - Anfragen, Angebote und befristete Zuweisungen — sie trägt slice-508.
 - Die Governance-E2E in weiteren Kompositionen — sie trägt slice-512.
 - Positionen anderer Träger — die Zuordnung in
-  [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
+  [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3 nennt sie; ein
   hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
 - Keine Änderung des Lastenhefts — ein Kriterium, das kein Satz trägt, geht als Spec-Lücke an den Architect (§4).
 
