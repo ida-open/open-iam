@@ -12,7 +12,6 @@ import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import io.github.pt9912.openiam.iam.access.AssignmentGate
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -33,7 +32,7 @@ import java.util.Base64
  */
 class Freigabe(
     private val installationId: String = Basiskomposition.INSTALLATION_ID,
-    private val deklarationen: ProcessDeclarations = AssignmentGate.DECLARATIONS,
+    private val deklarationen: ProcessDeclarations = Basiskomposition.PROZESS_DEKLARATIONEN,
 ) {
     private val ersteller = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     private val freigebender = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()

@@ -18,6 +18,9 @@ internal object MutationRightsModel {
     /** Prozess aus [backgroundRules]. */
     const val TEAM_PROCESS = "team_nach_berechnung"
 
+    /** Prozess aus [backgroundLinkRules]. */
+    const val LINK_PROCESS = "link_nach_berechnung"
+
     /** Rolle mit [TEAM_PERMISSION], die der Prozess aus [backgroundRules] zuweist. */
     val TEAM_ROLE: UUID = UUID.fromString("6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5")
 
@@ -138,6 +141,33 @@ internal object MutationRightsModel {
              {"stepId":"assign","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
                "roleId":{"op":"literal","type":"UUID","value":"$TEAM_ROLE"}}}]}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Regelpaket der Hintergrundverarbeitung mit Relationsbefehl: die Rechenregeln aus [backgroundRules] und der Prozess
+     * [LINK_PROCESS], der bei jedem `ObjectChanged.v2` `UPDATED` einer Identität, deren gespeichertes `x_display_name`
+     * [TEAM_VALUE] ist, [LINK] vom Objekt [probe] des Prüftyps zu ihr anlegt.
+     */
+    fun backgroundLinkRules(probe: UUID): ByteArray = """
+        {"formatVersion":"1","packageId":"background-link","version":"1","schemaRefs":["$TYPE","identity"],
+         "rules":[{"ruleId":"team_name","typeId":"identity","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
+           "value":{"op":"attr","source":"resource","name":"x_department"}
+         }},{"ruleId":"summary","typeId":"$TYPE","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+           "value":{"op":"attr","source":"resource","name":"x_display_name","path":["$LINK"]}
+         }},{"ruleId":"in_team","typeId":"identity","when":{"op":"eq","args":[
+           {"op":"attr","source":"resource","name":"x_display_name"},
+           {"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}
+         ]},"effect":{"kind":"DECIDE","decision":"TEAM","explanation":"Anzeigename ist $TEAM_VALUE"}}],
+         "processes":[{"id":"$LINK_PROCESS",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"in_team"},
+             {"stepId":"route","type":"BRANCH","on":"check","then":"link","otherwise":"END"},
+             {"stepId":"link","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
+               "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
+               "sourceId":{"op":"literal","type":"UUID","value":"$probe"},
+               "targetId":{"op":"attr","source":"resource","name":"${'$'}id"}}}]}]}
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)

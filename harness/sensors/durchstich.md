@@ -60,6 +60,10 @@ und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheb
 die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
 `REJECTED`). Nachdem ein Prozess aus der Änderung einer anderen Person ihm die Rolle zugewiesen hat, wird das zweite
 Rückschreiben mit seinen Urhebern abgewiesen: Der Wert ist unbestimmt, mit Vermerk und Audit `REJECTED`.
+Zwei weitere Fälle legen statt der Zuweisung mit `CREATE_RELATION` eine Beziehung von einem Prüfobjekt zur Identität
+an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entsteht sie im zweiten Schritt mit Audit
+`EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
+`REJECTED`, keine Beziehung.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
@@ -223,8 +227,9 @@ Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem
 Die eingebundene Archivstrecke verwendet eine getrennte PostgreSQL-Instanz.
 Die Fälle der Hintergrundverarbeitung ersetzen den Teilnehmer für den Sollzustand: Mit dem `DesiredStateRecorder`
 der Referenzkomposition scheitert jede Prozess-Zuweisung der registrierten Rolle mit `ClassCastException`, die Instanz
-bleibt `RUNNING`; Träger ist slice-246. Ein Prozessbefehl auf eine Beziehung des Objektmodells ist nicht belegt, die
-Objektkomponente bindet für Prozesse keinen Relationsbefehl.
+bleibt `RUNNING`; Träger ist slice-246. Von den Relationsbefehlen eines Prozesses fährt der Lauf allein
+`CREATE_RELATION`; `DELETE_RELATION` und `REPLACE_RELATION` prüft `make test` in `blf-engine`. Die Objektbefehle
+`CREATE_OBJECT` und `UPDATE_OBJECT` bindet die Referenzkomposition nicht.
 Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
 Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` schreibt der Lauf
 nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-report.md)); Szenario-Fixtures nach

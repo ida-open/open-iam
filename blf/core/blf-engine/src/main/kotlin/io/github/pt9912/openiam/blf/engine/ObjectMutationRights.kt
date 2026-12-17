@@ -140,16 +140,18 @@ class ObjectMutationRights(
     /**
      * Prüft das Delta aus [objects] und [relations] (SPEC-440 Nr. 5 k)). Eine entfernte Relation trägt den
      * Ruhenszustand aus [restricted], ohne ihn nicht ruhend; eine neue, noch nicht bestehende geht von [source] aus.
+     * [context] ist der Kontext der Prüfung (SPEC-388 Nr. 1 b)).
      */
     internal fun check(
         tx: Transaction, prepared: Prepared, handle: RightsChangeHandle, at: Instant, write: WriteContext,
         objects: List<PlannedObjectChange>, relations: RelationPlan, source: UUID, rejection: ObjectRejectionTarget,
+        context: RightsCheckContext = RightsCheckContext.COMMAND,
     ): Checked {
         check(objects.all { entry -> listOfNotNull(entry.before, entry.after).all { it.tenantId == write.tenantId } })
         val plannedRelations = plannedRelations(tx, write.tenantId, source, relations)
         val relevant = auditChange(prepared, objects, plannedRelations)
         val planned = PlannedChange(objects, plannedRelations)
-        val command = RightsChange(at, RightsCheckContext.COMMAND, planned, emptyList(), emptyList(), emptyList(),
+        val command = RightsChange(at, context, planned, emptyList(), emptyList(), emptyList(),
             IdentityMembershipChange(emptyList(), emptyList()), null, null)
         val checked = when (val decision = guard.check(tx, handle, command, write.actors)) {
             is RightsCheck.Reject -> throw rejection.of(decision.code, rightsChange = relevant)
@@ -157,7 +159,8 @@ class ObjectMutationRights(
                 if (index in decision.evaluatedActorIndexes) actor.copy(checked = true) else actor
             }
         }
-        val causes = CauseSet.of(write.causes.origins, checked.toSet(), write.causes.unknown)
+        val causes = if (checked.isEmpty()) write.causes else
+            CauseSet.of(write.causes.origins, checked.toSet(), write.causes.unknown)
         return Checked(write.copy(causes = causes, actors = checked), relevant)
     }
 

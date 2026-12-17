@@ -828,7 +828,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Ereignis noch Audit; das Ergebnis nennt den Stand. Nennt die Änderung ein pseudonymisiertes Attribut, gilt sie
      stets als Änderung, auch für den Befehl eines Prozesses; sie bildet die Gleichheitsformen neu (SPEC-235 Nr. 7 a)).
    - e) Besteht die Relation zwischen Quelle und Ziel schon, legen `createRelation`, `create` und `addRelations` keine
-     zweite an; das Ergebnis nennt die bestehende, ohne Wirkung.
+     zweite an; das Ergebnis nennt die bestehende, ohne Wirkung. Das gilt auch, wenn `removeRelations` derselben
+     Änderung sie nennt: Sie bleibt mit Kennung, Version und Ruhen bestehen, und weder ihr Entfernen noch ein Anlegen
+     entsteht. Berechtigung, Kennung und `expectedVersion` des genannten Entfernens werden wie sonst geprüft; wirksam
+     ist allein der Unterschied zwischen dem Stand davor und danach, auch für die Kardinalität und die Prüfung auf
+     Vorteile.
    - f) `delete` entfernt die ausgehenden Relationen des Objekts, auch eine auf sich selbst, in derselben Transaktion,
      je mit Audit und `RelationChanged.v2`, ohne `relation.delete` zu fragen (SPEC-383 Nr. 3); für eingehende gilt
      SPEC-125 b). Bei `delete` ist `relations` im Ergebnis leer. `decisions` folgt h).
@@ -3762,7 +3766,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    | `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern | die Werte den gespeicherten gleichen |
    | `CREATE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation anlegen | sie besteht |
    | `DELETE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation entfernen | sie nicht besteht |
-   | `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und die zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht |
+   | `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und die zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht besteht oder die neue ist (d)) |
    | `ASSIGN_ROLE` | `identityId`, `roleId`, `validFrom?`, `validTo?` | Rolle direkt zuweisen, Herkunft `RULE` (SPEC-309) | eine nicht beendete Zuweisung der Rolle besteht; sie bleibt unverändert |
    | `END_ASSIGNMENT` | `identityId`, `roleId` | die Zuweisung mit `REVOKED` beenden, die ein Prozess desselben Regelpakets unmittelbar angelegt hat | es keine solche gibt |
    | `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage der Art `ASSIGN` anlegen (SPEC-310) | die Rolle ohne Ende zugewiesen oder eine Anfrage `ASSIGN` offen ist |
@@ -3786,6 +3790,15 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    - c) Ein Wechsel beendet erst und weist danach zu, sodass die Funktionstrennung je Transaktion den Stand nach dem
      Beenden prüft; eine Relation mit `max` 1 wechselt mit `REPLACE_RELATION`. Beenden und Zuweisen sind zwei
      Transaktionen; scheitert das Zuweisen, bleibt die Identität ohne beide Rollen.
+   - d) **Wechsel auf dasselbe Ziel** (Lesart der Spezifikation zu
+     [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g): Es nennt für einen Prozess, der eine Beziehung
+     entfernt und neu setzt, den Fall nicht, dass beide dieselbe sind; die Fassung folgt dem Satz zur schon getragenen
+     Rolle, deren Zuweisung unverändert bleibt). Nennt `REPLACE_RELATION` als `previousTargetId` das Ziel `targetId`,
+     ist die bisherige Relation die neue. Besteht sie, bleibt sie mit Kennung, Version und Ruhen unverändert, und der
+     Befehl endet mit `NO_EFFECT` und ihrer Kennung, ohne Ereignis und Audit; besteht sie
+     nicht, wird sie angelegt. Wirksam ist allein der Unterschied zwischen dem Stand vor und nach dem Befehl; so
+     nennt die Änderung an den Guard kein Tripel zweimal (SPEC-388 Nr. 1 b)). Dasselbe gilt für `update`
+     (SPEC-440 Nr. 2 e)).
 2. **Bedingungen:** Den Port fragt ein Befehl allein nach SPEC-382 Nr. 5 f). Alle übrigen Bedingungen gelten: verwaltete
    Typen und Relationen (`MANAGED_TYPE_WRITE_REJECTED`), `MutationGuard` (SPEC-366 Nr. 1 a)) mit der Zugriffsschranke
    und den Verantwortlichen eines Zielobjekts (SPEC-424), Zuweisungsschranke auch für das Beenden (SPEC-309), Antrag
@@ -3868,10 +3881,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (3) **Folge:** Wirkt der Befehl zu Gunsten (SPEC-386 Nr. 9 b)), geht die Instanz ohne Wiederholung nach
        `FAILED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` bei der Prüfung auf Vorteile oder der Frage an den
        Port sind kein Versuch: Der Schritt wird ohne Versuch und ohne Höchstzahl wiederholt (SPEC-382 Nr. 7, SPEC-124,
-       SPEC-454 Nr. 3 c)), und jeder Durchlauf erfasst sein Ereignis. Jede andere Abweisung ist ein gescheiterter
-       Versuch nach `retryPolicy` (SPEC-462 Nr. 7); mit erschöpften Versuchen geht die Instanz nach `FAILED`. Jeder
-       Versuch erfasst sein Ereignis. Gelingt das Schreiben nicht, gilt SPEC-442 Nr. 3; die Folge ist dann die
-       Wiederholung der Verarbeitung ohne Aufrufer.
+       SPEC-454 Nr. 3 c)), und jeder Durchlauf erfasst sein Ereignis. Die Wiederholung ohne Höchstzahl gilt allein
+       für diese Antworten; eine Ausnahme, mit der der Guard eine Verletzung seiner Vorbedingungen abweist (SPEC-388
+       Nr. 1 a)), ist keine Abweisung, erfasst kein Ereignis und ist ein gescheiterter Versuch nach `retryPolicy`. Jede
+       andere Abweisung ist ein gescheiterter Versuch nach `retryPolicy` (SPEC-462 Nr. 7); mit erschöpften Versuchen
+       geht die Instanz nach `FAILED`. Jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht
+       fehlt. Gelingt das Schreiben nicht, gilt SPEC-442 Nr. 3; die Folge ist dann die Wiederholung der Verarbeitung
+       ohne Aufrufer.
 
 4. **Standwahl bei `APPLY_COMMAND`:** Für `ObjectChanged.v2` und die am auslösenden Objekt direkt gelesenen Werte
    bildet ein fälliger Schritt mit frischem Befehl unter der Objektsperre nach SPEC-386 Nr. 6 zwei Kandidaten.
@@ -5326,7 +5342,10 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
      `Reject(POLICY_UNAVAILABLE)`, wie bei `decide` (SPEC-382 Nr. 1 b)); `TransactionFailed` erreicht den Aufrufer nach
      SPEC-441 Nr. 2, `ScopeViolation` als Programmfehler, ein Laufzeitfehler (`java.lang.Error`) unverändert. Ein
-     ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. `open` und `check`
+     ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. Ebenso vor dem Datenzugriff, auch ohne
+     aktives Modell, weist er mit `IllegalArgumentException` ohne Kennungen eine Änderung ab, die eine Kennung nach b)
+     mehrfach nennt, darunter dasselbe `RelationRef`, oder einen Eintrag ohne beide Seiten führt. Ein Verstoß gegen
+     eine Vorbedingung der Form nach a) oder b) ergibt nie `Reject(POLICY_UNAVAILABLE)`. `open` und `check`
      schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
    - b) **Vorgesehene Änderung.**
 
@@ -24047,4 +24066,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
+| 2026-12-17 | Wechsel einer Relation auf dasselbe Ziel: `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` lässt eine bestehende Relation unverändert und endet mit `NO_EFFECT`, `update` mit derselben Relation in `removeRelations` und `addRelations` ebenso; der Guard weist eine Änderung mit doppelter Kennung oder einem Eintrag ohne Seite vor dem Datenzugriff als Programmfehler ab, nie mit `POLICY_UNAVAILABLE`, und im Prozess ist diese Ausnahme ein gescheiterter Versuch, keine Wiederholung ohne Höchstzahl (SPEC-401 Nr. 1 d) und Nr. 3 e) (3), SPEC-440 Nr. 2 e), SPEC-388 Nr. 1 a)) |
 | 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
+| 2026-12-17 | Ereignis einer Abweisung im Prozess: jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht fehlt; die Ausnahme des Guards ist keine Abweisung und erfasst keines (SPEC-401 Nr. 3 e) (3)) |

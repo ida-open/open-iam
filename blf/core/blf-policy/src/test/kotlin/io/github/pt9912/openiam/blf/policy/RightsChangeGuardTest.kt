@@ -157,6 +157,47 @@ class RightsChangeGuardTest {
     }
 
     /**
+     * Dieselbe Kennung zweimal und ein Eintrag ohne Seite sind je Art des Deltas, für Objekte, Beziehungen, Rollen,
+     * Zuweisungen und Vermerke, mit und ohne aktives Modell `IllegalArgumentException` ohne Kennungen, ohne Zugriff
+     * nach `open` und ohne `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-388 Nr. 1 a) Form der Änderung vor dem Datenzugriff
+     */
+    @Test
+    fun `doppelte Kennung und Eintrag ohne Seite sind je Art IllegalArgumentException vor dem Datenzugriff`() {
+        val created = PlannedObjectChange(null, instance("document", DOCUMENT))
+        val owning = PlannedRelationChange(RelationRef("document_owner", DOCUMENT, OTHER_IDENTITY), null,
+            RelationState(dormant = false))
+        val role = PlannedRoleChange("rolle", null, RoleState(setOf("x"), emptyList()))
+        val assignment = PlannedAssignmentChange("zuweisung", null,
+            AssignmentState(OTHER_IDENTITY, "rolle", from, null, ended = false))
+        val record = PlannedRecordChange(RecordKind.ASSIGNMENT, "vermerk", null, RecordState(emptyMap(), RecordLinks()))
+        val base = change()
+        val malformed = mapOf(
+            "Objekt doppelt" to change(objects = listOf(created, created)),
+            "Objekt ohne Seite" to change(objects = listOf(PlannedObjectChange(null, null))),
+            "Beziehung doppelt" to change(relations = listOf(owning, owning)),
+            "Beziehung ohne Seite" to change(relations = listOf(owning.copy(after = null))),
+            "Rolle doppelt" to base.copy(roles = listOf(role, role)),
+            "Rolle ohne Seite" to base.copy(roles = listOf(role.copy(after = null))),
+            "Zuweisung doppelt" to change(assignments = listOf(assignment, assignment)),
+            "Zuweisung ohne Seite" to change(assignments = listOf(assignment.copy(after = null))),
+            "Vermerk doppelt" to base.copy(records = listOf(record, record)),
+            "Vermerk ohne Seite" to base.copy(records = listOf(record.copy(after = null))),
+        )
+        for (world in listOf(world(), GuardWorld(null, DecisionFixture.state()))) {
+            for ((name, delta) in malformed) {
+                val guard = world.guard()
+                val tx = tx()
+                val handle = guard.open(tx, TENANT)
+                val opened = world.reads
+                withoutIds<IllegalArgumentException>(delta, listOf(THIRD)) { c, a -> guard.check(tx, handle, c, a) }
+                assertEquals(opened, world.reads, name)
+            }
+        }
+    }
+
+    /**
      * W6: SPEC-388 Nr. 1 — `open` und `check` in der Transaktion eines anderen Mandanten und ein Objekt eines anderen
      * Mandanten im Delta, vorher oder allein nachher, sind `ScopeViolation` ohne Kennungen, ohne Sperre und ohne
      * Zugriff auf die Daten.
@@ -409,6 +450,27 @@ class RightsChangeGuardTest {
         for ((name, change) in variants) {
             assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(change), name)
         }
+    }
+
+    /**
+     * Im Kontext `PROCESSING` vergleicht der Guard eine neue Beziehung ohne Zuweisung wie einen Befehl: Hält die
+     * Identität des Urhebers [OWN] danach das freie Dokument über `document_owner`, ist es ein Vorteil; mit dem Dritten
+     * als Urheber besteht dieselbe Beziehung mit seiner Position.
+     *
+     * @spec SPEC-388 Nr. 1 b) Kontext der Verarbeitung mit Beziehungsdelta
+     * @spec SPEC-386 Nr. 4 d) neue Beziehung zu einer Identität des Urhebers
+     */
+    @Test
+    fun `im Kontext PROCESSING vergleicht der Guard eine neue Beziehung wie einen Befehl`() {
+        val free = DecisionFixture.state().put("document", DOCUMENT, "name" to value("frei"))
+        val world = GuardWorld(listOf(allowFree), free)
+        val owning = change(
+            relations = listOf(PlannedRelationChange(RelationRef("document_owner", DOCUMENT, IDENTITY), null,
+                RelationState(dormant = false))),
+            context = RightsCheckContext.PROCESSING,
+        )
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(owning, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0)), world.check(owning, THIRD))
     }
 
     /**
