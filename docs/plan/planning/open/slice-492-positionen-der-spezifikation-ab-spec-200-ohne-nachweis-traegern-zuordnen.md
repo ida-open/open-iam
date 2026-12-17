@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 sind es 155. Die Klassen und ihre Trägerform legt
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4 fest; Form und Regeln sind
 dieselben wie
-in [slice-490](slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
+in [slice-490](../next/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
 [slice-491](slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
 Lerneinträge hier gelten. Als letzter der drei Slices gleicht er die ganze Liste „Ohne Nachweis“ seines
 Closure-Stands mit allen drei Zuordnungstabellen ab und ordnet Positionen zu, die nach den Startmessungen der beiden
