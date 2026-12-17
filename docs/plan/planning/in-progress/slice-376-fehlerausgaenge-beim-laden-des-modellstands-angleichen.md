@@ -525,6 +525,8 @@ mit dem Literal-Fall des Folge-Commits:
 - Lesen der Schlüssel reicht eine Ladeabweisung durch → N-3 am Katalog.
 - `open` ruft `lockAssignments` ungeschützt, `open` fängt nur `BlfException`, `open` verschluckt
   `TransactionFailed` → N-3 am Guard.
+- An `81d97eb9b`: `checked` gibt einer `IllegalArgumentException` den Stand → N-3 und NV-3 am Katalog
+  (`FreigabenachweisTest`).
 
 ## 4. Trigger
 
