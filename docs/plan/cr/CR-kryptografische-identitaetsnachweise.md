@@ -273,9 +273,12 @@ Anforderungen, darunter [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governa
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); der Antrag
 [CR — Fachdomänenunabhängige Provisionierung](CR-fachdomaenenunabhaengige-provisionierung.md) ändert
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
-zuerst dieser Antrag, danach der zur dynamischen Policy; der später angenommene Antrag führt die Änderungen derselben
-Anforderung im selben Commit zusammen. Die Bindung von Ausstellern und Quellen an Mandanten nach
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls, ebenso der Antrag
+[CR — Einschränkungen überdauern den Restore](CR-einschraenkungen-ueberdauern-den-restore.md). Angenommen wird zuerst
+der Antrag zu den Einschränkungen nach dem Restore, danach dieser, danach der zur dynamischen Policy; der später
+angenommene Antrag führt die Änderungen derselben Anforderung im selben Commit zusammen. Der Antrag
+[CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
+Die Bindung von Ausstellern und Quellen an Mandanten nach
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
 nicht zwei. Der Notfallentzug nach Widerruf h) ist ein Fall der Schutzoperation, die der Antrag zur dynamischen Policy
 führt; wird dieser Antrag zuerst angenommen, steht der Notfallentzug bis dahin allein in
