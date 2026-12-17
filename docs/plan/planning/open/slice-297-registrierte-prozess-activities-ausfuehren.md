@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-005` Nr. 2 und 4 · `SPEC-401` Nr. 3 · `SPEC-440` Nr. 6 · `SPEC-454` Nr. 2–3, 6–7 ·
 `SPEC-457` Nr. 1–3 · `SPEC-462` Nr. 5 und 7–8.
 Träger nach
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-214`
 — gelesen, nicht geändert.
 

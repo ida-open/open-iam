@@ -23,7 +23,7 @@ Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix
 **Berührte Spec-Stellen:** `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
 `SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
 Träger nach
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
 — gelesen, nicht geändert.
 

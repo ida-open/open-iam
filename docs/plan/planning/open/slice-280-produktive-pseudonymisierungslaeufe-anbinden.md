@@ -23,7 +23,7 @@ Boundary nach [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nach
 **Berührte Spec-Stellen:** `SPEC-004` · `SPEC-213` · `SPEC-236` · `SPEC-239` · `SPEC-241` ·
 `SPEC-443` · `SPEC-484` · `SPEC-486` · `ARC-061`
 Träger nach
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-248`
 · `SPEC-495` — gelesen, nicht geändert.
 

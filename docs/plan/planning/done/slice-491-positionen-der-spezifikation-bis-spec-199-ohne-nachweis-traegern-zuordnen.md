@@ -51,7 +51,7 @@ gilt hier.
 - Keine Änderung der Spezifikation — eine Spec-Lücke bekommt einen Träger, der Wortlaut ändert sich erst dort.
 - Keine Positionen des Lastenhefts und keine Stellen ab `SPEC-200` — sie tragen
   [slice-490](../done/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
-  [slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md).
+  [slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md).
 - Keine Änderung der Matrix von Hand — `make spec-abdeckung` erzeugt sie; eine Stelle verlässt „Ohne Nachweis“ erst
   mit einem getaggten Fall.
 - Keine neue Welle — ein neuer Produkt-Slice bekommt eine offene Welle oder eine Zeile unter „Nächste Wellen“ der

@@ -40,7 +40,7 @@ Identität und Ziel den Sollzustand vor und nach einer Änderung auf allen Wegen
 einen Gewinn an Konto oder Zuordnung ab. Die Basiskomposition bindet ihn statt `PORT_NOT_CONFIGURED`.
 
 **Herkunft:**
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund mit dem gelesenen Pfad.

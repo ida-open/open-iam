@@ -43,7 +43,7 @@ Happy, Boundary, Negative ·
 nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
 eigener Schritt des Architects.
 Träger nach
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-209`
 · `SPEC-215` · `SPEC-216` · `SPEC-217` · `SPEC-218` · `SPEC-219` · `SPEC-221` · `SPEC-228` · `SPEC-234` · `SPEC-242` ·
 `SPEC-252` · `SPEC-261` · `SPEC-274` · `SPEC-275` · `SPEC-282` · `SPEC-283` · `SPEC-287` · `SPEC-298` · `SPEC-303` ·

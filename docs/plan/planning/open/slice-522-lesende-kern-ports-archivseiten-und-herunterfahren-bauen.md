@@ -46,7 +46,7 @@ Seite auf `ARCHIVE_PAGE_SIZE` und weist einen kleineren Wert als `ARCHIVE_CONFIG
 Basiskomposition der Referenzanwendung bindet die drei Umsetzungen.
 
 **Herkunft:**
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund mit dem gelesenen Pfad.

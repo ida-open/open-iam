@@ -37,7 +37,7 @@ in den Testkits `blf-testing` und `open-iam-testing`), trägt mindestens einen F
 bekommen den Tag, wo sie den Satz prüfen, fehlende Fälle entstehen.
 
 **Herkunft:**
-[slice-492](../in-progress/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+[slice-492](../done/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Test nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund mit dem gelesenen Produktpfad.
