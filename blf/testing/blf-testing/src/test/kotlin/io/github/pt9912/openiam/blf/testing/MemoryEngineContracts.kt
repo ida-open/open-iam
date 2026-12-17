@@ -38,7 +38,10 @@ internal object MemoryEngineContracts {
         },
     )
 
-    /** Broker im Speicher auf einer eigenen Uhr je Fall. */
+    /**
+     * Broker im Speicher auf einer eigenen Uhr je Fall, mit der Umsetzung des Eingangs aus `blf-engine` als Mittel von
+     * `MSG-CT-15`; [defect] gilt für Broker und Umsetzung.
+     */
     fun broker(
         intake: MessageIntakePort,
         defect: EngineDefect?,
@@ -48,7 +51,17 @@ internal object MemoryEngineContracts {
     ): MessagingSubject {
         val case = timing.onManualClock()
         val broker = MemoryBroker(intake, defect, duplicates, perTarget, case.clock)
-        return MessagingSubject(publisher = broker, broker = broker, timing = case, onClose = broker::close)
+        val pending = MemoryPendingIntake(defect)
+        return MessagingSubject(
+            publisher = broker,
+            broker = broker,
+            timing = case,
+            onClose = {
+                broker.close()
+                pending.close()
+            },
+            pendingIntake = pending,
+        )
     }
 
     /** Observability im Speicher auf einer eigenen Uhr je Fall. */
@@ -69,7 +82,7 @@ internal object MemoryEngineContracts {
     /** Die Fixture-Kennungen je Port nach SPEC-454 Nr. 12, SPEC-429 Nr. 11 und SPEC-455 Nr. 7. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         ProcessExecutionContract.PORT_ID to (1..6).map { "PRC-CT-%02d".format(it) },
-        MessagingContract.PORT_ID to (1..14).map { "MSG-CT-%02d".format(it) },
+        MessagingContract.PORT_ID to (1..15).map { "MSG-CT-%02d".format(it) },
         ObservabilityContract.PORT_ID to (1..4).map { "OBS-CT-%02d".format(it) },
     )
 }

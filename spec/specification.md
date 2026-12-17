@@ -9167,7 +9167,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `INV-SC` | 2 | `01–07` |
 | `IRP-SC` | 2 | `01–03` |
 | `MAP-SC` | 2 | `01–09` |
-| `MSG-CT` | 2 | `01–14` |
+| `MSG-CT` | 2 | `01–15` |
 | `OBP-SC` | 2 | `01–11` |
 | `OCP-SC` | 2 | `01–26` |
 | `OFR-SC` | 2 | `01–13` |
@@ -24228,3 +24228,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Lastenheft 0.108.1: Die Vergleichsstelle des gemeinsamen Aufhebens einer Sicherheitssperre, zweiter mit erstem Zustimmendem und jeder Zustimmende mit der gesperrten Identität, steht in der Tabelle mit früherem Stand und Abweisung als noch nicht festgelegt (SPEC-348 Nr. 8); `THR-025` nennt die gemeinsam Aufhebenden als Security Officer; betroffene Anforderungen: [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | 2026-12-17 | Bedrohung `THR-100` im Register der Provisionierungsziele: Missbrauch der Zugangsdaten einer technischen Identität außerhalb der Aufträge, Schadensradius je Ziel als Bereich der Pflichtkonfiguration, nicht verhindert ist, was „Grenzen je Ziel“ als nicht begrenzt nennt (SPEC-156, SPEC-212); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) |
 | 2026-12-17 | `THR-100` geschärft: Gegenmaßnahme gegen entwendete Zugangsdaten allein der Widerruf im Ziel, Folge nach Ursachencode des Ziels bzw. `RETRYABLE` bei scheiterndem `resolve` (SPEC-095 f) (2)); Schadensradius je Ziel gleich der Spalte „Nicht begrenzt“ von SPEC-212; erfasst auch das Konto für Verweise bei LDAP und die Quelle SAP SuccessFactors. Boundary `TB-19` und Fluss `DF-30` zur Secret-Verwaltung (SPEC-112); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) |
+| 2026-12-17 | Bereiche der Vertragskennungen: `MSG-CT` reicht bis `15`, wie SPEC-429 Nr. 11 g) die Kennungen nennt |

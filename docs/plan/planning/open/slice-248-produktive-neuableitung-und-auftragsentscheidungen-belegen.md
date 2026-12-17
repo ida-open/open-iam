@@ -67,6 +67,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zugehörigen Audit- und Lesesichten. Gezielt gestörte oder vertauschte Wirkungen färben das Orakel.
 - [ ] Ein Durchlauf beobachtet die Berechtigung am Quellobjekt, Abweisung und erlaubte Wiederholung derselben
       Befehlskennung sowie die Grenze des Systemkontexts. Die erfassten Felder und Ereignisse folgen §1.
+      Derselbe Durchlauf trägt aus `SEC-93` den Teil `recalculation.resume`: An einem Objekt ohne Leserecht fehlt der
+      Auftrag in `list` (`restrictedToReadable`), `resume` ist `ACCESS_DENIED` mit `RECALCULATION_DECISION` und
+      `REJECTED`; mit beiden Rechten gelingen `list` und `resume`.
 
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor

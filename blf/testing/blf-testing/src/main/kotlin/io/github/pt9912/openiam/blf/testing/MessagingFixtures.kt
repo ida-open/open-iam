@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.api.OutboundMessage
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -12,15 +14,21 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Ersatz von `MessageIntakePort` mit vorgegebenen Antworten und Aufrufjournal: Je Nachricht (Header `messageId`) und
  * auf Wunsch je Abonnement bestimmt eine Antwortfolge, was die Zustellung mit der laufenden Nummer (ab 1; je Abonnement
  * die Nummer unter seinen Zustellungen) liefert; sie darf werfen (Abbruch). Ohne Folge lautet die Antwort
- * `ACKNOWLEDGE`.
+ * `ACKNOWLEDGE`. Nach [forwardTo] reicht er jede Zustellung an die Umsetzung weiter und führt deren Antwort im Journal.
  */
 class RecordingIntake : MessageIntakePort {
-    /** Eine Zustellung an die Verarbeitung: das Abonnement und die Nachricht, wie der Adapter sie lieferte. */
-    class Delivery(val subscription: String, val message: InboundMessage)
+    /**
+     * Eine Zustellung an die Verarbeitung: das Abonnement und die Nachricht, wie der Adapter sie lieferte; [answer] ist
+     * die Antwort der Umsetzung nach [forwardTo], sonst und bei einer Ausnahme der Umsetzung `null`.
+     */
+    class Delivery(val subscription: String, val message: InboundMessage, val answer: IntakeResult? = null)
 
     private val answers = ConcurrentHashMap<String, (Int) -> IntakeResult>()
     private val subscriptionAnswers = ConcurrentHashMap<Pair<String, String>, (Int) -> IntakeResult>()
     private val journal = ConcurrentHashMap<String, CopyOnWriteArrayList<Delivery>>()
+
+    @Volatile
+    private var target: MessageIntakePort? = null
 
     fun respond(messageId: UUID, answer: (deliveryNumber: Int) -> IntakeResult) {
         answers[messageId.toString()] = answer
@@ -30,11 +38,26 @@ class RecordingIntake : MessageIntakePort {
         subscriptionAnswers[messageId.toString() to subscription] = answer
     }
 
+    /** Reicht ab jetzt jede Zustellung an [port] weiter; dessen Antwort geht an den Adapter. */
+    fun forwardTo(port: MessageIntakePort) {
+        target = port
+    }
+
     fun deliveries(messageId: UUID): List<Delivery> = journal[messageId.toString()]?.toList().orEmpty()
 
     override fun receive(subscription: String, message: InboundMessage): IntakeResult {
         val id = message.headers[MessagingContract.MESSAGE_ID_HEADER].orEmpty()
         val list = journal.computeIfAbsent(id) { CopyOnWriteArrayList() }
+        target?.let { port ->
+            val answer = try {
+                port.receive(subscription, message)
+            } catch (failure: RuntimeException) {
+                list.add(Delivery(subscription, message))
+                throw failure
+            }
+            list.add(Delivery(subscription, message, answer))
+            return answer
+        }
         val (number, own) = synchronized(list) {
             list.add(Delivery(subscription, message))
             list.size to list.count { it.subscription == subscription }
@@ -42,6 +65,34 @@ class RecordingIntake : MessageIntakePort {
         subscriptionAnswers[id to subscription]?.let { return it(own) }
         return answers[id]?.invoke(number) ?: IntakeResult.ACKNOWLEDGE
     }
+}
+
+/**
+ * Mittel des Aufrufers für `MSG-CT-15` (SPEC-429 Nr. 11 f) und i)): die Umsetzung von `MessageIntakePort` aus
+ * `blf-engine` und eine Verarbeitung, die unter einer `eventId` ansteht. Fehlt es am [MessagingSubject], ist der Fall
+ * nicht ausführbar und steht im Bericht als `ERROR`.
+ */
+interface PendingIntake {
+    /** Die Umsetzung aus `blf-engine`; der Ersatz [RecordingIntake] reicht ihr im Fall jede Zustellung weiter. */
+    val intake: MessageIntakePort
+
+    /** Die Typen, die die Rolle der anstehenden Verarbeitung verarbeitet; mindestens zwei. */
+    val types: List<String>
+
+    /**
+     * Prüft den Broker über die Umsetzung mit [publisher] und [durability] und gibt ihren Empfang frei
+     * (SPEC-429 Nr. 9).
+     */
+    fun ready(publisher: MessagePublisher, durability: Durability)
+
+    /** Lässt eine Verarbeitung unter einer neuen `eventId` anstehen; liefert die Nachricht, wie sie versandt wird. */
+    fun pending(): OutboundMessage
+
+    /** Zahl der festgeschriebenen Wirkungen der Verarbeitung unter [eventId]. */
+    fun effects(eventId: UUID): Int
+
+    /** Zahl der Abweisungen mit [code] im Zähler `blf.events.rejected` (SPEC-421). */
+    fun rejections(code: String): Int
 }
 
 /** Eine Bedingung der Dauerhaftigkeit, die der Adapter an einer Einstellung eines Ziels prüft (SPEC-429 Nr. 11 a)). */
@@ -98,7 +149,8 @@ interface BrokerFixture {
  * Aufbau der Fälle von `MessagePublisher`: der Adapter, dessen Empfang die Verarbeitung des übergebenen Ersatzes ruft,
  * und der Broker dahinter. [satisfiesDurability] ist falsch, wenn der Broker Nr. 12 nicht erfüllen kann; dann scheitert
  * `verify` mit `REQUIRED` stets (SPEC-429 Nr. 14 b)). Der Aufrufer stellt den Adapter mit einem Backoff nach `RETRY`
- * von höchstens 100 ms ein (SPEC-429 Nr. 11 h)). [onClose] beendet Adapter und Broker nach dem Fall.
+ * von höchstens 100 ms ein (SPEC-429 Nr. 11 h)). [pendingIntake] ist das Mittel von `MSG-CT-15` (`null`: fehlt).
+ * [onClose] beendet Adapter und Broker nach dem Fall.
  */
 class MessagingSubject(
     val publisher: MessagePublisher,
@@ -106,6 +158,7 @@ class MessagingSubject(
     val satisfiesDurability: Boolean = true,
     val timing: ContractTiming = ContractTiming(),
     private val onClose: () -> Unit = {},
+    val pendingIntake: PendingIntake? = null,
 ) : AutoCloseable {
     override fun close() = onClose()
 }
