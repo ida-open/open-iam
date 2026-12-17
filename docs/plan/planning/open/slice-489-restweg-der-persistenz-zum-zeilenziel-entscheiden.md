@@ -1,0 +1,217 @@
+# Slice slice-489: Restweg der Persistenz zum Zeilenziel entscheiden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-015-restabdeckung](../wave-015-restabdeckung.md).
+
+**Bezug:** [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 ·
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und 8 ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6.
+
+**Berührte Spec-Stellen:** `SPEC-537` Anm. 8 Nr. 5 · `SPEC-538` · `SPEC-539` — gelesen; geändert nur, soweit die
+Entscheidung sie ändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der Architect entscheidet, auf welchem Weg `blf-persistence-postgresql` das Zeilenziel von 80 % nach
+`SPEC-538` erreicht, und belegt die rechnerische Reichweite des gewählten Wegs an einer eigenen Messung. Ausgang ist
+die [Ergebnisnotiz von wave-011-testabdeckung](../done/wave-011-testabdeckung-results.md): 71,6 % (2.319/3.240) bei
+Untergrenze 70, bis 80 % fehlen 273 Zeilen; fünf JDBC-Klassen sind nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 8 ausgenommen, die größte mit 29 Zeilen.
+[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) fand keinen Zuschnitt,
+der die Lücke rechnerisch schließt; seine §3 hält die Versuche fest. Abzuwägen sind drei Wege:
+
+- (a) Weitere Trennung der JDBC-Bindung wie in
+  [slice-474](../done/wave-011-testabdeckung/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md),
+  [slice-478](../done/wave-011-testabdeckung/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md)
+  und [slice-482](../done/wave-011-testabdeckung/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md):
+  Logik hinter eine Naht des Moduls, Unit-Fälle gegen Fakes der Naht nach Nr. 7.
+- (b) Mehr ausgenommene JDBC-Klassen nach Nr. 8. Grenzen: keine Klasse mit einem Zweig, Logik nur Abfrage und
+  Zuordnung, jede Operation mit Integrationsträger nach
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 6; über zehn Klassen oder eine Klasse über 50
+  Zeilen tritt der Re-Evaluierungs-Trigger der ADR ein.
+- (c) Eine Folge-ADR, etwa ein anderes Ziel oder eine andere Bezugsgröße für das Modul. Das ist eine Lockerung nach
+  [AGENTS.md](../../../../AGENTS.md) §3.6 und braucht die Zustimmung des Menschen.
+
+Kombinationen sind zulässig. Ergebnis ist eine Folge-ADR oder eine begründete Bestätigung nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) mit einem Zuschnitt, dessen Reichweite die Lücke
+schließt, und der Zuschnitt in slice-350 oder einem Folge-Slice.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Fälle und kein Umbau von Hauptcode — den Bau trägt slice-350 oder der Slice, den die Entscheidung nennt; wer
+  entscheidet, baut nicht.
+- Keine Ziele oder Untergrenzen anderer Module — sie erreichen das Ziel nach der Ergebnisnotiz der Welle 011.
+- Keine Entscheidung zur Klassen-Kennung der Messdatei bei inkrementeller Übersetzung — das trägt
+  [slice-486](slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md) ohne Welle.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] Startmessung in §3: Commit, Messbefehl, gedeckte und gemessene Zeilen, Zweige, die Klassenausnahmen und der
+      Abstand zum Ziel; je Weg (a) bis (c) die Klassen mit ungedeckten Zeilen und die Zeilen, die er rechnerisch
+      erreicht. Die Werte stehen in der Rundung des Berichts.
+- [ ] Eine Folge-ADR oder eine bestätigende Fortschreibung nach
+      [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`, wägt die Wege (a) bis (c)
+      mit Trade-off und nennt ihre Fitness Function; `SPEC-537`, `SPEC-538` und `SPEC-539` ziehen nach, soweit die
+      Entscheidung sie ändert.
+- [ ] [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) nennt in §3 und
+      §4 den Zuschnitt aus der Entscheidung, oder ein Folge-Slice in `open/` trägt ihn; jeder Folge-Slice nennt den
+      Teil, den er übernimmt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel.
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `docs/plan/adr/` (Folge-ADR) und [ADR-Index](../../adr/README.md) | neu, bedingt | Entscheidung nach (b) über die Grenzen der ADR hinaus oder nach (c) |
+| `docs/plan/adr/belege/` (Ordner der ADR) | neu, bedingt | Bericht der Startmessung als Beleg der ADR ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)) |
+| [Spezifikation](../../../../spec/specification.md) (`SPEC-537`, `SPEC-538`, `SPEC-539`, Historie) | update, bedingt | Nur, soweit die Entscheidung Ziel, Untergrenze oder Ausnahmeregel ändert |
+| [slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) §3 und §4 | update | Zuschnitt und Start-Trigger aus der Entscheidung |
+| `docs/plan/planning/open/` (Folge-Slice) | neu, bedingt | Verteilt die Entscheidung den Bau auf mehrere Läufe, per `cp` aus der Vorlage |
+
+**Startmessung.** Auf dem Stand von `main` nach dem letzten Merge, in einem frischen Arbeitsbaum des committeten
+Stands ([AGENTS.md](../../../../AGENTS.md) §6):
+
+```bash
+make test && make coverage-check
+```
+
+§3 hält aus `build/reports/coverage-check/coverage-check.json` die Modulzeile `blf-persistence-postgresql`, das Feld
+`klassenausnahmen` und den Abstand `ceil(0,8 × gemessene Zeilen) − gedeckte Zeilen` fest. Der Bericht und `roh.txt`
+führen Module, keine Klassen. Die ungedeckten Zeilen je Klasse gewinnt der Lauf aus den Messdateien
+`stempel/test-blf-persistence-postgresql-jdk*.abdeckung` mit dem Werkzeug, das `make test` unter
+`build/stempel/abdeckung/werkzeug` ablegt, und nennt den Befehl im Plan. Der Vergleich mit den Werten aus §3 von
+slice-350 steht nur auf gleicher Messbasis; weicht der Commit ab, nennt §3 die Dateien, die sich bis dahin
+geändert haben.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `wave-015-restabdeckung` ist eröffnet, und kein Slice in `in-progress/` ändert
+Hauptcode unter `blf/adapters/driven/blf-persistence-postgresql/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die ungedeckten Zeilen je Klasse lassen sich mit dem
+  abgelegten Werkzeug nicht gewinnen; dann trägt ein vorgezogener Werkzeug-Slice die Ausgabe je Klasse.
+- `in-progress` → `open` (blockiert — Carveout?): Ein Slice aus `wave-004-kern` beansprucht Hauptcode von
+  `blf-persistence-postgresql`; die Messung wäre nicht stabil, bis er geschlossen ist.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Entscheidung ist angenommen, slice-350 oder ein Folge-Slice trägt den Zuschnitt, die DoD ist bestätigt, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Weder (a) noch (b) erreicht 80 %, ohne Logik in eine ausgenommene Klasse zu legen; dann bleibt allein (c), eine
+  Lockerung mit ADR und Zustimmung des Menschen. — **Ausgang:** siehe §7.
+- Der Weg (b) führt über zehn ausgenommene Klassen oder eine Klasse über 50 Zeilen; der Re-Evaluierungs-Trigger von
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) tritt ein und gehört in dieselbe Entscheidung.
+  — **Ausgang:** siehe §7.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt die Entscheidung über
+das Abdeckungsziel eines Adapters, ADR und Spezifikation, keinen Code.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist am 2026-12-17
+gesichtet. Treffer:
+
+- `BEO-ALL/umschnitt-verliert-entschiedenes` (offen, 2×) — der Lauf übernimmt die Messungen und die Entscheidungen des
+  Operators vom 2026-12-16 aus §3 von slice-350 vollständig, statt sie zu verkürzen.
+- `BEO-ALL/untergrenze-haengt-an-zeile-ohne-zusicherung` (offen, 1×) — die Reichweite zählt allein Zeilen, deren
+  Ergebnis ein Fall zusichert, nicht Zeilen, die ein Testhelfer nebenbei ausführt.
+- `BEO-ALL/zahl-in-zwei-rundungen` (offen, 1×) und `BEO-ALL/ursache-vor-gleicher-messbasis-genannt` (offen, 1×) — die
+  Messwerte stehen in der Rundung des Berichts; Vergleiche nur auf gleicher Messbasis.
+- `BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums` (geplant,
+  [slice-486](slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md)) — gemessen
+  wird in einem frischen Arbeitsbaum des committeten Stands.
+
+Alle berührten Sub-Areas GF.

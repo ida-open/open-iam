@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-015-restabdeckung` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet).
+**Welle:** [wave-015-restabdeckung](../wave-015-restabdeckung.md).
 
 **Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).

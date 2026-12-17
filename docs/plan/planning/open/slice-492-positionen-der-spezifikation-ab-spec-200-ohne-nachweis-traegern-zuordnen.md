@@ -1,0 +1,202 @@
+# Slice slice-492: Positionen der Spezifikation ab SPEC-200 ohne Nachweis Trägern zuordnen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-015-restabdeckung](../wave-015-restabdeckung.md).
+
+**Bezug:** [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) · die Stellen ab
+`SPEC-200` der [Spezifikation](../../../../spec/specification.md) unter „Ohne Nachweis“ der
+[Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis); die Liste ergibt der Messbefehl in §3.
+
+**Berührte Spec-Stellen:** — (gelesen, nicht geändert).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Jede Stelle der Spezifikation ab `SPEC-200` unter „Ohne Nachweis“ der
+[Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) bekommt genau einen Träger; am Planstand `0fef4057d`
+sind es 155. Die Klassen legt die Entscheidung von
+[slice-485](slice-485-strengen-modus-der-abdeckung-der-festlegungen-entscheiden.md) fest; Form und Regeln sind
+dieselben wie in [slice-490](slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) und
+[slice-491](slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md), deren
+Lerneinträge hier gelten. Als letzter der drei Slices gleicht er die ganze Liste „Ohne Nachweis“ seines
+Closure-Stands mit allen drei Zuordnungstabellen ab und ordnet Positionen zu, die nach den Startmessungen der beiden
+Vorgänger hinzukamen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Fälle und kein Produktcode — die Träger bauen; dieser Slice ordnet nur zu (§6 der Welle).
+- Keine Änderung der Spezifikation — eine Spec-Lücke bekommt einen Träger, der Wortlaut ändert sich erst dort.
+- Keine Neuzuordnung von Positionen, die slice-490 oder slice-491 schon zugeordnet haben — deren Tabellen gelten;
+  der Abgleich prüft nur, ob jede Position eine Zeile hat.
+- Keine Änderung der Matrix von Hand — `make spec-abdeckung` erzeugt sie; eine Stelle verlässt „Ohne Nachweis“ erst
+  mit einem getaggten Fall.
+- Keine neue Welle — ein neuer Produkt-Slice bekommt eine offene Welle oder eine Zeile unter „Nächste Wellen“ der
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] Die Zuordnungstabelle in §3 führt je Stelle der Startmessung genau eine Zeile: Stelle, Klasse nach der
+      Entscheidung von slice-485, Träger als Link und Grund. Eine zurückgezogene Stelle (etwa `SPEC-297`) nennt den
+      Status, nicht einen Träger für einen Fall.
+- [ ] Jeder Träger nimmt seine Stellen an: Ein bestehender Slice nennt sie in **Berührte Spec-Stellen** und in seiner
+      DoD; ein neuer Slice liegt per `cp` aus der Vorlage in `open/`, mit `Welle:` auf eine offene Welle oder eine
+      Zeile unter „Nächste Wellen“. Eine Stelle der Klasse Spec-Lücke nennt den fehlenden Satz.
+- [ ] Gesamtabgleich: Der Mengenvergleich der ganzen Liste „Ohne Nachweis“ am Closure-Stand mit der ersten Spalte
+      der Tabellen aus slice-490, slice-491 und diesem Plan ist in beide Richtungen leer, nachdem neu hinzugekommene
+      Positionen hier zugeordnet sind; §7 nennt Befehl und Ergebnis.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel.
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| dieser Plan, §3 (Zuordnungstabelle) | update | Stelle, Klasse, Träger und Grund je Stelle, dazu neu hinzugekommene Positionen |
+| `docs/plan/planning/open/slice-*.md` (bestehende Träger) | update | Stelle in Berührten Spec-Stellen und in der DoD annehmen |
+| `docs/plan/planning/open/` (neue Träger) | neu | Per `cp` aus der Vorlage, je fehlendem Träger eine Datei |
+| [Roadmap](../in-progress/roadmap.md) „Nächste Wellen“ | update, bedingt | Ein neuer Produkt-Slice wird zu einem der wichtigsten Slices einer Zeile |
+
+**Startmessung.** Auf dem Stand von `main` nach dem letzten Merge:
+
+```bash
+make test && make spec-abdeckung
+awk '/^## Ohne Nachweis/{f=1;next} /^## /{f=0} f && /^\| \[/' docs/developer/spec-abdeckung.md \
+  | grep -o '^| \[SPEC-[0-9]*' | awk -F- '$2 >= 200' > build/positionen-spec-ab-200.txt
+wc -l < build/positionen-spec-ab-200.txt
+```
+
+Am Planstand `0fef4057d` zählt die eingecheckte Matrix 155 Stellen. Den Gesamtabgleich fährt derselbe `awk`-Aufruf
+ohne Filter am Closure-Stand gegen die erste Spalte der drei Tabellen; der Lauf nennt den Vergleichsbefehl in §7.
+
+**Zuordnungstabelle.** Entsteht im Lauf, eine Zeile je Stelle, sortiert wie die Matrix:
+
+| Stelle | Klasse | Träger | Grund |
+|---|---|---|---|
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-491](slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) liegt in `done/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Zuordnung braucht mehr als 15 neue Träger-Dateien —
+  jeder trägt den vollen Prozess; der Planner teilt dann nach Abschnitten der Spezifikation. Die Zahl steht in der
+  Datei-Tabelle in §3.
+- `in-progress` → `open` (blockiert — Carveout?): Die Entscheidung von slice-485 legt keine Klasse fest, in die eine
+  Stelle fällt; dann braucht sie eine Folge-Entscheidung.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Der Gesamtabgleich aus §2 ist leer, jeder Träger nimmt seine Stellen an, die DoD ist bestätigt, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Zwischen den Startmessungen der drei Slices wächst die Liste, weil die Spezifikation neue Stellen bekommt; der
+  Gesamtabgleich findet sie, und dieser Slice ordnet sie mit zu. — **Ausgang:** siehe §7.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt Planungsdokumente,
+keinen Code.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist am 2026-12-17
+gesichtet. Treffer:
+
+- `BEO-ALL/zusage-als-spec-luecke-gefuehrt` (offen, 2×) — Prüfpunkt der Klasse Spec-Lücke (§2); ein drittes
+  Auftreten macht den Eintrag zur Lücke mit eigenem Slice.
+- `BEO-ALL/abgleich-ohne-vollstaendigkeit` (offen, 2×) — die Vollständigkeit hält der Gesamtabgleich in §2, nicht
+  die Durchsicht.
+- `BEO-ALL/zuordnung-nach-position-statt-gegenstand` (offen, 1×) — der Träger folgt dem, was die Stelle festlegt,
+  nicht dem Abschnitt, in dem sie steht.
+- `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (verkörpert) — deshalb nimmt jeder Träger seine Stellen in der
+  eigenen Datei an.
+
+Alle berührten Sub-Areas GF.
