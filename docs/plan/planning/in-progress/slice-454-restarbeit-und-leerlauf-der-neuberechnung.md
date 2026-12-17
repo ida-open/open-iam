@@ -93,8 +93,9 @@ Aussagen-Berührung steht hier gar nicht.
 | [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
-| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt, dass die Übernahme einen fälligen Nachfolger hinter unverändert zurückgestellten letzten Leases erreicht und danach keinen Rest meldet; ohne Nachfolger meldet sie keinen Rest. Ein Fall belegt, dass die Restprobe einen nach der Gruppe ruhenden Mandanten ohne Rest meldet. |
+| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 und der Fall mit zwei zurückgestellten Leases belegen die Runden der Übernahme. Je ein Fall belegt den nach der Gruppe ruhenden Mandanten und die Rechtezählersperre der Restprobe. |
 | [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
+| [MemoryRecalculationStoreJobs.kt](../../../../blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryRecalculationStoreJobs.kt) | update | `due` liefert den Auftrag nach der Sperre und nur, wenn er dann noch fällig ist, wie PostgreSQL nach `FOR UPDATE`. Sonst meldete ein zweiter gleichzeitiger Aufruf einen veralteten Auftrag als Rest. |
 | [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. Die Zeile von `make test` im [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates) bleibt wie auf `main`: Sie nennt „Lease/Backoff“ und hält die Zellgrenze von 200 Zeichen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
 
@@ -119,10 +120,10 @@ Wegfall rot wird; die bestehenden Fälle mit ruhendem Mandanten enden schon in d
 
 **Benannt statt gebaut:**
 
-- Kein Fall prüft die Restprobe gegen die PostgreSQL-Umsetzung von `due`; die Fälle laufen gegen die gebundenen
-  Doubles. Der Vertrag von `due` selbst ist durch die Vertragsfälle des Speichers gehalten.
-- Kein Fall wird unter dem Wegfall der Sperre `counters.lock(..., CounterMode.SHARED)` in der Restprobe rot; sie
-  ordnet die Probe wie die Übernahme ein und ändert kein beobachtbares Ergebnis der gebundenen Doubles.
+- Kein Fall prüft Übernahme und Restprobe gegen die PostgreSQL-Umsetzung von `due`; die Fälle laufen gegen die
+  gebundenen Doubles. Was die Probe von `due` braucht, halten die Vertragsfälle `PERS-CT-12` (Fälligkeit, Reihenfolge,
+  Grenze, `SKIP LOCKED`), die in `make integration-test-blf-persistence-postgresql` gegen PostgreSQL laufen. Die
+  Einheit führt keinen `RecalculationRunner`; einen Runner gegen PostgreSQL fährt erst das E2E-Target.
 - Je Aufruf prüft die Übernahme jeden fälligen Auftrag mit abgelaufener letzter Lease erneut, nicht mehr höchstens
   `RECALCULATION_CLAIM_SIZE` davon; bei nicht verfügbarer Policy ist das je solchem Auftrag eine Frage an die
   Rechtequelle. Akzeptiertes Negativ: Ein solcher Auftrag setzt `MAX_RECALC_ATTEMPTS` abgelaufene oder gescheiterte
@@ -154,6 +155,17 @@ und unverändert“, Lesart zu
 - **Mutationen**, je auf einer Wegwerfkopie, jede rot: (a) eine einzige Runde mit `limit = claimSize` (altes
   Verhalten); (b) höchstens eine weitere Runde; (c) weitere Runden ohne Grenze der Gruppe (übernimmt zwei bei Grenze
   1); (d) unverändert gelassene Aufträge zählen zur Gruppe; (e) die Restprobe ohne Ausschluss der Menge.
+
+**Verfeinerung beim Bau** (Implementer, 2026-12-17): Von `recoverExhausted` geschriebene Aufträge zählen zur Gruppe.
+`SPEC-004` j) nimmt nur Aufträge aus, die die Übernahme „weder übernimmt noch ändert“; die Grenze weiterer Runden ist
+deshalb `unverändert.size + claimSize - claimed.size - geschrieben`. Der Fall `Uebersprungener Kandidat verkuerzt die
+Gruppe und der dritte Auftrag bleibt faellig` hält das; unter der Formel ohne `geschrieben` liefert er
+`WorkResult(2, false)`. Mutation (f): geschriebene zählen nicht zur Gruppe. Zur Sperre der Restprobe: Der Fall
+`Restprobe sperrt den Rechtezaehler vor dem Lesen des Mandanten` hält die Folge Sperre, Lesen am Ende des Aufrufs.
+Ausgang des Nachfolgers in V-1, nachgerechnet: Die Vorbereitung fragt die Rechtequelle, `POLICY_UNAVAILABLE` zählt
+keinen Versuch. Der Nachfolger steht danach in `PENDING` mit `attempts` 0, `leaseVersion` 1 und `nextRunAt` im Backoff
+des ersten Versuchs (2 s ± 20 %). Ist die Policy wieder da, schreibt die nächste Übernahme die Lease nach
+`QUARANTINED`, meldet den Nachfolger als Rest, und der Aufruf danach schließt ihn ab.
 
 ## 4. Trigger
 
