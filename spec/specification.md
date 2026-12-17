@@ -586,6 +586,16 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
+  - **Gelesen und unverändert (Lesart der Spezifikation):** Einen fälligen Auftrag, den die Übernahme liest, aber weder
+    übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm weiter, bis die Gruppe voll ist oder kein
+    weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
+    erreicht hat und dessen Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE`
+    oder `POLICY_LIMIT_EXCEEDED` endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein
+    solche Aufträge fällig, meldet der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das
+    Lastenheft regelt die Reihenfolge der Übernahme nicht;
+    [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy Path zu,
+    dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht abschließen
+    kann, hält deshalb keinen später fälligen auf.
   - **Vorrang beim Rückschreiben:** In der Abschlusstransaktion bestimmt der Worker je Mandant, Objekt und Attribut,
     welche Ergebnisse des gepinnten Stands er zurückschreibt. Führt der aktive Stand desselben Pakets das Attribut
     und ist für dieses Paket noch keine Berechnung mit höherer Aktivierungs-`sequence` festgeschrieben, gilt die
@@ -24032,3 +24042,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
+| 2026-12-17 | Übernahme der Neuberechnung: Ein fälliger Auftrag, den sie liest, aber weder übernimmt noch ändert, zählt nicht zur Gruppe und nicht als Rest; sie liest hinter ihm weiter (SPEC-004 j), SPEC-486 Nr. 1), als Lesart gekennzeichnet; betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |

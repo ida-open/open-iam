@@ -89,11 +89,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| [RecalculationRunner.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt) | update | Rest nach Fälligkeit, Lease und Zustand im jeweiligen Aufrufbereich (`SPEC-486` Nr. 1 und 1 a)). |
+| [RecalculationRunner.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt) | update | Rest nach Fälligkeit, Lease und Zustand im jeweiligen Aufrufbereich (`SPEC-486` Nr. 1 und 1 a)). Die Übernahme liest an gelesenen, unverändert gelassenen Aufträgen vorbei (`SPEC-004` j), Absatz „Gelesen und unverändert“). |
 | [RecalculationWorker.kt](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt) | update | Vollständige Dauer bei leerer Arbeit und unterbrechbares Warten (`SPEC-512`, `SPEC-004` j)). |
 | [RecalculationRunnerClaimTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationRunnerClaimTest.kt) | update | Grenzfälle der letzten vollen Gruppe, übersprungene Kandidaten und Rest je Mandant mit gespeicherten Aufträgen. |
 | [RecalculationWorkerTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt) | update | Auflösung des konfigurierten Intervalls, unmittelbare Fortsetzung bei Rest und Unterbrechung der Pause. |
-| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt die Restmeldung bei unverändert zurückgestellter letzter Lease mit und ohne fälligen Nachfolger. Ein Fall belegt, dass die Restprobe einen nach der Gruppe ruhenden Mandanten ohne Rest meldet. |
+| [RecalculationLoadAuditTest.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationLoadAuditTest.kt) | update | V-1 belegt, dass die Übernahme einen fälligen Nachfolger hinter unverändert zurückgestellten letzten Leases erreicht und danach keinen Rest meldet; ohne Nachfolger meldet sie keinen Rest. Ein Fall belegt, dass die Restprobe einen nach der Gruppe ruhenden Mandanten ohne Rest meldet. |
 | [RecalculationFixture.kt](../../../../blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationFixture.kt) | update | Einstellbare Übernahmegrenze für den Fall mit genau einem Kandidaten je Übernahme. |
 | [Test-Sensor](../../../../harness/sensors/test.md) | update | Restmeldung und genaue Leerlaufdauer in der Testbindung benennen. Die Zeile von `make test` im [Sensor-Index](../../../../harness/README.md#sensors-feedback-gates) bleibt wie auf `main`: Sie nennt „Lease/Backoff“ und hält die Zellgrenze von 200 Zeichen. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix mit den Vertragsnachweisen und vom Lauf geschriebene Stempel. |
@@ -123,8 +123,37 @@ Wegfall rot wird; die bestehenden Fälle mit ruhendem Mandanten enden schon in d
   Doubles. Der Vertrag von `due` selbst ist durch die Vertragsfälle des Speichers gehalten.
 - Kein Fall wird unter dem Wegfall der Sperre `counters.lock(..., CounterMode.SHARED)` in der Restprobe rot; sie
   ordnet die Probe wie die Übernahme ein und ändert kein beobachtbares Ergebnis der gebundenen Doubles.
-- Füllen unverändert zurückgestellte Aufträge die ganze Übernahmegrenze und liegt dahinter ein fälliger Auftrag, meldet
-  jeder Aufruf `WorkResult(0, true)`, ohne ihn zu übernehmen; der Worker pausiert dann nicht (§6).
+- Je Aufruf prüft die Übernahme jeden fälligen Auftrag mit abgelaufener letzter Lease erneut, nicht mehr höchstens
+  `RECALCULATION_CLAIM_SIZE` davon; bei nicht verfügbarer Policy ist das je solchem Auftrag eine Frage an die
+  Rechtequelle. Akzeptiertes Negativ: Ein solcher Auftrag setzt `MAX_RECALC_ATTEMPTS` abgelaufene oder gescheiterte
+  Versuche voraus, und er bleibt nur, solange die Policy ausfällt; ohne Rest wartet der Faden `RECALCULATION_IDLE_WAIT`.
+
+**Nacharbeit nach der Entscheidung zum Leerlauf** (Architect, 2026-12-17; Fassung in `SPEC-004` j), Absatz „Gelesen
+und unverändert“, Lesart zu
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy Path):
+
+- **Menge der gelesenen, unverändert gelassenen Aufträge in `claimJobs`**, gehalten gegen den Bestand: (1) erschöpfter
+  Auftrag in `IN_PROGRESS` mit abgelaufener Lease, dessen `expireFailure` `null` liefert (`POLICY_UNAVAILABLE`,
+  `POLICY_LIMIT_EXCEEDED`) — heute `deferred`; (2) ein Auftrag, dessen `jobs.update` der Übernahme `false` liefert —
+  unter der Sperre aus `due` nicht erwartet, er gehört dennoch in dieselbe Menge. Übernommene und von
+  `recoverExhausted` geschriebene Aufträge sind danach nicht mehr fällig und gehören nicht hinein.
+- **Code:** `claimJobs` liest in derselben Transaktion in Runden. Die erste Runde liest `due(limit = claimSize)`; jede
+  weitere liest `due(limit = unverändert.size + (claimSize - claimed.size))` und bearbeitet allein Aufträge, deren
+  `jobId` noch keine Runde gesehen hat. Sie endet, wenn die Gruppe voll ist oder eine Runde keinen neuen Auftrag
+  liefert. `ClaimBatch.deferred` führt die ganze Menge; die Restprobe bleibt `due(limit = deferred.size + 1)` ohne
+  diese Menge. Kein Schema, kein Port und kein Worker ändert sich.
+- **Fälle** in `RecalculationLoadAuditTest.kt`, Grenze 1, Policy der Rechtequelle nicht verfügbar:
+  - Der bestehende Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger ab` erwartet
+    ohne Nachfolger weiter `WorkResult(0, false)`. Mit fälligem Nachfolger erwartet er `WorkResult(1, false)`, den
+    zurückgestellten Auftrag unverändert und den Nachfolger nicht mehr im gespeicherten fälligen Zustand; der Fall legt
+    dessen Ausgang genau fest (`COMPLETED`, oder `PENDING` mit `attempts` 0 und `nextRunAt` nach `now`, je nachdem, ob
+    die Vorbereitung die Rechtequelle fragt). Ein sofortiger zweiter Aufruf liefert `WorkResult(0, false)`. Unter dem
+    alten Verhalten liefert der Aufruf mit Nachfolger `WorkResult(0, true)` und lässt ihn unverändert: rot.
+  - Neuer Fall: zwei zurückgestellte letzte Leases vor zwei fälligen Nachfolgern. Erwartet `WorkResult(1, true)`, dann
+    `WorkResult(1, false)`, die zurückgestellten unverändert. Unter dem alten Verhalten `WorkResult(0, true)`: rot.
+- **Mutationen**, je auf einer Wegwerfkopie, jede rot: (a) eine einzige Runde mit `limit = claimSize` (altes
+  Verhalten); (b) höchstens eine weitere Runde; (c) weitere Runden ohne Grenze der Gruppe (übernimmt zwei bei Grenze
+  1); (d) unverändert gelassene Aufträge zählen zur Gruppe; (e) die Restprobe ohne Ausschluss der Menge.
 
 ## 4. Trigger
 
@@ -174,6 +203,17 @@ dasteht.
   die Übernahme an zurückgestellten Aufträgen vorbei weitergreift, ist eine Entscheidung über `SPEC-486` Nr. 1 und
   `SPEC-004` j) für den Architect; der Fall `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen
   Nachfolger ab` hält das heutige Verhalten fest.
+  **Auflösung (Architect, 2026-12-17):** Lesart b). Die Übernahme liest an gelesenen, unverändert gelassenen Aufträgen
+  vorbei; sie zählen weder zur Gruppe noch als Rest (`SPEC-004` j), Absatz „Gelesen und unverändert“). Lesart a) hätte
+  den Leerlauf beendet, aber den fälligen Nachfolger für die ganze Dauer des Policy-Ausfalls blockiert und `more` gegen
+  den Wortlaut von `SPEC-486` Nr. 1 falsch gemeldet, obwohl er fällig und bearbeitbar ist. Folgen, nachgerechnet am
+  Code: CPU — ohne Rest wartet der Faden `RECALCULATION_IDLE_WAIT`, statt ohne Pause zu kreisen; je Aufruf kommen die
+  Prüfungen aller zurückgestellten Aufträge des Mandanten hinzu (akzeptiertes Negativ in §3). Fairness —
+  `ALL_TENANTS` bleibt bei einer Gruppe je Mandant in aufsteigender Kennung; die zusätzlichen Lesungen bleiben in der
+  Transaktion des betroffenen Mandanten. V-1 — die Restprobe schließt die Menge weiter aus; die Fälle in §3 ersetzen
+  die Erwartung `WorkResult(0, true)`. Baubar im Slice: Änderung an `claimJobs`, keine an Schema, Port oder Worker.
+  Keine ADR: Die Wahl ändert keine Komponente, Schnittstelle oder Abhängigkeit. Ausgang erst bei der Closure, mit den
+  Fällen und Mutationen aus §3.
 
 ## 7. Closure-Notiz
 
