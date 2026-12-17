@@ -44,7 +44,7 @@ auditiert eine Abweichung verwalteter Zielobjekte als `DRIFT_DETECTED` und führ
 neuen Auftrag zurück; Konten und Zuordnungen außerhalb der Abbildung bleiben unverändert.
 
 **Herkunft:**
-[slice-491](../in-progress/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
+[slice-491](../done/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
 ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
