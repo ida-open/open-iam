@@ -48,6 +48,25 @@ internal data class EventTrigger(
         fun read(
             eventId: UUID, type: String, body: ByteArray, occurredAt: Instant, causes: CauseSet, aggregateId: UUID?,
         ): EventTrigger {
+            val envelope = envelope(body)
+            val payload = envelope["payload"] as? Map<*, *> ?: throw UnreadableEvent("payload")
+            val correlationId = envelope["correlationId"] as? String ?: throw UnreadableEvent("correlationId")
+            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) =
+                EventTrigger(eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version)
+            return when (type) {
+                OBJECT_CHANGED -> trigger(
+                    payload["typeId"] as? String ?: throw UnreadableEvent("typeId"),
+                    change(payload, setOf("CREATED", "UPDATED", "DELETED")),
+                    aggregateId ?: uuid(envelope["aggregateId"], "aggregateId"),
+                    version(envelope),
+                )
+                ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, uuid(payload["identityId"], "identityId"))
+                "RelationChanged.v2" -> trigger(null, change(payload, setOf("CREATED", "DELETED")), null)
+                else -> trigger(null, null, null)
+            }
+        }
+
+        private fun envelope(body: ByteArray): Map<*, *> {
             val json = try {
                 JsonReader.read(body.decodeToString(throwOnInvalidSequence = true))
             } catch (failure: CharacterCodingException) {
@@ -55,26 +74,14 @@ internal data class EventTrigger(
             } catch (failure: IllegalArgumentException) {
                 throw UnreadableEvent("body")
             }
-            val envelope = json as? Map<*, *> ?: throw UnreadableEvent("body")
-            val payload = envelope["payload"] as? Map<*, *> ?: throw UnreadableEvent("payload")
-            val correlationId = envelope["correlationId"] as? String ?: throw UnreadableEvent("correlationId")
-            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) =
-                EventTrigger(eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version)
-            fun change(allowed: Set<String>) =
-                payload["change"].takeIf { it in allowed } as? String ?: throw UnreadableEvent("change")
-            return when (type) {
-                OBJECT_CHANGED -> trigger(
-                    payload["typeId"] as? String ?: throw UnreadableEvent("typeId"),
-                    change(setOf("CREATED", "UPDATED", "DELETED")),
-                    aggregateId ?: uuid(envelope["aggregateId"], "aggregateId"),
-                    (envelope["aggregateVersion"] as? Long)?.takeIf { it >= 1 }
-                        ?: throw UnreadableEvent("aggregateVersion"),
-                )
-                ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, uuid(payload["identityId"], "identityId"))
-                "RelationChanged.v2" -> trigger(null, change(setOf("CREATED", "DELETED")), null)
-                else -> trigger(null, null, null)
-            }
+            return json as? Map<*, *> ?: throw UnreadableEvent("body")
         }
+
+        private fun version(envelope: Map<*, *>): Long =
+            (envelope["aggregateVersion"] as? Long)?.takeIf { it >= 1 } ?: throw UnreadableEvent("aggregateVersion")
+
+        private fun change(payload: Map<*, *>, allowed: Set<String>): String =
+            payload["change"].takeIf { it in allowed } as? String ?: throw UnreadableEvent("change")
 
         private fun uuid(value: Any?, field: String): UUID {
             val text = value as? String ?: throw UnreadableEvent(field)
