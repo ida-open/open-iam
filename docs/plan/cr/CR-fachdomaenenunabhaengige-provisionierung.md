@@ -220,7 +220,7 @@ abgleicht.
 | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) | IAM-spezifischen Geltungsbereich ausdrücklich abgrenzen; gemeinsame Garantien erhalten. |
 | [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) | Eine wiederhergestellte Zuordnung trägt nach einem Restore keine Änderung, die ein Recht herstellt, vor der autorisierten Auflösung der Sperre nach j). |
 | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g) | Keine eigene Änderung: Die Freigabe nach l) ist die Freigabe der Anforderung zu Einschränkungen über den Restore; beide Stellen nennen sie mit deren Annahme |
-| Anforderung der dynamischen Policy (eingeführt mit dem Antrag [‚Fachdomänenunabhängige dynamische Policy-Entscheidungen‘](CR-dynamische-blf-policy.md)), Neubewertung d) und k) | Neben der Provisionierung nach [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) die fachdomänenunabhängige nach diesem Antrag nennen |
+| Anforderung der dynamischen Policy (eingeführt mit dem Antrag [‚Fachdomänenunabhängige dynamische Policy-Entscheidungen‘](CR-dynamische-blf-policy.md)), Neubewertung d) und k) | Neben der Provisionierung nach [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) die fachdomänenunabhängige über die Kennung nennen, die sie mit der Annahme dieses Antrags erhält (§6) |
 | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Optionale eigenständige Provisionierung und unabhängigen Verbraucher berücksichtigen.   |
 | [LH-FA-10](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Initialisierung, dauerhafte Absicht, Worker und Transaktionsgrenzen konsistent halten.  |
 | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | Generische Artefakte dem Publikationsumfang und BLF-BOM zuordnen.                       |
@@ -258,5 +258,10 @@ zuerst der Antrag zu den Einschränkungen nach dem Restore, danach der zu den Id
 dynamischen Policy, zuletzt dieser; er führt die Änderungen derselben Anforderung im selben Commit zusammen. Der Antrag
 [CR — Personen im Berechtigungsexport](CR-personen-im-berechtigungsexport.md) ist davon unabhängig.
 Die Freigabe nach l) ist die Freigabe zurückgehaltener Aufträge nach der Anforderung, die der Antrag zu den
-Einschränkungen nach dem Restore anlegt; bei der Annahme dieses Antrags wird aus dem Verweis in l) ein Link auf deren
-Kennung.
+Einschränkungen nach dem Restore anlegt.
+
+Bei der Annahme fällt jeder Verweis auf einen Antrag aus dem Text für das Lastenheft weg; einen Antrag nennt im
+Lastenheft allein die Spalte „Verweis“ der Historie, mit seinem Titel. In l) nennt der Text die Restore-Anforderung
+allein über ihre `LH-FA`-Kennung, die dann vergeben ist; der Klammerzusatz „eingeführt mit dem Antrag …“ entfällt.
+Ebenso nennt die Folgeänderung zur dynamischen Policy (§4) deren Anforderung und die fachdomänenunabhängige
+Provisionierung allein über ihre Kennungen.
