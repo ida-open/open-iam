@@ -82,7 +82,7 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
   Rückgabe und fehlgeschlagene Leihe an der Klammer. `PostgresJfr` und `PostgresMessmarken` tragen die Messung der
   Welle §6. Technische Bestandsform der Outbox-Zeitspalten, konkrete SQLSTATE-Zuordnungen und besondere Poolzweige
   haben ihre Klärung in
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 8 und 17. Gleichheit bzw. exakte Reihenfolge der fachlichen Zeitwerte bleibt prüfbar.
 - Die Fälle für das Abdeckungsziel laufen mit Fakes der schmalen Modulnähte. Die bestehenden PostgreSQL-Fälle
   belegen die Datenbankwirkung je §3. `make durchstich-abdeckung` dient der Diagnose.
@@ -677,8 +677,8 @@ liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-tes
 [slice-340](../done/wave-011-testabdeckung/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md)
 liegt in `done/` und der Modul-WIP-Platz
 nach Welle §5 ist frei. Die konkurrierenden Arbeiten
-[slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
-[slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
+[slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
+[slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md) liegen außerhalb von `in-progress/`. Der Startabgleich
 in §3 nennt Commit, Messwerte, Rest und belastbare Integrationsträger. Der Start setzt voraus, dass der fachlich
 belegbare Zuschnitt das in §2 geforderte Ziel rechnerisch erreichen kann.
 [slice-489](../done/slice-489-restweg-der-persistenz-zum-zeilenziel-entscheiden.md) liegt in `done/`. Das Ziel
