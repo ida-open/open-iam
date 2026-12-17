@@ -219,6 +219,39 @@ object RecalculationStoreContract {
         oracle(find(A, future.jobId) == future) { "ein Auftrag blieb nach due nicht unverändert" }
         dueOrdersTiesByJobId(subject)
         heldJobsAreMissing(subject)
+        dueSkipsOwnChanges(subject)
+    }
+
+    /**
+     * Eine Transaktion übernimmt den ersten fälligen Auftrag mit Lease nach `now` und setzt den zweiten nach
+     * `QUARANTINED`. Ein zweites `due` derselben Transaktion nennt den dritten und vierten, keinen der beiden
+     * geänderten (SPEC-441 Nr. 6).
+     */
+    private fun dueSkipsOwnChanges(subject: RecalculationStoreSubject) = with(subject) {
+        val order = due(A, 4)
+        oracle(order.size == 4) { "due nennt keine vier fälligen Aufträge: $order" }
+        val (taken, quarantined, third, fourth) = order
+        var first = emptyList<RecalculationJob>()
+        var changed = false
+        var second = emptyList<RecalculationJob>()
+        unitOfWork.inTenant(A) { tx ->
+            first = store.due(tx, A, RECALC_NOW, 2)
+            val lease = taken.copy(
+                status = RecalculationStatus.IN_PROGRESS,
+                attempts = taken.attempts + 1,
+                leaseVersion = taken.leaseVersion + 1,
+                leaseUntil = RECALC_NOW.plusSeconds(30),
+            )
+            val held = quarantined.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+            changed = store.update(tx, A, lease, taken.leaseVersion) &&
+                store.update(tx, A, held, quarantined.leaseVersion)
+            second = store.due(tx, A, RECALC_NOW, 2)
+        }
+        oracle(first == listOf(taken, quarantined)) { "das erste due nennt nicht die ersten beiden: $first" }
+        oracle(changed) { "update übernahm oder quarantänierte einen gelieferten Auftrag nicht" }
+        oracle(second == listOf(third, fourth)) {
+            "das zweite due derselben Transaktion nennt einen eigenen geänderten Auftrag: $second"
+        }
     }
 
     /**

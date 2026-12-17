@@ -151,7 +151,10 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
-    /** @spec SPEC-441 Nr. 6 · Werte und zeitliche Fälligkeit des Neuberechnungsspeichers */
+    /**
+     * @spec SPEC-441 Nr. 6 · Werte und zeitliche Fälligkeit des Neuberechnungsspeichers
+     * @spec SPEC-441 Nr. 6 Vertragsfall PERS-CT-12 (due nach eigener Änderung in derselben Transaktion)
+     */
     @Test
     fun `RecalculationStore erfüllt den Persistenzvertrag und hält exakte Werte`() {
         val url = umgebung.datenbank(GRUNDSCHEMA)

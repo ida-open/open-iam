@@ -119,7 +119,10 @@ class ContractGateTest {
         assertEquals(listOf("OWN-ADAPTER-01 SPV-CT-03", "OWN-ADAPTER-02 BLR-SC-06", "OWN-ADAPTER-04 POL-CT-05"), Files.readAllLines(result))
     }
 
-    /** @spec SPEC-299 Nr. 2 c) */
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-441 Nr. 6 Vertragsfall PERS-CT-12 (due nach eigener Änderung in derselben Transaktion)
+     */
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
         System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { writeCatalogs(Path.of(it).resolve("blf-testing"), catalogs) }
