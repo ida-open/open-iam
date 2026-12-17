@@ -15,11 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) (a), in der Lesart von g)) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-339` Nr. 2 (die zwei Sätze zur unbekannten Zeitzone) · `SPEC-346` Nr. 3 g) und
-`SPEC-340` Nr. 3 (Ausgang von `isDormant`, `samePerson`, `belongsTo`, `identitiesOfActors` mit einem Principal ohne
-UTF-8-Form).
+**Berührte Spec-Stellen:** `SPEC-339` Nr. 2 (die zwei Sätze zur unbekannten Zeitzone) · Szenario `IDN-E2E-012` ·
+`SPEC-346` Nr. 3 g) (Ausgang von `assignedIdentity`, `isDormant`, `samePerson`, `belongsTo`, `identitiesOfActors` mit
+einem Principal ohne UTF-8-Form; Lesart mit Zeitbezug) · Historie (Zeile vom 2026-12-17).
 
 **Verantwortlich:** Claude · Zweig `slice-453`
 
@@ -107,11 +108,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`, Historie) | update (Architect, schon eingetragen) | Fassungen Nr. 1 und Nr. 2 |
-| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Fall `ohne Festlegung ist der Ausgang …` umbenennen und taggen; Fälle F1 bis F7 |
+| `spec/specification.md` (`SPEC-339` Nr. 2, `SPEC-346` Nr. 3 g), Szenario `IDN-E2E-012`, Historie) | update (Architect, schon eingetragen; Implementer: Nachschau N-1 und N-2) | Fassungen Nr. 1 und Nr. 2; Zeitbezug der Paraphrase von „Ruhende Beziehungen“ in g) und Historie-Zeile vom 2026-12-17 (Zuordnung für Stellungen, Vermerk der Lesart) |
+| `iam/application/open-iam-identity/src/test/` (`IdentityViewGapsTest`) | update | Fall `ohne Festlegung ist der Ausgang …` geht in F1, F3, F5 und F6 auf (Fall → Ziel); Fälle F1 bis F7 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen, Nr. 2).
+
+**Gelesen wurden** (nicht geändert): `SPEC-340` Nr. 2 und Nr. 3 c), `SPEC-348` Nr. 7 und 7 a), `SPEC-346` Nr. 2 b),
+Nr. 3 a) und Nr. 4 a); im Hauptcode `PrincipalRecords.find`, `PrincipalKeys.key`, `RecordDormancy.isDormant`,
+`RecordPrincipalIdentity.samePerson`, `belongsTo`, `identitiesOfActors`, `PrincipalMembership.people` und
+`ActorMembershipView.link`.
 
 **Nr. 1 — Fassung zur unbekannten Zeitzone (Architect, eingetragen).** Beide Sätze nennen jetzt ihren Gegenstand:
 
@@ -210,6 +216,17 @@ Der Hauptcode von `open-iam-identity` ändert sich nicht (Lesart B ist verworfen
   Eingaben. Keine eigene Folgepflicht.
 - Keine ADR: Die Fassungen präzisieren die Spezifikation ohne Architektur-Wirkung und weichen von keiner `Accepted`-ADR
   ab.
+
+**Mutationsproben** am Commit `a29732b3d` in einem Wegwerfbaum außerhalb des Repos, je Probe allein
+`IdentityViewGapsTest` (11 Fälle), je Exit 1:
+
+| Mutation | Ort | rot |
+|---|---|---|
+| M1 Prüfung in `find` entfällt | `PrincipalRecords.find` | F3, F5, F6 und `ein Principal ohne UTF-8-Form wird mit ACCESS_DENIED abgewiesen, ohne Zeile und Port` |
+| M2 Prüfung in `key` entfällt | `PrincipalKeys.key` | F1 |
+| M3 Gegenlesart: Prüfung beider Principals vor dem Vergleich des Paars | `RecordPrincipalIdentity.samePerson` | F4 (und F3) |
+| M4 Gegenlesart: Prüfung vor dem Lesen der Einträge | `RecordDormancy.isDormant` | F2 (und F1) |
+| M5 Overlay der Änderung entfällt | `ActorMembershipView.link` | F7 |
 
 ### Fall → Ziel
 
