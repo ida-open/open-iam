@@ -160,8 +160,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ausnahme mit Grund. Jeder geänderte oder neue Fall wird unter der Mutation seiner Entscheidung rot.
 - [x] Tags: Jeder Fall der Liste trägt `@spec` mit der Stelle, deren Nummer gegen den Wortlaut gelesen ist; ein Tag
       nennt keine Abweichung als Zusage; `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
+      Beleg: `make gates` Exit 0 auf `63c2936da`;
+      `make keycloak-e2e-embedded` Exit 0 auf `8771143c6`
+      (KeycloakDurchstichTest 12/12, GanzerWegTest 1/1), gefahren an der Closure.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
