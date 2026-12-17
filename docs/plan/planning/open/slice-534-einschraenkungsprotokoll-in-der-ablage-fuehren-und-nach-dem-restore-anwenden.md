@@ -17,8 +17,11 @@ Einschränkungsprotokoll“): b) und e) zum Auslöser einer Sicherheitssperre, �
 „Boundary (Auslöser nicht in der Datenhaltung)“, „Negative (Aufheben durch den Auslöser nach dem Restore)“,
 aus Lastenheft 0.107.1 „Negative (Auslöser nicht prüfbar)“ · aus Lastenheft 0.108.0 (Antrag „Ausweg bei nicht
 prüfbarem Auslöser der Sicherheitssperre“): b) zum Schlüsselwechsel und e) zum gemeinsamen Aufheben, „Boundary
-(gemeinsames Aufheben)“, „Negative (gemeinsames Aufheben durch dieselbe Person)“, „Negative (Schlüsselwechsel)“ ·
-Folgeänderungen aus Lastenheft 0.102.0:
+(gemeinsames Aufheben)“, „Negative (gemeinsames Aufheben durch dieselbe Person)“, „Negative (Schlüsselwechsel)“ · aus
+Lastenheft 0.109.0 (Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“): e) zur
+Unterscheidung von ungültiger Angabe, endgültig fehlendem und zeitweise nicht erreichbarem Schlüssel, „Negative
+(Schlüssel zeitweise nicht erreichbar)“, „Boundary (Schlüssel wieder erreichbar)“, „Negative (Auslöser nicht prüfbar)“
+und „Boundary (gemeinsames Aufheben)“ in der Fassung von 0.109.0 · Folgeänderungen aus Lastenheft 0.102.0:
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (Port der Ablage),
@@ -38,12 +41,13 @@ Folgeänderungen aus Lastenheft 0.102.0:
 
 **Berührte Spec-Stellen:** `SPEC-411` Nr. 8 (Ports der Ablage) · `SPEC-428` Nr. 1 (`InitializationReport`), Nr. 3 f) und
 Nr. 6 · `SPEC-222` (Restore-Schritte) · `SPEC-224` Nr. 3 (`holdTriggeredBy`, `since`, `deletionDueAt`, früherer
-Schlüssel, gemeinsames Aufheben) und Nr. 4 · `SPEC-348` Nr. 1 (Zustimmung zum gemeinsamen Aufheben) · `SPEC-226` Nr. 5
-und Nr. 6 · `SPEC-346` Nr. 8 und Orakel von `GOV-E2E-019` in `SPEC-317` · `SPEC-315` Nr. 7 · `SPEC-424` Nr. 7 ·
-`SPEC-412` Nr. 8 · `SPEC-301` Nr. 6 a) · `SPEC-382` Nr. 5 h) (Ausnahme von der Frage an die Policy) · `SPEC-203`
-(Wiederherstellungsmessung) · `SPEC-085` (`E2E-025`) · Rückverfolgbarkeitstabelle · `ARC-097` c) und Ablauf R1 bis R9 —
-geändert allein in Liefer-Punkt 1 durch den Architect. Die Spezifikation trägt die Öffnungen schon (Historie-Zeilen vom
-2026-12-17 zu Lastenheft 0.105.1 und 0.108.0): Das Anwenden und den Port „legt diese Spezifikation noch nicht fest“.
+Schlüssel, gemeinsames Aufheben, Erreichbarkeit der Schlüsselverwaltung, wiederholbare Abweisung) und Nr. 4 · `SPEC-227`
+Nr. 1 · `SPEC-348` Nr. 1 (Zustimmung zum gemeinsamen Aufheben) und Nr. 8 · `SPEC-226` Nr. 5 und Nr. 6 · `SPEC-346` Nr. 8
+und Orakel von `GOV-E2E-019` in `SPEC-317` · `SPEC-315` Nr. 7 · `SPEC-424` Nr. 7 · `SPEC-412` Nr. 8 · `SPEC-301` Nr. 6
+a) · `SPEC-382` Nr. 5 h) (Ausnahme von der Frage an die Policy) · `SPEC-203` (Wiederherstellungsmessung) · `SPEC-085`
+(`E2E-025`) · Rückverfolgbarkeitstabelle · `ARC-097` c) und Ablauf R1 bis R9 — geändert allein in Liefer-Punkt 1 durch
+den Architect. Die Spezifikation trägt die Öffnungen schon (Historie-Zeilen vom 2026-12-17 zu Lastenheft 0.105.1,
+0.108.0 und 0.109.0): Das Anwenden und den Port „legt diese Spezifikation noch nicht fest“.
 
 **Verantwortlich:** —
 
@@ -138,7 +142,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            der Pseudonymisierung, die
            [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) über
            ihren Port auch vorher vernichten lässt; vernichtet wird er allein mit den Einträgen beim Löschen des
-           Mandanten. Der PostgreSQL-Adapter.
+           Mandanten. Die Schlüsselverwaltung dieser Klasse und ihre Antworten (Lastenheft 0.109.0, `SPEC-224`
+           Nr. 3): Schlüssel geliefert, Fehlen bestätigt (endgültig fehlend) oder nicht erreichbar, auch bei
+           Zeitgrenze und jeder Antwort, die weder den Schlüssel liefert noch sein Fehlen bestätigt; wie ein Fehlen
+           bestätigt wird, sodass ein Ausfall es nicht vortäuschen kann. Der PostgreSQL-Adapter.
       - b) **Schreiben:** Eintrag nach dem Abschluss der Transaktion, „enthalten“-Vermerk in der Datenhaltung in der
            Transaktion der Einschränkung und in der des Anwendens, Nachholen und Meldung des Rückstands, Zeitpunkt der
            Bestätigung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) c)).
@@ -155,11 +162,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
            ([LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) e)), überholte
            offene Aufträge ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
            f)); Begründung der Lesart in `GOV-E2E-019` (Nachschau N-4); Vier-Augen-Regel einer angewendeten Sperre
-           gegen den Auslöser aus dem Eintrag, bei nicht prüfbarer Angabe Abweisung eines Security Officers allein
-           und gemeinsames Aufheben durch zwei Security Officer verschiedener Personen, auch durch den Wechsel nach
-           `LEFT` ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)):
-           Befehle, Zustimmungen, Dauer einer offenen ersten Zustimmung, Fehlerkennung und Audit (`SPEC-224` Nr. 3
-           und Nr. 4, `SPEC-348` Nr. 1), mit der Form von `holdTriggeredBy` in `SPEC-224` Nr. 3.
+           gegen den Auslöser aus dem Eintrag, bei ungültiger Angabe oder endgültig fehlendem Schlüssel Abweisung
+           eines Security Officers allein und gemeinsames Aufheben durch zwei Security Officer verschiedener
+           Personen, auch durch den Wechsel nach `LEFT`, bei nicht erreichbarer Schlüsselverwaltung wiederholbare
+           Abweisung jedes Aufhebens und jeder Zustimmung ohne Zustandsänderung
+           ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e)):
+           Befehle, Zustimmungen, Dauer einer offenen ersten Zustimmung und ihr Umgang, wenn sich der Fall vor der
+           zweiten ändert, Fehlerkennung, Kennung der wiederholbaren Abweisung und ihre Abbildung nach `SPEC-129`,
+           Audit (`SPEC-224` Nr. 3 und Nr. 4, `SPEC-227` Nr. 1, `SPEC-348` Nr. 1 und Nr. 8), mit der Form von
+           `holdTriggeredBy` in `SPEC-224` Nr. 3.
       - e) **Zuordnungen und Vertretungen:** Folge-ADR zu
            [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md) Nr. 6 (gelöste und
            geänderte Zuordnung nach dem Restore) und zu [ADR-0053](../../adr/0053-genehmigungsstufen-und-vertretung.md),
@@ -167,8 +178,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       - f) **Fälle:** Restore-Fälle in `SPEC-203`, die Fälle zu
            [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) und `E2E-025`
            (`SPEC-085`), Lebenszyklus-E2E zu
-           [LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e), Zeilen der
-           Rückverfolgbarkeitstabelle.
+           [LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) mit dem
+           Pflichtfall des zeitweise nicht erreichbaren Schlüssels und des Aufhebens nach seiner Rückkehr
+           (Lastenheft 0.109.0), Zeilen der Rückverfolgbarkeitstabelle.
       Jede verworfene Alternative steht mit Grund in der ADR oder neben der Festlegung.
 - [ ] **Protokoll führen:** Port in `blf-api`, PostgreSQL-Adapter in `blf-archive-postgresql`, Eintrag in der
       Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Rückstand bei nicht erreichbarer
@@ -177,8 +189,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (Ablage nicht erreichbar)“ und „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
 - [ ] **Anwenden in der Initialisierung:** Schritt nach Festlegung c) und d) mit den Fällen „Happy Path“ und allen
       Boundary-Kriterien von [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
-      außer der Wiederanlaufsperre, Audit je Anwenden, kein erneutes Anwenden eines enthaltenen Eintrags; die
-      Kriterien zum Auslöser der Sperre aus Lastenheft 0.106.0, 0.107.1 und 0.108.0 (Bezug); die Restore-Fälle nach
+      außer der Wiederanlaufsperre, Audit je Anwenden, kein erneutes Anwenden eines enthaltenen Eintrags; die Kriterien
+      zum Auslöser der Sperre aus Lastenheft 0.106.0, 0.107.1, 0.108.0 und 0.109.0 (Bezug); die Restore-Fälle nach
       Festlegung f) in dem Target, das die Festlegung nennt.
 
 ### Abnahme- und Closure-Pflichten
@@ -189,7 +201,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Eintrag vor dem Abschluss der Transaktion geschrieben,
       „enthalten“-Vermerk entfernt, Frage an die Policy beim Anwenden eingesetzt, Löschfrist ab dem Zeitpunkt des
       Anwendens, Anwenden nach dem ersten bedienten Aufruf, früherer Schlüssel beim Wechsel aufgegeben, zweite
-      Zustimmung allein gegen den Principal statt gegen die Person geprüft; je mit dem Fall, der rot wird, in §3.
+      Zustimmung allein gegen den Principal statt gegen die Person geprüft, zeitweiser Ausfall der
+      Schlüsselverwaltung als endgültig fehlender Schlüssel behandelt (rot wird „Negative (Schlüssel zeitweise nicht
+      erreichbar)“); je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
@@ -305,14 +319,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Liefer-Punkt 1 a) und d) fest. Die Rückführung nach §4 gilt nicht: Die Zusage ist angenommen.
 - Das gemeinsame Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser
   ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e), Lastenheft 0.108.0
-  und 0.108.1) baut kein Slice verbindlich (Review A-3 zum Antrag „Ausweg bei nicht prüfbarem Auslöser der
-  Sicherheitssperre“, *weiter offen*): Es braucht einen Befehl am `IdentityLifecyclePort` und den Zustand einer offenen
-  ersten Zustimmung. Dieser Slice nimmt die Kriterien in Bezug und Liefer-Punkt 3, schließt in §1 aber die Wege des
-  Lebenszyklus aus, die am Start nicht in `src/main` liegen, und §3 nennt weder `open-iam-api` noch den
-  Lebenszyklus-Dienst. [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut die
-  Übergänge, nennt [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) aber
-  nicht. Dasselbe gilt schon für das abgewiesene Aufheben durch den Auslöser nach dem Restore (Lastenheft 0.106.0).
-  Den Schnitt entscheidet der Planner vor dem Start; Liefer-Punkt 1 d) legt die Form unabhängig davon fest.
+  und 0.108.1, mit der wiederholbaren Abweisung aus 0.109.0) baut kein Slice verbindlich (Review A-3 zum Antrag „Ausweg
+  bei nicht prüfbarem Auslöser der Sicherheitssperre“, *weiter offen*): Es braucht einen Befehl am
+  `IdentityLifecyclePort` und den Zustand einer offenen ersten Zustimmung. Dieser Slice nimmt die Kriterien in Bezug und
+  Liefer-Punkt 3, schließt in §1 aber die Wege des Lebenszyklus aus, die am Start nicht in `src/main` liegen, und §3
+  nennt weder `open-iam-api` noch den Lebenszyklus-Dienst.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut die Übergänge, nennt
+  [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) aber nicht. Dasselbe gilt
+  schon für das abgewiesene Aufheben durch den Auslöser nach dem Restore (Lastenheft 0.106.0). Den Schnitt entscheidet
+  der Planner vor dem Start; Liefer-Punkt 1 d) legt die Form unabhängig davon fest.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) und
