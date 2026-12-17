@@ -4,5 +4,5 @@
   `AVR-SC-01` bis `-03` liefen über ihn (Review F-2, MEDIUM). Geschlossen: Die Schlüssel liegen im gebundenen Double
   `MemoryAuditKeys`, die Sicht `PruefSchluesselSicht` reicht an es weiter und spielt allein Fehler ein; die Mutation
   der eingespielten Nichtausführung ist rot (Verifikation V-M2).
-**Quelle:** [Review](../../../../../../reviews/2026-12-12-slice-344-review.md) F-2;
-  [Verifikation](../../../../../../reviews/2026-12-12-slice-344-verifikation.md) V-M2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-M2.

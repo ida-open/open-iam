@@ -3,6 +3,6 @@
   Aktivierungsfall verglich die Weitergabe des vorgegebenen `CauseSet`, zitierte aber den Unterpunkt zur
   Anlage der Aktivierungsursache. Die Tags benennen nach der Korrektur den geprüften Teil, beim
   Aktivierungsfall `SPEC-402` Nr. 3.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-346-review.md) F-8,
-  [Nachschau](../../../../../../reviews/2026-12-14-slice-346-review-nachschau.md) N-2,
-  [Verifikation](../../../../../../reviews/2026-12-14-slice-346-verifikation.md) „Nachschau“.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-8,
+  [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) N-2,
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) „Nachschau“.

@@ -11,7 +11,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Festlegung das Ist ändert,
 den Hauptcode wie die übrigen Träger der Welle. Die Ausgangsfälle stammen aus
-[slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), die später hinzugekommenen
+[slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md), die später
+hinzugekommenen
 bezeichnet §1 an der jeweiligen Stelle.
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -172,7 +173,8 @@ Identitätswächters bestimmt der Plan vor dem Code anhand des Orakels und der v
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`): [slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+**Start** (`open` → `next`):
+[slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/`; die Stellen, die
 [slice-437](../done/wave-011-testabdeckung/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
 dem Architect mit Ausgang `slice-434` übergibt, sind als weitere Nummern in §1 eingetragen.

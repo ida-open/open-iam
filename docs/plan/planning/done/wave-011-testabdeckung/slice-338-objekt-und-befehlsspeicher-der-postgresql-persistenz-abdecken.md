@@ -1,8 +1,9 @@
 # slice-338 — Objekt- und Befehlsspeicher der PostgreSQL-Persistenz abdecken
 
 > **ARCHIVIERT** — Volltext:
-> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip docs/plan/planning/done/wave-011-testabdeckung/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md`
+> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip '*/slice-338-*'`
 
 **Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md)
 **Archiviert mit:** wave-011-testabdeckung · **Geschlossen:** 2026-12-17
-**Hervorgegangen:** — keine —
+**Hervorgegangen:** [`BEO-ALL/kommentar-beschreibt-nicht-den-code`](../../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md),
+[`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)

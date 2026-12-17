@@ -4,5 +4,5 @@
   Fällen `SPEC-441` Nr. 3 f), wo die Regel in Nr. 2 g) steht (Verifikation V-4: falsche Stellennummer in der richtigen
   Spezifikationsstelle). Das Werkzeug erkennt allein, dass die Kennung existiert; die Nummer innerhalb der Stelle liest
   nur das Review.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-334-review.md) F-7, N-3;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-334-verifikation.md) V-3, V-4.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-7, N-3;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-3, V-4.

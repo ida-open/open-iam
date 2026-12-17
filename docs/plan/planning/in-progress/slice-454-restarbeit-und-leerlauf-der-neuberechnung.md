@@ -37,8 +37,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Neuberechnung meldet bearbeitbaren Rest im Aufrufbereich korrekt und wartet bei leerer Arbeit das
 konfigurierte positive Intervall.
 
-**Befunde aus [slice-346](../done/wave-011-testabdeckung/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 und
-[Verifikation](../../../reviews/2026-12-14-slice-346-verifikation.md#befunde-und-übergabe):** Bei Übernahmegrenze 2
+**Befunde aus
+[slice-346](../done/wave-011-testabdeckung/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md) §3 und
+[Verifikation](../done/wave-011-testabdeckung/archive.zip):** Bei Übernahmegrenze 2
 und genau zwei fälligen Aufträgen schließt `runDue` beide ab und meldet `WorkResult(2, true)`. Bei leerer Arbeit
 wird ein konfiguriertes Intervall von 999.999 ns über `toMillis()` zu 0 ms.
 

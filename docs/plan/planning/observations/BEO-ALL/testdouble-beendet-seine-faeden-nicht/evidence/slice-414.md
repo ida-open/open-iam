@@ -4,4 +4,4 @@
   Fall musste neben diesem Faden zählen (Plan §3 „Ursache“). Geändert ist die Zählung (nach `close` zählt kein Aufrufer
   mehr), nicht das Beenden des Fadens; der Fall liest den Faden nicht mehr als gehaltenen Aufrufer.
 **Quelle:** [Plan](../../../../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
-§3 „Ist-Zustand“ und „Ursache“; [Review](../../../../../../reviews/2026-12-14-slice-414-review.md) R4.
+§3 „Ist-Zustand“ und „Ursache“; [Review](../../../../done/wave-011-testabdeckung/archive.zip) R4.

@@ -7,5 +7,5 @@
   Art,
   Rollback und Prüfung im Pool, Textform, `limit` unter 1, Abweisung beim Binden, Schemaergänzung, Bereichsregeln der
   Outbox). Die KDocs nennen das Ist; Träger: slice-448.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-419-review.md) F-1, F-2, F-3, Abweichungen 1 bis 6;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-419-verifikation.md) V-2, V-4, V-5.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1, F-2, F-3, Abweichungen 1 bis 6;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-2, V-4, V-5.

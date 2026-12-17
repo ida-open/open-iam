@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Identität, ihren zulässigen Organisationsbezügen und der wirksam benannten Verantwortlichen.
 
 **Übernimmt:** Aus
-[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+den
 produktiven Teil von G3 für Identitätsanlage und Benennung einer Verantwortlichen,
 aus [slice-321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) F-3 den ersten
 produktiven `IdentityPort.create` mit Sperrwahl, Modellstand und `RightsChangeGuard`.

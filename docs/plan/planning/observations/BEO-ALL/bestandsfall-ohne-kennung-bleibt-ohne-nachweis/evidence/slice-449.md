@@ -8,5 +8,5 @@
   Dritter
   Fund der Klasse „Tag deckt nur den Teil des Rumpfs“ oder „vergessene Zuordnung“ nach slice-420 und slice-447. Die
   Verneinungen der 21 Fälle und die Ist-Anteile getaggter Fälle tragen `slice-448` Nr. 13 bis 17.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-449-review.md) F-1 bis F-8;
-[Verifikation](../../../../../../reviews/2026-12-14-slice-449-verifikation.md) A-2, V-1, V-2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 bis F-8;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) A-2, V-1, V-2.

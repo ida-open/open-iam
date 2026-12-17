@@ -30,9 +30,11 @@ mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Closure von
-[slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern 5 bis 8 aus der
+[slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern
+5 bis 8 aus der
 Closure von
-[slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md); die Nummer 9 aus
+[slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md); die Nummer
+9 aus
 [slice-407](../done/wave-011-testabdeckung/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md)).
 **Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
 
@@ -188,7 +190,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in `done/` und ist auf
+[slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in
+`done/` und ist auf
 `main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
 liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in
 `in-progress/` ändert die sechs Testdateien aus §3, insbesondere

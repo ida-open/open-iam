@@ -50,7 +50,7 @@ Wertabbildung des Audit-Kopfs am jeweils bestehenden Zugriff. Die Integration be
 der Transaktion, Sperren, Prädikate, Seitengrenzen und der befristeten SQL-Lesefrist.
 
 **Ist und Ziel:** Die Vorabmessung in §1 von
-[slice-347](../done/wave-011-testabdeckung/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md#1-ziel-und-abgrenzung)
+[slice-347](../done/wave-011-testabdeckung/slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md)
 nennt den Ausgang der PostgreSQL-Reihe. Der Slice ist ihr letzter Messpunkt.
 Nach [slice-340](../done/wave-011-testabdeckung/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md)
 erfasst er in §3 den Modulwert,
@@ -68,8 +68,9 @@ Nr. 7. §§3 und 4 binden die Erreichbarkeit an diese Startmessung und die tats�
   Mandantensatz.
 - Registrierte Objekte und Relationen bleiben bei
   [slice-348](../done/wave-011-testabdeckung/slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) und
-  [slice-338](../done/wave-011-testabdeckung/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md).
-  Die bestehende Abdeckung für Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor tragen ihre
+  [slice-338](../done/wave-011-testabdeckung/slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md)
+  (beide archiviert). Die bestehende Abdeckung für Satzspeicher, Aufträge, Berechnungsstände/Zähler, Audit und Tresor
+  tragen ihre
   Modul-Slices. Dieser Schnitt ergänzt das tabellenübergreifende Löschbudget, die Bindung der Lesesicht und
   die in §3 benannten Orakel an den Fassaden für Versionsherkunft und Audit-Kopf.
   Die Policy wertet Regeln, Pfade,
@@ -116,7 +117,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       hat eine Zeile in der Spec-Historie und der Sensor meldet danach keinen höheren Wert.
 - [ ] Eine JDBC-Klassenausnahme erfüllt §3. Ihr erster tatsächlicher Eintritt trägt Gate-Bindung,
       Festlegungsstellen und Gegenproben. Ohne Eintritt bleibt die Klasse im Nenner.
-- [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md#5-abhängigkeiten). Jede testbare Zusage aus §3
+- [ ] Nachweise gemäß [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md). Jede testbare Zusage aus §3
       verweist auf einen bestandenen Unit- oder Integrationsfall. Für jede Fehlerklasse nennt die Tabelle
       eine gezielte Gegenprobe mit Fall, Ausgang und Prüfstand. Offene Spec-Lücken haben ihren Träger in §7.
 - [ ] Scope-Diff in §7: Testquellen, geplante Modulnähte, Messkonfiguration und zugehörige Dokumente, Matrix
@@ -176,7 +177,8 @@ Liegt die erforderliche Zahl oberhalb des belegbaren Gegenstands, prüft der Pla
 
 **Erweiterung vor dem Start.** Der Operator hat am 2026-12-16 zusätzliche fachliche Persistenzpfade bei
 weiterhin verbindlichen 80 % Unit-Zeilenabdeckung für Slice 350 bestätigt. `make coverage-check` misst im
-Liefergate von [Slice 353](../done/wave-011-testabdeckung/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
+Liefergate von [Slice
+353](../done/wave-011-testabdeckung/slice-353-versionswechsel-und-auditpruefung-der-referenzanwendung-abdecken.md)
 auf `99446054f` 2.137 von 3.230 Zeilen bei Untergrenze 65 %. Bei unverändertem Nenner braucht das Ziel
 2.584 gedeckte Zeilen. Der Abstand beträgt 447 Zeilen. Die sieben seit `1b4266602` zusätzlich gedeckten
 Zeilen betreffen Konstruktion und JDBC-Bindung außerhalb der unten angesetzten Unit-Orakel und
@@ -262,7 +264,8 @@ und Nenner. Der Abgleich verlangt den gemessenen Zweigwert 0 sowie den Operation
 
 ### Startabgleich nach Slice 465
 
-Das Liefergate von [Slice 465](../done/wave-011-testabdeckung/slice-465-lokalen-start-der-referenzkompositionen-belegen.md#7-closure-notiz)
+Das Liefergate von [Slice
+465](../done/wave-011-testabdeckung/slice-465-lokalen-start-der-referenzkompositionen-belegen.md)
 misst auf `a364faa3a` 2.165 von 3.230 Persistenzzeilen (67,0 %) bei 65 % Untergrenze. Gegenüber dem vorstehenden
 Methodenzensus sind 28 zusätzliche Zeilen gedeckt. Elf davon liegen im bisherigen Kernumfang, vier in der Outbox,
 fünf in der Policy-Lesesicht und je eine im Mandantenregister und in der Arbeitseinheit. Im Schema kommen für die
@@ -316,7 +319,8 @@ Der Startabgleich nach §4 verlangt weiterhin eine belegbare Unit-Reichweite bis
 
 ### Fachliche Reichweite der offenen Quellpositionen
 
-Das Liefergate von [Slice 465](../done/wave-011-testabdeckung/slice-465-lokalen-start-der-referenzkompositionen-belegen.md)
+Das Liefergate von [Slice
+465](../done/wave-011-testabdeckung/slice-465-lokalen-start-der-referenzkompositionen-belegen.md)
 misst auf `a364faa3a` 2.165 von 3.230 Zeilen. Bis zu den erforderlichen 2.584 Zeilen fehlen 419.
 Die drei Klassenausnahmen mit zusammen 31 Zeilen sind allein in der Messkopie nach
 [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) Nr. 7 und 8 erprobt. Dort ergeben
@@ -458,7 +462,7 @@ Die Unit-Messung mit diesem Zusatz und den sechs separat erfassten JDBC-Klassen 
 Exit 0. Sie ergibt 2.211 von 3.175 Zeilen (69,6 %) und 1.330 von 1.990 Zweigen. Bis zu den für 80 %
 benötigten 2.540 Zeilen fehlen im Versuch 329 Zeilen. Beide JDKs führen je 17 Fälle der Unit-Suite ohne
 Fehler. Das auf `e7c9a657c` veröffentlichte Liefergate von
-[Slice 471](../done/wave-011-testabdeckung/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md#7-closure-notiz)
+[Slice 471](../done/wave-011-testabdeckung/slice-471-versionsfrage-und-objektaenderung-in-der-matrix-belegen.md)
 misst 2.166 von 3.230 Zeilen (67,0 %). Bis zu den erforderlichen 2.584 Zeilen fehlen 418.
 
 Der kombinierte Versuchsstand trägt 558 Vertrags- und 143 native PostgreSQL-Fälle. Der native
@@ -523,25 +527,25 @@ mit Exit 0.
 
 ### Pfadabgleich mit Slice 474
 
-[Slice 474](../done/wave-011-testabdeckung/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md#3-plan-vor-code)
+[Slice 474](../done/wave-011-testabdeckung/slice-474-jdbc-bindung-von-outbox-leselogik-trennen.md)
 besitzt `unsent`, `unhandled` und `trace` mit ihrer Lesenaht und den Pilot-Tests. Der offene Persistenz-Zuschnitt
 trägt die verbleibenden fachlichen Orakel und die 80-%-Abnahme. Der Messlauf gleicht die
 archivierten Outbox-Quellen und Fälle mit dem veröffentlichten Pilot ab. Die JDBC-Klassenausnahmen zählen gemäß
 ihrer jeweiligen belegten Messbasis.
 
-[Slice 478](../done/wave-011-testabdeckung/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md#7-closure-notiz)
+[Slice 478](../done/wave-011-testabdeckung/slice-478-jdbc-bindung-von-outbox-markierungen-und-loeschung-trennen.md)
 trägt `markHandled`, `markSent`, `purgeSent` und `eraseTenant` separat. Die Ereignisanlage
 bleibt bei Slice 350. Der neue Basisabgleich erfasst die vier Wege samt Orakeln als Lieferbestand und
 lässt sie beim Übernehmen archivierter 350-Diffs aus.
 
-[Slice 480](../done/wave-011-testabdeckung/slice-480-bestehende-persistenzpfade-mit-unit-faellen-absichern.md#7-closure-notiz)
+[Slice 480](../done/wave-011-testabdeckung/slice-480-bestehende-persistenzpfade-mit-unit-faellen-absichern.md)
 trägt die Unit-Fälle für Relationsfund und Altform-Tilgung, typisierte Sperrschlüssel, Schema-Schlüsselformen,
 unbestimmte Historienwerte, Audit-Gap-Präzision, migrierte Urhebertexte und leere Policy-Sichten.
 Der Startabgleich zählt ihre gemessenen Zeilen zum Lieferbestand. Bis zum Ziel von 80 % fehlen
 319 weitere Unit-Zeilen bei 3.233 Zeilen im Modulnenner.
 
 
-[Slice 482](../done/wave-011-testabdeckung/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md#3-plan-vor-code)
+[Slice 482](../done/wave-011-testabdeckung/slice-482-jdbc-bindung-von-zaehlersitzung-und-audit-kopf-trennen.md)
 führt den separaten JDBC-Umbau der Zählersitzung, Zählertilgung und Audit-Kopfprojektion. Seine Liefermessung
 fließt in den Startabgleich ein. Auf `d119cf5b1` sind 2.313 von 3.240 Unit-Zeilen
 abgedeckt (71,3 %). Bis 80 % fehlen 279 gedeckte Zeilen.
@@ -613,14 +617,15 @@ Adapterbeleg bleiben im Nenner. Der erste tatsächliche Ausschluss in der Welle 
 und Grund, Auswertung und Bericht sowie `SPEC-537` und `SPEC-539`. Der Prüfsatz hält eine gültige Klasse und
 Exit 2 für eine Klasse mit Zweig, einen leeren Klassentreffer oder ein unzulässiges Modul. Der Startabgleich prüft,
 ob `main` die Auswertung für Klassenausnahmen trägt. Besteht die Bindung, prüft sie den begründeten Eintrag.
-Für den ersten Ausschluss gilt die Zuweisung aus [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md#5-abhängigkeiten).
+Für den ersten Ausschluss gilt die Zuweisung aus [Welle §5](../done/wave-011-testabdeckung/wave-011-testabdeckung.md).
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`). [slice-328](../done/wave-011-testabdeckung/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+**Start** (`next` → `in-progress`).
+[slice-328](../done/wave-011-testabdeckung/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/` und [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) ist `Accepted`.
 [slice-340](../done/wave-011-testabdeckung/slice-340-audit-und-tresor-der-postgresql-persistenz-abdecken.md)
 liegt in `done/` und der Modul-WIP-Platz

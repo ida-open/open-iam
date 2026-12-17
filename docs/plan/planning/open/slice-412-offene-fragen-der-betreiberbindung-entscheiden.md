@@ -21,7 +21,8 @@ Nr. 1 · `SPEC-453` Nr. 2 · `SPEC-301` Nr. 6 a).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, aus der Closure von
-[slice-408](../done/wave-011-testabdeckung/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) §6). **Datum:** 2026-12-13.
+[slice-408](../done/wave-011-testabdeckung/slice-408-budget-und-offene-festlegungen-der-betreiberbindung.md) §6).
+**Datum:** 2026-12-13.
 
 ---
 

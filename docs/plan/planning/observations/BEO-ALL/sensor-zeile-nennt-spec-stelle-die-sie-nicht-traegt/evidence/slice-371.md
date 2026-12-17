@@ -3,4 +3,4 @@
   (Leerraum und `:` in Pfad und Wurzel) und die Konfigurationsfälle sind keine Ausnahmen nach `SPEC-080`, ihr Ausgang
   folgt aus `SPEC-081` und `SPEC-121` Nr. 4 (F-1, LOW). Geschlossen: Die Zeile trennt Exit 2 der Ausnahmen von den
   übrigen Fällen.
-**Quelle:** [Review](../../../../../../reviews/2026-12-11-slice-371-code.md) F-1.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1.

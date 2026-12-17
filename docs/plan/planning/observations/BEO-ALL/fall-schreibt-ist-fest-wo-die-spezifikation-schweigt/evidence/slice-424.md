@@ -5,5 +5,5 @@
   Nr. 10 (Review F-2, F-10); in der Nachschau 2 an `JavaCallersTest` (Voreinstellung für 29 Typen, `assertEquals(10, …)`
   unter `SPEC-181`, Hashwerte, F-12, F-13, F-16) und im Tag der Rollennamen (Verifikation V-4). Träger: slice-440
   (Nr. 1 bis 7), slice-441.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-424-review.md) F-2, F-10, F-12, F-13, F-16;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-424-verifikation.md) V-4.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2, F-10, F-12, F-13, F-16;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-4.

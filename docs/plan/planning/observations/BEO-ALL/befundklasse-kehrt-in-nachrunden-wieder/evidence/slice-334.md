@@ -7,5 +7,5 @@
   geschlossen wurde die Klasse an den Stellen, die der Review gefunden hatte, nicht über alle Assertions und alle
   Argumente der Klassen. Nach der Vorgabe „höchstens eine Nachschau“ gingen die Reste als Folge-Slices ab:
   slice-437 (Reihenfolgen), slice-438 (Mandant), slice-439 (DoD-Zeilen).
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-334-review.md);
-[Verifikation](../../../../../../reviews/2026-12-13-slice-334-verifikation.md) V-1, V-2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip);
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1, V-2.

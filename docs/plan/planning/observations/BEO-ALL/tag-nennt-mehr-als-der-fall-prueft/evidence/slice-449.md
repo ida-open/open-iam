@@ -4,5 +4,5 @@
   den bestätigenden Principal als `actor`) und Ist-Anteile ohne Nummer im KDoc (F-7); alle im Slice geschlossen. Der
   Lauf
   hatte die Rümpfe kürzer gelesen, als Regel 7 des Eintrags „seit slice-424“ verlangt.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-449-review.md) F-2, F-3, F-4, F-7;
-[Verifikation](../../../../../../reviews/2026-12-14-slice-449-verifikation.md) V-1, V-2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2, F-3, F-4, F-7;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1, V-2.

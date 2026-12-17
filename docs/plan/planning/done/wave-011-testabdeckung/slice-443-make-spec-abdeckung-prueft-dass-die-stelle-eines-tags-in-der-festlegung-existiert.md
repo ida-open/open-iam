@@ -1,8 +1,8 @@
 # slice-443 — `make spec-abdeckung` prüft, dass die Stelle eines Tags in der Festlegung existiert
 
 > **ARCHIVIERT** — Volltext:
-> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip docs/plan/planning/done/wave-011-testabdeckung/slice-443-make-spec-abdeckung-prueft-dass-die-stelle-eines-tags-in-der-festlegung-existiert.md`
+> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip '*/slice-443-*'`
 
 **Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md)
 **Archiviert mit:** wave-011-testabdeckung · **Geschlossen:** 2026-12-17
-**Hervorgegangen:** — keine —
+**Hervorgegangen:** [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/observation.md)

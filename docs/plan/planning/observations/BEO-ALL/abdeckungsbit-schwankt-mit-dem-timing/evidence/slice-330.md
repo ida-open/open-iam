@@ -4,4 +4,4 @@
   [ADR-0099](../../../../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) nimmt Schwankung
   der Ausführungsdaten an, der `PASS`-Stempel hängt am Eingang, und `blf-testing` ist `testkit` ohne Untergrenze. Der
   Slice committete die Messdatei nicht.
-**Quelle:** [Nachschau](../../../../../../reviews/2026-12-11-slice-330-code-r2.md) R2-3.
+**Quelle:** [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip) R2-3.

@@ -4,5 +4,5 @@
   Dateien statt der Einzelkorrektur; die Verifikation fand in ihrer Stichprobe keinen weiteren Fall, eine dritte
   Nachrunde entfiel. F-1 (MEDIUM) zeigte, was Regel 9 nicht fasste: Der Satz „gilt so im Code“ beschrieb den Aufbau des
   Falls (Stand-In ohne Ereignis), nicht den Hauptcode.
-**Quelle:** [Review](../../../../../../reviews/2026-12-14-slice-445-review.md) F-1 bis F-3, Summary;
-[Verifikation](../../../../../../reviews/2026-12-14-slice-445-verifikation.md) „Ausgang je Befund“, Summary.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 bis F-3, Summary;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) „Ausgang je Befund“, Summary.

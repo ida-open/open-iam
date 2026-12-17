@@ -6,5 +6,5 @@
   [ADR-0099](../../../../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
   dem Architect vor (F-1, MEDIUM; V-2). Der Operator hat entschieden (Diagnosewerkzeug ohne Pflichtlauf); die
   schärfende Folge-ADR entsteht in `slice-328`, nach der Closure.
-**Quelle:** [Review](../../../../../../reviews/2026-12-10-slice-327-code.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-10-slice-327-verifikation.md) V-2.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-2.

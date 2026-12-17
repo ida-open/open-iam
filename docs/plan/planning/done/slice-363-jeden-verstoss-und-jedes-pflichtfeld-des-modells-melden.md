@@ -36,7 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und Nr. 4 ohne `?` führen, als Pflicht: `testCases`; `identities`, `principals`, `objects`, `relations`, `roles` und
 `records` der Ausgangslage; `undetermined` eines Objekts; `systemRoles` eines Principals; `owners` einer Rolle.
 
-Abweichungen aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Code-Review
+Abweichungen aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
+§6 (Code-Review
 F-4, Verifikation A-2): Der Code weicht von der Spezifikation ab, der Slice gleicht den Code an. Kein
 Architect-Durchgang; die Spezifikation bleibt.
 

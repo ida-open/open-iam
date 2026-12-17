@@ -39,7 +39,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und den dazugehörigen frühen Zählern in derselben Transaktion.
 
 **Übernimmt:** Aus
-[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) den
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+den
 produktiven Organisationsanteil von G3 und aus
 [slice-321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) F-3/F-7 die
 Sperrwahl, den Standabgleich und die Rechteprüfung dieser nach `SPEC-386` Nr. 2 geschützten Schreibwege.

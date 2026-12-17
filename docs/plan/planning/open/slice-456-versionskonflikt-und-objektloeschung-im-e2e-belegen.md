@@ -41,9 +41,9 @@ Objektversion wahrt und dass das Löschen eines Objekts den festgelegten Umfang 
 Audit und nicht zugestelltem Ereignis in beiden Kompositionen einhält.
 
 Ausgang in §3 von
-[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#satztabelle-der-pflicht-orakel)
+[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
 und in §7 von
-[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fallzuordnung).
+[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -183,6 +183,6 @@ mit Objektport, E2E-Fixtures und Beobachtung von Persistenz, Audit, Outbox und L
 
 **Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-14 gesichtet.
 `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` führt den Auslöser in
-[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md#fachliche-übergabe-und-steering-loop). Die Orakel stehen in §2.
+[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md). Die Orakel stehen in §2.
 
 Alle berührten Sub-Areas GF.

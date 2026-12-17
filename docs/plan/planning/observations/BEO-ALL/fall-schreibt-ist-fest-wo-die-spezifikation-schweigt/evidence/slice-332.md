@@ -4,5 +4,5 @@
   keine Folge (Review F-2). Nach der Nacharbeit hielten K2 (gleiche gespeicherte Form) und V7 (Form der Kennungen in
   `removedBindingIds`) weiter ein Ist ohne Folge der Stelle (Verifikation V-1). Geschlossen: V8 und die Felder in V9
   entfernt; V7, V9 und K2 stehen in §3 als Lesarten, slice-408 führt sie als anzupassen (E6, E12, E13).
-**Quelle:** [Review](../../../../../../reviews/2026-12-12-slice-332-review.md) F-2;
-  [Verifikation](../../../../../../reviews/2026-12-12-slice-332-verifikation.md) V-1.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1.

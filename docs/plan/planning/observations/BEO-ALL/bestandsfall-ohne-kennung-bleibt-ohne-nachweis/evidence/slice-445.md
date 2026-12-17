@@ -4,5 +4,5 @@
   (`SchemaQueryTest`, `SnapshotFormTest`, `EventTriggerTest`, zwei „POL CT 20“); Fälle mit Tag je Modul nachher 18, 161,
   21 und 52 von 18, 163, 22 und 54. Zehn Fälle von `SecurityTest` zogen nach `ChainedAuditWriterTest`, weil die KDocs
   die Klasse über `MAX_LINES_PER_CLASS` (600) hoben.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-14-slice-445-verifikation.md) „Zahlen“;
-[Review](../../../../../../reviews/2026-12-14-slice-445-review.md) „Auswahl der gelesenen Fälle“.
+**Quelle:** [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) „Zahlen“;
+[Review](../../../../done/wave-011-testabdeckung/archive.zip) „Auswahl der gelesenen Fälle“.

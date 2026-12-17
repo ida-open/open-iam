@@ -6,5 +6,5 @@
   Sätze gesucht und vier getroffen, die Verifikation fand mit derselben Suche den fünften. Vorgeschlagen und gesetzt:
   Schärfung von Regel 9 (Suchbegriffe je verneinendem Satz im Bericht, Typ-, Feld- und Spaltenname und Wirkung als
   Suchbegriffe).
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-419-review.md) F-1 bis F-5;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-419-verifikation.md) V-1, V-2, V-3.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 bis F-5;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1, V-2, V-3.

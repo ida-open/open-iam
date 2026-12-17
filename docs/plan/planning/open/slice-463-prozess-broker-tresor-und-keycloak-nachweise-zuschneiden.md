@@ -50,7 +50,7 @@ der vollständige Aufbau und Ausgang der Katalogzeile. Ein Folgeplan kann mehrer
 - [slice-450](../done/wave-011-testabdeckung/slice-450-kennungen-der-vertragsfaelle-und-form-der-matrix-der-festlegungen-entscheiden.md)
   trägt die Form von Vertragsfall-Tags.
   Die Zuordnung stützt sich auf fachliche Ergebnisse nach Teststufe.
-- [slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md#trägerabgleich)
+- [slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
   hat bereits Träger für Objektkonflikt und Objektlöschung (456), Regelaktivierung und Rückschreibvorrang (457) sowie
   Mandantenlöschlauf (458) benannt. Für gemeinsame Orakel übernimmt die Zuordnung deren Beleg und weist den
   verbleibenden Satz seiner Zielstelle zu.

@@ -5,4 +5,4 @@
   in `dbeac13af` und in der offiziellen Testquelle vergleicht die geparsten Spalten unter
   `obj_blf_messperson_history.columns`. Im Ziel kommt genau `provenance` mit `type: json` hinzu.
   Der Tag belegt die neutrale Deklaration. Den Aufruf des Quelllieferanten prüft ein eigenes Orakel.
-**Quelle:** [Code-Review](../../../../../../reviews/2026-12-16-slice-466-abschluss-review.md) F-1 und Nachschau.
+**Quelle:** [Code-Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 und Nachschau.

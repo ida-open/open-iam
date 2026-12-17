@@ -4,5 +4,5 @@
   `attribute.read` (F-4) und, nach der Behebung von F-4, Reihenfolge von `rightsChange.attributeIds`, Schrittfolge
   Objekt bis Audit und „nichts geschrieben“ nach einer Ausnahme (Verifikation V-1). Träger: slice-434 Nr. 4, 13, 14;
   die Varianten aus V-1 trägt slice-437.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-334-review.md) F-2, F-3, F-4;
-[Verifikation](../../../../../../reviews/2026-12-13-slice-334-verifikation.md) V-1.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-2, F-3, F-4;
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-1.

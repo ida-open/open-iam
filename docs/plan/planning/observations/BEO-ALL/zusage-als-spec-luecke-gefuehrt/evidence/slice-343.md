@@ -3,6 +3,6 @@
   Lücke, beides sind Abweichungen des Codes (F-4, MEDIUM). Die doppelte Berechtigung einer Rolle stand als Lücke,
   `SPEC-308` Nr. 1 a) sagt „ohne Doppelte“ (H-3). Geschlossen: beide Punkte unter Abweichungen, die doppelte
   Berechtigung mit Fall.
-**Quelle:** [Review](../../../../../../reviews/2026-12-11-slice-343-code.md) F-4;
-  [Verifikation](../../../../../../reviews/2026-12-11-slice-343-verifikation.md) H-3;
-  [Nachverifikation](../../../../../../reviews/2026-12-11-slice-343-verifikation-r2.md) (Ausgang H-3).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-4;
+  [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) H-3;
+  [Nachverifikation](../../../../done/wave-011-testabdeckung/archive.zip) (Ausgang H-3).

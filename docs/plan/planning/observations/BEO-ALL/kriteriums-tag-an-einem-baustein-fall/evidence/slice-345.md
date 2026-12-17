@@ -6,4 +6,4 @@
   Dazu trug A1, die Anlage einer Person, die Kennung von
   [LH-FA-49](../../../../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) ohne Bezug zum Gegenstand
   (F-3). Geschlossen: Die Tags tragen Freitext statt Kriterium, A1 allein `SPEC-338` Nr. 2.
-**Quelle:** [Review](../../../../../../reviews/2026-12-13-slice-345-review.md) F-1, F-3 und Nachschau.
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1, F-3 und Nachschau.

@@ -8,4 +8,4 @@ einem
   Folge des roten Laufs: Der
   Stempel von `test-blf-testing-jdk21` stand bis zum grünen Lauf im offenen Belegentzug.
 **Quelle:** Lauf des Implementers auf dem Zweig `slice-449`;
-[Verifikation](../../../../../../reviews/2026-12-14-slice-449-verifikation.md) (Abschnitt „Offen für die Closure“).
+[Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) (Abschnitt „Offen für die Closure“).

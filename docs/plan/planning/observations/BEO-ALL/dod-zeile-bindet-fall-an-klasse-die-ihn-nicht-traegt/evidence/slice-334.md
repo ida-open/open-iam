@@ -5,4 +5,4 @@
   [LH-QA-07](../../../../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) an
   `RecalculationRightCheck`, dessen Fälle `SPEC-386`, `SPEC-388` und `SPEC-402` prüfen. `make spec-abdeckung` führt
   beide Zusagen ohne Nachweis (Verifikation V-5). Träger: slice-439.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-13-slice-334-verifikation.md) V-5.
+**Quelle:** [Verifikation](../../../../done/wave-011-testabdeckung/archive.zip) V-5.

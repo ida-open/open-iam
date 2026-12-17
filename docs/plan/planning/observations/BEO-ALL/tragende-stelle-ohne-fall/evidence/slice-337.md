@@ -3,5 +3,5 @@
   erneut aufgerufene Adapterreferenz. Die Auswertungsprobe sah Versionsnummern und verfehlte gleichversionige
   Änderungen sowie neue Objektkennungen. Volle Aufruflisten, Referenzen und Schreibmengen machten die
   einzelnen Gegenproben auf JDK 21 und 25 rot.
-**Quelle:** [Review](../../../../../../reviews/2026-12-15-slice-337-review.md#findings) F-1 bis F-3 und
-  [Nachschau](../../../../../../reviews/2026-12-15-slice-337-nachreview.md).
+**Quelle:** [Review](../../../../done/wave-011-testabdeckung/archive.zip) F-1 bis F-3 und
+  [Nachschau](../../../../done/wave-011-testabdeckung/archive.zip).

@@ -268,7 +268,8 @@ vergessen wird.
   `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
   `FrameworkLifecycle` in `blf-engine` baut.
 - Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
-  [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der Aufruf
+  [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der
+  Aufruf
   `FrameworkLifecycle.initialize` prüft das Bereinigungsintervall und die Gruppengröße nach `SPEC-428` Nr. 3 a)
   und Nr. 4. Bei einer Abweisung nennt `InitializationFailed.parameter` `EVENT_CAUSES_CLEANUP_INTERVAL` oder
   `EVENT_CAUSES_CLEANUP_BATCH_SIZE`, der Lebenszyklus kehrt nach `CREATED` zurück. Der Trigger ist der Start des
@@ -309,7 +310,8 @@ vergessen wird.
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
-- aus [slice-329](done/wave-011-testabdeckung/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) weiter
+- aus [slice-329](done/wave-011-testabdeckung/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md)
+  weiter
   offen: die Reihenfolge von Übernahme und Aktivierung desselben Mandanten (`SPEC-336` Nr. 5). Die Sperre `ordered` in
   `TenantAllowlist`, `PackageApprovals` und `RulePackageCatalog` hält sie; kein Fall läuft nebenläufig, und eine
   fehlende oder zu feine Sperre bleibt unter allen Fällen grün. Belegt wird: Eine Aktivierung, die während einer
@@ -388,7 +390,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
   spec-abdeckung` — als Haken der DoD in jedem noch nicht gestarteten Plan. Den Bestand der angefassten Dateien taggt
-  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht der Slice, der Fälle
+  der Nachtag-Slice des Moduls ([wave-011-testabdeckung](done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4),
+  nicht der Slice, der Fälle
   schreibt.
 
 ## 6. Out-of-Scope für diese Welle

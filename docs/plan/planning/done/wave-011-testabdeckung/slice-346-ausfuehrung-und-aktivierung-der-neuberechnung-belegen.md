@@ -1,8 +1,12 @@
 # slice-346 — Ausführung und Aktivierung der Neuberechnung belegen
 
 > **ARCHIVIERT** — Volltext:
-> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip docs/plan/planning/done/wave-011-testabdeckung/slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md`
+> `unzip -p docs/plan/planning/done/wave-011-testabdeckung/archive.zip '*/slice-346-*'`
 
 **Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md)
 **Archiviert mit:** wave-011-testabdeckung · **Geschlossen:** 2026-12-17
-**Hervorgegangen:** — keine —
+**Hervorgegangen:** [`BEO-ALL/dod-verlangt-mehr-als-die-spezifikation`](../../observations/BEO-ALL/dod-verlangt-mehr-als-die-spezifikation/observation.md),
+[`BEO-ALL/kommentar-beschreibt-nicht-den-code`](../../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/observation.md),
+[`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`](../../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/observation.md),
+[`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`](../../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/observation.md),
+[`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)

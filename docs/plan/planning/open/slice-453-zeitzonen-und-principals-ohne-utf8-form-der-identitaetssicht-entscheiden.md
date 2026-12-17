@@ -41,7 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Für zwei Stellen der Identitätssicht, die slice-413 aufgedeckt hat, steht danach eine Entscheidung des
 Architects. Kein offener Slice trägt sie:
-[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md) führt
+[slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
+führt
 `RecordAssignmentRevision`, Teilnehmer und Wächter (G1 bis G13), nicht die Ruhenssicht oder den Personenvergleich
 eines Principals ohne UTF-8-Form und nicht die Sätze von `SPEC-339` Nr. 2.
 
