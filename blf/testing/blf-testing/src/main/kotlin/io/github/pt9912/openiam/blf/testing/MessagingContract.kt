@@ -14,10 +14,9 @@ import java.util.UUID
 /**
  * Fälle des Ports `MessagePublisher` (`portId` [PORT_ID]) nach SPEC-429 Nr. 11 (`MSG-CT`). Die Spezifikation nennt die
  * Fälle ohne Kennung; sie tragen hier die Nummer ihrer Reihenfolge im ersten Satz von Nr. 11: `MSG-CT-01` bis `-11`.
- * `MSG-CT-10` führt zugleich Buchstabe a), `MSG-CT-12` Buchstabe b), `-13` Buchstabe c) und `-14` Buchstabe d)
- * (Buchstabe g)). `MSG-CT-15` (Prüfwert, Buchstabe f)) braucht die Umsetzung von `MessageIntakePort` aus `blf-engine`
- * und steht nicht in diesem Testkit; der Bericht führt ihn nicht, er gilt als nicht ausführbar (Buchstabe i)) und
- * nicht als bestanden.
+ * `MSG-CT-10` führt zugleich Buchstabe a), `MSG-CT-12` Buchstabe b), `-13` Buchstabe c), `-14` Buchstabe d) und
+ * `-15` Buchstabe f) (Buchstabe g)). `MSG-CT-15` braucht das Mittel [MessagingSubject.pendingIntake]; fehlt es, steht
+ * der Fall im Bericht als `ERROR` (Buchstabe i)).
  */
 object MessagingContract {
     const val PORT_ID = "messaging"
@@ -79,6 +78,18 @@ object MessagingContract {
             return first to intake.deliveries(message.messageId).size
         }
 
+        /** Versendet [message] und wartet, bis die Umsetzung eine weitere Zustellung unter ihrer Kennung quittiert. */
+        fun publishAcknowledged(message: OutboundMessage, what: String) {
+            val acknowledged = {
+                intake.deliveries(message.messageId).count { it.answer == IntakeResult.ACKNOWLEDGE }
+            }
+            val before = acknowledged()
+            publisher.publish(message)
+            oracle(awaitTrue(timing) { acknowledged() > before }) {
+                "die Umsetzung quittiert die Nachricht mit $what nicht innerhalb der Frist ${timing.deadline}"
+            }
+        }
+
         fun awaitDelivery(message: OutboundMessage, subscription: String, what: String) = oracle(
             awaitTrue(timing) { intake.deliveries(message.messageId).any { it.subscription == subscription } },
         ) { "$what: ${message.type} wird $subscription nicht innerhalb der Frist ${timing.deadline} zugestellt" }
@@ -106,6 +117,7 @@ object MessagingContract {
         ContractCase("MSG-CT-12", ::reportsUnreachableBeforeInvalid),
         ContractCase("MSG-CT-13", ::failsWithOneNodeLeft),
         ContractCase("MSG-CT-14", ::deliversAfterLeaderLoss),
+        ContractCase("MSG-CT-15", ::rejectsAlteredMessages),
     )
 
     /** `publish` kehrt erst zurück, wenn der Broker die Nachricht führt, mit mindestens zwei Kopien (Nr. 2). */
@@ -330,6 +342,47 @@ object MessagingContract {
         roles.forEach { rig.awaitDelivery(message, it.name, "nach dem Ausfall des führenden Knotens") }
     }
 
+    /**
+     * Prüfwert (Nr. 11 f)) über Adapter und Umsetzung: unter der `eventId` einer anstehenden Verarbeitung je eine
+     * Nachricht mit einem anderen Typ derselben Rolle und mit einem veränderten Byte in `body`, danach die
+     * unveränderte. Jede veränderte endet mit `ACKNOWLEDGE`, mindestens einer Abweisung `EVENT_MESSAGE_MISMATCH` und
+     * ohne Wirkung; die unveränderte mit `ACKNOWLEDGE`, genau einer Wirkung und ohne weitere Abweisung. Ohne Mittel
+     * ist der Fall nicht ausführbar (Nr. 11 i)): [ContractError], im Bericht `ERROR`.
+     */
+    private fun rejectsAlteredMessages(rig: Rig) {
+        val pending = rig.subject.pendingIntake ?: throw ContractError(
+            "nicht ausführbar: der Aufbau reicht keine Umsetzung von MessageIntakePort mit anstehender Verarbeitung " +
+                "(SPEC-429 Nr. 11 i))",
+        )
+        rig.intake.forwardTo(pending.intake)
+        pending.ready(rig.publisher, if (rig.subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION)
+        val original = pending.pending()
+        val other = pending.types.firstOrNull { it != original.type }
+        oracle(other != null) { "der Aufbau nennt keinen zweiten Typ der Rolle neben ${original.type}" }
+        oracle(original.body.isNotEmpty()) { "die anstehende Nachricht hat keinen Inhalt" }
+        val body = original.body.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
+        val variants = listOf(
+            "anderem type $other" to original.with(type = other!!),
+            "verändertem Byte in body" to original.with(body = body),
+        )
+        for ((what, variant) in variants) {
+            val before = pending.rejections(MISMATCH)
+            rig.publishAcknowledged(variant, what)
+            val after = pending.rejections(MISMATCH)
+            oracle(after > before) { "die Nachricht mit $what wird nicht als $MISMATCH abgewiesen" }
+            oracle(pending.effects(original.messageId) == 0) { "die Nachricht mit $what wirkt" }
+        }
+        val before = pending.rejections(MISMATCH)
+        rig.publishAcknowledged(original, "unveränderter Nachricht")
+        observeQuiet(rig.timing)
+        val effects = pending.effects(original.messageId)
+        oracle(effects == 1) { "die unveränderte Nachricht wirkt $effects Mal statt genau einmal" }
+        oracle(pending.rejections(MISMATCH) == before) { "die unveränderte Nachricht wird abgewiesen" }
+    }
+
+    private fun OutboundMessage.with(type: String = this.type, body: ByteArray = this.body) =
+        OutboundMessage(messageId, tenantId, type, key, headers, body)
+
     /** Nr. 14 b): Ein Broker ohne Nr. 12 lässt `verify` mit `REQUIRED` scheitern; das ist dann das Orakel. */
     private fun refusesRequired(rig: Rig): Boolean {
         if (rig.subject.satisfiesDurability) return false
@@ -347,6 +400,7 @@ object MessagingContract {
         oracle(missing.isEmpty()) { "die Meldung nennt $missing nicht: $text" }
     }
 
+    private const val MISMATCH = "EVENT_MESSAGE_MISMATCH"
     private const val MIN_COPIES = 2
     private const val BYTE_VALUES = 256
 }

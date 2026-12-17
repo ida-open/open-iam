@@ -145,6 +145,11 @@ Form oder einem Schlüssel, der endgültig fehlt. Nimmt der Operator sie an, bra
 „Negative (Auslöser nicht prüfbar)“ unterscheiden dann beide Fälle, und der zeitweise Ausfall bekommt ein eigenes
 Kriterium. Bis dahin gilt der Wortlaut von 0.108.1 mit dem Risiko oben.
 
+**Entschieden (2026-12-17):** Der Operator hat die engere Lesart angenommen. Die Auslegung zum zeitweise nicht
+verfügbaren Schlüssel (Review A-2) ist durch den Antrag [CR — Zeitweise nicht erreichbarer Schlüssel beim Aufheben der
+Sicherheitssperre](CR-zeitweise-nicht-erreichbarer-schluessel-beim-aufheben-der-sicherheitssperre.md) entschieden
+(Lastenheft 0.109.0); Auslegung und Risiko oben gelten für den Wortlaut bis 0.108.1.
+
 ## 7. Berichtigung nach Review (Lastenheft 0.108.1)
 
 Das Review vom 2026-12-17 zu diesem Antrag fand für die Bedingungen jeder Zustimmung keine Prüfform (A-1) und drei
