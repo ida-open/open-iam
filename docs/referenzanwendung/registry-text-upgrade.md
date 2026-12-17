@@ -6,8 +6,10 @@ Schemadatei ab. d-migrate erzeugt die PostgreSQL-DDL.
 [ADR-0028](../plan/adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
 [ADR-0097](../plan/adr/0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md)
 
-Die Variablen `OPENIAM_…_JDBC_URL` dieser Seite können Zugangsdaten der Datenbank tragen. Setzen Sie sie aus einer
-geschützten Prozessumgebung, nicht als Argument auf der Befehlszeile und nicht in einer Datei im Repository.
+Tragen Sie kein Kennwort in die Variablen `OPENIAM_…_JDBC_URL` dieser Seite ein. Eine ungültige Adresse geben die
+Werkzeuge derzeit samt Kennwort im Fehlertext aus. Legen Sie das Kennwort in die Kennwortdatei des PostgreSQL-Treibers
+(`~/.pgpass` oder die Datei, die `PGPASSFILE` nennt), lesbar allein für das Betriebskonto. Setzen Sie die Variablen
+aus einer geschützten Prozessumgebung, nicht als Argument auf der Befehlszeile und nicht in einer Datei im Repository.
 
 ## Migrationspaket vorbereiten
 
