@@ -113,11 +113,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (Folge-ADR) und [ADR-Index](../../adr/README.md) | neu, bedingt | Entscheidung nach (b) über die Grenzen der ADR hinaus oder nach (c) |
-| `docs/plan/adr/belege/` (Ordner der ADR) | neu, bedingt | Bericht der Startmessung als Beleg der ADR ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)) |
-| [Spezifikation](../../../../spec/specification.md) (`SPEC-537`, `SPEC-538`, `SPEC-539`, Historie) | update, bedingt | Nur, soweit die Entscheidung Ziel, Untergrenze oder Ausnahmeregel ändert |
-| [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) §3 und §4 | update | Zuschnitt und Start-Trigger aus der Entscheidung |
-| `docs/plan/planning/open/` (Folge-Slice) | neu, bedingt | Verteilt die Entscheidung den Bau auf mehrere Läufe, per `cp` aus der Vorlage |
+| [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) und [ADR-Index](../../adr/README.md) | neu, update | Entscheidung nach (c); der Index führt 0116 und bei 0099 und 0101 „teils abgelöst durch 0116“ |
+| `docs/plan/adr/belege/0116/` | neu | Bericht der Startmessung, Proben und Einteilung als Beleg der ADR ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)) |
+| `tools/repo/environment-inventory.txt` | update | `timeout` und `systemd-run` als optionale Werkzeuge der Probe `messen.sh` |
+| [Spezifikation](../../../../spec/specification.md) (`SPEC-537` Anm. 8 Nr. 5, 6, 7 und 9, `SPEC-538`, Historie) | update | Ziel 75 % für das Modul und Zeile `ziele:` der Konfiguration; `SPEC-539` bleibt, weil (c) Untergrenze und Ausnahmeregel nicht ändert |
+| [slice-350](../open/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md) §2 bis §5 | update | Ziel 75 %, Zuschnitt nach (c), Gate-Zeile der Dateitabelle und Start-Trigger aus der Entscheidung |
+| `docs/reviews/` (Review-Bericht des Slice) | neu | Review und Nachschau der Rolle Reviewer |
+| `docs/plan/planning/open/` (Folge-Slice) | entfällt | Der Bau einschließlich Gate liegt in slice-350; ein eigener Folge-Slice trägt nichts zusätzlich |
 
 **Startmessung.** Auf dem Stand von `main` nach dem letzten Merge, in einem frischen Arbeitsbaum des committeten
 Stands ([AGENTS.md](../../../../AGENTS.md) §6):
@@ -182,8 +184,8 @@ Klassentabelle und Rechnung stehen im [Messbericht](../../adr/belege/0116/messbe
   tragen 97, der Rest verlangt umgebaute Klassen, zusammen mehr als zehn Klassen. Bei 60 % der Logik 218 Zeilen.
 - (c) Ziel 75 %: Abstand 111 ohne, 54 mit den fünf Klassen aus (b); zwei Drittel bzw. ein Drittel der Logik.
 
-Entscheidung: [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md), `Proposed`; sie schlägt (c) mit (a)
-und (b) innerhalb der Grenzen vor und legt die Wahl zwischen (c) und (b) über die Grenzen dem Menschen vor.
+Entscheidung: [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md), `Accepted`: (c) mit (a) und (b)
+innerhalb der Grenzen, Ziel 75 %, nach Wahl des Menschen vom 2026-12-17; (b) über die Grenzen entfällt.
 
 ## 4. Trigger
 
@@ -217,10 +219,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Weder (a) noch (b) erreicht 80 %, ohne Logik in eine ausgenommene Klasse zu legen; dann bleibt allein (c), eine
-  Lockerung mit ADR und Zustimmung des Menschen. — **Ausgang:** siehe §7.
+  Lockerung mit ADR und Zustimmung des Menschen. — **Ausgang:** eingetreten, Lockerung per
+  [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) mit Zustimmung des Menschen vom 2026-12-17.
 - Der Weg (b) führt über zehn ausgenommene Klassen oder eine Klasse über 50 Zeilen; der Re-Evaluierungs-Trigger von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) tritt ein und gehört in dieselbe Entscheidung.
-  — **Ausgang:** siehe §7.
+  — **Ausgang:** entfallen; der Mensch hat (b) über die Grenzen nicht gewählt, mit (c) bleiben es höchstens zehn
+  Klassen.
 
 ## 7. Closure-Notiz
 
