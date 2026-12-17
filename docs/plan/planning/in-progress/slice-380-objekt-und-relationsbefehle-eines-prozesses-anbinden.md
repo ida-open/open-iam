@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-401 Nr. 1 bis 3 b) und e) · SPEC-386 Nr. 4 d) · SPEC-402
+**Berührte Spec-Stellen:** SPEC-401 Nr. 1 bis 3 b) und e) · SPEC-386 Nr. 4 d) · SPEC-402 · SPEC-440 Nr. 2 e) ·
+SPEC-388 Nr. 1 a)
 
 **Verantwortlich:** Claude · Zweig `slice-380`
 
@@ -121,7 +122,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine` `ObjectComponent`, neu `ObjectProcessRelationCommands` (Handler der Relationsbefehle) | update, neu | Liefer-Punkte 1 und 2 (SPEC-401) |
 | `blf-engine` `ObjectTransactions` (`ObjectRejectionTarget`), `EngineObjectWriter` (`ObjectWriteEffects`) | update | Handelnder `system`/`process` im Audit (SPEC-348 Nr. 11) |
 | `blf-process` `ProcessKernel` | update | Modus des Rechtezählers je Befehl (SPEC-386 Nr. 6), Liefer-Punkt 1 |
-| `blf-policy` `ModelRightsChangeGuard` | update | Kontext `PROCESSING` mit Objekt- und Beziehungsdelta (SPEC-388 Nr. 1 b)), Liefer-Punkt 2 |
+| `blf-policy` `ModelRightsChangeGuard` | update | Kontext `PROCESSING` mit Objekt- und Beziehungsdelta (SPEC-388 Nr. 1 b)), Liefer-Punkt 2; Form der Änderung vor dem Datenzugriff (SPEC-388 Nr. 1 a)), Planänderung Review F-1 |
+| `blf-engine` `ObjectRelationWriter` (`plan`) | update | Wechsel auf dasselbe Ziel ohne Wirkung (SPEC-401 Nr. 1 d), SPEC-440 Nr. 2 e)), Planänderung Review F-1 |
+| `blf-testing` `RightsChangeGuardContract`, `MemoryRightsGuard` | update | Vertragsfall zur Form der Änderung (SPEC-388 Nr. 1 a)), Planänderung Review F-1 |
 | `referenzanwendung` `Basiskomposition` | update | Bindung der Handler, der Sperrwahl und der Deklarationen (SPEC-401 Nr. 3 b)) |
 | Tests in `blf-engine` und `blf-process` | neu, update | Fälle aus Liefer-Punkt 1 und 2 |
 | `MutationRightsModel`, `MutationRightsFixture`, `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 3 (Boundary) |
@@ -148,6 +151,38 @@ Der Abgleich vor dem Code liest SPEC-401 Nr. 1 bis 3, SPEC-386 Nr. 4 d) und Nr. 
   `DATE`, `DATETIME`, `ENUM` und `LIST`; wie sie deklariert, geprüft (auch bei `typeId` als Ausdruck) und ausgewertet
   wird, legt keine Stelle fest. Das ist eine Entscheidung des Architects und gehört mit den Objektbefehlen in einen
   eigenen Slice; dieser behält die Relationsbefehle.
+
+- **Planänderung 2026-12-17** (Architect, Code-Review F-1 auf `567bd3cb4`): Die Spezifikation legt den Wechsel auf
+  dasselbe Ziel fest (SPEC-401 Nr. 1 d), Lesart zu
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); SPEC-440 Nr. 2 e)) und die Form der
+  Änderung am Guard (SPEC-388 Nr. 1 a), SPEC-401 Nr. 3 e) (3)). Nacharbeit des Implementers in diesem Slice:
+  - Code: `ObjectRelationWriter.plan` nimmt eine Relation aus `removing`, wenn `additions` derselben Relationsart ihr
+    Ziel nennt; sie bleibt in `remaining`, die Anfrage paart sich mit ihr, und Kardinalität, `changes` und das Delta an
+    den Guard sehen allein den Unterschied. Eine Stelle trägt damit beide Wege: `REPLACE_RELATION` mit
+    `previousTargetId` gleich `targetId` und `update` mit derselben Relation in `removeRelations` und `addRelations`.
+    Die Prüfungen des genannten Entfernens (Kennung, `expectedVersion`, Berechtigung) bleiben vor `plan`.
+    `ModelRightsChangeGuard` prüft in `validateScope`, also vor dem Datenzugriff, vor `handle.model` und außerhalb von
+    `outcome`, dass `planned.objects`, `planned.relations` (`RelationRef`), `roles`, `assignments` und `records` je
+    Kennung höchstens einmal stehen und jeder Eintrag eine Seite hat; sonst `IllegalArgumentException` ohne Kennungen.
+    `MemoryRightsGuard` folgt.
+  - Fälle (je mit `@spec`), rot unter dem alten Verhalten: (1) `ObjectProcessRelationCommandsTest`:
+    `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` bei bestehender Relation endet mit `NO_EFFECT` und der
+    Kennung der bestehenden, die Relation trägt Kennung und Version wie vorher, kein Ereignis, kein Audit, `check` des
+    Guard-Doubles läuft bei rechterelevanter Relationsart nicht (alt: `APPLIED`, neue Kennung); dazu ohne bestehende
+    Relation `APPLIED` mit genau einer Relation. (2) Ein Fall von `ObjectComponent.update` mit derselben Relation in
+    `removeRelations` und `addRelations`: Ergebnis nennt die bestehende Kennung, weder `RELATION_DELETE` noch
+    `RELATION_CREATE` (alt: entfernt und neu angelegt). (3) Vertragsfall in `RightsChangeGuardContract`
+    (`invalidBindings`): dasselbe `RelationRef` zweimal, mit und ohne aktives Modell, ergibt
+    `IllegalArgumentException` (alt: `Reject(POLICY_UNAVAILABLE)` mit Modell, `Allow` ohne).
+  - Mutationen auf committetem Stand in einer Wegwerfkopie: Netting in `plan` entfernen macht (1) und (2) rot; die
+    Prüfung auf doppelte Kennung in `validateScope` entfernen oder in `outcome` verschieben macht (3) rot.
+  - Geschlossene Menge „jede Kennung höchstens einmal“ (SPEC-388 Nr. 1 b)) gegen den Bestand der Erzeuger einer
+    `RightsChange`: `ObjectMutationRights.check` (Objekte aus dem Aufrufer, je eines; Relationen aus `RelationPlan`, das
+    nach dem Netting kein Tripel doppelt führt, `removed` ist `distinct`, `requested` `distinct`),
+    `RecalculationRightCheck` (ein Objekt), `AssignmentGate` (eine Zuweisung), `MutationModelComparison.withAccess`
+    (`distinct`, ohne Guard). Ein weiterer Weg zu einer doppelten Kennung besteht nicht; die Form-Prüfung des Guards
+    schließt die Klasse für künftige Erzeuger, und ihr Verstoß endet im Prozess nach `retryPolicy`, nie in der
+    Wiederholung ohne Höchstzahl.
 
 **Gelesen wurden:** SPEC-401 Nr. 1 bis 3; SPEC-382 Nr. 5 f) und Nr. 7; SPEC-386 Nr. 2 bis 6 und Nr. 8 c), d), Nr. 9
 b); SPEC-402 Nr. 8 und Nr. 9; SPEC-348 Nr. 11; SPEC-123 e); SPEC-440 Nr. 5; SPEC-388 Nr. 1 a); SPEC-365 Nr. 4 c);
@@ -272,6 +307,48 @@ dasteht.
 - Der `DesiredStateRecorder` der Komposition lässt Zuweisungen über einen Prozess scheitern
   ([slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md)); ein Fall, der Zuweisung und Beziehung
   verbindet, braucht den Teilnehmer `reported` der Fixture.
+- Code-Review F-1 (`REPLACE_RELATION` auf dasselbe Ziel, doppeltes `RelationRef`, Wiederholung ohne Höchstzahl):
+  aufgelöst durch die Architect-Entscheidung vom 2026-12-17 in der Spezifikation, keine ADR. Ausgang: Ein Wechsel auf
+  dasselbe Ziel ist ohne Wirkung, die bestehende Relation bleibt mit Kennung, Version und Ruhen, der Befehl endet mit
+  `NO_EFFECT` (SPEC-401 Nr. 1 d)); `update` verhält sich gleich (SPEC-440 Nr. 2 e)). Lesart zu
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), dessen Satz zur schon getragenen Rolle
+  („die bestehende Zuweisung bleibt unverändert“) sie auf Beziehungen überträgt. Verworfen: eine fachliche Abweisung
+  mit eigenem Code, weil sie einen neuen Code ohne Anforderung bräuchte und vom gewöhnlichen Befehlsweg abwiche, in dem
+  eine bestehende Relation „ohne Wirkung“ ist; ebenso Entfernen und Neuanlegen, weil es Kennung und Ruhen der Relation
+  ohne fachlichen Anlass wechselte. Allgemein: Eine Verletzung der Form der Änderung weist der Guard vor dem
+  Datenzugriff als Programmfehler ab und nie mit `POLICY_UNAVAILABLE` (SPEC-388 Nr. 1 a)); im Prozess ist sie ein
+  gescheiterter Versuch nach `retryPolicy` (SPEC-401 Nr. 3 e) (3)). Akzeptiertes Negativ: Andere Ausnahmen beim
+  Lesen der übrigen Verträge, etwa eine fehlerhafte Umsetzung von `identitiesOfActors`, bleiben nach SPEC-388 Nr. 1
+  a) `POLICY_UNAVAILABLE` und wiederholen sich ohne Höchstzahl; sie hängen am Adapter und enden mit seiner Behebung,
+  nicht an einer Eingabe des Befehls. Nacharbeit: §3, Planänderung Review F-1.
+- Offene Frage für den Folge-Slice der Objektbefehle (`CREATE_OBJECT`, `UPDATE_OBJECT`, Rückführung „zu groß“, §1),
+  hier nicht entschieden. Festgelegt sind: `typeId` ist ein Literal `TEXT`, `properties` ein Objekt von `attributeId`
+  zu Ausdruck, ein fehlender Wert ist `EVALUATION_ERROR` (SPEC-462 Nr. 4); die Auswertung liefert die Attribute als
+  `properties.<attributeId>` (SPEC-457 Nr. 1); die Übergabe prüft, dass `properties` allein Attribute von `typeId`
+  mit passendem Typ nennt (SPEC-401 Nr. 1 a)). Es fehlt:
+  - a) Deklaration: `ProcessDeclarations.commands[].fields[] { name, type, required }` (SPEC-457) und
+    `ProcessCommandHandler.fields` (SPEC-401 Nr. 3) kennen je Feld einen Typ; `properties` hat Schlüssel und Typen,
+    die vom Typ `typeId` abhängen. Nicht festgelegt ist, wie ein Handler `properties` deklariert und woher
+    `blf-catalog` bei Übergabe und Aktivierung die Attribute und Typen von `typeId` nimmt (SPEC-457 Nr. 3 prüft gegen
+    `ProcessDeclarations`, die keine Objekttypen führen; Snapshot nach SPEC-253), auch nicht, was gilt, wenn sich das
+    Schema zwischen Aktivierung und Ausführung ändert.
+  - b) Werttypen: `FieldDeclaration.type` (`AttributeType` mit `TEXT`, `BOOLEAN`, `INTEGER`, `UUID`) und `TypedValue`
+    (`Text`, `Bool`, `Integer`) tragen die Ausdruckstypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` nicht
+    (SPEC-460). Nicht festgelegt ist die typisierte Übergabeform dieser Werte in `StepInputs.values` und in
+    `ProcessCommand.fields` einer Activity (verschachteltes Objekt oder Schlüssel `properties.<attributeId>`).
+  - c) Ausführung gegen SPEC-440 Nr. 2: Ein Attribut entfernen (`null`, Nr. 2 c)) ist nach SPEC-462 Nr. 4 nicht
+    ausdrückbar, ohne dass eine Stelle das als gewollt nennt; ein berechnetes Attribut in `properties` (Nr. 2 g)) ist
+    nicht der Übergabe oder der Ausführung zugeordnet; ein pseudonymisiertes macht `NO_EFFECT` unerreichbar (Nr. 2 d));
+    `expectedVersion` und `schemaVersion` fehlen in der Tabelle von SPEC-401 Nr. 1; die Gleichheit für `NO_EFFECT` bei
+    `UPDATE_OBJECT` braucht die Wertsemantik je Typ (AGENTS.md §3.9).
+  - d) Standwahl: SPEC-401 Nr. 4 vergleicht „typisierte Befehlsfelder“ und führt `fieldDependencies` je Feldname
+    (SPEC-457 Nr. 5); ob ein Attribut von `properties` dort ein eigenes Feld ist, sagt keine Stelle.
+  - e) Widerspruch im Bestand: E2E-055 nennt bei `UPDATE_OBJECT` `title` neben `typeId` und `objectId`, SPEC-462
+    Nr. 4 verlangt es unter `properties`.
+  Betroffen: SPEC-401 Nr. 1 und Nr. 3, SPEC-457 Nr. 1, Nr. 3 und Nr. 5, SPEC-460, SPEC-462 Nr. 4, SPEC-440 Nr. 2 c),
+  d), g), SPEC-253, E2E-055; im Code `FieldDeclaration`, `AttributeType`, `TypedValue`, `RulePackage.commandStep`,
+  `RuleChecker`, `StepInputs`. Träger: der Folge-Slice nach §1 mit einer Architect-Entscheidung vor dem Code. Ausgang
+  bei der Closure dieses Slice: weiter offen, mit dem Folge-Slice als Träger.
 
 ## 7. Closure-Notiz
 
