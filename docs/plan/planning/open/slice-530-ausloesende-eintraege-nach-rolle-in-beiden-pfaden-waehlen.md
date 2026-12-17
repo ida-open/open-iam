@@ -1,0 +1,256 @@
+# Slice slice-530: Auslösende Urhebereinträge in Handler und Zuweisungsschranke nach ihrer Rolle wählen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), „Boundary (Aktivierung eines
+Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
+
+**Berührte Spec-Stellen:** SPEC-402 Nr. 9 a), b), d), e), g) · SPEC-348 Nr. 5 · SPEC-386 Nr. 3 · SPEC-401 Nr. 3 e)
+(3) · SPEC-388 Nr. 1 a)
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Beide Auswahlen der auslösenden Urhebereinträge folgen SPEC-402 Nr. 9 e) und g) für alle drei Arten von
+`onlyBy`: `triggering` der Relationsbefehle eines Prozesses (`ObjectProcessRelationCommands`, an
+`ObjectMutationRights.check`) und `triggering` der Zuweisungsschranke (`AssignmentGate`, Zuweisen und Beenden). Ein
+Eintrag mit `onlyBy` ist nicht auslösend, solange nach dem Stand der Prüfung die Personen, an die Nr. 9 e) die Ausnahme
+knüpft, nicht dieselbe sind: Ersteller und Freigebender bei `ACTIVATION`, Vorlegender und Freigebender bei
+`TARGET_CHANGE`, Antragsteller und zählende Zustimmende bei `OWN_ASSIGNMENT`; eine Person bleibt nach Nr. 9 g)
+auslösend, sobald einer ihrer zählenden Einträge keinen geltenden `onlyBy` trägt.
+
+Drei Abweichungen des Bestands schließt der Slice:
+
+- a) **Rolle der Einträge.** `ActorRecord` trägt keine Rolle, `OnlyBy.Activation` allein das Paket. Der Handler
+  vergleicht deshalb jedes Paar mit demselben Bezug, auch den Eintrag des Aktivierenden (Nr. 9 b) setzt `ACTIVATION`
+  an Unterzeichnende und Aktivierende) mit Ersteller und Freigebendem. Ist der Aktivierende dieselbe Person wie der
+  Ersteller, zählen alle Einträge, und eine Wirkung zugunsten des Erstellers endet mit `OWN_ADVANTAGE_REJECTED` —
+  entgegen [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und „Boundary (Aktivierung eines
+  Regelpakets)“. Die Zuweisungsschranke nimmt `ACTIVATION` und `TARGET_CHANGE` ohne jede Personenbedingung aus.
+- b) **`OWN_ASSIGNMENT` an der Zuweisungsschranke.** `AssignmentGate.triggering` zählt einen Eintrag mit
+  `OWN_ASSIGNMENT` als auslösend; der Handler nimmt ihn aus, prüft aber die zählenden Zustimmenden nicht nach.
+- c) **`OWN_ADVANTAGE_REJECTED` als `BlfException`.** Wirft ein Handler den Code als Ausnahme statt als
+  `CommandRejected`, übernimmt `ProcessKernel` ihn (`FINAL_CODES`) und beendet die Instanz ohne Wiederholung. Nach
+  SPEC-401 Nr. 3 e) (3) ist jede andere Ausnahme ein gescheiterter Versuch nach `retryPolicy`. Heute wirft kein
+  ausgelieferter Handler den Code so.
+
+Heute ist a) und b) unerreichbar: Kein Hauptquelltext setzt `onlyBy`; allein `CauseSetCodec` in `blf-api` bildet es
+beim Lesen. Die Auswahl muss stehen, bevor der erste Schreiber landet (§4).
+
+Herkunft: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md), Code-Review
+F-3 und Nachschau N-1 (a) und (b), §3 „Benannt statt gebaut“ und §6; c) ist N-2 der Nachschau zum Code-Review von
+[slice-376](../in-progress/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md), dort mit diesem Slice
+als Träger.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Der Schreiber von `onlyBy` selbst (SPEC-402 Nr. 9 a) und b)) — Aktivierung mit zwei Unterzeichnenden ist
+  [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md), Antragsweg und Zieländerung gehören zu
+  `wave-005-iam`. Dieser Slice prüft die Auswahl an gesetzten Einträgen; sein Start hängt am ersten Schreiber (§4).
+- Das KDoc von `AssignmentGate`, das Nr. 9 e) heute als erfüllt nennt — Liefer-Punkt 1 von
+  [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md). Dessen
+  Liefer-Punkte 2 (Personenbedingung für `ACTIVATION` und `TARGET_CHANGE` an der Zuweisungsschranke) und 3 (Quelle von
+  Ersteller, Freigebendem und Vorlegendem) sind dieselbe Auswahl wie hier und gehen beim Start dieses Slice hierher
+  (§4); so hat jede Auswahl mit jeder Art genau einen Träger.
+- Das Zusammenwirken selbst beantragter Rollen auf dem ganzen Weg —
+  [slice-325](slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md) braucht den gebundenen Antragsweg und
+  `DerivedEffectGuard`. Dieser Slice hält Nr. 9 g) an der Auswahl in `make test`, nicht im Durchstich.
+- Die Person der Identität beim Stand des Auslösens (SPEC-402 Nr. 9 e) „auch nach dem Stand der Prüfung“ ist hier die
+  heutige Person) — [slice-355](slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md).
+- `checked` und die Regeln beim Zurückschreiben (Nr. 9 c), f), i)) — eigene Wege der Neuberechnung, die die Auswahl
+  dieses Slice nicht lesen.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation, mit ADR und `Schärft:`, wo sie
+      `blf-api` ändert: woher eine Auswahl die Rolle eines Eintrags zum Bezug von `onlyBy` kennt (Ersteller,
+      Freigebender, Unterzeichnender, Aktivierender, Vorlegender, Antragsteller, Zustimmende) — als Feld am Eintrag
+      bzw. an `OnlyBy` oder als Lesen beim Bezug (Paket, Zieländerung, Anfrage) —, und dass Handler und
+      Zuweisungsschranke dieselbe Auswahl lesen. Die verworfene Alternative steht mit Grund daneben.
+- [ ] **Eine Auswahl, zwei Pfade.** `ObjectProcessRelationCommands` und `AssignmentGate` wählen die auslösenden
+      Einträge über dieselbe Stelle nach SPEC-402 Nr. 9 e) und g) für `OWN_ASSIGNMENT`, `ACTIVATION` und
+      `TARGET_CHANGE`; die Fälle folgen der Matrix in §3, je Pfad. Darunter: Aktivierender und Ersteller sind dieselbe
+      Person, Ersteller und Freigebender nicht — die Einträge sind nicht auslösend, die Wirkung zugunsten des
+      Erstellers tritt ein; Ersteller und Freigebender sind nach dem Stand der Prüfung dieselbe Person — die Einträge
+      zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller —
+      `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
+- [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler folgt SPEC-401
+      Nr. 3 e) (3): Entweder ist sie ein gescheiterter Versuch nach `retryPolicy`, oder die Spezifikation nennt den Weg
+      ausdrücklich; Fall in `make test` mit einem Handler, der den Code als Ausnahme wirft, gegen `CommandRejected` mit
+      demselben Code.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit die Matrix
+      (Pfad × Art von `onlyBy` × Personenstand der Rollen × weitere Einträge der Person) und jeden Satz von SPEC-402
+      Nr. 9 a), b), e), g) und SPEC-401 Nr. 3 e) (3) mit Fall, Probe mit Träger oder Ausnahme mit Grund.
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie, je Pfad: Rolle übergangen (jedes Paar verglichen),
+      Personenvergleich übergangen, `OWN_ASSIGNMENT` immer auslösend bzw. nie, g) übergangen; je mit dem Fall, der rot
+      wird, in §3.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+- [ ] Die KDoc von `triggering` in beiden Pfaden nennen keine Grenze zur Rolle mehr; der Verweis auf diesen Slice in
+      `ObjectProcessRelationCommands` entfällt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (`blf-api`, Signaturstand nach
+      [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+Reihenfolge: erst die Entscheidung (Liefer-Punkt 1) als eigener Commit, dann Matrix und Satztabelle hier, dann Code.
+Die Tabelle nennt die Dateien nach dem Stand der Frage; die Entscheidung kann Zeilen streichen oder ergänzen, und das
+ist eine Planänderung vor dem Code.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update | Entscheidung zu a) an SPEC-402 Nr. 9 und gegebenenfalls zu c) an SPEC-401 Nr. 3 e) (3); Historie-Zeile |
+| `docs/plan/adr/` | neu, falls nötig | ADR mit `Schärft:`, wenn die Rolle in `blf-api` kommt |
+| `blf/ports/blf-api/…/Causes.kt`, `CauseSetCodec.kt` | update, falls die Entscheidung es verlangt | Rolle am Eintrag bzw. an `OnlyBy` und ihre Kodierung |
+| `tools/repo/ports/signaturstand.txt` | update, falls `blf-api` sich ändert | Textstand (`make port-signaturen-schreiben`) |
+| `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
+| `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
+| gemeinsame Auswahl (Ort nach der Entscheidung, etwa `blf-engine` oder ein Teil, den beide Pfade schon lesen) | neu | eine Stelle für beide Pfade |
+| `referenzanwendung/…/komposition/Basiskomposition.kt` | update, falls nötig | Bindung der Quelle der Rollen |
+| `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
+| `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessKernelTest` | update | Fälle der Matrix und Liefer-Punkt 3 |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Ein Slice, dessen §3 in einem Hauptquelltext `onlyBy` setzt, geht nach
+`in-progress/`; jener landet nicht vor diesem. Gemessen wird mit `grep -rlE --include=*.kt` und dem Muster
+`OnlyBy\.(OwnAssignment|Activation|TargetChange)\(`
+über `blf`, `iam` und `referenzanwendung`, Treffer unter `src/main/`, auf dem Zweig jenes Slice; heute nennt es
+allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
+[slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
+Abhängigkeit: [slice-380](../in-progress/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
+`done/`. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
+[slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
+diesen Slice heraus.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Entscheidung zu a) verlangt eine Lesesicht der Rollen
+  über Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die
+  Art ohne Quelle, und dieser behält die übrigen.
+- `in-progress` → `open` (blockiert): Die Entscheidung braucht eine Zusage, die das Lastenheft nicht trägt; dann
+  wartet der Slice auf den Change Request nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert Review
+und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Landet der erste Schreiber von `onlyBy` vor diesem Slice, wirkt die heutige Auswahl: An der Zuweisungsschranke ist
+  `OWN_ASSIGNMENT` auslösend, im Handler zählt ein Aktivierender derselben Person wie der Ersteller. Der Start-Trigger
+  hält das an; die Reihenfolge steht in [wave-004-kern](../wave-004-kern.md) §5.
+- Kommt die Rolle als Feld in `blf-api`, ändern sich `ActorRecord` oder `OnlyBy` und ihre Kodierung im gespeicherten
+  `CauseSet`; gespeicherte Ursachen ohne Rolle brauchen dann eine Lesart, die die Entscheidung festlegt.
+- c) ändert den Ausgang eines Handlers, der den Code als Ausnahme wirft, von `FAILED` ohne Wiederholung auf
+  Wiederholung nach `retryPolicy`; der Bestand der Handler ist vor dem Code mit
+  `grep -rn 'OWN_ADVANTAGE_REJECTED' --include=*.kt */*/*/src/main` zu messen und hier zu nennen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt die Spezifikation,
+gegebenenfalls `blf-api`, `blf-engine`, `blf-process`, `open-iam-access` und die Komposition.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am
+2026-12-17 gesichtet. Treffer: `BEO-ALL/auslassung-ohne-benennung` (verkörpert; Beleg von slice-300 nennt dieselbe
+Auswahl an der Zuweisungsschranke) — die Matrix in §3 führt jede Art je Pfad; `BEO-ALL/tragende-stelle-ohne-fall`
+(verkörpert) — die Mutationen in §2. Beim Start erneut zu sichten.
+
+Alle berührten Sub-Areas GF.

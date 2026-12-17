@@ -342,7 +342,8 @@ Rückschreiben (Schritt 1) startet den Prozess, die Relation `Z` → `O` entsteh
   Objekt für die Felder vor dem Handler, wie bei `AssignmentGate`; der Handler öffnet vor jedem eigenen Lesen.
 - Auswahl der auslösenden Einträge nach Rolle (SPEC-402 Nr. 9 e)): Die Einträge tragen keine Rolle; der Handler
   vergleicht jedes Paar mit demselben Bezug, auch den Eintrag des Aktivierenden mit Ersteller und Freigebendem, und
-  prüft die Zustimmenden einer Anfrage mit `OWN_ASSIGNMENT` nicht nach. Träger: slice-530 (Handler und
+  prüft die Zustimmenden einer Anfrage mit `OWN_ASSIGNMENT` nicht nach. Träger:
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) (Handler und
   `AssignmentGate`, alle drei Arten von `onlyBy`), angelegt bei der Closure in `open/`.
 
 **Gegen die Kriterien im Bezug.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
