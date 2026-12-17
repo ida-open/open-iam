@@ -114,7 +114,8 @@ class KeycloakTargetKindsTest : TargetTestBase() {
 
     /**
      * @spec SPEC-452 Nr. 3 Gruppe nach Pfad
-     * @spec SPEC-452 Nr. 2 e) Gleichheit nach dem Pfad, ohne die Schreibweise, die die Festlegung nicht nennt
+     * @spec SPEC-452 Nr. 2 e) Gleichheit nach dem Pfad
+     * @spec SPEC-220 Nr. 6 b) der Pfad einer Gruppe gilt genau; eine Gruppe, die sich allein in der Schreibweise unterscheidet, liegt außerhalb der Positivliste, in den Differenzen ohne Entzug
      */
     @Test
     fun `der Gruppenpfad gilt genau, eine Gruppe, die sich nur in der Schreibweise unterscheidet, bleibt unberührt`() {
@@ -125,6 +126,27 @@ class KeycloakTargetKindsTest : TargetTestBase() {
 
         stage(groups = """[{"id":"g-7","path":"/Team/A"}]""")
         assertTrue(connector.readState(kinds, want()).matches.single().differences.isEmpty(), "ohne Vorgabe bleibt die fremde Schreibweise")
+    }
+
+    /**
+     * Die Suche nach dem Client `app` liefert allein einen Client `App`. Der Connector nimmt ihn nicht als `app`: Er liest
+     * keine Rolle von `App`, und das Lesen ohne möglichen Entzug scheitert dauerhaft mit `TARGET_DEFINITION_MISSING`.
+     *
+     * @spec SPEC-220 Nr. 6 b) die clientId als qualifier einer Client-Rolle gilt beim Auflösen des Clients genau
+     * @spec SPEC-220 Nr. 10 b) einen genannten Client, den er nicht findet, wertet er nicht aus; das Lesen scheitert mit TARGET_DEFINITION_MISSING
+     */
+    @Test
+    fun `ein Client, dessen clientId sich allein in der Schreibweise unterscheidet, ist nicht der genannte`() {
+        stage(app = false)
+        answers.remove(clientsApp)
+        answer(clientsApp, 200, """[{"id":"c-1","clientId":"App"}]""")
+        answer("GET $u1/role-mappings/clients/c-1", 200, appRole)
+
+        val state = connector.readState(kinds, want())
+
+        assertEquals("TARGET_DEFINITION_MISSING", state.failure!!.reasonCode)
+        assertTrue(state.matches.isEmpty())
+        assertTrue(calls.none { it.contains("/clients/c-1") }, "keine Rolle des Clients App gelesen: $calls")
     }
 
     /**
@@ -706,10 +728,11 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /**
      * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
      * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
-     * Abweisung. Die Vorgabe nennt kein freigeschaltetes Feld (`emailVerified` bleibt ungenannt); dessen Nichtschreiben
-     * prüft der Fall nicht, weil der Connector kein freischaltbares Feld führt.
+     * Abweisung.
+     * Grenze: Die Vorgabe nennt kein freigeschaltetes Feld, der Teil „das Feld ungeschrieben“ (`emailVerified`) ist nicht
+     * geprüft; der Connector schreibt keine Attribute der Abbildung. Träger: die Zeile `wave-006-adapter` der Roadmap.
      *
-     * @spec TGT-CT-12 zweiter Fall, ohne den Teil „Feld ungeschrieben“, weil der Connector kein freischaltbares Feld führt
+     * @spec TGT-CT-12 zweiter Fall, der zweite Entzug trotz Abweisung des ersten, keine neue Zuordnung, kein Aktivieren
      */
     @Test
     fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {

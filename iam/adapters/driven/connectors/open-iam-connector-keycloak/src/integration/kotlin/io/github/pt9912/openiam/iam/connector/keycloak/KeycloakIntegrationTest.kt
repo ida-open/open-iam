@@ -104,8 +104,12 @@ class KeycloakIntegrationTest {
     }
 
     /**
-     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12 und TGT-CT-14.
-     * TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem Teil des Katalogfalls.
+     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12 und TGT-CT-14, eine Teilmenge des
+     * Katalogs TGT-CT-01 bis TGT-CT-15 (SPEC-450 Nr. 10). TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem
+     * Teil des Katalogfalls (`teil`, SPEC-299 Nr. 2 c)).
+     * Grenze: TGT-CT-07 bis TGT-CT-10, TGT-CT-13, TGT-CT-15 und die übrigen Teile prüfen Operationen und Felder, die
+     * `ProvisioningTarget` nicht führt. Träger: die Zeile `wave-006-adapter` der Roadmap, für TGT-CT-07 slice-250, für
+     * TGT-CT-08 slice-247.
      */
     @Test
     fun `die Vertragsfaelle von provisioning-target bestehen gegen Keycloak`() {
@@ -176,11 +180,12 @@ class KeycloakIntegrationTest {
     }
 
     /**
-     * `readState` und `apply` geben für `master` `MAPPING_VIOLATION` zurück. SPEC-220 Nr. 1 a) regelt
-     * die Abbildungsprüfung am Feld `scope` mit `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen
-     * und Freigeben. Die Einordnung des Laufzeitcodes trägt `slice-440` Nr. 4.
+     * `readState` mit `master`, `Master` und `MASTER` und `apply` mit `master` enden dauerhaft mit `MAPPING_VIOLATION`;
+     * der Proxy zählt keine Anfrage, auch keine an den Token-Endpunkt.
+     * Grenze: Die Abweisung in `checkMapping`, beim Vorlegen und beim Freigeben prüft der Fall nicht, der Port führt
+     * `checkMapping` nicht; Träger: slice-247.
      *
-     * @spec SPEC-220 Nr. 9 c) · readState und apply weisen den Verwaltungs-Realm ohne Zielanfrage ab
+     * @spec SPEC-220 Nr. 1 a) · readState und apply mit dem Realm master in jeder Schreibweise dauerhaft MAPPING_VIOLATION, ohne Anfrage am Ziel
      */
     @Test
     fun `der Realm master wird in jeder Schreibweise ohne Anfrage an das Ziel abgewiesen`() {

@@ -60,8 +60,8 @@ internal class GrantPlan(val revokes: List<Held>, val assigns: List<TargetGrant>
 
 /**
  * Zuordnungen eines Benutzers in den drei Arten `REALM_ROLE`, `CLIENT_ROLE` (Rollenname; Client) und `GROUP` (Pfad)
- * nach SPEC-452 Nr. 3, über die unmittelbaren Abrufe nach SPEC-220 Nr. 10. Verglichen wird die Art, bei Rollen der Name
- * ohne Groß-/Kleinschreibung, bei Client-Rollen zusätzlich der Client, bei Gruppen der Pfad.
+ * nach SPEC-452 Nr. 3, über die unmittelbaren Abrufe nach SPEC-220 Nr. 10. Verglichen wird die Art, bei Rollen der Name,
+ * bei Client-Rollen zusätzlich der Client, bei Gruppen der Pfad, je mit Groß-/Kleinschreibung (SPEC-220 Nr. 6 b)).
  * Grenze: Gruppenpfade tragen weder `/` im Namen noch Sonderzeichen jenseits der Kodierung je Segment; die Liste der
  * Gruppen des Benutzers liest er in einem Aufruf, ohne Seiten.
  */
@@ -138,10 +138,11 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         return writes
     }
 
+    /** Löst jede Rolle aus den zuweisbaren nach ihrem genauen Namen auf (SPEC-220 Nr. 2 und Nr. 6 b)). */
     private fun rolesWrite(base: String, grants: List<TargetGrant>): Write {
-        val available = get("$base/available").associateBy { (it["name"] as? String).orEmpty().lowercase() }
+        val available = get("$base/available").associateBy { (it["name"] as? String).orEmpty() }
         val wanted = grants.map { grant ->
-            available[grant.name.lowercase()] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING"))
+            available[grant.name] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING"))
         }
         return Write("POST", base, roles(wanted.map { (it["name"] as String) to it }))
     }
@@ -176,21 +177,20 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         }
 
         /**
-         * Gleich sind zwei Zuordnungen bei gleicher Art und gleichem Client; der Name gilt bei Rollen ohne
-         * Groß-/Kleinschreibung, bei Gruppen als Pfad.
+         * Gleich sind zwei Zuordnungen bei gleicher Art, gleichem Client und gleichem Namen, bei Gruppen dem Pfad, je
+         * mit Groß-/Kleinschreibung (SPEC-220 Nr. 6 b)).
          */
         fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = key(a) == key(b)
 
         private fun key(grant: TargetGrant): Triple<String, String?, String> =
-            Triple(
-                grant.kind,
-                grant.qualifier,
-                if (grant.kind == KeycloakTarget.GROUP) grant.name else grant.name.lowercase(),
-            )
+            Triple(grant.kind, grant.qualifier, grant.name)
 
-        /** Die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)), ohne Groß-/Kleinschreibung. */
+        /**
+         * Die Standard-Rolle (SPEC-220 Nr. 6 a)): genau `default-roles-` und [realm] in Kleinschreibung ohne
+         * Sprachumgebung; eine andere Schreibweise ist keine.
+         */
         private fun standardRole(realm: String, name: String?): Boolean =
-            name.equals("default-roles-$realm", ignoreCase = true)
+            name == "default-roles-" + realm.lowercase()
 
         private fun standardRole(realm: String, grant: TargetGrant): Boolean =
             grant.kind == KeycloakTarget.REALM_ROLE && grant.qualifier == null && standardRole(realm, grant.name)
