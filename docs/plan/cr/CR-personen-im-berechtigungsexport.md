@@ -94,8 +94,11 @@ Personen über Mandantengrenzen hinweg; eine Benutzeroberfläche.
 - **Boundary (ohne Leserecht auf Zuordnungen):** Gegeben: Ein Principal, der den Bericht, aber nicht die Zuordnungen
   lesen darf. Wenn: er nach I1 exportiert. Dann: enthält der Export I1 und I2 unter einer Person, keinen Aussteller und
   keine Kennung eines Principals, und er weist das aus.
-- **Boundary (Pseudonym):** Gegeben: I1 mit einem pseudonymisierten Attribut. Wenn: exportiert wird. Dann: enthält der
-  Export das Pseudonym nicht als Klartext und kein Attribut von I1 außer ihrer Kennung.
+- **Boundary (Pseudonym bei Person):** Gegeben: Der Fall des Happy Path, I1 mit einem pseudonymisierten Attribut. Wenn:
+  nach I2 exportiert wird. Dann: nennt der Export I1 als Person und als weitere Identität der Person mit ihrer Kennung
+  und mit keinem anderen ihrer Attribute; das pseudonymisierte Attribut steht weder als Pseudonym noch als Klartext
+  darin. Für den Export nach I1 gilt das bestehende Kriterium „Boundary (Pseudonym)“ von
+  [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte).
 - **Negative (Mandant):** Gegeben: P1 ist auch im Mandanten B einer Identität zugeordnet, und ein in A berechtigter
   Principal. Wenn: er nach I1 exportiert und nach einer Identität von B exportiert. Dann: nennt der erste Export bei P1
   allein I1 und keine Identität von B, und der zweite verhält sich wie bei einer nicht vorhandenen Identität; es werden
