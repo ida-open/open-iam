@@ -103,6 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/test.md` | update | Satz zu den Engine-Fällen nennt den Prüfwert-Fall und die Port-Szenarien |
 | `docs/plan/planning/open/slice-446-…` | update | Nr. 8 nennt den umbenannten Fall aus `EngineContractsTest` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `spec/specification.md` §Bereiche der Vertragskennungen, Historie | update | Zeile `MSG-CT` von `01–14` auf `01–15`: `SPEC-429` Nr. 11 g) definiert `MSG-CT-15`, die Bereichstabelle führt ihn nicht, und `make spec-abdeckung` weist die Kennung aus dem Bericht ab (`vertrag-kennung-nicht-definiert`) |
 
 - **Planänderung 2026-12-17** (Implementer): Die Läufe liegen in `blf-testing/src/test`, nicht in
   `blf-engine/src/test` und `blf-process/src/test`. Grund: `MSG-CT-15` ist ein Fall des Testkits und läuft dort,
@@ -169,7 +170,9 @@ Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boun
   [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)); die Fälle setzen den
   Status im Satzspeicher.
 - Die Mittel des Aufrufers der Fälle von `ProcessExecution` in `SPEC-454` Nr. 12 (§6, dritter Punkt) legt der
-  Architect fest; dieser Lauf ändert die Spezifikation nicht.
+  Architect fest; dieser Lauf ändert die Spezifikation allein in der Bereichstabelle (Zeile `MSG-CT`).
+- **Planänderung 2026-12-17** (Implementer, nach `make spec-abdeckung` Exit 2): Die Bereichstabelle der
+  Vertragskennungen zieht `SPEC-429` Nr. 11 g) nach; eine neue Festlegung ist das nicht.
 
 ### Fall → Ziel
 
