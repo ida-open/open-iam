@@ -1,4 +1,4 @@
-# Slice slice-057: Entscheiden auf dem Stand des Ereignisses
+# Slice slice-057: Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,14 +11,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
-**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
-[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) (Scope);
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Scope);
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-457` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` ·
-`SPEC-309` · `ARC-004` · `ARC-087`
+**Berührte Spec-Stellen:** `SPEC-124` · `SPEC-454` Nr. 11 · `SPEC-462` Nr. 2 · `SPEC-386` Nr. 6 · `ARC-004`
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-057`
 
@@ -35,30 +32,37 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Bedrohung, im Wortlaut** (Grenze `ARC-004` mit `ARC-087`; Eigenschaft, die sie verletzt: die Prüfung auf Vorteile
-der auslösenden Person nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Fall `SEC-53`
-zu `THR-046`): Eine Prozessinstanz liest das auslösende Objekt beim Schritt, nicht beim Ereignis, und trägt dabei die
-Urheber ihres Ereignisses. Beispiel: P1 setzt die Abteilung von P2 auf `vertrieb`, Instanz I1 entsteht mit den
-Urhebern {P1}. Bevor I1 entscheidet oder wirkt, setzt P2 sich selbst zurück auf `berichte`; Instanz I2 entsteht mit
-{P2}. I1 liest jetzt `berichte`, entscheidet „zutreffend“ und weist P2 die Rolle zu, geprüft allein gegen {P1}; I2
-findet die Zuweisung vor und endet mit `NO_EFFECT` statt `OWN_ADVANTAGE_REJECTED`. Das Fenster reicht vom Ereignis bis
-zum Befehl, über einen Warteschritt bis zu dessen Frist. Dazu kommt die Folge derselben Ursache ohne zweite Person:
-Wirkt eine frühere Instanz nach einer späteren, bleibt eine Rolle stehen, deren Regel nicht mehr zutrifft.
+Die Bedrohung zu `SEC-53` und `THR-046` an der Grenze `ARC-004` mit `ARC-087` steht im Wortlaut in
+[slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md), der sie mit
+[slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+[slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) mindert. Dieser Slice legt die Grundlage, auf
+der die Wahl entscheidet; er mindert die Bedrohung nicht selbst.
 
-**Ziel:** Der fällige Befehl wählt nach [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md)
-zwischen dem gesperrten Stand mit belegter Fremdherkunft und der dauerhaften Ereignisgrundlage mit belegten
-Eigenänderungen. Ein früher N-Schritt erhält seine Wirkung und lässt die Ereignisgrundlage für den nächsten
-Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Beispiel.
+**Ziel:** Die Prozessinstanz führt die Ereignisgrundlage nach `SPEC-124` und
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 1 als eigene Felder, ihre Anlage ist
+über `start_key` nach `SPEC-454` Nr. 11 eindeutig, mit Upgrade der bestehenden Zeilen, und jeder Vorgang, der die
+Instanz ändert, liest sie unter `EXCLUSIVE`
+([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-15).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` — `slice-061`.
-- Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
+- Standwahl ohne Eigenänderungen: O auf der Ereignisversion, N am gesperrten Stand, Wahl, `prepare` und `apply`, die
+  Folgeinstanz, `processSelection` im Audit und `processBasis` im Trace, `PROVENANCE_MISSING`, die Sperrfolge zu R-16
+  und das Beispiel mit `OWN_ADVANTAGE_REJECTED` — [slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md).
+  Dieser Slice führt `followUpOf` und `processBasis` als Felder; befüllt werden sie erst mit der Standwahl.
+- Wegwechsel mit Rückwechselgrenze und K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md).
+  Dieser Slice führt `pathChanges` und `branchReturns`; fortgeschrieben werden sie erst mit dem Wegwechsel.
+- Eigenänderungen mit Positionsbelegen, K-2 und Eigenwirkung —
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), nach dem Objektbefehl aus
+  [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+- Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
+  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); bei anderen Auslösern bleibt
+  `triggerObjectVersion` ohne Wert.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
 - Ablage und Lesen der Versionsherkunft liefert
-  [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
-  Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
+  [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md); dieser Slice liest sie nicht.
 - Die eigenständig lieferbare Katalogprüfung der Rückkehrbereiche trägt
   [Slice 313](../done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md).
 
@@ -69,28 +73,51 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `APPLY_COMMAND` bildet beide Kandidaten nach SPEC-401 mit dem Versionsherkunftsvertrag und schreibt
-      Prozessbelege für die eigene Mutation. Das Beispiel aus §1 endet in beiden Reihenfolgen ohne Zuweisung
-      an P2 und mit `OWN_ADVANTAGE_REJECTED` für I2. Gegenfälle trennen K-1 nach einem konsumierten Warteereignis,
-      K-2 mit fremd beeinflusstem Wert oder Wegbedingung, die gültige Eigenwirkung und den N-Fallback.
-- [ ] Wegwechsel, Folgeinstanz und Audit sind atomar mit den Sperren nach SPEC-386 Nr. 6. Die Fälle unterscheiden
-      Replay, neue relevante Fremdänderung und unveränderte Rückwechselgrundlage. Herkunftslücke mit Endfehler
-      und vorübergehender Lesefehler haben getrennte Ausgänge. Dies trägt den offenen Lesebeleg zu CO-008 R-15
-      sowie die übergreifende Sperrfolge beim Rollenentzug zu R-16.
-- [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
-      `make e2e-embedded` sowie `make keycloak-e2e-embedded` nach
-      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+### Liefer-Punkte
+
+- [ ] **Felder der Instanz in `make test`.** `ProcessInstance`, das Schema `blf-process.yaml` und der Datensatz nach
+      `SPEC-454` Nr. 11 führen `triggerObjectVersion`, `triggerCauses`, `pathChanges`, `branchReturns`, `followUpOf`
+      und `results[].processBasis` (`SPEC-124`). Die gewöhnliche Anlage aus `ObjectChanged.v2` bindet `aggregateVersion`
+      und die ursprünglichen Urheber an die Triggerkennung; `pathChanges` beginnt bei 0, `branchReturns` ist leer,
+      `followUpOf` fehlt. Die Grundlage bleibt nach jedem Schritt und nach einem Wiederanlauf erhalten, eine
+      Bestandsinstanz ohne Wegwechselzahl liest sich als 0, und kein Prozessadapter liefert oder setzt die Felder.
+- [ ] **`start_key` mit Upgrade.** Der Kern bildet `start_key` nach `SPEC-454` Nr. 11 in kanonischer JSON-Textform,
+      `(tenant_id, start_key)` ist eindeutig, und ein doppelt zugestelltes Ereignis legt keine zweite gewöhnliche
+      Instanz an. Ein Migrationspaar nach dem Muster von `process-waiting-upgrade` bindet bestehende Zeilen an ihre
+      gewöhnlichen Schlüssel, ersetzt die Eindeutigkeit über `definition_id` und `trigger_event_id` und ergänzt keine
+      unbelegte Ereignisversion und keine Urheber. `make integration-test-blf-persistence-postgresql` belegt den alten
+      gewöhnlichen Schlüssel, die Koexistenz beider Anlagearten für dieselbe Triggerkennung und die wiederholte
+      Einfügung derselben Folgeanlage.
+- [ ] **Instanzlesezugriff unter `EXCLUSIVE`.** Die reguläre Lease-Übernahme und der Abschluss nach ausgeschöpften
+      Versuchen in `claimOne` lesen die Instanz mit `lock` `EXCLUSIVE` in der Reihenfolge nach `SPEC-386` Nr. 6, wie
+      der Wartezweig ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-15). Je Weg wird ein
+      Fall rot, wenn die Sperre fehlt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Satztabelle: §3 nennt vor dem ersten Code-Commit jeden Satz von `SPEC-124` zu den genannten Feldern und von
+      `SPEC-454` Nr. 11 zu Sperre, `start_key` und Upgrade mit Fall, Probe mit Träger oder Ausnahme mit Grund; Sätze,
+      die erst die Standwahl, der Wegwechsel oder die Eigenänderungen ausführen, nennen slice-543, slice-544 oder
+      slice-545 als Träger.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nach Nr. 1
+      einmal, nacheinander, auf dem Stand, der nach `main` geht; Exit und Commit in §7
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Doku-Update:
+      [`docs/referenzanwendung/registry-text-upgrade.md`](../../../referenzanwendung/registry-text-upgrade.md) nennt das
+      Upgrade der Startschlüssel, `harness/sensors/integration-test.md` das neue Migrationspaar.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -108,12 +135,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
-| `blf-api`: neuer Vertrag `ProcessCandidateEvaluation` mit `CandidateSubject`, `CandidateStepInputs`, `CandidateDependencies`, `CandidateRead`; `ProcessCandidateCommandHandler` | ergänzen | Kandidaten-Auswertung mit Positionsbelegen nach SPEC-457 Nr. 5, Vorbereiten und Anwenden nach SPEC-401 Nr. 3 b) |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen (SPEC-441 Nr. 4 f)) |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | `prepare` und `apply` der Relationsbefehle |
-| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Bindung des geschützten Rollenbefehls an die übergreifende Sperrfolge nach `SPEC-386` Nr. 6 |
-| `referenzanwendung/src/durchstich/` | neu | Fälle aus §2 mit erzwungener Reihenfolge |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt` | update | Felder nach `SPEC-124` lesen und schreiben, `start_key` bilden |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `accept` bindet `triggerObjectVersion` und `triggerCauses`; `claimOne` liest unter `EXCLUSIVE` (R-15) |
+| `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten nach `SPEC-454` Nr. 11, Eindeutigkeit über `(tenant_id, start_key)` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/` (neues Migrationspaar neben `process-waiting-upgrade`, `referenzschema` neu geschrieben mit `make integration-ddl-schreiben-blf-persistence-postgresql`) | neu / update | Upgrade der Bestandszeilen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen.kt` | update | Quelle des neuen Ausgangsschemas |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresRecordMigrationIntegrationTest.kt` | update | alter Schlüssel, Koexistenz beider Anlagearten, wiederholte Folgeanlage (`SPEC-454` Nr. 11) |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt` | update | Felder, Doppelzustellung, Bestandsinstanz ohne Wegwechselzahl, `EXCLUSIVE` je Weg |
+| `docs/referenzanwendung/registry-text-upgrade.md`, `harness/sensors/integration-test.md` | update | Upgrade und Migrationspaar |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 ### Startabgleich vor dem Code (2026-12-17, Implementer)
@@ -165,15 +194,15 @@ lieferbar:
 
 Die DoD bleibt bis zur Entscheidung des Planners unverändert; kein Liefer-Punkt ist gebaut.
 
-Der Prozess liest die Herkunft über den Vertrag aus
-[Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
-Er unterscheidet regulär gelöschte Ereignisversionen, historisch fehlenden Herkunftsbeleg
-und vorübergehende Lesefehler. Die gemeinsame Schrittausführung aus
-[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) hält Lease und Command-ID.
-K-1 und K-2 prüfen die tatsächlich gelesenen Positionen sowie die Wegbedingung. Die Sperrfolge
-gilt vor der Kandidatenauswertung. Nur der gewählte Befehl erzeugt eine Fachwirkung.
-Die Kandidatenauswertung verwendet den Vertrag aus SPEC-457 Nr. 5. Der bestehende Aufruf und der
-JVM-Vertrag von `StepInputs` bleiben für bisherige Aufrufer erhalten.
+- **Planänderung 2026-12-17** (Planner): Zerlegung nach dem Startabgleich, Rückführung „zu groß“. Dieser Slice behält
+  Teil a) und bleibt in `in-progress/`; §1, §2, §3 (Tabelle oben), §4, §5 und §6 sind darauf zurückgezogen. Teil b)
+  trägt [slice-543](../open/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
+  [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), alle in `open/`. Die Kandidatenauswertung,
+  der Vertrag nach `SPEC-457` Nr. 5 und die JVM-kompatible Bindung an `StepInputs` gehen an slice-543. Audit und Trace
+  (`processSelection`, `processBasis`) entstehen in slice-543 und werden in slice-544 (Wegwechsel) und slice-545
+  (ergänzte Ereignisgrundlage) fortgeschrieben; der Ausdruck `result` bleibt bei slice-312. Kein Fall entfällt oder
+  zieht um: Der Slice hat noch keinen Code.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -188,22 +217,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Spezifikation nach
-[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen. Der Start wartet
-auf den abgeschlossenen
-[Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
-Beim Startabgleich müssen der produktive Prozesspfad aus
-[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) und der geschützte Einzelbefehl aus
-[Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) aufrufbar sein.
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen (`SPEC-124`,
+`SPEC-454` Nr. 11). Eingetreten; der Slice liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Ein zusätzlicher erforderlicher Portvertrag braucht einen eigenen Lieferwert.
-- `in-progress` → `open` (blockiert): Der nachgezogene Herkunftsvertrag lässt einen für die Auswahl erforderlichen
-  Beleg offen oder der geschützte Rollenbefehl fehlt.
-
-Die Katalogprüfung trägt Slice 313. Der
-[Review-Bericht zur vorbereiteten Kandidaten-Lesesicht](../../../reviews/2026-12-09-slice-057-code.md)
-benennt die noch ausstehende JVM-kompatible Ergebnisbindung dieses Prüfschnitts.
+- `in-progress` → `next` (zu groß): Ein Feld nach `SPEC-124` lässt sich nicht führen, ohne einen Port in `blf-api` zu
+  ändern; dieser Teil geht an slice-543.
+- `in-progress` → `open` (blockiert): Der Datensatz nach `SPEC-446` Nr. 5 kann die Eindeutigkeit über `start_key`
+  nicht ausdrücken; dann entscheidet der Architect vor dem Code.
 
 ## 5. Closure-Trigger
 
@@ -211,11 +233,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Für K-1 und K-2 steht der produktive Schritt- und Warteereignispfad aus
-[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) bereit.
-Die Paketzulassung aus [Slice 313](../done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md)
-und die echten geschützten Rollenbefehle aus
-[Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) sind eingebunden.
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
@@ -225,8 +242,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Sperre des Objekts beim Befehl erzeugt Konflikte mit Mutationen desselben Objekts unter Last — **Ausgang:** bei
-  Closure, mit dem beobachteten Wert.
+- Der exklusive Lesezugriff bei der Lease-Übernahme erzeugt Konflikte zwischen parallelen Workern unter Last —
+  **Ausgang:** bei Closure, mit dem beobachteten Wert.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
