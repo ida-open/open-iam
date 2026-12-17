@@ -53,6 +53,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der produktive `analyzeDependencies`-Einstieg prüft Mandant, Kennungsform und `schema.read`.
       REG-E2E-017 belegt aktive Pakete, gezielt gewählte und frühere Stände, die nie aktivierte Fassung,
       `rulePackageVersion` ohne Paket, fehlende Berechtigung und den zweiten Mandanten.
+      Derselbe Fall trägt aus `SEC-93` den Teil `schema.read`: ohne Recht `ACCESS_DENIED` ohne Wirkung, mit Recht
+      gelingt der Aufruf, und das Ergebnis enthält keinen Wert und keinen Ausdruck.
 - [ ] Je Regel liefert die geordnete Projektion die tatsächlich gelesenen Attributkennungen samt Typ und
       Relationspfad sowie bei Berechnung das geschriebene Attribut. Der Fall unterscheidet zwei Pfade
       zum gleichen Attribut und hält Objektbestand, Outbox und Aufträge unverändert.
