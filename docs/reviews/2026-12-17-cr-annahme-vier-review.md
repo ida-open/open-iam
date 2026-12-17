@@ -374,3 +374,65 @@ an den Verfasser oder in einen Folge-Slice: M1 bis M3 als Lesarten bzw. als Zusa
 Nach der Korrektur von
 [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g) genügt
 eine gezielte Nachschau allein dieser Stelle.
+
+---
+
+## Nachschau
+
+**Gegenstand:** `git diff f2ffdfb7d..23bd88239`, Commits `9bf73e5f0` (Lastenheft 0.105.1, Berichtigung nach Review) und
+`23bd88239` (Policy-Antrag §7). **Modell:** claude-opus-5-5 · **Datum:** 2026-12-17. Dies ist die einzige Nachschau; was
+offen bleibt, geht an einen Folge-Slice oder an den Verfasser.
+
+**Verdikt: merge-blockierend nein.** H1 und H2 sind geschlossen, ebenso M2, M3, L1, L3, L5 und L6. Teilweise offen
+bleiben M1 (Reichweite über Mandanten) und L2 (Quellen); L4 ist nicht angefasst. Keiner dieser Reste blockiert.
+
+| Finding | Ausgang | Beleg am Stand `23bd88239` |
+|---|---|---|
+| H1 | geschlossen | [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g) nennt für die Vertrauenskonfiguration „Audit-Integrität nach b) und die Privilegientrennung nach a)“ und nimmt „den Notfallentzug nach [LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h) und die Schutzoperation nach [LH-FA-61](../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) k)“ von der getrennten Freigabe aus. Das ist der Wortlaut des Identitäts-Antrags („Audit-Integrität und Privilegientrennung für Änderungen der Vertrauenskonfiguration“), aufgelöst über die Definition in a). Der Widerspruch zu [LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h) und [LH-FA-61](../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) k) ist weg. Dass keine Änderung allein durch die zu prüfende Quelle autorisiert wird, steht weiter in [LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) a). |
+| H2 | geschlossen | Für die Register gilt allein „die Audit-Integrität nach b)“; die Isolation trägt [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), wo die Register genannt sind. Das ist der Auftrag des Policy-Antrags („Isolation und Audit-Integrität“); [LH-FA-60](../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) b) und [LH-FA-61](../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) sind nicht mehr berührt. |
+| M1 | teilweise | Der Satz „Fall der Schutzoperation“ ist aus [LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h) entfernt. [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Beschreibung, i) und j), [LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g), [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und g) und das Glossar führen beide jetzt nebeneinander („eine Schutzoperation … und ein Notfallentzug“), jede mit ihrer eigenen Autorisierung aus h) bzw. k). Das ist widerspruchsfrei. Während der Sperren nach einem Restore laufen beide sofort ([LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) c), [LH-FA-61](../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f) und j)). Offen bleibt die Reichweite eines Notfallentzugs über die Mandanten des Security Officers hinaus. Sie stammt aus dem Antrag und gehört an die Spezifikation. |
+| M2 | geschlossen | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) bindet die IAM-Spezifik an „die Festlegungen, die an die Identitätsverwaltung gebunden sind“, und erhält, „was nach ihr ohne IAM nutzbar ist ([LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j))“. Die Lesart „nur mit IAM“ ist ausgeschlossen. |
+| M3 | geschlossen | [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) c) gilt nur, „soweit ein Driving Adapter des Frameworks sie terminiert“; sonst verweist er auf [LH-FA-56](../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) c). Für die Grenzen gibt es jetzt einen Fall in [LH-QA-42](../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) a). |
+| L1 | geschlossen | Die Beschreibung von [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) nennen beide Wege. |
+| L2 | teilweise | Der Satz zum Audit der Abweisung und die Ausnahmeliste in [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) nennen jetzt auch die Vertrauensdomäne. Eine abgewiesene Quelle von Sicherheitsinformationen nennen sie nicht. Die Lesart „explizite Mandantenbindungen“ in [LH-FA-60](../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a) gegen „ausdrücklich alle“ bleibt offen. LOW, nicht blockierend. |
+| L3 | geschlossen | [LH-QA-43](../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy): „der gemessene Wert (Dauer und Fehlerrate) nicht; gemessen wird bis dahin im Lastprofil von [LH-QA-05](../../spec/lastenheft.md#lh-qa-05--api-performance)“. |
+| L4 | offen | [LH-RB-07](../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) ist unverändert. Wortlaut ohne Wirkung, nicht blockierend. |
+| L5 | teilweise | g) ist in [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) jetzt richtig eingerückt; PEP, PDP, „Security“ und „Trust“ bleiben unerklärt. |
+| L6 | geschlossen | §7 des Policy-Antrags sagt „angenommen (2026-12-17); das Lastenheft führt ihn ab Version 0.104.0“. |
+
+**Zusätze des Architects:**
+
+- **Grenzfälle in [LH-QA-42](../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) a)** („je Grenze nach
+  [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) c) ein
+  Nachweis genau auf der Grenze (angenommen) und einer darüber (abgewiesen)“): gedeckt. Das ist die Prüfform einer
+  Zusage, die der Identitäts-Antrag für
+  [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) verlangt
+  („Grenzen für Pfadlänge, Statusabfragen und Größe der Nachweise“), in der Form des Kriteriums „Boundary“ von
+  [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz). Es entsteht
+  keine neue Zusage.
+- **„soweit ein Driving Adapter des Frameworks sie terminiert“ in
+  [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) c):** gedeckt
+  und keine Erweiterung, sondern eine Engführung. Sie hält den Auftrag „Konfigurationsregeln für die TLS-Verbindungen
+  der Nachweisprofile“ mit dem Out-of-Scope von
+  [LH-FA-56](../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) („Terminierung von
+  TLS-Verbindungen“) zusammen. Für die Verbindung, die die Anwendung terminiert, gelten weiter
+  [LH-FA-56](../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) c) und BSI
+  TR-02102-2 nach [LH-RB-14](../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben). INFO:
+  Terminiert kein ausgelieferter Driving Adapter TLS, ist der erste Halbsatz leer. Das ist eine benannte Grenze ohne
+  Schutzwirkung.
+
+**Form von 0.105.1:** zulässig. Eine Patch-Version für eine Berichtigung hat Vorbild (0.3.1 „Reviewkorrekturen“). Das
+Lastenheft ist Draft, und die Berichtigung ist eine eigene, reviewte Änderung, die allein `spec/lastenheft.md` berührt.
+Sie vollzieht die Annahme der drei genannten Anträge treu nach und fügt keine neue Zusage hinzu. Die Historienzeile
+nennt die drei Anträge mit Titel als Text ohne Link und deckt die geänderten Stellen ab:
+[LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g),
+[LH-FA-57](../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h),
+[LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-38](../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), das Glossar,
+[LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) c),
+[LH-QA-42](../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise),
+[LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und
+[LH-QA-43](../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy). Die Decken-Regel ist in allen geänderten
+Zeilen eingehalten.
