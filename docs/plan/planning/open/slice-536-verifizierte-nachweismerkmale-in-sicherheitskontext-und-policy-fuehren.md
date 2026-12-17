@@ -6,8 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
-Aufnahme entscheidet der Mensch.
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
 **Bezug:** [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) d),
 e) und g), „Boundary“ (Bearer-Kennzeichnung, Migration der OIDC-Zuordnungen) ·

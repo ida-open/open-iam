@@ -302,7 +302,9 @@ vorgelegt; was Spezifikation und ADRs entscheiden, ist so vermerkt.
 
 - Zulässige Algorithmen innerhalb der verbindlichen Nachweisprofile und quantitative Betriebsgrenzen; die Untergrenze
   der Schlüssellänge nach Verifikation i) gilt unabhängig davon. Bei der Annahme dem Menschen vorzulegen; bis er die
-  Werte setzt, gilt für die Leistung §4.
+  Werte setzt, gilt für die Leistung §4. **Entscheidung des Operators 2026-12-17:** Die Zahlengrenzen von
+  [LH-QA-42](../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) bleiben offen, bis erste Messungen
+  vorliegen; dann setzt sie ein Change Request. Bis dahin gilt die vorläufige Regel, die das Lastenheft schon trägt.
 - Kompatible Portentwicklung und autoritative Vertrauenskonfiguration nach vollständigem Code-Review. Keine Vorlage:
   Das entscheiden Spezifikation und ADRs nach der Annahme (§5); wo der Nachweis über Vertrauens- und Sperrstände steht,
   entscheidet schon Widerruf h).
