@@ -159,3 +159,128 @@ der Code nicht für jede Lieferform von `due` (F-1), und der Vertragsfall deckt 
 Verifikationsrunde. Findet eine Nachrunde die Klasse wieder, nennt ihr Bericht sie erneut; findet die dritte
 Nachrunde noch einen Befund, legt der Bericht dem Menschen die Wahl vor: weiterarbeiten oder den Rest als Slice in
 `open/`.
+
+## Nachverifikation
+
+**Gegenstand:** `f53ee770b` auf Zweig `slice-454-claude`; Nacharbeit `066a6b30d`, `cc436cdd8`, `f53ee770b` gegen
+`8eee71209`, ohne die Zusammenführung `8acb11d42` (sie bringt `main` bis `f3da7ee1e`). Grundlage zusätzlich
+`2026-12-17-slice-454-review-2.md` (`4b330bab4`). Frischer Kontext; deckt zugleich die Nachschau zum Review ab.
+**Rolle:** Verifier · **Modell:** Claude (claude-opus-5-5) · **Datum:** 2026-12-17.
+
+### Laufbelege
+
+Selbst gefahren:
+
+- **Gate-Nachweis.** `.harness/state/gates-passed.head` nennt `f53ee770b` = HEAD; `gates-passed.diffsha` gleich der
+  Ausgabe von `tools/harness/working-tree-hash.sh` an diesem Stand.
+- **`make stempel-check`** ohne Docker, Exit 0, „Selbstprobe und Stempel gueltig“, keine Integrations- oder
+  Generator-Einheit ohne gültigen Stempel. `stempel.sh integration-hash` ergibt für
+  `integration-blf-persistence-postgresql-jdk21`, `integration-blf-archive-postgresql-jdk21` und
+  `integration-open-iam-connector-keycloak-jdk21` genau den Hash des eingecheckten Stempels (`PASS`, aus
+  `f53ee770b`); der geänderte Vertragsfall `dueSkipsOwnChanges` lief damit gegen PostgreSQL.
+- **E2E-Auslöser.** Der Diff der Nacharbeit ändert keinen Pfad nach `SPEC-542` Anm. 10 Nr. 7; keine E2E-Pflicht.
+- **Gezielte Tests und Mutationen** in einer Wegwerfkopie aus `tools/repo/worktree-add.sh` auf `f53ee770b`, je Lauf
+  `:blf-engine:test` mit `RecalculationClaimWindowTest` und `RecalculationLoadAuditTest`, `:blf-testing:test` mit
+  `RecalculationRunnerClaimTest` und `ContractGateTest`, unter `systemd-run -p MemoryMax=6G` mit `timeout`, neben
+  höchstens einem fremden `make gates`. Die Kopie und ihr Zweig sind entfernt.
+
+| Lauf | Änderung | Ergebnis |
+|---|---|---|
+| Basis | keine | grün: 6 + 9 + 7 + 11 Fälle |
+| G | ohne `if (claimed.size + written >= claimSize) break` | rot: Fälle 1 bis 5 der neuen Klasse (`(2, false)` statt `(1, true)`, `(17, false)` statt `(16, true)`, `(1, false)` statt `(0, true)`); Fall 6 grün, wie erwartet |
+| (f) | Schleife und Abbruch je Auftrag ohne `written`, `limit` ohne `written` | rot: „ein geschriebener Auftrag im Fenster …“, V-1 und „Uebersprungener Kandidat …“ |
+| R | `recoverExhausted` meldet nach `recordFailure` stets `true` | rot: „gescheitertes Schreiben einer erschoepften Lease …“, `(0, true)` statt `(1, false)` |
+| VX | `due` des Testkit-Doubles überspringt Zeilen, die die eigene Transaktion schon gesperrt hat | rot: `PERS-CT-12 (memory)`, „das zweite due derselben Transaktion liefert den unverändert gelassenen nicht wieder vorn“ |
+
+### Nachrechnung der sechs Fälle in `RecalculationClaimWindowTest`
+
+Gemeinsamer Vorlauf: D übernommen bei `maxAttempts` 1, `now` = Lease-Ende, Policy aus; D ist erschöpft, die Prüfung
+endet mit `POLICY_UNAVAILABLE`, D bleibt unverändert (`SPEC-004` j) „Gelesen und unverändert“). `WindowJobs.due`
+liefert die Ordnung des Doubles nach Filter und `take(limit)`, wie `SKIP LOCKED` mit `LIMIT`.
+
+1. **Grenze 1, A, B fremd gesperrt.** Runde 1 `due(1)` = [D] → unverändert, `limit` 2. Runde 2 = [A, B]: A übernommen,
+   Gruppe 1; B: Abbruch vor `seen`, unberührt. Restprobe `due(2)` = [B, D], B ∉ Menge → `WorkResult(1, true)`. Gruppe
+   ≤ `SPEC-510`, B fällig und bearbeitbar als Rest nach `SPEC-486` Nr. 1. Erwartet ebenso.
+2. **Grenze 16, 15 + P, Q.** Runde 1 `due(16)` = [D, 15 weitere] → D unverändert, 15 übernommen, `limit` 2. Runde 2 =
+   [P, Q]: P übernommen (16), Q unberührt. Restprobe [Q, D] → `WorkResult(16, true)`. Erwartet ebenso.
+3. **E, F zwischen den Runden festgeschrieben.** Runde 1 [D] (E, F erst nach dem Lesen eingetragen), `limit` 2;
+   Runde 2 [E, F]: E übernommen, F unberührt; Restprobe [F, D] → `(1, true)`. Erwartet ebenso.
+4. **Geschriebener Auftrag im Fenster.** Runde 1 [D], `limit` 2; Runde 2 [E, A]: E erschöpft in `PENDING` →
+   `QUARANTINED`, `written` 1, Gruppe voll; A unberührt. Keine Übernahme; Restprobe [A, D] → `(0, true)`.
+   Erwartet ebenso.
+5. **Ohne Wiederliefern.** Runde 1 `due(1)` = [D], `limit` 2; Runde 2 ohne D = [A, B]: A übernommen, B unberührt;
+   Restprobe (dritter Aufruf, wieder mit D) [D, B] → `(1, true)`. Erwartet ebenso.
+6. **Gescheitertes Schreiben.** Runde 1 [E]: `recordFailure` → `update` verweigert → `DISCARDED` → `false`, E
+   unverändert; `limit` 2. Runde 2 [E, F], neu allein F → übernommen und abgeschlossen. Restprobe `due(2)` = [E] ⊂
+   Menge → `(1, false)`. Erwartet ebenso.
+
+**Hält die Grenze für jede Lieferform von `due`?** Ja, und jetzt ohne Voraussetzung an `due`: Jedes Erhöhen von
+`claimed` oder `written` steht hinter der Prüfung `claimed.size + written >= claimSize` desselben Schleifendurchlaufs,
+also gilt `claimed + written ≤ claimSize` für jede Antwort von `due` — mehr Zeilen als `limit`, fehlendes
+Wiederliefern, neu sichtbare oder frei gewordene Zeilen, eigene geänderte Zeilen (über `seen` ausgefiltert) und auch
+doppelte Zeilen in einer Antwort (die zweite Kopie scheitert am `update` auf die alte `leaseVersion` und zählt
+nicht). `limit` steuert nur noch, wie viele Zeilen eine Runde liest. Die Schleife endet, weil jede Runde einen neuen
+Auftrag in `seen` aufnimmt oder abbricht. Ein Auftrag jenseits der Grenze liegt weder in `seen` noch in der Menge der
+unverändert gelassenen; die Restprobe liest höchstens deren Anzahl plus eins und findet ihn, sein Aufruf meldet
+einmal `more` wahr, der nächste übernimmt ihn. Die Klasse „Gruppengrenze hängt an der Lieferform von `due`“ ist
+vollständig abgedeckt: die drei Zusammensetzungen des Fensters aus V2 (eigene unverändert gelassene, fremd frei
+gewordene, neu festgeschriebene) haben je einen Fall, der unter G rot wird, dazu der geschriebene Auftrag und der
+Adapter ohne Wiederliefern.
+
+### F-2 bis F-5
+
+- **F-2 (Vertragsfall).** `dueSkipsOwnChanges` liest drei, übernimmt den ersten, setzt den zweiten nach
+  `QUARANTINED`, lässt den dritten unverändert und verlangt im zweiten `due` `[kept, fourth, fifth]`, getrennt vom
+  Orakel „kein eigener geänderter“. Damit hält der Fall alle drei Zusagen von `SPEC-441` Nr. 6; VX wird rot, gegen
+  PostgreSQL läuft er im gültig gestempelten `make integration-test-blf-persistence-postgresql`. Behoben.
+- **F-3 (Plankopf, Tabelle in §3).** „Berührte Spec-Stellen“ nennt `SPEC-441` Nr. 6; §3 führt
+  `RecalculationClaimWindowTest.kt`, `RecalculationStoreContract.kt`, `ContractGateTest.kt`,
+  `PersistenzVertragsfaelleTest.kt`, die Spezifikation und den Integrations-Sensor; der Diff ändert nichts darüber
+  hinaus. Behoben.
+- **F-4 (`recoverExhausted`).** Meldet `recordFailure(...) != JobOutcome.DISCARDED`; der Auftrag geht dann in die
+  Menge der unverändert gelassenen. Fall 6 und Mutation R belegen es. KDoc deckungsgleich. Behoben.
+- **F-5 (Sensor-Beschreibungen).** `harness/sensors/test.md` nennt die Grenze bei jeder Zusammensetzung des Fensters,
+  den am Schreiben gescheiterten erschöpften Auftrag und den Vertragsfall am Double;
+  `harness/sensors/integration-test.md`
+  nennt den Vertragsfall gegen PostgreSQL. Keine Zahl aus dem Bestand. Behoben.
+- Review-2 F-5 (Aufwand D² / (2 · Grenze)) steht jetzt als akzeptiertes Negativ unter „Benannt statt gebaut“.
+  Review-2 F-6 (Zeile von `PERS-CT-12` im Katalog nennt `due` nicht) bleibt beim Architect; kein Gegenstand dieser DoD.
+
+### Fall 5 der neuen Klasse
+
+**Entscheidung: bleibt.** Der Fall stellt einen Adapter nach, der `SPEC-441` Nr. 6 bricht; KDoc („abweichend von
+SPEC-441 Nr. 6“) und §3 („Allein der Fall ohne Wiederliefern weicht von SPEC-441 Nr. 6 ab“) kennzeichnen das. Er ist
+kein Fall gegen eine verbotene Eingabe: Er legt keine Reaktion des Runners auf den Vertragsbruch fest (keinen
+Fehlercode, keine Erkennung), sondern allein die Höchstzahl je Transaktion, die nach `SPEC-510` und `SPEC-486` Nr. 1
+der Runner zusagt und die er nach der Nachrechnung oben ohne Voraussetzung an `due` hält. Er wird unter G rot und
+sichert damit gegen eine spätere Rückkehr zu einer Grenze allein über `limit`. Hinweis ohne Handlungsbedarf: Sein Tag
+`@spec SPEC-004 j) Gruppe auch ohne Wiederliefern` zählt in der Matrix zu `SPEC-004` j), dessen Lesart einen
+vertragstreuen `due` voraussetzt; die tragende Stelle des Falls ist `SPEC-510`, die er ebenfalls nennt.
+
+### Definition of Done
+
+| DoD-Zeile | Stand und Beleg |
+|---|---|
+| Rest | **Erfüllt.** Die Ergebnisse aus V2 bleiben belegt (Basis grün, (f) rot wie dort). Die Übernahmegrenze hält jetzt für jede Lieferform von `due` (Nachrechnung oben, G rot in fünf Fällen); ein Auftrag jenseits der Grenze bleibt fällig und wird als Rest gemeldet; gleichzeitige Aufrufe weiter über das Testkit-Double. |
+| Wartezeit | Erfüllt, unverändert seit V2; die Nacharbeit berührt den Worker nicht. |
+| `make gates` grün, Stempel, E2E | Erfüllt für `f53ee770b` (Gate-Nachweis = HEAD, `make stempel-check` ohne Befund, Integrationsstempel gültig, kein E2E-Auslöser). Siehe N-1. |
+| Review und Verifikation getrennt | Erfüllt: Review 2, Verifikation 2 und diese Nachverifikation in getrennten Kontexten. |
+| Doku-Update | Erfüllt: beide Sensor-Beschreibungen nachgezogen (F-5). |
+| Closure-Notiz, Register, Risiken, Wellen-Closure | Offen, wie vor der Closure erwartet. |
+
+**Gegen „Benannt statt gebaut“ und „Ausdrücklich NICHT“:** Keine DoD-Zeile sagt einen Runner gegen PostgreSQL zu;
+die neue Benennung des Aufwands je Runde widerspricht keiner Zeile; Aktivierung, Nachholen und Wartegenauigkeit
+bleiben unberührt. Ohne Befund an der DoD.
+
+### Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | INFO | `main` steht seit der Zusammenführung `8acb11d42` weiter (`838ae72bd`, darunter slice-380 und die angenommenen CRs); `gates-passed.head` gilt für `f53ee770b`. Die Closure braucht `make gates` auf dem Stand nach der nächsten Zusammenführung. | [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | `.harness/state/gates-passed.head` | ja — `make gates` nach der Zusammenführung | Gate-Nachweis an einem Zwischenstand |
+
+Kein Befund der Klasse „Gruppengrenze hängt an der Lieferform von `due`“ mehr; F-1 bis F-5 aus V2 sind behoben.
+
+### Verdikt
+
+**Verifiziert.** Die Liefer-Punkte der DoD sind erfüllt und durch selbst gefahrene Läufe belegt; G, (f), R und VX
+werden rot. Offen bleiben allein die Closure-Pflichten und N-1. Übergabe an den Planner zur Closure.
