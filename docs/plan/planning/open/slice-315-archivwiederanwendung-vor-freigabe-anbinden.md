@@ -45,6 +45,14 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 - Die PostgreSQL-Ablage aus Slice 260 ist die I/O-Bindung. Dieser Slice verbindet die produktiven
   Teilnehmer der in W4 registrierten Module. W5 verbindet seine weiteren fachlichen Teilnehmer mit demselben
   Initialisierungsvertrag.
+- Das Einschränkungsprotokoll nach
+  [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a) bis f) (Lastenheft
+  0.102.0) und sein Anwenden in der Initialisierung trägt
+  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), die
+  Wiederanlaufsperre g) bis i)
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
+  Slice baut die Wiederanwendung von Löschprotokoll und Vermerken so, dass slice-534 einen weiteren Schritt vor
+  `READY` anfügen kann; slice-534 startet erst nach diesem Slice.
 
 ## 2. Definition of Done
 

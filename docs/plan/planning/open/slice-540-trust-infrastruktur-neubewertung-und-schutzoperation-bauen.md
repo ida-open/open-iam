@@ -1,0 +1,258 @@
+# Slice slice-540: Trust-Infrastruktur, Neubewertung und Schutzoperation bauen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)); die
+Aufnahme entscheidet der Mensch.
+
+**Bezug:** [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a) bis h), Happy,
+Boundary, Negative · [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a)
+bis k), Happy, Boundary, Negative ·
+[LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) d) (Vertrauensstatus als
+Sicherheitsereignis) · Folgeänderungen aus Lastenheft 0.104.0 und 0.105.1:
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) (Reihenfolgewechsel reaktivieren
+keine Erlaubnis), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i) und j),
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+(Sperre externer Freigaben bei der Initialisierung),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a),
+[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g),
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a), f) und g) (Register, Ausnahme für
+ausgestellte externe Entscheidungen, Schutzoperation),
+[LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
+(Audit-Integrität der Register) ·
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) (mit der Folge-ADR aus
+[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md)); die ADR der
+dynamischen Policy aus
+[slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md)
+
+**Berührte Spec-Stellen:** `SPEC-383` (Aktionen „Sperre externer Freigaben nach einem Restore freigeben“ und
+„Schutzoperation auslösen“, „noch nicht festgelegt“) · `SPEC-348` Nr. 1 · `SPEC-382` Nr. 5 h) · `SPEC-411` (Ablage) ·
+`SPEC-428` Nr. 3 · neue Stellen der Register, der Neubewertung und der Enforcement Points, angelegt in Liefer-Punkt 1
+durch den Architect.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-17.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — Schnitt nach Lieferwert,
+nicht nach Schichten; jeder Slice ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin des
+Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des Ausschlusses stehen in **eben diesem Abschnitt** des
+Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Quellen, Signale und Entscheidungen stehen in Registern der Datenhaltung der Installation; Änderungen
+relevanter Policies, Rechte und Signale invalidieren oder bewerten fortdauernde externe Entscheidungen neu, ohne dass
+Duplikate, Reihenfolgewechsel, Neustart oder Restore eine ältere Erlaubnis reaktivieren; nach einem Restore mit
+Restore-Angabe sind externe Freigaben bis zur Bestätigung gesperrt, und der Security Officer löst eine Schutzoperation
+aus; vorher legt der Architect das fest.
+
+**Herkunft:** Lastenheft 0.104.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige dynamische
+Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
+[slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die generische Entscheidung, Sicherheitsinformationen und Auflagen —
+  [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
+- Der Notfallentzug ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h))
+  — [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md); er steht neben der Schutzoperation, mit
+  eigener Autorisierung.
+- Kryptografische Vertrauensanker ([LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur)
+  g)) — sie liegen allein in der Vertrauenskonfiguration aus
+  [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md).
+- Konkrete EDR-, SIEM- oder PEP-Produkte
+  ([LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) f),
+  [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) g)) — Out-of-Scope;
+  geprüft wird mit simulierten Quellen und Enforcement Points.
+- Die Einschränkung, die eine verweigernde Neubewertung in der Provisionierung auslöst
+  ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d)) — die Fachdomäne
+  bestimmt sie; für die IAM-Provisionierung gilt [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+  für die generische [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
+Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
+die Kennung muss den Punkt auch annehmen)? Was bleibt als **Bestand** bewusst stehen (mit Begründung)? Was wäre ein
+**anderer Vorgang**? Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt: Wer später etwas mitnimmt, das hier
+ausgeschlossen war, hat den Plan **geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr
+heißt: der Slice ist zu groß und gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Festlegungen des Architects vor dem Code**, als eigener Commit mit Historie-Zeile, mit ADR und `Schärft:`, wo
+      eine Entscheidung Architektur-Wirkung hat. Jede Frage hat eine Antwort:
+      - a) **Register:** Quellen-, Signal- und Entscheidungsregister in der Datenhaltung der Installation, Isolation
+           nach [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), Audit-Integrität (Bezug),
+           Mandantenbindung globaler Quellen (Nachschau L2).
+      - b) **Neubewertung:** Abhängigkeiten, Invalidierung bei unvollständiger Analyse, dauerhafte und wiederaufnehmbare
+           Verarbeitung, Lebenszyklus der externen Entscheidung nach
+           [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i).
+      - c) **Enforcement Points:** Authentisierung, Bindung, Verhalten bei Ausfall des PDP.
+      - d) **Restore und Schutzoperation:** Sperre externer Freigaben und ihre Freigabe an der Stelle, die die Folge-ADR
+           zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) nennt;
+           Schutzoperation des Security Officers und die ihm vorbehaltenen Aktionen in `SPEC-383` und `SPEC-348` Nr. 1,
+           Ausnahme von der Frage an die Policy (`SPEC-382` Nr. 5 h)).
+      - e) **Fälle** zu den Kriterien in Bezug, Zeilen der Rückverfolgbarkeitstabelle.
+- [ ] **Register und Neubewertung:** Quellen mit Schutz gegen Selbstfreigabe, Signale mit Replay-Schutz und ohne
+      Verlängerung durch Empfang, Entscheidungsregister, Invalidierung und Neubewertung samt Reihenfolgewechsel und
+      Duplikaten; simulierter PEP; Fälle zu den Kriterien von
+      [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) und
+      [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a) bis e), g) bis
+      i).
+- [ ] **Restore-Sperre und Schutzoperation:** Sperre externer Freigaben nach einem Restore mit Restore-Angabe, ihre
+      Freigabe, Schutzoperation auch bei nicht auswertbarer Policy, Audit; Fälle zu
+      [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f), j) und k).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
+      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
+      Ausnahme mit Grund.
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: ältere Erlaubnis bei Reihenfolgewechsel übernommen,
+      Empfang verlängert die Gültigkeit, Sperre nach dem Restore entfernt, Quelle erweitert ihre eigenen Grenzen,
+      Schutzoperation über die Policy statt an ihr vorbei; je mit dem Fall, der rot wird, in §3.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
+      spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
+      in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen, wenn `blf-api` oder `open-iam-api` sich ändern
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
+      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
+      dem Code; unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
+**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
+hier gar nicht.
+
+Reihenfolge: erst die Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md`, `spec/architecture.md` | update | Liefer-Punkt 1, Historie-Zeile |
+| `docs/plan/adr/` und ADR-Index | neu, falls nötig | Register und Restore-Sperre |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Ports der Register, der Neubewertung und der Enforcement Points) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| Modul der dynamischen Policy aus [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) | update | Register, Neubewertung, Restore-Sperre, Schutzoperation |
+| `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | Register in der Datenhaltung |
+| `blf/testing/blf-testing/` | update | Vertragsfälle, simulierte Quellen und PEP |
+| Testdateien der berührten Module | neu / update | Kriterien in **Bezug** |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Quelle | autorisiert · gesperrt · kompromittiert · global ohne Mandantenbindung |
+| Signal | neu · Duplikat · verspätet · widerrufen · nicht vergleichbar (Konflikt) |
+| Externe Entscheidung | ausgestellt · eröffnet · fortdauernd · verlängert · abgelaufen · invalidiert · beendet |
+| Ereignisfolge | in Ordnung · Reihenfolgewechsel · verloren · nach Neustart |
+| Initialisierung | mit Restore-Angabe · ohne |
+| Auslöser der Schutzoperation | Security Officer · ohne Systemrolle · Policy nicht auswertbar |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) liegt
+in `done/`, und die Folge-ADR zu
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus
+[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) steht auf
+`Accepted`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Festlegung a) verlangt für die Register ein eigenes Schema mit
+  Generator-Einheit; dann trägt ein eigener Slice die Persistenz der Register.
+- `in-progress` → `open` (blockiert): Festlegung a) zur Mandantenbindung globaler Quellen braucht eine Zusage, die das
+  Lastenheft nicht trägt; ein Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
+  nicht angenommen.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
+beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert
+Spec-Review, Code-Review und Verifikation.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
+**jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
+
+- Nachschau L2 des Annahme-Reviews: Eine abgewiesene Quelle von Sicherheitsinformationen nennt
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) nicht; bleibt das
+  nach Festlegung a) eine Lücke im Lastenheft, geht sie als Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) an den Verfasser.
+- Ohne Zielwerte nach [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) prüfen die
+  Grenzfälle gegen dokumentierte bzw. konfigurierte Werte; ändert eine Änderung des Lastenhefts sie, ziehen die Fälle
+  nach.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register (vorhandene
+`BEO-<KUERZEL>/<slug>` **zitieren** statt neu formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das Feld `liegt in` steht **nur**, wenn mit
+diesem Slice wirklich etwas verkörpert wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt diese Sektion die Zeile `Gegenstand:` mit
+Kennung oder Grund und jedes Risiko aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Sub-Area-Modus-Begründung — dort
+die **zwei vorgelagerten Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und Slice-Typ) und die **vier
+Pflichtkriterien** (Konventionen-Dichte · Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen in **jedem** Slice-Plan — sie hängen
+weder am Modus noch am Slice-Typ. Bedingt ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
+Spezifikation, `blf-api`, das Modul der dynamischen Policy, die Persistenz und `blf-testing`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
+gesichtet. Treffer: `BEO-ALL/freigabeweg-an-der-ausnahme-vorbei` — die Schutzoperation ist eine Ausnahme von der Frage
+an die Policy; `BEO-ALL/flackernder-fall-unter-last` — Fälle mit Reihenfolgewechsel laufen mit gesteuerter Reihenfolge,
+nicht mit Fäden und Wanduhr. Beim Start erneut zu sichten.
+
+Alle berührten Sub-Areas GF.
