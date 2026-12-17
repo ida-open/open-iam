@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5
 mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) ·
 `SPEC-455` Nr. 7 · `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) ·
-`SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6.
+`SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 · `SPEC-454` Nr. 12.
 
 **Verantwortlich:** —
 
@@ -35,8 +35,10 @@ mit der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 
 Closure von
 [slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md); die Nummer
 9 aus
-[slice-407](../done/wave-011-testabdeckung/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md)).
-**Datum:** 2026-12-13; fortgeschrieben 2026-12-14.
+[slice-407](../done/wave-011-testabdeckung/slice-407-zustandsfaelle-der-rollen-und-vormerkungsquelle-im-katalog.md); die
+Nummer 10 aus der Closure von
+[slice-153](../in-progress/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)).
+**Datum:** 2026-12-13; fortgeschrieben 2026-12-14 und 2026-12-17.
 
 ---
 
@@ -52,7 +54,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
 Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
 Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3,
-V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3) und von slice-407 (Nr. 9) aufgefallen;
+V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3), von slice-407 (Nr. 9) und von slice-153
+(Nr. 10: §6, drittes Risiko) aufgefallen;
 dort bekam keine eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet. Die KDocs der
 Fälle nennen die Festlegung und das Ist
 („die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
@@ -127,6 +130,14 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Katalog braucht dafür eine Uhr der Umsetzung oder einen Zeitpunkt. Lesart B: Der Fall ist Ist der ausgelieferten
    Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
    prüft allein den Zustand und entscheidet das nicht.
+10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
+    `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
+    Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von
+    `ProcessStepPort` mit vorgegebenen Antworten und Aufrufjournal, „der Aufrufer die Engine“, und in a) die
+    Wartezeit; Neustart und Erreichbarkeit nennt kein Satz. `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7 führen die
+    Mittel ihrer Fälle. Lesart A: Nr. 12 nennt die beiden Mittel und ihre Wirkung, wie die Nachbarstellen. Lesart B:
+    Die Mittel sind Ist des Testkits; Nr. 12 verweist für sie auf die öffentliche Schnittstelle des Testkits.
+    Register: `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
 
 Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
 die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags „seit slice-424“ in
@@ -150,9 +161,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 9 eine der Lesarten fest; wo die Spezifikation die Reaktion
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 10 eine der Lesarten fest; wo die Spezifikation die Reaktion
       nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
-      `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`), ohne ADR und Slice im Text.
+      `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`, `SPEC-454`), ohne ADR und
+      Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
       den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
       aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
@@ -175,9 +187,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4, `SPEC-440` Nr. 6 i), `SPEC-455` Nr. 7, `SPEC-429` Nr. 11 i), `SPEC-299` Nr. 2 c), Historie) | update | je Lesart: Reaktion genannt |
+| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4, `SPEC-440` Nr. 6 i), `SPEC-455` Nr. 7, `SPEC-429` Nr. 11 i), `SPEC-299` Nr. 2 c), `SPEC-454` Nr. 12, Historie) | update | je Lesart: Reaktion genannt |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update (bedingt) | Nr. 10: KDoc von `ProcessEngineFixture` nennt die Festlegung nach der Lesart; die Signatur bleibt |
 | `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update (bedingt) | Nr. 9: Tag oder Anpassung je Lesart; bei Lesart A mit Uhr oder Zeitpunkt im Katalog |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -211,7 +224,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der neun Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
+Jede der zehn Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
@@ -222,8 +235,9 @@ dasteht.
 
 - Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1 oder 3, Lesart A mit anderem Verhalten); dann ändern sich die
   Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt.
-- Nr. 7 oder Nr. 8, Lesart A mit anderem Verhalten des Doubles, ändert `blf/testing/blf-testing/src/main/`; dann
-  ändern sich die Stempel der Einheiten, die `blf-testing` im Klassenpfad nennen (wie Nr. 1 und Nr. 3).
+- Nr. 7, Nr. 8 oder Nr. 10, Lesart A mit anderem Verhalten des Doubles oder des Testkits, ändert
+  `blf/testing/blf-testing/src/main/`; dann ändern sich die Stempel der Einheiten, die `blf-testing` im Klassenpfad
+  nennen (wie Nr. 1 und Nr. 3).
 - Nr. 5 und [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und
   Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Beide gehen an
   denselben Architect-Lauf.

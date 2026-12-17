@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 
-**Berührte Spec-Stellen:** `SPEC-429` Nr. 11 · `SPEC-454` Nr. 12 · `SPEC-491` Nr. 5 · `SPEC-299` Nr. 2 · `SPEC-081`
+**Berührte Spec-Stellen:** `SPEC-429` Nr. 11 · `SPEC-454` Nr. 3, 4, 8, 10 und 12 · `SPEC-491` Nr. 1 bis 3 und Nr. 5 ·
+`SPEC-299` Nr. 2 · `SPEC-081` · §Bereiche der Vertragskennungen (Zeile `MSG-CT`)
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-153`
 
@@ -60,29 +61,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `MSG-CT-15` (`SPEC-429` Nr. 11 f) und i)) steht im Testkit mit den Mitteln des Aufrufers (Umsetzung von
+- [x] `MSG-CT-15` (`SPEC-429` Nr. 11 f) und i)) steht im Testkit mit den Mitteln des Aufrufers (Umsetzung von
       `MessageIntakePort`, anstehende Verarbeitung unter einer `eventId`), läuft in `blf-testing` (`src/test`) grün
       gegen die Umsetzung aus `blf-engine` und rot gegen eine, die ein verändertes `type` oder Byte in `body` nicht
       abweist; ohne die Mittel führt der Bericht den Fall nicht als bestanden (`SPEC-081`).
-- [ ] `REG-E2E-018` und `SEC-95` laufen gegen `ProcessStepPort`, `E2E-040` und `SEC-93` gegen
+- [x] `REG-E2E-018` und `SEC-95` laufen gegen `ProcessStepPort`, `E2E-040` und `SEC-93` gegen
       `ProcessInstanceQueryPort`, je gegen die Umsetzung in `blf-process`, grün; was ein Lauf braucht, das es noch nicht
       gibt, steht im Bericht als Lücke, nicht als bestanden.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -266,12 +267,94 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-17-slice-153-review.md) in `584e39a21` (vier MEDIUM,
+F-1 bis F-4). Nachschau: [Report](../../../reviews/2026-12-17-slice-153-review-2.md) in `080a8c615`; F-1 bis F-4 und
+F-6 geschlossen, je für die ganze Klasse, N-1 (INFO) ohne Handlung. Verifikation:
+[Bericht](../../../reviews/2026-12-17-slice-153-verifikation.md) in `f42a4ab5d` an `080a8c615`; DoD bestätigt für die
+drei Liefer-Punkte, den Haken „Tags“, `make gates`, Review und Doku, Mutationen V-M1 und V-M2 rot, kein HIGH, kein
+MEDIUM. V-3 (LOW) ist mit dieser Notiz im Kopf nachgezogen; V-1 und V-2 (INFO) brauchen keine Handlung.
+
+**DoD.** Die Liefer-Punkte stützen sich auf die Tabelle „Abgleich mit der Definition of Done“ der Verifikation. Offen
+bleibt allein die Prüfung der drei Paarungen durch die Closure von [wave-004-kern](../wave-004-kern.md).
+
+**Gates und Stempel.** `main` (`2271acea1`) ist in `774b921d8` zusammengeführt; die Matrix ist danach in `6053e0eff`
+neu erzeugt, ein Lauf der Verifikation erzeugt sie bytegleich. `gates-passed.head` nennt `080a8c615`. `make
+stempel-check` endet laut Verifikation mit Exit 0 und nennt keine Integrations- oder Generator-Einheit ohne gültigen
+Stempel ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); die Integrationsstempel stehen in
+`a5241e624`.
+
+**E2E.** Keine Pflicht. Der Diff gegen `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, keine Datei des Rahmens nach `SPEC-513` Anm. 6 Satz 3, kein Skript eines E2E-Targets
+([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); Verifikation §„Spezifikation,
+ADR, E2E“).
+
+- **Was hat funktioniert:** Die Fälle laufen gegen die echten Umsetzungen `BrokerMessageIntake`, `ProcessKernel` und
+  `ProcessInstanceQueries`; ersetzt sind allein Rollen-Handler, Auswertung, Befehls-Handler und Audit-Schreiber. Der
+  Prüfwert-Fall prüft den Digest der Umsetzung, nicht den des Ersatzes: Unter `INTAKE_IGNORES_TYPE` und
+  `INTAKE_IGNORES_BODY` wird er rot. Die Matrix der Stände in §3 stand vor dem ersten Fall und trug die Orakel.
+- **Was ging anders als geplant:** Der Ort der Läufe wanderte nach `blf-testing/src/test` (Planänderung in §3), weil
+  `.a-check.yml` Testkanten von `blf-engine` und `blf-process` auf `blf-testing` nicht zulässt. Die Bereichstabelle der
+  Vertragskennungen zog `SPEC-429` Nr. 11 g) nach (Planänderung nach `make spec-abdeckung` Exit 2). Das Review fand
+  zwei Teile aus „Benannt statt gebaut“ ohne Träger, der die Kennung nennt (F-1, F-2), eine Mutation, deren Folge der
+  Fall nicht sah (F-3, M8), und einen Tag, der mehr nannte als der Rumpf (F-4); alle im Slice geschlossen.
+- **Steering-Loop-Eintrag:**
+  - *Benannte Spec-Lücke mit Träger:* `SPEC-454` Nr. 12 nennt die Mittel des Aufrufers der Fälle von
+    `ProcessExecution` nicht vollständig: Neustart von Engine und Worker (`PRC-CT-04`) und Erreichbarkeit der Engine
+    (`PRC-CT-06`) stehen allein im Testkit (`ProcessEngineFixture.restart`, `setReachable` in
+    `ProcessExecutionContract.kt`); Nr. 12 nennt den Ersatz von `ProcessStepPort` mit Aufrufjournal und a) die
+    Wartezeit. Dieser Slice führt keinen `PRC-CT`-Fall und hat die Lücke nicht geschlossen. Träger:
+    [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    Nr. 10 (Architect), eingetragen in Ziel, DoD, §3 und Closure-Trigger dort; Register
+    `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`. Kein eigener Slice: Der Schnitt hat keine eigene
+    Zusage, und slice-446 entscheidet in derselben Welle schon `SPEC-429` Nr. 11 i) und `SPEC-455` Nr. 7, die
+    Nachbarstellen derselben Frage.
+  - *Wiederkehr, gezählt:* `BEO-ALL/benannt-statt-gebaut-ohne-traeger`. Ein „Vorschlag“ in „Benannt statt gebaut“
+    ist kein Träger: slice-463 führte `SEC-95` in keiner Zeile, und `SEC-93` außerhalb des Ports nannte kein Slice
+    (F-2); `ARCH-NEG-20` stand als gehalten, obwohl kein Gate ein Beispiel mit `ProcessStepPort` führt (F-1). Die
+    Regel aus Schritt 24 von `.claude/commands/implement-slice.md` („Ein genannter Träger führt den konkreten
+    übernommenen Satz …“) hielt erst nach dem Review; keine neue Regel.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-153.md` angelegt in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-3, Mutation M8),
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (F-4),
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (F-1, F-2),
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-3) und
+  `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation` (§6, drittes Risiko; dort auch der Träger im Stand).
+  Keine neue Klasse. Keine Klasse erreicht mit diesem Slice genau drei Evidence-Dateien; `tragende-stelle-ohne-fall`,
+  `tag-nennt-mehr-als-der-fall-prueft`, `benannt-statt-gebaut-ohne-traeger` und `kopf-des-plans-hinter-diff-und-dod`
+  liegen schon darüber, die Closure von [wave-004-kern](../wave-004-kern.md) liest sie in ihren
+  Steering-Loop-Einträgen; `mittel-des-aufrufers-der-faelle-ohne-spezifikation` steht bei zwei. Ohne Eintrag: F-5,
+  F-7, N-1, V-1 und V-2 (INFO, ohne Handlung).
+- **Folge-Slices:** keiner neu. Getragen von bestehenden Slices in `open/`, je mit der Kennung im Plan (Verifikation
+  §„Träger von ‚Benannt statt gebaut‘ und §6“):
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) (gleichzeitige `advance`
+  aus `SEC-95`; `E2E-040` in den Kompositionen, `REG-E2E-018` als E2E),
+  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) (`ARCH-NEG-20`),
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (`SEC-93` mit `schema.read`),
+  [slice-248](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md) (`SEC-93` mit
+  `recalculation.resume`),
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) (`ABORTED` über die
+  Abbruchanforderung) und
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10
+  (Mittel von `ProcessExecution`).
+- **Risiken aus §6:**
+  - Aufbau von `MSG-CT-15` über keine Operation des Ports herstellbar: *entfallen*. Der Aufbau läuft über das Mittel
+    des Aufrufers `MessagingSubject.pendingIntake` nach `SPEC-429` Nr. 11 i); ohne Mittel führt der Bericht den Fall
+    als `ERROR` (DoD-Punkt 1, Verifikation „Aufbau der Fälle, nachgerechnet“).
+  - Start wartet auf die letzte Umsetzung der Welle: *entfallen*. `slice-277` und `slice-278` lagen beim Start in
+    `done/` und liefern alle drei Umsetzungen; der Lauf brauchte keine weitere.
+  - Mittel des Aufrufers von `ProcessExecution` nicht in `SPEC-454` Nr. 12: *eingetreten*. Der Architect hat sie vor
+    dem Start nicht festgelegt, und dieser Slice baut keinen `PRC-CT`-Fall. Folge-Slice
+    [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    Nr. 10; Register `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
+  - `REG-E2E-018` und `SEC-95` äquivalent: *entfallen*. Sie teilen die vier Wartezustände, die Fälle tragen dort beide
+    Kennungen; der Lease-Fall trägt allein `REG-E2E-018`, Bestand, gesperrter Mandant und `wake`/`cancel` allein
+    `SEC-95` (Review, Negativbefund zu Prüffrage 5). Keines ist im anderen enthalten.
+  - Teile der Szenarien mit den Mitteln dieses Slice nicht prüfbar: *eingetreten*, getragen von den Folge-Slices
+    slice-463 (gleichzeitige `advance`), slice-078 (`ARCH-NEG-20`), slice-304 und slice-248 (`SEC-93` außerhalb des
+    Ports), je mit der Kennung in Ziel oder DoD. Der Plan führte den Punkt als „weiter offen“; mit Trägern ist er
+    eingetreten, nicht offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
