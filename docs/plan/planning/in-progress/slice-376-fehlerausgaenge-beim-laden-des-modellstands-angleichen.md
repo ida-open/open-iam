@@ -57,6 +57,15 @@ denselben Ausgang zweimal.
 `checkCandidate`
 fest, nicht das Laden für `decide`.
 
+**Planänderung 2026-12-17** (Implementer, nach der Festlegung des Architects in §3), Grund: Lücke im selben Slice
+schließen. Zwei Punkte kommen hinzu, je eine Bedingung und ein Fall:
+
+- `ProcessKernel.definitions` (`blf-process`) vergleicht `packageId` und `version` des gelesenen Inhalts mit dem Stand
+  (`SPEC-041` d) beim Laden); eine Abweichung ist `RejectedRulePackageLoad` wie beim Digest.
+- `ModelRightsChangeGuard.outcome` behält `POLICY_LIMIT_EXCEEDED` und `OWN_ADVANTAGE_REJECTED` allein aus den eigenen
+  Grenzen, dem Vorteil und der Vorschau mit `LimitExceeded`; eine Ausnahme der Sicht oder der übrigen Verträge ist
+  `Reject(POLICY_UNAVAILABLE)` (`SPEC-388` Nr. 1 a) und d)).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bericht von `checkCandidate` bei nicht passendem `PackageRef` —
@@ -112,7 +121,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-041` d) oder `SPEC-382` Nr. 1 b), Historie) | update | Festlegung des Architects |
 | `blf/core/blf-policy/src/main/` (`TenantModelPolicy`) | update | `rejectedStand` und Kennung beim Ausfall der Sicht |
 | `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `ModelPath`, `ExpressionValues`) | update | Ausnahme der Grenze |
-| `blf/core/blf-policy/src/test/` (`TenantModelPolicyTest`) | update | Fälle je Zelle der Matrix |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard`, `MutationModelComparison`) | update | eigene Ausnahmen für Grenze und Vorteil (Planänderung 2026-12-17) |
+| `blf/core/blf-process/src/main/` (`ProcessKernel`) | update | `packageId` und `version` beim Laden (Planänderung 2026-12-17) |
+| `blf/core/blf-policy/src/test/` (`TenantModelPolicyTest`, `RightsChangeGuardTest`) | update | Fälle je Zelle der Matrix |
+| `blf/core/blf-process/src/test/` | update | Fall für `packageId` und `version` beim Laden |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -149,8 +161,9 @@ Entscheidung, Neuberechnung und Mutation). `checkCandidate` bleibt unverändert 
 Auswertung werfen die interne Ausnahme `PolicyLimitExceeded` (Code `POLICY_LIMIT_EXCEEDED`); `attempt` behält den Code
 allein für sie, jede andere `BlfException` ist `POLICY_UNAVAILABLE`. Eine Grenze außerhalb der Auswertung kennt
 `SPEC-382` Nr. 1 b) nicht: Sicht, Budget-Aufruf und Katalog sind „Ausfall beim Bilden der Lesesicht oder beim Lesen
-durch diese“ bzw. „nicht auswertbar“. Die Code-Prüfung von `ModelRightsChangeGuard` (`SPEC-388` Nr. 1 a)) bleibt
-unverändert; dort trägt auch die Vorschau `POLICY_LIMIT_EXCEEDED` (`SPEC-388` Nr. 1 d)).
+durch diese“ bzw. „nicht auswertbar“. Die Code-Prüfung von `ModelRightsChangeGuard` (`SPEC-388` Nr. 1 a)) folgt
+demselben Weg (Planänderung 2026-12-17): Aufwand, Vorschau mit `LimitExceeded` (`SPEC-388` Nr. 1 d)) und Vorteil werfen
+eigene interne Typen, und allein sie behalten ihren Code.
 
 **Matrix der Stände** (Zelle: Stand → Erwartung, Spec-Stelle; „passt“ ist die Kontrolle):
 
@@ -191,8 +204,17 @@ ebenso.
 **Festgelegt (DoD Punkt 1):** L2 bis L5 tragen `rejectedStand`; L5 gehört zur selben Frage wie die Form. Siehe
 „Festlegung des Architects“ unten.
 
-**Benannt statt gebaut:** die Code-Prüfung in
-`ModelRightsChangeGuard` bei einer Sicht, die `POLICY_LIMIT_EXCEEDED` wirft (`SPEC-388` Nr. 1 a), außerhalb von §1).
+**Gebaut nach der Planänderung 2026-12-17:** die Code-Prüfung in `ModelRightsChangeGuard` bei einer Sicht, die
+`POLICY_LIMIT_EXCEEDED` wirft (`SPEC-388` Nr. 1 a)), und `packageId` und `version` in `ProcessKernel.definitions`.
+
+- G1: Sicht des Guards wirft `BlfException` mit `POLICY_LIMIT_EXCEEDED` bzw. `OWN_ADVANTAGE_REJECTED` →
+  `Reject(POLICY_UNAVAILABLE)`; `SPEC-388` Nr. 1 a).
+- G0: eigener Aufwand über der Grenze und Vorschau mit `LimitExceeded` → `Reject(POLICY_LIMIT_EXCEEDED)`; Vorteil →
+  `Reject(OWN_ADVANTAGE_REJECTED)`; bestehende Fälle; `SPEC-388` Nr. 1 a) und d).
+- P1: Prozessstand, dessen Inhalt ein anderes `packageId` bzw. eine andere `version` trägt als der Stand, Digest passt
+  → `RejectedRulePackageLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand; `SPEC-041` d), e).
+- L6: Digest passt, `reader.read` weist den Inhalt ab (Typ fehlt im Snapshot) → `FAILED`, `POLICY_UNAVAILABLE`, kein
+  `rejectedStand`; `SPEC-041` d) letzter Satz, `SPEC-382` Nr. 1 b).
 
 **Boundary und Negative der Bezüge:**
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
@@ -310,7 +332,8 @@ dasteht.
 - Festlegung (Architect, 2026-12-17): Die Zellen L2 bis L5 gehören zur Prüfung beim Laden und tragen `rejectedStand`.
   Begründung und Nacharbeit stehen in §3 unter „Festlegung des Architects“. Die beiden Punkte darüber, Audit-Lücke und
   wartende Zellen, haben damit ihren Weg. Ihren Ausgang bekommen sie an der Closure.
-- **Offen, Träger legt die Closure an:** `ModelRightsChangeGuard.outcome` behält `POLICY_LIMIT_EXCEEDED` und
+- **Im Slice geschlossen (Planänderung 2026-12-17, §1):** `ModelRightsChangeGuard.outcome`
+  behält `POLICY_LIMIT_EXCEEDED` und
   `OWN_ADVANTAGE_REJECTED` aus **jeder** `BlfException`. `SPEC-388` Nr. 1 a) sagt aber: „Eine Ausnahme beim Lesen durch
   die Mandantensicht oder durch die übrigen Verträge der Prüfung … ergeben `Reject(POLICY_UNAVAILABLE)`, wie bei
   `decide`“. Wirft die Sicht oder ein anderer Vertrag (`EffectiveRoleSource`, `PlannedRelationSource`,
@@ -325,7 +348,7 @@ dasteht.
   Abweichen würden allein `reasonCode` und die Fehlerkennung bei einem anderen Adapter. Weg wie bei `decide`: Die
   eigenen Grenzen des Guards (Zeilen mit `BlfException(POLICY_LIMIT_EXCEEDED)` für Aufwand und Vorschau) und der
   Vorteil werfen eigene interne Typen, und `outcome` behält den Code allein für sie und für `PolicyLimitExceeded`.
-  Dieser Slice ändert dort nichts (§1). Der Träger legt die Closure an.
+  Diesen Weg nimmt der Slice; Zelle G1 in §3.
 
 ## 7. Closure-Notiz
 
