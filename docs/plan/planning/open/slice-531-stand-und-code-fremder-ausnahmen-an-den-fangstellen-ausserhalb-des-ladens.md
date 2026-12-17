@@ -126,7 +126,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-376 liegt in `done/`, und
-[slice-454](../in-progress/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md), der `RecalculationRunner` ändert,
+[slice-454](../done/slice-454-restarbeit-und-leerlauf-der-neuberechnung.md), der `RecalculationRunner` ändert,
 liegt nicht in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
