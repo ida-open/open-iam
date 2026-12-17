@@ -489,6 +489,6 @@ nicht zwei. Die Schutzoperation nach Neubewertung k) führt dieser Antrag; der N
 Schlüsseln ist ein Fall davon.
 
 Abnahme setzt die funktionalen Szenarien, Qualitätsnachweise, bestehende IAM-Regressionstests und Harness-Gates voraus.
-Konkrete externe Produkte sind keine Abnahmevoraussetzung. Der CR ist entschieden und noch nicht angenommen; das
-Lastenheft ändert erst seine Annahme. Die Befunde des unabhängigen Reviews vom 2026-12-13 sind eingearbeitet.
+Konkrete externe Produkte sind keine Abnahmevoraussetzung. Der CR ist angenommen (2026-12-17); das
+Lastenheft führt ihn ab Version 0.104.0. Die Befunde des unabhängigen Reviews vom 2026-12-13 sind eingearbeitet.
 
