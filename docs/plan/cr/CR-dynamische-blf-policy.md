@@ -1,7 +1,7 @@
 # CR — Fachdomänenunabhängige dynamische Policy-Entscheidungen
 
 **Projekt:** ida-open/open-iam  
-**Status:** Vorgeschlagen  
+**Status:** Vorgeschlagen – nach Review überarbeitet  
 **Änderungsart:** Funktionale Erweiterung und Generalisierung des BLF  
 
 ## 1. Ausgangssituation
@@ -71,8 +71,13 @@ unabhängig von IAM-Fachtypen.
   Attribute und Beziehungen; Ergebnis und Modellversion sind nachvollziehbar.
 - **Boundary:** Dieselbe Anfrage mit geändertem Kontext oder abgelaufener Zuweisung ergibt die jeweils erwartete
   Entscheidung; eine Simulation erzeugt keine ausführbare Erlaubnis.
+- **Boundary:** Eine historische Entscheidung, deren Evidenz fristgerecht gelöscht ist, wird abgerufen; die Erklärung
+  weist die Evidenz als gelöscht aus und erscheint nicht als vollständig.
 - **Negative:** Fremder Mandant, nicht autorisierte Stellvertretung, fehlende Erlaubnis, ausdrückliches Verbot oder
   Auswertungsfehler führen zu keiner Freigabe; IAM-Sperren bleiben auch bei erlaubender generischer Regel wirksam.
+- **Negative:** Zwei Eingaben stammen aus nicht sicher zusammenführbaren Ständen; es entsteht keine Freigabe. Ein
+  Principal ändert ein sicherheitsrelevantes Attribut, eine Quelle oder eine Zuordnung zu eigenen Gunsten; die Änderung
+  wird ohne Zustandsänderung abgewiesen und auditiert.
 
 **Out-of-Scope:** Definition fachlicher Rollen und Ressourcen durch den BLF; Anmeldung von Benutzern; Ersatz bestehender
 IAM-Governance.
@@ -91,7 +96,9 @@ zeitlicher Gültigkeit und können verbindliche Auflagen enthalten.
   konservative Semantik fehlender Werte nach [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) c)
   bleibt erhalten. Ein alter berechneter Wert darf bei externen Entscheidungen nicht über seine nachgewiesene
   Aktualitätsgrenze hinaus als gültiger Sicherheitsnachweis dienen; die bestehende interne Semantik nach
-  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f) wird nicht stillschweigend geändert.
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f) wird nicht stillschweigend geändert. Was
+  eine externe Entscheidung ist, bestimmt der Glossareintrag nach „Datenhaltung, Begriffe und globaler Ausschluss“ c);
+  ob die interne oder die externe Semantik gilt, hängt allein davon ab, nicht von der Policy.
 - c) Auflagen sind typisierte, versionierte, deklarativ bestimmte Anforderungen an die Durchsetzung. Ihre fachliche
   Bedeutung und zulässige Kombination sind dokumentiert. Unbekannte, widersprüchliche oder nicht nachweislich
   durchsetzbare verpflichtende Auflagen verhindern die Zugriffsfreigabe. Unverbindliche Hinweise sind eindeutig
@@ -114,6 +121,11 @@ zeitlicher Gültigkeit und können verbindliche Auflagen enthalten.
   Policy ergibt eine befristete Erlaubnis mit verpflichtender Aufzeichnung.
 - **Boundary:** Der früheste Ablauf begrenzt die Entscheidung; am Ablaufzeitpunkt ist sie nicht mehr verwendbar.
   Widersprüchliche Auflagen werden nicht als Erlaubnis ausgegeben.
+- **Boundary:** Eine fortlaufende Bedingung fällt während eines eröffneten Zugriffs aus; die vorgeschriebene
+  Einschränkung oder Beendigung wird ausgelöst. Ein nachgelagerter Nachweis bleibt bis zu seiner Frist aus; er wird als
+  Verletzung geführt, nicht als Erfolg.
+- **Boundary:** Ein berechnetes Attribut, dessen Neuberechnung aussteht, wird in einer externen und in einer internen
+  Entscheidung gelesen; die externe Entscheidung behandelt es als veraltet, die interne sieht den bisherigen Wert.
 - **Negative:** Gefälschter MFA-Status, falsche Bindung, veralteter Nachweis, Ausfall einer erforderlichen Quelle oder
   nicht unterstützte Pflichtauflage führen zu keiner Zugriffsfreigabe.
 
@@ -123,8 +135,9 @@ fachlicher Auflagentypen.
 ### Generische Trust-Infrastruktur
 
 **Beschreibung:** Das BLF verwaltet vertrauenswürdige Sicherheitsinformationen produktunabhängig als Eingaben der
-dynamischen Policy. Die Verifikation kryptografischer Identitätsnachweise ist Gegenstand des begleitenden Security-CR;
-die Trust-Infrastruktur übernimmt deren verifizierte Ergebnisse, nicht ungeprüfte Nachweise.
+dynamischen Policy. Die Verifikation kryptografischer Identitätsnachweise gehört zur Authentisierung nach
+[LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung); die Trust-Infrastruktur übernimmt
+deren verifizierte Ergebnisse, nicht ungeprüfte Nachweise.
 
 - a) Quellen besitzen eine stabile Kennung, autorisierte Mandanten, Signaltypen, Subjektbereiche, Referenzen auf
   Vertrauensanker und einen versionierten Konfigurationsstand. Registrierung, Änderung, Sperrung und Schlüsselwechsel
@@ -151,10 +164,13 @@ die Trust-Infrastruktur übernimmt deren verifizierte Ergebnisse, nicht ungeprü
   MDM-, SIEM- oder Attestierungsimplementierung ist Release-Voraussetzung. Adapter sind Teil der Vertrauensgrenze;
   behauptete Fähigkeiten allein genügen nicht.
 
-- g) Kryptografische Vertrauensanker werden ausschließlich durch den gemeinsamen Security-Vertrag verwaltet;
-  Quellenkonfiguration referenziert diese und autorisiert zusätzlich konkrete Aussagen. Änderungen von Prioritäten,
-  Konfliktregeln, Signal- und Subjektbereichen bedürfen geschützter Freigabe; Quellen und ihre Betreiber dürfen sich
-  dadurch nicht selbst zusätzliche Rechte verschaffen. Authentisierung allein autorisiert keine Aussage.
+- g) Kryptografische Vertrauensanker werden ausschließlich in der Vertrauenskonfiguration der Authentisierung nach
+  [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) verwaltet; die zugelassenen
+  Freigabeschlüssel nach
+  [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) sind davon nicht
+  berührt. Quellenkonfiguration referenziert diese und autorisiert zusätzlich konkrete Aussagen. Änderungen von
+  Prioritäten, Konfliktregeln, Signal- und Subjektbereichen bedürfen geschützter Freigabe; Quellen und ihre Betreiber
+  dürfen sich dadurch nicht selbst zusätzliche Rechte verschaffen. Authentisierung allein autorisiert keine Aussage.
 - h) Bekannte relevante Änderungen einer Eingabe invalidieren sicherheitsrelevante Ableitungen sofort im autoritativen
   Stand; bis zur sicheren Neuberechnung begründen sie keine neue externe Erlaubnis. Dies erweitert nicht stillschweigend
   die interne IAM-Semantik nach [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f). Eine
@@ -168,9 +184,16 @@ die Trust-Infrastruktur übernimmt deren verifizierte Ergebnisse, nicht ungeprü
   Policy kombiniert sie nachvollziehbar und begrenzt die Entscheidung auf die früheste Gültigkeitsgrenze.
 - **Boundary:** Ein Signal trifft verspätet ein oder wird erneut gelesen; seine Gültigkeit verlängert sich nicht. Bei
   Quellenentzug werden auch laufende Entscheidungen invalidiert. Bei verlorenem Ereignis greift die Fristprüfung.
+- **Boundary:** Eine Quelle ist vorübergehend unerreichbar. Mit ausdrücklich erlaubter Offline-Nutzung gilt die
+  verifizierte Aussage bis zu ihrer ursprünglichen Grenze und danach nicht mehr; verlangt die Regel eine Live-Prüfung,
+  entsteht keine Freigabe.
+- **Boundary:** Ein unabhängiger Informationsadapter besteht die Vertragsfälle des Testkits; ein Adapter, der Bindung
+  oder Replay-Schutz auslässt, besteht sie nicht.
 - **Negative:** Fremder Mandant, nicht autorisierter Signaltyp, manipulierte Bindung, Replay, ungelöster Konflikt oder
   wiederhergestellte widerrufene Evidenz führen zu keiner Freigabe. Ein günstiger Risikowert hebt eine fehlende
   Pflichtinformation nicht auf.
+- **Negative:** Eine Quelle oder ihr Betreiber erweitert die eigenen Signaltypen, Subjektbereiche oder Mandanten bzw.
+  gibt die eigene Änderung frei; die Änderung wird ohne Zustandsänderung abgewiesen und auditiert.
 
 **Out-of-Scope:** Eigene Geräteverwaltung, EDR, SIEM, Attestierungsdienst, Risikoakzeptanz- und Ausnahme-Governance als
 eigenständige Fachdomäne.
@@ -189,6 +212,11 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Benachrichtigungen und Neustarts dürfen keine ältere Erlaubnis reaktivieren. Fristbasierte Neubewertung und begrenzte
   Gültigkeit sichern gegen ausgebliebene Ereignisse ab. Neue Entscheidungen verwenden den wirksamen Stand gemäß
   [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f); keine Cache-Verlängerung entzogener Rechte.
+  Die Zusage nach [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und f), dass keine
+  Zwischenspeicherung einen Entzug verzögert, gilt für jede Entscheidung des Frameworks. Ausgenommen ist allein die
+  Verwendung einer ausgestellten externen Entscheidung durch den Enforcement Point für einen bereits eröffneten Zugriff,
+  bis die Invalidierung bei ihm wirksam ist, spätestens bis zur Gültigkeitsgrenze nach c); die Ausnahme wird in
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und f) ausdrücklich genannt.
 - c) Externe Enforcement Points werden authentisiert, autorisiert und an Mandant und Verwaltungsbereich gebunden.
   Entscheidungen sind gegen Verwechslung, Manipulation und unzulässige Wiederverwendung geschützt und an den
   vorgesehenen Zugriff gebunden. Der PEP prüft Gültigkeit und Auflagen vor Freigabe und während fortdauernder Zugriffe
@@ -198,8 +226,8 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
 - d) Eine Neubewertung, die verweigert oder strengere Auflagen ergibt, löst die fachlich definierte Einschränkung oder
   Beendigung aus. Die Fachdomäne bestimmt die Maßnahmen; generische Provisionierung kann dauerhafte Zieländerungen
   übernehmen, interaktive Maßnahmen nutzen geeignete Ports. Sicherheitsentzüge werden nicht durch fehlende gewöhnliche
-  Policy-Erlaubnis blockiert, soweit sie ausdrücklich als Schutzmaßnahme autorisiert sind; technische Grenzen bleiben
-  bestehen.
+  Policy-Erlaubnis blockiert, soweit sie ausdrücklich als Schutzmaßnahme nach k) autorisiert sind; technische Grenzen
+  bleiben bestehen.
 - e) Entscheidung, angeforderte Maßnahme, technische Bestätigung und verifizierte Wirkung sind getrennte Zustände.
   Unbekannte oder teilweise Wirkung, nicht erreichbare PEPs und verbleibende Exposition werden sichtbar und eskaliert.
   Eine gesendete Nachricht oder API-Bestätigung allein beweist keinen Entzug. Keine Zusage sofortiger globaler
@@ -227,16 +255,35 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   und nach vereinbarter Frist eskaliert; autorisierte manuelle Entscheidungen sind auditiert. Neue betroffene Freigaben
   bleiben gesperrt, solange die Sicherheitsgrenze nicht nachgewiesen ist. Eine manuelle Bestätigung ersetzt keinen
   Wirkungsnachweis.
-- j) Gemeinsamer Wiederanlaufvertrag mit Security: Ein außerhalb der zurückgesetzten Datenhaltung geführter
-  autoritativer Nachweis über wirksame Policy-, Vertrauens- und Sperrstände sowie Entscheidungsgenerationen verhindert
-  Rollback. Ohne nachweislich aktuellen Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen
-  betroffenen Freigaben. Bereits laufende externe Zugriffe werden separat ermittelt und nachverfolgt; fehlende
-  Erreichbarkeit bleibt Exposition. Die Wiederherstellung setzt keine sofortige externe Wirkung voraus.
+- j) Wiederanlauf: Der autoritative Nachweis über wirksame Policy-, Vertrauens- und Sperrstände sowie
+  Entscheidungsgenerationen steht in der bestehenden Ablage außerhalb der wiederherzustellenden Datenhaltung nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); eine zweite Ablage entsteht nicht.
+  Er verhindert Rollback. Bestätigt wird der aktuelle Stand bei der Initialisierung mit Restore-Angabe nach
+  [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework);
+  das braucht keine Authentisierung und keine Entscheidung der Policy, und ist die Ablage nicht lesbar, scheitert die
+  Initialisierung. Ohne nachweislich aktuellen Stand und wirksame Sperre alter Entscheidungsgenerationen keine neuen
+  betroffenen Freigaben; gesperrt werden neue Freigaben, nicht Authentisierung und nicht Schutzoperationen nach k).
+  Bereits laufende externe Zugriffe werden separat ermittelt und nachverfolgt; fehlende Erreichbarkeit bleibt
+  Exposition. Die Wiederherstellung setzt keine sofortige externe Wirkung voraus. Das Recovery Time Objective nach
+  [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert; der Abgleich
+  mit der Ablage gehört zur bestätigten Konsistenzprüfung, die Ermittlung laufender externer Zugriffe nicht.
+  (Vorschlag, offen für den Auftraggeber)
 - k) Die Authentisierung und Prüfung von Quellen benötigt keine Entscheidung, die erst deren Ergebnis voraussetzt. Eng
   begrenzte, separat autorisierte und auditierte Schutzoperationen bleiben bei Ausfall gewöhnlicher Policy möglich; sie
-  dürfen keine Rechte erweitern. Dauerhafte Solländerungen nutzen den generischen Provisionierungsvertrag; interaktive
-  Sitzungs- und Entzugsoperationen sind keine automatisch wiederholbaren Sollobjekte. Unbekannte Wirkung wird vor
-  erneuter nicht idempotenter Ausführung geklärt.
+  dürfen keine Rechte erweitern. Eine Schutzoperation schränkt Rechte, Vertrauen oder Zugriffe allein ein, sperrt oder
+  beendet sie und hebt kein Verbot auf. Autorisiert ist sie, wenn die freigegebene Konfiguration des Mandanten sie als
+  Schutzoperation benennt und ein Principal sie auslöst, dem die Systemrolle `security-officer` nach
+  [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g) zugeteilt ist und der die
+  Bedingung nach [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) erfüllt;
+  abweichend von [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) i) braucht sie
+  keine Erlaubnis der Policy. Das Auslösen ist eine entscheidende Handlung; die Selbstausschlussregeln nach
+  [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) gelten, eine Freigabe durch
+  eine zweite Person ist nicht verlangt. Die Schutzoperation ergänzt die Wege ohne Erlaubnis der Policy nach
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). (Vorschlag, offen für den Auftraggeber)
+  Dauerhafte Solländerungen nutzen die Provisionierung nach
+  [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); interaktive Sitzungs- und Entzugsoperationen sind
+  keine automatisch wiederholbaren Sollobjekte. Unbekannte Wirkung wird vor erneuter nicht idempotenter Ausführung
+  geklärt.
 
 **Akzeptanzkriterien:**
 
@@ -247,63 +294,142 @@ Neubewertung sowie nachvollziehbare Durchsetzungsnachweise.
   Gültigkeitsgrenze.
 - **Boundary:** Zwei Instanzen verarbeiten Ereignisse in anderer Reihenfolge; eine ältere Erlaubnis ersetzt keine neuere
   Invalidierung. Bei strengeren Auflagen erfolgt keine unveränderte Fortsetzung.
+- **Boundary:** Eine Schutzmaßnahme scheitert wiederholt; nach der begrenzten Zahl von Versuchen wird sie
+  quarantänisiert und nach der vereinbarten Frist eskaliert, und neue betroffene Freigaben bleiben bis zum
+  Wirkungsnachweis gesperrt.
 - **Negative:** Ein PEP kann Aufzeichnung oder Ablauf nicht erzwingen; keine Freigabe. Ein Entzug scheitert oder bleibt
   ungewiss; kein verifizierter Erfolg, verbleibende Exposition wird gemeldet.
 - **Negative:** Eine Entscheidung wird für andere Ressource, Aktion, Mandant oder Zugriff wiederverwendet; sie wird
   abgewiesen. Nach Restore wird eine alte Erlaubnis nicht reaktiviert.
+- **Negative:** Ein nicht authentisierter PEP oder ein PEP eines fremden Mandanten bzw. Verwaltungsbereichs fordert eine
+  Entscheidung an oder meldet einen Nachweis; die Anfrage wird abgewiesen und auditiert.
+- **Negative:** Bei nicht auswertbarer Policy löst ein Principal mit `security-officer` eine Schutzoperation aus; eine
+  einschränkende gelingt und ist auditiert, eine, die ein Recht erweitern oder ein Verbot aufheben würde, wird
+  abgewiesen, und ein Principal ohne die Systemrolle löst keine aus.
+- **Negative:** Nach Restore ist der Nachweis in der Ablage nicht lesbar; die Initialisierung scheitert, und es entsteht
+  keine Freigabe.
 
 **Out-of-Scope:** Eigene Gateways, Firewalls, Session-Proxies, globale sofortige Entzugsgarantie, produktspezifische
 Adapterimplementierungen.
+
+### Datenhaltung, Begriffe und globaler Ausschluss
+
+**Beschreibung:** Dieser Antrag legt fest, wo der Zustand der dynamischen Policy liegt, ergänzt den globalen Ausschluss
+eines eigenen Rechtespeichers und führt einen Begriff ein.
+
+- a) Der Zustand der dynamischen Policy — Quellenregister, Signalstände, Entscheidungsregister, Abhängigkeitsindex und
+  der Stand der Ereignisverarbeitung — liegt in der Datenhaltung der Installation, die die Anwendung über die
+  Persistenz-Ports bindet, je Mandant getrennt nach
+  [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung). Die ausgelieferte
+  Umsetzung bleibt ohne eigenen Dienst und ohne zweiten Datenbestand nach
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a). Außerhalb der Datenhaltung steht allein der
+  Nachweis für den Wiederanlauf, in der bestehenden Ablage nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). Das Entscheidungsregister ist kein
+  Rechtespeicher: Es führt ausgestellte Entscheidungen zur Invalidierung und Nachverfolgung; keine Entscheidung wird
+  aus ihm beantwortet, und Rechte entstehen weiter allein nach
+  [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b). (Vorschlag, offen für den Auftraggeber)
+- b) Der Punkt „Kein eigener Autorisierungsserver und kein eigener Rechtespeicher“ in Abschnitt 5 des Lastenhefts
+  bleibt und wird ergänzt um: „Die Register der dynamischen Policy liegen in derselben Datenhaltung und sind kein
+  Rechtespeicher.“ Das Konsistenzmodell der dynamischen Policy ist fest und nicht wählbar; die ausdrücklich erlaubte
+  Offline-Nutzung einer Quelle (Trust-Infrastruktur h)) ist eine deklarative Regel je Pflichtinformation, keine
+  Konsistenzstufe.
+- c) Neuer Eintrag im Glossar (Abschnitt 6 des Lastenhefts): **Externe Entscheidung** — eine Entscheidung, die ein
+  Enforcement Point außerhalb des Frameworks über den Entscheidungs-Port für einen Zugriff anfordert, den er selbst
+  durchsetzt. Jede andere Entscheidung, auch über die Driving Ports des Frameworks und der IAM-Module, ist intern und
+  folgt [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f). Für eine externe Entscheidung gilt ein
+  berechnetes Attribut, dessen Neuberechnung aussteht, als veraltet. (Vorschlag, offen für den Auftraggeber)
+- d) Eine neue Randbedingung für die Form eingehender Sicherheitsinformationen wird nicht beantragt: Formate und
+  Produkte bleiben offen. [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
+  [LH-RB-14](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) gelten für Evidenz,
+  Erklärungen, historische Entscheidungen und Register. (Vorschlag, offen für den Auftraggeber)
 
 ## 4. Folgeänderungen bestehender Anforderungen
 
 | Referenz | Änderungsauftrag |
 | --- | --- |
-| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Entscheidung, Invalidierung, Auflagen und Durchsetzungsnachweis; Datenschutz und Ausfallsemantik erhalten |
-| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen |
+| [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Die Ablage außerhalb der Datenhaltung führt auch den Nachweis über Policy-, Vertrauens- und Sperrstände und Entscheidungsgenerationen |
+| [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | Dauerhafte, wiederaufnehmbare Ereignisverarbeitung der Neubewertung; Duplikate und Reihenfolgewechsel reaktivieren keine Erlaubnis |
+| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Audit von Entscheidung, Invalidierung, Auflagen und Durchsetzungsnachweis; Datenschutz und Ausfallsemantik erhalten; Schutzoperation als Ausnahme zu i) und ihr Auslösen als entscheidende Handlung nach j) |
+| [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Unabhängige Nutzung ohne IAM und ohne verpflichtenden Netzwerkdienst nachweisen; Initialisierung mit Restore-Angabe bestätigt den Stand aus der Ablage |
 | [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Kontextbedingungen, Auflagen, Simulation und Freigabe in bestehendem Katalog führen |
+| [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Deterministische Grenzen auch für Kontextbedingungen, Auflagen, Pull-Adapter und Zeitgrenzen, in jeder Komposition gleich |
 | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | Generische Policy-, Kontext- und Enforcement-Verträge ergänzen; bestehende Konformität erhalten |
 | [LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | Authentisierte Bindung und Mandantengrenzen externer Anfragen und Quellen präzisieren |
-| [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | Generische Auswertung von IAM-Fachsemantik trennen; bestehende Abfragen, Ausnahmen und Sicherheitszusagen erhalten |
+| [LH-FA-27](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) | Öffentliche API um Entscheidungs-, Kontext- und Enforcement-Verträge ergänzen |
+| [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), [LH-RB-14](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | Evidenz, Erklärung, historische Entscheidungen und Register ohne unnötige personenbezogene Rohdaten; pseudonymisierte Werte bleiben pseudonym |
+| [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Registrieren, Ändern, Sperren und Schlüsselwechsel von Quellen als Berechtigungen; Auslösen einer Schutzoperation an die Systemrolle `security-officer` binden, die außerhalb des Katalogs bleibt |
+| [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | Generische Auswertung von IAM-Fachsemantik trennen; bestehende Abfragen, Ausnahmen und Sicherheitszusagen erhalten; in [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) die Datenhaltung der Register, in a) und f) die Ausnahme für ausgestellte externe Entscheidungen, in g) die Schutzoperation nennen |
 | [LH-QA-01](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Deklarativität, Restore und deterministische Auswertungsgrenzen auf Erweiterung anwenden |
-| [LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-16](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) | Unabhängige BLF-Artefakte, Kompatibilität und Release-Nachweise berücksichtigen |
+| [LH-QA-03](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) | Telemetrie der Erweiterung ohne Secrets, Tokens und Evidenzrohdaten |
+| [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Isolation und Audit-Integrität für Quellen-, Signal- und Entscheidungsregister |
+| [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) | Unabhängige BLF-Artefakte ohne Abhängigkeit von IAM, NET oder PAM berücksichtigen |
+| Abschnitt 5 des Lastenhefts, Punkt „Kein eigener Autorisierungsserver und kein eigener Rechtespeicher“ | Ergänzen: Die Register der dynamischen Policy liegen in derselben Datenhaltung und sind kein Rechtespeicher |
+| Abschnitt 6 des Lastenhefts (Glossar) | Neuer Eintrag „Externe Entscheidung“ |
+
+[LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) und
+[LH-QA-16](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) gelten unverändert
+auch für die neuen Artefakte; ein Änderungsauftrag entsteht daraus nicht.
 
 ## 5. Qualitätsanforderungen und Nachweise
 
 | Qualität | Anforderung und Messmethode |
 | --- | --- |
-| Entscheidungslatenz | Perzentile und Fehlerrate unter dokumentiertem Lastprofil messen; lokale und externe Komposition getrennt |
-| Invalidierung | Zeit von wirksamer Änderung bis Invalidierung sowie bis bestätigter und verifizierter PEP-Wirkung getrennt messen; Ausfälle und verlorene Ereignisse einschließen |
+| Entscheidungslatenz | 95. Perzentil und Fehlerrate je Komposition im Lastprofil von [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) messen; lokale und externe Komposition getrennt; Entscheidungsregel: 95. Perzentil unter dem Zielwert, Fehlerrate unter der Grenze des Auftraggebers |
+| Invalidierung | Zeit von wirksamer Änderung bis Invalidierung sowie bis bestätigter und verifizierter PEP-Wirkung getrennt messen; Ausfälle und verlorene Ereignisse einschließen; Entscheidungsregel: Zeit bis zur Invalidierung im 95. Perzentil unter dem Zielwert, eine Freigabe nach verlorener Benachrichtigung über ihre Gültigkeitsgrenze hinaus lässt den Nachweis fehlschlagen |
 | Aktualität | Grenzwerttests für Zeit, Uhrabweichung, Quellenalter, Cache und Ablauf; keine Freigabe mit ungültigem Pflichtnachweis |
 | Sicherheit | Negativtests für Mandantengrenzen, Stellvertretung, Replay, Auflagen, manipulierte Quellen und Rechteeskalation |
-| Resilienz | Fehler-, Konkurrenz-, Neustart- und Restore-Tests; kein Wiederaufleben alter Erlaubnisse |
-| Audit | Entscheidung und Wirkung korrelierbar; keine Secrets oder unzulässigen Kontextwerte in Audit, Erklärung oder Telemetrie; bestehende Audit-Schutzregeln gelten |
+| Resilienz | Fehler-, Konkurrenz-, Neustart- und Restore-Tests; kein Wiederaufleben alter Erlaubnisse; Gegenprobe: eine nach Neustart, Restore oder Reihenfolgewechsel wieder wirksame Erlaubnis lässt den Nachweis fehlschlagen |
+| Audit | Entscheidung und Wirkung korrelierbar; keine Secrets oder unzulässigen Kontextwerte in Audit, Erklärung oder Telemetrie; bestehende Audit-Schutzregeln gelten; ein Payload-Scanner mit synthetischen Secrets und Kontextwerten muss wie bei [LH-QA-03](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) null Treffer ergeben |
+| Auswertungsgrenzen | Kontextbedingungen und Auflagen unter dokumentierten, versionierten Grenzen für Schritte, Rekursion und Datenvolumen nach [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler); ein Fall genau auf der Grenze wird ausgewertet, einer darüber ohne Freigabe mit Fehlerkennung abgebrochen, in jeder Komposition gleich |
 | Kompatibilität | Bestehende IAM-Policy- und Governance-Tests unverändert erfolgreich; unabhängige Nicht-IAM-Komposition und Adapter-TCK als Release-Nachweis |
 
 Quantitative Zielwerte, Lastprofile, maximale Gültigkeiten, tolerierte Uhrabweichungen und Eskalationsfristen sind vor
-verbindlicher Abnahme festzulegen. Messwerte werden nicht ohne Auftraggeberentscheidung erfunden.
+verbindlicher Abnahme festzulegen. Messwerte werden nicht ohne Auftraggeberentscheidung erfunden. Die Werte setzt der
+Auftraggeber mit einer Änderung des Lastenhefts. Bis dahin gilt für Entscheidungslatenz und Invalidierung dasselbe wie
+für die Dauer nach [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung): In jedem Release wird
+in jeder Komposition gemessen und im Release-Nachweis ausgewiesen; eine fehlende, nicht ausgeführte oder gescheiterte
+Messung blockiert die Veröffentlichung, die gemessene Dauer nicht. Die verbindliche Abnahme dieser beiden Zeilen setzt
+den Wert voraus. (Vorschlag, offen für den Auftraggeber)
 
 Zusätzlich werden Quellenentzug, Signalalter, verspätete Updates, Konflikte, Schlüsselwechsel und Restore mit
 simulierten Quellen getestet. Die Zeit bis zur Invalidierung wird getrennt von der technischen Entzugswirkung gemessen.
-Der begleitende Security-CR definiert die Verifikation von Identitätsnachweisen; dieser CR definiert deren Verwendung
-und die Verwaltung weiterer Sicherheitsinformationen.
+Die Verifikation von Identitätsnachweisen gehört zur Authentisierung nach
+[LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung); dieser Antrag regelt deren
+Verwendung und die Verwaltung weiterer Sicherheitsinformationen.
 
 ## 6. Architektur- und Spezifikationsfolgen
 
 Vorgeschlagen ist die Erweiterung der vorhandenen BLF-Policy-Architektur unter Wiederverwendung von Regelkatalog,
 Ausdruckssprache, Sicherheitskontext, Ereignissen und Prozessen. Die generische Provisionierung bleibt eine getrennte
-Fähigkeit. Konkrete Modulgrenzen, Kotlin-Verträge, Entscheidungsformat, Abhängigkeitsindex, Konsistenzmodell und
+Fähigkeit. Konkrete Modulgrenzen, Kotlin-Verträge, Entscheidungsformat, Abhängigkeitsindex, festes Konsistenzmodell und
 PEP-Protokolle sind Gegenstand nachfolgender Spezifikation und ADRs. Vor Umsetzung sind vorhandene Policy-Ports,
 Implementierung, Tests und ADRs vollständig zu prüfen. Keine doppelte Policy-Engine und keine direkte Abhängigkeit von
 IAM, NET oder PAM für die generische Auswertung.
 
 ## 7. Offene Entscheidungen und Abnahme
 
-- Quantitative Betriebs- und Sicherheitsgrenzen; die verpflichtenden Authentisierungsprofile stehen im Security-CR.
+- Quantitative Betriebs- und Sicherheitsgrenzen; die verpflichtenden Authentisierungsprofile stehen im Antrag
+  [CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md).
 - Konsistenz- und Wiederanlaufvertrag für verteilte Entscheidungen, einschließlich externer Sicherungsnachweise.
 - Kompatible Weiterentwicklung der vorhandenen Policy-Portverträge nach Code- und Spezifikationsreview.
 
+**Verhältnis zu anderen Anträgen** (Verfahren, kein Text für das Lastenheft): Dieser Antrag und der Antrag
+[CR — Providerneutrale kryptografische Identitätsnachweise](CR-kryptografische-identitaetsnachweise.md) ändern
+teilweise dieselben Anforderungen, darunter
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-24](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+[LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); der Antrag
+[CR — Fachdomänenunabhängige Provisionierung](CR-fachdomaenenunabhaengige-provisionierung.md) ändert
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+und [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ebenfalls. Angenommen wird
+zuerst der Antrag zu den Identitätsnachweisen, danach dieser; der später angenommene Antrag führt die Änderungen
+derselben Anforderung im selben Commit zusammen. Die Bindung von Ausstellern und Quellen an Mandanten nach
+[LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) wird dabei eine Liste,
+nicht zwei. Die Schutzoperation nach Neubewertung k) führt dieser Antrag; der Notfallentzug von Vertrauensankern und
+Schlüsseln ist ein Fall davon. (Vorschlag, offen für den Auftraggeber)
+
 Abnahme setzt die funktionalen Szenarien, Qualitätsnachweise, bestehende IAM-Regressionstests und Harness-Gates voraus.
 Konkrete externe Produkte sind keine Abnahmevoraussetzung. Der CR ist ein Vorschlag; weder Lastenheft noch Repository
-wurden geändert. Ein unabhängiges Review steht aus.
+wurden geändert. Die Befunde des unabhängigen Reviews vom 2026-12-13 sind eingearbeitet.
 
