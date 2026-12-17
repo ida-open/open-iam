@@ -1,7 +1,7 @@
 # CR — Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre
 
 **Projekt:** ida-open/open-iam  
-**Status:** Angenommen (2026-12-17), Lastenheft 0.109.0  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.109.0; Berichtigung nach Review in 0.109.1 (§7)  
 **Geänderte Anforderungen:**
 [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e),
 [LH-FA-32](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
@@ -121,3 +121,35 @@ Lastenhefts):
   fehlenden zweiten Person in e).
 - Abgewiesen wird während des Ausfalls auch die erste Zustimmung, nicht erst die zweite; eine erfasste erste
   Zustimmung bliebe sonst über den Ausfall hinaus offen, ohne dass ihr Fall feststeht.
+
+## 7. Berichtigung nach Review (Lastenheft 0.109.1)
+
+Das Review vom 2026-12-17 zu diesem Antrag fand in e) einen Verweis auf das Stratum darunter (F-1), für den Satz
+„solange sie es nicht ist, bleibt die Sperre“ keine Prüfform über die Zeit (F-2) und in „Boundary (gemeinsames
+Aufheben)“ eine Alternative ohne Lauf je Fall (F-5). Die Berichtigung ändert die Entscheidung nicht.
+
+Geänderter Wortlaut in [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) e):
+„Wie das Framework die Fälle feststellt, legt die Spezifikation fest.“ entfällt, und „und solange sie es nicht ist,
+bleibt die Sperre.“ wird zu:
+
+> und solange sie es nicht ist, bleibt die Sperre: Weder Zeitablauf noch die Zahl der Versuche machen aus dem Ausfall
+> ein endgültiges Fehlen.
+
+„Boundary (gemeinsames Aufheben)“ beginnt jetzt: „Gegeben: Je ein Lauf für jeden der beiden Fälle von „Negative
+(Auslöser nicht prüfbar)“, einmal mit ungültiger Form der Angabe und einmal mit endgültig fehlendem Schlüssel; … eine
+gesperrte Identität L, deren Angabe im selben Fall nicht prüfbar ist, …“, und „Dann:“ gilt „in jedem Lauf“. Neu:
+
+> - **Negative (Ausfall ohne Frist):** Gegeben: Der Fall von „Negative (Schlüssel zeitweise nicht erreichbar)“ mit
+>   steuerbarer Uhr; die Schlüsselverwaltung bleibt nicht erreichbar. Wenn: B allein und B und C gemeinsam das Aufheben
+>   und den Wechsel nach `LEFT` mindestens 100-mal versuchen, während die Uhr über mindestens 400 Tage fortschreitet.
+>   Dann: wird jeder Versuch und jede Zustimmung wie dort ohne Zustandsänderung mit der Fehlerkennung abgewiesen, nach
+>   der der Aufruf wiederholt werden darf, und ist auditiert; keine Zustimmung bleibt erfasst, und K bleibt `DISABLED`
+>   mit dem Grund `SECURITY_HOLD`. Gegenprobe: Eine Umsetzung, die einen Ausfall nach einer Frist oder nach einer Zahl
+>   gescheiterter Anfragen als endgültig fehlenden Schlüssel behandelt, lässt den Nachweis fehlschlagen.
+
+Die Sätze, die 0.109.0 und 0.109.1 in e) einführen, sind danach je durch ein Kriterium gedeckt: Abweisung eines
+Security Officers allein bei ungültiger Form und bei endgültig fehlendem Schlüssel sowie die Bedeutung von „endgültig
+fehlt“ durch „Negative (Auslöser nicht prüfbar)“ mit beiden Fällen; das gemeinsame Aufheben je Fall durch „Boundary
+(gemeinsames Aufheben)“; die wiederholbare Abweisung bei einem Ausfall, auch der Zustimmungen, durch „Negative
+(Schlüssel zeitweise nicht erreichbar)“; die Rückkehr zur Regel für eine prüfbare Angabe durch „Boundary (Schlüssel
+wieder erreichbar)“; das Bleiben der Sperre ohne Frist und ohne Zählgrenze durch „Negative (Ausfall ohne Frist)“.
