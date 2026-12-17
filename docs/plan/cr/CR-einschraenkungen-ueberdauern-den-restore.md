@@ -1,7 +1,9 @@
 # CR — Einschränkungen überdauern den Restore
 
 **Projekt:** ida-open/open-iam  
-**Status:** Entschieden, Annahme in der Reihenfolge nach §6 ausstehend (2026-12-17)  
+**Status:** Angenommen (2026-12-17), Lastenheft 0.102.0  
+**Vergebene Kennung:** [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
+(Abschnitt 3, „Einschränkungen überdauern den Restore“)  
 **Entscheidung des Auftraggebers (2026-12-17):** alle Vorschläge angenommen; geändert ist allein die Reihenfolge der
 Annahme in §6, der Antrag zur Provisionierung kommt zuletzt.  
 **Änderungsart:** Funktionale Erweiterung, Änderung bestehender Zusagen  
@@ -58,7 +60,8 @@ außerhalb des Frameworks.
 
 Die Anforderung erhält eine eigene `LH-FA`-Kennung; sie vergibt der Commit, der den Antrag annimmt, und der Text steht
 in Abschnitt 3.1 des Lastenhefts nach
-[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung).
+[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung). Vergeben ist
+[LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
 
 **Beschreibung:** Eine bestätigte Einschränkung der Rechte einer Identität, deren Eintrag in der Ablage steht, gilt nach
 einem Restore ([LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) weiter, auch wenn
