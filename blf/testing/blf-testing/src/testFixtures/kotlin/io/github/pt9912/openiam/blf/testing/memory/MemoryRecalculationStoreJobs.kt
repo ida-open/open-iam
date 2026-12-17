@@ -123,6 +123,7 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         }
     }
 
+    /** Liefert den Auftrag, wie er nach der Sperre gilt, und nur, wenn er dann noch fällig ist. */
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> {
         tx.checkScope(defect, tenantId)
         val candidates = jobs(tx).filter { defect == Defect.DUE_IGNORES_TENANT || it.tenantId == tenantId }
@@ -131,9 +132,12 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         val delivered = mutableListOf<RecalculationJob>()
         for (job in candidates) {
             if (defect != Defect.DUE_IGNORES_LIMIT && delivered.size >= limit) break
-            val free = defect == Defect.DUE_IGNORES_LOCKS ||
-                own.database.locks.tryAcquireExclusive(own, key(job.tenantId, job.jobId))
-            if (free) delivered += job
+            if (defect == Defect.DUE_IGNORES_LOCKS) {
+                delivered += job
+            } else if (own.database.locks.tryAcquireExclusive(own, key(job.tenantId, job.jobId))) {
+                (own.get(key(job.tenantId, job.jobId)) as RecalculationJob?)?.takeIf { isDue(it, now) }
+                    ?.let { delivered += it }
+            }
         }
         return delivered
     }

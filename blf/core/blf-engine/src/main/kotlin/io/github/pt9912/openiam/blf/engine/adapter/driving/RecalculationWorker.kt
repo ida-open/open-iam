@@ -58,7 +58,7 @@ class RecalculationWorker(
             val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
             if (!moreActivations && !moreCatchup && !moreRecalculations) {
                 try {
-                    Thread.sleep(idleWait.toMillis())
+                    Thread.sleep(idleWait)
                 } catch (interrupted: InterruptedException) {
                     Thread.currentThread().interrupt()
                     return

@@ -59,10 +59,12 @@ internal abstract class RecalculationFixture {
         rights: RecalculationRightsSource = noRights,
         counter: CounterStore = SharedCounter,
         ruleStands: RuleStands = stands,
+        claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
+        jobStore: RecalculationStore = jobs,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, ruleStands, component, clock, counter, rights,
-        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobStore, objects, ruleStands, component, clock, counter, rights,
+        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7), claimSize = claimSize,
     )
 
     protected fun runnerWithDefaults(

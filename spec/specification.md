@@ -586,6 +586,16 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
+  - **Gelesen und unverändert (Lesart der Spezifikation):** Einen fälligen Auftrag, den die Übernahme liest, aber weder
+    übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm weiter, bis die Gruppe voll ist oder kein
+    weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
+    erreicht hat und dessen Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE`
+    oder `POLICY_LIMIT_EXCEEDED` endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein
+    solche Aufträge fällig, meldet der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das
+    Lastenheft regelt die Reihenfolge der Übernahme nicht;
+    [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy Path zu,
+    dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht abschließen
+    kann, hält deshalb keinen später fälligen auf.
   - **Vorrang beim Rückschreiben:** In der Abschlusstransaktion bestimmt der Worker je Mandant, Objekt und Attribut,
     welche Ergebnisse des gepinnten Stands er zurückschreibt. Führt der aktive Stand desselben Pakets das Attribut
     und ist für dieses Paket noch keine Berechnung mit höherer Aktivierungs-`sequence` festgeschrieben, gilt die
@@ -1334,7 +1344,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `due` liefert fällige Aufträge in `PENDING` und solche in `IN_PROGRESS` mit abgelaufener Lease; übernommen ist ein
    Auftrag erst mit gelungenem `update` auf seine `leaseVersion` (SPEC-004, SPEC-213); `due` ordnet aufsteigend nach
    `nextRunAt`, bei Gleichstand nach `jobId` (Ordnung der Kennung nach Nr. 4 e)), und `limit` nennt die ersten dieser
-   Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Wer einen Auftrag ändert, liest
+   Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Geliefert wird der Auftrag im
+   Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist; ein
+   Auftrag, den die Transaktion schon übernommen oder nach `QUARANTINED` gesetzt hat, fehlt in einem zweiten `due`;
+   einen unverändert gelassenen liefert es wieder. Wer einen Auftrag ändert, liest
    ihn zuvor in derselben Transaktion mit `forUpdate`, sodass vereinigte Urheber nicht verloren gehen. `attachJobs` und
    `completeJob` wirken nach SPEC-386 Nr. 8 e). `ActivationJob` ist je `(tenantId, packageId, sequence, typeId)` einmal
    vorhanden; `insertActivation` legt je betroffenem Typ einen an ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4),
@@ -24088,6 +24101,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-17 | Zeile `ziele:` der Abdeckung: der Wert 80, ein Eintrag außer Ordnung, ein doppelter Eintrag und zwei Zeilen sind Exit 2, `testkit` hat kein Ziel; das Ziel in SPEC-538 steht in der Form der Zeile, ein Pin hält es gleich mit der Konfiguration (SPEC-537 Anm. 8 Nr. 5, 6, 7 und 9, SPEC-538, SPEC-294 Anm. 3) |
 | 2026-12-17 | Untergrenze der Zeilenabdeckung angehoben nach der Regel: `blf-persistence-postgresql` 75 (SPEC-539) |
 | 2026-12-17 | Konfiguration der Abdeckung: jede der Zeilen `untergrenzen:` und `ziele:` hat mindestens einen Eintrag und keinen leeren; Beispiele für Zeilen ohne Eintrag, einen leeren letzten Eintrag und einen Eintrag in anderer Form (SPEC-537 Anm. 8 Nr. 5 und 9) |
+| 2026-12-17 | Übernahme der Neuberechnung: Ein fälliger Auftrag, den sie liest, aber weder übernimmt noch ändert, zählt nicht zur Gruppe und nicht als Rest; sie liest hinter ihm weiter (SPEC-004 j), SPEC-486 Nr. 1), als Lesart gekennzeichnet; betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| 2026-12-17 | `due` liefert den Auftrag im Zustand nach seiner Sperre, auch nach einer Änderung derselben Transaktion, und nur, wenn er dann fällig ist (SPEC-441 Nr. 6); betroffene Anforderung: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | 2026-12-17 | Wechsel einer Relation auf dasselbe Ziel: `REPLACE_RELATION` mit `previousTargetId` gleich `targetId` lässt eine bestehende Relation unverändert und endet mit `NO_EFFECT`, `update` mit derselben Relation in `removeRelations` und `addRelations` ebenso; der Guard weist eine Änderung mit doppelter Kennung oder einem Eintrag ohne Seite vor dem Datenzugriff als Programmfehler ab, nie mit `POLICY_UNAVAILABLE`, und im Prozess ist diese Ausnahme ein gescheiterter Versuch, keine Wiederholung ohne Höchstzahl (SPEC-401 Nr. 1 d) und Nr. 3 e) (3), SPEC-440 Nr. 2 e), SPEC-388 Nr. 1 a)) |
 | 2026-12-17 | Unbekannte Zeitzone: Zeile des Mandanten ergibt `PERSISTENCE_UNAVAILABLE`, Konfiguration `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-339 Nr. 2, Szenario `IDN-E2E-012`); Principal ohne UTF-8-Form: `ACCESS_DENIED` auch in der Zuordnung für Stellungen, im Personenvergleich und in der Ruhenssicht, sobald sie Zeile oder Suchschlüssel brauchen, sonst der Ausgang wie für jeden Principal, vermerkt als Lesart der Spezifikation zu [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) und [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Ruhende Beziehungen“ (SPEC-346 Nr. 3 g)) |
 | 2026-12-17 | Ereignis einer Abweisung im Prozess: jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht fehlt; die Ausnahme des Guards ist keine Abweisung und erfasst keines (SPEC-401 Nr. 3 e) (3)) |

@@ -114,8 +114,8 @@ internal class RecalculationWorkerTest {
     }
 
     /**
-     * Beide Konfigurationswerte kommen als angeforderte Schlafdauer beim JDK an, nachdem die Arbeit keinen Rest
-     * gemeldet hat. Das Laufzeitereignis hält den Parameter des Schlafaufrufs fest.
+     * Das Laufzeitereignis hält die angeforderte Schlafdauer für 1 ns, einen Wert knapp unter 1 ms und ganze
+     * Millisekunden fest, nachdem alle gebundenen Arbeiten keinen Rest gemeldet haben.
      *
      * @spec SPEC-512 konfigurierte Leerlaufwartezeit
      */
@@ -125,7 +125,9 @@ internal class RecalculationWorkerTest {
         val expected = Recording().use { recording ->
             recording.enable("jdk.ThreadSleep").withThreshold(Duration.ZERO)
             recording.start()
-            val byThread = listOf(Duration.ofMillis(13), Duration.ofMillis(37)).associateBy(::runThroughSleep)
+            val byThread = listOf(
+                Duration.ofNanos(1), Duration.ofNanos(999_999), Duration.ofMillis(1), Duration.ofMillis(37),
+            ).associateBy(::runThroughSleep)
             recording.stop()
             recording.dump(path)
             byThread
@@ -140,12 +142,17 @@ internal class RecalculationWorkerTest {
 
     private fun runThroughSleep(idle: Duration): Long {
         val completedSleep = CompletableFuture<Long>()
+        val stopped = CountDownLatch(1)
         var attempts = 0
         val port = BackgroundWorkPort { _, _ ->
-            if (++attempts == 2) completedSleep.complete(Thread.currentThread().threadId())
+            if (++attempts == 2) {
+                completedSleep.complete(Thread.currentThread().threadId())
+                stopped.awaitUntilReleased()
+            }
             WorkResult(0, false)
         }
-        return RecalculationWorker(port, idleWait = idle).use {
+        val empty = BackgroundWorkPort { _, _ -> WorkResult(0, false) }
+        return RecalculationWorker(port, idleWait = idle, activation = empty, catchup = empty).use {
             it.start()
             completedSleep.get()
         }

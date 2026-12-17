@@ -22,7 +22,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d) · `SPEC-382` Nr. 1 h) · `SPEC-383`
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
+`SPEC-382` Nr. 1 h) · `SPEC-383`
 · `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
@@ -207,6 +208,15 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
     §7 und Verifikation A-2.
 
+20. **Zeile `PERS-CT-12` des Pflichtfall-Katalogs ohne `due`:** Die Zeile `PERS-CT-12` in `SPEC-441` nennt
+    `RecalculationStore` mit offenen Einträgen, `unattachedCauses`, `list`, `countQuarantined` und den
+    Aktivierungsaufträgen, aber nicht `due`. Die Vertragsfälle `dueSelectsTheDueJobs` und `dueSkipsOwnChanges` in
+    `RecalculationStoreContract.kt` (`blf-testing`) laufen als „Teil von `PERS-CT-12`“ gegen das Double in `make test`
+    und gegen PostgreSQL in `make integration-test-blf-persistence-postgresql`; ihre Tags zeigen auf `SPEC-441` Nr. 6,
+    Absatz zu `due`. Lesart A: Die Zeile nennt `due` mit Aufbau (Fälligkeit, Reihenfolge, Grenze, fremde Sperre,
+    eigene Änderung derselben Transaktion) und Orakel nach `SPEC-441` Nr. 6. Lesart B: `due` bekommt eine eigene Zeile
+    im Katalog. Eingang: slice-454, Review 2 F-6.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
@@ -222,7 +232,8 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   [slice-444](slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
   [slice-440](slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
-  keine der Stellen dort ist eine dieser neunzehn (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
+  keine der Stellen dort ist eine dieser zwanzig (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz). Nr. 20
+  steht hier, obwohl die Fälle in `blf-testing` liegen, weil sie eine Zeile von `SPEC-441` betrifft.
 
 ## 2. Definition of Done
 
@@ -231,7 +242,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 19 eine der Lesarten fest; wo die Spezifikation die Reaktion
+- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 20 eine der Lesarten fest; wo die Spezifikation die Reaktion
       nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`), ohne ADR und Slice im Text.
@@ -264,6 +275,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update (bedingt) | Nr. 19, Orakel des direkten Ports und Abgrenzung der Altform nach der Entscheidung |
 | `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
+| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update (bedingt) | Nr. 20, Kennung der Fälle zu `due` und ihre Tags nach der Entscheidung |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -294,7 +306,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der neunzehn Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist
+Jede der zwanzig Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm, `make gates` ist
 grün.
 
 ## 6. Risiken und offene Punkte

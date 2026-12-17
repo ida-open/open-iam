@@ -219,6 +219,42 @@ object RecalculationStoreContract {
         oracle(find(A, future.jobId) == future) { "ein Auftrag blieb nach due nicht unverändert" }
         dueOrdersTiesByJobId(subject)
         heldJobsAreMissing(subject)
+        dueSkipsOwnChanges(subject)
+    }
+
+    /**
+     * Eine Transaktion liest die ersten drei fälligen Aufträge, übernimmt den ersten mit Lease nach `now`, setzt den
+     * zweiten nach `QUARANTINED` und lässt den dritten unverändert. Ein zweites `due` derselben Transaktion nennt den
+     * dritten wieder, dahinter den vierten und fünften, keinen der beiden geänderten (SPEC-441 Nr. 6).
+     */
+    private fun dueSkipsOwnChanges(subject: RecalculationStoreSubject) = with(subject) {
+        val order = due(A, 5)
+        oracle(order.size == 5) { "due nennt keine fünf fälligen Aufträge: $order" }
+        val (taken, quarantined, kept, fourth, fifth) = order
+        var first = emptyList<RecalculationJob>()
+        var changed = false
+        var second = emptyList<RecalculationJob>()
+        unitOfWork.inTenant(A) { tx ->
+            first = store.due(tx, A, RECALC_NOW, 3)
+            val lease = taken.copy(
+                status = RecalculationStatus.IN_PROGRESS,
+                attempts = taken.attempts + 1,
+                leaseVersion = taken.leaseVersion + 1,
+                leaseUntil = RECALC_NOW.plusSeconds(30),
+            )
+            val held = quarantined.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+            changed = store.update(tx, A, lease, taken.leaseVersion) &&
+                store.update(tx, A, held, quarantined.leaseVersion)
+            second = store.due(tx, A, RECALC_NOW, 3)
+        }
+        oracle(first == listOf(taken, quarantined, kept)) { "das erste due nennt nicht die ersten drei: $first" }
+        oracle(changed) { "update übernahm oder quarantänierte einen gelieferten Auftrag nicht" }
+        oracle(second.none { it.jobId == taken.jobId || it.jobId == quarantined.jobId }) {
+            "das zweite due derselben Transaktion nennt einen eigenen geänderten Auftrag: $second"
+        }
+        oracle(second == listOf(kept, fourth, fifth)) {
+            "das zweite due derselben Transaktion liefert den unverändert gelassenen nicht wieder vorn: $second"
+        }
     }
 
     /**

@@ -2,6 +2,9 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -11,6 +14,9 @@ import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -131,6 +137,146 @@ internal class RecalculationLoadAuditTest : RecalculationFixture() {
         assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
         assertEquals(2L, stored(created).version)
         assertLoadRejection(model, taken.jobId.toString())
+    }
+
+    /**
+     * Grenze 1, Policy der Rechtequelle nicht verfügbar: Eine abgelaufene letzte Lease bleibt unverändert und zählt
+     * weder zur Gruppe noch als Rest, ohne Nachfolger meldet der Aufruf `WorkResult(0, false)`. Mit fälligem Nachfolger
+     * liest die Übernahme hinter ihr weiter und übernimmt ihn; seine Vorbereitung scheitert an der Rechtequelle, er geht
+     * ohne gezählten Versuch mit Backoff nach `PENDING` zurück, der Aufruf meldet `WorkResult(1, false)`, ein
+     * sofortiger zweiter `WorkResult(0, false)`. Ist die Policy wieder verfügbar, schreibt die Übernahme die Lease nach
+     * `QUARANTINED`; sie zählt zur Gruppe, der fällige Nachfolger ist Rest und wird im nächsten Aufruf abgeschlossen.
+     *
+     * @spec SPEC-004 j) gelesener, unverändert gelassener Auftrag zählt nicht zur Gruppe
+     * @spec SPEC-486 Nr. 1 Restmeldung bei unverändert zurückgestellter letzter Lease und fälligem Nachfolger
+     */
+    @Test
+    fun `Rest hinter zurueckgestellter letzter Lease haengt vom faelligen Nachfolger ab`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        var modelUnavailable = false
+        val rights = RecalculationRightsSource { tx, tenant ->
+            if (modelUnavailable) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            noRights.current(tx, tenant)
+        }
+        val worker = runner(maxAttempts = 1, claimSize = 1, rights = rights)
+        val taken = requireNotNull(worker.claim(a)).single()
+        now = requireNotNull(taken.leaseUntil)
+        modelUnavailable = true
+        val scope = WorkScope.Tenant(a)
+
+        assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(listOf(taken), jobsOf(a))
+
+        val next = create(commandId = "zweite-berechnung")
+        val waiting = jobsOf(a).single { it.objectId == next.objectId }
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        val retried = jobsOf(a).single { it.jobId == waiting.jobId }
+        assertEquals(waiting.copy(leaseVersion = 1, nextRunAt = retried.nextRunAt), retried)
+        assertTrue(retried.nextRunAt >= now.plusMillis(1_600) && retried.nextRunAt <= now.plusMillis(2_400)) {
+            "Backoff nach dem ersten Versuch: ${retried.nextRunAt}"
+        }
+        assertEquals(taken, jobsOf(a).single { it.jobId == taken.jobId })
+        assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+
+        modelUnavailable = false
+        now = retried.nextRunAt
+        assertEquals(WorkResult(0, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(RecalculationStatus.QUARANTINED, jobsOf(a).single { it.jobId == taken.jobId }.status)
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single { it.jobId == waiting.jobId }.status)
+    }
+
+    /**
+     * Grenze 1, Policy der Rechtequelle nicht verfügbar: Zwei unverändert zurückgestellte letzte Leases stehen vor zwei
+     * fälligen Nachfolgern. Der erste Aufruf liest an beiden vorbei, übernimmt den ersten Nachfolger und meldet den
+     * zweiten als Rest; der nächste übernimmt den zweiten und meldet keinen Rest. Die Leases bleiben unverändert.
+     *
+     * @spec SPEC-004 j) Übernahme liest hinter gelesenen, unverändert gelassenen Aufträgen weiter
+     * @spec SPEC-486 Nr. 1 Rest hinter mehreren zurückgestellten letzten Leases
+     */
+    @Test
+    fun `Uebernahme liest an zwei zurueckgestellten letzten Leases vorbei`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        create(commandId = "zweite-berechnung")
+        var modelUnavailable = false
+        val rights = RecalculationRightsSource { tx, tenant ->
+            if (modelUnavailable) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            noRights.current(tx, tenant)
+        }
+        val worker = runner(maxAttempts = 1, claimSize = 1, rights = rights)
+        val held = List(2) { requireNotNull(worker.claim(a)).single() }
+        now = held.maxOf { requireNotNull(it.leaseUntil) }
+        modelUnavailable = true
+        val successors = listOf("dritte-berechnung", "vierte-berechnung").map { commandId ->
+            val created = create(commandId = commandId)
+            jobsOf(a).single { it.objectId == created.objectId }
+        }
+        val scope = WorkScope.Tenant(a)
+
+        assertEquals(WorkResult(1, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(listOf(successors[1]), jobsOf(a).filter { it.status == RecalculationStatus.PENDING &&
+            it.nextRunAt <= now })
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(held.toSet(), jobsOf(a).filter { it.status == RecalculationStatus.IN_PROGRESS }.toSet())
+        assertTrue(successors.all { s -> jobsOf(a).single { it.jobId == s.jobId }.nextRunAt > now })
+    }
+
+    /**
+     * Die Restprobe nimmt die Rechtezählersperre `SHARED`, bevor sie den Mandanten liest: Nach einer Gruppe mit einem
+     * Auftrag sind die beiden letzten Ereignisse des Laufs die Sperre und das Lesen des Mandanten.
+     *
+     * @spec SPEC-486 Nr. 1 Restprobe unter der Rechtezählersperre wie die Übernahme
+     */
+    @Test
+    fun `Restprobe sperrt den Rechtezaehler vor dem Lesen des Mandanten`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        val events = mutableListOf<String>()
+        val counter = object : CounterStore by SharedCounter {
+            override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode,
+                expected: Long?): Long {
+                events += "lock $mode"
+                return SharedCounter.lock(tx, tenantId, counter, mode, expected)
+            }
+        }
+        val worker = runner(counter = counter) { events += "find" }
+
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
+        assertEquals(listOf("lock SHARED", "find"), events.takeLast(2))
+        assertEquals(listOf("lock SHARED", "find"), events.take(2))
+    }
+
+    /**
+     * Zwei fällige Aufträge, Übernahmegrenze 1: Nach dem Abschluss des ersten ruht der Mandant, bevor die Restprobe
+     * ihn liest. Der Aufruf meldet `WorkResult(1, false)`, der zweite Auftrag bleibt `PENDING`. Ist der Mandant
+     * wieder aktiv, bearbeitet der nächste Aufruf ihn und meldet keinen Rest.
+     *
+     * @spec SPEC-486 Nr. 1 ruhende Arbeit zählt nicht als Rest
+     */
+    @Test
+    fun `Mandant ruht nach der Gruppe und die Restprobe meldet keinen Rest`() {
+        catalog.activate(a, anzeige)
+        create(commandId = "erste-berechnung")
+        create(commandId = "zweite-berechnung")
+        var suspend = true
+        val worker = runner(claimSize = 1) { tenant ->
+            if (suspend && tenant == a && jobsOf(a).any { it.status == RecalculationStatus.COMPLETED }) {
+                tenantStates[a] = TenantState.SUSPENDED
+                suspend = false
+            }
+        }
+        val scope = WorkScope.Tenant(a)
+
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(TenantState.SUSPENDED, tenantStates[a])
+        val waiting = jobsOf(a).single { it.status != RecalculationStatus.COMPLETED }
+        assertEquals(RecalculationStatus.PENDING, waiting.status)
+
+        tenantStates[a] = TenantState.ACTIVE
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single { it.jobId == waiting.jobId }.status)
     }
 
     @Test

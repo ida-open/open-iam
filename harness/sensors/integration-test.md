@@ -75,6 +75,8 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Die begrenzte registrierte Mandantentilgung liest die Marker am entfernten Objekt, am übrigen Objekt und beim zweiten
   Mandanten getrennt.
   Die Fälligkeitsprobe prüft die Lease-Grenze auf Nanosekunden und lässt verworfene Aufträge aus.
+  Der Vertragsfall zu `due` nach eigener Änderung prüft, dass ein zweites `due` derselben Transaktion übernommene und
+  nach `QUARANTINED` gesetzte Aufträge auslässt und den unverändert gelassenen wieder vorn liefert.
   Ein gespeicherter Versuchszähler außerhalb des Int-Bereichs behält seine JDBC-Fehlerklassifikation.
   Der Audit-Schreibpfad beobachtet in beiden Ketten die Kopfsperre, gespeicherte Ergänzungen und das gemeinsame
   Schreiben oder Rückrollen von Ereignis und Kopf.
