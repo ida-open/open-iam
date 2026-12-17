@@ -18114,8 +18114,8 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
    Zugriffsverweigerung und für den berechtigten, der eine Kennung des Mandanten B abfragt, das Verhalten wie bei einer
    nicht vorhandenen; eine weitere Leseberechtigung nennt es nicht. Lesart der Spezifikation zu
    [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) „Boundary (leer)“ und e), vom Operator am 2026-12-17
-   bestätigt: „Boundary (leer)“ nennt den Bericht zu einer Identität ohne Zuweisung leer, nach e) nennt der Bericht je Identität
-   Person und Principals, und eine weitere Identität der Person erscheint „auch ohne Zuweisung“. Danach ist
+   bestätigt: „Boundary (leer)“ nennt den Bericht zu einer Identität ohne Zuweisung leer, nach e) nennt der Bericht
+   je Identität Person und Principals, und eine weitere Identität der Person erscheint „auch ohne Zuweisung“. Danach ist
    der Bericht nach einer Identität leer und kein Fehler, wenn sie ohne Zuweisung und ohne Zugriff ist und keine weitere
    Identität ihrer Person erscheint; ein Bericht nach Rolle oder Angebot ohne Zuweisung bzw. Zugriff ist leer und kein
    Fehler.
