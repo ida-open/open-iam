@@ -185,6 +185,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`) | update | Nr. 4: Tag auf `SPEC-220` Nr. 1 a); Nr. 6: Kommentar des Vertragsberichts nennt die Träger der fehlenden Teile |
 | `iam/testing/open-iam-testing/src/test/` (`ContractGateTest`) | update | Nr. 6: Der Katalog wächst in diesem Slice nicht; der Kommentar von `expectedFixtures` nennt Teilmenge und Träger |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Tag der Nr. 7; nach Nr. 8 ein Fall über jedes öffentliche Interface von `open-iam-api` |
+| `iam/ports/open-iam-api/src/test/kotlin/` (`JavaFremdeSignaturen.kt`) | neu | Nr. 8: gestellte Kotlin-Interfaces der Gegenprobe je Merkmal (Value Class als Parameter, Rückgabe, Typargument; `suspend`) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `docs/plan/planning/in-progress/roadmap.md` (Zeile `wave-006-adapter`, Drift-Log) | update | Träger der Nr. 6 und Nr. 9 in der Zeile der Welle (Review F-4) |
 | `docs/plan/planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md` | update | Träger der Nr. 2 bis 4 für `checkMapping`, Vorlegen und Freigeben (Review F-4) |
@@ -251,6 +252,56 @@ Freigeben rufen im Code den Connector nicht; sie sind Ausnahme mit Träger slice
     Interface.
 12. Nr. 9, `KeycloakTargetKindsTest`: Tag des zweiten Falls allein auf den geprüften Teil, Kommentar „Feld
     ungeschrieben“ als Grenze.
+
+Dazu aus der Nachschau der Spec-Review: N-1, ein Fall für eine `clientId`, die sich allein in der Schreibweise
+unterscheidet (`KeycloakTargetKindsTest`, Tag `SPEC-220` Nr. 6 b) und Nr. 10 b); Mutation: Suche des Clients ohne
+Schreibweise), und der Tag `SPEC-220` Nr. 6 b) am bestehenden Fall zum Gruppenpfad. N-2 bleibt Restrisiko: Kotlin
+`lowercase()` ist schon ohne Sprachumgebung (`Locale.ROOT`); Keycloak bildet den Namen mit der Sprachumgebung seines
+Servers, die der Connector nicht kennt, kein Fall trennt beides.
+
+**Zustandsraum und Erwartung je Zelle** (Implementer, vor dem ersten Fall; Fallnamen gekürzt, Klasse ohne
+`KeycloakTarget`-Präfix: `Test`, `VerbotTest`, `OwnershipTest`, `VergleichTest`, `KindsTest`):
+
+| Nr. | Zelle | Erwartung | Stelle | Fall oder Ausnahme |
+|---|---|---|---|---|
+| 1 | 0 Treffer | `matches` leer, kein `failure` | `SPEC-450` Nr. 5 | `Test` „Lesen ohne Treffer, mit Treffer …“ |
+| 1 | 1 Treffer | ein Treffer in `matches`, kein `failure` | `SPEC-450` Nr. 5 | `Test` „Lesen ohne Treffer, mit Treffer …“ |
+| 1 | 2 Treffer | beide gelesen in `matches`, kein `failure` | `SPEC-450` Nr. 5, `SPEC-220` Nr. 4 | `Test` „zwei und drei Benutzer …“ |
+| 1 | 3 Treffer | alle drei in `matches`, kein `failure` | `SPEC-450` Nr. 5, `SPEC-220` Nr. 4 | `Test` „zwei und drei Benutzer …“ |
+| 1 | Ort `failure` | nie bei mehr als einem Treffer; `MATCH_AMBIGUOUS` bildet das Framework | `SPEC-220` Nr. 4 | Connector: `Test` „zwei und drei …“; Framework: außerhalb §1 (Modul der Provisionierung) |
+| 2 | Standard-Rolle in der Positivliste | Connector: nie zugeordnet, Lesen `MAPPING_VIOLATION` | `SPEC-220` Nr. 6 a) | `VerbotTest` „… auch wenn die Positivliste sie nennt“ |
+| 2 | Standard-Rolle außerhalb | Connector: wie oben `MAPPING_VIOLATION`; Auftrag `PRIVILEGE_EXCEEDED` vor dem Aufruf | `SPEC-220` Nr. 6 a), `SPEC-137` Nr. 8 | `VerbotTest` „… auch außerhalb der Positivliste“; Auftrag: `StandardRolleAusserhalbPositivlisteTest` |
+| 2 | Name genau / andere Schreibweise / Realm mit Großbuchstaben | allein `default-roles-` + Realm klein ist die Standard-Rolle; andere Schreibweise ist Fremdbestand in `assignments` | `SPEC-220` Nr. 6 a) | `VerbotTest` „die Standard-Rolle gilt allein mit dem genauen Namen …“ |
+| 3 | Kennzeichen vorhanden, Anlage | Anlage mit Attribut, `recordCreation` vor dem Senden | `SPEC-365` Nr. 3 c) | `OwnershipTest` „die Anlage meldet ein Kennzeichen …“ |
+| 3 | Kennzeichen fehlt, Anlage | `apply` dauerhaft `MAPPING_VIOLATION`, kein Aufruf, kein Token, kein `recordCreation` | `SPEC-220` Nr. 1 b) | `OwnershipTest` „ohne Feld für das Kennzeichen …“ |
+| 3 | `NONE`, Anlage | wie „fehlt“; kein Attribut `NONE` | `SPEC-220` Nr. 1 b) | `OwnershipTest` „mit NONE als Feld …“ |
+| 3 | vorhanden, ohne Anlage | Lesen liefert das Kennzeichen | `SPEC-365` Nr. 3 c) | `OwnershipTest` „das Lesen meldet das Kennzeichen …“ |
+| 3 | `NONE`, ohne Anlage | Lesen liefert kein Kennzeichen, auch bei einem Attribut `NONE` | `SPEC-220` Nr. 1 b) letzter Satz | `OwnershipTest` „mit NONE als Feld …“ |
+| 3 | fehlt, ohne Anlage | Ausnahme: Nr. 1 b) gilt allein für eine verlangte Anlage, der Weg ohne Anlage hat dort keine Reaktion | — | — |
+| 3 | Pfad `checkMapping` | Ausnahme: der Port führt `checkMapping` nicht | `SPEC-220` Nr. 1 b) | Träger [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) |
+| 4 | `master` in `readState` (`master`, `Master`, `MASTER`) | dauerhaft `MAPPING_VIOLATION`, kein Aufruf, kein Token | `SPEC-220` Nr. 1 a) | `Test` „Realm master ist kein Ziel“; Integration „der Realm master wird in jeder Schreibweise …“ |
+| 4 | `master` in `apply` | wie oben, kein `beforeWrite` | `SPEC-220` Nr. 1 a) | dieselben zwei Fälle |
+| 4 | anderer Realm | Aufruf am Ziel wie gewohnt | `SPEC-220` Nr. 1 | jeder übrige Fall der Klassen (Realm `ziel`, `Kunden`) |
+| 4 | `checkMapping`, Vorlegen, Freigeben | Ausnahme: der Port führt `checkMapping` nicht | `SPEC-220` Nr. 1 a) | Träger slice-247 |
+| 4 | `listAccounts` | Ausnahme: der Port führt `listAccounts` nicht | `SPEC-220` Nr. 1 a) | Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| 5 | Rollenname gleich / nur im Fall verschieden (beide Arten) | `sameGrant` wahr / falsch | `SPEC-220` Nr. 6 b) | `VergleichTest` „Rollennamen gelten mit Groß-Kleinschreibung …“ |
+| 5 | gehaltene Rolle `Viewer` neben `viewer` der Positivliste | zählt nicht als gehalten, kein Entzug, Fremdbestand | `SPEC-220` Nr. 6 b) | `VergleichTest` „eine gehaltene Rolle Viewer ist nicht viewer …“ |
+| 5 | Zuordnen bei zuweisbaren `Viewer` und `viewer` / allein `Viewer` | genau `viewer` mit Kennung / `TARGET_DEFINITION_MISSING` ohne Schreiben | `SPEC-220` Nr. 6 b), Nr. 2 | `VergleichTest` „beim Zuordnen gilt der genaue Rollenname …“ |
+| 5 | `clientId` gleich / nur im Fall verschieden | `sameGrant` falsch; Suche des Clients genau, Lesen `TARGET_DEFINITION_MISSING` | `SPEC-220` Nr. 6 b), Nr. 10 b) | `VergleichTest` „Art und Client …“; `KindsTest` „ein Client, dessen clientId sich allein …“ |
+| 5 | Gruppenpfad gleich / nur im Fall verschieden | gleich / außerhalb der Positivliste, nicht entzogen | `SPEC-220` Nr. 6 b) | `VergleichTest` „der Pfad einer Gruppe gilt genau“; `KindsTest` „der Gruppenpfad gilt genau …“ |
+| 6 | `TGT-CT-07` bis `-10`, `-13`, `-15` auf Double und Connector | Ausnahme: Operation oder Feld fehlt im Port | `SPEC-450` Nr. 10 | Träger Zeile `wave-006-adapter`, slice-250 (`-07`), slice-247 (`-08`); Kommentar in `ContractGateTest` und `KeycloakIntegrationTest` |
+| 6 | Teilfälle `TGT-CT-11`, `-12`, `-14` | `teil` | `SPEC-299` Nr. 2 c) | bestehende Prüfung in `ContractGateTest`; Träger Zeile `wave-006-adapter` |
+| 7 | `SourcePort` aus drei Teilen | Vereinigung ohne eigene Operation | `SPEC-441` Nr. 10 b), `SPEC-366` Nr. 10 | `JavaCallersTest` `sourcePortBestehtAusDreiTeilenOhneEigeneOperation` |
+| 8 | jedes öffentliche Interface von `open-iam-api` | kein `@JvmInline`-Typ in Parameter, Rückgabe oder Typargument, kein `suspend` | `SPEC-104` | `JavaCallersTest` `keinOeffentlichesInterfaceTraegtEineValueClassOderSuspend`; Gegenprobe `diePruefungErkenntJedesMerkmalAnEinemGestelltenInterface` |
+| 9 | `TGT-CT-12` zweiter Fall, Feld ungeschrieben | Ausnahme: der Connector schreibt keine Attribute der Abbildung | `SPEC-450` Nr. 10 | Grenze im KDoc; Träger Zeile `wave-006-adapter` |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `KeycloakTargetTest` „zwei Benutzer mit demselben Abgleichsmerkmal sind mehrdeutig“ | `KeycloakTargetTest` „zwei und drei Benutzer mit demselben Abgleichsmerkmal liefert readState alle als Treffer ohne failure“ | Ziel hält alles |
+| `KeycloakTargetVergleichTest` „Rollennamen gelten ohne Groß-Kleinschreibung, in beiden Arten“ | `KeycloakTargetVergleichTest` „Rollennamen gelten mit Groß-Kleinschreibung, in beiden Arten“ | Ziel hält alles |
+| `KeycloakTargetVerbotTest` „die Standard-Rolle des Realms wird nie zugeordnet, auch außerhalb der Positivliste und in anderer Schreibweise“ | `KeycloakTargetVerbotTest` „die Standard-Rolle des Realms wird nie zugeordnet, auch außerhalb der Positivliste“ | `KeycloakTargetVerbotTest` „die Standard-Rolle gilt allein mit dem genauen Namen aus dem Realm in Kleinschreibung“ |
 
 **Mutationsläufe (geplant, vor dem Review nach dem letzten Fall):** Je Entscheidung eine Mutation im Wegwerfbaum des
 committeten Stands neben dem Repo (`AGENTS.md` §6): Nr. 1 Treffer in `failure` statt `matches`; Nr. 2 Code vertauscht;
