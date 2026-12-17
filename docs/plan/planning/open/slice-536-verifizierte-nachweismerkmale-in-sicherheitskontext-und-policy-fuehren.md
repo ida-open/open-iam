@@ -22,14 +22,14 @@ Verträge der Authentisierung) · [LH-RB-07](../../../../spec/lastenheft.md#lh-r
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md); neue ADR der Nachweisprofile in
-Liefer-Punkt 1
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-042` (Felder des `SecurityContext`) · `SPEC-092` · `SPEC-091` · `SPEC-382` Nr. 1 d)
-(`Call`) · `SPEC-384` Nr. 2 d) (Merkmale als Quellen von Bedingungen) · `SPEC-532` (Signaturstand) — geändert allein in
-Liefer-Punkt 1 durch den Architect. Die Spezifikation hat die Feldlisten geöffnet (Historie-Zeile vom 2026-12-17:
-„verifizierte Merkmale im Sicherheitskontext, in `Call` und als Quellen von Bedingungen“); Felder und Prüfung legt sie
-noch nicht fest.
+**Berührte Spec-Stellen:** `SPEC-547` (Feld `proof` in `SecurityContext` und `Call`, Pfade der Bedingungen,
+`POL-CT-21` bis `POL-CT-23`) · `SPEC-548` (Namensräume je Profil, Migration ohne Umschreiben, mehrere Nachweise eines
+Aufrufs) · `SPEC-042` · `SPEC-092` · `SPEC-091` Nr. 6 (`proof` des OIDC-Profils) · `SPEC-382` Nr. 1 d) · `SPEC-384`
+Nr. 2 d) · `SPEC-532` (Signaturstand) · `ARC-115`, `ARC-082`; `SEC-128` und `PROOF_CONFLICT` (`SPEC-548` Nr. 4)
+brauchen den Prüfweg und gehören zu slice-537. Die Spezifikation legt alles
+fest, was dieser Slice baut; er ändert sie nicht.
 
 **Verantwortlich:** —
 
@@ -46,12 +46,12 @@ Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der providerneutrale Sicherheitskontext und der `Call` des Policy-Ports tragen Nachweisprofil, Aussteller bzw.
 Vertrauensdomäne, Prüfzeitpunkt, Gültigkeitsgrenze und die nachgewiesenen Bindungs- und Assurance-Merkmale, ein
-Bearer-Nachweis bleibt als solcher gekennzeichnet, und das Berechtigungsmodell lässt Bedingungen über diese Merkmale zu;
-vorher entscheidet der Architect die Nachweisprofile in einer ADR und legt Felder und Quellen fest.
+Bearer-Nachweis bleibt als solcher gekennzeichnet, und das Berechtigungsmodell lässt Bedingungen über diese Merkmale zu,
+nach `SPEC-547` und `SPEC-548`.
 
 **Herkunft:** Lastenheft 0.103.0, angenommener Antrag [CR — Providerneutrale kryptografische
 Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md). Der Antrag ist in drei Slices geschnitten:
-dieser trägt die Entscheidung und den Kontext, [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) die
+dieser trägt den Kontext, [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) die
 drei weiteren Profile, [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) Vertrauensanker,
 Widerruf und Notfallentzug. Grund: Der Kontext ändert Ports in `blf-api` und die Modellauswertung in `blf-policy`, die
 Profile sind eigene Adapter.
@@ -63,8 +63,7 @@ Quellen nur `call.*` und `principal.*` und weisen ein Merkmal als Quelle ab.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Profile X.509 mit mTLS, SPIFFE X.509-SVID und JWT-SVID — Folge-Slice
-  [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md); dieser Slice liefert die ADR, nach der sie
-  gebaut werden.
+  [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) nach `SPEC-549` bis `SPEC-553`.
 - Vertrauensanker, Widerruf, Rotation, Notfallentzug und die Bestätigung nach einem Restore
   ([LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf)) —
   [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md).
@@ -90,36 +89,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entscheidung und Festlegungen des Architects vor dem Code:** neue ADR der Nachweisprofile (Profile, getrennte
-      Prüfregeln, Ort der Adapter, Abgrenzung zum Framework-Kern nach
-      [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) c),
-      mindestens drei Alternativen, Fitness Function), dazu ein eigener Commit in `spec/specification.md` mit
-      Historie-Zeile. Jede Frage hat eine Antwort:
-      - a) **Felder** des `SecurityContext` (`SPEC-042`, `SPEC-092`) und des `Call` (`SPEC-382` Nr. 1 d)) für Profil,
-           Gültigkeitsgrenze, Prüfzeitpunkt, Bindungs- und Assurance-Merkmale; nicht belegte Merkmale fehlen, statt
-           behauptet zu werden; Bearer-Kennzeichnung.
-      - b) **Vertrauensdomäne** an Aussteller und Mandant
-           ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)) und die
-           Namensräume der Principal-Kennungen
-           ([LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) d)
-           und g)), ohne Zusammenführung durch Namensgleichheit; Migration der bestehenden OIDC-Zuordnungen, nach der
-           jeder Principal derselben Identität zugeordnet bleibt.
-      - c) **Quellen von Bedingungen** (`SPEC-384` Nr. 2 d)): Namen, Typen und der Ausgang bei fehlendem Merkmal
-           (konservativ nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) c)).
-      - d) **Fälle** zu den Kriterien in Bezug und Zeilen der Rückverfolgbarkeitstabelle.
-- [ ] **Sicherheitskontext und `Call`:** neue Felder in `Context.kt` und `Authorization.kt`, Signaturstand, Übergabe in
-      den Autorisierungsschritt, Migration der OIDC-Zuordnungen nach Festlegung b), Fälle in `make test` und in den
-      Vertragsfällen des Policy-Ports (`make contract-test`).
-- [ ] **Merkmale als Quellen von Bedingungen:** `ModelPackageReader` nimmt sie an, `ModelEvaluation` liest sie, ein
-      fehlendes Merkmal erlaubt nichts; Fälle zu
+- [ ] **Sicherheitskontext und `Call`:** `ProofAttributes` und `AttestationAttributes` nach `SPEC-547` Nr. 1 in
+      `Context.kt` und `Authorization.kt`, darunter `entryId` und `trustRefs`, Signaturstand, Übergabe in den
+      Autorisierungsschritt, Namensraum des OIDC-Profils nach `SPEC-548` Nr. 1 und Nr. 2 ohne Umschreiben der
+      Zuordnungen; Fälle in `make test` und in den Vertragsfällen des Policy-Ports (`make contract-test`).
+- [ ] **Merkmale als Quellen von Bedingungen:** `ModelPackageReader` nimmt die Pfade nach `SPEC-547` Nr. 2 an und weist
+      einen anderen unter `call.proof` mit `RULE_PACKAGE_REJECTED` ab, `ModelEvaluation` liest sie, eine Bedingung über
+      ein fehlendes Merkmal ist nicht erfüllt; `PolicyTestCase.call` nimmt `proof` an; `POL-CT-21` bis `POL-CT-23` und
+      Fälle zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3. und
       [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Festlegungen und vor dem ersten Code-Commit die Matrix und
-      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
-      Ausnahme mit Grund.
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und jeden Satz der zitierten Kriterien
+      und der berührten Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Bearer-Kennzeichnung entfernt, nicht belegtes Merkmal als
       belegt gesetzt, fehlendes Merkmal in einer Bedingung als wahr gelesen, Vertrauensdomäne beim Vergleich ignoriert;
       je mit dem Fall, der rot wird, in §3.
@@ -138,9 +122,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen aus
-      Liefer-Punkt 1 bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
-      dem Code; unabhängige Verifikation belegt die DoD.
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); `SPEC-547` und `SPEC-548`
+      haben vor dem Code ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md);
+      unabhängige Verifikation belegt die DoD.
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
@@ -153,12 +137,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst ADR und Festlegungen (Liefer-Punkt 1) mit Spec-Review, dann Matrix und Satztabelle hier, dann Code.
+Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabelle hier, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` und ADR-Index | neu | ADR der Nachweisprofile |
-| `spec/specification.md` | update | `SPEC-042`, `SPEC-092`, `SPEC-382` Nr. 1 d), `SPEC-384` Nr. 2 d), Historie-Zeile |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Context.kt` | update | Felder des `SecurityContext` |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | Felder des `Call` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -196,8 +178,8 @@ oder `ModelEvaluation.kt` (`grep -l 'Context.kt\|ModelEvaluation.kt' docs/plan/p
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die ADR verlangt ein neues Modul für den Kontext oder eine
-  Änderung an mehr als einem Driving Adapter; dann trägt ein eigener Slice diesen Teil.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Kontext verlangt eine Änderung an mehr als einem Driving
+  Adapter; dann trägt ein eigener Slice diesen Teil.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und
   ist nicht angenommen.
@@ -207,8 +189,8 @@ oder `ModelEvaluation.kt` (`grep -l 'Context.kt\|ModelEvaluation.kt' docs/plan/p
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
 beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, die ADR steht auf `Accepted`, `make gates` und die Läufe nach §2 sind grün, und die
-Closure-Notiz verankert Spec-Review, Code-Review und Verifikation.
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert
+Spec-Review, Code-Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -246,13 +228,13 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, eine ADR, `blf-api`, `blf-policy`, `blf-security` und `blf-testing`.
+Module `blf-api`, `blf-policy`, `blf-security`, `blf-testing` und, wenn slice-511 in `done/` liegt, `blf-security-oidc`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
-gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — die ADR steht vor dem Code;
+gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — keine ADR wird abgelöst;
 `BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung` (offen, zwei Belege) — die Satztabelle führt jedes Merkmal aus
 [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) e);
-`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) — Liefer-Punkt 1 vor dem Code. Beim Start
-erneut zu sichten.
+`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (verkörpert) — die Festlegungen stehen vor dem Code.
+Beim Start erneut zu sichten.
 
 Alle berührten Sub-Areas GF.
