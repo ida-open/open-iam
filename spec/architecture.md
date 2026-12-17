@@ -1829,18 +1829,18 @@ Vertrauensgrenzen liegen an den Ports zu [`ARC-220`](#arc-220) und [`ARC-221`](#
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart LR
   subgraph BGBOX[" "]
-    PEP["ARC-220 Enforcement Point"] -->|"DF-31 (TB-20)"| DEC["ARC-215 Entscheidungskomponente"]
-    PEP -->|"DF-34 (TB-20)"| ENF["ARC-217 Durchsetzung"]
-    SQ["ARC-221 Quelle"] -->|"DF-32 (TB-21)"| SIG["ARC-216 Sicherheitsinformationen"]
+    PEP["ARC-220 Enforcement Point"] -->|"DF-131 (TB-120)"| DEC["ARC-215 Entscheidungskomponente"]
+    PEP -->|"DF-134 (TB-120)"| ENF["ARC-217 Durchsetzung"]
+    SQ["ARC-221 Quelle"] -->|"DF-132 (TB-121)"| SIG["ARC-216 Sicherheitsinformationen"]
     SIG --> DEC
-    INV["ARC-218 Invalidierung"] -->|"DF-33 (TB-22)"| PEP
+    INV["ARC-218 Invalidierung"] -->|"DF-133 (TB-122)"| PEP
     DEC -->|"DF-05 (TB-04)"| D[("ARC-013 Persistenz")]
     ENF -->|"DF-05 (TB-04)"| D
     INV -->|"DF-05 (TB-04)"| D
     WS["ARC-219 Wiederanlaufschutz"] -->|"DF-24 (TB-15)"| AA["ARC-102 Adapter der Ablage"]
     LIB["ARC-222 Provisionierungsbibliothek"] -->|"DF-05 (TB-04)"| D
     LIB --> TC["ARC-223 TargetConnector"]
-    TC -->|"DF-35 (TB-23)"| T["ARC-017 Zielsystem"]
+    TC -->|"DF-135 (TB-123)"| T["ARC-017 Zielsystem"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
