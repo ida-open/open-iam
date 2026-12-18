@@ -135,10 +135,10 @@ dasteht.
 
 - Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben.
 - Die Betriebsfolge eines unverändert weitergereichten `java.lang.Error` am Worker-Einstieg bleibt nach
-  SPEC-382 Nr. 1 b), SPEC-486 und SPEC-531 offen. Vor einer Änderung an der Fehlerbehandlung klärt der
-  Architect mit dem Betreiber, wie ein betroffener Worker endet, wie der Neustart erfolgt und welche
-  Wiederaufnahme der Lease vorgesehen ist. Quelle
-  [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6.
+  SPEC-382 Nr. 1 b), SPEC-486 und SPEC-531 offen. Sie liegt dem Betreiber als Frage F03 mit Empfehlung vor
+  ([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6); die
+  Festlegung folgt seiner Antwort. Dieser Slice ändert die Fehlerbehandlung am Worker-Einstieg nicht, bevor sie steht.
+  Quelle [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6.
 
 ## 7. Closure-Notiz
 
