@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
-**Berührte Spec-Stellen:** `SPEC-041` i) · `SPEC-442` Nr. 1 · `SPEC-382` Nr. 1 b) · `SPEC-386` Nr. 5.
+**Berührte Spec-Stellen:** `SPEC-041` e), h) und i) · `SPEC-442` Nr. 1 · `SPEC-382` Nr. 1 b) · `SPEC-386` Nr. 5 ·
+`SPEC-004` j).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-531`
 
@@ -245,6 +246,25 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
   Prüffälle trüge den Stand. Im Bestand werfen die Sichten keine.
 - `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
   Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt.
+
+**Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, mit dem engen
+Testlauf des Moduls; jede ist rot. Die Mutation macht die Stelle so, wie sie vor dem Slice war, oder weitet einen engen
+Fang auf die Operation.
+
+| Stelle (Zelle) | Mutation | rot wird |
+|---|---|---|
+| `Rejection.unless` (K2, K3) | `noted` nicht gefragt: jede Ladeabweisung trägt den Stand | `FreigabenachweisTest` „Ausnahme eines anderen Vertrags in der Pruefung der Aktivierung ist kein Ladevorgang“, `ModellKatalogTest` „eine Ladeabweisung aus der Pruefung bei der Entgegennahme ist kein Ladevorgang“ |
+| `modelCandidate` (K4) | jede `BlfException` des Blocks wird `RejectedModelLoad` | `ModellKatalogTest` „ein Lesefehler beim Laden des Modellstands fuer den Compiler ist kein Ladevorgang“ |
+| `checkedLoad` vermerkt (K1) | ohne `LoadRejections.rules` | `FreigabenachweisTest` „Aktivierung mit beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang“ |
+| `executePrepared` (O2, O3) | ohne `withoutStand` für nicht vermerkte | `ObjectMutationCommandRightsTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
+| Modellquelle vermerkt (O1) | `models.active` ohne `LoadRejections.model` | `ObjectMutationCommandRightsTest` „eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit“ |
+| `RuleStands` vermerkt (O1, R1, R3) | `active` und `of` ohne `LoadRejections.rules` | `RecalculationLoadAuditTest` „falscher Digest verwirft die Mutation …“, „Neuberechnung mit falschem Digest …“, „abgelaufene letzte Lease holt das Ladeaudit …“ |
+| `processJob` (R2) | Stand nach dem Typ | `RecalculationLoadAuditTest` „Ausnahme eines anderen Vertrags im Versuch zaehlt ohne Ladeaudit“ |
+| `expireFailure` (R4) | Stand nach dem Typ | `RecalculationLoadAuditTest` „Ausnahme eines anderen Vertrags in der Pruefung der letzten Lease traegt keinen Stand“ |
+| `verifiedStand` (A2) | Fang um `materialize` | `RuleActivationWorkTest` „Ladeabweisung eines anderen Vertrags im Lauf ist kein Ladevorgang“ |
+| `ObjectComponent.checkActiveModel` (C1, O3) | Fang des Modells um das Löschen der Zeile | `ObjectMutationCommandRightsTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
+| `ObjectProcessRelationCommands.checkActiveModel` (P2) | Fang des Modells um den ganzen Befehl | `ObjectProcessRelationCommandsTest` „ohne gebundene Pruefung traegt allein das Laden des Modells den Stand“ |
+| `DefaultAuthorizationStep` (S2) | Lesesicht ohne Fang der `RejectedModelLoad` | `SecurityTest` „eine Ladeabweisung traegt den Stand allein aus der Policy, nicht aus der Lesesicht“ |
 
 **Boundary und Negative der Bezüge:** Das Negative von
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) („beim Laden …
