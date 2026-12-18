@@ -527,7 +527,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 11 | 0 | 0 | 5 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 41 | 0 | 2 | 1 |
-| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 16 | 0 | 0 | 6 |
+| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 19 | 0 | 0 | 6 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 1 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
@@ -616,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 6 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 68 | 0 | 0 | 4 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 77 | 0 | 0 | 5 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 203 | 0 | 0 | 19 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 204 | 0 | 0 | 19 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 101 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 155 | 0 | 0 | 1 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -624,7 +624,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 53 | 0 | 0 | 14 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 56 | 0 | 0 | 14 |
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 23 | 0 | 0 | 3 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
