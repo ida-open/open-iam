@@ -102,12 +102,14 @@ der Rechte zuteilt, gibt es nicht.
      Ressource. Ohne `typeId` beginnt der Weg des Ziels an einem dieser Typen, und eine Bedingung über Attribute des
      Ziels (`target.*`) geht nur, wenn es genau einen gibt.
    - **Bedingung:** `eq` und `ne` vergleichen Werte desselben Typs oder zwei Zahlen, `lt` bis `ge` ordnen Text, Zahlen,
-     `DATE` und `DATETIME`. Dazu kommen `and`, `or`, `not`, `exists`, `isNull`, `coalesce`, `if` mit zwei Zweigen
-     desselben Typs, `containsItem` sowie die Rechen- und Textfunktionen. Ein `ENUM` vergleicht sich nur mit demselben
-     Attribut. Literale gibt es für `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL`, `DATETIME` und `UUID`. Das Modell weist
-     `in`, `size`, `isEmpty`, `distinct`, `dateAdd` und `dateDiff` ab, ebenso Literale für `DATE`, `ENUM` und Listen.
-     Ein pseudonymisiertes Attribut steht nur unter `exists` und `isNull` und in `eq` bzw. `ne` mit demselben
-     Attribut. Ein solcher Vergleich ist unbekannt: Ein Verbot trifft zu, eine Erlaubnis nicht.
+     `DATE` und `DATETIME`. Dazu kommen `and`, `or`, `not`, `exists`, `isNull`, `coalesce` mit Argumenten desselben
+     Typs, `if` mit zwei Zweigen desselben Typs, `containsItem` sowie die Rechen- und Textfunktionen. `INTEGER` und
+     `DECIMAL` mischen sich in `if` und `coalesce`; das Ergebnis ist dann `DECIMAL`, auch wenn ein `INTEGER` gewählt
+     wird. Ein `ENUM` vergleicht sich nur mit demselben Attribut. Literale gibt es für `TEXT`, `BOOLEAN`, `INTEGER`,
+     `DECIMAL`, `DATETIME` und `UUID`. Das Modell weist `in`, `size`, `isEmpty`, `distinct`, `dateAdd` und `dateDiff`
+     ab, ebenso Literale für `DATE`, `ENUM` und Listen. Ein pseudonymisiertes Attribut steht nur unter `exists` und
+     `isNull` und in `eq` bzw. `ne` mit demselben Attribut. Ein solcher Vergleich ist unbekannt: Ein Verbot trifft zu,
+     eine Erlaubnis nicht.
    - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
      (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
      führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
