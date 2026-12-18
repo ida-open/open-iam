@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Im Prozesspfad vergibt allein die eigene Prüfung beim Laden Stand und Ereignis eines Ladevorgangs, wie an den
 Fangstellen, die
-[slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md)
+[slice-531](../done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md)
 geschlossen hat. Zwei Lücken bleiben dort benannt:
 
 - a) **Markierungen ohne Vorgang.** `ProcessKernel` ruft die Befehle eines Prozesses außerhalb eines Vorgangs von
@@ -56,7 +56,7 @@ geschlossen hat. Zwei Lücken bleiben dort benannt:
   dem Review eines späteren Slice zu überlassen.
 
 Herkunft: Closure von
-[slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md),
+[slice-531](../done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md),
 Nachschau der Verifikation N-1 (a) und b)) und Entscheidung des Architects in §3 (c)).
 
 **Zustandsraum:** Je Pfad im Kern (Befehl in `executeCommand`, Auswertung in `evaluate`) die Quelle der Ausnahme mit
