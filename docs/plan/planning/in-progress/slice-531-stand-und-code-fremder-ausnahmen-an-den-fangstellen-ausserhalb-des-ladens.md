@@ -224,6 +224,7 @@ Vermerk ändert keinen Typ und keinen Weg außerhalb der Fangstellen.
 | `SPEC-041` i), Weg nach `SPEC-442`, auch lesend | O1 (Abweisung, Rücksetzen, Ereignis, dann Code); lesend: Probe ohne Träger nötig, der Slice ändert den Weg nicht |
 | `SPEC-041` e) letzter Satz, h) (jede Abweisung `REJECTED`) | K2, K3 |
 | `SPEC-442` Satz 2 (gilt, wenn ein Abschnitt ein Ereignis verlangt) | O2, O3 |
+| `SPEC-441` Nr. 2 a), Fehler aus `work` wird nach dem Zurückrollen weitergegeben | O2, P2, A2, R4 (Code ohne Stand, Entscheidung des Architects unten) |
 | `SPEC-442` Nr. 1 a) bis d) | O1 (Bestand, unverändert) |
 | `SPEC-442` Nr. 2 bis 6 | Ausnahme: der Slice ändert Transaktionsfolge und Schreibfehler nicht |
 | `SPEC-382` Nr. 1 b), Ausfall beim Bilden der Lesesicht | S2 |
@@ -273,6 +274,65 @@ Fangstelle der fremden Ausnahme Stand oder Ereignis gibt. Punkt n) von
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (Audit einer Abweisung,
 ausgeführt in `SPEC-442`) halten O1 und O2. Happy Path und Boundary beider Anforderungen betreffen das Laden nicht;
 der Slice ändert dort nichts.
+
+### Entscheidung des Architects (2026-12-18)
+
+Geprüft: die Ableitung des Implementers zu O2, R2, R4, P2 und A2 gegen `spec/specification.md` und alle Absätze und
+Kriterien von
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), dazu Punkt n)
+von [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
+
+**Verdikt: Die Ableitung trägt; die Spezifikation bleibt unverändert.** Der Ausgang „Code der Ausnahme, kein Stand,
+kein Ereignis“ folgt aus drei Stellen, die zusammen jede der fünf Zellen schließen:
+
+- **Kein Ereignis eines Ladevorgangs:** `SPEC-041` i) knüpft das Ereignis an das Scheitern der Prüfung eines
+  gespeicherten Stands beim Laden nach d). Eine Ausnahme aus `ObjectStore`, `ObjectStoreReads` oder einem anderen
+  Vertrag ist keine solche Prüfung, auch wenn sie den Typ einer Ladeabweisung trägt. Das Negative von
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+  („Laden … versucht“) und seine Lesart in `SPEC-041` d) meinen den gespeicherten Stand eines Pakets oder Modells.
+- **Kein anderes Ereignis:** `SPEC-442` gilt nur, wenn ein Abschnitt ein Ereignis verlangt (Satz 2), und `SPEC-123` e)
+  führt die Abweisungen, für die das gilt. Die Ausnahme eines Vertrags außerhalb seiner Zusage steht dort nicht.
+  Punkt n) von
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
+  setzt ein verlangtes Ereignis voraus und greift deshalb nicht.
+- **Code der Ausnahme, keine Wirkung:** `SPEC-441` Nr. 2 a): Wirft `work`, wird zurückgerollt und der Fehler
+  weitergegeben. Das trägt O2, P2, A2 und in R4 die Übernahme, die mit dem Code scheitert. Wie die Neuberechnung
+  einen Code wertet (R2, R4), sagt der Code, nicht der Vertrag: `SPEC-004` d), e) und h) und der Absatz „Gelesen und
+  unverändert“ in j). Die Speicher-Verträge (`SPEC-441` Nr. 1,
+  `SPEC-446` Nr. 3) sagen keine dieser Typen zu. Ein Adapter, der sie wirft, verlässt seinen Vertrag. Die Spezifikation
+  bildet das nicht ab und muss es nicht. `withoutStand` nimmt den Stand und behält den Code. Mehr verlangt keine Stelle.
+
+**Folge für den Plan:** In der Satztabelle trägt `SPEC-442` Satz 2 nur „kein Ereignis“. Den Code von O2, P2 und A2
+trägt `SPEC-441` Nr. 2 a); die Satztabelle führt die Zeile mit Ausgang O2, P2, A2, R4. Code und Fälle bleiben, wie sie
+sind. Die Spezifikation ändert sich nicht, deshalb entsteht keine Zeile in ihrer Historie. Der DoD-Punkt „entscheidet
+der Architect vor dem Code“ ist mit diesem Abschnitt erfüllt. Die Rückführung nach §4 („mehr als zwei Stellen erst
+festlegen“) ist nicht eingetreten: Keine der fünf Zellen brauchte eine neue Festlegung.
+
+**Akzeptierte Negative** (bewusst ohne Folge-Slice):
+
+- Eine fremde `RejectedModelLoad` trägt `POLICY_UNAVAILABLE`. In R2 zählt der Versuch daher nach `SPEC-004` h) nicht.
+  Ein Adapter, der sie dauerhaft außerhalb seines Vertrags wirft, hält den Auftrag ohne Quarantäne in der Wiederholung.
+  Das folgt aus dem Wortlaut, und ein solcher Adapter ist ein Programmfehler. Kein Adapter im Bestand wirft den Typ
+  (§1).
+- `withoutStand` gibt die ursprüngliche Ausnahme nicht als Ursache weiter. Keine Spec-Stelle verlangt sie. Für die
+  Diagnose eines Adapters außerhalb seines Vertrags wäre sie nützlich, das ist ein Hinweis an Review, kein Befund.
+
+**Ort von `LoadRejections` (benannt, nicht geändert):** Die Richtung hält
+[ADR-0001](../../adr/0001-hexagonale-kotlin-module.md): `blf-model` hängt allein an `blf-api` und dem JDK. Katalog
+und Engine erreichen es nach innen, und `blf-api` wäre als öffentliches Port-Modul der schlechtere Ort. Zwei
+Punkte sind Lesart, kein Verstoß:
+
+- `SPEC-107` beschreibt `blf-model` als „domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition“. Ein
+  fadengebundenes Aufrufjournal ist Ablaufmechanik der Anwendungsschicht, kein Typ des Modells. Es ist zudem öffentlich
+  im Artefakt von `blf-model`. Akzeptiert, weil es das einzige gemeinsame innere Modul beider Nutzer ist und ein
+  eigenes Modul für ein Objekt mehr kostet als trägt. Kommt ein zweiter solcher Ablaufmechanismus dazu, braucht er
+  einen eigenen Ort; das ist dann eine ADR.
+- Der Vermerk gilt im Faden. `SPEC-441` Nr. 2 b) lässt Transaktionen auch in einer Coroutine zu. Wechselt ein
+  Ladevertrag je den Faden, verliert eine eigene Abweisung ihren Vermerk und damit ihr Ladeaudit, und das Negative
+  von
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+  bricht. Heute ruft keine Hauptquelle unter `blf/` eine `suspend`-Funktion oder Coroutine. Das Review
+  eines Slice, der das einführt, prüft diesen Vermerk.
 
 ## 4. Trigger
 
