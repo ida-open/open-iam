@@ -42,8 +42,11 @@ Entzug. Die Fälle:
 - `FehlerwegeKontoTest`: „Grenze - ein Wert, der aus einem Feld fällt, hält den Auftrag nach einer verbotenen Zuordnung
   nicht offen“ (ohne Tag, weil kein Satz ihn trägt).
 
-Die Spezifikation sagt weder, dass die Grenze gilt, noch, was an ihrer Stelle gilt. Drei Lesarten stehen zur Wahl; der
-Architect entscheidet:
+**Festgelegt** (slice-558 §3, F44, 2026-12-18): Lesart 1. `SPEC-137` Nr. 11 a), c) (1) und f) sind eindeutig, ein
+neuer Satz entsteht nicht: Das Ziel führt die Felder mit den Werten des Objekts, und das Entfernen eines Werts aus
+einem nicht gesperrten Feld ist ein Entzug, der in `pending` zählt
+([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)). Die Lesarten 2 und 3 verengten p).
+Die Lesarten bei Aufnahme:
 
 1. **Spezifikation gilt:** Der Code hält den Auftrag nach einer verbotenen Zuordnung offen, solange ein Wert aus einem
    Feld fällt; die Fälle ändern sich.
@@ -54,7 +57,6 @@ Architect entscheidet:
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten — Sache des Architects.
 - Keine Änderung von `SPEC-253` Nr. 10 c) und seiner Fälle — dort liegt ein anderer Gegenstand, getragen von
   [slice-435](../open/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md).
 - Kein neuer Fall und keine geänderte Assertion außerhalb dessen, was die Entscheidung verlangt.
@@ -66,8 +68,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt eine der drei Lesarten fest; die Grenze steht in der Spezifikation (oder der Code
-  entspricht ihr), und der Satz zu ihrem Wegfall steht dabei.
 - [ ] Angleichung: Code und die zwei Fälle stimmen mit der Entscheidung überein; die Mutation „Wert aus einem Feld zählt
   nicht als Entzug“ wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet.
@@ -95,14 +95,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` | neu | nur bei Lesart 3 |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben.
+- Vor dem Code: `Revocations.goal` setzt die Felder, `pending` zählt Wertentfernungen.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-423` ist geschlossen; der Architect hat die Lesart genannt.
+**Start** (`next` → `in-progress`): `slice-423` ist geschlossen; `TargetObject` führt `attributes` nach
+`SPEC-450` Nr. 2 im Hauptcode.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -125,8 +126,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Träger ist ein eigener Gegenstand neben slice-435; fasst der Architect beide zusammen, geht diese Datei nach
-  `done/` mit der Zeile `Gegenstand:` in §7.
+- Der Träger ist ein eigener Gegenstand neben slice-435; beide sind getrennt festgelegt (F43, F44). Ausgang: entfallen.
 
 ## 7. Closure-Notiz
 

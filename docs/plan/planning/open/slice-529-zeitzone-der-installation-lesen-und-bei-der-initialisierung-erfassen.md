@@ -18,8 +18,8 @@ Eintritts- und Austrittsdatum).
 
 **Berührte Spec-Stellen:** `SPEC-339` Nr. 2 (Sätze zur Konfiguration, zur Initialisierung und zum Anlegen) ·
 `SPEC-231` · `SPEC-428` Nr. 3 e) und Nr. 4 · Zeile `LIFECYCLE_CONFIGURATION_INVALID` in `SPEC-120` · Szenario
-`IDN-E2E-012` (Teile Initialisierung und Konfiguration) · `LC-E2E-012` (Teil Zeitzone) — gelesen, nicht geändert; eine
-Änderung ist ein eigener Schritt des Architects.
+`IDN-E2E-012` (Teile Initialisierung und Konfiguration) · `LC-E2E-012` (Teil Zeitzone) · `SPEC-341` Nr. 3
+(`zoneChange`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -86,8 +86,7 @@ Konfiguration setzt der Hauptcode nicht um, und kein Slice trug ihn (slice-453 �
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (`SPEC-229` in seinen
   berührten Stellen).
 - Keine Änderung von Lastenheft und Spezifikation. Die Sätze 1 bis 6 sind festgelegt; eine Zelle der Matrix, die
-  keiner von ihnen entscheidet (etwa ein Mandant ohne Zeile bei der Initialisierung), geht vor dem Code an den
-  Architect (§4).
+  keiner von ihnen entscheidet, geht vor dem Code an den Architect (§4); die Zelle „ohne Zeile“ ist festgelegt (§2).
 
 ## 2. Definition of Done
 
@@ -128,7 +127,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 Rangfolge, die die Sätze setzen: unbekannte Zone vor jedem Schreiben (Satz 5 vor Satz 1); `DELETED` vor „weicht ab“
 (Satz 1); „schon angepasst“ vor dem Schreiben (Satz 1). Je Paar dieser Rangfolgen steht ein Fall. Ein Mandant ohne Zeile
-bei der Initialisierung ist eine Zelle ohne Satz und geht nach §1 an den Architect.
+bei der Initialisierung ist festgelegt (slice-558 §3, F45): Er weicht ab, erhält die konfigurierte Zone mit
+`LIFECYCLE_TIME_ZONE_CHANGE`, und `zoneChange.from` fehlt; ein `DELETED` Mandant ohne Zeile bleibt.
 
 ### Abnahme- und Closure-Pflichten
 

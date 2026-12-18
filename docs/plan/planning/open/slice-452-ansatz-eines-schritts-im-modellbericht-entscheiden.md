@@ -52,12 +52,13 @@ nennt (4) nichts. Der Satz „jede andere liest allein das Feld, an dem sie steh
 - Lesart B: Der Ansatz liest auch `direction` des eigenen Schritts, weil er an ihr hängt (die Richtung bestimmt, ob
   Quelle oder Ziel der Relation der Anfang ist), ohne `repeat` und ohne unbekannte Felder. (4) nennt `direction` dann
   als Leser; `repeat` und unbekannte Felder des eigenen Schritts lesen den Ansatz nicht, und der Code ändert sich dafür.
-- Beide Lesarten sind Fragen an den Architect; dieser Plan entscheidet keine. Eine dritte Antwort (Lesart C: der Code
-  bleibt und (4) nennt „den ganzen eigenen Schritt“) ist ebenfalls Sache des Architects.
+- **Festgelegt** (slice-558 §3, F42, 2026-12-18): Lesart B in `SPEC-387` Nr. 9 b) (4). Der Ansatz liest den Typ am
+  Beginn, die Schritte davor und `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld; ohne Wert von
+  `direction` entfällt er. Verworfen: Lesart A (ohne Richtung ist der Anfang nicht bestimmt) und Lesart C (`repeat`
+  ändert den Anfang nicht).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
   [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt
   selbst ist dort Ausnahme 2, die Schritte dahinter sind dort Nachbarn und bleiben es.
@@ -71,8 +72,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt eine der Lesarten fest; die Festlegung steht in `spec/specification.md`
-      (`SPEC-387` Nr. 9 b) (4)), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode (`ModelRelations`) und Fälle stimmen mit der Entscheidung überein; je Feld des eigenen
       Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein Fall mit Wert am
       Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt nicht vom Feld
@@ -96,12 +95,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | je Lesart: die Felder des eigenen Schritts, die der Ansatz liest |
-| `blf/core/blf-policy/src/main/` (`ModelRelations`, `ModelPackageReader`) | update (bedingt) | nur wo die Entscheidung das Ist ändert (Lesart A oder B) |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4)) | gelesen | festgelegt (Lesart B) |
+| `blf/core/blf-policy/src/main/` (`ModelRelations`, `ModelPackageReader`) | update | der Ansatz liest `direction`, nicht den ganzen Schritt |
 | `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelReadings`, `ModelNeighbors`) | update | Fälle für `direction`, `repeat` und ein unbekanntes Feld des eigenen Schritts; in `ModelNeighbors` der Nachbar im selben Schritt |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben (Fälle und Mutationen je Feld).
+- Vor dem Code: §3 nennt je Feld des eigenen Schritts Fall und Mutation nach Lesart B.
 - Die Fälle gehören in die Zellen R16 und R19 der Matrix von slice-433 (Weg einer Regel); der Schritt dahinter bleibt
   Nachbar.
 
@@ -110,8 +109,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Architect hat eine Lesart zu `SPEC-387` Nr. 9 b) (4) für den Ansatz eines
-Schritts festgelegt, und slice-433 ist auf `main` gemergt; kein Slice in `in-progress/` ändert `blf-policy` (Ort: die
+**Start** (`next` → `in-progress`): slice-433 ist auf `main` gemergt; kein Slice in `in-progress/` ändert
+`blf-policy` (Ort: die
 Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -126,7 +125,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Lesart des Architects steht in der Spezifikation, Hauptcode und Fälle entsprechen ihr, `make gates` ist grün.
+Hauptcode und Fälle entsprechen `SPEC-387` Nr. 9 b) (4), `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 

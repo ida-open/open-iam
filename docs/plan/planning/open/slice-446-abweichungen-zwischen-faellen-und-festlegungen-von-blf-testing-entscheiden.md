@@ -74,6 +74,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Ist ohne Tag. Dieselbe Nummer entscheidet
    [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Q1, Quellprofil unter der Kennung eines
    ausgelieferten Connectors); beide Entscheidungen fallen zusammen.
+   **Festgelegt** (slice-558 §3, F46, 2026-12-18): Lesart A mit `SPEC-357` Nr. 2. Eine Quellbindung, deren
+   `adapterType` weder `csv` noch `successfactors` ist und unter dem die Komposition kein Quellprofil übergibt, ist
+   ungültig (`OPERATOR_BINDING_INVALID`); der Fall trägt den Tag. Q1: Ein Quellprofil unter der Kennung eines
+   Connectors bleibt zulässig, weil eine Quellbindung nie einen Connector wählt.
 3. **Zahl der Lesungen der Schlüsselhistorie:** `TenantAllowlistCatalogTest` (zwei Fälle: „warmer Paketladeaufruf …“,
    „verschiedene historische Versionen …“) hält fest, dass ein Ladeaufruf die Historie einer Version einmal liest,
    jeder Folgeaufruf neu liest und nach einer früh gescheiterten Unterschrift keine spätere Version gelesen wird.
@@ -114,6 +118,11 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Folge steht in der Festlegung. Lesart B: Der Fall bleibt Ist ohne Tag. Die Zeile von `wave-005-iam` der Roadmap führt
    das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell als Bau-Aufgabe (Trigger: Start
    des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung gehört vor diesen Bau.
+   **Festgelegt** (slice-558 §3, F47, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 i). Die Markierung weist keine
+   Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus. Den
+   Vertrag dafür schlägt [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md)
+   vor. Bis zu ihrer Annahme bleibt der Code; danach entfällt der Fall mit Ziel F47 in der Umzugsbilanz, und der
+   Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
    des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
    der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
@@ -138,6 +147,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Katalog braucht dafür eine Uhr der Umsetzung oder einen Zeitpunkt. Lesart B: Der Fall ist Ist der ausgelieferten
    Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
    prüft allein den Zustand und entscheidet das nicht.
+   **Festgelegt** (slice-558 §3, F48, 2026-12-18): Lesart A mit `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`
+   (`RightsChange.at` bzw. Zeitpunkt der Entscheidung); ein vorgemerkter Zugriff mit `validTo` ≤ `at` trägt nicht bei.
+   `PRS-CT-01` führt den Fall; `RecordPlannedAccess` und der Fall der Quelle folgen.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
     Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von
@@ -251,7 +263,7 @@ dasteht.
   festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
 - Nr. 2 und
   [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1 ändern denselben Satz von `SPEC-357` Nr.
-  2; getrennt entschieden, widersprächen sie sich. Beide gehen an denselben Architect-Lauf.
+  2; getrennt entschieden, widersprächen sie sich. Gemeinsam festgelegt in `SPEC-357` Nr. 2 (slice-558, F46).
 
 ## 7. Closure-Notiz
 

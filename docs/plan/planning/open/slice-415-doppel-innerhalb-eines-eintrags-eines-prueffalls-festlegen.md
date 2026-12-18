@@ -41,8 +41,11 @@ Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zus
 die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
 Rolle trägt schon `SPEC-308` Nr. 1 a).
 
-Zuerst ein **Architect-Durchgang** über die fünf Listen (Zusage oder ausdrücklich die Freiheit je Liste), danach
-folgen Leser und Fälle dem Satz.
+**Festgelegt** (slice-558 §3, F41, 2026-12-18) in `SPEC-384` Nr. 4 e) (5) und `SPEC-387` Nr. 9 b) (4): Jede Liste
+innerhalb eines Eintrags ist eine Menge, auch `reviewers` eines Datensatzes; ein zweites gleiches Element ist ein
+Verstoß mit dem Feldpfad des späteren (`owners` gleich nach `issuer` und `principalId`, `proposedRelations` nach
+`relationTypeId` und `targetId`). Der Leser legt nicht mehr zusammen und nimmt kein Doppel an; Leser und Fälle folgen
+dem Satz.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,8 +59,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 e) je Liste aus §1 eine Zusage oder ausdrücklich die
-      Freiheit fest, mit Zeile in der Historie.
 - [ ] Leser und Fälle folgen dem Satz: je Liste ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und je Glied eine rote Mutation in
       einem eigenen Arbeitsbaum (`AGENTS.md` §6).
@@ -86,8 +87,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-384` Nr. 4 e), Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
+| `spec/specification.md` (`SPEC-384` Nr. 4 e) (5)) | gelesen | festgelegt |
+| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update | Leser weist jedes Doppel ab, statt zusammenzulegen |
 | `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`) | update | Fälle zum Satz |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |

@@ -399,6 +399,57 @@ steht nicht in der Tabelle. Ausgang: Herkunfts-Slice, der den Satz als Fall baut
 | `SPEC-240` Nr. 1 | Aufrufe nach `attributeId`, dann nach der Bytefolge des Tokens | F15 | `slice-434` Nr. 12 |
 | Historie | vier Zeilen vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
 
+**Festlegungen Policy/Modell/IAM** (Architect, 2026-12-18). Ausgänge wie bei den Festlegungen Prozesskern. Die
+Spalte „Rote Mutation“ nennt die Änderung am Bau, die der Fall rot zeigen muss.
+
+| Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Rote Mutation | Verworfen, mit Grund | Ausgang |
+|---|---|---|---|---|---|---|
+| F31 | `SPEC-384` Nr. 4 d), e) (2) und (5) | bei `RECORD` Pflicht `recordKind` und `recordId`, verboten `typeId`, `objectId`, `proposed`, `proposedRelations` und in der Anfrage `attributeId`, `relationTypeId`, `targetRef`; `recordKind` und `recordId` bei jeder anderen Art verboten; `recordKind` außerhalb `SPEC-383` Nr. 2, `recordId` ohne Eintrag gleicher Art in `records` und ein zweiter Datensatz mit gleichem `recordKind` und `recordId` sind Verstöße | `ModelCaseReader` nennt je Feld den Verstoß mit Feldpfad; je Feld und Art ein Fall | Prüfung „`recordId` ohne Eintrag“ entfernt: der Fall mit nicht geführtem `recordId` besteht | Freiheit lassen: ein Prüffall über einen nicht geführten Datensatz prüft nichts, ein Fehler im Modell bliebe unbemerkt | festgelegt |
+| F32 | `SPEC-383` (Passung), `SPEC-384` Nr. 4 e) (3) | bei `RECORD` passt allein eine Aktion mit `R(art)` und `art` gleich `recordKind` | Fall `campaign.*` mit `recordKind` `ASSIGNMENT` ist Verstoß, mit `CAMPAIGN` nicht | Vergleich von `art` mit `recordKind` entfernt: der Fall mit fremder Art besteht | jede Aktion mit `R` an jedem Datensatz: die Entscheidung über einen Datensatz der falschen Art sagte über das Modell nichts | festgelegt |
+| F33 | `SPEC-383` (Passung), `SPEC-384` Nr. 4 e) (3) | `O` passt bei jedem Typ; die Art in der Spalte (`O` Identität) nennt das gefragte Objekt und schränkt den Typ nicht ein | Aktion mit `O` Identität an einem Objekt eines anderen Typs ist kein Verstoß, in Prüffall und Inhaltsprüfung (`SPEC-384` Nr. 3) | Typprüfung je Art eingebaut: der Fall wird Verstoß | Prüfung je Art: „Quellobjekt“ und „Dienstidentität“ (`kind`) sind keine Typen, und `blf-policy` kennt die IAM-Typen nicht | festgelegt |
+| F34 | `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 a), c) | — | — | — | — | zurückgestellt |
+| F35 | `SPEC-460` Nr. 7 a) | — | — | — | — | zurückgestellt |
+| F36 | `SPEC-385` Nr. 6 und 9 | — | — | — | — | zurückgestellt |
+| F37 | `SPEC-385` Nr. 6 und 8 c) | — | — | — | — | zurückgestellt |
+| F38 | `SPEC-382` Nr. 1 c) und Nr. 8, `POL-CT-24` | eine Identität, die die Umsetzung im Mandanten nicht führt, auch die eines anderen Mandanten: Verweigerung bei jedem Wert von `active`, dieselbe Entscheidung wie für eine Identität, die es nicht gibt | `POL-CT-24` im Testkit; die ausgelieferte Umsetzung verweigert auch bei einer Erlaubnis ohne Bezug zur Identität | Prüfung gegen die geführten Identitäten entfernt, allein `active` gelesen: `POL-CT-24` liefert `ALLOW` | `active` vertrauen: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) verlangt die Verweigerung von jeder Umsetzung; eine verschiedene Antwort für fremd und unbekannt verriete den anderen Mandanten (k)) | festgelegt |
+| F39 | `SPEC-385` Nr. 7 | — | — | — | — | zurückgestellt |
+| F40 | `SPEC-385` | — | — | — | — | zurückgestellt |
+| F41 | `SPEC-384` Nr. 4 e) (5), `SPEC-387` Nr. 9 b) (4) | jede Liste innerhalb eines Eintrags ist eine Menge: `assignedTo` und `permissions` einer Rolle, `owners` (nach `issuer` und `principalId`), `systemRoles`, `reviewers` (nach `identityId`), `permissions` von `call`, `proposedRelations` (nach `relationTypeId` und `targetId`); ein zweites gleiches Element ist Verstoß mit dem Feldpfad des späteren | `ModelCaseReader` legt nicht mehr zusammen und nimmt kein Doppel an; ein Fall je Liste | Zusammenlegen statt Abweisen: der Fall mit Doppel besteht | Zusammenlegen oder Annehmen: ein Doppel ist ein Schreibfehler im Modell; `SPEC-308` Nr. 1 a) und „doppelte Aktion“ (`SPEC-384` Nr. 3) weisen ebenso ab | festgelegt |
+| F42 | `SPEC-387` Nr. 9 b) (4) | der Ansatz eines Schritts liest den Typ am Beginn, die Schritte davor und `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld; ohne Wert von `direction` entfällt er | `ModelRelations` liest für den Ansatz `direction`, nicht den ganzen Schritt; Fall: Verstoß an `repeat` und falscher Ansatz nennen beide | Ansatz liest `repeat` mit: der Ansatz-Verstoß fehlt; Ansatz ohne `direction`: falscher Ansatz bei `REVERSE` | Lesart A: ohne Richtung ist der Anfang nicht bestimmt; Lesart C: `repeat` ändert den Anfang nicht | festgelegt |
+| F43 | `SPEC-119` Nr. 3 und b), `SPEC-253` Nr. 10 c) | scheitert die Transaktion des Übergangs nach `VERIFIED`: aus `RECONCILING` bleibt der Auftrag dort, aus `IN_PROGRESS` nach einem schreibenden Aufruf `RECONCILING`, ohne ihn `RETRYABLE`; beides zählt gegen `PROVISIONING_MAX_READ_RETRIES`, danach `QUARANTINED` mit `RETRIES_EXHAUSTED` | `OrderProcessor.verifiedNotWritten` und die fünf Fälle auf `RECONCILING` | Zustand nach dem Scheitern `RETRYABLE` trotz schreibendem Aufruf: Fall rot | Lesart 2: der Versuch hatte Zielwirkung, `RETRYABLE` heißt „ohne Zielwirkung“; Lesart 3: kein neuer Zustand und keine neue Kante, die geschlossene Liste in Nr. 3 nimmt den Anlass auf | festgelegt |
+| F44 | `SPEC-137` Nr. 11 a), c) (1), f) (bestehend) | das Ziel führt die Felder mit den Werten des Objekts; das Entfernen eines Werts aus einem nicht gesperrten Feld ist ein Entzug und zählt in `pending` ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) | `Revocations.goal` setzt die Felder, `pending` zählt Wertentfernungen; Start, wenn `TargetObject` `attributes` nach `SPEC-450` Nr. 2 führt | `pending` zählt allein `REVOKE` und Zustand: der Fall mit entferntem Wert endet ohne Entzug | Lesarten 2 und 3 verengten [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p); kein neuer Satz, die Stelle ist eindeutig | festgelegt |
+| F45 | `SPEC-339` Nr. 2, `SPEC-341` Nr. 3 | ein Mandant außer `DELETED`, auch gesperrt, ohne Zeile weicht ab: die Initialisierung schreibt die konfigurierte Zone mit `LIFECYCLE_TIME_ZONE_CHANGE`, `zoneChange.from` fehlt | Zelle „ohne Zeile“ der Matrix von `slice-529` mit Fall; ein `DELETED` Mandant ohne Zeile bleibt | Zeile ohne Ereignis geschrieben: der Fall findet kein Ereignis | ohne Ereignis wie beim Anlegen: die wirksame Zone wechselte ohne Audit, gegen [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Zeitzone“; Mandant ohne Zeile belassen: jede Operation bliebe `PERSISTENCE_UNAVAILABLE` ohne Weg zurück | festgelegt |
+| F46 | `SPEC-357` Nr. 2 | Quellbindung mit `adapterType` außer `csv` und `successfactors` ohne Quellprofil: ungültig, `OPERATOR_BINDING_INVALID`; ein Quellprofil unter der Kennung eines Connectors bleibt zulässig (`slice-412` Q1) | Fall „unbekannte Quellprofile werden abgewiesen“ trägt `SPEC-357` Nr. 2; der Fall mit Quellprofil unter `keycloak` bleibt | Prüfung auf ein Quellprofil entfernt: die Bindung `ghost` wird übernommen | Q1 abweisen: Quell- und Zielkennungen sind getrennte Mengen, eine Quellbindung wählt nie einen Connector; Lesart B: eine Bindung ohne Ortsvertrag liefe bis zum ersten Lauf | festgelegt |
+| F47 | `SPEC-440` Nr. 6 i); Vertrag nach [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md) | die Markierung teilnehmerpflichtig weist keine Löschung ab; das Modul des Typs führt vor Schritt h) die Folgen nach `SPEC-125` h) und i) aus | bis zur Annahme der ADR kein Code; der Fall „pflichtiger Modulteilnehmer lässt die Objektlöschung … offen“ entfällt dann mit Ziel F47, und `removing` entsteht mit Fall | `POLICY_UNAVAILABLE` beibehalten: der Fall „Identität löschen“ endet abgewiesen | Lesart B (Ist ohne Tag): eine Identität wäre nie löschbar, `SPEC-125` h) und i) liefen leer | festgelegt (Verhalten), ADR Proposed (Vertrag) |
+| F48 | `SPEC-388` Nr. 1 e) (2) und Signatur, `PRS-CT-01` | ein vorgemerkter Zugriff mit `validTo` ≤ `at` trägt in `planned` nicht bei; `planned` nimmt `at` (`RightsChange.at` bzw. Zeitpunkt der Entscheidung) | `RecordPlannedAccess` mit `at`; der Fall der Quelle trägt den Tag | Vergleich mit `at` entfernt: `PRS-CT-01` liefert den beendeten | Lesart B: bis zum Lauf der Zeitsteuerung zählte ein Recht, das nie entsteht, gegen `SPEC-424` Nr. 4 („Prüfungen … als beendet“) | festgelegt |
+| F49 | `SPEC-341` Nr. 10 | keine Voreinstellung an einer Operation der Ports und Verträge in `open-iam-api`, auch wo die Signaturen allein „Typen und Kennungen nach `SPEC-341` Nr. 10“ nennen | `keineOperationTraegtEineVoreinstellung` prüft alle Ports von `PORTS` | Voreinstellung an einem Parameter von `SourcePortRuns`: Fall rot | Lesart B: Kotlin- und Java-Aufrufer sähen verschiedene Verträge ([LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)) | festgelegt |
+
+**Satztabelle Policy/Modell/IAM** (Architect, 2026-12-18; Bereich `008008051..` auf `spec/specification.md`). Die
+Sicht ändert sich nicht: [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md)
+nutzt die Kante `MutationParticipant`, `planned` die Kante `PlannedRelationSource`. Ein allein umbrochener Satz steht
+nicht in der Tabelle.
+
+| Stelle | Satz in Kurzform | Frage | Ausgang |
+|---|---|---|---|
+| `SPEC-383` | Passung: `O` bei jedem Typ, `R(art)` allein bei gleichem `recordKind`, `T` allein bei `TENANT` | F32, F33 | `slice-365` |
+| `SPEC-384` Nr. 4 d) | `recordKind` außerhalb `SPEC-383` Nr. 2, `recordId` ohne Eintrag gleicher Art | F31 | `slice-365` |
+| `SPEC-384` Nr. 4 e) (2) | Felder bei `RECORD` und bei den anderen Arten | F31 | `slice-365` |
+| `SPEC-384` Nr. 4 e) (3) | Aktion bei `RECORD`; `O` bei jedem Typ | F32, F33 | `slice-365` |
+| `SPEC-384` Nr. 4 e) (5) | zweiter Datensatz gleicher Art und Kennung | F31 | `slice-365` |
+| `SPEC-384` Nr. 4 e) (5) | Listen innerhalb eines Eintrags als Mengen, Feldpfad des späteren Elements | F41 | `slice-415` |
+| `SPEC-387` Nr. 9 b) (4) | Ansatz liest `direction`, nicht `repeat` | F42 | `slice-452` |
+| `SPEC-387` Nr. 9 b) (4) | Doppel von Datensätzen und innerhalb eines Eintrags; Leser von `recordKind`, `recordId`, `targetRef`, `action` | F31, F41 | `slice-365`, `slice-415` |
+| `SPEC-382` Nr. 1 c) und Nr. 8 | Identität, die die Umsetzung nicht führt, wird bei jedem `active` verweigert | F38 | `slice-378` |
+| `POL-CT-24` | Fall dazu im Testkit | F38 | `slice-378` |
+| `SPEC-119` Nr. 3 (Einleitung, `IN_PROGRESS → RECONCILING`, `RECONCILING → RECONCILING`, b)) | gescheiterte Transaktion des Übergangs nach `VERIFIED` | F43 | `slice-435` |
+| `SPEC-253` Nr. 10 c) | dasselbe am Konto | F43 | `slice-435` |
+| `SPEC-339` Nr. 2, `SPEC-341` Nr. 3 | Mandant ohne Zeile, `zoneChange.from` fehlt | F45 | `slice-529` |
+| `SPEC-357` Nr. 2 | Quellbindung ohne Quellprofil ungültig; Quellprofil unter Connector-Kennung zulässig | F46 | `slice-446` Nr. 2 |
+| `SPEC-440` Nr. 6 i) | Markierung weist keine Löschung ab, Modul führt die Folgen vor h) aus | F47 | `slice-446` Nr. 6 (Fall entfällt); Bau nach Annahme von [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md) an der Zeile `wave-005-iam` der Roadmap |
+| `SPEC-388` Nr. 1 e) (2), Signatur von `planned`, `PRS-CT-01` | Vormerkung mit `validTo` ≤ `at` trägt nicht bei | F48 | `slice-446` Nr. 9 |
+| `SPEC-341` Nr. 10 | keine Voreinstellung an Ports und Verträgen in `open-iam-api` | F49 | `slice-448` Nr. 18 |
+| Historie | eine Zeile vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -526,6 +577,25 @@ Prozesskern (Architect, 2026-12-18):
 - **Zurückgestellt bis zum Merge von `slice-556`:** F17 (`SPEC-385` Nr. 7), F18 (Umwandlung `INTEGER` → `DECIMAL`,
   berührt dessen Teil b)), F19 Elementtyp (`SPEC-460` Nr. 3 c)), F25 Werttypen (`SPEC-460`). `slice-434` Nr. 14 bis 16
   und `slice-528` warten darauf.
+
+Policy, Modell, Provisionierung und IAM (Architect, 2026-12-18):
+
+- **F47** (`slice-446` Nr. 6), Annahme von
+  [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md). Empfehlung: annehmen.
+  Ohne die Operation `removing` ist eine Identität nicht löschbar, und `SPEC-125` h) und i) laufen leer. Preis: eine
+  Operation mehr am Vertrag `MutationParticipant`, die drei IAM-Module leer umsetzen. Kein CR-Bedarf.
+- Kein CR-Bedarf in diesem Gebiet: F38 hält
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a), F44
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p), F45
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „Zeitzone“ und F49
+  [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) wörtlich.
+- **Zurückgestellt bis zum Merge von `slice-556`:** F34 und F35 (`SPEC-460` Nr. 7 a) und Nr. 10, `SPEC-385` Nr. 4),
+  F36 und F37 (`SPEC-385` Nr. 6, 8 c) und 9), F39 (`SPEC-385` Nr. 7) und F40 (`SPEC-385`). `slice-375`, `slice-377`
+  und `slice-378` (F39, F40) warten darauf. Vorschlag für den Durchgang nach dem Merge, nicht festgelegt: Bei F39 und
+  F40 verweigert die Umsetzung (`DENY`), statt `FAILED` zu liefern, weil `POLICY_UNAVAILABLE` nach `SPEC-382` Nr. 7 ohne
+  Ende wiederholt würde. Ein unbekanntes und ein fremdes Ziel ergeben dieselbe Entscheidung
+  ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) c), i) und k)).
+- `slice-412` Q2 (Übergabe bei Reaktivierung des Mandanten) gehört nicht zu diesem Gebiet; Q1 fällt mit F46 zusammen.
 
 Kandidaten, die die Pläne schon nahelegen (Stand vor dem Durchgang):
 

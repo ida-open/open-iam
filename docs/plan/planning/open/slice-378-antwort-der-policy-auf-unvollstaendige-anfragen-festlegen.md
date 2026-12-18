@@ -41,6 +41,11 @@ Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Ar
 - Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: `DENY` oder `FAILED`, mit welcher
   Kennung.
 
+**Festgelegt** (slice-558 §3, F38, 2026-12-18): Der erste Punkt steht in `SPEC-382` Nr. 1 c) und Nr. 8 mit
+`POL-CT-24`: Eine Identität, die die Umsetzung im Mandanten nicht führt, auch die eines anderen Mandanten, wird bei
+jedem Wert von `active` verweigert, mit derselben Entscheidung wie eine, die es nicht gibt; E07 wird rot. Der zweite
+und dritte (F39, F40) liegen in `SPEC-385` und werden nach dem Merge von slice-556 festgelegt (slice-558 §6).
+
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
 r6, Auflage A-2), drei Lücken. Der Code ergibt in allen drei Fällen `DENY`. Die Mutationen E07 (unbekannte Identität wie
@@ -78,9 +83,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Eine Entscheidung des Architects legt die drei Antworten in `SPEC-382` Nr. 1 c) und `SPEC-385` Nr. 3
-      und Nr. 7 fest, mit Zeile in der Historie; eine ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit der
-      Stelle in `Schärft:`.
+- [ ] Festlegung: Die Antwort zur Identität steht in `SPEC-382` Nr. 1 c) und Nr. 8 (`POL-CT-24`); die Antworten zu
+      `explicit` und zur Relationsfrage stehen in `SPEC-385`, festgelegt nach dem Merge von slice-556.
 - [ ] Fälle: Je Zelle der Matrix ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit
       genau einer Erwartung nach der Festlegung, unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot.
@@ -111,7 +115,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-382` Nr. 1 c), `SPEC-385` Nr. 3 und 7, Historie) | update | Festlegung des Architects |
+| `spec/specification.md` | gelesen | `SPEC-382` Nr. 1 c) und Nr. 8 sind festgelegt; `SPEC-385` Nr. 3 und 7 nach dem Merge von slice-556 |
+| Policy-Vertragsfälle im Testkit | update | `POL-CT-24` |
 | `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `TenantModelPolicy`) | update | Antwort nach der Festlegung |
 | `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `TenantModelPolicyTest`) | update | Fälle je Zelle der Matrix |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -133,7 +138,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
 weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in
-`in-progress/`; aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+`in-progress/`; aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`. `SPEC-385` nennt die Antworten zu
+`explicit` und zur Relationsfrage (F39, F40).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

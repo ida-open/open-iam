@@ -43,8 +43,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   Schreiben von VERIFIED zählt …“, „ein dauerhafter Fehler beim Schreiben des Kontos endet nach den lesenden
   Wiederholungen in der Quarantäne“.
 
-Der Slice bringt die Entscheidung und zieht sie nach. Drei Lesarten stehen zur Wahl; welche gilt, entscheidet der
-Architect, nicht der Slice-Autor:
+Der Slice zieht die Entscheidung nach. **Festgelegt** (slice-558 §3, F43, 2026-12-18): Lesart 1 in `SPEC-119` Nr. 3
+und `SPEC-253` Nr. 10 c). Scheitert die Transaktion des Übergangs nach `VERIFIED`, bleibt der Auftrag in
+`RECONCILING`; aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf dorthin, ohne ihn nach `RETRYABLE`. Jedes
+zählt gegen `PROVISIONING_MAX_READ_RETRIES`, danach `QUARANTINED` mit `RETRIES_EXHAUSTED`. Lesart 2 ist verworfen, weil
+der Versuch Zielwirkung hatte, Lesart 3, weil weder Zustand noch Kante neu ist. Die Lesarten bei Aufnahme:
 
 1. **Spezifikation gilt:** Code und die fünf Fälle ändern sich auf `RECONCILING` (oder den Zustand, den der Architect
    nennt).
@@ -58,7 +61,6 @@ Bis zur Entscheidung tragen die fünf Fälle bei `SPEC-253` Nr. 10 c) allein den
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten — sie ist Sache des Architects; der Slice führt sie aus.
 - Keine Änderung des Lastenhefts — [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nennt den
   Zustand nicht; ein Widerspruch dort wäre ein Change Request.
 - Keine anderen Fälle von `SPEC-253` Nr. 10 c) — die übrigen Fälle (Atomarität, Lease-Verlust) tragen den Satz ohne
@@ -73,8 +75,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt eine der drei Lesarten fest; die Spezifikation (und bei Lesart 3 eine ADR) trägt
-  sie, und `SPEC-253` Nr. 10 c) widerspricht dem Code nicht mehr.
 - [ ] Angleichung: Code und die fünf Fälle (oder allein die Spezifikation bei Lesart 2) stimmen mit der Entscheidung
   überein; je Lesart wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen Arbeitsbaum rot
   gesehen.
@@ -97,20 +97,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-253` Nr. 10 c), Historie) | update | je nach Lesart: Satz zum Zustand angeglichen |
-| `iam/application/open-iam-provisioning/src/main/` (`OrderProcessor`, `OrderStateMachine`) | update | nur bei Lesart 1 oder 3 |
-| `iam/application/open-iam-provisioning/src/test/` (`KontoTest`, `FehlerwegeKontoTest`) | update | die fünf Fälle (Zustand) bei Lesart 1 oder 3; sonst nur der Freitext des Tags |
-| `docs/plan/adr/` | neu | nur bei Lesart 3 |
+| `spec/specification.md` (`SPEC-119` Nr. 3, `SPEC-253` Nr. 10 c)) | gelesen | festgelegt (Lesart 1) |
+| `iam/application/open-iam-provisioning/src/main/` (`OrderProcessor`, `OrderStateMachine`) | update | `verifiedNotWritten` nach Lesart 1 |
+| `iam/application/open-iam-provisioning/src/test/` (`KontoTest`, `FehlerwegeKontoTest`) | update | die fünf Fälle (Zustand) nach Lesart 1, ein Fall ohne schreibenden Aufruf (`RETRYABLE`) |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben.
+- Vor dem Code: die Mutation „anderer Zustand nach gescheitertem Schreiben“ je Weg (mit und ohne schreibenden Aufruf).
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-423` ist geschlossen; der Architect hat die Lesart genannt.
+**Start** (`next` → `in-progress`): `slice-423` ist geschlossen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
