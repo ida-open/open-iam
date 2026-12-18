@@ -229,7 +229,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
   `blf-testing` trägt
   [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md), die
   Typregistrierung und den Katalog
-  [slice-444](../next/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
+  [slice-444](../in-progress/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
   [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
   keine der Stellen dort ist eine dieser zwanzig (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz). Nr. 20
