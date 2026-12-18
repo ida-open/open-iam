@@ -163,3 +163,91 @@ aufnehmen kann.
 **E2E an der Closure:** nein — kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 **Übergabe:** an den Planner zur Closure; die Finding-Klassen gehen in §7 und von dort ins Beobachtungs-Register.
+
+## Nachverifikation
+
+**Gegenstand:** `f9a66b2a1` auf Zweig `slice-550`, Diff `main...slice-550` (Basis `12943087f`, `git merge-base HEAD
+main`). Grundlage: F-1 bis F-6 oben, die geänderte DoD a) und `PERS-CT-27` in beiden Geltungsräumen. Die Code-Nachschau
+`2026-12-18-slice-550-code.md` entstand parallel und ist weder gelesen noch geprüft.
+
+### Laufbelege der Nachverifikation
+
+- **Gate-Nachweis.** `.harness/state/gates-passed.head` nennt `57635da56`. `tools/harness/working-tree-hash.sh` in
+  einem Wegwerfklon von `f9a66b2a1` ergibt `2e1eca42…2b4d`, gleich `gates-passed.diffsha`. `make gates` lief auf dem
+  Inhalt von `f9a66b2a1` (Plan und Stempel danach committet); der Nachweis deckt diesen Stand.
+- **`make stempel-check`** (3 GB) Exit 0, „Selbstprobe und Stempel gueltig“, 47 von 49 stempelbaren Einheiten
+  übernommen, Stichprobe `test-open-iam-access-types-jdk25` und `test-open-iam-identity-jdk25`. Keine Zeile nennt
+  eine Integrations- oder Generator-Einheit ohne gültigen Stempel
+  ([ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- **`make umzugsbilanz`** (3 GB) Exit 0: Basis `12943087f`, Fälle 2972 → 2982, bilanzpflichtig 0, Befunde 0.
+- **Mutation M17** im Wegwerfklon von `f9a66b2a1`, enger Gradle-Lauf `:blf-testing:test` (Klassen `ContractViolation`
+  und `ContractGate`) unter `MemoryMax=6G`, vorher 10 GB verfügbar und ein schwerer Lauf eines anderen Arbeitsbaums:
+  `PERS-CT-27` allein unter `INSTALLATION` ist rot, allein „unit-of-work `TENANT_WORK_IN_OTHER_THREAD`“
+  (807 Fälle, 1 rot); unmutiert grün (`ContractViolationTest` 679 Fälle, 0 rot). Das bestätigt M17 in §3. Der Klon
+  ist entfernt.
+- **Matrix.** `docs/developer/spec-abdeckung.md` am Stand `f9a66b2a1` führt alle drei Integrationseinheiten als
+  „Einheit PASS“; `PERS-CT-27` steht mit Contract 1 und Integration 1.
+
+### Nachgerechnet
+
+- **DoD a), Kette.** Glied 1: Der neue Fall in `ObjectProcessRelationCommandsTest` setzt je Quelle (`open`, Modell,
+  Rechte, `typeOf`) eine `RejectedModelLoad` und ruft in `LoadRejections.within` den Befehl bzw. `mode`;
+  `assertSame` hält die Instanz, `noted` ist für `open` (`LoadRejections.model` um `guard.open` in
+  `ObjectProcessRelationCommands`) und für Modell und Rechte (`LoadRejections.model` um `models.active` und
+  `targets.current` in `ObjectMutationRights`) wahr, für `typeOf` falsch. Glied 2: S4 wirft die Abweisung aus dem
+  Handler über `raise` in `LoadRejections.model` im Vorgang von `step`; `stepSource` reicht die vermerkte unverändert,
+  `finishStepFailure` erfasst `LOADED` mit Stand und `RULE_PACKAGE_INTEGRITY_FAILED`, Code `POLICY_UNAVAILABLE` liegt in
+  `POLICY_RETRY_CODES`, also kein Versuch (`step_attempts` 0), `RETRY`; der zweite Durchlauf erfasst ein zweites
+  Ereignis. S5 ebenso aus `mode`, `handlerCalls` 0. Naht: `Basiskomposition.processes` reicht
+  `objects.processRelations.handlers(...)` und `objects.processRelations::mode` ohne Hülle an den Kern. Die Kette trägt
+  die DoD-Zeile in ihrer neuen Form; die Hülle steht als akzeptiertes Negativ in §3, nicht als Zusage.
+- **`PERS-CT-27`.** `workRunsInTheCallingThread` fährt `execute` aus einem eigenen Faden je für `Tenant(A)` und
+  `Installation`; `WORK_IN_OTHER_THREAD` verlegt allein `Installation`, `TENANT_WORK_IN_OTHER_THREAD` allein `Tenant`,
+  jede färbt also genau eine Runde der Schleife rot. Gegen PostgreSQL fährt `UnitOfWorkContract.run` mit
+  `PostgresUnitOfWork` im Modus `COMMITTED` beide Geltungsräume; der neue Fall nimmt `rightsSnapshot` (Zweig
+  `withSharedRights`) unter `Tenant(A)`. `READ_ONLY` geht durch denselben Zweig wie `COMMITTED`.
+- **Plan-Kopf gegen Diff (F-3).** Der Bezug nennt
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), die Spec-Stellen nennen
+  `SPEC-441` Nr. 9; der Diff von `spec/specification.md` berührt `SPEC-441` Nr. 2 a), b), Nr. 9 und `SPEC-082`.
+  Erledigt.
+- **Datei-Tabelle gegen Diff (F-4).** Jede Datei aus `git diff --name-only main...slice-550` außer den Reports unter
+  `docs/reviews/` liegt unter einer Zeile: `ProcessStepSource.kt`, `ProcessKernelFixture`, der Umzug nach `frist`
+  samt `DefaultAuthorizationStep` und `SecurityTest`, Testfixtures und Tests von `blf-testing`,
+  `PersistenzVertragsfaelleTest` (jetzt mit geänderter Datei), Beispiele und `erwartet.txt`. Erledigt.
+
+### DoD Punkt für Punkt, Stand `f9a66b2a1`
+
+| DoD-Punkt | Urteil | Beleg |
+|---|---|---|
+| a) Vorgang im Prozesspfad | erfüllt | Kette oben nachgerechnet; M12 bis M14 laut §3, M12 in der ersten Runde nachgefahren; F-2 erledigt |
+| b) Fremde Ausnahme aus einem Befehl | erfüllt | unverändert gegenüber der ersten Runde; Matrix oben |
+| c) Faden | erfüllt | Zone `frist` als Paket in `.a-check.yml`, `SPEC-082` a), Beispiel B40 dreiteilig, Proben in §3; `PERS-CT-27` in beiden Geltungsräumen, M17 nachgefahren |
+| Zustands- und Satztabelle | erfüllt | Zeile `SPEC-441` Nr. 2 a) nennt beide Geltungsräume und M15, M16; F-5 bleibt INFO |
+| Mutationen je Zelle und Markierung | erfüllt | M1 bis M20 in §3; M17 hier bestätigt |
+| Tags, `make spec-abdeckung`, Matrix mit Commit | erfüllt | Matrix im Commit `f9a66b2a1` nach dem Merge `35244f6a1`, Integrationseinheiten „Einheit PASS“; F-1 erledigt |
+| `make stempel-check` | erfüllt | Exit 0, keine Integrations- oder Generator-Einheit ohne gültigen Stempel |
+| E2E bei Auslöser nach `SPEC-542` Anm. 10 Nr. 7 | entfällt | kein Pfad des Diffs unter `referenzanwendung/`, in `gradle/`, Build-Skripten oder den Skripten `durchstich.sh`, `durchstich-keycloak.sh`, `durchstich-schema.sh` |
+| `make gates` grün | belegt | Hash des Inhalts von `f9a66b2a1` gleich dem Nachweis |
+| Review | Spec-Review und Code-Review liegen vor; Code-Nachschau entsteht parallel | — |
+| Doku-Update | erfüllt | `SPEC-082` a) mit Paket `frist`, `SPEC-441` Nr. 9 mit beiden Geltungsräumen, Historie; `harness/sensors/architecture-check.md` Beispiel 40 und Grenze 11 mit `frist` |
+| Closure-Pflichten | offen | Closure; §7 trägt die Kette zu DoD a) schon |
+
+Abgleich mit „Ausdrücklich NICHT“, „Benannt statt gebaut“ und den Grenzen von slice-531: Die neue DoD a) sagt keine
+Komposition bis ins Audit zu; C2 bleibt Ausnahme mit Grund.
+
+### Findings der Nachverifikation
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | INFO | `main` ist seit der Basis `12943087f` um vier Commits weiter (slice-551 Teil A) und ändert `spec/specification.md`; die Closure merged `main` erneut, erzeugt danach die Matrix neu und fährt `make stempel-check` und `make gates` auf dem Stand für `main`. | DoD §2 Tags; `AGENTS.md` §6 (Beleg mit Commit) | `git log 12943087f..main` | ja — `git merge-base HEAD main` | Closure-Stand weicht von der Basis ab |
+
+F-1 bis F-4 sind erledigt, F-5 bleibt INFO ohne Handlungsbedarf. N-1 ist dieselbe Klasse wie F-6; sie ist kein
+Fehler des Zweigs, sondern die Folge paralleler Slices und an der Closure ganz abgedeckt, wenn der letzte Merge von
+`main` vor Matrix, `make stempel-check` und `make gates` liegt.
+
+### Verdikt der Nachverifikation
+
+**Merge-blockierend:** nein. Alle drei Liefer-Punkte sind belegt, die geänderte DoD a) ist gegen den Code
+nachgerechnet, `PERS-CT-27` hält beide Geltungsräume, und `make gates` deckt `f9a66b2a1`.
+
+**E2E an der Closure:** nein — kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
