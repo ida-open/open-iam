@@ -12,9 +12,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
-[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse).
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
-**Berührte Spec-Stellen:** `SPEC-041` i) · `SPEC-401` Nr. 3 e) (1) und (3) · `SPEC-441` Nr. 2 a) und b) ·
+**Berührte Spec-Stellen:** `SPEC-041` i) · `SPEC-401` Nr. 3 e) (1) und (3) · `SPEC-441` Nr. 2 a) und b), Nr. 9 ·
 `SPEC-386` Nr. 5 · `SPEC-005` Nr. 3 · `SPEC-462` Nr. 7 · `SPEC-082` (`ARCH-NEG-40`).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-550`
@@ -86,10 +87,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Vorgang im Prozesspfad (a)).** `ProcessKernel` öffnet `LoadRejections.within` um Befehl und Auswertung eines
       Schritts. Fall zu
-      [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete): Eine
-      eigene Abweisung aus `guard.open` in `ObjectProcessRelationCommands` steht mit Stand und Ereignis `LOADED` im
-      Audit (`SPEC-041` i)). Die Mutation „`guard.open` ohne `LoadRejections.model`“ ist rot, ebenso je eine Mutation
-      der Quellen in `prepareRelation`.
+      [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) als Kette
+      aus zwei Fällen (§3, Nachtrag nach dem Code-Review): In `blf-engine` verlässt eine eigene Abweisung aus
+      `guard.open` in `ObjectProcessRelationCommands` den Handler als dieselbe Instanz und vermerkt; im Kern steht eine
+      vermerkte Abweisung aus dem Befehl mit Stand und Ereignis `LOADED` im Audit (`SPEC-041` i)). Die Mutation
+      „`guard.open` ohne `LoadRejections.model`“ ist rot, ebenso je eine Mutation der Quellen in `prepareRelation`.
 - [ ] **Fremde Ausnahme aus einem Befehl (b)).** Fälle je Zelle der Matrix in §3: Eine fremde Ausnahme aus einem
       Befehl trägt keinen Stand, erzeugt kein Ereignis eines Ladevorgangs und scheitert mit ihrem Code nach
       `retryPolicy` (`SPEC-441` Nr. 2 a), `SPEC-005` Nr. 3); die eigene
@@ -215,10 +217,11 @@ Form für den Implementer:
 - `.a-check.yml`, eine Zeile unter `constructs`: `match: regex`, `strings: ignore`, Muster sinngemäß
   `\bsuspend\b|\bkotlinx?\.coroutines\b|\bThread\s*\(|\bThread\.(ofVirtual|ofPlatform|startVirtualThread)\b|`
   `\bthread\s*[({]|\bExecutors?\b|\bExecutorService\b|\bCompletableFuture\b|\bForkJoinPool\b|\bparallelStream\b`.
-  Die Zone (erlaubt) sind `/adapter/driving/`, `blf/testing/`, die Datei `SystemRolesAtDecision.kt` in `blf-security`
-  mit ihrem ganzen Pfad und die Verzeichnisse unter `iam/`. Keine Zone darf einen Pfad unter `blf/` außer diesen
-  treffen; `openiam/` steht in jedem Paketpfad, im Zweifel die IAM-Verzeichnisse einzeln nennen wie die Sperrliste der
-  Typmodule. a-check prüft Zeilen außerhalb von Kommentaren; mit `strings: ignore` bleiben Zeichenketten ohne Befund.
+  Die Zone (erlaubt) sind `/adapter/driving/`, `blf/testing/`, das Paket `frist` von `blf-security` (Pfad bis
+  `…/blf/security/frist/`, keine Datei; Nachtrag nach dem Code-Review) und die Verzeichnisse unter `iam/`. Keine
+  Zone darf einen Pfad unter `blf/` außer diesen treffen; `openiam/` steht in jedem Paketpfad, im Zweifel die
+  IAM-Verzeichnisse einzeln nennen wie die Sperrliste der Typmodule. a-check prüft Zeilen außerhalb von Kommentaren;
+  mit `strings: ignore` bleiben Zeichenketten ohne Befund.
 - Der Bestand bleibt grün: Worker in `adapter.driving`, Executors im Testkit, `Thread.ofVirtual` allein in
   `SystemRolesAtDecision`, `Thread` im KDoc von `Persistence.kt` als Kommentar. Den Beleg gibt der erste Lauf von
   `make architecture-check`.
@@ -236,6 +239,33 @@ Form für den Implementer:
   `LoadRejections` nennt `ARCH-NEG-40`.
 - Die Proben ändern `.a-check.yml` und Beispiele; ob das ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 ist, prüft die
   Closure (§6, zweites Risiko).
+
+Nachtrag nach dem Code-Review (`docs/reviews/2026-12-18-slice-550-code.md`, F-1 bis F-3; Verifikation F-2, F-3):
+
+- **F-1, Zone des Fristwächters.** Eine Zone, die eine einzelne Datei nennt, ist nach
+  [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f) eine Ausnahme, und für
+  `architecture-check` gibt es keine. Die ADR bleibt, wie sie ist. `SystemRolesAtDecision` zieht in das neue Paket
+  `io.github.pt9912.openiam.blf.security.frist`, dessen Rolle `ARCH-NEG-40` a) nennt: ein Driven Port ohne
+  `Transaction` auf eigenem Thread mit Frist. Die Zone nennt das Paket, wie `adapter.driving` ein Paket mit Rolle ist.
+  Ein Owner und ein Ablaufdatum nach
+  [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
+  braucht es nicht, weil keine Ausnahme vorliegt. Umzug und Inhalt sind zwei Commits (`AGENTS.md` §3.3). Beispiel
+  `B41` (oder eine zweite Datei unter `B40`, als Variante desselben Falls nach
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1): `Thread.ofVirtual` in
+  `blf-security` außerhalb von `frist` ergibt `construct-leak`, dieselbe Zeile in `frist` bleibt ohne Befund. Ob
+  Code im Paket eine `Transaction` erhält, hält das Review (`ARCH-NEG-40` b)).
+- **F-2, Geltungsräume von `PERS-CT-27`.** Der Fall fährt `execute` je einmal mit `TENANT(A)` und mit `INSTALLATION`
+  und erwartet beide Male den rufenden Thread. Die Verletzung des Doubles verlegt `work` in beiden Geltungsräumen. Den
+  `TENANT`-Weg des PostgreSQL-Adapters (`IsolationMode.RIGHTS`) fährt die Integrationseinheit.
+- **F-3 (Verifikation F-2), Fall bis ins Audit.** Die DoD-Zeile a) nennt jetzt die gebaute Kette aus zwei Fällen. Den
+  ganzen Weg mit Persistenz zeigte allein ein Durchstich gegen PostgreSQL mit beschädigtem Modellstand. Das wiegt den
+  Aufwand nicht auf, weil die Naht zwischen beiden Gliedern die Bindung in `Basiskomposition.processes` ist: Die
+  Komposition reicht die Handler der Komponente unverändert an den Kern. Akzeptiertes Negativ: Eine Hülle dort, die
+  Ausnahmen abbildet, trennte Instanz und Vermerk, ohne dass ein Fall rot wird. Eine solche Hülle widerspräche
+  `SPEC-401` Nr. 3 e) („reicht sie unverändert“), das Review hält das.
+- **Verifikation F-3.** Der Kopf nennt
+  [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+  und `SPEC-441` Nr. 9.
 
 **Akzeptierte Negative** (bewusst ohne Folge-Slice):
 
