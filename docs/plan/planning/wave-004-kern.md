@@ -162,7 +162,7 @@ vergessen wird.
 | [slice-543](next/slice-543-standwahl-ohne-eigenaenderungen.md) | Standwahl ohne Eigenänderungen | SPEC-401, SPEC-457, SPEC-386, `CO-008` R-16 |
 | [slice-544](open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | Wegwechsel mit Rückwechselgrenze | SPEC-401, SPEC-124 |
 | [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
-| [slice-548](open/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
+| [slice-548](next/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 
 ### Anschlussbedingungen aus der Roadmap
 
