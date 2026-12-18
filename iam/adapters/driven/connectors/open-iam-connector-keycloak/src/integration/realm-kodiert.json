@@ -1,7 +1,13 @@
 {
   "realm": "İzmir Ì 100%2F",
   "enabled": true,
+  "adminPermissionsEnabled": true,
   "clients": [
+    {
+      "id": "5e1f0003-0000-4000-8000-0000000000a1",
+      "clientId": "realm-management",
+      "bearerOnly": true
+    },
     {
       "clientId": "openiam-provisioning",
       "enabled": true,
@@ -17,6 +23,51 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "admin-permissions",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "policyEnforcementMode": "ENFORCING",
+        "allowRemoteResourceManagement": true,
+        "policies": [
+          {
+            "name": "openiam-provisioning",
+            "type": "user",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "users": "[\"service-account-openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "clients",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Clients",
+              "resources": "[\"5e1f0003-0000-4000-8000-0000000000a1\"]",
+              "scopes": "[\"view\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Users",
+              "resources": "[\"Users\"]",
+              "scopes": "[\"view\", \"manage\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          }
+        ]
+      }
     },
     {
       "clientId": "openiam-fixture",
@@ -43,8 +94,9 @@
       "clientRoles": {
         "realm-management": [
           "query-users",
-          "view-users",
-          "manage-users"
+          "query-clients",
+          "query-groups",
+          "view-users"
         ]
       }
     },

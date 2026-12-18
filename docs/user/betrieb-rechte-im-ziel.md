@@ -185,8 +185,8 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - eine Kollation der Datenbank von Keycloak, die `master` aus keinem Namen liest, den die Regel oben nicht als
   `master` erkennt (etwa über einen Buchstaben einer anderen Schrift oder einen Buchstaben, den sie als zwei liest);
   das Framework erkennt eine solche Gleichsetzung nicht, und Zugangsdaten des Connectors im Realm `master` gibt es
-  nicht: Mit ihnen erhielte ein solcher Auftrag ein Token, und die Prüfung der eigenen Rechte, die ihn dann aufhalten
-  soll, führt der Keycloak-Connector nicht,
+  nicht: Mit ihnen erhielte ein solcher Auftrag ein Token; der Selbsttest (unten) findet dort den Client
+  `realm-management` nicht und hält ihn mit `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf auf,
 - Administratorzugang zum Realm des Ziels,
 - die Rollen, Gruppen und Clients der Positivliste,
 - **keine Verwalterkonten im Realm:** kein Benutzer und kein Service-Account mit Rechten aus `realm-management`, außer
@@ -207,8 +207,7 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
    `query-users`, `query-clients`, `query-groups`, `view-users`
    (`POST /{realm}/users/{benutzer}/role-mappings/clients/{realm-management}`). **Keine weitere**, auch nicht über eine
    Gruppe oder zusammengesetzte Rolle: Jede weitere Rolle aus `realm-management` gibt dem Client Verwaltungsrechte, die
-   er nicht braucht. Der Keycloak-Connector arbeitet mit ihr weiter; die Prüfung, mit der er dann verweigern soll
-   (Selbsttest, unten), führt er noch nicht.
+   er nicht braucht. Der Keycloak-Connector verweigert dann jede Arbeit in diesem Realm (Selbsttest, unten).
 4. Legen Sie am Client `admin-permissions` eine Richtlinie an, die genau diesen Benutzer
    (`service-account-<Client-ID>`) nennt: `POST /{realm}/clients/{admin-permissions}/authz/resource-server/policy/user`
    mit `name`, `users` und `logic` = `POSITIVE`.
@@ -234,26 +233,31 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - wird das Zuweisen einer Rolle oder Gruppe außerhalb der Berechtigungen mit 403 verweigert
   ([Begrenzung prüfen](#die-begrenzung-prüfen)).
 
-Vorgesehen ist, dass der Connector den ersten Punkt selbst prüft, **vor jeder Arbeit im Ziel** (Selbsttest): Nennt
-die Antwort nicht genau die vier Rollen, also ist sie leer, fehlt eine oder ist eine weitere dabei, verweigert er.
+Den ersten Punkt prüft der Keycloak-Connector selbst (Selbsttest): in jedem Auftrag und in jedem Lesen des
+Istzustands, nachdem er das Token erhalten hat und **bevor er im Ziel etwas anderes liest oder schreibt**. Er sucht den
+Client `realm-management` und seinen eigenen Service-Account `service-account-<Client-ID>` und liest dessen effektive
+Rollen an `realm-management`. Findet er Client oder Benutzer nicht genau einmal oder nennt die Antwort nicht genau die
+vier Rollen — sie ist leer, eine fehlt oder eine weitere ist dabei, gleich ob unmittelbar, aus einer Gruppe oder aus
+einer zusammengesetzten Rolle —, endet der Auftrag dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf: kein
+Deaktivieren, kein Entzug, keine Anlage. Ebenso endet er, wenn Keycloak auf einen dieser Aufrufe mit 403 oder 404
+antwortet oder eine Antwort liefert, die der Connector nicht lesen kann. Das Ergebnis gilt allein für diesen Auftrag.
 `query-users` und `query-groups` nennt Keycloak auch allein aufgrund von `view-users`; ob Sie sie unmittelbar
-zugewiesen haben, prüft der Selbsttest deshalb nicht.
+zugewiesen haben, prüft der Selbsttest deshalb nicht. Den Service-Account findet er über seinen Namen; dass Keycloak ihn
+nach der Client-ID benennt, setzt er voraus.
 
-> **Der Keycloak-Connector führt den Selbsttest noch nicht.** Eine fehlende Rolle zeigt sich erst, wenn Keycloak einen
-> Aufruf verweigert; eine weitere Rolle hält ihn nicht auf. Prüfen Sie den ersten Punkt deshalb selbst, nach der
-> Einrichtung und nach jeder Änderung am Client, auch an Rollen, die er über Gruppen, zusammengesetzte Rollen oder
-> Voreinstellungen des Realms erhält. Sobald der Connector den Selbsttest führt, legt eine versehentlich vergebene
-> Rolle ihn still, auch Sicherheitssperren und Austritte: Vergeben Sie dem Client nichts nebenbei.
+> **Eine versehentlich vergebene Rolle aus `realm-management` legt den Connector still,** auch Sicherheitssperren und
+> Austritte in diesem Realm. Vergeben Sie dem Client nichts nebenbei, auch nicht über Gruppen, zusammengesetzte Rollen
+> oder Voreinstellungen des Realms, und prüfen Sie nach jeder Änderung am Client den ersten Punkt.
 
 **Wenn es scheitert:**
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
 | Aufträge mit `CREDENTIALS_INVALID` | Der Client-Scope `kc-admin-api` fehlt oder ist nur optional (Schritt 2); die Admin API weist den Aufruf dann mit 401 ab |
-| **Alle** Aufträge mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahmen mit `INVENTORY_FAILED` | Erst mit dem Selbsttest, den der Keycloak-Connector noch nicht führt; bis dahin gilt die Zeile darunter. Selbsttest: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5) |
+| **Alle** Aufträge mit `INSUFFICIENT_RIGHTS` | Der Selbsttest scheitert: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben, auch über eine Gruppe (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5). Die Bestandsaufnahme führt der Keycloak-Connector noch nicht |
 | Ein Auftrag mit `INSUFFICIENT_RIGHTS` | Keycloak verweigert den Aufruf: eine Berechtigung fehlt (Schritt 5), oder das Konto steht in der [geschützten Gruppe](#keycloak-verwalterkonten-schützen) |
 | Ein Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner Berechtigung (Schritt 5), oder die Client-Rolle enthält Verwaltungsrechte: Keycloak führt sie dann nicht als zuweisbar |
-| **Alle** Aufträge mit Zuordnungen mit `TARGET_DEFINITION_MISSING`, Bestandsaufnahmen scheitern | Ein Client, den die Positivliste nennt, wird nicht gefunden: Er fehlt oder steht nicht in der Berechtigung auf `Clients` (Schritt 5). Deaktivieren und die Entzüge ohne diesen Client sind trotzdem ausgeführt |
+| **Alle** Aufträge mit Zuordnungen mit `TARGET_DEFINITION_MISSING` | Ein Client, den die Positivliste nennt, wird nicht gefunden: Er fehlt oder steht nicht in der Berechtigung auf `Clients` (Schritt 5). Deaktivieren und die Entzüge ohne diesen Client sind trotzdem ausgeführt |
 
 Beheben Sie die Ursache und [nehmen Sie die Aufträge wieder
 auf](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
@@ -285,13 +289,28 @@ als Administrator:
 
 - an einem Testbenutzer: anlegen, suchen, lesen, ändern, **deaktivieren**, aktivieren, löschen, eine Rolle und eine
   Gruppe der Positivliste zuweisen, zurücklesen und **entziehen**,
-- die Attribute Ihrer Abbildung und das Kennzeichen des Eigentumsnachweises: schreiben und lesen,
+- das Kennzeichen des Eigentumsnachweises: schreiben und lesen; die übrigen Attribute der Abbildung schreibt der
+  Keycloak-Connector noch nicht (unten),
 - das Auflisten der Benutzer über mehrere Seiten, möglichst mit einem Bestand in der Größe Ihres Realms,
 - erhalten Programme Rechte, an einem Test-Service-Account: finden, Rolle zuweisen, Gruppe beitreten, Zuordnungen
   lesen, Client-Rolle entziehen, Gruppe verlassen, deaktivieren und aktivieren.
 
 Scheitert etwas, setzen Sie den Connector nicht produktiv ein: Ohne Deaktivieren und Entziehen wirken Sperre und
 Austritt nicht.
+
+**Was der Keycloak-Connector noch nicht führt:**
+
+- **Attribute der Abbildung:** Bei der Anlage sendet er allein Benutzernamen, `enabled` und das Kennzeichen des
+  Eigentumsnachweises. Weitere Attribute, auch freigeschaltete Felder, setzt und vergleicht er nicht.
+- **Löschen:** Einen Benutzer löscht er nicht, auch wenn die Abbildung das Löschen zulässt. Wird eine Person gelöscht,
+  stellt das Framework keinen Löschauftrag, sondern einen zum Deaktivieren ohne Zuordnungen: Das Konto wird
+  deaktiviert, die Zuordnungen der Positivliste werden entzogen, und das Konto bleibt bestehen. Ein ausdrücklicher
+  Auftrag zum Löschen an den Connector löscht ebenfalls nicht: Er entzieht allein die Zuordnungen und deaktiviert
+  nicht. Löschen Sie das Konto mit den Mitteln von Keycloak.
+- **Konten von Programmen:** Von den Regeln für Service-Accounts hält er allein zwei: Er legt keinen an
+  (`MAPPING_VIOLATION`), und einen Auftrag auf seinen eigenen weist er ab (`PRIVILEGE_EXCEEDED`). Die Bestandsaufnahme
+  liest er nicht, Verwaltungsrechte eines Service-Accounts erkennt er nicht, und eine Rolle aus `realm-management` in
+  der Positivliste weist er nicht ab: Nehmen Sie keine auf.
 
 **Was der Connector sieht und was nicht:**
 
@@ -328,10 +347,10 @@ enthält; sich selbst kann er `manage-users` nicht geben. Er kann weder Clients 
 - **Client-Geheimnisse:** Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für diesen Client
   lesbar, und er kann sich als sie anmelden. Nehmen Sie keine Rollen eines Clients in die Positivliste, dessen
   Geheimnis er nicht kennen darf.
-- **Selbsttest:** Der Keycloak-Connector führt ihn noch nicht; weder eine fehlende noch eine weitere Rolle aus
-  `realm-management` hält ihn heute vor der Arbeit im Ziel auf. Auch geführt erkennt er weder fehlende oder zu weite
-  Berechtigungen noch Rollen außerhalb von `realm-management` noch die geschützte Gruppe. **Solange er scheitert,
-  wirken auch Sicherheitssperre und Austritt in diesem Ziel nicht;** sperren Sie dann mit den Mitteln von Keycloak.
+- **Selbsttest:** Er prüft allein die Rollen des Service-Accounts am Client `realm-management`. Fehlende oder zu
+  weite Berechtigungen, Rollen außerhalb von `realm-management` und die geschützte Gruppe erkennt er nicht.
+  **Solange er scheitert, wirken auch Sicherheitssperre und Austritt in diesem Ziel nicht;** sperren Sie dann mit den
+  Mitteln von Keycloak.
 - **Verwaltungsrechte über die Positivliste:** Prüfen Sie, bevor Sie eine Rolle oder Gruppe in die Positivliste
   aufnehmen, ob sie Verwaltungsrechte vermittelt, und nehmen Sie sie dann nicht auf. Wer so Verwaltungsrechte erhält,
   ist ein Verwalterkonto: [Schützen Sie es](#keycloak-verwalterkonten-schützen). Erhält der Client selbst solche Rechte,

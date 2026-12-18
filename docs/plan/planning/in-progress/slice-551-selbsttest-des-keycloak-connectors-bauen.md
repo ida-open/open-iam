@@ -97,10 +97,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung (Teil A): Nr. 1 c) nach V-10 gefasst; Nr. 9 lässt für Nr. 2 aus §1 nichts zu raten, sonst ist sie
+- [x] Festlegung (Teil A): Nr. 1 c) nach V-10 gefasst; Nr. 9 lässt für Nr. 2 aus §1 nichts zu raten, sonst ist sie
       ergänzt — ohne ADR und Slice im Text, mit Zeile in der Historie. Ein Spec-Review unter `docs/reviews/` liegt
       vor, bevor der erste Fall entsteht.
-- [ ] Fall und Code (Teil B): Zustandsraum und Satztabelle (jeder Satz von Nr. 9 und Nr. 9 a) bis e) mit Ausgang:
+- [x] Fall und Code (Teil B): Zustandsraum und Satztabelle (jeder Satz von Nr. 9 und Nr. 9 a) bis e) mit Ausgang:
       Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund) stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
       Wortlaut von Nr. 9: Client `realm-management` (gefunden · nicht gefunden) · eigener Service-Account (gefunden ·
       nicht gefunden) · Menge der Rollennamen (genau die vier · leer · je eine der vier fehlt · eine weitere, darunter
@@ -114,21 +114,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Schreiben im Ziel, und das Bestehen mit der Pflichteinrichtung. Jeder neue Fall trägt das Tag der Stelle und wird
       unter einer je Fall benannten Mutation rot; `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit
       vor.
-- [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` und das KDoc von
+- [x] Doku-Update: `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` und das KDoc von
       `KeycloakTarget` nennen den Selbsttest als geführt; die Sätze „führt der Keycloak-Connector noch nicht“ entfallen.
       Die übrigen Teile der Grenze im KDoc der Klasse (Attribute der Abbildung, Löschen, Konten von Programmen über das
       Verbot der Anlage hinaus) sind gegen beide Dokumente gelesen: Jede Aussage über sie nennt die Grenze oder einen
       Träger in `open/` oder `next/` (slice-549, Verifikation, Nachschau „Wiederkehrende Klassen“).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -142,8 +142,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-220` Nr. 1 c), Nr. 9, Historie) | update | Teil A: V-10 und, wo nötig, Aufrufe und Reihenfolge des Selbsttests |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`, KDoc) | update | Teil B: Selbsttest vor jedem anderen Lesen oder Schreiben in `readState` und `apply`; die Grenze „Selbsttest … führt er nicht“ im KDoc der Klasse und an `readsAsMaster` entfällt |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetSelbsttestTest` neu, `TargetTestBase`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e); die Basis beantwortet den Selbsttest in den bestehenden Fällen mit der Pflichtmenge |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, Realm-Import) | update | Integrationsfall: Service-Account mit `view-realm` und mit Rolle aus einer Gruppe, Bestehen mit der Pflichteinrichtung |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetSelbsttestTest` neu, `TargetTestBase`, `KeycloakTargetTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e); die Basis beantwortet den Selbsttest in den bestehenden Fällen mit der Pflichtmenge; der langsame Server in `KeycloakTargetTest` beantwortet ihn sofort und hält allein die übrigen Aufrufe |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakZiel`, `realm-openiam-ziel.json`, `realm-kodiert.json`) | update | Integrationsfall: Service-Account mit `view-realm` und mit Rolle aus einer Gruppe, Bestehen mit der Pflichteinrichtung; der Proxy führt die Anfragen in Reihenfolge; der kodierte Realm trägt die Pflichteinrichtung |
 | `harness/README.md` (Zeile `make integration-test-open-iam-connector-keycloak`), `harness/sensors/integration-test.md` | update | Die Einheit fährt einen neuen Fall (`AGENTS.md` §4) |
 | `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` | update | Selbsttest als geführt; Fehlerbild `INSUFFICIENT_RIGHTS` und Grenze nach Nr. 9 e) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
@@ -195,6 +195,203 @@ Bau hängt:
   `rejectedRevocations`; in `readState`: keine Treffer, `failure` gesetzt, keine Suche nach Nr. 10 b).
 - Pfad: Kennungen aus (1) und (2) als prozentkodiertes Segment (Kennung mit `/` bleibt ein Segment, `SEC-16`).
 
+### Teil B — Weg (Implementer, 2026-12-18)
+
+Gelesen wurden: `KeycloakTarget` (`readState`, `apply`, `create`, `Call` mit `raw`, `check`, `fetchToken`,
+`transmit`), `Grants.kt` (`UserGrants.clientUuid`, `segment`), alle Fälle unter `src/test/` des Connectors,
+`TargetTestBase`, die Integrationseinheit (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `KeycloakZiel`, beide
+Realm-Dateien), `RealmRechteKopplungTest`, die Realm-Dateien unter `referenzanwendung/keycloak/` (beide tragen am
+Service-Account von `openiam-provisioning` genau die vier Rollen), `SPEC-542` Anm. 10 Nr. 6 und Nr. 7, `SPEC-513`
+Anm. 6 Nr. 3.
+
+- **Stellung:** `readState` und `apply` bauen den Aufruf (`Call`, Nr. 1 c)), dann entscheidet `apply` ohne Aufruf:
+  eigener Service-Account nach Nr. 8 f) und h) (`PRIVILEGE_EXCEEDED`), dann bei Anlage (ohne `externalId`) Abgleichswert
+  ohne Text, `service-account-` und `ownershipMarker` (`MAPPING_VIOLATION`, Nr. 1 b), Nr. 8 c)). Danach läuft der
+  Selbsttest (`Call.selfTest`), dessen erster Aufruf das Token holt. Erst danach folgen Suche, Lesen, `recordCreation`,
+  `beforeWrite` und jedes Schreiben. Jeder andere Aufruf über `Call` setzt den bestandenen Selbsttest voraus.
+- **`readState` vor dem Token:** Ohne `externalId` und mit einem Abgleichswert, der kein Text ist (oder ohne Wert),
+  endet `readState` mit `MAPPING_VIOLATION` vor dem Token (Nr. 9 h), Review F-6). Mit `externalId` entscheidet erst
+  die Suche über die Kennung. Weitere Abbrüche allein aus Auftrag, Abbildung und Zugangsdaten: `master`, Name des
+  Realms, Zugangsdaten ohne genau eine Referenz (Bau von `Call`), Anlage nach `planCreation`, eigener Service-Account;
+  die Ablehnung einer unbekannten Art und der Standard-Rolle folgt nach den Entzügen (Nr. 6 a)) und bleibt danach.
+- **Eigener Service-Account vor dem Token:** Die Zugangsdaten löst `apply` allein auf, wenn der Abgleichswert ohne
+  Groß-/Kleinschreibung mit `service-account-` beginnt; das erste Token nimmt die so aufgelösten Zugangsdaten, damit
+  Prüfung und Selbsttest dieselbe `clientId` sehen. Lösen sie sich nicht als Client-Zugangsdaten auf, ist das Konto
+  nicht als eigenes erkannt, und der Aufruf endet beim Token mit `CREDENTIALS_INVALID`.
+- **Bindung der `clientId`:** Das Token des Aufrufs bindet die `clientId` der Zugangsdaten, mit denen es geholt wurde.
+  Liefert eine Erneuerung im selben Aufruf eine andere (genauer Vergleich), endet er mit `INSUFFICIENT_RIGHTS`, bevor
+  ein neues Token angefordert ist.
+- **Ausgänge im Selbsttest:** 404 und jede 2xx, deren Rumpf über der Grenze `MAX_BODY` liegt, kein JSON ist, keine
+  Liste ist, deren Einträge keine Objekte sind, oder in der ein Eintrag das Vergleichsfeld (`clientId`, `username`,
+  `name`) oder der gefundene Eintrag `id` nicht als Text führt → `INSUFFICIENT_RIGHTS`; jede andere Antwort nach
+  `Call.check` wie ein lesender Aufruf (3xx nach `SPEC-141` Nr. 5, 429, 5xx, 401 nach Erneuerung, 403, übrige 4xx).
+- **Lesart (Träger: dieser Slice, Satztabelle Zeile f) Pfad):** Eine Kennung aus (1) oder (2), die leer, `.` oder
+  `..` ist, setzt der Connector nicht als Segment (`URI.resolve` löste `.` und `..` auf und verließe das Segment); der
+  Selbsttest endet mit `INSUFFICIENT_RIGHTS` wie bei einer Kennung, die er nicht liest. Jede andere Kennung steht
+  prozentkodiert nach Nr. 1 c) im Pfad; die `clientId` der Zugangsdaten steht so kodiert im Parameter `username`.
+- **Testbasis:** `TargetTestBase` beantwortet die drei Aufrufe des Selbsttests in jedem Realm mit der Pflichtmenge,
+  solange der Fall sie nicht selbst beantwortet, und führt sie in `trace` (alle Aufrufe in Reihenfolge), nicht in
+  `calls`. Die exakten Aufruflisten der bestehenden Fälle nennen damit weiter die Aufrufe nach dem Selbsttest; dass
+  kein Aufruf am Ziel stattfand, belegen sie mit `tokens == 0`. Kein bestehender Fall entfällt oder zieht um.
+- **Integration:** Die Realm-Datei der Einheit erhält zwei Clients mit Service-Account, deren Geheimnis derselbe
+  Platzhalter wie bei `openiam-provisioning` ist (je Lauf gesetzt): `openiam-provisioning-view-realm` mit den vier
+  Rollen und `view-realm`, `openiam-provisioning-gruppe` mit den vier Rollen und Mitglied der Gruppe
+  `realm-zusatz`, die `view-events` aus `realm-management` trägt. Beide nennt die Benutzer-Policy der Berechtigungen
+  wie `openiam-provisioning`, damit (1) und (2) finden und allein (3) abweicht. Der Service-Account von
+  `openiam-provisioning` bleibt unverändert (`RealmRechteKopplungTest`). Der Realm `İzmir Ì 100%2F` erhält die
+  Pflichteinrichtung (vier Rollen, Berechtigungen auf Benutzer und auf `realm-management`) statt `manage-users`, denn
+  sein Fall legt über den Connector an. `KeycloakZiel` führt die Anfragen in Reihenfolge (`log`).
+- **Auslöser nach `SPEC-542` Anm. 10 Nr. 7:** Der Diff berührt nichts unter `referenzanwendung/`, keine Datei des
+  Rahmens nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines E2E-Targets; er ist kein Auslöser.
+
+### Zustandsraum (Zelle → Fall)
+
+Fälle in `KeycloakTargetSelbsttestTest` (Unit) und `KeycloakIntegrationTest` (Integration). „Ort“ heißt: dieselbe
+Zelle läuft in `readState`, in `apply` mit Entzug (`editor` gehalten, nicht verlangt), mit Deaktivieren (Vorgabe
+`DISABLED`, Benutzer aktiv) und mit Anlage (ohne `externalId`); geprüft sind je Ort Ausgang, kein Aufruf nach dem
+Selbsttest, kein `beforeWrite`, kein `recordCreation`, in `apply` `FAILED` ohne `rejectedRevocations`, in `readState`
+keine Treffer.
+
+| Zelle | Erwartung | Spec-Stelle | Fall |
+|---|---|---|---|
+| Pflichtmenge, `readState` | Token, (1), (2), (3), dann Suche | Nr. 9 Satz 1, f), h) | „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ |
+| Pflichtmenge, `apply` (Entzug, Deaktivieren, Anlage) | (1) bis (3) vor Lesen, Schreiben und `recordCreation` | h) | „in apply geht der Selbsttest dem Lesen, Deaktivieren, Entzug, der Anlage und recordCreation voraus“ |
+| (1) keiner · nur `Realm-Management` · zwei | `INSUFFICIENT_RIGHTS` je Ort, kein (2) | a), f) (1), Nr. 6 b) | „ohne genau einen Client realm-management endet jeder Ort ohne weiteren Aufruf“ |
+| (2) keiner · Teiltreffer · zwei gleiche | `INSUFFICIENT_RIGHTS` je Ort, kein (3) | a), f) (2) | „ohne genau den eigenen Service-Account endet jeder Ort ohne Rollenabfrage“ |
+| (2) `username` in Großschreibung | besteht | f) (2), Nr. 8 a) | „der eigene Service-Account wird ohne Groß-, Kleinschreibung gefunden“ |
+| (3) leer · je eine der vier fehlt · `view-realm` · `manage-users` · `Query-Users` statt `query-users` | `INSUFFICIENT_RIGHTS` je Ort | a), b), f) (3) | „jede Menge außer genau den vier endet in jedem Ort mit INSUFFICIENT_RIGHTS“ |
+| (3) doppelter Name, andere Reihenfolge | besteht | f) (3) | „ein doppelter Name und die Reihenfolge ändern die Menge nicht“ |
+| 404 auf (1), (2), (3) | `INSUFFICIENT_RIGHTS`, nicht `TARGET_DEFINITION_MISSING` | g), `SPEC-135` | „ein 404 auf einen der drei Aufrufe ist INSUFFICIENT_RIGHTS“ |
+| 2xx: Objekt statt Liste · kein JSON · leer · Eintrag ohne `clientId`/`username`/`name` · Eintrag kein Objekt · Fund ohne `id` · `id` als Zahl · über `MAX_BODY` | `INSUFFICIENT_RIGHTS`; ein unbrauchbarer Fund in (1) ohne Aufruf (2), in (2) ohne Aufruf (3) | g) | „eine 2xx-Antwort, die er nicht liest, ist INSUFFICIENT_RIGHTS, auch über der Grenze“ |
+| 3xx auf (1): anderer Server · `http` am selben Host · selber Server | `SCOPE_VIOLATION` · `TRANSPORT_NOT_SECURED` · `OPERATION_REJECTED` | g), `SPEC-141` Nr. 5 | „eine Weiterleitung im Selbsttest folgt SPEC-141 Nr 5“ |
+| 429 · 503 · Zeitüberschreitung · 403 · 400 auf (1) bis (3) | `RETRYABLE` · `RETRYABLE` · `RETRYABLE` · `INSUFFICIENT_RIGHTS` · `OPERATION_REJECTED`, ohne Folgeaufruf | g), `SPEC-135` | „übrige Antworten im Selbsttest gelten wie bei einem lesenden Aufruf“ |
+| Verbindungsabbruch auf (1), (2), (3) | `RETRYABLE`, ohne Folgeaufruf | g) | „ein Verbindungsabbruch im Selbsttest ist RETRYABLE“ |
+| 401 einmal auf (2) · zweimal | Erneuerung mit derselben `clientId`, (2) erneut, kein zweiter Selbsttest · `CREDENTIALS_INVALID` | g), `SPEC-135` | „401 im Selbsttest erneuert das Token einmal, danach CREDENTIALS_INVALID“ |
+| Erneuerung nach dem Selbsttest, gleiche `clientId` | Suche erneut, Selbsttest nicht wiederholt | h) „genau einmal“ | „eine Erneuerung des Tokens wiederholt den Selbsttest nicht“ |
+| Erneuerung mit anderer `clientId` (in `readState` und `apply`) | `INSUFFICIENT_RIGHTS`, kein neues Token, kein weiterer Aufruf | g) letzter Satz | „liefern die Zugangsdaten bei der Erneuerung eine andere clientId, endet der Aufruf ohne das neue Token“ |
+| zwei Aufrufe nacheinander, Menge dazwischen geändert | zweiter scheitert; je Aufruf (1) bis (3) | Nr. 9 Satz 1, h) | „ein Ergebnis aus einem früheren Aufruf gilt nicht“ |
+| Kennungen `rm/1`, `sa 1`, `clientId` `c d@x` | Segmente `rm%2F1`, `sa%201`, Parameter `service-account-c%20d%40x` | f) Absatz Kennungen, `SEC-16` | „Kennungen und clientId stehen prozentkodiert im Aufruf“ |
+| Kennung leer · `.` · `..` | `INSUFFICIENT_RIGHTS`; in (1) kein (2), in (2) kein (3) | Lesart oben | „eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS“ |
+| `apply` auf `service-account-c`, `Service-Account-C`, mit und ohne `externalId` | `PRIVILEGE_EXCEEDED`, kein Token, kein Aufruf | Nr. 8 f), h) | „apply auf den eigenen Service-Account endet ohne Token mit PRIVILEGE_EXCEEDED“ |
+| `apply` auf `service-account-cx` mit `externalId` | kein eigener: Selbsttest läuft | h) | derselbe Fall |
+| `readState` ohne `externalId`, Abgleichswert Zahl · Wahrheitswert · ohne Wert | `MAPPING_VIOLATION` ohne Token und ohne Aufruf; mit `externalId` beginnt der Auftrag mit dem Selbsttest | h) | „readState ohne Kennung und ohne Text als Abgleichswert endet ohne Token“ |
+| `master`, `NONE`, `service-account-` bei Anlage | `MAPPING_VIOLATION` ohne Token | h), Nr. 1 a) bis c), Nr. 8 c) | bestehende Fälle (`KeycloakTargetTest` „Realm master ist kein Ziel“, `KeycloakTargetOwnershipTest`, `KeycloakTargetVerbotTest`, `KeycloakTargetRealmTest`) mit `tokens == 0` |
+| Testinstanz: Pflichteinrichtung | besteht; Proxy sieht Token, (1), (2), (3), dann die Suche | f) Absatz „Vorausgesetztes Verhalten“ | Integration „mit der Pflichteinrichtung besteht der Selbsttest an der Testinstanz“ |
+| Testinstanz: zusätzlich `view-realm` · Rolle aus einer Gruppe | `INSUFFICIENT_RIGHTS` in `readState` und `apply`; Proxy sieht allein Token und (1) bis (3), Journal leer | a), b), f) | Integration „eine weitere Rolle, auch aus einer Gruppe, legt den Connector an der Testinstanz still“ |
+| TLS-Fehler an einem Aufruf des Selbsttests | `TRANSPORT_NOT_SECURED` | g) | Ausnahme: Der Handshake liegt vor dem Token; einen TLS-Fehler erst an einem späteren Aufruf derselben Verbindung stellt der HTTPS-Server der JDK nicht. Der Selbsttest sendet über denselben `transmit` wie das Token (Fälle `KeycloakTargetTest` zum Transport). |
+
+### Satztabelle `SPEC-220` Nr. 9
+
+| Satz | Ausgang |
+|---|---|
+| Satz 1 (je Aufruf von `readState`, `apply`; vor jedem anderen Lesen oder Schreiben; effektive Rollen am Client `realm-management`; kein früheres Ergebnis) | Zellen „Pflichtmenge“, „zwei Aufrufe nacheinander“; `listAccounts`: Ausnahme, der Connector führt die Operation nicht (Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) |
+| Satz 2 (genau die vier) | Zellen (3) |
+| a) nicht gefunden, abweichende Menge, `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf; Auftrag `QUARANTINED` | Zellen (1), (2), (3); `QUARANTINED` bildet das Framework aus `PERMANENT` (`SPEC-135`), kein Fall des Connectors |
+| a) Bestandsaufnahme `FAILED` mit `INVENTORY_FAILED`, kein Konto verschwunden | Ausnahme: Träger slice-510 |
+| a) letzter Satz (Scheitern eines Aufrufs nach g)) | Zellen 404, 2xx, 3xx, übrige Antworten, 401 |
+| b) `view-realm` zählt als Abweichung | Zelle (3) `view-realm`; Integration `view-realm` |
+| c) `master` kein Ziel | bestehender Fall „Realm master ist kein Ziel“ (Vorrang ohne Token) |
+| d) legt still, auch Sicherheitssperre, Austritt, Prüfung auf Abweichungen | Ort `apply` mit Deaktivieren und Entzug, Ort `readState`; Bestandsaufnahme: slice-510 |
+| e) Grenze | Ausnahme mit Grund: Grenze, kein Verhalten; das KDoc nennt sie |
+| f) drei Aufrufe in Reihenfolge, jeder allein nach Fund | Zellen (1), (2) („kein (2)“, „kein (3)“), Pflichtmenge |
+| f) Rechte aus der Pflichteinrichtung | Integration „Pflichteinrichtung“ |
+| f) (1) genau ein Eintrag mit genau dieser `clientId` | Zelle (1) |
+| f) (2) exakte Suche, ohne Groß-/Kleinschreibung, Kennung aus dem Eintrag | Zellen (2), Großschreibung; Pfad (3) aus der Kennung |
+| f) (3) Abruf `composite`, Menge der `name`, doppelt einmal | Zellen (3), doppelter Name |
+| f) Kennungen prozentkodiert, `clientId` als Parameter | Zelle Kennungen; Lesart leer, `.`, `..` |
+| f) Vorausgesetztes Verhalten an der Testinstanz | Integration (beide Fälle) |
+| g) Ausgänge | Zellen 404, 2xx, 3xx, 429, 5xx, Zeit, Verbindungsabbruch, 401, 403, 400; TLS als Ausnahme |
+| g) „Allein das Bestehen lässt einen weiteren Aufruf zu“ | jede Scheitern-Zelle prüft das Ende der Aufrufe |
+| g) andere `clientId` bei Erneuerung | Zelle Erneuerung mit anderer `clientId` |
+| h) Vorrang vor dem Token | Zellen eigener Service-Account, `master`, `NONE`, `service-account-`, `readState` ohne Text als Abgleichswert; Löschauftrag ohne `allowDelete` und Nr. 8 e): Ausnahme, der Connector führt das Löschen nicht (Grenze im KDoc) |
+| h) Token vor dem Selbsttest, Selbsttest vor jedem anderen Aufruf | Zellen Pflichtmenge (`readState`, `apply`) |
+| h) genau einmal je Aufruf, kein Halten | Zellen Erneuerung gleicher `clientId`, zwei Aufrufe |
+| h) Scheitern: kein Deaktivieren, kein Entzug, kein `recordCreation`, `FAILED` ohne `rejectedRevocations`; `readState` ohne Treffer | jede Scheitern-Zelle in allen Orten |
+
+### Mutationen (Implementer, 2026-12-18)
+
+Je Glied der Kette eine Mutation an `KeycloakTarget.kt` in einer Wegwerfkopie des Stands `37c8456f6` (`git archive`,
+eigener Build-Ordner, `MemoryMax=6G`), danach `:open-iam-connector-keycloak:test`; die mit „I“ zusätzlich
+`:open-iam-connector-keycloak:integrationTest` gegen die Testinstanz. Jede Mutation war rot; genannt ist der Fall,
+der die Zusage trägt (weitere rote Fälle derselben Mutation nicht aufgezählt).
+
+| Glied | Mutation | Rot in |
+|---|---|---|
+| Reihenfolge (1) vor (2) | (2) vor (1), `clientId` aus den Zugangsdaten | „ohne genau einen Client realm-management endet jeder Ort ohne weiteren Aufruf“, „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ und 16 weitere des Selbsttests; I: beide Integrationsfälle |
+| Abbruch nach „nicht gefunden“ | Fehlfund in (1)/(2) liefert einen Ersatzeintrag statt `INSUFFICIENT_RIGHTS` | „ohne genau einen Client realm-management …“, „ohne genau den eigenen Service-Account endet jeder Ort ohne Rollenabfrage“ |
+| (1) genau | `clientId` ohne Groß-/Kleinschreibung | „ohne genau einen Client realm-management …“ |
+| (2) ohne Groß-/Kleinschreibung | `username` genau verglichen | „der eigene Service-Account wird ohne Groß-, Kleinschreibung gefunden“ |
+| genaue Menge | `containsAll` statt Gleichheit | „jede Menge außer genau den vier endet in jedem Ort mit INSUFFICIENT_RIGHTS“, „ein Ergebnis aus einem früheren Aufruf gilt nicht“; I: „eine weitere Rolle, auch aus einer Gruppe, legt den Connector an der Testinstanz still“ |
+| 404 | 404 über `check` (`TARGET_DEFINITION_MISSING`) | „ein 404 auf einen der drei Aufrufe ist INSUFFICIENT_RIGHTS“ |
+| unlesbare 2xx über der Grenze | Übergröße im Selbsttest `OPERATION_REJECTED` | „eine 2xx-Antwort, die er nicht liest, ist INSUFFICIENT_RIGHTS, auch über der Grenze“ |
+| Ausgang je Statusklasse | jede Nicht-2xx `INSUFFICIENT_RIGHTS` statt `check` | „übrige Antworten im Selbsttest gelten wie bei einem lesenden Aufruf“, „eine Weiterleitung im Selbsttest folgt SPEC-141 Nr 5“, „401 im Selbsttest erneuert das Token einmal, danach CREDENTIALS_INVALID“ |
+| kein Halten | `passed` auf Dateiebene statt je `Call` | „ein Ergebnis aus einem früheren Aufruf gilt nicht“ und 17 weitere |
+| genau einmal je Aufruf | `if (passed) return` entfernt | „eine Erneuerung des Tokens wiederholt den Selbsttest nicht“ und 9 weitere |
+| Bindung der `clientId` | Vergleich bei der Erneuerung entfernt | „liefern die Zugangsdaten bei der Erneuerung eine andere clientId, endet der Aufruf ohne das neue Token“ |
+| eigener Service-Account | Prüfung in `apply` entfernt · genau statt ohne Groß-/Kleinschreibung | „apply auf den eigenen Service-Account endet ohne Token mit PRIVILEGE_EXCEEDED“ (beide) |
+| Kennung als Segment | Prüfung auf leer, `.`, `..` entfernt · Kennung roh im Pfad · `clientId` roh im Parameter | „eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS“ · „Kennungen und clientId stehen prozentkodiert im Aufruf“ (beide) |
+| Stellung in `apply` | `call.selfTest()` vor der Anlage entfernt | „in apply geht der Selbsttest dem Lesen, Deaktivieren, Entzug, der Anlage und recordCreation voraus“ und 9 weitere |
+| Stellung in `readState` und `raw` | beide Aufrufe von `selfTest()` entfernt | „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ und 15 weitere |
+| Kennung des Funds an der Antwort (Nachschau, Stand `61b01d653`) | `idSegment(client)` erst beim Pfad für (3) | „eine 2xx-Antwort, die er nicht liest, ist INSUFFICIENT_RIGHTS, auch über der Grenze“, „eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS“ |
+| `readState` vor dem Token (Nachschau) | Prüfung des Abgleichswerts in `readState` entfernt | „readState ohne Kennung und ohne Text als Abgleichswert endet ohne Token“ |
+| Menge statt Liste (Nachschau, V-2) | Namen als Liste in Antwortreihenfolge gegen die Liste der vier | „ein doppelter Name und die Reihenfolge ändern die Menge nicht“ |
+| Verbindungsabbruch (Nachschau, V-3) | `IOException` außer Zeitüberschreitung dauerhaft `OPERATION_REJECTED` | „ein Verbindungsabbruch im Selbsttest ist RETRYABLE“ |
+| Löschauftrag entzieht allein (Nachverifikation, V-6, Stand `9a7ab2cd1`) | Deaktivieren auch bei `DELETED` in `change()` | „ein Auftrag zum Löschen entzieht allein, der Benutzer bleibt bestehen und aktiv“ (allein dieser von 162) |
+
+Der Aufruf von `selfTest()` in `raw` allein ist bei den heutigen Aufrufern gleichwertig: `readState` und `apply` rufen
+ihn vorher selbst, `raw` hält die Zusage für jeden weiteren Weg über `Call`. Die erste Fassung der
+Reihenfolge-Mutation ((2) vor (1) ohne Ersatz der `clientId`) war rot, weil die `clientId` vor dem Token fehlte,
+nicht wegen der Reihenfolge; die Tabelle nennt die zweite.
+
+### Sensoren (Implementer, 2026-12-18)
+
+- `:open-iam-connector-keycloak:test` (engster Sensor) grün; `KeycloakTargetSelbsttestTest` 18 Fälle.
+- `make test` grün; `make contract-test` `PASS`.
+- `make integration-test-open-iam-connector-keycloak` `PASS`, 10 Fälle, darunter die beiden des Selbsttests; Stempel
+  committet.
+- `make spec-abdeckung` ohne Befund, Matrix committet.
+- Nachschau: Sensoren und `make gates` nennt der Bericht an den Koordinator.
+
+### Lesung der Betreiber-Doku gegen die Grenze (Implementer, Nachschau 2026-12-18)
+
+Review F-2 und Verifikation V-1: die Aussagen beider Dokumente über Attribute der Abbildung, Löschen und Konten von
+Programmen gegen den Code von `KeycloakTarget` gelesen. „Hält“ heißt: der Connector tut, was der Satz sagt, mit dem
+genannten Fall. Träger in `open/` oder `next/` nennt die letzte Spalte; die Betreiber-Doku nennt keine Slices, sie
+nennt die Grenze.
+
+| Dokument · Stelle | Aussage | Code | Ergebnis |
+|---|---|---|---|
+| `betrieb-rechte-im-ziel.md` · Fehlerbild `TARGET_DEFINITION_MISSING` | „Bestandsaufnahmen scheitern“ | `listAccounts` nicht gebaut | gestrichen; Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| `betrieb-rechte-im-ziel.md` · Vor dem produktiven Betrieb | Attribute der Abbildung schreiben und lesen | Anlage sendet allein Benutzername, `enabled`, Kennzeichen | auf das Kennzeichen beschränkt, Grenze genannt |
+| `betrieb-rechte-im-ziel.md` · Vor dem produktiven Betrieb, Test-Service-Account | finden, zuordnen, entziehen, deaktivieren | Prüfung der Rechte am Ziel, keine Aussage über den Connector | unverändert |
+| `betrieb-rechte-im-ziel.md` · Schadensradius | ändern, deaktivieren, löschen | Rechte der Identität im Ziel, nicht Verhalten des Connectors | unverändert |
+| `betrieb-rechte-im-ziel.md` · neu „Was der Keycloak-Connector noch nicht führt“ | Attribute, Löschen, Konten von Programmen | Anlage-Rumpf genau `username`, `enabled`, `attributes` mit allein dem Kennzeichen („die Anlage meldet ein Kennzeichen mit 128 Bit vor dem Senden und schreibt es als Benutzerattribut“, im Nachschau-Commit verschärft; `TargetObject` führt keine Attribute); gelöschte Person: das Framework stellt `DISABLED` ohne Zuordnungen (`DesiredStateRecorder`), der Connector deaktiviert und entzieht; ausdrücklicher Löschauftrag entzieht allein („ein Auftrag zum Löschen entzieht allein, der Benutzer bleibt bestehen und aktiv“, Mutation in der Tabelle oben); Verbot der Anlage (`KeycloakTargetVerbotTest`), eigener Service-Account („apply auf den eigenen Service-Account …“) | Grenze; Bestandsaufnahme und Verwaltungsrechte: slice-510; übrige ohne Träger (unten) |
+| `ziele-und-quellen.md` · Vorhandene Konten übernehmen | Service-Accounts allein über die Bestandsaufnahme zugeordnet | `listAccounts` nicht gebaut | Grenze ergänzt; Träger slice-510 |
+| `ziele-und-quellen.md` · Grenzen der Bestandsaufnahme | Mitgliedschaften im Bericht bei Keycloak | dito | Grenze ergänzt; Träger slice-510 |
+| `ziele-und-quellen.md` · Einem Programm Rechte in Keycloak geben, Schritte 3 bis 5, Erfolg, Fehlerbilder zum Bericht und `ADOPTION_NOT_ALLOWED`, Grenze „Bestandsaufnahme zeigt allein …“ | Bestandsaufnahme, `ASSIGNABLE`, `MANAGED`, Verwaltungsrechte | `listAccounts`, `administrativeRights` nicht gebaut | Grenze am Anfang des Abschnitts; Träger slice-510 |
+| dito · Fehlerbild `MAPPING_VIOLATION` | legt ihn nie an | hält (`KeycloakTargetVerbotTest`) | unverändert |
+| dito · Fehlerbild `PRIVILEGE_EXCEEDED` | Verwaltungsrechte oder Rolle aus `realm-management` | allein der eigene Service-Account | umgeschrieben mit Grenze; Erkennen: slice-510; Abweisung einer Rolle aus `realm-management` in `apply` (`SPEC-220` Nr. 8 g)): ohne Träger |
+| dito · Grenze „Erhält ein zugeordneter Service-Account … Verwaltungsrechte“ | ordnet nichts mehr zu, aktiviert nicht | `apply` prüft keine Verwaltungsrechte | an das Erkennen gebunden, Grenze; Erkennen beim Lesen: slice-510; Zurückhalten in `apply`: ohne Träger |
+| dito · Sperren und beenden, „Ablauf der Löschfrist“ | nichts wird gelöscht | hält: der Connector löscht nie | unverändert |
+| dito · „Löschen Sie den Service-Account nicht in Keycloak“ | Rat an den Betreiber | — | unverändert |
+| `ziele-und-quellen.md` · Abbildung, neuer Punkt Keycloak | `attributes` nicht gesetzt, kein Löschen auch mit `allowDelete`; gelöschte Person deaktiviert, Löschauftrag entzieht allein | wie oben | Grenze; ohne Träger |
+| `ziele-und-quellen.md` · Eigentumsnachweis je Ziel | Benutzerattribut | hält (`KeycloakTargetOwnershipTest`) | unverändert |
+| `ziele-und-quellen.md` · Gesperrte Felder je Ziel | gesperrte und freischaltbare Felder für `keycloak` | Prüfung der Abbildung beim Freigeben, nicht das Schreiben im Connector | nicht Teil dieser Lesung; der Connector schreibt keines dieser Felder (neuer Punkt oben) |
+
+**Ohne Träger in `open/` oder `next/`:** Attribute der Abbildung schreiben und vergleichen, Löschen eines Benutzers
+(`SPEC-220` Nr. 5, Nr. 8 e)), Abweisung einer Rolle aus `realm-management` und Zurückhalten bei Verwaltungsrechten in
+`apply` (Nr. 8 g)). Die Betreiber-Doku nennt sie als Grenze; Träger seit der Closure:
+[slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md).
+
+### Benannt statt gebaut
+
+- Selbsttest in `listAccounts` und `administrativeRights`: Träger
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- `KC-E2E-007` (g): Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+- Vorrang des Löschauftrags ohne `allowDelete` und Nr. 8 e) vor dem Token: der Connector führt das Löschen nicht
+  (Grenze im KDoc der Klasse).
+- TLS-Fehler an einem späteren Aufruf: Ausnahme oben.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -230,7 +427,11 @@ dasteht.
 
 - Der Service-Account im Realm der Referenzanwendung trägt nicht genau die vier Rollen; dann endet nach dem Bau jeder
   Auftrag der E2E-Läufe mit `INSUFFICIENT_RIGHTS`. Der Kopplungsfall `RealmRechteKopplungTest` hält die Rollen beider
-  Realm-Dateien gleich, nicht ihre Menge — **Ausgang:** bei Closure.
+  Realm-Dateien gleich, nicht ihre Menge — **Ausgang:** entfallen: Beide Realm-Dateien unter
+  `referenzanwendung/keycloak/` tragen am Service-Account von `openiam-provisioning` genau die vier Rollen, ohne Gruppe
+  und ohne zusammengesetzte Rolle aus `realm-management`, und die Berechtigung auf `Clients` nennt `realm-management`
+  (Verifikation, mit `jq` gelesen). Weicht eine Datei später ab, ist das eine Änderung unter `referenzanwendung/` und
+  damit ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7; der E2E-Lauf jener Closure endet dann rot.
 
 ## 7. Closure-Notiz
 
@@ -246,7 +447,94 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+**Belege.** Teil A: Festlegung in `cda0b1ae8`, [Spec-Review](../../../reviews/2026-12-18-slice-551-spec.md) in
+`50711922c` (F-1 MEDIUM, F-2 LOW, F-3 bis F-6 INFO; nicht blockierend), Nachzug in `f6fb5c0f1`, gemergt auf `main` in
+`256db0a1c` vor dem ersten Fall (`37c8456f6`). Teil B: Zustandsraum und Satztabelle in `2c453d7ec`, Code und Fälle in
+`37c8456f6`, Doku und Sensoren in `d3a002b94`, Stempel und Matrix in `9681360b6` und `7f01fec28`, Mutationen in
+`b32845141`. [Code-Review](../../../reviews/2026-12-18-slice-551-code.md) in `f444e0df4` (F-1, F-2 MEDIUM,
+merge-blockierend; F-3 LOW; F-4 bis F-6 INFO). [Verifikation](../../../reviews/2026-12-18-slice-551-verifikation.md) in
+`f77194993` (V-1 MEDIUM, V-2, V-3 LOW, V-4, V-5 INFO). Nacharbeit in `61b01d653`, `55fa8e06b`, `1ea139441`, `2c6f3f09f`,
+`982c5cf6b`. [Nachschau](../../../reviews/2026-12-18-slice-551-code-nachschau.md) in `a92c7d9bc` (N-1 LOW, N-2 INFO;
+nicht blockierend). [Nachverifikation](../../../reviews/2026-12-18-slice-551-verifikation-2.md) in `9a7ab2cd1` (V-6,
+V-7 LOW; nicht blockierend). N-1 geschlossen in `f66898cf8`, V-6 in `4757f6b44`.
+
+**Gates und Stempel.** `main` in den Zweig gemergt in `b180ccb22` (Konflikt allein in der erzeugten Matrix). Danach
+`make test` mit Exit 0, `make spec-abdeckung` ohne Befund (Matrix neu geschrieben), `make stempel-check` nannte
+`integration-open-iam-connector-keycloak-jdk21` mit neuem Eingang; `make contract-test` `PASS` und
+`make integration-test-open-iam-connector-keycloak` `PASS`, Stempel und Matrix in `c5da2edeb`. Danach nennt
+`make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `make gates` grün auf dem Stand dieser Notiz.
+
+**E2E.** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7: `git diff --name-only main...HEAD` nach dem Merge nennt keine
+Datei unter `referenzanwendung/`, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines E2E-Targets
+(Code-Review F-4, Verifikation, Nachverifikation). Kein E2E-Target läuft an dieser Closure
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), solange der Zweig bis zum Merge
+keinen Auslöser aufnimmt.
+
+**Ausgang je Befund.**
+
+- Spec-Review: F-1 (Rangfolge von Nr. 8 f) vor dem Token), F-2 (Beispielliste in h)) und F-5 (Unternummer im Plan)
+  geschlossen in `f6fb5c0f1`; F-4 (Zustandsraum ohne 404, zu große Antwort, 3xx) geschlossen in `2c453d7ec`; F-3
+  (Bindung an die eigene Identität über die Benennung durch Keycloak) und F-6 (Kollation) ohne Handlung, INFO ohne
+  erwartete Aktion, gezählt im Register.
+- Code-Review: F-1 (Abbruch erst beim Gebrauch der Kennung) und F-6 (`readState` vor dem Token) geschlossen in
+  `61b01d653`; F-2 (Betreiber-Doku) geschlossen in `1ea139441` und `2c6f3f09f`, Rest unter V-7; F-3 (Satz 3 statt
+  Nr. 3) geschlossen in `2c6f3f09f`; F-4 (E2E) ohne Handlung, oben; F-5 (Testbasis beantwortet die Suche nach
+  `realm-management` für zwei Zwecke) ohne Handlung hier, als Risiko in §6 von
+  [slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md), der Nr. 8 g)
+  baut.
+- Verifikation: V-1 geschlossen in `1ea139441` und `2c6f3f09f` (Lesetabelle in §3); V-2 und V-3 geschlossen in
+  `61b01d653` (Fall zum Verbindungsabbruch) und `2c6f3f09f`, rot nachgefahren in der Nachverifikation; V-4 und V-5
+  ohne Handlung (INFO).
+- Nachschau: N-1 geschlossen in `f66898cf8`; N-2 ist V-7.
+- Nachverifikation: V-6 geschlossen in `4757f6b44`; die Zeile stand dort in der Tabelle des Zustandsraums und steht seit
+  dieser Notiz in der Tabelle der Mutationen. V-7 (Attribute der Abbildung, Löschen nach Nr. 5 und Nr. 8 e), Nr. 8 g)
+  in `apply`): Träger
+  [slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md) in `open/`,
+  Welle `wave-006-adapter`, Start nach slice-541 und diesem Slice in `done/`; Ziel und DoD nennen die drei Teile, der
+  Lösch-Fall dieses Slice steht dort unter „Fall → Ziel“. Die Betreiber-Doku nennt die Teile als Grenze und keinen
+  Slice; sie bleibt unverändert.
+
+- **Was hat funktioniert:** Teil A mit Spec-Review lag auf `main`, bevor der erste Fall entstand, und die Satztabelle
+  vor dem Code fing die Ausgänge, die `Call.check` anders abbildet (404, zu große Antwort, 3xx). Jede Zusage des
+  Selbsttests ist mit einer benannten, gesehenen Mutation belegt, auch an der Testinstanz.
+- **Was ging anders als geplant:** Das Lesen der übrigen Grenzen gegen die Betreiber-Doku, das die DoD verlangte, kam
+  erst nach dem Code-Review (F-2) und der Verifikation (V-1) zustande; zwei Nachrunden fanden je eine Klasse wieder
+  (V-2 → V-6, F-2 → V-1). Die DoD ließ „Grenze **oder** Träger“ zu; drei Teile blieben so ohne Träger, bis diese
+  Closure slice-554 anlegte.
+- **Steering-Loop-Eintrag:**
+  - *Benannte Lücke mit Träger:* Attribute der Abbildung, Löschen nach `SPEC-220` Nr. 5 und Nr. 8 e) und Nr. 8 g) in
+    `apply` führt der Keycloak-Connector nicht, und kein Slice trug sie; der Port führt die Felder aus `SPEC-450` Nr. 2
+    dafür nicht. Träger
+    [slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md); Register
+    `BEO-ALL/benannt-statt-gebaut-ohne-traeger`. Das ist die dritte Wiederholung der Klasse „Betreiber-Doku beschreibt
+    Verhalten eines offenen Trägers“ (slice-549 V-5 und V-8, hier F-2/V-1), die slice-549 unter dieser Kennung führt.
+    Die Regel, die sie fängt, ist schon verkörpert (`.claude/commands/implement-slice.md` Schritt 24: fehlt ein Träger,
+    legt die Closure ihn in `open/` an); slice-549 hatte das Lesen an diesen Slice übergeben, statt für die drei Teile
+    einen Träger anzulegen. Keine neue Regel.
+  - *Gezählt, an die Wellen-Closure:* `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt` (slice-440,
+    slice-549, slice-551) und `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (slice-322, slice-548, slice-551)
+    erreichen mit diesem Slice 3×. Der Lese-Schritt gehört in die Closure von [wave-004-kern](../wave-004-kern.md).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-551.md` angelegt in
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (F-2, V-1, N-2, V-7; 10×),
+  `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt` (Spec-Review F-3, F-6; 3×),
+  `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (V-2, V-6; 3×), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`
+  (V-2/V-6, F-2/V-1; 23×), `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (Spec-Review F-4; 11×),
+  `BEO-ALL/pflichtfall-widerspricht-der-zusage` (Code-Review F-1; 21×), `BEO-ALL/kommentar-beschreibt-nicht-den-code`
+  (Code-Review F-1; 46×), `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (N-1; 10×) und
+  `BEO-ALL/zusage-ohne-prueffall` (V-3; 27×). Kein neues Verzeichnis: Jede Klasse hat eine vorhandene Kennung. Mit
+  diesem Slice genau 3×: `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt` und
+  `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt`. Ohne Eintrag: Spec-Review F-1, F-2, F-5, Code-Review F-3 bis F-6,
+  V-4, V-5.
+- **Folge-Slices:**
+  [slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md)
+  (Attribute, Löschen und Verwaltungsrollen im Keycloak-Connector bauen) — ist eine Datei in `open/`, eingetragen in
+  der Zeile `wave-006-adapter` der Roadmap mit Kante W16 → W6. Getragen von bestehenden Slices, je mit dem Satz im
+  Plan: [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (Selbsttest in
+  `listAccounts`), [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
+  (`KC-E2E-007` (g)).
+- **Risiken aus §6:** eines, entfallen (siehe §6).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

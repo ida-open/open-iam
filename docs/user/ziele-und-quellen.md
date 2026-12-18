@@ -498,7 +498,8 @@ und Sie ordnen es über die Bestandsaufnahme zu.
 **Wann:** wenn ein Auftrag ein vorhandenes, nicht verwaltetes Konto findet (ohne Übernahme schreibt er nichts und endet
 mit `SCOPE_VIOLATION`). Übernommen wird nur durch die automatische Erstübernahme oder eine bestätigte Zuordnung aus der
 Bestandsaufnahme. **Service-Accounts von Keycloak** werden allein so zugeordnet, nie automatisch:
-[Einem Programm Rechte in Keycloak geben](#einem-programm-rechte-in-keycloak-geben).
+[Einem Programm Rechte in Keycloak geben](#einem-programm-rechte-in-keycloak-geben); die Bestandsaufnahme führt der
+Keycloak-Connector noch nicht.
 
 **Voraussetzungen:** die Identitätsverwaltung; eine freigegebene Abbildung; `inventory.run`, `inventory.read` und zum
 Entscheiden `inventory.assign` bzw. `inventory.exempt` mit zugeordneter, aktiver Identität.
@@ -535,8 +536,9 @@ Abbildung am Konto geschrieben und durch Lesen bestätigt hat;** die nächste Be
 | `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING` | Berechtigung bzw. Identität fehlt, auch Leserecht auf ein gezeigtes Attribut |
 
 **Grenzen:** Ändert sich der Sollzustand vor der Bestätigung, etwa durch einen Austritt, entfällt die Zuordnung. Der
-Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.read` sparsam. Bei Keycloak fehlen den
-Mitgliedschaften im Bericht die Standard-Rolle des Realms und die
+Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.read` sparsam. Der Keycloak-Connector
+führt die Bestandsaufnahme noch nicht; führt er sie, fehlen den Mitgliedschaften im Bericht die Standard-Rolle des
+Realms und die
 [Rollen von Clients, die die Positivliste nicht nennt](betrieb-rechte-im-ziel.md#keycloak-keycloak).
 
 **Abgleichsmerkmale** sind geschützt: Ihr Ändern braucht eine Erlaubnis, die das Attribut ausdrücklich nennt, und
@@ -554,6 +556,12 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
 > **Jede Rolle mit Rechten in diesem Ziel braucht für die Dienstidentität eine Genehmigung,** auch ohne
 > Genehmigungskennzeichen. Direkte Zuweisungen, auch aus Regeln und Prozessen, weist das Framework mit
 > `ROLE_APPROVAL_REQUIRED` ab.
+
+> **Grenze des Keycloak-Connectors:** Die Bestandsaufnahme liest er noch nicht, Verwaltungsrechte eines
+> Service-Accounts erkennt er nicht, und eine Rolle aus `realm-management` in der Positivliste weist er nicht ab.
+> Schritt 3 bis 5 lassen sich mit ihm deshalb noch nicht ausführen, und was dieser Abschnitt über `ASSIGNABLE`,
+> `MANAGED`, Verwaltungsrechte und den Bericht sagt, gilt erst mit ihnen. Heute hält er: Er legt keinen Service-Account
+> an (`MAPPING_VIOLATION`) und weist einen Auftrag auf seinen eigenen ab (`PRIVILEGE_EXCEEDED`).
 
 **Voraussetzungen:**
 
@@ -617,9 +625,9 @@ einer Person geprüft.
 | `ROLE_APPROVAL_REQUIRED` | Direkte Zuweisung, oder beim Zuordnen bestehen welche: entziehen, beantragen, neue Vorschau |
 | Auftrag mit `MAPPING_VIOLATION` | Es gibt keinen Benutzer dieses Namens: Client bzw. Service-Account anlegen lassen. Das Framework legt ihn nie an |
 | Auftrag mit `SCOPE_VIOLATION` | Der Benutzer ist nicht zugeordnet, auch ein nach dem Löschen neu entstandener: zuordnen |
-| Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
+| Auftrag mit `PRIVILEGE_EXCEEDED` | Der Auftrag betrifft den Service-Account des Connectors selbst: verwerfen. Verwaltungsrechte und eine Rolle aus `realm-management` erkennt der Keycloak-Connector noch nicht (Grenze oben); erkennt er sie: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
 | Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
-| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Keycloak verweigert einen Aufruf, weil eine Berechtigung fehlt; den Selbsttest der eigenen Rollen führt der Keycloak-Connector noch nicht |
+| Auftrag mit `INSUFFICIENT_RIGHTS` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Keycloak verweigert einen Aufruf, weil eine Berechtigung fehlt, oder der Selbsttest der eigenen Rollen scheitert; solange er scheitert, enden die Aufträge dieses Ziels so, ohne Deaktivieren und Entzug |
 | Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt oder weicht in der Schreibweise ab, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
 **Grenzen:**
@@ -628,7 +636,8 @@ einer Person geprüft.
   einer Sperre. Ein entzogenes Recht steht in ihnen weiter.
 - **Wer das Client-Geheimnis kennt, nutzt die genehmigten Rechte mit.** Zwei Personen gemeinsam, auch mit einer, die es
   kennt, können dem Programm weitere geben. Wählen Sie Genehmigende und Prüfende entsprechend.
-- **Erhält ein zugeordneter Service-Account in Keycloak Verwaltungsrechte,** ordnet ihm das Framework nichts mehr zu und
+- **Erhält ein zugeordneter Service-Account in Keycloak Verwaltungsrechte,** gilt das Folgende erst, wenn der
+  Keycloak-Connector sie erkennt (Grenze oben): Das Framework ordnet ihm nichts mehr zu und
   aktiviert ihn nicht; Entzug, Sicherheitssperre und Austritt wirken weiter. Eine Prüfung auf Abweichungen meldet ihn
   und führt ihn, soweit sie zurückführt (`RECONCILE_MANAGED`), allein durch Entzug und Deaktivieren auf den Sollzustand
   zurück, etwa wenn jemand einen gesperrten in Keycloak wieder aktiviert. Das Framework entzieht die Verwaltungsrechte
@@ -1020,8 +1029,7 @@ Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, ve
 neuen Rechte. Das gilt bei jeder Zielart.
 Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Entzüge unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
-Selbsttest eines Connectors, der ihn führt (der Keycloak-Connector führt ihn noch nicht), oder wenn das Zielsystem ihn
-abweist.
+Selbsttest eines Connectors, der ihn führt (der Keycloak-Connector), oder wenn das Zielsystem ihn abweist.
 
 **Tresor oder Schlüssel der Pseudonyme nicht verfügbar:** Ein Auftrag führt die Entzüge aus, die keinen Klartext
 brauchen, und schreibt sonst nichts; auch einschränkende Felder ändert und leert er nicht, denn das ist kein Entzug. Ein
@@ -1402,9 +1410,15 @@ grant { kind, name, qualifier? }
   die Regel oben ab. Liest die Kollation `master` aus einem Namen, den die Regel nicht als `master` erkennt (etwa
   einen Buchstaben einer anderen Schrift als lateinisch oder einen Buchstaben als zwei), erkennt das Framework das
   nicht: Die Abbildung wird angenommen. Ein Auftrag erhält dann ein Token nur, wenn die Zugangsdaten des Connectors
-  im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`. Die Prüfung der eigenen Rechte, die ihn
-  danach mit `INSUFFICIENT_RIGHTS` ohne Schreiben aufhalten soll, führt der Keycloak-Connector nicht; geben Sie
-  dem Client des Connectors deshalb keine Zugangsdaten im Realm `master`.
+  im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`. Erhält er eines, findet der
+  [Selbsttest](betrieb-rechte-im-ziel.md#keycloak-keycloak) dort den Client `realm-management` nicht, und der Auftrag
+  endet mit `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf und ohne Schreiben. Geben Sie dem Client des Connectors
+  trotzdem keine Zugangsdaten im Realm `master`.
+- Bei Keycloak setzt und vergleicht der Connector `attributes` noch nicht; bei der Anlage sendet er allein den
+  Benutzernamen, `enabled` und das Kennzeichen. Einen Benutzer löscht er auch mit `allowDelete` nicht: Für eine
+  gelöschte Person deaktiviert der Auftrag das Konto und entzieht die Zuordnungen der Positivliste, das Konto bleibt
+  bestehen; ein ausdrücklicher Auftrag zum Löschen an den Connector löscht nicht, er entzieht allein die Zuordnungen
+  ([Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak)).
 - Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
   Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
   Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit
