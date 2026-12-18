@@ -1029,10 +1029,19 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Verletzt ein Aufruf eine Vorbedingung von `ObjectWriter` (`NONE` außerhalb dieser Wege, leere Änderungsmenge,
      leeres `actors`, fremdes oder schon verwendetes Handle), endet er vor jedem Datenzugriff mit
      `IllegalArgumentException`, ohne Kennungen, Code und Audit. Mehrere Änderungen und mehrere Handelnde sind keine
-     Verletzung; der Vertrag führt beides als Liste. Der erste Eintrag von `actors` ist der Handelnde des Aufrufs, der
-     aufrufende Principal bzw. bei einer Verarbeitung der nach SPEC-348 Nr. 11; er stellt den `actor` jedes
-     Audit-Ereignisses aus `apply` (SPEC-123). Die weiteren Einträge sind die früher Handelnden nach SPEC-386 Nr. 2; sie
-     gehen in die Prüfungen und Wächter ein, nicht in `actor`.
+     Verletzung; der Vertrag führt beides als Liste. Der erste Eintrag von `actors` stellt den `actor` jedes
+     Audit-Ereignisses aus `apply` (SPEC-123). Er ist der aufrufende Principal; bei einer Verarbeitung der Eintrag nach
+     SPEC-348 Nr. 11; bei einem Lauf einer führenden Quelle der Anfordernde, beim zeitgesteuerten Lauf
+     `source-scheduler` (SPEC-359 Nr. 2, SPEC-366 Nr. 3 a)); auf jedem anderen Weg im Systemkontext (SPEC-300 Nr. 2 d))
+     der Systemakteur `{ issuer = "system", principalId }`, den die Stelle des Wegs als `actor` nennt, etwa
+     `lifecycle-scheduler` für fällige Übergänge des Lebenszyklus, `restriction-log` für das Einschränkungsprotokoll und
+     `restore` beim Restore. Nennt die Stelle keinen, ist `principalId` der Name der Arbeit nach SPEC-486 bzw. SPEC-531
+     in Kleinbuchstaben, mit Bindestrich statt Unterstrich. Ein Systemakteur trägt keine Identität und ist kein
+     Handelnder nach SPEC-386 Nr. 2. Weitere Einträge stehen allein, wo SPEC-386 Nr. 2 früher Handelnde nennt
+     (Rollenänderung, Zugriffsangebot, Zugriffsanfrage, Start einer Kampagne), und bei einem Lauf für die übrigen
+     Beteiligten nach SPEC-361 Nr. 1; sie gehen in die Prüfungen und Wächter ein, nicht in `actor`. Die Urheber einer
+     Verarbeitung stehen allein in den `causes` ihres Eintrags und in `causes` des `WriteContext`, nicht als weitere
+     Einträge. Ob ein Weg die Prüfung im Befehl verlangt, sagen SPEC-386 Nr. 4 f) und Nr. 5, nicht `actors`.
      `evaluations` nennt, was der Aufrufer vor der Änderung ausgewertet hat (SPEC-123, „Ausgewertete Regeln“);
      `ObjectWriter` übernimmt es mit dem, was er selbst auswertet, in seine Ereignisse.
    - c) `apply` hängt kein Audit-Ereignis an; der Aufrufer übergibt die Ereignisse nach Nr. 2 h) als letzten Schritt an
@@ -1089,10 +1098,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - a) **Vertragswidrige Antwort:** Liefert ein Speicher oder die Lesesicht (SPEC-388 Nr. 7) eine Antwort, die ihren
      Vertrag verletzt, gilt das als Ausfall dieses Ports. Vertragswidrig sind etwa eine Kennung zweimal, eine Seite mit
      mehr als `limit` Einträgen oder außer der Ordnung nach Nr. 4 e), Vorher und Nachher mit verschiedenem Typ oder
-     verschiedener Kennung (SPEC-388 Nr. 1). Eine Zeile eines anderen Mandanten fällt nicht darunter; sie gilt als nicht
-     vorhanden (SPEC-300 Nr. 5). Einer vertragswidrigen Antwort folgt der Anwendungsfall nicht, rollt zurück und endet
-     mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE` (SPEC-382
-     Nr. 1 b)). Das Log nennt weder Werte noch fremde Kennungen.
+     verschiedener Kennung (SPEC-388 Nr. 1). Eine Zeile eines anderen Mandanten fällt nicht darunter; der Anwendungsfall
+     verwirft sie nach SPEC-300 Nr. 5. Einer vertragswidrigen Antwort folgt der Anwendungsfall nicht, rollt zurück und
+     endet mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`
+     (SPEC-382 Nr. 1 b)). Das Log nennt weder Werte noch fremde Kennungen.
 2. **UnitOfWork:**
 
    ```text
@@ -1247,8 +1256,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        die `items` von `ObjectPage`, der Seite der Driving Ports (SPEC-025, SPEC-440 Nr. 1); ob beide ein Typ sind,
        legt dieser Abschnitt nicht fest. `nextCursor` und die Prüfung der Lesbarkeit je Treffer bildet der
        Anwendungsfall (SPEC-238 Nr. 3 c) (5), SPEC-440 Nr. 4 b)): Er liest den Speicher mit `after` und `limit`,
-       bis `limit` lesbare Treffer und ein weiterer vorliegen oder die Liste endet. Der Speicher kennt keinen Cursor
-       außer `after`.
+       bis `limit` lesbare Treffer und ein weiterer vorliegen oder die Liste endet. Eine Zeile eines anderen Mandanten
+       verwirft er nach SPEC-300 Nr. 5, bevor er zählt: Sie ist kein Treffer, `nextCursor` bildet er allein aus
+       Treffern, und mit `after` liest er hinter ihr weiter. Der Speicher kennt keinen Cursor außer `after`.
      - (3) **`values` von `pageByValue`:** `COLUMN` nimmt Objektwerte (SPEC-001) im Datentyp des Attributs
        und vergleicht mit dem Wert der Spalte. `FORM_TABLE` vergleicht mit dem Text der Form.
        Ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts.
@@ -2490,12 +2500,22 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
 5. **Isolation im Persistenzadapter:** Der Persistenzadapter erzwingt `tenantId` in jeder Abfrage und jeder Mutation,
    auch beim Lesen nach Kennung, bei der Gleichheitsauswahl, beim Löschen, bei der Prüfung der Eindeutigkeit und in
    den Läufen im Hintergrund; kein Zugriff liest oder ändert eine Zeile eines anderen Mandanten. Liefert ein Speicher
-   oder die Lesesicht dennoch eine, auch ein eigener Adapter, der diese Pflicht verletzt, behandelt der Anwendungsfall
-   sie wie nicht vorhanden: Er folgt ihr nicht, liest sie nicht und fragt keinen Wächter. Nach Kennung gelesen ergibt
-   sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6; in einer Liste fehlt sie, und in einer Seite zählt sie
-   wie ein nicht lesbarer Treffer (SPEC-441 Nr. 4 a) (2)). So gleicht die Antwort der für eine unbenutzte Kennung
+   oder die Lesesicht dennoch eine, auch ein eigener Adapter, der diese Pflicht verletzt, verwirft der Anwendungsfall
+   sie, bevor er etwas aus ihr bildet, als gäbe es sie nicht: Er folgt ihr nicht, liest sie nicht und fragt keinen
+   Wächter. Nach Kennung gelesen ergibt sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6. Liest er einen
+   Bestand, in einer Liste, einer Seite, einer Zählung, einer Prüfung oder einer Arbeit im Hintergrund, ist sie weder
+   Kandidat noch Treffer: Sie zählt weder gegen `limit` noch gegen eine Höchstzahl geprüfter Kandidaten wie
+   `POLICY_QUERY_SCAN_SIZE` (SPEC-387 Nr. 7 a)) noch in eine Anzahl, sie setzt weder `restrictedToReadable` noch ein
+   anderes Feld der Antwort, und kein `nextCursor` und kein `cursor` nennt sie oder ihre Stelle; die Seite liest weiter,
+   als fehlte sie. Das gilt für jede Antwort mit `restrictedToReadable` (SPEC-387 Nr. 7, SPEC-403 Nr. 2, SPEC-408,
+   SPEC-483, SPEC-489) und jede Seite nach SPEC-441 Nr. 4 a) (2). So gleicht die Antwort der für eine unbenutzte Kennung
    ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)). Das Log nennt den Verstoß des
-   Adapters ohne Werte und ohne Kennungen; die Antwort an den Aufrufer nennt ihn nicht.
+   Adapters ohne Werte und ohne Kennungen; die Antwort an den Aufrufer nennt ihn nicht. **Grenze:** Erkennbar ist dem
+   Anwendungsfall allein eine gelieferte Zeile, die die `tenantId` eines anderen Mandanten trägt. Was der Adapter selbst
+   bildet, sieht er nicht: eine Anzahl, die der Adapter liefert, `UNIQUENESS_VIOLATED` aus einem Index über die
+   Mandanten und ein angenommenes `RelationStore.insert` auf ein Objekt eines anderen Mandanten. Diese Fälle halten
+   allein die Isolationsfälle `ISO-01` bis `ISO-06` (SPEC-304 Nr. 1), die jeder eigene Adapter besteht (b)), nach
+   [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) f).
    - a) Die Schemadatei trägt `tenant_id` an jeder mandantengebundenen Tabelle; Primärschlüssel und Indizes
      berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant, und eine Relation verweist mit `tenant_id` auf ihre
      Objekte (SPEC-256 Nr. 11).
@@ -4204,7 +4224,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      `blf-catalog` prüft `properties` mit `blf-rules` bei Übergabe und Aktivierung gegen den registrierten Snapshot von
      `typeId`, den die Typprüfung des Pakets ohnehin liest (SPEC-463 Nr. 5): Ein unbekanntes oder berechnetes Attribut
      und ein Ausdruck, dessen Typ nicht zum Attribut passt (SPEC-461 Nr. 2), sind `PROCESS_DEFINITION_INVALID`. Ändert
-     sich das Schema zwischen Aktivierung und Ausführung, gilt SPEC-463 Nr. 5.
+     sich das Schema zwischen Aktivierung und Ausführung, gilt SPEC-463 Nr. 5. Ein Objektbefehl aus einer Activity
+     durchläuft weder Übergabe noch Aktivierung: Die Objektkomponente prüft `ProcessCommand.fields` bei der Ausführung
+     gegen den Snapshot von `typeId`, vor jeder Wirkung, wie der Objektport ein Command (SPEC-440 Nr. 2 g), Nr. 3). Ein
+     unbekannter `typeId`, ein Feld außer `typeId`, `objectId` (allein bei `UPDATE_OBJECT`) und
+     `properties.<attributeId>`, kein Feld `properties.*`, ein unbekanntes oder berechnetes Attribut, ein Feld
+     `properties.<attributeId>` ohne Wert ((1)) und ein Wert, der nicht zum Typ des Attributs passt (SPEC-460), sind
+     `CommandRejected` mit `SCHEMA_VALIDATION_FAILED` (Nr. 3 e)): keine Wirkung, kein `NO_EFFECT` und kein gescheiterter
+     Versuch.
      - (1) Ein Befehl eines Prozesses entfernt keinen Wert. Ein fehlender Wert eines Ausdrucks ist `EVALUATION_ERROR`
        (SPEC-462 Nr. 4); das Entfernen nach SPEC-440 Nr. 2 c) gibt es hier nicht.
      - (2) Ein pseudonymisiertes Attribut ist zulässig. Es zählt nach SPEC-440 Nr. 2 d) stets als Änderung, sodass
@@ -5234,8 +5261,8 @@ jeder.
      eines Laufs, bestimmt in seiner Transaktion vor dem Schreiben die von ihm betroffenen berechneten Attribute im
      Speicher, nach den aktiven Regelständen für die Objekte nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2
      (`CalculatedValuePreview`, SPEC-388 Nr. 1 d)), und prüft die Änderung samt diesen Werten. Der Vorfilter, die
-     Vorschau und der Vergleich derselben Prüfung teilen die Grenze nach Nr. 5. Zuvor prüft das Framework je Regel
-     ohne Objektsuche, ob irgendeine Identität aus `P` betroffen sein kann: ob sie die `permission` hält, die Teile über
+     Vorschau und der Vergleich derselben Prüfung teilen die Grenze nach Nr. 5. Zuvor prüft das Framework je Regel ohne
+     Objektsuche, ob irgendeine Identität aus `P` betroffen sein kann: ob sie die `permission` hält, die Teile über
      `subject.*` nicht vor und nach der Änderung falsch sind und sie, wenn der Weg Schritte verlangt, vor oder nach der
      Änderung mindestens eine Beziehung trägt, an der er enden kann. Für die Rechte bestimmt werden die Werte, die eine
      so mögliche Regel liest, daneben die nach SPEC-404 Nr. 3; für gelesene Werte mit ausstehender Neuberechnung gilt
@@ -5243,9 +5270,10 @@ jeder.
      auch bei Unbeteiligten abgewiesen. Wirkt die Änderung so zu Gunsten, wird der Befehl ohne Zustandsänderung
      abgewiesen, bei einem Lauf unterbleibt sie nach SPEC-361 Nr. 2, in jeder Komposition gleich. Geschrieben werden die
      Werte allein von der Neuberechnung (SPEC-004). Scheitert eine Regel im Speicher, zählt der bisherige Wert, und die
-     Berechnung prüft später (Nr. 9). Die Aktivierung eines Regelpakets und zeitgesteuerte Übergänge prüft erst die
-     Berechnung. Eine Zuweisung, direkt, aus einer Anfrage oder durch deren Ausführung, weist diese Prüfung nicht ab;
-     was über berechnete Werte daraus folgt, prüft die Berechnung (Nr. 9 a)).
+     Berechnung prüft später (Nr. 9). Die Aktivierung eines Regelpakets und zeitgesteuerte Übergänge außer dem Lauf
+     einer führenden Quelle prüft erst die Berechnung (Nr. 5). Eine Zuweisung, direkt, aus einer Anfrage oder durch
+     deren Ausführung, weist diese Prüfung nicht ab; was über berechnete Werte daraus folgt, prüft die Berechnung (Nr. 9
+     a)).
    - g) **Ausstehende Neuberechnung:** Für einen berechneten Wert steht sie aus, solange zu seinen Eingaben offene
      Einträge nach Nr. 8 e), für sein Objekt eine nicht abgeschlossene Aufgabe (SPEC-004), auch eine aus ruhenden
      Beziehungen oder in `QUARANTINED`, oder für seinen Typ ein nicht abgeschlossener Aktivierungsauftrag
@@ -5257,13 +5285,17 @@ jeder.
 5. **Ergebnis:** Zu Gunsten ist `OWN_ADVANTAGE_REJECTED`. Braucht die Prüfung mehr Aufwand als
    `POLICY_CHANGE_CHECK_EFFORT` (SPEC-392), gezählt wie `POLICY_MAX_EFFORT` (SPEC-391), ist das Ergebnis
    `POLICY_LIMIT_EXCEEDED`; ein nicht auswertbares Modell ist `POLICY_UNAVAILABLE`. `POLICY_UNAVAILABLE` ist ebenso eine
-   Änderung einer rechterelevanten Eingabe eines berechneten Attributs (Nr. 1) auf einem Weg, für den Nr. 4 f) die
-   Prüfung verlangt (Befehl mit Handelnden, auch eines Prozesses, und Änderung eines Laufs), wenn sie dort nicht
-   gelaufen ist, etwa weil der Aufrufer von `ObjectWriter` (SPEC-440 Nr. 6) sie nicht ausgeführt hat. Nicht darunter
-   fallen das Zurückschreiben einer Berechnung (Nr. 9 a)), zeitgesteuerte Übergänge (Nr. 2) und die Aktivierung eines
-   Regelpakets: Für sie verlangt Nr. 4 f) die Prüfung im Befehl nicht, was sie über berechnete Werte bewirken, prüft die
-   Berechnung (Nr. 8 e), Nr. 9 a)), und zeitgesteuerte Übergänge wirken auch bei nicht auswertbarer Policy
-   ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)). Dieser Satz weist sie weder ab, noch wiederholt er sie.
+   Änderung einer rechterelevanten Eingabe eines berechneten Attributs (Nr. 1) durch einen Befehl eines Principals oder
+   eines Prozesses, wenn die Prüfung nach Nr. 4 f) dort nicht gelaufen ist, etwa weil der Aufrufer von `ObjectWriter`
+   (SPEC-440 Nr. 6) sie nicht ausgeführt hat. Ein Lauf einer führenden Quelle, angefordert, freigegeben oder
+   zeitgesteuert, prüft seine Änderungen nach Nr. 4 f) mit den Beteiligten (SPEC-361 Nr. 1); ist die Prüfung nicht
+   gelaufen oder lässt sie sich nicht bestimmen, unterbleibt die Änderung nach SPEC-361 Nr. 2, und der Lauf wird nicht
+   abgewiesen. Ohne Prüfung im Befehl wirken das Zurückschreiben einer Berechnung (Nr. 9 a)), die übrigen
+   zeitgesteuerten Übergänge (Nr. 2, SPEC-382 Nr. 5 b)), die Aktivierung eines Regelpakets, das Anwenden des
+   Einschränkungsprotokolls, eine Schutzoperation, ein Notfallentzug (SPEC-382 Nr. 5 h)) und jeder andere Weg eines
+   Systemakteurs (SPEC-440 Nr. 6 b)). Was sie über berechnete Werte bewirken, prüft die Berechnung (Nr. 8 e), Nr. 9 a)),
+   und sie wirken auch bei nicht auswertbarer Policy ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)).
+   Dieser Satz weist sie weder ab, noch wiederholt er sie.
    Jedes Ergebnis dieses Punkts weist die ganze Änderung ab, ohne Zustandsänderung, ohne Auftrag, mit Audit
    (`REJECTED`); die Verarbeitung nach Nr. 9. Direkte Rechte an einem Objekt sind Beziehungen; eine Rechtetabelle gibt
    es nicht.
@@ -5377,9 +5409,9 @@ jeder.
        `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
      - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht ohne Eingaben (`inputs` leer), mit `baseline` gleich
        dem letzten bestimmten Wert und den `causes` des verworfenen Auftrags. Abweichend von (2) und (3) endet er mit
-       der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung nach Nr. 4 f) gilt für sie wie
-       sonst, und wirkt sie zu Gunsten, entsteht stattdessen ein Vermerk nach (1) bis (3). Er endet auch mit dem
-       Bestätigen (SPEC-403).
+       der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung der Berechnung auf Vorteile (Nr. 4
+       mit den Urhebern nach Nr. 8 b), SPEC-404) gilt für sie wie sonst, und wirkt sie zu Gunsten, entsteht stattdessen
+       ein Vermerk nach (1) bis (3). Er endet auch mit dem Bestätigen (SPEC-403).
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
@@ -5446,10 +5478,11 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
    Tiefe und Aufwand. `check` und `simulate` nehmen höchstens `POLICY_BATCH_MAX` (SPEC-394) Einträge (sonst
    `SCHEMA_VALIDATION_FAILED`); ein Eintrag, der sich nicht treffen lässt, ist `DENY` mit `ACCESS_DENIED`,
    `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`. Alle Einträge eines Aufrufs lesen aus einem Lesestand.
-7. **Listen:** Kandidaten sind alle Objekte des Typs bzw. alle Identitäten, aufsteigend nach Kennung. Je Kandidat
-   bestimmt das Framework zuerst, ob der Aufrufer ihn lesen darf (`object.read`); ein nicht lesbarer wird übergangen,
-   gleich wie seine Entscheidung ausginge. Ein lesbarer steht in der Liste, wenn die Einzelentscheidung `ALLOW` bzw.
-   `POSSIBLE` ergibt; jedes Ergebnis trägt `restrictedToReadable` = wahr.
+7. **Listen:** Kandidaten sind alle Objekte des Typs bzw. alle Identitäten, aufsteigend nach Kennung; eine Zeile eines
+   anderen Mandanten ist kein Kandidat (SPEC-300 Nr. 5). Je Kandidat bestimmt das Framework zuerst, ob der Aufrufer ihn
+   lesen darf (`object.read`); ein nicht lesbarer wird übergangen, gleich wie seine Entscheidung ausginge. Ein lesbarer
+   steht in der Liste, wenn die Einzelentscheidung `ALLOW` bzw. `POSSIBLE` ergibt; jedes Ergebnis trägt
+   `restrictedToReadable` = wahr.
    - a) Eine Seite liest aus einem Lesestand, prüft höchstens `POLICY_QUERY_SCAN_SIZE` (SPEC-395) Kandidaten und liefert
      höchstens `limit` Einträge (SPEC-288); solange Kandidaten fehlen, trägt sie `nextCursor`, auch wenn sie leer ist.
      Ohne `nextCursor` sind alle Kandidaten geprüft; eine leere Liste ohne `nextCursor` ist kein Fehler. `complete` sagt
@@ -27710,3 +27743,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Objektpfade der Engine: Lesen über einen Relationspfad zählt einen Schritt je Zielobjekt, auch in der Vorschau (SPEC-172, SPEC-388 Nr. 1 d)); ungültige gespeicherte Form endet mit `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-235 Nr. 3); vertragswidrige Antwort eines Speichers oder der Lesesicht ist Ausfall des Ports (SPEC-441 Nr. 1 a)), auch eine Zeile eines anderen Mandanten (SPEC-300 Nr. 5); weitere `StoreViolation`-Codes (SPEC-441 Nr. 4 c)); `removeBlock` und verlorenes Compare-and-Set als `CONFLICT` (SPEC-441 Nr. 6 d)); unbekannter Ablehnungscode der Rechteprüfung (SPEC-388 Nr. 1 a)); Objektsperre beim Aktualisieren und Löschen (SPEC-440 Nr. 5 d)); `causes` behaltener Vermerke (SPEC-386 Nr. 9 a) (2)); Eingabe eines berechneten Attributs ohne Prüfung (SPEC-386 Nr. 5); Fehler beim Lesen über Relationspfade (SPEC-461 Nr. 6); Vorbedingungen von `ObjectWriter` (SPEC-440 Nr. 6 b)); Reihenfolge der Freigaben (SPEC-240 Nr. 1); `TransactionFailed` am Tresor (SPEC-236 Nr. 8); ungebundener Tresor (SPEC-236 Nr. 5); Vergleichsangaben in `change` (SPEC-366 Nr. 1 a)); übernommener Stand der Freigeberschlüssel je Aufruf (SPEC-336 Nr. 4) |
 | 2026-12-18 | Objektbefehle eines Prozesses: `properties` als Form von `CREATE_OBJECT` und `UPDATE_OBJECT`, geprüft gegen den Snapshot von `typeId`; kein Entfernen eines Werts, pseudonymisierte Attribute nie `NO_EFFECT`, `expectedVersion` und `schemaVersion`, Wertgleichheit; jedes Attribut ein eigenes Feld (SPEC-401 Nr. 1 e)); allein `CommandRejected` ist eine Abweisung (SPEC-401 Nr. 3 e) (3)); `E2E-055` nennt `title` unter `properties` |
 | 2026-12-18 | Objektpfade der Engine, nachgeschärft: Eine Zeile eines anderen Mandanten aus Speicher oder Lesesicht gilt als nicht vorhanden und ist kein Ausfall, auch bei einem Adapter, der die Isolation verletzt (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a)); `POLICY_UNAVAILABLE` ohne Prüfung im Befehl allein auf Wegen, für die sie verlangt ist, nicht beim Zurückschreiben, bei zeitgesteuerten Übergängen und der Aktivierung; Aufwand der Prüfung auf Vorteile gezählt wie die Entscheidung (SPEC-386 Nr. 5, SPEC-391, SPEC-392); `StoreViolation` je meldender Operation für jeden Aufrufer (SPEC-441 Nr. 4 c)); erster Eintrag von `actors` stellt den `actor` des Audits, leeres `actors` ist verletzte Vorbedingung (SPEC-440 Nr. 6 b)); geführtes Attribut ohne Pseudonymisierung `ATTRIBUTE_SOURCE_MANAGED` (SPEC-366 Nr. 1 a)); `TransactionFailed` am Tresor kein Ausfall nach Nr. 5 (SPEC-236 Nr. 5 und 5 c)); `removeBlock` im Fallkatalog (`PERS-CT-25`); `objectId` allein bei `UPDATE_OBJECT`, `properties` Pflicht mit mindestens einem Attribut (SPEC-401 Nr. 1 e)); `E2E-055` mit `title` an beiden Objektbefehlen |
+| 2026-12-18 | Objektpfade der Engine, zweite Schärfung: Eine Zeile eines anderen Mandanten wird verworfen, bevor eine Anzahl, ein Feld, `restrictedToReadable`, ein Cursor, `limit` oder `POLICY_QUERY_SCAN_SIZE` sie sieht; Grenze auf gelieferte Zeilen, das Übrige halten die Isolationsfälle (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a) und Nr. 4 a) (2), SPEC-387 Nr. 7); erster Eintrag von `actors` je Weg, Systemakteur im Systemkontext ohne Identität und ohne Prüfung im Befehl, Urheber einer Verarbeitung allein in `causes`, weitere Einträge allein für früher Handelnde und Beteiligte eines Laufs (SPEC-440 Nr. 6 b)); `POLICY_UNAVAILABLE` ohne Prüfung allein bei Befehlen eines Principals oder Prozesses, jeder Lauf einer führenden Quelle hält nach SPEC-361 Nr. 2 zurück, Systemwege ohne Prüfung im Befehl (SPEC-386 Nr. 4 f) und Nr. 5); Vermerk des Verwerfens mit der Prüfung der Berechnung (SPEC-386 Nr. 9 a) (4)); Objektbefehl aus einer Activity bei der Ausführung geprüft, Verstöße `SCHEMA_VALIDATION_FAILED` als Abweisung (SPEC-401 Nr. 1 e)) |
