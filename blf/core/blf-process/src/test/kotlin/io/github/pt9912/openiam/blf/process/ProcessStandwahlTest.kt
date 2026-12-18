@@ -398,12 +398,15 @@ class ProcessStandwahlTest : StandwahlFixture() {
     /**
      * Ein Befehl, der eine hinzugekommene Identität betrifft, wählt O, ohne N vorzubereiten; bei gleichem Weg wirkt O,
      * und derselbe Commit legt die Folgeinstanz mit `followUpOf` und dem Auslöser der gesperrten Version an und schreibt
-     * `PROCESS_STEP_SELECTION` mit O, `ADDED_IDENTITY` und der Kennung der Folgeinstanz.
+     * `PROCESS_STEP_SELECTION` mit O, `ADDED_IDENTITY` und der Kennung der Folgeinstanz. Ihr `start_key` ist
+     * `["followUp", Elterninstanz, Ereigniskennung der gesperrten Version]`. Ihre Kennung leitet der Kern aus Mandant
+     * und diesem Schlüssel ab; das hält der Fall als Ist fest, die Spezifikation legt die Ableitung nicht fest.
      *
      * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 f)
      * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
      */
     @Test
     fun `hinzugekommene Identitaet waehlt O und legt die Folgeinstanz an`() {

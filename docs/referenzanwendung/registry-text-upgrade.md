@@ -182,8 +182,8 @@ die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach best�
 ### Folgeschlüssel der Folgeinstanzen
 
 Eine Folgeinstanz ist je Mandant, Elterninstanz und Auslöseereignis eindeutig; ihr Startschlüssel lautet
-`["followUp",<Elterninstanz>,<Ereigniskennung>]`. Bestehende Folgeinstanzen tragen noch einen Schlüssel aus Elterninstanz
-und Schritt. Der
+`["followUp",<Elterninstanz>,<Ereigniskennung>]`. Bestehende Folgeinstanzen tragen noch einen Schlüssel aus
+Elterninstanz und Schritt. Der
 [Nachschritt der Folgeschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-follow-up-key.sql)
 bindet sie ohne Schemaänderung an den neuen Schlüssel:
 
