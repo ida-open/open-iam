@@ -221,6 +221,12 @@ und auf dem Thread des Aufrufs, Budget der Sicht verloren (P3v, `SEC-530` (d)), 
 nach Form statt nach `SPEC-385` Nr. 4 a) (P7), Nachherbild ohne die Formen der Mutation und durch die Quelle (P7v),
 kein offener Vergleich ohne Formen, unbekannt statt offen und Nachherbild mit den Formen der Quelle (P7w).
 
+**Mutationsproben nach Review und Verifikation** im Wegwerfbaum aus `git archive` von `5119253b1`, Ausgangslauf grün,
+je Probe `ReadableEqualityFormsTest` bzw. `PolicyQuellenTest`, alle rot: frühere Schlüssel mit `retiredAt`,
+`revokedAt` und `compromisedFrom` zusammen und je einzeln nicht lesbar (M2 der Verifikation), Zweck ignoriert,
+vernichteter Schlüssel lesbar, ein Schlüssel, den `keys` nicht nennt, lesbar, keine Liste als leere Liste (M6),
+Autorisierung, Vergleich vorher und nachher und Vorschau je ohne Dekorator, ruhende Beziehungen vom Aufrufer.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
