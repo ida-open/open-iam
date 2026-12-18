@@ -37,6 +37,10 @@ Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
 
 **Abgrenzung**
 
+- Übernommen aus [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §1: In der
+  Bedingung eines Berechtigungsmodells nimmt die Typprüfung von `ModelPackageReader` `in`, `size`, `isEmpty`,
+  `distinct` und die Literale `ENUM` und `LIST<…>` an, und `ExpressionValues` wertet sie aus. `containsItem` über jede
+  Liste und Attribute `ENUM` und `LIST<TEXT>` liefert slice-364.
 - [Slice 285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) trägt die bestehende
   Relationsauflösung und Ordnung. Dieser Slice verbindet die daraus entstehenden Werte mit den
   Sammlungsoperatoren und typisierten Literalen.

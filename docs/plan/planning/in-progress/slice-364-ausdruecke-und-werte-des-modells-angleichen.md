@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) · `SPEC-186` Nr. 2, 3 und 5 · `SPEC-460` Nr. 4 und 6.
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) · `SPEC-186` Nr. 2, 3 und 5 · `SPEC-460` Nr. 4 und 6 · `SPEC-385`
+Nr. 6.
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-364`
 
@@ -33,10 +34,14 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die `condition` eines Modells nimmt die Operatoren und Funktionen nach `SPEC-186` Nr. 2 und 3 an, wie
-`SPEC-384` Nr. 2 d) es sagt, und die Auswertung trägt sie; Literal und Attribut auch der Typen `UUID`, `DATE`, `ENUM`
-und `LIST<TEXT>`; `containsItem` über jede Liste nach `SPEC-460` Nr. 6. Pseudonymisierte Attribute sind in `exists`,
-`isNull` und im Vergleich mit demselben Attribut zulässig (`SPEC-186` Nr. 5). Ein `BOOLEAN` im Prüffall ist der
-JSON-Wert nach `SPEC-460` Nr. 4, nicht die Zeichenkette `"true"`.
+`SPEC-384` Nr. 2 d) es sagt, und die Auswertung trägt sie, außer den Familien Sammlung und Datum (Planänderung unten);
+das Literal `UUID` und Attribute der Typen `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`; `containsItem` über jede Liste nach
+`SPEC-460` Nr. 6. Pseudonymisierte Attribute sind in `exists`, `isNull` und im Vergleich mit demselben Attribut
+zulässig (`SPEC-186` Nr. 5). Ein `BOOLEAN` im Prüffall ist der JSON-Wert nach `SPEC-460` Nr. 4, nicht die Zeichenkette
+`"true"`. `eq` und `ne` über einen Wert der Sicht, der nicht zur Signatur passt (Text gegen Zahl), sind ein Typfehler
+nach `SPEC-385` Nr. 6 (Spec-Lücke aus
+[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) §7, gelesen als
+Abweichung des Codes: `SPEC-385` Nr. 6 legt den Typfehler fest).
 
 Abweichungen aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
 §6
@@ -63,6 +68,15 @@ mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mi
 unter `exists`, `isNull` und `eq`/`ne` desselben Attributs (`SPEC-186` Nr. 5), für die slice-391 keine Erwartung setzt;
 ebenso Frage 4 von slice-391, wenn erst `if` einen Restausdruck mit einem Zahlenwert ergibt.
 
+**Planänderung 2026-12-18** (Implementer, vor dem ersten Code): Die Messung in §3 zeigt, dass die Familien Sammlung
+und Datum und die Literale `DATE`, `ENUM` und `LIST<…>` am Leser des Ausdrucks in `blf-model` hängen, der sie heute
+abweist (`RulePackageReader`, `NOT_SUPPORTED` und `literal`); sie baut
+[slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) bzw.
+[slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md), deren DoD die Policy schon nennt. Nach der
+Rückführung in §4 („blockiert“) gingen damit alle Familien zurück nach `open/`; der Slice liefert stattdessen, was ohne
+sie lieferbar ist, und gibt die beiden Familien mit Satz an ihre Träger (Liste unten). Gegenstand und übrige
+Liefer-Punkte bleiben.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Quellen `principal.principalId`, `principal.principalType`, `principal.systemRoles` —
@@ -71,6 +85,18 @@ ebenso Frage 4 von slice-391, wenn erst `if` einen Restausdruck mit einem Zahlen
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
 - Keine neuen Operatoren der Regelsprache — die Familien Text, Sammlungen und Datum bauen slice-307, slice-308 und
   slice-309 in dieser Welle; dieser Slice nimmt an, was `SPEC-186` schon festlegt.
+- Keine Familie Sammlung außer `containsItem` (`in`, `size`, `isEmpty`, `distinct`) und keine Literale `ENUM` und
+  `LIST<…>` in der Bedingung des Modells —
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md): Der Leser in `blf-model` weist sie ab, und
+  slice-308 bindet sie „von der Paketannahme bis zur Auswertung“ in Regel und Policy.
+- Keine Familie Datum (`dateAdd`, `dateDiff`) und kein Literal `DATE` in der Bedingung des Modells —
+  [slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md): derselbe Leser; slice-309 belegt die Semantik
+  „an einer Zeitbedingung“ der Policy. Attribute vom Typ `DATE` und ihr Vergleich liegen hier (§3).
+- Kein Vergleich zweier pseudonymisierter Werte über ihre Gleichheitsformen (`SPEC-238` Nr. 1) in der Auswertung: Die
+  Lesesicht liefert allein die Form (`PseudonymizedValue`), keine Gleichheitsformen unter den lesbaren Schlüsseln.
+  `eq` und `ne` zweier solcher Werte bleiben unbekannt (eine Erlaubnis trifft nicht zu, ein Verbot zu). Wie die Policy
+  die Gleichheitsformen erreicht, ist eine Entscheidung über Port und Sicht (Architect), keine Angleichung; Träger
+  legt die Closure an (§3 „Benannt statt gebaut“).
 
 ## 2. Definition of Done
 
@@ -80,15 +106,18 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Typprüfung: `ModelPackageReader` nimmt jeden Operator und jede Funktion nach `SPEC-186` Nr. 2 und 3 mit passender
-      Signatur an und die Typen aus §1; pseudonymisierte Attribute nach `SPEC-186` Nr. 5; je Familie ein Fall zu
+      Signatur an, außer den Familien Sammlung (bis auf `containsItem`) und Datum (§1, slice-308 und slice-309), dazu
+      das Literal `UUID` und Attribute der Typen `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`; pseudonymisierte Attribute
+      nach `SPEC-186` Nr. 5; je Familie ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und für Nr. 5 zu
       [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), mit Gegenfall
       unpassender Signatur.
-- [ ] Auswertung: `ModelEvaluation` wertet jeden angenommenen Operator aus; je Familie ein Prüffall mit `ALLOW` und
-      `DENY` über `checkCandidate`.
-- [ ] Werte im Prüffall: `BOOLEAN` als JSON-Wert, die neuen Typen in ihrer Textform nach `SPEC-460` Nr. 4; die Proben
-      C87 bis C89 aus slice-343 §3 werden rot; jedes Glied einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md`
-      §6).
+- [ ] Auswertung: `ModelEvaluation` wertet jeden angenommenen Operator aus, ein Wert der Sicht außerhalb der Signatur
+      ist ein Typfehler (`SPEC-385` Nr. 6), auch bei `eq` und `ne` über Text und Zahl; je Familie ein Prüffall mit
+      `ALLOW` und `DENY` über `checkCandidate`. `eq` und `ne` zweier pseudonymisierter Werte bleiben unbekannt (§1).
+- [ ] Werte im Prüffall: `BOOLEAN` als JSON-Wert, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` in ihrer Textform nach
+      `SPEC-460` Nr. 4; die Proben C87 bis C89 aus slice-343 §3 werden rot; jedes Glied einzeln mutiert in einem
+      eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -115,12 +144,103 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelEvaluation`, `ModelCaseReader`) | update | Typprüfung, Auswertung, Werte |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ExpressionValues.kt` | update | gemeinsame Auswertung (slice-391 Frage 1): `if`, `containsItem` über Zahlenlisten, Ordnung von `DATE`, Typfehler, pseudonymisierte Werte unter `exists` und `isNull` |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/MutationCondition.kt` | update | `if` mit fehlendem Argument wie die Rechenfunktionen; pseudonymisierte Werte über `ExpressionValues` |
+| `blf/domain/blf-model/src/main/kotlin/…/model/RulePackage.kt` | update | `if` in den Operationen der Policy (`POLICY_OPERATIONS`); der Leser nimmt es für Regeln schon an |
 | `blf/core/blf-policy/src/test/` | update | Fälle je Familie |
+| `docs/user/autorisierung-einrichten.md` | update | Ausdrücke einer Bedingung und Grenze (öffentlicher Vertrag) |
+| `docs/plan/planning/open/slice-308-…`, `open/slice-309-…` | update | übernommener Satz aus §1 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: klären, ob die Auswertung die Operatoren der Regelsprache aus `blf-model` mitnutzt oder eigene trägt;
   §3 nennt den Weg je Familie.
+
+**Messung vor dem Code (2026-12-18, Stand `1abb074ea`).** `RulePackageReader.POLICY_OPERATIONS` führt `eq`, `ne`,
+`and`, `or`, `not`, `coalesce`, `exists`, `isNull`, `containsItem`, die Rechen- und Ordnungsfunktionen aus
+`NumericExpressions` und die Textfunktionen aus `TextExpressions` (slice-307); `if` steht in `OPERATIONS` der Regeln,
+nicht in denen der Policy. `NOT_SUPPORTED` weist `size`, `isEmpty`, `containsItem` (für Regeln), `distinct`, `dateAdd`,
+`dateDiff` und `in` auf jedem Weg ab; `literal` weist `DATE`, `ENUM` und `LIST<…>` ab und liest `UUID` als
+`Literal(UUID)`. `ModelPackageReader.expressionType` weist das Literal `UUID` ab („Literaltyp im Profil unzulässig“) und
+Attribute außer `TEXT`, `BOOLEAN`, `DATETIME`, `INTEGER`, `DECIMAL`, `LIST<INTEGER>` und `LIST<DECIMAL>` ab, jedes
+pseudonymisierte Attribut an jeder Stelle; `containsItem` nimmt allein `LIST<TEXT>` mit `TEXT`. `ModelCaseReader.value`
+liest `BOOLEAN` als Zeichenkette und weist `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` ab. `ExpressionValues` wertet kein
+`if` aus, ordnet kein `DATE`, prüft `containsItem` allein über `TextList` und vergleicht `eq` über Text und Zahl als
+ungleich; `ModelEvaluation` und `MutationConditionReader` machen aus einem pseudonymisierten Wert einen unbestimmten,
+auch unter `exists` und `isNull`. Die Probe aus slice-343 (`startsWith` abgewiesen) gilt auf diesem Stand nicht mehr:
+slice-307 nahm die Textfunktionen in die Policy auf.
+
+**Weg je Familie** (mitbenutzt wird `blf-model`, wo es die Funktion schon führt; ausgewertet wird in `ExpressionValues`,
+das Entscheidung und Änderungsvergleich teilen):
+
+| Familie | Typprüfung | Auswertung |
+|---|---|---|
+| Logik `and`, `or`, `not` | unverändert | unverändert |
+| Vergleich `eq`, `ne`, `lt`, `le`, `gt`, `ge` | dazu `UUID` und `ENUM` (allein dasselbe Attribut, `SPEC-460` Nr. 5) bei `eq`/`ne`, `DATE` auch geordnet | `DATE` geordnet; ungleiche Wertarten außer zwei Zahlen sind ein Typfehler |
+| Bedingung `if` | `BOOLEAN`, zwei Zweige desselben Typs (wie `coalesce` und der Leser der Regeln in `blf-rules`) | alle Argumente ausgewertet, ein unbestimmtes macht es unbestimmt, ein fehlendes fehlend (`SPEC-460` Nr. 10 a) und b)) |
+| `attr`, `exists` | dazu die Typen aus §1; pseudonymisiert nach `SPEC-186` Nr. 5 | ein pseudonymisierter Wert ist unter `exists` vorhanden, unter `isNull` nicht null, sonst unbestimmt |
+| Text (slice-307) | unverändert, `UUID` und `ENUM` sind kein `TEXT` | unverändert |
+| Zahl | unverändert | unverändert |
+| Sammlung | `containsItem` über `LIST<TEXT>`, `LIST<INTEGER>`, `LIST<DECIMAL>` mit Element passenden Typs, Zahlen gemischt; übrige an slice-308 | Zahlen nach Zahlenwert (`1.0` gleicht `1`) |
+| Datum | an slice-309 | an slice-309 |
+| Typ und Null | `toText` nimmt die neuen Skalare | unverändert |
+
+**Matrix der Stände** (Erwartung je Zelle mit Spec-Stelle; Fall in Klammern):
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| T1 | `if(BOOLEAN, T, T)` für `TEXT`, Zahl, `BOOLEAN` | angenommen | `SPEC-460` Nr. 6 |
+| T2 | `if` mit Bedingung `TEXT`; Zweige `TEXT` und `INTEGER` | Verstoß an `.args[0]` bzw. am Knoten | `SPEC-460` Nr. 5, 6 |
+| T3 | Literal `UUID`; `eq` zweier `UUID`; `UUID` gegen `TEXT` | angenommen; Verstoß am Knoten | `SPEC-460` Nr. 4, 6 |
+| T4 | `DATE`-Attribut unter `eq` und `lt`; `DATE` gegen `DATETIME` | angenommen; Verstoß | `SPEC-460` Nr. 6 |
+| T5 | `ENUM` gegen dasselbe Attribut; gegen ein anderes `ENUM`; gegen `TEXT`; unter `lt` | angenommen; Verstoß, Verstoß, Verstoß | `SPEC-460` Nr. 5 |
+| T6 | `LIST<TEXT>`-Attribut unter `containsItem` mit `TEXT`; mit `INTEGER`; unter `eq` | angenommen; Verstoß; Verstoß | `SPEC-460` Nr. 6 |
+| T7 | `containsItem` über `LIST<INTEGER>` mit `DECIMAL`, über `LIST<DECIMAL>` mit `INTEGER`; mit `TEXT` | angenommen; Verstoß | `SPEC-460` Nr. 5, 6 |
+| T8 | pseudonymisiert unter `exists`, `isNull`, `eq`/`ne` mit demselben Attribut (auch `subject.*` gegen `resource.*` desselben Typs) | angenommen | `SPEC-186` Nr. 5 |
+| T9 | pseudonymisiert gegen Literal, gegen ein anderes pseudonymisiertes Attribut, in `concat`, in `if`, in `coalesce` | Verstoß am Argument | `SPEC-186` Nr. 5 |
+| A1 | Prüffall je Familie (`if`, `UUID`, `DATE`, `ENUM`, `LIST<TEXT>`, `containsItem` über Zahlen) mit `ALLOW` und `DENY` | jeder besteht | `SPEC-384` Nr. 4 |
+| A2 | `if` mit unbestimmtem Wert im nicht gewählten Zweig; mit fehlendem Zweig unter `isNull` | unbekannt (Erlaubnis `DENY`); fehlend (`isNull` wahr) | `SPEC-460` Nr. 10 a), b) |
+| A3 | `exists` und `isNull` über einen pseudonymisierten Wert der Sicht; `eq` zweier | `ALLOW` bzw. `DENY` nach Wert; unbekannt | `SPEC-186` Nr. 5, §1 |
+| A4 | `eq`/`ne` über Text und Zahl der Sicht; `containsItem` über eine Textliste mit einer Zahl der Sicht | `FAILED` mit `POLICY_UNAVAILABLE` | `SPEC-385` Nr. 6 |
+| A5 | Änderungsvergleich: `if` mit offener Bedingung; mit fehlendem Zweig | Restausdruck; fehlend | `SPEC-386` Nr. 4 a) |
+| W1 | `BOOLEAN` im Prüffall: JSON `true`, `false`; Zeichenkette `"true"` | gelesen; Verstoß | `SPEC-460` Nr. 4 |
+| W2 | `UUID`: Kleinschreibung; Großschreibung; keine UUID | gelesen; Verstoß; Verstoß | `SPEC-460` Nr. 4 |
+| W3 | `DATE`: `2026-02-28`; `0000-01-01`; `2026-02-30`; `2026-2-1` | gelesen; Verstoß; Verstoß; Verstoß | `SPEC-460` Nr. 4 |
+| W4 | `ENUM`: Konstante der Liste; fremde Konstante | gelesen; Verstoß | `SPEC-460` Nr. 4, `SPEC-384` Nr. 4 d) |
+| W5 | `LIST<TEXT>`: Liste aus Zeichenketten; Element keine Zeichenkette; Zahl außerhalb von `@Size` | gelesen; Verstoß am Element; Verstoß am Attribut | `SPEC-460` Nr. 4, `SPEC-384` Nr. 4 e) (4) |
+
+**Mutationen** (in einer Wegwerfkopie des committeten Stands, je eine rot gesehen): `if` aus `POLICY_OPERATIONS`
+(T1); Typprüfung von `if` ohne Bedingung bzw. ohne Zweiggleichheit (T2); Literal `UUID` abgewiesen (T3); `DATE` aus
+den geordneten Typen (T4, A1); `ENUM` ohne Attributgleichheit (T5); `LIST<TEXT>` abgewiesen (T6); `containsItem`
+ohne Zahlen (T7, A1); pseudonymisiert unter `exists` abgewiesen bzw. gegen anderes Attribut angenommen (T8, T9);
+`if` wählt den falschen Zweig, ignoriert den unbestimmten Zweig, liefert bei fehlendem Zweig unbestimmt (A1, A2,
+A5); pseudonymisiert unter `exists` unbestimmt (A3); Typfehler in `eq` entfernt (A4); Zahl in `containsItem` nach
+Darstellung statt Wert (A1); `BOOLEAN` als Zeichenkette (W1, C87 bis C89); je Form eines Werts die Prüfung entfernt
+(W2 bis W5).
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- `eq`/`ne` zweier pseudonymisierter Werte über Gleichheitsformen (`SPEC-238` Nr. 1); Ausgang unbekannt (§1). Träger:
+  ein Slice in `open/` für den Architect, den die Closure anlegt.
+- `in`, `size`, `isEmpty`, `distinct`, Literale `ENUM` und `LIST<…>` → slice-308; `dateAdd`, `dateDiff`, Literal `DATE`
+  → slice-309.
+- Größe eines `UUID`-Werts nach `SPEC-460` Nr. 4 (16 Byte): Die Auswertung zählt seine UTF-8-Bytes wie bei `TEXT`, weil
+  der Wert der Sicht ein `TypedValue.Text` ist. Unterhalb von `ENGINE_MAX_VALUE_BYTES` ohne Wirkung.
+
+**Kriterien der `LH-*` im Bezug gegen den Weg:**
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary (Verbot und fehlender Wert): A2 und
+A3 halten fehlend und unbekannt unter den neuen Funktionen. Negative (nicht auswertbar): A4. Die übrigen Kriterien
+dieser Anforderung berührt der Weg nicht (Wege, Aktivierung, Mandant, Vorteile).
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary (Regeln):
+T8 und T9 für die Annahme im Modell; das „reproduzierbare Ergebnis“ des Vergleichs zweier Werte steht oben als
+benannt. Negative (Wert für die Policy): unberührt, `proposedProtected` bleibt wie es ist.
+
+**Lesart:** `if` verlangt zwei Zweige genau desselben Typs, ohne Umwandlung `INTEGER` nach `DECIMAL` — wie `coalesce`
+im Modell und `if` im Leser der Regeln (`blf-rules`). So bleibt der Typ eines Restausdrucks statisch, wie
+slice-391 Frage 4 für `SPEC-386` Nr. 4 a) voraussetzt.
+
+**Gelesen wurden:** `SPEC-186` Nr. 1 bis 7, `SPEC-460` Nr. 1 bis 11, `SPEC-384` Nr. 1 bis 4, `SPEC-385` Nr. 1 bis 11,
+`SPEC-238` Nr. 1, slice-391 §3 und §7, slice-343 §3 und §6 (Archiv), slice-308 und slice-309 §1 und §2.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
