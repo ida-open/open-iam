@@ -356,6 +356,9 @@ Jede Mutation einzeln, danach zurückgesetzt.
 | 10 | Filter auf Folgezeilen entfernt | „Nachschritt bindet …“ |
 | 11, 12 | Bedingung „Schlüssel frei“ (`NOT EXISTS`) entfernt: der zweite Lauf vergibt den Schlüssel erneut | „… kleinste Kennung …“ (zweiter Lauf), „… belegten Folgeschluessel nicht“ |
 | 13 | Filter auf `RUNNING` | „Nachschritt bindet …“ |
+| 15 | `tenant_id` aus `DISTINCT ON` und `ORDER BY` entfernt | „Nachschritt vergibt den Folgeschluessel je Mandant“ |
+| 15 | `tenant_id` aus `NOT EXISTS` entfernt | „Nachschritt vergibt den Folgeschluessel je Mandant“ |
+| 16 | Filter `follow_up_of IS NOT NULL` statt `follow_up_of ->> 'instanceId' IS NOT NULL` | „Nachschritt bindet …“ |
 
 Zelle 5 ohne neue Mutation (bestehende Proben aus slice-543 und slice-544). Grenze zu Zelle 5: Kein Fall zählt nach
 einem Replay die Folgeinstanzen; dass ein Replay keine anlegt, trägt allein, dass der Replay-Pfad die Standwahl und
@@ -363,6 +366,8 @@ damit `insertFollowUp` nicht erreicht („Replay ohne Standwahl“, „Replay na
 bestand vor dem Slice. Zelle 7 ist die Gegenprobe zu 6. Die Mutation „Kennung ohne Kleinschreibung“ entfällt nach
 Zelle 8; das `lower` im Nachschritt hält kein Fall. Zelle 16 schließt die Form `follow_up_of` ohne `instanceId` aus dem
 Nachschritt aus; ohne den Ausschluss setzte er `start_key` dieser Zeile auf SQL-NULL.
+Die Mutationen der Zellen 1 bis 4 und 14 liefen nach dem Umbau von „Folgeinstanz bleibt eindeutig“ auf eine echte
+Bestandsfolgezeile erneut; die Spalte „rot“ nennt diesen Lauf.
 
 ## 4. Trigger
 
