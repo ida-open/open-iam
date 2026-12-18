@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -37,6 +38,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -57,7 +59,7 @@ class RuleGraphCalculationPreviewTest {
     private val firstId = UUID(0, 2)
     private val secondId = UUID(0, 3)
     private val unknownId = UUID(0, 9)
-    private val team = ObjectInstance(tenant, teamId, "team", "", 1, emptyMap())
+    private val team = ObjectInstance(tenant, teamId, "team", "", 1, mapOf("level" to TypedValue.Integer(1)))
     private val first = person(firstId, 3)
     private val second = person(secondId, 5)
     private val points = CalculatedObjectAttributeRef("team", teamId, "points")
@@ -68,7 +70,12 @@ class RuleGraphCalculationPreviewTest {
         listOf(
             SchemaSnapshot(
                 "team", "",
-                listOf(PropertyDefinition("points", DataType.LIST, elementType = DataType.INTEGER, calculated = true)),
+                listOf(
+                    PropertyDefinition("points", DataType.LIST, elementType = DataType.INTEGER, calculated = true),
+                    PropertyDefinition("level", DataType.INTEGER),
+                    PropertyDefinition("bonus", DataType.DECIMAL, decimal = DecimalDefinition(20, 2)),
+                    PropertyDefinition("best", DataType.DECIMAL, decimal = DecimalDefinition(30, 2), calculated = true),
+                ),
                 listOf(RelationDefinition("member", "person", 0, null)),
             ),
             SchemaSnapshot("person", "", listOf(PropertyDefinition("score", DataType.INTEGER)), emptyList()),
@@ -77,7 +84,10 @@ class RuleGraphCalculationPreviewTest {
         activate(tenant, """
             {"formatVersion":"1","packageId":"punkte","version":"1","schemaRefs":["team"],"rules":[
               {"ruleId":"punkte","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"points","value":{"op":"attr","source":"resource","name":"score","path":["member"]}}}
+                "attributeId":"points","value":{"op":"attr","source":"resource","name":"score","path":["member"]}}},
+              {"ruleId":"bestwert","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"best",
+                "value":{"op":"coalesce","args":[{"op":"attr","source":"resource","name":"bonus"},
+                  {"op":"attr","source":"resource","name":"level"}]}}}
             ]}
         """.trimIndent())
     }
@@ -325,6 +335,22 @@ class RuleGraphCalculationPreviewTest {
         val before = ObjectValue.IntegerList(listOf(3, 5))
         assertEquals(PreviewValues(before, ObjectValue.IntegerList(listOf(5, 7))), entry.all)
         assertEquals(PreviewValues(before, ObjectValue.IntegerList(listOf(7))), entry.withoutDormant)
+    }
+
+    /**
+     * Z2 in der Vorschau: `best` ist `coalesce(bonus, level)` mit fehlendem `bonus`; vorher und nachher steht der Wert
+     * von `level` als `DECIMAL`.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     */
+    @Test
+    fun `die Vorschau nennt den gewaehlten INTEGER-Wert als DECIMAL`() {
+        val levelled = team.copy(properties = mapOf("level" to TypedValue.Integer(2)))
+        val change = PlannedChange(listOf(PlannedObjectChange(team, levelled)), emptyList())
+        val best = PreviewSelection(setOf(CalculatedAttributeRef("team", "best")), emptySet(), BUDGET)
+        val entry = values(preview.preview(tx, tenant, change, best)).entries.single()
+        val expected = PreviewValues(ObjectValue.Decimal(BigDecimal.ONE), ObjectValue.Decimal(BigDecimal.TWO))
+        assertEquals(expected, entry.all)
     }
 
     private fun values(result: PreviewResult) =

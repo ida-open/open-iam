@@ -502,7 +502,9 @@ class RuleCheckerTest {
         )
         for (value in decimals) {
             assertEquals(1, counterChecked("total", value).graph.size, value)
-            assertEquals("p/r ${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", counterRejection("count", value))
+            assertEquals(
+                "p/r ${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", counterRejection("count", value),
+            )
             assertEquals(
                 "p/r ${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut",
                 counterRejection("count", call("add", value, literal("INTEGER", "1"))),

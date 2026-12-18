@@ -122,7 +122,8 @@ class ModelExpressionTypesTest {
         allAccepted(
             mapOf(
                 "INTEGER, DECIMAL" to op("eq", mixed, integer("1")),
-                "DECIMAL, INTEGER, INTEGER" to op("eq", op("coalesce", decimal("1.5"), level, integer("2")), decimal("1")),
+                "DECIMAL, INTEGER, INTEGER" to
+                    op("eq", op("coalesce", decimal("1.5"), level, integer("2")), decimal("1")),
                 "INTEGER, INTEGER als Beginn" to
                     op("eq", op("substring", label, op("coalesce", level, integer("2"))), label),
                 "if unter eq mit DECIMAL" to op("eq", chosen, decimal("1.0")),

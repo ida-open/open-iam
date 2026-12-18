@@ -211,7 +211,8 @@ class MutationConditionReaderTest {
             )
         }
         val renamed = renaming("b", "c")
-        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(prohibition(ModelFixture.decimal("1.0"))).check(renamed, OWN))
+        val equalOther = ownedWorld(prohibition(ModelFixture.decimal("1.0")))
+        assertEquals(RightsCheck.Allow(setOf(0)), equalOther.check(renamed, OWN))
         assertEquals(reject, ownedWorld(prohibition(integer("2"))).check(renamed, OWN))
     }
 

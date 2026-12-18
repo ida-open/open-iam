@@ -128,7 +128,8 @@ class ModelExpressionValuesTest {
      * A1b (Z1 bis Z3): Der gewählte `INTEGER`-Wert von `if` mit einem Zweig `DECIMAL` und von `coalesce` mit einem
      * Argument `DECIMAL` ist ein `DECIMAL` desselben Zahlenwerts, auch wenn das Argument `DECIMAL` fehlt. Beobachtet an
      * `add` mit dem größten `INTEGER`: Die Summe liegt über 64 Bit, ist ein `DECIMAL`, und die Erlaubnis gilt. `eq`
-     * vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet; je ein Fall mit `ALLOW` und `DENY`.
+     * vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet; je ein Fall mit `ALLOW` und `DENY`. Ein `if` mit zwei
+     * Zweigen `INTEGER` bleibt `INTEGER`: `substring` nimmt seinen Wert als Beginn.
      *
      * @spec SPEC-460 Nr. 5 Umwandlung bei if und coalesce
      * @spec SPEC-460 Nr. 6 if, coalesce, add
@@ -154,6 +155,8 @@ class ModelExpressionValuesTest {
         assertEquals(Outcome.DENY, outcome(op("eq", op("if", flag, level, decimal("1.5")), decimal("1.0")), no, one))
         assertEquals(Outcome.ALLOW, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("2")), no, one))
         assertEquals(Outcome.DENY, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("1")), no, one))
+        val start = op("substring", label, op("if", flag, level, integer("1")))
+        assertEquals(Outcome.ALLOW, outcome(op("eq", start, text("b")), yes, one, "label" to TypedValue.Text("ab")))
     }
 
     /**

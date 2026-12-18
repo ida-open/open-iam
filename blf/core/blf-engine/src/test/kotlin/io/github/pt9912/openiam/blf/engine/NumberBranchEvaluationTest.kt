@@ -37,7 +37,8 @@ class NumberBranchEvaluationTest {
     /** Wert der Regel, die [value] nach `total` schreibt, am Objekt mit [values], ausgewertet im geladenen Stand. */
     private fun evaluated(value: String, vararg values: Pair<String, ObjectValue>): ObjectValue? {
         val catalog = StubCatalog(listOf(counter))
-        catalog.activate(tenant, """{"formatVersion": "1", "packageId": "zahl", "version": "1", "schemaRefs": ["zaehler"],
+        catalog.activate(tenant, """
+            {"formatVersion": "1", "packageId": "zahl", "version": "1", "schemaRefs": ["zaehler"],
             "rules": [{"ruleId": "total", "typeId": "zaehler",
               "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "total", "value": $value}}]}""")
         val stand = InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -51,8 +52,9 @@ class NumberBranchEvaluationTest {
     private fun decimal(value: String) = ObjectValue.Decimal(BigDecimal(value))
 
     /**
-     * Z1, Z2: Der gewählte `INTEGER`-Wert ist ein `DECIMAL`; ein gewählter `DECIMAL`-Wert bleibt. Bei `coalesce` fehlt
-     * das Argument `DECIMAL`, und das erste nicht fehlende ist `INTEGER`.
+     * Z1, Z2: Der gewählte `INTEGER`-Wert ist ein `DECIMAL`; ein gewählter `DECIMAL`-Wert bleibt, ebenso der
+     * `INTEGER`-Wert von `if` mit zwei Zweigen `INTEGER`. Bei `coalesce` fehlt das Argument `DECIMAL`, und das erste
+     * nicht fehlende ist `INTEGER`.
      *
      * @spec SPEC-460 Nr. 5 Umwandlung bei if und coalesce
      * @spec SPEC-460 Nr. 10 c)
@@ -69,6 +71,7 @@ class NumberBranchEvaluationTest {
         assertEquals(decimal("1"), evaluated(call("coalesce", attr("rank"), attr("amount")), one))
         assertEquals(decimal("1"), evaluated(call("coalesce", attr("amount"), attr("rank"), attr("rank")), one))
         assertEquals(decimal("2.5"), evaluated(call("coalesce", attr("amount"), attr("rank")), one, amount))
+        assertEquals(TypedValue.Integer(1), evaluated(call("if", attr("flag"), attr("rank"), attr("rank")), yes, one))
     }
 
     /**
@@ -80,7 +83,8 @@ class NumberBranchEvaluationTest {
     @Test
     fun `add ueber den gewaehlten Wert rechnet in DECIMAL`() {
         val largest = "rank" to TypedValue.Integer(Long.MAX_VALUE)
-        val sum = call("add", call("coalesce", attr("rank"), attr("amount")), """{"op": "literal", "type": "INTEGER", "value": "1"}""")
+        val one = """{"op": "literal", "type": "INTEGER", "value": "1"}"""
+        val sum = call("add", call("coalesce", attr("rank"), attr("amount")), one)
         assertEquals(decimal("9223372036854775808"), evaluated(sum, largest))
     }
 }

@@ -168,7 +168,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Doku-DoD |
 | `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` mit allen Randformen |
-| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`, `MutationConditionMatrixTest` mit leerer Menge), `RuleCheckerTest` (`blf-rules`), `NumberBranchEvaluationTest` (`blf-engine`, neu) | update, create | Fall je Zelle der Matrix |
+| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`, `MutationConditionMatrixTest` mit leerer Menge), `ModelDecisionTest`, `RuleCheckerTest` (`blf-rules`), `NumberBranchEvaluationTest` und `NumberBranchRecalculationTest` (`blf-engine`, neu), `RecalculationFixture` mit dem Typ `zaehler`, `RuleGraphCalculationPreviewTest` mit `best`, `ProcessStepEvaluationTest` (`blf-testing`) | update, create | Fall je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 
@@ -196,9 +196,9 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 
 | Zelle | Regel | Modell |
 |---|---|---|
-| Z1 | `RuleCheckerTest` „if und coalesce mischen INTEGER und DECIMAL zum Typ DECIMAL“; `NumberBranchEvaluationTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“ | `ModelExpressionTypesTest` „if verlangt boolesche Bedingung und Zweige desselben Typs“ (T2); `ModelExpressionValuesTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“ |
-| Z2 | dieselben zwei Fälle | `ModelExpressionTypesTest` „coalesce und Rechnung mischen INTEGER und DECIMAL“; `ModelExpressionValuesTest` wie Z1 |
-| Z3 | `RuleCheckerTest` wie Z1 (`add`, `eq`, `lt`); `NumberBranchEvaluationTest` „add ueber den gewaehlten Wert rechnet in DECIMAL“ | `ModelExpressionTypesTest` wie Z2; `ModelExpressionValuesTest` wie Z1 |
+| Z1 | `RuleCheckerTest` „if und coalesce mischen INTEGER und DECIMAL zum Typ DECIMAL“; `NumberBranchEvaluationTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“ | `ModelExpressionTypesTest` „if verlangt boolesche Bedingung und Zweige desselben Typs“ (T2); `ModelExpressionValuesTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“; `ModelDecisionTest` „gewaehlter INTEGER-Wert in der Bedingung des Ziels ist DECIMAL“ |
+| Z2 | dieselben zwei Fälle; `NumberBranchRecalculationTest`; `RuleGraphCalculationPreviewTest` „die Vorschau nennt den gewaehlten INTEGER-Wert als DECIMAL“ | `ModelExpressionTypesTest` „coalesce und Rechnung mischen INTEGER und DECIMAL“; `ModelExpressionValuesTest` wie Z1 |
+| Z3 | `RuleCheckerTest` wie Z1 (`add`, `eq`, `lt`); `NumberBranchEvaluationTest` „add ueber den gewaehlten Wert rechnet in DECIMAL“; `ProcessStepEvaluationTest` „Regel des Schritts rechnet mit dem gewaehlten INTEGER-Wert als DECIMAL“ | `ModelExpressionTypesTest` wie Z2; `ModelExpressionValuesTest` wie Z1 |
 | Z4 | — (kein Änderungsvergleich in Regeln) | `MutationConditionReaderTest` „bestimmtes if vom Typ DECIMAL liefert DECIMAL und offenes behaelt seine Zweige“ und „gewaehlter Zweig traegt im Restausdruck den Typ des Knotens“ |
 
 Den Typ `DECIMAL` beobachten die Fälle am Ziel einer Regel (ein berechnetes Attribut `INTEGER` nimmt ihn nicht) und im
