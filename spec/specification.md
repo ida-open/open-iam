@@ -20799,7 +20799,8 @@ Technische Ausführung von [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-ei
    (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort.
    Fehlt die Zeile des Mandanten in `iam_tenant_time_zone` oder nennt diese Zeile eine Zeitzone, die die Laufzeit
    nicht kennt, endet die Operation, die sie liest, mit `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt
-   nicht an ihre Stelle. Ausgenommen ist die Initialisierung, die eine solche Zeile nach dem folgenden Satz schreibt.
+   nicht an ihre Stelle. Ausgenommen ist die Initialisierung bei einem Mandanten ohne Zeile: Sie schreibt die Zeile
+   (unten).
    Weicht bei der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab,
    schreibt das Framework je Mandant, der nicht
    `DELETED` ist, auch einem gesperrten, in einer Transaktion dieses Mandanten `LIFECYCLE_TIME_ZONE_CHANGE` mit alter
