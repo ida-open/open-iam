@@ -13,10 +13,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
-[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
+[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Proposed).
 
-**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 und 8 c) · `SPEC-238` Nr. 1 · `SPEC-235` Nr. 7 b) · `SPEC-186` Nr. 5 ·
-`SPEC-460` Nr. 5 und 6 · `SPEC-386` Nr. 4 a).
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-386` Nr. 4 a) · `SPEC-388` Nr. 7 b) ·
+`SPEC-235` Nr. 7 b) · `SPEC-237` Nr. 4 · `SPEC-238` Nr. 1 · `SPEC-240` Nr. 3 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 5
+und 6 · `THR-028`.
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-556`
 
@@ -77,6 +79,14 @@ schon festlegt.
 - Kein Schreiben der Gleichheitsformen (`SPEC-235` Nr. 7 a)) —
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
 - Keine weitere Verwendung pseudonymisierter Werte im Modell über `SPEC-186` Nr. 5 hinaus — die Menge ist geschlossen.
+- Kein Vergleich pseudonymisierter Werte in Regeln und berechneten Attributen (`SPEC-238` Nr. 1) — die Festlegung
+  betrifft allein Bedingungen eines Berechtigungsmodells; ob die Engine gegen die Gleichheitsformen statt gegen die Form
+  im Objektzustand vergleicht, prüft dieser Slice nicht (akzeptiertes Negativ: eine Regel liest ein pseudonymisiertes
+  Attribut nur an `resource` ohne Pfad, beide Werte stammen damit aus demselben Objekt).
+- Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
+  Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
+  `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`
+  Zahlen schon heute.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
   Zusage als [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
   greift die Rückführung in §4.
@@ -88,18 +98,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Der Architect legt a) in `SPEC-385` fest, mit Verweis auf `SPEC-238` Nr. 1 oder eigener Regel, je
-      Stand der Matrix in §3 mit Ausgang. b) legt er in `SPEC-460` Nr. 5 oder 6 fest. Jede Festlegung hat eine Zeile in
-      der Historie. Eine ADR entsteht nur bei Architektur-Wirkung, dann mit den Stellen in `Schärft:`.
-- [ ] Gleichheit im Modell: `eq` und `ne` zweier pseudonymisierter Werte desselben Attributs ergeben in
-      `checkCandidate` und im Änderungsvergleich je Stand der Matrix den festgelegten Ausgang, mit `ALLOW`- und
-      `DENY`-Fall zu [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
-      Die Form erreicht weder Restausdruck noch Fehlermeldung noch Entscheidung. Jedes Glied der neuen Bedingung ist
-      einzeln mutiert, in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Zahlzweige: `if` und `coalesce` folgen der Festlegung zu b) in `ModelExpressionTypes` und `RuleChecker`, mit
-      Fall je Stand der Matrix in Regel und Modell, zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell). Bleibt die Abweisung, entfällt der
-      `Grenze`-Satz an T2 in `ModelExpressionTypesTest`, und der Fall nennt die neue Stelle.
+- [ ] Festlegung: a) in `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 7 b) mit `PDS-CT-06`, die Menge
+      der Nutzer der Gleichheitsformen in `SPEC-235` Nr. 7 b), `SPEC-237` Nr. 4, `SPEC-238` Nr. 1 und `SPEC-240` Nr. 3
+      nachgezogen; b) in `SPEC-460` Nr. 5; je eine Zeile der Historie. Architektur-Wirkung von a):
+      [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Proposed,
+      `Schärft:` mit den Stellen); der Code zu a) beginnt erst, wenn der Operator sie angenommen hat (§4).
+- [ ] Gleichheit im Modell: `PolicyReadView.equalityForms` nach `SPEC-388` Nr. 7 b) in jeder Umsetzung der Lesesicht,
+      `PDS-CT-06` im Testkit; `eq` und `ne` zweier pseudonymisierter Werte desselben Attributs ergeben in
+      `checkCandidate`, in der Entscheidung und im Änderungsvergleich je Zelle P1 bis P7 die Erwartung aus §3, mit
+      `ALLOW`- und `DENY`-Fall zu
+      [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
+      Weder Form noch Gleichheitsform erreicht Entscheidung, Erklärung oder Fehlermeldung; im Restausdruck zählt ein
+      pseudonymisierter Wert nach `SPEC-386` Nr. 4 a). Jedes Glied der neuen Bedingung ist einzeln mutiert (Spalte
+      Mutation in §3), in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] Zahlzweige: `if` und `coalesce` nehmen `INTEGER` und `DECIMAL` gemischt an und ergeben `DECIMAL`, in
+      `ModelExpressionTypes`, `RuleChecker` und in der Auswertung (`ExpressionValues`, `Evaluator`), mit Fall je Zelle
+      Z1 bis Z4 in Regel und Modell, zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell).
+      Der `Grenze`-Satz an T2 in `ModelExpressionTypesTest` entfällt; T2 erwartet die Annahme und nennt `SPEC-460`
+      Nr. 5.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -109,8 +125,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Den Spec-Commit prüft ein
       unabhängiger Nachreview.
-- [ ] Doku-Update: `docs/user/autorisierung-einrichten.md`, Abschnitt „Bedingung“. Der Satz „Ein solcher Vergleich ist
-      unbekannt …“ folgt der Festlegung zu a), ebenso jeder Satz zu `if` und `coalesce`.
+- [ ] Doku-Update: `docs/user/autorisierung-einrichten.md`, Abschnitt „Bedingung“. Statt „Ein solcher Vergleich ist
+      unbekannt: Ein Verbot trifft zu, eine Erlaubnis nicht.“ steht: Gleich sind zwei gespeicherte Werte mit demselben
+      Klartext, auch nach einem Wechsel des Schlüssels; unbekannt ist der Vergleich bei einem vorgeschlagenen Wert, nach
+      der Vernichtung des gemeinsamen Schlüssels und bei Werten verschiedener Art. „`if` mit zwei Zweigen desselben
+      Typs“ nennt, dass `INTEGER` und `DECIMAL` sich in `if` und `coalesce` mischen und `DECIMAL` ergeben.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -127,31 +146,54 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-385`, `SPEC-460`, Historie) | update | Festlegung a) und b) |
 | `docs/plan/adr/` | create, falls a) Architektur-Wirkung hat | Weg der Gleichheitsformen zur Policy |
-| `blf/core/blf-policy/src/main/` (`ExpressionValues`, `ModelEvaluation`, `ModelCaseReader`, `MutationCondition`, `ModelExpressionTypes`) | update | Vergleich zweier pseudonymisierter Werte; Typ von `if` und `coalesce` |
-| `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt` | update, falls b) die Umwandlung zulässt | `ifType`, `coalesceType` |
-| `blf/ports/blf-api/src/main/kotlin/…/api/PolicyValues.kt` und Lesesicht des Adapters | update, falls a) den Port ändert | Gleichheitsformen statt allein der Form |
-| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`) und Fälle von `RuleChecker` | update | Fall je Zelle der Matrix |
+| `docs/plan/adr/0123-…`, `docs/plan/adr/README.md` | create, update | [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) Proposed |
+| `blf/core/blf-policy/src/main/` (`ExpressionValues`, `ModelEvaluation`, `ModelCaseState`, `MutationCondition`, `ModelExpressionTypes`) | update | Vergleich zweier pseudonymisierter Werte nach `SPEC-385` Nr. 4 a) und `SPEC-386` Nr. 4 a); Prüffall mit Textgleichheit; Typ und Wert von `if` und `coalesce` |
+| `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/…/engine/Evaluator.kt` | update | `ifType`, `coalesceType`; gewählter `INTEGER`-Wert als `DECIMAL` |
+| `blf/ports/blf-api/src/main/kotlin/…/api/PolicyData.kt` | update | `PolicyReadView.equalityForms` (`EqualityForm` liegt schon in `blf-api`) |
+| Umsetzungen der Lesesicht: `PostgresPolicyDataSource` (Formtabelle ohne als vernichtet erfasste Schlüssel), `MutationReadView` (nachher die Formen der Mutation), `MemoryPolicyData` (Testkit), `BlfObjectPolicyData`, `NoPolicyData` (Referenzanwendung) | update | dieselbe Ursache, `SPEC-388` Nr. 7 b) |
+| `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` |
+| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`) und Fälle von `RuleChecker` und `Evaluator` | update | Fall je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 
-**Zustandsraum** (der Implementer schreibt die Erwartung je Zelle nach der Festlegung ein):
+**Zustandsraum.** „Erlaubnis“ und „Verbot“ meinen eine Regel, deren Bedingung allein der Vergleich ist; „unbekannt“
+heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 
-| Zelle | Stand | Stelle |
-|---|---|---|
-| P1 | zwei `DETERMINISTIC`-Werte, gemeinsamer lesbarer Schlüssel, gleiche Form, unter `eq` und `ne` | `SPEC-238` Nr. 1, `SPEC-235` Nr. 7 b) |
-| P2 | wie P1, verschiedene Form | ebenda |
-| P3 | ohne gemeinsamen lesbaren Schlüssel (vernichtet) | ebenda; für Regeln `EVALUATION_ERROR` |
-| P4 | `TOKENIZED` | `SPEC-238` Nr. 1 |
-| P5 | ein Wert fehlt; ein Wert unbestimmt | `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 d) |
-| P6 | `subject.*` gegen `resource.*` desselben Attributs; `proposed` gegen Bestand (`SPEC-385` Nr. 8 c)) | `SPEC-186` Nr. 5 |
-| P7 | P1 bis P6 im Änderungsvergleich, mit offener Bedingung daneben | `SPEC-386` Nr. 4 a) |
-| Z1 | `if(BOOLEAN, INTEGER, DECIMAL)` und `if(BOOLEAN, DECIMAL, INTEGER)` in Regel und Modell | `SPEC-460` Nr. 5, 6 |
-| Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda |
-| Z3 | Ergebnistyp von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 |
-| Z4 | Z1 als Restausdruck im Änderungsvergleich | `SPEC-386` Nr. 4 a) |
+| Zelle | Stand | Stelle | Erwartung | Mutation |
+|---|---|---|---|---|
+| P1 | zwei `D1`-Werte mit gemeinsamer Gleichheitsform: (i) gleiche Form im Objektzustand, (ii) Formen im Objektzustand unter verschiedenen Schlüsseln, gemeinsame unter dem früheren | `SPEC-385` Nr. 4 a), `SPEC-388` Nr. 7 b) | `eq` wahr, `ne` falsch: Erlaubnis mit `eq` `ALLOW`, mit `ne` `DENY`; Verbot mit `eq` `DENY` | Vergleich der Form im Objektzustand statt der Gleichheitsformen: (ii) wird unbekannt bzw. ungleich, Fall rot |
+| P2 | zwei `D1`-Werte, unter einem gemeinsamen Schlüssel verschiedene Gleichheitsformen | ebenda | `eq` falsch, `ne` wahr: Erlaubnis mit `eq` `DENY`, mit `ne` `ALLOW` | „gemeinsamer Schlüssel“ als „gleiche `keyId` irgendwo“ ohne Formvergleich bzw. `ne` als `not eq` über unbekannt: Fall rot |
+| P3 | zwei `D1`-Werte ohne gemeinsamen Schlüssel (Formen eines Schlüssels als vernichtet erfasst bzw. disjunkt); `D1` neben `T1`; ein Wert ohne Form (Klartext aus dem Bestand) | `SPEC-385` Nr. 4 a), `SPEC-388` Nr. 7 b), `SPEC-240` Nr. 3 | unbekannt unter `eq` und `ne`; kein `EVALUATION_ERROR`, kein `POLICY_UNAVAILABLE` | ungleich statt unbekannt: Verbot mit `ne` greift nicht mehr bzw. Erlaubnis mit `ne` `ALLOW`, Fall rot; Ausnahme statt unbekannt: `FAILED`, Fall rot |
+| P4 | zwei `T1`-Werte, gleiche und verschiedene Form | `SPEC-385` Nr. 4 a), `SPEC-237` Nr. 4 | gleiche Form: `eq` wahr; verschiedene: `eq` falsch, `ne` wahr; nie unbekannt | `T1` über `equalityForms` (leer): unbekannt, Fall rot |
+| P5 | ein Wert fehlt (Attribut nicht gesetzt); ein Wert unbestimmt | `SPEC-385` Nr. 4 | fehlend: unbekannt. Unbestimmt ist nicht erreichbar: Pseudonymisiert sind nur nicht berechnete Attribute (`SPEC-235` Nr. 1), kein Fall | fehlender Wert als ungleich: Fall rot |
+| P6 | `subject.*` gegen `resource.*` (Ressource vom Typ `identity`) und `resource.*` gegen `target.*` desselben Attributs; gleiche `attributeId` an verschiedenen Typen; `proposed` gegen gespeicherten Wert bei `NEW` | `SPEC-186` Nr. 5, `SPEC-385` Nr. 8 c) | Quellen wie P1/P2 entschieden; verschiedene Typen: `RULE_PACKAGE_REJECTED` am Knoten des `attr` (`SPEC-387` Nr. 9 b) (1)); `proposed`: unbekannt, keine Anfrage trägt Form (`POL-CT-19` unverändert) | Vergleich mit dem vorgeschlagenen Wert über Formen: Erlaubnis `ALLOW`, Fall rot |
+| P7 | P1 bis P4 im Änderungsvergleich: (i) beide Seiten bestimmt, nachher mit dem neu gesetzten Wert; (ii) pseudonymisierter Wert neben offenem Teil (`subject.*` geändert nach `SPEC-386` Nr. 4 b)); (iii) vorher und nachher offen mit gleichem Klartext unter verschiedenen Schlüsseln | `SPEC-386` Nr. 4 a) | (i) wie P1 bis P4 mit den Formen der Mutation: eine Änderung, nach der `eq` für `i` wahr wird, ist `OWN_ADVANTAGE_REJECTED`, dieselbe für eine andere Person gelingt; (ii) offen, Erlaubnis möglich: eigener Vorteil abgewiesen; (iii) Restausdrücke gleich, kein Vorteil | (ii) unbekannt statt offen: Vorteil übersehen, Fall rot; (iii) Gleichheit der Form statt nach `SPEC-385` Nr. 4 a): Vorteil gemeldet, Fall rot; (i) nachher ohne die Formen der Mutation: unbekannt, Vorteil übersehen, Fall rot |
+| Z1 | `if(BOOLEAN, INTEGER, DECIMAL)` und `if(BOOLEAN, DECIMAL, INTEGER)` in Regel und Modell | `SPEC-460` Nr. 5, 6 | angenommen, Typ `DECIMAL`; der gewählte `INTEGER`-Zweig ergibt `DECIMAL` desselben Zahlenwerts. `if(BOOLEAN, INTEGER, TEXT)` bleibt abgewiesen, Pfad am Knoten | Prüfung zurück auf Typgleichheit: Annahme rot; Ergebnistyp des ersten Zweigs: Typ `INTEGER`, Fall rot |
+| Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
+| Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
+| Z4 | Z1 als Restausdruck im Änderungsvergleich: Bedingung offen; Bedingung bestimmt, vorher `INTEGER`-Zweig `1`, nachher `DECIMAL`-Zweig `1.0` | `SPEC-386` Nr. 4 a) | offen: Restausdruck behält `if` mit seinen Argumenten; bestimmt: beide Werte `DECIMAL` 1, gleich, kein Vorteil | Typ des gewählten Zweigs statt des Knotens: `INTEGER` 1 gegen `DECIMAL` 1, Vorteil gemeldet, rot |
 
-Die Erwartungen folgen erst aus der Festlegung. Ohne sie ist die Tabelle kein Plan für den Code, und der Start in §4
-wartet auf sie.
+**Satztabelle** (geänderte Sätze der Spezifikation mit ihrem Ausgang im Bestand):
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-385` Kopf: Ausführung auch von [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Kopf; kein Code |
+| `SPEC-385` Nr. 4 a) | `ExpressionValues` macht heute jeden pseudonymisierten Wert außer unter `exists`/`isNull` unbestimmt: ändert sich; `ModelCaseState` liefert die Textgleichheit des Prüffalls; P1 bis P6 |
+| `SPEC-386` Nr. 4 a), Typ nach `SPEC-460` Nr. 5 und Nr. 6 | Präzisierung des Verweises (Nr. 7 legt keinen Typ fest); `MutationCondition` typisiert nach dem Knoten; Z4 |
+| `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` macht heute einen pseudonymisierten Wert neben einem offenen Teil unbestimmt: ändert sich; `MutationReadView` nachher mit den Formen der Mutation; P7 |
+| `SPEC-388` Tabelle, Nr. 7 Signatur und b), `PDS-CT-06` | Port in `blf-api` wächst; jede Umsetzung der Lesesicht nach der Dateitabelle; Vertragsfall im Testkit |
+| `SPEC-235` Nr. 7 b): geschlossene Liste der Nutzer der Gleichheitsformen | Gleichheitsauswahl und Eindeutigkeit unverändert; Regeln siehe §1; Modell neu über `SPEC-385` Nr. 4 a) |
+| `SPEC-237` Nr. 4: Gleichheit rückführbarer Formen auch im Modell | P4; kein weiterer Code |
+| `SPEC-238` Nr. 1: Zulässigkeit im Modell, Auswertung nach `SPEC-385` Nr. 4 a) | `ModelExpressionTypes.protectedOutside` hält die Zulässigkeit schon (Paar aus `typeId` und `attributeId`); P6 |
+| `SPEC-240` Nr. 3: Modell nutzt Formen eines vernichteten Schlüssels nicht ab ihrer Erfassung | `PostgresPolicyDataSource` filtert gegen den erfassten Schlüsselstand; `PDS-CT-06`, P3 |
+| `SPEC-460` Nr. 5: Menge der Argumente mit gemeinsamem Typ | `eq`/`ne` mischen Zahlen schon (`RuleChecker.comparisonType`, `ModelExpressionTypes.comparable`); `containsItem` im Modell ebenso; `in` und Regeln mit `containsItem` siehe §1; `if` und `coalesce` ändern sich (Z1 bis Z4) |
+| `THR-028` Minderung | kein Code; P6, P7 |
+| Rückverfolgung [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | kein Code |
+
+Die Spalte Erwartung gilt mit dem Spec-Commit dieses Durchgangs. Für a) setzt sie voraus, dass der Operator
+[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) annimmt; lehnt er sie ab,
+entfallen `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) (Satz zu pseudonymisierten Werten), `SPEC-388` Nr. 7 b) und die
+Nachzüge der Menge, und P1 bis P7 gehen an den Architect zurück.
 
 ## 4. Trigger
 
@@ -162,7 +204,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `in-progress/` ändert `ExpressionValues.kt`, vor allem nicht
 [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md). Für den
 Code-Teil
-gilt dazu: Die Festlegung in §2 steht mit Spec-Commit im Zweig, und die Spalte der Erwartung in §3 ist gefüllt.
+gilt dazu: Die Festlegung in §2 steht mit Spec-Commit im Zweig, und die Spalte der Erwartung in §3 ist gefüllt. Der Code
+zu a) beginnt erst, wenn
+[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) `Accepted` ist; b) wartet darauf
+nicht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -194,6 +239,11 @@ dasteht.
   Fehlermeldung tragen
   ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative „Wert
   für die Policy“).
+- Annahme, nicht im Code geprüft: Die Prüfung auf eigene Vorteile (`ObjectMutationRights.check`) läuft nach der
+  Pseudonymisierung, sodass das Nachherbild die Formen der Mutation tragen kann (`SPEC-386` Nr. 4 a)). Hält sie nicht,
+  bildet der Implementer die Formen vor der Prüfung; ein Nachherbild ohne Formen ließe P7 (i) einen Vorteil übersehen.
+- Rückführung nach §4 (`in-progress` → `next`): Die Operation der Lesesicht braucht Umsetzungen im Persistenzadapter,
+  im Testkit und in der Referenzanwendung. Ob das die Abtrennung von b) auslöst, entscheidet der Planner.
 
 ## 7. Closure-Notiz
 
