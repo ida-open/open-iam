@@ -100,7 +100,8 @@ Umwandlung von `INTEGER` nach `DECIMAL` (`SPEC-460` Nr. 5) oder den gelesenen? `
 und Typen … ohne jede weitere Umformung“, nennt die Umwandlung aber nicht. Dazu: Ergibt eine Bedingung, die das Modell
 heute lädt, überhaupt einen Restausdruck mit einem Zahlenwert? Die offenen Quellen `call.*` und `principal.*` sind
 `TEXT`, `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b), `SPEC-384` Nr. 2 d)); eine Zahl bliebe neben einem offenen
-Teil allein unter `if` stehen, das erst [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
+Teil allein unter `if` stehen, das erst
+[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
 annimmt.
 
 Die Antwort zu 1 steht mit Grund in §3, als ADR, wenn sie Architektur-Wirkung hat. Die Antworten zu 2 und 3 stehen
@@ -126,7 +127,8 @@ gesetzt wird.
   beiden.
 - Keine Operatoren, Funktionen und Typen, die `ModelEvaluation` heute nicht auswertet (`SPEC-186` Nr. 2, Text,
   Sammlungen, Datum, `UUID`, `DATE`, `ENUM`, `if`) —
-  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309; dieser
+  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309;
+  dieser
   Slice gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
 - Keine Erwartung für pseudonymisierte Attribute — sie sind nach `SPEC-340` Nr. 7 nicht unbestimmt, und `SPEC-186`
   Nr. 5 lässt `exists`, `isNull` und `eq`/`ne` desselben Attributs zu; beide Auswertungen machen sie heute

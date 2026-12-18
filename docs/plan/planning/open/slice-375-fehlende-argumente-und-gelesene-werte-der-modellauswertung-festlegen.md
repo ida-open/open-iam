@@ -58,7 +58,8 @@ Rechenart und `isNull`.
 **Bündelung:** Beide Punkte liegen in der Auswertung von `ModelEvaluation` unter `SPEC-460`, und beide brauchen vor dem
 Code dieselbe Art Entscheidung: Wie weit trägt eine Regel für Ergebnisse auch Argumente und gelesene Werte? Ein
 Architect-Durchgang legt sie in einem Zug fest, die Fälle stehen in derselben Matrix.
-[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne Architect-Durchgang
+[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne
+Architect-Durchgang
 an, was `SPEC-186` und `SPEC-460` schon festlegen.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
