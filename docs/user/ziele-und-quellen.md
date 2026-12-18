@@ -619,7 +619,7 @@ einer Person geprüft.
 | Auftrag mit `SCOPE_VIOLATION` | Der Benutzer ist nicht zugeordnet, auch ein nach dem Löschen neu entstandener: zuordnen |
 | Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
 | Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
-| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Der Connector verweigert, wenn sein Selbsttest scheitert |
+| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Keycloak verweigert einen Aufruf, weil eine Berechtigung fehlt; den Selbsttest der eigenen Rollen führt der Keycloak-Connector noch nicht |
 | Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt oder weicht in der Schreibweise ab, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
 **Grenzen:**
@@ -1020,7 +1020,8 @@ Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, ve
 neuen Rechte. Das gilt bei jeder Zielart.
 Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Entzüge unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
-Selbsttest oder wenn das Zielsystem ihn abweist.
+Selbsttest eines Connectors, der ihn führt (der Keycloak-Connector führt ihn noch nicht), oder wenn das Zielsystem ihn
+abweist.
 
 **Tresor oder Schlüssel der Pseudonyme nicht verfügbar:** Ein Auftrag führt die Entzüge aus, die keinen Klartext
 brauchen, und schreibt sonst nichts; auch einschränkende Felder ändert und leert er nicht, denn das ist kein Entzug. Ein

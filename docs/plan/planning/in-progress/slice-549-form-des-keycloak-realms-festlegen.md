@@ -82,9 +82,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung (Teil A): Die Spezifikation nennt Nr. 1 bis 4 aus §1, ohne ADR und Slice im Text, mit Zeile in der
+- [x] Festlegung (Teil A): Die Spezifikation nennt Nr. 1 bis 4 aus §1, ohne ADR und Slice im Text, mit Zeile in der
       Historie; ein Spec-Review unter `docs/reviews/` liegt vor, bevor der erste Fall entsteht.
-- [ ] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
+- [x] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
       Wortlaut von `SPEC-220` Nr. 1 c) (§3 „Zustandsraum“): Name des Realms (leer · nur Leerraum der JVM · Leerraum
       allein außerhalb der JVM-Grenze · Leerraum allein am Anfang, allein am Ende · einzelnes hohes und tiefes
       Surrogat · je reserviertes Zeichen · `.` · `..` · 255 und 256 Codepunkte, auch außerhalb der BMP · `master` in
@@ -97,16 +97,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       geführten Namen aus 255 Codepunkten außerhalb der BMP den Ausgang `TARGET_DEFINITION_MISSING`.
       Jeder neue Fall trägt das Tag der festgelegten Stelle und wird unter einer je Fall benannten Mutation rot;
       `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: `docs/user/ziele-und-quellen.md` und `docs/user/betrieb-rechte-im-ziel.md` nennen die Form des
+- [x] Doku-Update: `docs/user/ziele-und-quellen.md` und `docs/user/betrieb-rechte-im-ziel.md` nennen die Form des
       Realms und die Reaktion nach Teil A Nr. 3.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2, `SPEC-220` Nr. 6 a), Historie) | update | Teil A: Form des Realms, Reaktion je Ort, Nennung für den Betreiber; Klammern in Nr. 6 a) als Beispiele |
+| `spec/specification.md` (`SPEC-220` Nr. 1 a), Nr. 1 c) mit (1) bis (4), Nr. 6 a) und b); `SPEC-057` Zeile `SEC-16`; `SPEC-156` Zeile `THR-020`; Historie) | update | Teil A: Form des Realms, Vergleich mit `master`, Grenze, vorausgesetztes und gelesenes Verhalten, Reaktion je Ort, Nennung für den Betreiber; Klammern in Nr. 6 a) als Beispiele; Nr. 1 a) und Nr. 6 b) verweisen auf die Vergleichsform |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`: `Call.realm`, `REALM`, KDoc) | update | Teil B: Annahme des Realms nach Teil A Nr. 1; die Grenze im KDoc wird Zusage oder entfällt |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetRealmTest` neu, `TargetTestBase`, `KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Tag der Stelle aus Teil A, für die Injection-Payloads `SEC-16`; die Basis zeichnet die Pfade des Token-Endpunkts auf; im KDoc des Falls zur Menge der Namen entfällt der Satz über die Form |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `compose.yaml`, neuer Realm-Import) | update | Spec-Review F-2: zweiter Realm, dessen Name kodiert werden muss, über Admin API und Token-Endpunkt (Z18); nicht geführter Name aus 255 Codepunkten außerhalb der BMP (Z23, Nr. 1 c) (3)) |
@@ -261,8 +261,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Nimmt Teil A weitere Realms an, ändert sich womöglich ein Fall der Integrationseinheit
-  `integration-open-iam-connector-keycloak-jdk21`; dann fährt die Closure `make integration-test` — **Ausgang:** bei
-  Closure.
+  `integration-open-iam-connector-keycloak-jdk21`; dann fährt die Closure `make integration-test` — **Ausgang:**
+  entfallen als offenes Risiko. Die Bedingung trat ein: Teil A nimmt weitere Realms an, und die Einheit hat die Fälle
+  Z18 und Z23 neu. Die Folge ist im Slice erledigt: `make integration-test-open-iam-connector-keycloak` mit `PASS`
+  (8 von 8), Stempel in `e3512c4d6`; `make stempel-check` nennt laut Verifikation (Nachschau) keine Integrations- oder
+  Generator-Einheit ohne gültigen Stempel, also übernimmt `make integration-test` den Stempel der Einheit.
 
 ## 7. Closure-Notiz
 
@@ -278,7 +281,112 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Teil A: Festlegung in `699776e75` und `c543b1e23`,
+[Spec-Review](../../../reviews/2026-12-18-slice-549-spec.md) in `d05cf4d69` (F-1 bis F-3 MEDIUM, F-4 und F-5 INFO;
+nicht blockierend) mit Nachschau in `dc3e238c4`, gemergt auf `main` in `6a611c1e1` vor dem ersten Fall
+(`5fe009bba`). Teil B: Plan mit Zustandsraum in `01630e943`, Fälle, Code, Integration und Doku in `5fe009bba`,
+Stempel und Matrix in `e70cf59e7`.
+[Code-Review](../../../reviews/2026-12-18-slice-549-code.md) in `35f2fc8a7` (F-1, F-2 LOW, I-1 bis I-3 INFO; nicht
+blockierend). [Verifikation](../../../reviews/2026-12-18-slice-549-verifikation.md) in `704c9a67a` (V-1, V-2, V-4 LOW,
+V-3, V-5, V-6 INFO). Nacharbeit: Festlegungen des Architects in `598539c81` und `f09fa33b6` (Vergleichsform nach
+`SPEC-220` Nr. 1 c) (1) mit lateinischen Platzhaltern, Grenze (2), belegtes Verhalten (3), gelesener Stand (4),
+`THR-020`) mit Spec-Nachschau in `9a13c57e0` (N-1 MEDIUM, N-2 LOW, N-3 INFO); Plan, Code und Fälle in `dd83e3c07`,
+`0c1898ae8`, `836eca3fc`, `4b21265fd`; Stempel, Matrix und gesehene Mutationen in `e3512c4d6`. Nachschau der
+Verifikation in `4238f55e0`: alle Befunde der Vorrunden geschlossen, Festlegung `f09fa33b6` richtig, merge-bereit;
+neu V-7, V-8 LOW, V-9, V-10 INFO.
+
+**Operator-Entscheidung vom 2026-12-18.** Die Abweisung echter Realms, deren Vergleichsform sich als `master` lesen
+lässt, etwa `mas-ter` oder `mæster`, ist gebilligt; `SPEC-220` Nr. 1 c) (1) nennt sie ausdrücklich, und
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) sagt keinen solchen Namen zu
+(Spec-Review, Nachschau des Spec-Commits `598539c81`).
+
+**Gates und Stempel.** `make gates` ist auf `e3512c4d6` grün; die Verifikation bestätigt den Gate-Nachweis an diesem
+Commit in einer Wegwerfkopie (`working-tree-hash.sh` gleich `gates-passed.diffsha`). `4238f55e0` und diese Notiz
+ändern allein Dokumente. `make integration-test-open-iam-connector-keycloak` mit `PASS` (8 von 8), Stempel in
+`e3512c4d6`. `make stempel-check` nennt laut Verifikation keine Integrations- oder Generator-Einheit ohne gültigen
+Stempel ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `make spec-abdeckung` ohne Befund,
+Matrix bytegleich mit der eingecheckten. Den Stand nach dieser Notiz hält `make gates` vor dem Merge.
+
+**E2E.** Ausgang der Pflicht nach `SPEC-542` Anm. 10 Nr. 7: kein Auslöser. `git diff --name-only dc3e238c4..e3512c4d6`
+nennt keine Datei unter `referenzanwendung/`, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines
+E2E-Targets; `stempel/test-referenzanwendung-*` liegt unter `stempel/` (Code-Review I-2, Verifikation und Nachschau).
+Diese Notiz fügt keinen hinzu. Kein E2E-Target läuft an dieser Closure
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), solange der Zweig bis zum Merge
+keinen Auslöser aufnimmt.
+
+**Im Slice geschlossen.** V-8: `docs/user/betrieb-rechte-im-ziel.md` (Schritt 3, Absatz zum Selbsttest, Fehlerbild
+`INSUFFICIENT_RIGHTS`, Grenze „Selbsttest“) und `docs/user/ziele-und-quellen.md` (Fehlerbild `INSUFFICIENT_RIGHTS`,
+„bei gescheitertem Selbsttest“) nennen den Selbsttest als vorgesehen und vom Keycloak-Connector noch nicht geführt;
+der Betreiber prüft die vier Rollen bis dahin selbst. Die Doku nennt keine Kennung eines Slice. V-9: Zeile
+`spec/specification.md` der Datei-Tabelle in §3 nennt die berührten Stellen.
+
+**Benannte Grenzen mit Träger.**
+
+- V-7: Den Selbsttest nach `SPEC-220` Nr. 9 führt der Keycloak-Connector nicht; die Grenze (2) und `THR-020` stützen
+  die Begrenzung der Wirkung auf ihn, am Code trägt heute allein, dass die Zugangsdaten des Connectors im
+  Verwaltungs-Realm nicht gelten. Träger
+  [slice-551](../open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Bedrohung in §1, Fälle je Zelle,
+  Integrationsfall). Für `listAccounts` nennt
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) den Selbsttest, für
+  `KC-E2E-007` (g) [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+- V-10 (an den Architect): Der Satz „so adressiert jeder Aufruf allein diesen Realm“ in Nr. 1 c) ist unter einer
+  Kollation nach (1) zu eng. Träger [slice-551](../open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) Teil A
+  Nr. 1.
+- Klasse „Betreiber-Doku beschreibt Verhalten eines offenen Trägers“ (V-5, V-8): `checkMapping` (Vorlegen und
+  Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`, auch für Vergleichsform, Surrogat und Leerraum) trägt
+  [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), dessen DoD die Regel nennt; die Seiten
+  der Suche über die erste hinaus trägt
+  [slice-517](../open/slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md). Für Attribute der
+  Abbildung, Löschen und Konten von Programmen über das Verbot der Anlage hinaus fand diese Closure keinen Träger in
+  `open/` oder `next/`; das Lesen beider Dokumente gegen diese Teile der Grenze trägt
+  [slice-551](../open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (DoD, Doku-Update).
+
+**Ohne Handlung.** Spec-Review F-4 und F-5 (INFO): Frage (1) ohne Weg aus dem Segment, Lesarten L1 bis L3 getragen.
+Code-Review I-2 (INFO): E2E-Auslöser, oben. V-6 (INFO): `SEC-16` trägt seit der Nacharbeit ein Fall
+(„Injection-Payloads im Namen des Realms …“), die Matrix führt ihn.
+
+- **Was hat funktioniert:** Die Reihenfolge „Teil A mit Spec-Review auf `main`, dann Zustandsraum, dann Code“ hielt
+  auch in der Nacharbeit: Jede neue Abweisung (Leerraum am Rand, einzelnes Surrogat, Vergleichsform, Platzhalter) kam
+  als Festlegung mit Nachschau vor dem Code, und Z19 bis Z25 standen vor ihren Fällen. Das Orakel der Verifikation,
+  unabhängig vom Code nach dem Wortlaut gerechnet, stimmte mit jeder Zelle.
+- **Was ging anders als geplant:** Die Form `[A-Za-z0-9._-]{1,255}` aus §1 wurde nicht Vertrag; Teil A nahm jeden
+  Namen außerhalb einer Ausschlussliste an, und die Frage nach `master` wurde zur Frage nach der Kollation der
+  Datenbank von Keycloak. Das brauchte zwei weitere Festlegungen, eine Spec-Nachschau und eine Nachschau der
+  Verifikation. Die Begrenzung der Wirkung in (2) stützt sich auf den Selbsttest, den der Connector nicht führt; das
+  fiel erst in der Nachschau der Verifikation auf, nicht im Spec-Review der Festlegung.
+- **Steering-Loop-Eintrag:**
+  - *Benannte Lücke mit Träger:* Der Selbsttest nach `SPEC-220` Nr. 9, den
+    [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) zusagt und auf den
+    `SPEC-220` Nr. 1 c) (2) und `THR-020` die Begrenzung einer Wirkung im Verwaltungs-Realm stützen, ist nicht gebaut,
+    und die Betreiber-Doku beschrieb ihn als vorhanden. Träger
+    [slice-551](../open/slice-551-selbsttest-des-keycloak-connectors-bauen.md); Register
+    `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
+  - *Gezählt, an die Wellen-Closure:* `BEO-ALL/folgestelle-der-zusage-nicht-benannt` erreicht mit diesem Slice 3×
+    (slice-129, slice-328, slice-549): Eine Festlegung erweitert eine Regel, und Nachbarstellen, die dasselbe sagen,
+    bleiben in alter Form. Der Lese-Schritt gehört in die Closure von [wave-004-kern](../wave-004-kern.md).
+  - *Gezählt, keine neue Regel:* `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt` steht bei 2×.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-549.md` angelegt in
+  `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt` (Spec-Review F-2, N-1, V-2; 2×),
+  `BEO-ALL/folgestelle-der-zusage-nicht-benannt` (N-2; 3×), `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (V-5, V-7, V-8;
+  9×), `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (Spec-Review F-3; 8×),
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (I-1/N-1, V-5/V-8, V-3/V-9; 22×),
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (Spec-Review F-1, I-1; 24×),
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-3, V-9; 38×), `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (V-4;
+  39×) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-1, F-2, V-1; 43×). Kein neues Verzeichnis:
+  Jede Klasse dieses Slice hat eine vorhandene Kennung. Mit diesem Slice genau 3×:
+  `BEO-ALL/folgestelle-der-zusage-nicht-benannt`. Ohne Eintrag: Spec-Review F-4, F-5, Code-Review I-2, V-6, V-10.
+- **Folge-Slices:** [slice-551](../open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Selbsttest des
+  Keycloak-Connectors bauen) — ist eine Datei in `open/`, eingetragen in [wave-004-kern](../wave-004-kern.md) mit
+  Abhängigkeit. Getragen von bestehenden Slices, je mit dem Satz im Plan:
+  [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) (`checkMapping`),
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (`listAccounts` mit
+  Selbsttest), [slice-517](../open/slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) (Seiten
+  der Suche) und [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
+  (`KC-E2E-007` (g)).
+- **Risiken aus §6:** Das eine Risiko ist entfallen mit Grund — in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
