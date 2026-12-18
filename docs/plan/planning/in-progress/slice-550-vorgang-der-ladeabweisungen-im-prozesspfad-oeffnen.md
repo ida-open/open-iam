@@ -120,7 +120,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
@@ -537,8 +537,9 @@ Nachverifikation. Nach dem Merge von `main` (slice-551 Teil A, Merge `ef8343e2c`
 Spezifikation, beide Blöcke behalten) liefen `make test` (Exit 0), `make stempel-check` (Exit 0, keine Integrations-
 oder Generator-Einheit ohne gültigen Stempel) und `make spec-abdeckung` (Exit 0, 0 Befunde); die Matrix bleibt
 bytegleich mit der in `f9a66b2a1`. Doku-Update: `ARCH-NEG-40` und `PERS-CT-27` stehen in der Spezifikation, Zeile,
-Beispiel 40 und Grenze 11 in `harness/sensors/architecture-check.md`. Offen bleibt die Prüfung der Paarungen durch die
-Wellen-Closure.
+Beispiel 40 und Grenze 11 in `harness/sensors/architecture-check.md`. `make gates` endete auf `53cb1119b` mit Exit 0
+ohne geänderten Stempel; der Lauf auf dem Commit mit diesem Satz steht im Gate-Nachweis. Offen bleibt die Prüfung der
+Paarungen durch die Wellen-Closure.
 
 **E2E.** Der Diff gegen `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
 `referenzanwendung/`, nichts am Rahmen nach `SPEC-513` Anm. 6 Satz 3, keines der Skripte der E2E-Targets (Verifier
