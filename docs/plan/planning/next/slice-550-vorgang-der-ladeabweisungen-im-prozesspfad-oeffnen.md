@@ -68,7 +68,7 @@ Faden des Ladevertrags mit zwei Ständen, gleich dem Faden des Vorgangs oder ein
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `FINAL_CODES` und eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler (`SPEC-401` Nr. 3 e) (3)): Das trägt
-  [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) als Punkt c). Beide Slices ändern
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) als Punkt c). Beide Slices ändern
   `ProcessKernel.kt`; der Start-Trigger in §4 hält sie nacheinander.
 - Die Fangstellen außerhalb des Prozesspfads: Sie hat slice-531 mit Fall und Mutation geschlossen.
 - Ein Vermerk, der eine Coroutine überdauert (etwa als Kontext-Element): Heute läuft keine; c) macht den Eintritt
@@ -154,7 +154,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-531 liegt in `done/`, und
-[slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) liegt nicht in `in-progress/`.
+[slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) liegt nicht in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
