@@ -155,7 +155,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` | create, falls a) Architektur-Wirkung hat | Weg der Gleichheitsformen zur Policy |
 | `docs/plan/adr/0123-…`, `docs/plan/adr/README.md` | create, update | [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) Proposed |
 | `blf/core/blf-policy/src/main/` (`ExpressionValues`, `ModelEvaluation`, `ModelCaseState`, `MutationCondition`, `ModelExpressionTypes`) | update | Vergleich zweier pseudonymisierter Werte nach `SPEC-385` Nr. 4 a) und `SPEC-386` Nr. 4 a); Prüffall mit Textgleichheit; Typ und Wert von `if` und `coalesce` |
-| `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/…/engine/Evaluator.kt` | update | `ifType`, `coalesceType`; gewählter `INTEGER`-Wert als `DECIMAL` |
+| `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/…/engine/Evaluator.kt` | update | `ifType`, `coalesceType`; gewählter `INTEGER`-Wert als `DECIMAL`; `checkTyped` liefert mit dem Graphen die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` (`CheckedPackage`) |
+| `blf/domain/blf-model/src/main/kotlin/…/model/DecimalChoices.kt` | create | gemeinsame Regel der Zahlzweige für Regel und Modell: Ergebnistyp gemischter Zahlen, Menge der Aufrufe nach Identität, Umwandlung des gewählten Werts |
+| Weg der Menge zur Auswertung: `RuleStands` (`LoadedStand.decimalChoices`), `ProcessStepEvaluation`, `RecalculationPreparation`, `RuleGraphCalculationPreview` (`blf-engine`); `ModelPackageReader`, `ModelEvaluation` (`ModelRule.decimalChoices`), `MutationCondition`, `MutationModelComparison`, `ModelRightsChangeGuard` (`blf-policy`) | update | Die Auswertung kennt keine Typen; ein fehlendes Argument `DECIMAL` von `coalesce` zeigt seinen Typ nicht am Wert. Die Typprüfung sammelt die Aufrufe vom Typ `DECIMAL`, der geladene Stand bzw. die Regel des Modells trägt sie zu jeder Auswertung derselben Ausdrücke |
 | `blf/ports/blf-api/src/main/kotlin/…/api/PolicyData.kt` | update | `PolicyReadView.equalityForms` (`EqualityForm` liegt schon in `blf-api`) |
 | `blf/ports/blf-api/src/main/kotlin/…/api/PlannedChange.kt` | update | `PlannedObjectChange.afterEqualityForms`, `SPEC-388` Nr. 1 b) |
 | Erzeuger von `PlannedObjectChange` in Hauptquellen (`git grep "PlannedObjectChange("`): `EngineObjectWriter`, `ObjectComponent` (Schreibweg der Engine pseudonymisiert nicht und weist neue pseudonymisierte Werte mit `PSEUDONYMIZATION_UNAVAILABLE` ab, `SPEC-235` Nr. 4: leere Abbildung); `ObjectWriteBack`, `RecalculationRightCheck` (berechnete Werte, nie pseudonymisiert: leere Abbildung); Testkit `RightsChangeGuardContract`, `CalculatedValuePreviewContract` | update | `SPEC-388` Nr. 1 b): Feld ohne Standardwert, jeder Erzeuger nennt es |
@@ -166,7 +168,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Doku-DoD |
 | `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` mit allen Randformen |
-| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`) und Fälle von `RuleChecker` und `Evaluator` | update | Fall je Zelle der Matrix |
+| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`, `MutationConditionMatrixTest` mit leerer Menge), `RuleCheckerTest` (`blf-rules`), `NumberBranchEvaluationTest` (`blf-engine`, neu) | update, create | Fall je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 
@@ -189,6 +191,21 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
 | Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
 | Z4 | Z1 als Restausdruck im Änderungsvergleich: Bedingung offen; Bedingung bestimmt, vorher `INTEGER`-Zweig `1`, nachher `DECIMAL`-Zweig `1.0` | `SPEC-386` Nr. 4 a) | offen: Restausdruck behält `if` mit seinen Argumenten; bestimmt: beide Werte `DECIMAL` 1, gleich, kein Vorteil | Typ des gewählten Zweigs statt des Knotens: `INTEGER` 1 gegen `DECIMAL` 1, Vorteil gemeldet, rot |
+
+**Fälle zu Z1 bis Z4:**
+
+| Zelle | Regel | Modell |
+|---|---|---|
+| Z1 | `RuleCheckerTest` „if und coalesce mischen INTEGER und DECIMAL zum Typ DECIMAL“; `NumberBranchEvaluationTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“ | `ModelExpressionTypesTest` „if verlangt boolesche Bedingung und Zweige desselben Typs“ (T2); `ModelExpressionValuesTest` „gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL“ |
+| Z2 | dieselben zwei Fälle | `ModelExpressionTypesTest` „coalesce und Rechnung mischen INTEGER und DECIMAL“; `ModelExpressionValuesTest` wie Z1 |
+| Z3 | `RuleCheckerTest` wie Z1 (`add`, `eq`, `lt`); `NumberBranchEvaluationTest` „add ueber den gewaehlten Wert rechnet in DECIMAL“ | `ModelExpressionTypesTest` wie Z2; `ModelExpressionValuesTest` wie Z1 |
+| Z4 | — (kein Änderungsvergleich in Regeln) | `MutationConditionReaderTest` „bestimmtes if vom Typ DECIMAL liefert DECIMAL und offenes behaelt seine Zweige“ und „gewaehlter Zweig traegt im Restausdruck den Typ des Knotens“ |
+
+Den Typ `DECIMAL` beobachten die Fälle am Ziel einer Regel (ein berechnetes Attribut `INTEGER` nimmt ihn nicht) und im
+Modell an `substring`, das als Beginn allein `INTEGER` annimmt; den Wert an `add` mit dem größten `INTEGER`, dessen
+Summe über 64 Bit allein als `DECIMAL` gelingt, und an `coalesce` mit fehlendem Argument `DECIMAL`.
+
+Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` Nr. 9 b) (1).
 
 **Satztabelle** (geänderte Sätze der Spezifikation mit ihrem Ausgang im Bestand):
 
