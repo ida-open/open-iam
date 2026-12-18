@@ -101,7 +101,7 @@ und Typen … ohne jede weitere Umformung“, nennt die Umwandlung aber nicht. D
 heute lädt, überhaupt einen Restausdruck mit einem Zahlenwert? Die offenen Quellen `call.*` und `principal.*` sind
 `TEXT`, `LIST<TEXT>` und `DATETIME` (`SPEC-460` Nr. 3 b), `SPEC-384` Nr. 2 d)); eine Zahl bliebe neben einem offenen
 Teil allein unter `if` stehen, das erst
-[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
+[slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md)
 annimmt.
 
 Die Antwort zu 1 steht mit Grund in §3, als ADR, wenn sie Architektur-Wirkung hat. Die Antworten zu 2 und 3 stehen
@@ -127,7 +127,7 @@ gesetzt wird.
   beiden.
 - Keine Operatoren, Funktionen und Typen, die `ModelEvaluation` heute nicht auswertet (`SPEC-186` Nr. 2, Text,
   Sammlungen, Datum, `UUID`, `DATE`, `ENUM`, `if`) —
-  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309;
+  [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und slice-307 bis slice-309;
   dieser
   Slice gleicht den Vergleich an das an, was die Entscheidung schon auswertet.
 - Keine Erwartung für pseudonymisierte Attribute — sie sind nach `SPEC-340` Nr. 7 nicht unbestimmt, und `SPEC-186`
@@ -395,7 +395,7 @@ dasteht.
 - Ohne Kurzschluss gelten Verbote mit fehlenden Werten vorher öfter als sicher; Änderungen, die bisher durchgingen,
   werden als Vorteil abgewiesen. Das folgt aus dem Wortlaut; ein Durchstich, der daran rot wird, zeigt eine Fixture
   mit fehlendem Wert und bekommt einen Befund, keine Ausnahme.
-- [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
+- [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md),
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
@@ -439,7 +439,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   allein `docs/` und `stempel/`. `main` ist seit dem Merge bis `c8f4158e0` gewachsen, allein unter `docs/`.
 - **Spec-Lücke mit Träger:** `eq` und `ne` über einen Text und eine Zahl aus der Sicht bleiben in Entscheidung und
   Vergleich falsch bzw. wahr statt Typfehler. Beide Seiten werten gleich, ein eigener Vorteil entsteht daraus nicht.
-  Träger: [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+  Träger: [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - **Risiken aus §6:**
   - Gemeinsame Auswertung ändert `decide` unbemerkt: **entfallen** — die Fälle aus slice-330 liefen unverändert grün,
     und K8c ist in `ModelPathDecisionTest` rot.

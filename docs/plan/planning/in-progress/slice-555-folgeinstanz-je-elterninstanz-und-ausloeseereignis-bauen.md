@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 f) · `SPEC-124` · `SPEC-454` Nr. 11 · gelesen, nicht geändert:
 `SPEC-123` (`followUpInstanceId`).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-555`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-18.
 
@@ -78,7 +78,7 @@ Im Einzelnen:
 - Auslöser, Urheber, Korrelationssperre und Audit-Form der Folgeinstanz (`SPEC-401` Nr. 4 f) übrige Sätze,
   `SPEC-123`) — sie bleiben; der Slice ändert allein Schlüssel und Bestehensprüfung.
 - Eigenänderungen der Instanz und `fieldDependencies` —
-  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 
 ## 2. Definition of Done
 

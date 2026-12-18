@@ -59,7 +59,7 @@ a)), nicht gelesen.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine weiteren Operatoren oder Typen im Ausdruck —
-  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+  [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Kein weiterer Bezeichnerraum für Regelpakete — nur die Quellen, die `SPEC-460` Nr. 3 b) nennt, werden lesbar; ein
   Bezeichner eines Regelpakets folgt weiter seiner Form.
 

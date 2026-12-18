@@ -128,7 +128,7 @@ vergessen wird.
 | [slice-361](done/slice-361-struktur-der-modellregeln-festlegen.md) | Struktur der Modellregeln | SPEC-384, SPEC-385 |
 | [slice-362](done/slice-362-struktur-der-prueffaelle-festlegen.md) | Struktur der Prüffälle | SPEC-384 |
 | [slice-363](done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) | Jeden Verstoß und jedes Pflichtfeld des Modells melden | SPEC-387, SPEC-384 |
-| [slice-364](in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) | Ausdrücke und Werte des Modells | SPEC-384, SPEC-186, SPEC-460 |
+| [slice-364](done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) | Ausdrücke und Werte des Modells | SPEC-384, SPEC-186, SPEC-460 |
 | [slice-365](open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen und Datensätze im Modell | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
@@ -166,7 +166,8 @@ vergessen wird.
 | [slice-549](done/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
 | [slice-550](done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
 | [slice-551](done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
-| [slice-555](open/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
+| [slice-555](in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
+| [slice-556](open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -387,7 +388,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   slice-545 startet zusätzlich erst nach slice-528, dessen Frage d) zu `fieldDependencies` er als Eingang nimmt.
   Landet slice-528 vor slice-545, endet ein späterer Befehl derselben Instanz nach einer eigenen Schreibung am
   auslösenden Objekt bis dahin nach SPEC-401 Nr. 4 g).
-- [slice-555](open/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) trägt die Folgepflichten
+- [slice-555](in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) trägt die
+  Folgepflichten
   von [ADR-0122](../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) und startet, wenn die ADR auf
   `Accepted` steht, slice-544 in `done/` liegt und gemergt ist und kein Slice in `in-progress/`
   `ProcessCommandStep.kt` ändert; der Architect entscheidet zuerst die Kollisionsregel des Upgrades.

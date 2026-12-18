@@ -37,6 +37,10 @@ Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
 
 **Abgrenzung**
 
+- Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §1: In der
+  Bedingung eines Berechtigungsmodells nimmt die Typprüfung von `ModelPackageReader` `in`, `size`, `isEmpty`,
+  `distinct` und die Literale `ENUM` und `LIST<…>` an, und `ExpressionValues` wertet sie aus. `containsItem` über jede
+  Liste und Attribute `ENUM` und `LIST<TEXT>` liefert slice-364.
 - [Slice 285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) trägt die bestehende
   Relationsauflösung und Ordnung. Dieser Slice verbindet die daraus entstehenden Werte mit den
   Sammlungsoperatoren und typisierten Literalen.
@@ -53,7 +57,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
       `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
       des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
-      an einer Sammlungsposition werden an der Typprüfung abgewiesen.
+      an einer Sammlungsposition werden an der Typprüfung abgewiesen. Das gilt auch in der Bedingung eines
+      Berechtigungsmodells (Übernahme aus slice-364 in §1): `ModelPackageReader` nimmt `in`, `size`, `isEmpty`,
+      `distinct` und die Literale `ENUM` und `LIST<…>` an, und je Funktion und Literal belegt ein Prüffall über
+      `checkCandidate` `ALLOW` und `DENY`.
 - [ ] Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen.
 - [ ] Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und Policy dasselbe

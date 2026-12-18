@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -219,14 +218,12 @@ private class ModelEvaluation(
         else -> readAttribute(name)
     }
 
-    private fun readAttribute(name: String): ObjectValue? {
-        val value = when {
-            name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
-            name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
-            name in request.resource.proposedProtected.orEmpty() -> UndeterminedValue
-            else -> values.resource[name]
-        }
-        return if (value is PseudonymizedValue) UndeterminedValue else value
+    /** Ein pseudonymisierter Wert bleibt als Form stehen; was er in einer Funktion ergibt, sagt [ExpressionValues]. */
+    private fun readAttribute(name: String): ObjectValue? = when {
+        name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
+        name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
+        name in request.resource.proposedProtected.orEmpty() -> UndeterminedValue
+        else -> values.resource[name]
     }
 
     private fun operation(expr: Expr.Call): ObjectValue? {
