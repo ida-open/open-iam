@@ -146,7 +146,7 @@ Planänderung vor dem Code.
 | `blf/domain/blf-model/src/main/` (`LoadRejections`) | update, allein KDoc | Faden des Vermerks und die Prüfung aus c) |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 |
 | `harness/sensors/architecture-check.md` | update | Grenze der Regel aus c) (`AGENTS.md` §4) |
-| `blf/core/blf-process/src/test/` (`ProcessKernelTest`, `ProcessKernelGrundlageTest`), `blf/testing/blf-testing/src/test/` (neuer Fall, `MutationRightsWorld`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
+| `blf/core/blf-process/src/test/` (`ProcessKernelLoadRejectionTest` über `ProcessKernelFixture`, `ProcessKernelGrundlageTest`), `blf/core/blf-engine/src/test/` (`ObjectProcessRelationCommandsTest`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
 | `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082`, der Thread von `work` in `SPEC-441` Nr. 2 a) und b) mit `PERS-CT-27` (c)); für a) und b) keine Änderung |
 | `blf/testing/blf-testing/src/main/` (Vertragsfälle der Persistenz-Ports, `portId` `unit-of-work`), Integrationseinheit von `blf-persistence-postgresql` | update | Vertragsfall `PERS-CT-27` (c)) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
@@ -312,8 +312,8 @@ Handler, eine Abweisung der Quellen dort erreicht den Kern also zuerst aus `mode
 | `SPEC-401` Nr. 3 e) (3), `POLICY_UNAVAILABLE` ohne Versuch, jeder Durchlauf erfasst sein Ereignis | S4, S5 |
 | `SPEC-401` Nr. 3 e) (3), übrige Sätze (Vorteil, Guard-Vorbedingung, Erschöpfung) | Ausnahme: [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) c), §1 |
 | `SPEC-441` Nr. 2 a), Fehler unverändert weitergegeben | S3, S7, C4 |
-| `SPEC-441` Nr. 2 a), `work` im Thread des Aufrufers | Ausnahme: hält das Review, `ARCH-NEG-40` sieht `UnitOfWork` außerhalb von `blf/` nicht |
-| `SPEC-441` Nr. 2 b), Transaktion im ausführenden Thread bzw. in der Coroutine | `ARCH-NEG-40` (B40, Proben unten) |
+| `SPEC-441` Nr. 2 a), `work` im Thread des Aufrufers | `PERS-CT-27` (Double und `blf-persistence-postgresql`), M15 |
+| `SPEC-441` Nr. 2 b), Transaktion allein im Thread des Aufrufers von `execute` | `PERS-CT-27`; Abgabe aus `blf/` heraus: `ARCH-NEG-40` (B40, Proben unten) |
 | `SPEC-386` Nr. 5, nicht auswertbares Modell | S4, S5 |
 | `SPEC-005` Nr. 3, `SPEC-462` Nr. 7, Versuch nach `retryPolicy` | S3, S7 |
 
@@ -322,15 +322,72 @@ eigener Fall: `StepEvaluation` lädt kein Modell; eine solche geht wie C4.
 
 **Fälle und Träger:**
 
-- `blf-process`, `ProcessKernelTest`: S1, S2, S3, S4 (Double vermerkt), S5 (Double von `mode` vermerkt), S6, S7 (je
-  aus Handler und `mode`), C1, M1.
+- `blf-process`, `ProcessKernelLoadRejectionTest`: S1, S2, S3, S4 (Double vermerkt), S5 (Double von `mode` vermerkt),
+  S6, S7 (je aus Handler und `mode`), C1, M1.
 - `blf-process`, `ProcessKernelGrundlageTest`: C3 (der Double der Auswertung vermerkt jetzt) und C4.
-- `blf-testing`, neuer Fall über `ObjectComponent.processRelations` und `ProcessKernel`: S4 und S5 aus den echten
-  Ladeverträgen (`guard.open`, `models.active`, `targets.current`), dazu S7 aus `typeOf` als Gegenprobe. Er trägt den
-  Fall aus §2 a); `MutationRightsWorld` bekommt dafür Ausfälle der drei Quellen.
+- `blf-engine`, `ObjectProcessRelationCommandsTest`: Die `RejectedModelLoad` aus `guard.open` im Befehl und aus
+  `models.active` und `targets.current` in `mode` verlässt die Komponente als dieselbe Instanz und ist im Vorgang
+  vermerkt; die aus `typeOf` ist es nicht. Mit S4 und S5 im Kern trägt die Kette den Fall aus §2 a).
 - Regel `ARCH-NEG-40`: Beispiel B40 in `make architecture-fixtures`, Proben unten.
+- `PERS-CT-27` in `UnitOfWorkContract` (`portId` `unit-of-work`), gegen das Double in `make test` und gegen
+  `blf-persistence-postgresql` in dessen Integrationseinheit; die eingespielte Verletzung `WORK_IN_OTHER_THREAD`
+  des Doubles in `ContractViolationTest` färbt allein `PERS-CT-27` rot.
 
 Kein Fall entfällt oder zieht um.
+
+**Planänderung beim Bau (2026-12-18), mit Grund:**
+
+- Statt eines neuen Falls in `blf-testing` über `ObjectComponent.processRelations` und `ProcessKernel` trägt ein Fall
+  in `ObjectProcessRelationCommandsTest` die Komponente, S4 und S5 in `ProcessKernelLoadRejectionTest` den Kern. Grund:
+  `blf-testing` führt keine Welt, die beide zusammensetzt; der Kern sieht von der Komponente allein die Instanz der
+  Ausnahme und ihren Vermerk, und beide Glieder halten genau diese. Die Mutationen der drei Markierungen sind rot
+  (M12 bis M14). Den Weg über eine echte Komposition bis ins Audit zeigt kein Fall in einem Lauf.
+- `WORK_IN_OTHER_THREAD` verlegt allein `work` mit `TransactionScope.Installation`, und `PERS-CT-27` ruft `execute`
+  mit diesem Geltungsbereich. Grund: Unter `Tenant` färbte dieselbe Verletzung auch `ISO-07`, je nach Lauf als `FAIL`
+  oder `ERROR` (die Uhr des Doubles kennt den fremden Faden nicht); die Menge der roten Fälle war nicht fest.
+- Die neuen Fälle des Kerns stehen in `ProcessKernelLoadRejectionTest`; den Aufbau teilt sie mit `ProcessKernelTest`
+  über `ProcessKernelFixture`, und `stepSource` steht in `ProcessStepSource.kt`. Grund: `make solid-check` wies
+  `ProcessKernel` und `ProcessKernelTest` mit `MAX_LINES_PER_CLASS` ab. Kein Fall des Hauptzweigs zieht um; die
+  Mutationen unten liefen vor dieser Teilung, als die Fälle noch in `ProcessKernelTest` standen.
+
+**Umsetzung** (Commits `708348ab9`, `6791aedfd`, `f93f8bff0`): Punkte 1 bis 8 der Entscheidung mit dem Nachtrag.
+Die Zone der Regel nennt neben den Einträgen der Entscheidung `referenzanwendung/` — dort starten Durchstich und
+Messung Threads, und der Pfad liegt nicht unter `blf/`. Der erste Lauf von `make architecture-check` auf `708348ab9`
+hat 0 Befunde.
+
+**Proben** (Wegwerfklon von `6791aedfd`, Aufruf der Skripte mit `A_CHECK_REF` aus `a-check.mk`):
+
+- Zeile der Regel aus `.a-check.yml` genommen: `tools/repo/architecture-fixtures.sh` Exit 1, es fehlt
+  `B40Coroutine.kt:3: construct-leak`.
+- `suspend`-Funktion in `blf/core/blf-process/src/main/`: `tools/repo/architecture-check.sh` Exit 1 mit einem
+  `construct-leak` an dieser Zeile; ebenso je einzeln `Thread.ofPlatform`, `Thread.startVirtualThread`,
+  `parallelStream`, `CompletableFuture` und `thread {`.
+- `Thread.ofVirtual` in einer Nachbardatei von `SystemRolesAtDecision.kt` in `blf-security`: Exit 1; die Zone ist
+  allein die eine Datei.
+
+**Mutationen** (Wegwerfklon von `6791aedfd`, gedeckelt 6G, enger Gradle-Lauf je Mutation):
+
+| Nr. | Mutation | Ergebnis, roter Fall |
+|---|---|---|
+| M1 | `step` ohne `LoadRejections.within` | rot: S4, S5, S2/S6, S1 |
+| M2 | `stepSource`, `RejectedRulePackageLoad` ohne `noted` | rot: S3/S7 |
+| M3 | `stepSource`, `RejectedModelLoad` ohne `noted` | rot: S3/S7 |
+| M4 | `definitions` ohne `LoadRejections.rules` | rot: C1, M1, S1 |
+| M5 | `commandModes.mode` außerhalb von `stepSource` | rot: S5 |
+| M6 | vermerkte `RejectedModelLoad` nicht `POLICY_UNAVAILABLE` | rot: S4, S5 |
+| M7 | vermerkte `RejectedModelLoad` ohne `LOADED` | rot: S4, S5 |
+| M8 | `plan` ohne Vorgang | rot: C1, C3 (zwei Fälle in `ProcessKernelGrundlageTest`) |
+| M9 | `plan` ohne `noted` | grün: Zelle C2, Ausnahme mit Grund |
+| M10 | Leseprobe ohne `noted` | rot: C4 |
+| M11 | Leseprobe wertet die vermerkte wie eine fremde | rot: C3 |
+| M12 | `guard.open` ohne `LoadRejections.model` | rot: Fall in `ObjectProcessRelationCommandsTest` |
+| M13 | `models.active` in `prepare` ohne Vermerk | rot: derselbe Fall |
+| M14 | `targets.current` in `prepare` ohne Vermerk | rot: derselbe Fall |
+| M15 | `work` in einem anderen Faden (`WORK_IN_OTHER_THREAD`) | rot: `PERS-CT-27`, dauerhaft in `ContractViolationTest` |
+
+**Auslöser nach `SPEC-542` Anm. 10 Nr. 7:** Keiner. Der Diff berührt weder `referenzanwendung/` noch den Rahmen nach
+`SPEC-513` Anm. 6 noch ein Skript eines E2E-Targets; `.a-check.yml`, die Beispiele unter
+`tools/repo/architecture/` und `tools/repo/architecture-fixtures.sh` stehen nicht in der Liste.
 
 ## 4. Trigger
 
