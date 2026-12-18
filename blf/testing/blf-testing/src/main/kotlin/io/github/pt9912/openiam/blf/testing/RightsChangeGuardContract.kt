@@ -178,8 +178,8 @@ object RightsChangeGuardContract {
 
     private fun malformed(tenantId: TenantId, delta: RightsChange): List<Pair<String, RightsChange>> {
         val instance = ObjectInstance(tenantId, UUID(0, 0x5150), OBJECT_TYPE, OBJECT_SCHEMA, 1, emptyMap())
-        val created = PlannedObjectChange(null, instance)
-        val sideless = PlannedObjectChange(null, null)
+        val created = PlannedObjectChange(null, instance, emptyMap())
+        val sideless = PlannedObjectChange(null, null, emptyMap())
         val relation = delta.planned.relations.first()
         val role = PlannedRoleChange("rolle", null, RoleState(emptySet(), emptyList()))
         val assignment = PlannedAssignmentChange("zuweisung", null,
@@ -203,7 +203,9 @@ object RightsChangeGuardContract {
 
     private fun foreignChange(id: UUID, before: Boolean): PlannedObjectChange {
         val foreign = ObjectInstance(B, id, OBJECT_TYPE, OBJECT_SCHEMA, 1, emptyMap())
-        return if (before) PlannedObjectChange(foreign, null) else PlannedObjectChange(null, foreign)
+        return if (before) {
+            PlannedObjectChange(foreign, null, emptyMap())
+        } else PlannedObjectChange(null, foreign, emptyMap())
     }
 
     private fun RightsChangeGuardSubject.rejectForeignObject(

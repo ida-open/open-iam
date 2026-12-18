@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -135,6 +136,17 @@ internal class MemoryPolicyView(
         val page = (if (defect == PolicyDefect.VIEW_RELATIONS_SKIP && after != null) behind.drop(1) else behind)
             .take(limit)
         return page.zip(dormant(page)).map { (relation, dormant) -> ViewRelation(relation, dormant) }
+    }
+
+    override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> {
+        if (!sees) return emptyList()
+        val owners = if (defect == PolicyDefect.VIEW_FORMS_IGNORE_TENANT) {
+            objects.map { it.first }.distinct()
+        } else listOfNotNull(tenant?.value)
+        val stored = owners.asSequence().mapNotNull { owner ->
+            transaction.memory().get(Key("object-forms", owner, FormsKey(typeId, objectId, attributeId))) as List<*>?
+        }.firstOrNull().orEmpty().map { it as EqualityForm }
+        return if (defect == PolicyDefect.VIEW_FORMS_UNSORTED) stored else stored.sortedBy { it.keyId }
     }
 
     private fun dormant(page: List<RelationInstance>): List<Boolean> {

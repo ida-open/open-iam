@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -17,8 +18,11 @@ class MutationReadView(
     private val source: PolicyReadView,
     tenantId: TenantId,
     planned: PlannedChange,
-    after: Boolean,
+    private val after: Boolean,
 ) : PolicyReadView by source {
+    private val changes = planned.objects.associateBy { entry ->
+        (entry.before ?: checkNotNull(entry.after)).let { it.typeId to it.id }
+    }
     private val objects = planned.objects.associate { entry ->
         val reference = (entry.before ?: checkNotNull(entry.after))
         if (reference.tenantId != tenantId || entry.after?.let { it.tenantId != tenantId } == true) {
@@ -62,6 +66,20 @@ class MutationReadView(
         val untouched = untouched(after, limit, { id -> source.page(typeId, id, limit) },
             { it.id }, { (typeId to it.id) !in objects })
         return (additions + untouched).sortedBy { it.id.toString() }.take(limit).toList()
+    }
+
+    /**
+     * Vorherbild: die Formen der Lesesicht. Nachherbild eines geänderten Objekts: für ein Attribut aus
+     * `afterEqualityForms` dessen Formen; für ein gesetztes Attribut ohne Eintrag und für eines, das `after` nicht mehr
+     * trägt, die leere Liste; sonst die der Lesesicht (SPEC-388 Nr. 1 b)).
+     */
+    override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> {
+        val entry = changes[typeId to objectId]
+        if (!after || entry == null) return source.equalityForms(typeId, objectId, attributeId)
+        entry.afterEqualityForms[attributeId]?.let { return it }
+        val now = entry.after?.properties?.get(attributeId) ?: return emptyList()
+        val set = entry.before?.properties?.get(attributeId) != now
+        return if (set) emptyList() else source.equalityForms(typeId, objectId, attributeId)
     }
 
     override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long =

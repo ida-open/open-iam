@@ -52,6 +52,12 @@ enum class PolicyDefect {
     /** Ein pseudonymisierter Wert steht in der Sicht als Text. */
     VIEW_PSEUDONYM_AS_TEXT,
 
+    /** `equalityForms` ignoriert den Mandanten der Sicht. */
+    VIEW_FORMS_IGNORE_TENANT,
+
+    /** `equalityForms` nennt die Formen in der Reihenfolge ihrer Ablage statt aufsteigend nach `keyId`. */
+    VIEW_FORMS_UNSORTED,
+
     /** Eine neue Sicht liest den Stand der ersten. */
     VIEW_STALE_SNAPSHOT,
 

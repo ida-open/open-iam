@@ -58,7 +58,9 @@ class OwnAdvantageCommandTest {
     @Test
     fun `Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(plainRead = true), OwnAdvantageModel.state())
-        val create = change(listOf(PlannedObjectChange(null, created("neu"))), listOf(added(LINK, CREATED, ACTOR)))
+        val create = change(
+            listOf(PlannedObjectChange(null, created("neu"), emptyMap())), listOf(added(LINK, CREATED, ACTOR)),
+        )
         assertEquals(allow, check(world, create))
     }
 
@@ -70,7 +72,7 @@ class OwnAdvantageCommandTest {
     @Test
     fun `Anlegen mit Relationen, das über das neue Objekt ein Recht an einer Identität gibt, wird abgewiesen`() {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(group = true), OwnAdvantageModel.state())
-        val create = change(listOf(PlannedObjectChange(null, created("gruppe"))),
+        val create = change(listOf(PlannedObjectChange(null, created("gruppe"), emptyMap())),
             listOf(added(LINK, CREATED, OTHER), added(OTHER_LINK, CREATED, ACTOR)))
         assertEquals(reject, check(world, create))
     }
@@ -123,7 +125,9 @@ class OwnAdvantageCommandTest {
         val state = OwnAdvantageModel.state().put(TYPE, CREATED, "name" to TypedValue.Text("weg"))
             .link(LINK, CREATED, OTHER)
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(prohibitions = true), state)
-        val delete = change(listOf(PlannedObjectChange(created("weg"), null)), listOf(removed(LINK, CREATED, OTHER)))
+        val delete = change(
+            listOf(PlannedObjectChange(created("weg"), null, emptyMap())), listOf(removed(LINK, CREATED, OTHER)),
+        )
         assertEquals(allow, check(world, delete))
     }
 
@@ -138,7 +142,7 @@ class OwnAdvantageCommandTest {
         val state = OwnAdvantageModel.state().put(TYPE, CREATED, "name" to TypedValue.Text("gruppe"))
             .link(LINK, CREATED, OTHER).link(OTHER_LINK, CREATED, ACTOR)
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(prohibitions = true), state)
-        val delete = change(listOf(PlannedObjectChange(created("gruppe"), null)),
+        val delete = change(listOf(PlannedObjectChange(created("gruppe"), null, emptyMap())),
             listOf(removed(LINK, CREATED, OTHER), removed(OTHER_LINK, CREATED, ACTOR)))
         assertEquals(reject, check(world, delete))
     }

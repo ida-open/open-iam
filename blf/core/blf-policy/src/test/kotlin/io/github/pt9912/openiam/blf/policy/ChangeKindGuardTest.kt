@@ -229,7 +229,8 @@ class ChangeKindGuardTest {
         val state = DecisionFixture.State().apply { objects.remove("identity" to IDENTITY) }
         val world = GuardWorld(listOf(department), state)
         world.identitiesBefore[OWN] = emptySet()
-        val creating = change(listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it")))))
+        val creating =
+            change(listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it")), emptyMap())))
         assertEquals(reject, world.check(creating, OWN))
     }
 
@@ -333,7 +334,7 @@ class ChangeKindGuardTest {
         val fresh = UUID.fromString("00000000-0000-4000-8000-000000000777")
         val created = GuardFixture.instance("document", fresh, "name" to TypedValue.Text("frei"))
         val creating = change(
-            listOf(PlannedObjectChange(null, created)),
+            listOf(PlannedObjectChange(null, created, emptyMap())),
             listOf(added("document_owner", fresh, IDENTITY)),
         )
         assertEquals(allow, GuardWorld(listOf(named("ALLOWANCE", "frei"))).check(creating, OWN))
@@ -343,7 +344,7 @@ class ChangeKindGuardTest {
             "condition" to op("eq", attr("resource", "department"), text("it")),
         )
         val joining = change(
-            listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it"), id = fresh))),
+            listOf(PlannedObjectChange(null, identity("department" to TypedValue.Text("it"), id = fresh), emptyMap())),
             listOf(added("identity_unit", fresh, UNIT)),
         )
         val world = GuardWorld(listOf(colleague), DecisionFixture.state().link("identity_unit", IDENTITY, UNIT))
@@ -359,7 +360,7 @@ class ChangeKindGuardTest {
     @Test
     fun `ein geloeschtes Objekt zaehlt nicht als x auch nicht mit Verbot`() {
         val deleting = change(
-            listOf(PlannedObjectChange(document("name" to TypedValue.Text("offen")), null)),
+            listOf(PlannedObjectChange(document("name" to TypedValue.Text("offen")), null, emptyMap())),
             listOf(removed("document_owner", DOCUMENT, IDENTITY)),
         )
         assertEquals(allow, owned(named("PROHIBITION", "offen")).check(deleting, OWN))

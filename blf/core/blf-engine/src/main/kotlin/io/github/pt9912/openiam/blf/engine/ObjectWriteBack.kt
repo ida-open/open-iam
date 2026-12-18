@@ -50,7 +50,7 @@ internal class ObjectWriteBack(
             relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
             evaluations.takeIf { it.isNotEmpty() },
         )
-        mutations.applied(tx, job.tenantId, MutationChange(listOf(PlannedObjectChange(stored, changed))))
+        mutations.applied(tx, job.tenantId, MutationChange(listOf(PlannedObjectChange(stored, changed, emptyMap()))))
         finish()
         val reported = if (rejection == null) event else event.copy(outcome = "REJECTED", reasonCode = rejection.name)
         audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(reported))

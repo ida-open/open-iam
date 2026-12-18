@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -46,10 +48,10 @@ internal data class ModelRules(
 ) {
     fun decide(request: PolicyRequest, view: PolicyReadView): Outcome {
         val inputs = inputs(request, view) ?: return Outcome.DENY
-        val evaluation = ModelEvaluation(request, view, inputs.values, true)
+        val evaluation = ModelEvaluation(request, view, inputs, true)
         val withDormant = decide(evaluation, request, inputs)
         if (!evaluation.graph.sawDormant) return withDormant
-        val withoutDormant = decide(ModelEvaluation(request, view, inputs.values, false), request, inputs)
+        val withoutDormant = decide(ModelEvaluation(request, view, inputs, false), request, inputs)
         if (withDormant == withoutDormant) return withDormant
         return if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
     }
@@ -134,10 +136,11 @@ private data class ModelValues(
 
 private class ModelEvaluation(
     private val request: PolicyRequest,
-    view: PolicyReadView,
-    private val values: ModelValues,
+    private val view: PolicyReadView,
+    private val inputs: ModelInputs,
     includeDormant: Boolean,
 ) {
+    private val values = inputs.values
     private var effort = 0
     private val expressions = ExpressionValues(::step)
     val graph = ModelPath(view, includeDormant) { step() }
@@ -220,7 +223,10 @@ private class ModelEvaluation(
         else -> readAttribute(name)
     }
 
-    /** Ein pseudonymisierter Wert bleibt als Form stehen; was er in einer Funktion ergibt, sagt [ExpressionValues]. */
+    /**
+     * Ein pseudonymisierter Wert bleibt als Form stehen; `eq` und `ne` zweier solcher Werte entscheidet
+     * [pseudonymsEqual], jede andere Funktion [ExpressionValues].
+     */
     private fun readAttribute(name: String): ObjectValue? = when {
         name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
         name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
@@ -235,7 +241,44 @@ private class ModelEvaluation(
             if (expr.op == "exists") return TypedValue.Bool(true)
             if (expr.op == "isNull") return TypedValue.Bool(false)
         }
+        if (expr.op == "eq" || expr.op == "ne") {
+            val left = args.getOrNull(0)
+            val right = args.getOrNull(1)
+            if (left is PseudonymizedValue && right is PseudonymizedValue) {
+                val equal = pseudonymsEqual(left, expr.args[0], right, expr.args[1])
+                return equal?.let { TypedValue.Bool(it == (expr.op == "eq")) } ?: UndeterminedValue
+            }
+        }
         return expressions.operation(expr.op, args, expr in decimalChoices)
+    }
+
+    /**
+     * SPEC-385 Nr. 4 a): bestimmt allein für zwei Werte aus Objekten der Lesesicht; im Prüffall ([CaseFormView]) genau
+     * bei gleicher Textform gleich.
+     */
+    private fun pseudonymsEqual(
+        left: PseudonymizedValue, leftExpr: Expr, right: PseudonymizedValue, rightExpr: Expr,
+    ): Boolean? {
+        val leftForms = forms(leftExpr) ?: return null
+        val rightForms = forms(rightExpr) ?: return null
+        if (view is CaseFormView) return left.form == right.form
+        return PseudonymEquality.equal(left, leftForms, right, rightForms)
+    }
+
+    /** Gleichheitsformen des Objekts der Lesesicht, aus dem [expr] liest; ein vorgeschlagener Wert hat keines. */
+    private fun forms(expr: Expr): (() -> List<EqualityForm>)? {
+        val name = (expr as? Expr.Attr)?.name ?: return null
+        val resource = request.resource
+        val node = when {
+            name.startsWith("subject.") -> inputs.identity?.let { PathNode("identity", it) }
+            name.startsWith("target.") ->
+                inputs.targetType?.let { type -> resource.targetId?.let { PathNode(type, it) } }
+            '.' in name || name in resource.proposedProtected.orEmpty() -> null
+            resource.kind != ResourceKind.OBJECT -> null
+            else -> PathNode(checkNotNull(resource.typeId), checkNotNull(resource.objectId))
+        } ?: return null
+        val attributeId = name.substringAfter('.')
+        return { view.equalityForms(node.typeId, node.id, attributeId) }
     }
 
     private fun step(count: Int = 1) {

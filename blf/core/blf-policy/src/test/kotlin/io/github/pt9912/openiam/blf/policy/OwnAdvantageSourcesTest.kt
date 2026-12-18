@@ -281,8 +281,12 @@ class OwnAdvantageSourcesTest {
                 listOf(removed(shape.variable, HOLDER, beneficiary)))
             Change.CREATE_RELATION -> change(relations = listOf(added(shape.variable, HOLDER, beneficiary)))
             Change.DELETE_RELATION -> change(relations = listOf(removed(shape.variable, HOLDER, beneficiary)))
-            Change.DELETE_OBJECT -> change(listOf(PlannedObjectChange(before, null)), listOf<PlannedRelationChange>(
-                removed(shape.fixed, HOLDER, shape.fixedTarget), removed(shape.variable, HOLDER, beneficiary)))
+            Change.DELETE_OBJECT -> change(
+                listOf(PlannedObjectChange(before, null, emptyMap())),
+                listOf<PlannedRelationChange>(
+                    removed(shape.fixed, HOLDER, shape.fixedTarget), removed(shape.variable, HOLDER, beneficiary),
+                ),
+            )
         }
         val world = OwnAdvantageModel.world(OwnAdvantageModel.sourceRules(shape.source, prohibition), state)
         assertEquals(expected(rejected), world.check(planned, actor(principalId)))

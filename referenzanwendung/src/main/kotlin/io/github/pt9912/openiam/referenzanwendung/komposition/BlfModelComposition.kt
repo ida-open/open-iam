@@ -61,6 +61,7 @@ import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.pseudonym.ReadableEqualityForms
 import java.sql.Connection
 import java.time.Instant
 import java.util.UUID
@@ -102,7 +103,7 @@ class BlfModelComposition(
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
-    val policyData = PostgresPolicyDataSource(REGISTRY.snapshots)
+    val policyData = ReadableEqualityForms(PostgresPolicyDataSource(REGISTRY.snapshots), null)
     val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots)
     private val authorizingPolicy = object : PolicyPort by policy {
         override fun decide(view: PolicyReadView, request: PolicyRequest) = policy.decideForAuthorization(view, request)

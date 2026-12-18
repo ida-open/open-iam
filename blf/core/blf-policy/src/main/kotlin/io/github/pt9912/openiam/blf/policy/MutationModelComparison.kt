@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.PreviewValues
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
@@ -199,6 +200,7 @@ internal class MutationModelComparison(
             val reader = MutationConditionReader(
                 { name -> attribute(name, subject, resource, target) },
                 { name -> unbound(name, resource, target) },
+                { name -> pseudonym(name, subject, resource, target) },
                 rule.decimalChoices,
             ) { budget.step() }
             val condition = reader.read(rule.condition)
@@ -215,11 +217,7 @@ internal class MutationModelComparison(
         private fun attribute(
             name: String, subject: PathNode, resource: PathNode?, target: PathNode?,
         ): ObjectValue? {
-            val node = when {
-                name.startsWith("subject.") -> subject
-                name.startsWith("target.") -> target
-                else -> resource
-            } ?: return null
+            val node = node(name, subject, resource, target) ?: return null
             val id = name.substringAfter('.')
             val ref = CalculatedObjectAttributeRef(node.typeId, node.id, id)
             val planned = values[ref]
@@ -228,9 +226,38 @@ internal class MutationModelComparison(
             return if (later) value.after else value.before
         }
 
+        private fun node(name: String, subject: PathNode, resource: PathNode?, target: PathNode?): PathNode? = when {
+            name.startsWith("subject.") -> subject
+            name.startsWith("target.") -> target
+            else -> resource
+        }
+
+        /**
+         * Herkunft eines pseudonymisierten Werts nach SPEC-386 Nr. 4 a): nachher offen für einen Wert `D1`, den die
+         * Änderung setzt und dessen Formen `afterEqualityForms` nicht nennt; sonst die Formen der Sicht dieser Seite.
+         */
+        private fun pseudonym(
+            name: String, subject: PathNode, resource: PathNode?, target: PathNode?,
+        ): PseudonymSource? {
+            val node = node(name, subject, resource, target) ?: return null
+            val attributeId = name.substringAfter('.')
+            if (later && pending(node, attributeId)) return PseudonymSource.Pending
+            return PseudonymSource.of(view, node.typeId, node.id, attributeId)
+        }
+
         private fun unbound(name: String, resource: PathNode?, target: PathNode?) =
             name.startsWith("call.") || name.startsWith("principal.") ||
                 name.startsWith("target.") && target == null || '.' !in name && resource == null
+    }
+
+    /** Gesetzt nach SPEC-388 Nr. 1 b): `after` trägt den Wert, `before` fehlt oder trägt eine andere Form. */
+    private fun pending(node: PathNode, attributeId: String): Boolean {
+        val entry = change.objects.firstOrNull { entry ->
+            (entry.before ?: entry.after)?.let { PathNode(it.typeId, it.id) } == node
+        } ?: return false
+        val value = entry.after?.properties?.get(attributeId) as? PseudonymizedValue ?: return false
+        return value.form.startsWith("D1.") && attributeId !in entry.afterEqualityForms &&
+            entry.before?.properties?.get(attributeId) != value
     }
 
     private fun advantage(before: MutationCondition, after: MutationCondition, prohibited: Boolean): Boolean {

@@ -178,34 +178,35 @@ class ModelExpressionValuesTest {
     }
 
     /**
-     * A3: Ein pseudonymisierter Wert der Sicht ist unter `exists` vorhanden und unter `isNull` nicht fehlend; `eq` und
-     * `ne` zweier solcher Werte sind unbekannt, sodass weder die Bedingung noch ihre Verneinung erlaubt.
+     * A3: Ein pseudonymisierter Wert der Sicht eines Prüffalls ist unter `exists` vorhanden und unter `isNull` nicht
+     * fehlend; `eq` zweier solcher Werte gleicher Textform ist wahr, `ne` und die Verneinung sind falsch.
      *
      * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
-     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-385 Nr. 4 a) Prüffall gleich bei gleicher Textform
      */
     @Test
-    fun `pseudonymisierter Wert ist vorhanden und sein Vergleich unbekannt`() {
+    fun `pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich`() {
         val form = "secret" to PseudonymizedValue("form-1")
         assertEquals(Outcome.ALLOW, outcome(op("exists", secret), form))
         assertEquals(Outcome.DENY, outcome(op("exists", secret)))
         assertEquals(Outcome.DENY, outcome(op("isNull", secret), form))
         assertEquals(Outcome.ALLOW, outcome(op("isNull", secret)))
         val same = op("eq", secret, secret)
-        for (condition in listOf(same, op("not", same), op("ne", secret, secret))) {
+        assertEquals(Outcome.ALLOW, outcome(same, form))
+        for (condition in listOf(op("not", same), op("ne", secret, secret))) {
             assertEquals(Outcome.DENY, outcome(condition, form), "$condition")
         }
     }
 
     /**
      * A3 im Prüffall: Der Wert eines pseudonymisierten Attributs steht als Form; `exists` ist mit ihm wahr und ohne
-     * ihn falsch, `eq` mit demselben Attribut auch bei gleicher Form unbekannt.
+     * ihn falsch, `eq` mit demselben Attribut bei gleicher Textform wahr und `ne` falsch.
      *
      * @spec SPEC-384 Nr. 4
      * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
-     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-385 Nr. 4 a) Prüffall gleich bei gleicher Textform
      */
     @Test
     fun `Pruefall liest einen pseudonymisierten Wert als Form`() {
@@ -213,8 +214,10 @@ class ModelExpressionValuesTest {
             ticketCase("mit", "ALLOW", mapOf("secret" to "form-1")), ticketCase("ohne", "DENY", emptyMap()),
         )
         check(model(rules = listOf(ticketRule(op("exists", secret))), cases = present)).accepted()
-        val compared = listOf(ticketCase("gleich", "DENY", mapOf("secret" to "form-1")))
+        val compared = listOf(ticketCase("gleich", "ALLOW", mapOf("secret" to "form-1")))
         check(model(rules = listOf(ticketRule(op("eq", secret, secret))), cases = compared)).accepted()
+        val differing = listOf(ticketCase("ungleich", "DENY", mapOf("secret" to "form-1")))
+        check(model(rules = listOf(ticketRule(op("ne", secret, secret))), cases = differing)).accepted()
     }
 
     /**

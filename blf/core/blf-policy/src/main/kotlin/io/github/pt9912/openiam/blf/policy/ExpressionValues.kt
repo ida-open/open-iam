@@ -15,8 +15,9 @@ import java.math.BigDecimal
  * Auswertung bestimmter Werte einer Bedingung für die Entscheidung (SPEC-385 Nr. 4 und 6) und den Vergleich vorher und
  * nachher (SPEC-386 Nr. 4 a)): ein unbestimmter Wert macht den Knoten unbestimmt, `exists`, `isNull` und `coalesce`
  * bestimmen einen fehlenden Wert. Ein pseudonymisierter Wert ist unter `exists` vorhanden und unter `isNull` nicht
- * fehlend; in jeder anderen Funktion macht er den Knoten unbestimmt, auch in `eq` und `ne` zweier solcher Werte, deren
- * Gleichheitsformen die Sicht nicht liefert (SPEC-186 Nr. 5, SPEC-238 Nr. 1). Die Funktionen in [YIELDS_MISSING]
+ * fehlend; in jeder anderen Funktion macht er den Knoten unbestimmt (SPEC-186 Nr. 5, SPEC-238 Nr. 1). `eq` und `ne`
+ * zweier pseudonymisierter Werte mit Herkunft aus Objekten der Sicht entscheidet der Aufrufer über ihre
+ * Gleichheitsformen (SPEC-385 Nr. 4 a)), bevor er diese Funktion ruft. Die Funktionen in [YIELDS_MISSING]
  * ergeben aus einem fehlenden Wert einen fehlenden Wert, die übrigen einen unbestimmten. [step] zählt je Element von
  * `containsItem` einen Schritt. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL`
  * desselben Zahlenwerts zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer

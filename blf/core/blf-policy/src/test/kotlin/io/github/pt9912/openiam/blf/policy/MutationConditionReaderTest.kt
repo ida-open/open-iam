@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -25,6 +26,8 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import java.math.BigDecimal
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -37,7 +40,9 @@ import org.junit.jupiter.api.Test
 class MutationConditionReaderTest {
     private var steps = 0
     private val values = mutableMapOf<String, ObjectValue>()
-    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }, emptySet()) { steps++ }
+    private val sources = HashMap<String, PseudonymSource>()
+    private val reader =
+        MutationConditionReader(values::get, { it.startsWith("call.") }, sources::get, emptySet()) { steps++ }
 
     private val open = Expr.Attr("call.flag")
     private val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
@@ -179,10 +184,11 @@ class MutationConditionReaderTest {
     fun `bestimmtes if vom Typ DECIMAL liefert DECIMAL und offenes behaelt seine Zweige`() {
         val chosen = call("if", yes, literal(1), decimal("1.5"))
         val residue = call("if", open, literal(1), decimal("1.5"))
-        val typed = MutationConditionReader(values::get, { it.startsWith("call.") }, DecimalChoices.set().apply {
+        val choices = DecimalChoices.set().apply {
             add(chosen)
             add(residue)
-        }) { steps++ }
+        }
+        val typed = MutationConditionReader(values::get, { it.startsWith("call.") }, sources::get, choices) { steps++ }
         assertEquals(MutationCondition.Fixed(ObjectValue.Decimal(BigDecimal.ONE)), typed.read(chosen))
         val branches = listOf(
             MutationCondition.Open("call.flag"), MutationCondition.Fixed(TypedValue.Integer(1)),
@@ -239,19 +245,100 @@ class MutationConditionReaderTest {
 
     /**
      * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 c) — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
-     * `isNull` nicht fehlend; in `eq` ist er unbekannt, auch neben einem offenen Teil.
+     * `isNull` nicht fehlend; ohne Herkunft aus einem Objekt der Sicht ist `eq` zweier solcher Werte unbekannt, gegen
+     * einen Text ebenso.
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-460 Nr. 10 c)
      */
     @Test
-    fun `pseudonymisierter Wert ist im Vergleich vorhanden und unbekannt`() {
-        values["secret"] = PseudonymizedValue("form-1")
+    fun `pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt`() {
+        values["secret"] = PseudonymizedValue("D1.k1.a")
         val secret = Expr.Attr("secret")
         assertEquals(fixed(true), reader.read(call("exists", secret)))
         assertEquals(fixed(false), reader.read(call("isNull", secret)))
         assertEquals(unknown, reader.read(call("eq", secret, secret)))
-        assertEquals(unknown, reader.read(call("eq", secret, Expr.Attr("call.secret"))))
+        assertEquals(unknown, reader.read(call("eq", secret, literal("D1.k1.a"))))
+    }
+
+    private fun d1(key: String, tag: String) = PseudonymizedValue("D1.$key.$tag")
+
+    private fun forms(vararg pairs: Pair<String, String>) =
+        PseudonymSource.Stored { pairs.map { (key, tag) -> EqualityForm(key, "D1.$key.$tag") } }
+
+    /** Liest `eq` und `ne` von `left` und `right` mit den Werten und Herkünften des Falls. */
+    private fun compared(
+        left: PseudonymizedValue, leftSource: PseudonymSource?,
+        right: PseudonymizedValue, rightSource: PseudonymSource?,
+    ): Pair<MutationCondition, MutationCondition> {
+        values["left"] = left
+        values["right"] = right
+        sources.clear()
+        leftSource?.let { sources["left"] = it }
+        rightSource?.let { sources["right"] = it }
+        val (l, r) = Expr.Attr("left") to Expr.Attr("right")
+        return reader.read(call("eq", l, r)) to reader.read(call("ne", l, r))
+    }
+
+    /**
+     * P1 bis P4 im Vergleich vorher und nachher: Beide Werte bestimmt, mit den Formen ihrer Herkunft. Gemeinsame Form
+     * gleich, verschiedene Form unter gemeinsamem Schlüssel ungleich, ohne gemeinsamen Schlüssel, `D1` neben `T1` und
+     * ohne Herkunft unbekannt, `T1` nach der Form.
+     *
+     * @spec SPEC-386 Nr. 4 a) pseudonymisierte Werte nach SPEC-385 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4 a)
+     */
+    @Test
+    fun `bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen`() {
+        val equal = fixed(true) to fixed(false)
+        val unequal = fixed(false) to fixed(true)
+        val undetermined = unknown to unknown
+        assertEquals(equal, compared(d1("k1", "a"), forms("k1" to "a"), d1("k2", "b"), forms("k1" to "a", "k2" to "b")))
+        assertEquals(unequal, compared(d1("k1", "a"), forms("k1" to "a"), d1("k1", "c"), forms("k1" to "c")))
+        assertEquals(undetermined, compared(d1("k1", "a"), forms("k1" to "a"), d1("k2", "a"), forms("k2" to "a")))
+        assertEquals(undetermined, compared(d1("k1", "a"), forms("k1" to "a"), PseudonymizedValue("T1.t"), forms()))
+        assertEquals(undetermined, compared(d1("k1", "a"), null, d1("k1", "a"), forms("k1" to "a")))
+        val token = PseudonymizedValue("T1.t")
+        assertEquals(equal, compared(token, forms(), token, forms()))
+        assertEquals(unequal, compared(token, forms(), PseudonymizedValue("T1.u"), forms()))
+    }
+
+    /**
+     * P7w im Leser: Fehlen nachher die Formen eines gesetzten Werts (`Pending`), ist der Vergleich offen; er bleibt
+     * als Aufruf mit beiden Werten stehen und ist möglich, nicht sicher.
+     *
+     * @spec SPEC-386 Nr. 4 a) fehlende Formen nachher machen den Vergleich offen
+     */
+    @Test
+    fun `fehlende Formen nachher machen den Vergleich offen`() {
+        val (eq, ne) = compared(d1("k2", "b"), PseudonymSource.Pending, d1("k1", "a"), forms("k1" to "a"))
+        for (condition in listOf(eq, ne)) {
+            assertTrue(condition is MutationCondition.Call, "$condition")
+            assertTrue(condition.possible(false) && !condition.certain(false), "$condition")
+        }
+    }
+
+    /**
+     * P7 (ii) und (iii) im Leser: Ein pseudonymisierter Wert in `eq` neben einem offenen Teil bleibt mit seinen Formen
+     * im Restausdruck. Zwei Restausdrücke sind gleich, wenn SPEC-385 Nr. 4 a) ihre Werte gleich nennt: gleicher
+     * Klartext unter verschiedenen Schlüsseln mit gemeinsamer Gleichheitsform; ein anderer Klartext ist ein anderer
+     * Restausdruck.
+     *
+     * @spec SPEC-386 Nr. 4 a) pseudonymisierter Wert neben offenem Teil
+     */
+    @Test
+    fun `pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck`() {
+        val condition = call("eq", Expr.Attr("call.secret"), Expr.Attr("secret"))
+        fun residue(value: PseudonymizedValue, source: PseudonymSource): MutationCondition {
+            values["secret"] = value
+            sources["secret"] = source
+            return reader.read(condition)
+        }
+        val before = residue(d1("k1", "y"), forms("k1" to "y"))
+        assertTrue(before is MutationCondition.Call && before.args[1] is MutationCondition.Pseudonym, "$before")
+        assertEquals(before, residue(d1("k2", "z"), forms("k1" to "y", "k2" to "z")))
+        assertNotEquals(before, residue(d1("k1", "x"), forms("k1" to "x")))
+        assertNotEquals(before, residue(d1("k2", "z"), forms("k2" to "z")))
     }
 
     private val ownerPath = listOf(step("document_owner"))

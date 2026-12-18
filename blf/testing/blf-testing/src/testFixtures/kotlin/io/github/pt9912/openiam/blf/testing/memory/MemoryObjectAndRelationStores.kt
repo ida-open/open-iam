@@ -30,7 +30,7 @@ private data class ObjectKey(val typeId: String, val objectId: UUID)
 
 private data class VersionKey(val typeId: String, val objectId: UUID, val version: Long)
 
-private data class FormsKey(val typeId: String, val objectId: UUID, val attributeId: String)
+internal data class FormsKey(val typeId: String, val objectId: UUID, val attributeId: String)
 
 /**
  * `ObjectStore` im Speicher. `CODE_ATTRIBUTE` ist `@Unique` als Wert der Spalte, `FORM_ATTRIBUTE` über seine

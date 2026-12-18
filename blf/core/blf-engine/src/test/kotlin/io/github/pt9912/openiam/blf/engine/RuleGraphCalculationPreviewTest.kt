@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
@@ -64,7 +65,7 @@ class RuleGraphCalculationPreviewTest {
     private val second = person(secondId, 5)
     private val points = CalculatedObjectAttributeRef("team", teamId, "points")
     private val selection = PreviewSelection(setOf(CalculatedAttributeRef("team", "points")), emptySet(), BUDGET)
-    private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7))), emptyList())
+    private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7), emptyMap())), emptyList())
 
     private val catalog = StubCatalog(
         listOf(
@@ -157,7 +158,7 @@ class RuleGraphCalculationPreviewTest {
     @Test
     fun `eine geplante Anlage hat keinen Vorherwert und den berechneten Nachherwert`() {
         val link = PlannedRelationChange(RelationRef("member", createdId, firstId), null, RelationState(false))
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), listOf(link))
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), listOf(link))
         val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
         val value = PreviewValues(null, ObjectValue.IntegerList(listOf(3)))
         assertEquals(PreviewedValue(points.copy(objectId = createdId), value, value, false), entry)
@@ -170,7 +171,7 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `eine geplante Loeschung hat den Vorherwert und keinen Nachherwert`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
         val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
         val value = PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), null)
         assertEquals(PreviewedValue(points, value, value, false), entry)
@@ -184,10 +185,10 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `ein Objekt, das in keiner Sicht steht, ist MissingInput, neben einer Anlage`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         val candidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, candidate))
-        val deletion = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        val deletion = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, deletion, candidate))
     }
 
@@ -200,7 +201,7 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `eine Anlage ohne Beziehung kostet genau einen Ausdrucksknoten`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection)).effort)
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection.copy(remainingEffort = 1))).effort)
         assertEquals(PreviewResult.LimitExceeded, preview.preview(tx, tenant, change, selection.copy(remainingEffort = 0)))
@@ -271,8 +272,8 @@ class RuleGraphCalculationPreviewTest {
     @Test
     fun `ein geplantes Objekt eines anderen Mandanten ist ScopeViolation vor dem Datenzugriff`() {
         val foreignObject = ObjectInstance(stranger, teamId, "team", "", 1, emptyMap())
-        val before = PlannedChange(listOf(PlannedObjectChange(foreignObject, null)), emptyList())
-        val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject)), emptyList())
+        val before = PlannedChange(listOf(PlannedObjectChange(foreignObject, null, emptyMap())), emptyList())
+        val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject, emptyMap())), emptyList())
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, before, selection) }
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, after, selection) }
         assertEquals(0, dataReads)
@@ -346,7 +347,7 @@ class RuleGraphCalculationPreviewTest {
     @Test
     fun `die Vorschau nennt den gewaehlten INTEGER-Wert als DECIMAL`() {
         val levelled = team.copy(properties = mapOf("level" to TypedValue.Integer(2)))
-        val change = PlannedChange(listOf(PlannedObjectChange(team, levelled)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(team, levelled, emptyMap())), emptyList())
         val best = PreviewSelection(setOf(CalculatedAttributeRef("team", "best")), emptySet(), BUDGET)
         val entry = values(preview.preview(tx, tenant, change, best)).entries.single()
         val expected = PreviewValues(ObjectValue.Decimal(BigDecimal.ONE), ObjectValue.Decimal(BigDecimal.TWO))
@@ -376,6 +377,9 @@ class RuleGraphCalculationPreviewTest {
 
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long =
             matching(relationTypeId, nodeId, end).size.toLong()
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
 
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,

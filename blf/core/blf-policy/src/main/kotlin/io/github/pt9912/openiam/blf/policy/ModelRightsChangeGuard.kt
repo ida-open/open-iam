@@ -202,6 +202,10 @@ class ModelRightsChangeGuard(
     private fun eligible(rule: ModelRule, subject: MutationSubject): Boolean =
         rule.process == null && (rule.permission == null || rule.permission in subject.permissions)
 
+    /**
+     * Vorauswahl: Eine Regel fällt allein weg, wenn ihre Bedingung über die Werte von `subject.*` sicher falsch ist.
+     * Pseudonymisierte Werte liest sie ohne Herkunft; `eq` und `ne` zweier solcher Werte sind hier unbekannt.
+     */
     private fun subjectMatches(
         rule: ModelRule, id: UUID, view: PolicyReadView, calculated: Set<String>, budget: MutationEffort,
     ): Boolean {
@@ -209,6 +213,7 @@ class ModelRightsChangeGuard(
         val reader = MutationConditionReader(
             { name -> subject[name.substringAfter('.')] },
             { name -> !name.startsWith("subject.") || name.substringAfter('.') in calculated },
+            { null },
             rule.decimalChoices,
         ) { budget.step() }
         val falseValue = MutationCondition.Fixed(TypedValue.Bool(false))

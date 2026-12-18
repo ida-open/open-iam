@@ -107,6 +107,7 @@ import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.ReadableEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
@@ -302,10 +303,12 @@ class Basiskomposition(
             }, configured.snapshots)
         } else null
     }
-    private val rightsData = if (tenantPolicyEnabled) PostgresPolicyDataSource(checkNotNull(registry).snapshots) else null
+    private val rightsData = if (tenantPolicyEnabled) {
+        ReadableEqualityForms(PostgresPolicyDataSource(checkNotNull(registry).snapshots), pseudonymKeys)
+    } else null
     private val policyData = rightsData?.let { source ->
         PolicyDataSource { tx, scope, _ -> source.view(tx, scope, checkNotNull(identity).dormancy) }
-    } ?: NoPolicyData
+    } ?: ReadableEqualityForms(NoPolicyData, pseudonymKeys)
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
         tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,

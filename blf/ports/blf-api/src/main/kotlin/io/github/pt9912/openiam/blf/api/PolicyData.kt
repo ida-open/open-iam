@@ -31,6 +31,13 @@ interface PolicyReadView {
 
     /** Beziehungen wie bei [count], aufsteigend nach `relationId` hinter [after], höchstens [limit]. */
     fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int): List<ViewRelation>
+
+    /**
+     * Gespeicherte Gleichheitsformen des Werts eines `DETERMINISTIC`-Attributs des Objekts, aufsteigend nach `keyId`
+     * (SPEC-388 Nr. 7 b)); für eine unbekannte oder fremde Kennung, ein anderes Attribut und einen Wert ohne solche
+     * Formen die leere Liste. Klartext trägt sie nie.
+     */
+    fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm>
 }
 
 /** Eine Lesesicht, deren Persistenzadapter auch blockierende Zugriffe im Entscheidungsbudget begrenzt. */
