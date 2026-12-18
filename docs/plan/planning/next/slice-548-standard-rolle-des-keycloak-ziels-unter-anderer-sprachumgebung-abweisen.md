@@ -19,7 +19,7 @@ dessen Restrisiko N-2 dieser Slice als Folge-Slice trägt.
 **Berührte Spec-Stellen:** `SPEC-220` Nr. 6 a) (Festlegung durch den Architect, Teil A) · Historie. Gelesen:
 `SPEC-220` Nr. 1, Nr. 5 b), Nr. 6 b), Nr. 10 c) · `SPEC-452` Nr. 2 e) · `SPEC-450` Nr. 3.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-548`
 
 **Autor:** Claude (Planner, Closure von slice-440). **Datum:** 2026-12-17.
 
