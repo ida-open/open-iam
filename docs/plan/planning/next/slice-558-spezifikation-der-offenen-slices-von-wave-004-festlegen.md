@@ -26,7 +26,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-128`, `SPEC-256`, `SPEC-299`, `SPEC-441` Nr. 2, 4, 6 und 9, `SPEC-446`, `SPEC-454` Nr. 12, `SPEC-455`
 (Persistenz, API, Testkit) · `spec/architecture.md`, wo eine Antwort eine Komponente oder Schnittstelle ändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-558`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-18.
 
