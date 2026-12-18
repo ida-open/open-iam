@@ -51,7 +51,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
+**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die
 Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
 Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3,
 V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3), von slice-407 (Nr. 9) und von slice-153
@@ -67,6 +67,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind.“ Lesart A: Die Spezifikation nennt
    auch Aufzeichnungen, die das Objekt in `subjects` führen, ohne bekannten Wertanteil. Lesart B: Der Fall bleibt Ist
    ohne Tag.
+   **Festgelegt** (slice-558 §3, F70, 2026-12-18): mit `SPEC-443` Nr. 7: Maßgeblich ist `subjects` (`SPEC-440` Nr. 6
+   e)). Das Löschen entzieht den Digest jeder Aufzeichnung des Mandanten, deren `subjects` das Objekt nennen, auch eines
+   Altbestands ohne Wert des Objekts im Inhalt; eine Aufzeichnung eines anderen Mandanten mit derselben `objectId`
+   behält ihren Digest. Der Fall trägt diese Stelle und bekommt den Gegenfall im anderen Mandanten.
 2. **Quelltyp ohne Profil:** `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen, bevor sie einen
    Wert belegen“ erwartet `OPERATOR_BINDING_INVALID` für eine Quellbindung mit unbekanntem `adapterType` (`ghost`).
    `SPEC-357` Nr. 2 nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler
@@ -93,6 +97,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
    Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
    steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
+   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087`: Eine `Exception` des Adapters, die das
+   Orakel nicht erwartet und die keine nicht erreichbare Infrastruktur anzeigt, ist `FAIL`; das Detail nennt einfachen
+   Klassennamen und Meldung.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
    und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
@@ -132,11 +139,15 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
    unter Last stabil, ohne die Zusicherung zu
    ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
+   **Festgelegt** (slice-558 §3, F73, 2026-12-18): Lesart A mit `SPEC-455` Nr. 7: „Keine Blockade“ heißt, kein Aufrufer
+   des Ports wartet auf Empfänger oder Puffer, auch nicht nach dem Ende des Falls.
 8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar
    und gegen das Double keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
    bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
    wann ein `teil` steht. Lesart A: `SPEC-299` Nr. 2 c) nennt den Bericht des Doubles ohne `teil`. Lesart B: Der zweite
    Teil ist Ist; der Tag trägt allein den ersten.
+   **Festgelegt** (slice-558 §3, F74, 2026-12-18): Lesart A mit `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
+   genannten Bedingungen; ein Fall, der seine ganze Zeile prüft, und ein nicht ausführbarer Fall führen keines.
 9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) „Vormerkungsquelle
    liefert allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass `planned` eine `SCHEDULED`-Vormerkung
    mit `validTo` ≤ `now` nicht liefert, eine mit `validTo` > `now` und eine ohne Ende schon. `SPEC-388` Nr. 1 e) (2)
@@ -160,6 +171,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
     Mittel ihrer Fälle. Lesart A: Nr. 12 nennt die beiden Mittel und ihre Wirkung, wie die Nachbarstellen. Lesart B:
     Die Mittel sind Ist des Testkits; Nr. 12 verweist für sie auf die öffentliche Schnittstelle des Testkits.
     Register: `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
+    **Festgelegt** (slice-558 §3, F75, 2026-12-18): Lesart A mit dem neuen `SPEC-454` Nr. 12 f): `restart()` und
+    `setReachable(erreichbar)` von `ProcessEngineFixture` sind Pflicht; fehlt eines, ist der Fall nicht ausführbar und
+    nicht bestanden (`SPEC-081`).
 
 Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
 die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags „seit slice-424“ in
@@ -169,7 +183,8 @@ die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags �
 
 - Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
   Slice den Tag, nicht den Fall.
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
+- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — sie steht je Nummer als Festlegung bei der Nummer
+  (slice-558).
 - Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
   [slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
 - Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
@@ -183,8 +198,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 10 eine der Lesarten fest; wo die Spezifikation die Reaktion
-      nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
+- [x] Entscheidung: Je Nummer 1 bis 10 steht eine Festlegung bei der Nummer (slice-558); wo die Spezifikation die
+      Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
       `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`, `SPEC-454`), ohne ADR und
       Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
@@ -209,7 +224,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-443` Nr. 7, `SPEC-357` Nr. 2, `SPEC-336` Nr. 4, `SPEC-087`, `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4, `SPEC-440` Nr. 6 i), `SPEC-455` Nr. 7, `SPEC-429` Nr. 11 i), `SPEC-299` Nr. 2 c), `SPEC-454` Nr. 12, Historie) | update | je Lesart: Reaktion genannt |
+| `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558) |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update (bedingt) | Nr. 10: KDoc von `ProcessEngineFixture` nennt die Festlegung nach der Lesart; die Signatur bleibt |
@@ -217,7 +232,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet je Nummer; der Plan wird um die Lesarten fortgeschrieben.
+- Vor dem Code: Die Festlegung je Nummer ist die Erwartung; wo slice-558 §3 eine rote Mutation nennt (F46 bis F48,
+  F70, F72 bis F75), sieht der Lauf sie in einem eigenen Arbeitsbaum rot.
 
 ## 4. Trigger
 

@@ -468,6 +468,87 @@ nutzt die bestehende Kante `MutationParticipant` (Object-Komponente zu den IAM-M
 | `SPEC-341` Nr. 10 | keine Voreinstellung an Ports und Verträgen in `open-iam-api` | F49 | `slice-448` Nr. 18 |
 | Historie | zwei Zeilen vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
 
+**Festlegungen Persistenz/API/Testkit** (Architect, 2026-12-18). Ausgänge wie bei den Festlegungen Prozesskern; die
+Spalte „Rote Mutation“ wie bei Policy/Modell/IAM. Keine Festlegung hat Architekturwirkung: Jede schärft einen
+bestehenden Port, Adapter oder Fallkatalog, keine Kante der Sicht und keine Abhängigkeit ändert sich. Deshalb entsteht
+keine ADR.
+
+| Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Rote Mutation | Verworfen, mit Grund | Ausgang |
+|---|---|---|---|---|---|---|
+| F50 | `SPEC-441` Nr. 7, Ausnahme an Nr. 2 g) (2), `PERS-CT-18` | das Ereignis aus `seal` gehört zur Kette von `scope` (`TENANT(t)`: `tenantId` t; `INSTALLATION`: `installationId`, kein `tenantId`); sonst `ScopeViolation` nach `seal`, vor dem Schreiben von Ereignis und Kopf, Rollback nach Nr. 2 a) | `AuditLog.append` beider Bindungen prüft das Ergebnis von `seal`; `PERS-CT-18` mit drei `append`: `TENANT(A)` mit Ereignis von B, `TENANT(A)` mit Ereignis der Installation, `INSTALLATION` mit Ereignis von A | Prüfung entfernt: das Ereignis von B steht in der Kette von A, Fall rot; Prüfung vor `seal`: nicht möglich, der Fall mit `seal`, das fremd liefert, besteht nicht | Lesart A (Prüfung vor `seal`): das Ereignis entsteht erst in `seal`; allein der Kern prüft: eine fremde Bindung des Ports schriebe in die falsche Kette ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) | festgelegt |
+| F51 | `SPEC-382` Nr. 1 h) | `typeId` genau bei `OBJECT`, `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE`; `objectId` Pflicht bei `OBJECT`, wahlfrei bei `NEW`, fehlt bei den übrigen; andere Form ist `IllegalArgumentException` beim Bilden | `Resource` prüft im Konstruktor; ein Fall je Art mit fehlendem und mit überzähligem Feld | Prüfung von `objectId` bei `ALL_OF_TYPE` entfernt: der Fall mit `objectId` bildet sich | Entscheidung `DENY` bei falscher Form: eine falsche `Resource` ist ein Fehler des Aufrufers, keine Frage an die Policy | festgelegt |
+| F52 | `SPEC-441` Nr. 2 h) (2) | scheitert das Zurückrollen bei der Rückgabe, ist es ein Fehler der Verbindung; wirft die Prüfung, ist sie nicht bestanden | Vorrat verwirft die Verbindung in beiden Fällen; Fall mit werfendem Rollback und mit werfender Prüfung | Ausnahme der Prüfung als bestanden gewertet: die Verbindung wird wieder verliehen, Fall rot | Ausnahme weiterreichen: die Rückgabe käme nach dem Ergebnis, der Aufrufer erhielte einen Fehler einer schon beendeten Transaktion | festgelegt |
+| F53 | `SPEC-128` | `toString` von `ValidationRequest`, `EvaluationRequest` samt `change`, `AttributeQuery` und `UndeterminedPreview` nennt keinen Attributwert und kein `previewDigest` | je Typ ein Fall mit gesetztem Wert und Digest, die Textform enthält keines von beiden | `data class` ohne eigenes `toString`: der Wert steht im Text, Fall rot | allein Logeinträge regeln: die Textform gelangt über Ausnahmen und Debugger in Logs ([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)) | festgelegt |
+| F54 | `SPEC-441` Nr. 4 d) | `limit` > 0 bei `eraseTenant` jedes Speichers, des `RecordStore` und des Tresors sowie bei `removeForms`, `purgeSent`, `purge`; 0 und negativ sind `IllegalArgumentException` vor jedem Zugriff | je Operation ein Fall mit 0 und mit −1, Speicher unverändert | Prüfung bei `purge` entfernt: `purge(0)` kehrt zurück, Fall rot | 0 als „nichts“: verdeckt einen Fehler des Aufrufers in einer Schleife ohne Fortschritt; lesende Operationen mit `limit` sind ausgenommen (akzeptiertes Negativ: sie entfernen nichts, `limit` 0 liefert eine leere Seite ohne Schaden) | festgelegt |
+| F55 | `SPEC-441` Nr. 4 a) (3) | bei `TOKENIZED` nimmt `COLUMN` die Formen aus `equalityForms` und vergleicht mit dem Text der Form; unbestimmter Wert und Form bei einem Attribut ohne `TOKENIZED` sind Programmfehler vor dem Zugriff | `pageByValue` beider Bindungen; Fall: `TOKENIZED` mit `COLUMN` trifft das Objekt mit gleicher Form, unbestimmter Wert wirft | Vergleich mit dem Klartext statt der Form: das Objekt wird nicht gefunden, Fall rot | Form allein bei `FORM_TABLE`: `SPEC-256` Nr. 4 legt die Form auch in die Spalte | festgelegt |
+| F56 | `SPEC-256` Nr. 1 a) (neu) | Schemaergänzung: Schemadatei mit mindestens einer Tabelle; ohne Tabelle, unbekannte Tabelle des Grundschemas oder Modulressource mit Grundtabelle ist `IllegalArgumentException` ohne Datei; jede Tabelle gleicht der der vollen Datei samt Constraints | Fälle: leere Wahl, unbekannte Tabelle, Modul mit `outbox`; Vergleich der Tabelle `outbox` mit der vollen Datei einschließlich der Bereichsregeln der Zeitspalten | Constraint der Zeitspalten in der Ergänzung weggelassen: Vergleich rot | Ergänzung ohne Constraints: eine bestehende Datenhaltung nähme Werte an, die die volle Datei abweist | festgelegt |
+| F57 | `SPEC-441` Nr. 5, `PERS-CT-13` | `occurredAt`, `handledAt`, `sentAt` unverändert auf die Nanosekunde, nicht gekürzt wie `DATETIME` | `PERS-CT-13` mit Nanosekundenanteil 1 und 999 999 999 über `unsent`, `unhandled`, `trace` | Spalte `timestamptz` ohne Rest: der Anteil 1 kommt als 0 zurück, Fall rot | Kürzen auf Mikrosekunden wie `DATETIME`: der Prüfwert nach `SPEC-402` Nr. 3 g) über den Zeitpunkt passte nicht mehr | festgelegt |
+| F58 | `SPEC-222` Nr. 2 c) | unzulässige Zeichenkette bei der Erzeugung: `IllegalArgumentException` vor `sign`, weder Signatur noch Prüfpunkt noch `AUDIT_CHECKPOINT` | Fall mit einzelnem Surrogat: Signierer nicht gerufen, kein Prüfpunkt, kein Ereignis | Prüfung nach `sign`: der Signierer wird gerufen, Fall rot | Fehlercode an der Erzeugung: die Eingabe stammt aus dem Kern selbst, ein Fehler dort ist ein Programmfehler | festgelegt |
+| F59 | `SPEC-440` Nr. 6 d), `SPEC-314` Nr. 4 c) | `AuditWriter.append` prüft jedes Ereignis vor dem ersten Anfügen: Mandant zu `scope` (`ScopeViolation`), Werte in I-JSON (`IllegalArgumentException`); nach Abweisung keines angefügt; `before`/`after` von `governance` allein JSON-Werte ohne Zyklus und Bruchzahl | Fälle: zweites Ereignis der Liste aus B, Zahl 2^53, einzelnes Surrogat, Zyklus in `before`; kein Ereignis angefügt | Abweisung nach dem ersten Anfügen: das erste Ereignis steht, Fall rot; `IllegalArgumentException` statt `ScopeViolation` beim Mandanten: Fall rot | Prüfung je Ereignis beim Anfügen: eine halb geschriebene Liste bliebe bis zum Rollback in der Transaktion sichtbar | festgelegt |
+| F60 | `SPEC-382` Nr. 1 b) | Abbruch im Log mit den Feldern nach `SPEC-128`, `outcome` und `result` `ABORTED`, `code` ohne Wert; weder Typ noch Meldung noch Stapel des Fehlers | Fall mit werfender Policy und Meldung mit Wert: Logeintrag mit den Feldern, Meldung fehlt | Meldung der Ausnahme geloggt: Fall rot | Typ des Fehlers loggen: der Typ einer Bibliothek kann Werte oder Pfade tragen | festgelegt |
+| F61 | `SPEC-382` Nr. 2 f) | wirft das Schreiben des Logeintrags eines Schritts, bleiben Abweisung, Code und Entscheidung unverändert | Fall mit werfendem Logger bei `DENY` und `FAILED`: Ergebnis unverändert | Ausnahme des Loggers weitergereicht: Fall rot | Abbruch nach Nr. 1 b): ein Fehler der Beobachtung änderte eine Entscheidung | festgelegt |
+| F62 | `SPEC-532` Anm. 7 Nr. 1 | vor dem ersten Release keine Zusage früherer Konstruktoren, Signaturen oder Voreinstellungen der Port-Module, auch nicht für Java; ab dem Release gilt `SPEC-079` | die vier Fälle zu früheren Formen entfallen mit Ziel F62 in der Umzugsbilanz oder bleiben ohne Tag | — (keine Zusage, kein Fall) | Lesart A (Zusage je Typ jetzt): band jede Änderung vor dem Release; [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) setzt die Kompatibilität am Release | festgelegt |
+| F63 | `SPEC-402` Nr. 1, `SPEC-204` Nr. 2, `SPEC-004` i) | `CauseSet` gleich nach Mengen und `unknown`; `ErrorCode`-Namen nach dem Muster, `BlfException` ohne Meldung trägt den Namen; Auftrag aus einer Aktivierung mit `ruleVersion` desselben Pakets, sonst `IllegalArgumentException` | Fälle: zwei `CauseSet` in anderer Reihenfolge gleich; Muster über alle Werte von `ErrorCode`; Auftrag mit fremdem Paket wirft | Gleichheit nach Liste: Fall rot; Muster ohne Ziffern: Fall rot; Paketprüfung entfernt: Fall rot | Gleichheit nach Reihenfolge: `SPEC-402` Nr. 1 nennt Mengen | festgelegt |
+| F64 | `SPEC-239` Nr. 5, `SPEC-501` Nr. 7, `SPEC-366` Nr. 3 c) und e), `SPEC-483` Nr. 9 d) | `grantId` allein bei `REQUESTED`, `APPROVED`, `REJECTED`, `EXECUTED`; `actor` nie ein Systemkontext; eigene Kopie der 32 Bytes; geschlossene Liste der Ereignisse mit `outcome` `EXECUTED` oder `REJECTED` | je Stelle ein Fall: `grantId` bei `MIGRATION` wirft, Systemakteur wirft, geänderte Bytes ändern das Ereignis nicht, `outcome` außerhalb wirft | Kopie entfernt: das Ereignis ändert sich mit dem Feld, Fall rot | Abweisung erst beim Schreiben: ein falsches Ereignis entstünde im Speicher und würde gehasht | festgelegt |
+| F65 | `SPEC-441` Nr. 2 h) (1), `SPEC-256` Nr. 7 | ungültige Einstellung des Vorrats: `InitializationFailed` mit `INSTALLATION_CONFIGURATION_INVALID` und Name in `parameter`, keine Verbindung; Text der Anlage des Tresors nur mit Bezeichnern `[a-z][a-z0-9_]{0,62}`, verschiedene Rollen, Quellschema außerhalb des Tresors | Fall je Einstellung (Code, `parameter`, keine Verbindung geöffnet); Fälle mit Bezeichner `A`, gleichen Rollen, Quellschema `blf_vault` | `IllegalArgumentException` statt `InitializationFailed`: Fall rot; Bezeichnerprüfung entfernt: Text mit `"; drop` entsteht, Fall rot | Inhalt der Meldung zusagen (Lesart A): `SPEC-428` Nr. 3 a) trägt `parameter`, die Meldung bleibt frei; `BindTest` bleibt ohne Tag (intern, über `PERS-CT-20` sichtbar) | festgelegt |
+| F66 | `SPEC-441` Nr. 2 h) (4) und (5) | Randformen des Vorrats und Einstufung nach SQL-Zustand | Fälle je Randform (Größe, doppelte Rückgabe, gescheitertes Öffnen von Ersatz und Initialisierung, Schließen, Unterbrechung, gescheiterter Abbruch) und je Zustand `40001`, `40P01`, `55P03`, unübersetzter `23505`, anderer Zustand | Unterbrechungsflag gelöscht: Fall rot; `23505` als `UNAVAILABLE`: Fall rot | Einstufung je Speicher: dieselbe Ursache erhielte je Speicher ein anderes Ergebnis | festgelegt |
+| F67 | `SPEC-441` Nr. 4 c) | zweite Relation mit derselben `relationId` ist `UNIQUENESS_VIOLATED` mit `relationTypeId`, bei jeder Bindung, auch ohne registrierte Typen | Fall in beiden Bindungen ohne registrierte Typen | rohe `SQLException` bei fehlenden Typen (heutiger Bau): Fall rot | Übersetzung allein mit Typen: eine Bindung ohne Typen meldete denselben Fehler als `UNAVAILABLE` | festgelegt |
+| F68 | `SPEC-441` Nr. 6 und g), `PERS-CT-12` | fällig `nextRunAt` ≤ `now`, abgelaufen `leaseUntil` ≤ `now`; gesperrter Auftrag nicht geliefert; `PERS-CT-12` mit Aufbau und Orakel für `due` | `PERS-CT-12` nach Nr. 9 (Grenzen gleich `now`, Ordnung, `limit` 2, B, gesperrt, eigene Änderungen) | `<` statt `≤`: der Auftrag mit `nextRunAt` gleich `now` fehlt, Fall rot; Mandantenfilter entfernt: der von B erscheint | Grenze „echt kleiner“: ein Auftrag mit `nextRunAt` gleich `now` wartete einen Takt ohne Grund | festgelegt |
+| F69 | `SPEC-441` Nr. 2 e), Zeile `SPEC-445` | `TRANSACTION_MAX_ATTEMPTS` begrenzt auch die Wechsel der Sperre je Prozessschritt; Ende ist `CONFLICT` ohne Wirkung und ein gescheiterter Versuch nach `retryPolicy` | Fall mit stets wechselnder Sperre: nach dem Grenzwert kein Effekt, Versuch nach `retryPolicy` gezählt, kein `PERSISTENCE_UNAVAILABLE` | Ende als `PERSISTENCE_UNAVAILABLE`: Fall rot; Schleife ohne Grenze: Fall endet nicht | eigener Grenzwert: ein zweiter Wert für dieselbe Ursache ohne Bedarf | festgelegt |
+| F70 | `SPEC-443` Nr. 7 | maßgeblich ist `subjects`: jeder Digest des Mandanten, dessen `subjects` das Objekt nennen, wird entzogen, auch aus früherem Stand | Fall: Aufzeichnung mit dem Objekt in `subjects`, ohne Wert im Inhalt, verliert den Digest; Aufzeichnung in B mit derselben `objectId` behält ihn | Suche über den Inhalt statt `subjects`: die erste behält den Digest, Fall rot; Mandantenfilter entfernt: die von B verliert ihn, Fall rot | Inhalt durchsuchen: der Inhalt ist nach `SPEC-443` nicht als Werteliste lesbar, `subjects` ist dafür gebildet | festgelegt |
+| F71 | `SPEC-446` Nr. 3 g), Ausnahme an `SPEC-441` Nr. 2 a), `PERS-CT-28` (neu) | kehrt `work` nach einer `RecordViolation` normal zurück, schreibt `execute` nichts fest und wirft eine Ausnahme ohne Fehlercode, kein `TransactionFailed`, keine Wiederholung | Adapter merkt sich die Verletzung; `PERS-CT-28` über die Probetabellen | Merker entfernt: pgjdbc schreibt still fest, d1 steht, Fall rot; `TransactionFailed` statt Programmfehler: Fall rot | stilles Festschreiben (heutiges Treiberverhalten): Schreiben vor der Verletzung würde ohne Fehler festgeschrieben | festgelegt |
+| F72 | `SPEC-087` | unerwartete `Exception` des Adapters ohne Anzeige nicht erreichbarer Infrastruktur ist `FAIL`; Detail nennt einfachen Klassennamen und Meldung | Fall im Vertragsbericht mit werfendem Adapter: `FAIL`, Detail `IllegalStateException: kaputt` | Einstufung `ERROR`: Fall rot | `ERROR`: verdeckte einen Fehler des Adapters als Umgebungsproblem | festgelegt |
+| F73 | `SPEC-455` Nr. 7 | „keine Blockade“: kein Aufrufer des Ports wartet auf Empfänger oder Puffer, auch nicht nach dem Ende des Falls | `OBS-CT-03` prüft nach dem Ende, dass kein Aufrufer gehalten ist | Puffer mit Warten bei voller Kapazität: Fall rot | allein während des Falls: ein nach dem Fall wartender Aufrufer bliebe unentdeckt | festgelegt |
+| F74 | `SPEC-299` Nr. 2 c) | `teil` steht allein bei den zwei genannten Bedingungen; ganze Zeile und nicht ausführbarer Fall führen keines | Bericht des vollständigen Doubles ohne `teil`; nicht ausführbarer Fall ohne `teil` | `teil` bei `ERROR`: Fall rot | `teil` bei nicht ausführbaren Fällen: läse sich als teilweise bestanden | festgelegt |
+| F75 | `SPEC-454` Nr. 12 f) (neu) | `ProcessEngineFixture`: `restart()` und `setReachable` Pflicht; fehlt eines, nicht ausführbar und nicht bestanden (`SPEC-081`) | `PRC-CT-04` und `PRC-CT-06` rufen die Felder; Fall ohne Feld: `ERROR` „nicht ausführbar“ | fehlendes Mittel als bestanden gewertet: Fall rot | Mittel wahlfrei: der Fall bestünde ohne Prüfung | festgelegt |
+
+**Satztabelle Persistenz/API/Testkit** (Architect, 2026-12-18; Spec-Commit dieses Laufs auf `3717d191e`). Die Sicht
+ändert sich nicht: Alle Sätze schärfen bestehende Ports (`UnitOfWork`, Speicher, `AuditLog`, `AuditWriter`), den
+Adapter der Persistenz und die Fallkataloge; keine Kante kommt hinzu oder entfällt. Geschlossene Mengen dieses Laufs
+stehen mit ihren Treffern in den Zeilen F53, F54, F64 und F66.
+
+| Stelle | Satz in Kurzform | Frage | Ausgang |
+|---|---|---|---|
+| `SPEC-004` i) | Paket des Auftrags aus einer Aktivierung | F63 | `slice-448` Nr. 14 |
+| `SPEC-440` Nr. 6 d) | Prüfung aller Ereignisse vor dem ersten Anfügen | F59 | `slice-448` Nr. 10 |
+| `SPEC-441` Nr. 2 a) | Ausnahme nach `RecordViolation` an der allgemeinen Regel | F71 | `slice-557` |
+| `SPEC-441` Nr. 2 e) | Wechsel der Sperre begrenzt, `CONFLICT` und `retryPolicy` | F69 | `slice-448` Nr. 21 |
+| `SPEC-441` Nr. 2 g) (2) | Ausnahme für `AuditLog.append` an der allgemeinen Regel | F50 | `slice-448` Nr. 1 |
+| `SPEC-441` Nr. 2 h) (1) | ungültige Einstellung des Vorrats | F65 | `slice-448` Nr. 16 |
+| `SPEC-441` Nr. 2 h) (2) | Rollback und Prüfung bei der Rückgabe | F52 | `slice-448` Nr. 3 |
+| `SPEC-441` Nr. 2 h) (4), (5) | Randformen und Einstufung | F66 | `slice-448` Nr. 17 |
+| `SPEC-441` Nr. 4 a) (3) | Formen bei `TOKENIZED` und `COLUMN`, unbestimmter Wert | F55 | `slice-448` Nr. 6 |
+| `SPEC-441` Nr. 4 c) | doppelte `relationId` | F67 | `slice-448` Nr. 19 |
+| `SPEC-441` Nr. 4 d) | `limit` größer 0; Menge: `eraseTenant` aller Speicher nach `SPEC-441`, `RecordStore`, Tresor, `removeForms`, `purgeSent`, `purge`; lesende Operationen ausgenommen | F54 | `slice-448` Nr. 5 |
+| `SPEC-441` Nr. 5 | Zeitpunkte auf die Nanosekunde | F57 | `slice-448` Nr. 8 |
+| `SPEC-441` Nr. 6 und g) | Fälligkeit, Sperre, Nachweis `PERS-CT-12` | F68 | `slice-448` Nr. 20 |
+| `SPEC-441` Nr. 7 | Mandant des Ereignisses aus `seal` | F50 | `slice-448` Nr. 1 |
+| `SPEC-441` Nr. 9 | `PERS-CT-12`, `PERS-CT-13`, `PERS-CT-18` erweitert, `PERS-CT-28` neu | F68, F57, F50, F71 | wie die Zeilen |
+| `SPEC-443` Nr. 7 | Entzug nach `subjects` | F70 | `slice-446` Nr. 1 |
+| `SPEC-446` Nr. 3 g) | Rückkehr nach `RecordViolation` | F71 | `slice-557` |
+| `SPEC-222` Nr. 2 c) | Abweisung bei der Erzeugung vor `sign` | F58 | `slice-448` Nr. 9 |
+| `SPEC-382` Nr. 1 b) | Felder des Abbruchs im Log | F60 | `slice-448` Nr. 11 |
+| `SPEC-382` Nr. 1 h) | Form der `Resource`; Menge der Arten: `OBJECT`, `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE`, `TENANT`, `RECORD` | F51 | `slice-448` Nr. 2 |
+| `SPEC-382` Nr. 2 f) | werfender Logger | F61 | `slice-448` Nr. 12 |
+| `SPEC-402` Nr. 1 | Gleichheit von `CauseSet` | F63 | `slice-448` Nr. 14 |
+| `SPEC-445` (Zeile) | Wechsel der Sperre | F69 | `slice-448` Nr. 21 |
+| `SPEC-128` | Textform; Menge: `ValidationRequest`, `EvaluationRequest` samt `change`, `AttributeQuery`, `UndeterminedPreview` | F53 | `slice-448` Nr. 4 |
+| `SPEC-454` Nr. 12 f) | Mittel des Aufrufers | F75 | `slice-446` Nr. 10 |
+| `SPEC-455` Nr. 7 | keine Blockade | F73 | `slice-446` Nr. 7 |
+| `SPEC-532` Anm. 7 Nr. 1 | keine Zusage vor dem ersten Release | F62 | `slice-448` Nr. 13 |
+| `SPEC-204` Nr. 2 | `ErrorCode` und Meldung | F63 | `slice-448` Nr. 14 |
+| `SPEC-087` | unerwartete Ausnahme des Adapters ist `FAIL` | F72 | `slice-446` Nr. 4 |
+| `SPEC-483` Nr. 9 d) | `actor` kein Systemkontext | F64 | `slice-448` Nr. 15 |
+| `SPEC-501` Nr. 7 | `actor` kein Systemkontext | F64 | `slice-448` Nr. 15 |
+| `SPEC-314` Nr. 4 c) | Werte von `before` und `after` | F59 | `slice-448` Nr. 10 |
+| `SPEC-366` Nr. 3 c) | Ausgänge; Menge: `sourceRun`, `inventory`, `targetSetting`, `bindingChange`, `targetChange` außer `DERIVATION_FAILED` und `RESUMED` | F64 | `slice-448` Nr. 15 |
+| `SPEC-366` Nr. 3 e) | eigene Kopie der Bytes | F64 | `slice-448` Nr. 15 |
+| `SPEC-239` Nr. 5 | `grantId` je Ausgang | F64 | `slice-448` Nr. 15 |
+| `SPEC-256` Nr. 1 a) | Schemaergänzung | F56 | `slice-448` Nr. 7 |
+| `SPEC-256` Nr. 7 | Text der Anlage des Tresors | F65 | `slice-448` Nr. 16 |
+| `SPEC-299` Nr. 2 c) | `teil` | F74 | `slice-446` Nr. 8 |
+| Historie | eine Zeile vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -643,6 +724,25 @@ Policy, Modell, Provisionierung und IAM (Architect, 2026-12-18):
   Ende wiederholt würde. Ein unbekanntes und ein fremdes Ziel ergeben dieselbe Entscheidung
   ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) c), i) und k)).
 - `slice-412` Q2 (Übergabe bei Reaktivierung des Mandanten) gehört nicht zu diesem Gebiet; Q1 fällt mit F46 zusammen.
+
+Persistenz, API, Archiv und Testkit (Architect, 2026-12-18):
+
+- Keine Operator-Frage und kein CR-Bedarf in diesem Gebiet. Jede Festlegung F50 bis F75 präzisiert einen Port, einen
+  Adapter oder einen Fallkatalog, ohne eine Zusage des Lastenhefts zu verengen oder zu erweitern. Die
+  Mandantenregeln in F50, F59 und F70 halten
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), die Textform in F53
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) („Fehlermeldungen“) wörtlich. F62 hält
+  [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität): Die Kompatibilität
+  prüft dort das Gate am Release-Kandidaten, vor dem ersten Release gibt es keinen.
+- Keine ADR: Keine Festlegung ändert eine Kante, eine Abhängigkeit oder einen Port-Typ. `PERS-CT-28` ist ein Fall
+  des bestehenden Katalogs, und die Randformen des Vorrats (F66) gehören zum Adapter, den `SPEC-441` Nr. 2 h) schon
+  führt.
+- Akzeptiertes Negativ zu F54: Lesende Operationen mit `limit` (Seiten, `due`, `unsent`) bekommen keine Untergrenze.
+  Sie entfernen nichts, und `limit` 0 liefert eine leere Seite ohne Schaden; eine Frage wird es, wenn ein Bau einen
+  Aufrufer findet, der mit 0 in einer Schleife ohne Fortschritt hängt.
+- Akzeptiertes Negativ zu F65: Der Inhalt der Meldung von `InitializationFailed` ist nicht zugesagt. `parameter`
+  nennt die Einstellung, und darauf prüft der Fall; die Meldung bleibt frei wie bei jedem `InitializationFailed`.
+- `slice-557` wartet nicht mehr auf die Spezifikation: `PERS-CT-28` steht in `SPEC-441` Nr. 9.
 
 Kandidaten, die die Pläne schon nahelegen (Stand vor dem Durchgang):
 

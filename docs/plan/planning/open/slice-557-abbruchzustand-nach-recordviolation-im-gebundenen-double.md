@@ -60,8 +60,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Spezifikation vor dem Code: Der Architect nimmt den Fall in die Vertragsfälle nach `SPEC-441` Nr. 9 auf
-      (Kennung, Aufbau, Orakel), bevor der erste Code-Commit liegt.
+- [x] Spezifikation vor dem Code: Der Fall steht als `PERS-CT-28` in `SPEC-441` Nr. 9 (Kennung, Aufbau, Orakel);
+      `SPEC-446` Nr. 3 g) und `SPEC-441` Nr. 2 a) nennen die Reaktion.
+      **Festgelegt** (slice-558 §3, F71, 2026-12-18): Kehrt `work` nach einer `RecordViolation` normal zurück,
+      schreibt `execute` nichts fest, auch kein Schreiben vor der Verletzung, und wirft eine Ausnahme ohne
+      Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; nichts wird wiederholt. Das gilt für den
+      PostgreSQL-Adapter (er merkt sich die Verletzung, weil der Treiber ein Commit nach einem Abbruch still
+      zurückrollt) und für das gebundene Double.
 - [ ] Der Vertragsfall läuft in `make contract-test` grün gegen PostgreSQL und das gebundene Double; eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
@@ -88,8 +93,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | neuer Vertragsfall nach `SPEC-441` Nr. 9 für `SPEC-446` Nr. 3 g) |
-| Vertragsfälle des `RecordStore` in `blf/testing/blf-testing/src/main/kotlin/` | update | der Fall über die Probetabellen |
+| Vertragsfälle des `RecordStore` in `blf/testing/blf-testing/src/main/kotlin/` | update | `PERS-CT-28` über die Probetabellen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich die `RecordViolation` und wirft bei normaler Rückkehr von `work` statt festzuschreiben |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation` |
 | Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update, falls vorhanden | sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*RecordViolation'` |
 
