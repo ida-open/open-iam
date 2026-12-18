@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) und Nr. 4 · `SPEC-186` Nr. 2, 3 und 5 · `SPEC-460` Nr. 4, 5, 6 und 10 ·
-`SPEC-385` Nr. 6 · `SPEC-386` Nr. 4 a).
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) und Nr. 4 · `SPEC-186` Nr. 2, 3, 5 und 7 · `SPEC-460` Nr. 2, 4, 5, 6, 7
+und 10 · `SPEC-385` Nr. 4 und 6 · `SPEC-386` Nr. 4 a) · `SPEC-387` Nr. 9 b) (1).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-364`
 
@@ -191,7 +191,7 @@ das Entscheidung und Änderungsvergleich teilen):
 | Zelle | Stand | Erwartung | Stelle |
 |---|---|---|---|
 | T1 | `if(BOOLEAN, T, T)` für `TEXT`, Zahl, `BOOLEAN` | angenommen | `SPEC-460` Nr. 6 |
-| T2 | `if` mit Bedingung `TEXT`; Zweige `TEXT` und `INTEGER` | Verstoß an `.args[0]` bzw. am Knoten | `SPEC-460` Nr. 5, 6 |
+| T2 | `if` mit Bedingung `TEXT`; Zweige `TEXT` und `INTEGER`; Zweige `INTEGER` und `DECIMAL` | Verstoß am Knoten von `if` | `SPEC-460` Nr. 6, `SPEC-387` Nr. 9 b) (1) |
 | T3 | Literal `UUID`; `eq` zweier `UUID`; `UUID` gegen `TEXT` | angenommen; Verstoß am Knoten | `SPEC-460` Nr. 4, 6 |
 | T4 | `DATE`-Attribut unter `eq` und `lt`; `DATE` gegen `DATETIME` | angenommen; Verstoß | `SPEC-460` Nr. 6 |
 | T5 | `ENUM` gegen dasselbe Attribut; gegen ein anderes `ENUM`; gegen `TEXT`; unter `lt` | angenommen; Verstoß, Verstoß, Verstoß | `SPEC-460` Nr. 5 |
@@ -199,6 +199,7 @@ das Entscheidung und Änderungsvergleich teilen):
 | T7 | `containsItem` über `LIST<INTEGER>` mit `DECIMAL`, über `LIST<DECIMAL>` mit `INTEGER`; mit `TEXT` | angenommen; Verstoß | `SPEC-460` Nr. 5, 6 |
 | T8 | pseudonymisiert unter `exists`, `isNull`, `eq`/`ne` mit demselben Attribut (auch `subject.*` gegen `resource.*` desselben Typs) | angenommen | `SPEC-186` Nr. 5 |
 | T9 | pseudonymisiert gegen Literal, gegen ein anderes pseudonymisiertes Attribut, in `concat`, in `if`, in `coalesce` | Verstoß am Argument | `SPEC-186` Nr. 5 |
+| T10 | Textfunktion mit Argument falschen Typs (`concat`, `lower`, `length`, `startsWith`); mit falscher Zahl; `add` mit `TEXT` | Verstoß am Knoten; an `args`; am Argument | `SPEC-387` Nr. 9 b) (1), `SPEC-460` Nr. 2 |
 | A1 | Prüffall je Familie (`if`, `UUID`, `DATE`, `ENUM`, `LIST<TEXT>`, `containsItem` über Zahlen) mit `ALLOW` und `DENY` | jeder besteht | `SPEC-384` Nr. 4 |
 | A2 | `if` mit unbestimmtem Wert im nicht gewählten Zweig; mit fehlendem Zweig unter `isNull` | unbekannt (Erlaubnis `DENY`); fehlend (`isNull` wahr) | `SPEC-460` Nr. 10 a), b) |
 | A3 | `exists` und `isNull` über einen pseudonymisierten Wert der Sicht; `eq` zweier | `ALLOW` bzw. `DENY` nach Wert; unbekannt | `SPEC-186` Nr. 5, §1 |
@@ -212,7 +213,8 @@ das Entscheidung und Änderungsvergleich teilen):
 
 **Fälle je Zelle** (T: `ModelExpressionTypesTest`, V: `ModelExpressionValuesTest`, R: `MutationConditionReaderTest`):
 T1, T2 „if verlangt boolesche Bedingung …“; T3, T4 „UUID und DATE …“; T5 „ENUM …“; T6, T7 „containsItem verlangt …“;
-T8 „pseudonymisiertes Attribut unter exists …“; T9 „… an anderer Stelle ist ein Verstoss am Argument“ — alle in T.
+T8 „pseudonymisiertes Attribut unter exists …“; T9 „… an anderer Stelle ist ein Verstoss am Argument“; T10
+„Textfunktion nennt bei falschem Argumenttyp ihren Knoten“ — alle in T.
 A1 V „je Familie ein Pruefall …“ (`ENUM` über `toText`, weil es kein Literal `ENUM` gibt); A2 V „if ist mit
 unbestimmtem Argument …“; A3 V „pseudonymisierter Wert ist vorhanden …“ und „Pruefall liest einen pseudonymisierten
 Wert als Form“; A4 V „Werte der Sicht ausserhalb der Signatur …“; A5 R „if bleibt mit offener Bedingung stehen …“ und
@@ -227,7 +229,7 @@ ohne Zahlen (T7, A1); pseudonymisiert unter `exists` abgewiesen bzw. gegen ander
 `if` wählt den falschen Zweig, ignoriert den unbestimmten Zweig, liefert bei fehlendem Zweig unbestimmt (A1, A2,
 A5); pseudonymisiert unter `exists` unbestimmt (A3); Typfehler in `eq` entfernt (A4); Zahl in `containsItem` nach
 Darstellung statt Wert (A1); `BOOLEAN` als Zeichenkette (W1, C87 bis C89); je Form eines Werts die Prüfung entfernt
-(W2 bis W5).
+(W2 bis W5); Verstoß von `if` bzw. einer Textfunktion am Argument statt am Knoten (T2, T10).
 
 **Mutationsproben (gelaufen 2026-12-18, Wegwerf-Arbeitsbaum, je Probe `:blf-policy:test` auf JDK 21).** Lauf auf
 `57d48295d`; M16, W5b und A3c liefen nach `2ae347e4b` neu, dazwischen ändert sich allein `ModelExpressionValuesTest`

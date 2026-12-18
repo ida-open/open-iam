@@ -65,8 +65,8 @@ class ModelExpressionTypesTest {
 
     /**
      * T1, T2: `if` verlangt eine boolesche Bedingung und zwei Zweige genau desselben Typs; sein Typ ist der der
-     * Zweige. Eine Bedingung außerhalb von `BOOLEAN` ist ein Verstoß an ihr, ungleiche Zweige am Knoten. `if` steht in
-     * der Bedingung eines Modells.
+     * Zweige. Eine Bedingung außerhalb von `BOOLEAN` und ungleiche Zweige sind ein Verstoß am Knoten von `if`, nicht
+     * an einem Argument. `if` steht in der Bedingung eines Modells.
      *
      * Grenze: Zweige `INTEGER` und `DECIMAL` weist die Prüfung ab; ob die Umwandlung nach SPEC-460 Nr. 5 für `T, T`
      * gilt, legt die Spezifikation nicht fest.
@@ -87,7 +87,7 @@ class ModelExpressionTypesTest {
         allRejected(
             mapOf(
                 "Bedingung TEXT" to
-                    (op("eq", op("if", label, text("a"), text("b")), text("a")) to "$node.args[0].args[0]"),
+                    (op("eq", op("if", label, text("a"), text("b")), text("a")) to "$node.args[0]"),
                 "Zweige TEXT und INTEGER" to
                     (op("eq", op("if", flag, text("a"), integer("1")), text("a")) to "$node.args[0]"),
                 "Zweige INTEGER und DECIMAL" to
@@ -167,6 +167,28 @@ class ModelExpressionTypesTest {
                 "LIST<TEXT> mit INTEGER" to (op("containsItem", tags, integer("1")) to node),
                 "LIST<TEXT> unter eq" to (op("eq", tags, tags) to node),
                 "LIST<INTEGER> mit TEXT" to (op("containsItem", attr("resource", "codes"), text("1")) to node),
+            ),
+        )
+    }
+
+    /**
+     * T10: Eine Textfunktion mit einem Argument falschen Typs ist ein Verstoß an ihrem Knoten, nicht am Argument; eine
+     * falsche Zahl von Argumenten nennt das Feld `args` ihres Knotens. Eine Rechenfunktion nennt dagegen das Argument.
+     *
+     * @spec SPEC-387 Nr. 9 b) (1)
+     * @spec SPEC-460 Nr. 2 und 6
+     */
+    @Test
+    fun `Textfunktion nennt bei falschem Argumenttyp ihren Knoten`() {
+        val inner = "$node.args[0]"
+        allRejected(
+            mapOf(
+                "concat mit INTEGER" to (op("eq", op("concat", label, level), text("a")) to inner),
+                "lower mit INTEGER" to (op("eq", op("lower", level), text("a")) to inner),
+                "length mit LIST" to (op("eq", op("length", tags), integer("1")) to inner),
+                "startsWith mit BOOLEAN" to (op("startsWith", label, flag) to node),
+                "lower mit zwei Argumenten" to (op("eq", op("lower", label, label), text("a")) to "$inner.args"),
+                "add mit TEXT" to (op("eq", op("add", level, label), integer("1")) to "$inner.args[1]"),
             ),
         )
     }
