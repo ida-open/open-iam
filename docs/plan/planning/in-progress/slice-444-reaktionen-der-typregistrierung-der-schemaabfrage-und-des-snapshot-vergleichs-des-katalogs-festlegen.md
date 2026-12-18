@@ -16,11 +16,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Nr. 7, Nr. 8) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 4 f) und g) · `SPEC-255` Nr. 3 · `SPEC-300` Nr. 3 b) · `SPEC-465` Nr. 4 ·
 `SPEC-440` Nr. 6 h) · `SPEC-041` e) und h) · `SPEC-354` · `SPEC-486` Nr. 1 a) · `SPEC-454` Nr. 4 und Nr. 7 ·
-`SPEC-462` Nr. 1 a), Nr. 4 und Nr. 6 e) · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 e).
+`SPEC-462` Nr. 1 a), Nr. 4 und Nr. 6 e) · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 e). Geschärft (§3): `SPEC-253` Nr. 4
+f) (1) bis (4) · `SPEC-300` Nr. 3 b) · `SPEC-255` Nr. 3 · `SPEC-440` Nr. 6 h) · `SPEC-041` g) (4) · `SPEC-401` Nr. 3 c)
+· `SPEC-462` Nr. 1 a) und Nr. 6 e).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-444`
 
@@ -117,18 +120,26 @@ slice-424“).
     Fassungen eine Nachfolgefassung, nicht das Lesen. Lesart A: Nr. 1 a) nennt das Lesen. Lesart B: Der Fall verliert
     den Tag, das Ist bleibt benannte Grenze.
 
-Die Nummern 7 bis 13 stammen aus Review und Verifikation von slice-445 (Abweichungen der Closure).
+Die Nummern 7 bis 13 stammen aus Review und Verifikation von slice-445 (Abweichungen der Closure). Die Entscheidung
+je Nummer steht in §3 unter *Entscheidungen des Architects*; geändert wird Hauptcode allein für Nr. 8.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
+- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects; sie steht in §3.
+- Kein Auslöser `RelationChanged.v2` mit auslösendem Objekt (`EventTrigger` liest dort kein Objekt, die Tabelle von
+  `SPEC-465` Nr. 4 nennt `sourceId`) — das trägt
+  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); Nr. 6 legt allein die Reaktion
+  auf eine nicht lesbare Zeile fest.
+- Keine Prüfung der Form von `tenantId` in `DefaultAuthorizationStep.resolve` — jeder Driving Port mit
+  Sicherheitskontext prüft sie vor ihm (§3, Nr. 4); der Schritt ist kein Driving Port.
 - Keine Änderung anderer Fälle der Dateien aus §3 — sie tragen ihre Tags nach slice-418 und slice-445 und stehen nicht
   im Widerspruch zu ihrer Festlegung.
 - Keine Fälle, die ein Ist in `blf-engine`, `blf-persistence-postgresql` oder dem Keycloak-Connector festschreiben —
   die tragen [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
   [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md).
 - Keine Änderung des Lastenhefts — [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)
-  nennt keine dieser Reaktionen; ein Widerspruch dort wäre ein Change Request.
+  nennt keine dieser Reaktionen; ein Widerspruch dort wäre ein Change Request. Keine der Entscheidungen in §3 verlangt
+  einen.
 
 ## 2. Definition of Done
 
@@ -137,13 +148,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 13 eine der Lesarten fest; wo die Spezifikation die Reaktion
-      nennt, steht sie in `spec/specification.md` (`SPEC-253`, `SPEC-255`, `SPEC-300`, `SPEC-465`, `SPEC-041`,
-      `SPEC-354`, `SPEC-486`, `SPEC-454`, `SPEC-462`, `SPEC-386`), ohne ADR und
-      Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
-      den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
-      aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [x] Entscheidung: Der Architect legt je Nummer 1 bis 13 eine Lesart fest (§3, *Entscheidungen des Architects*);
+      wo die Spezifikation die Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-253`, `SPEC-255`,
+      `SPEC-300`, `SPEC-440`, `SPEC-041`, `SPEC-401`, `SPEC-462`; für Nr. 8, 9 und 12 trägt der Bestand der
+      Spezifikation die Entscheidung), ohne ADR und Slice im Text.
+- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein (§3, Spalte *Folge*); je Nummer trägt der
+      Fall den Tag nur für den Teil, den die Festlegung nennt, und kein KDoc nennt mehr ein Ist neben der Festlegung.
+      Die Mutation der geänderten Reaktion (Nr. 8) wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -163,8 +174,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-253` Nr. 4, `SPEC-255` Nr. 3, `SPEC-300` Nr. 3, `SPEC-465` Nr. 4, Historie) | update | je Lesart: Reaktion genannt |
-| `blf/core/blf-catalog/src/main/` (Typregistrierung, `SchemaQuery`, `SnapshotComparator`) | update (bedingt) | nur wo die Entscheidung das Ist ändert |
+| `spec/specification.md` (`SPEC-253` Nr. 4 f), `SPEC-300` Nr. 3 b), `SPEC-255` Nr. 3, `SPEC-440` Nr. 6 h), `SPEC-041` g) (4), `SPEC-401` Nr. 3 c), `SPEC-462` Nr. 1 a) und Nr. 6 e), Historie) | update (Architect) | je Nummer die Reaktion, siehe Tabelle unten |
+| `blf/core/blf-catalog/src/main/` (`PackageApprovals`) | update | Nr. 8: Code der Festlegung statt `IllegalArgumentException` |
 | `blf/core/blf-catalog/src/test/` (`TypeRegistryTest`, `TypeRegistryBoundariesTest`, `TypeRegistryInvalidTest`, `SchemaQueryTest`, `SnapshotComparatorTest`) | update | die Fälle der Nummern 1 bis 5 und ihre KDocs |
 | `blf/core/blf-process/src/test/` (`EventTriggerTest`, `ProcessKernelTest`, `ProcessWorkerTest`) | update | die Fälle der Nummern 6 und 9 bis 11 |
 | `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest`, `FreigabenachweisTest`) | update | die Fälle der Nummern 7, 8 und 13 |
@@ -173,6 +184,52 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: der Architect entscheidet je Nummer; der Plan wird um die Lesarten fortgeschrieben.
+
+### Entscheidungen des Architects
+
+Lesarten wie in §1; „C“ ist die Lesart des Architects, wo keine aus §1 trägt. Folge nennt, was der Implementer an
+Fall, KDoc und Hauptcode zieht; „KDoc ohne Ist“ heißt, der Satz „gilt so im Code; die Spezifikation nennt …“ entfällt.
+
+| Nr. | Stelle | Entscheidung | Folge für Fall, KDoc, Hauptcode |
+|---|---|---|---|
+| 1 | `SPEC-253` Nr. 4 f) | **A.** Nr. 4 a) zählt den Provider zum Typmodul; das Negative (Typdeklaration) von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) verlangt den strukturierten Fehler mit Feldpfad und fail-closed. Ein eigener Code (B) erweiterte die Fehlertabelle ohne Anlass im Lastenheft, C ließe einen fail-closed-Weg ungenannt. Neu: f) (1) Provider, f) (2) Feldpfad ohne `typeId` (Klassenname, `TypeModuleProvider`). | Drei Fälle: Tag `SPEC-253 Nr. 4 f) (1) und (2)`; geprüft werden Code und Feldpfad (`TypeModuleProvider: `, `<Providerklasse>: `) statt des Grunds; KDoc ohne Ist. Hauptcode unverändert. |
+| 2 | `SPEC-253` Nr. 4 f) und g) | **B** mit Form: Neu f) (3): Meldung beginnt mit Feldpfad und `: `, der Wortlaut des Grunds ist nicht festgelegt. Den Text festzulegen (A) machte eine Diagnose zum Vertrag. Die Ursache vor der Folge trägt f) (4). | „Fehler einer Klasse steht allein“: Feldpfade wie bisher, Volltext entfällt, Tag `SPEC-253 Nr. 4 f) (3) und (4)`. „Zwei Konstruktoren“: Code und Feldpfad `two_constructors`. Java-Fall: Code `TYPE_REGISTRATION_INVALID` und Feldpfade `java_ambiguous`, `java_mismatch` (Nr. 4 g)), ohne Texte. KDocs ohne Ist. |
+| 3 | `SPEC-253` Nr. 4 f) | **A.** Neu f) (4): kleinster Feldpfad (UTF-16), kein Folgefehler über Relation oder Erweiterung; trägt Nr. 4 d) (Reihenfolge ohne Wirkung) auf den Fehler. | Fall-Tag `SPEC-253 Nr. 4 f) (4)` neben dem Klassen-Tag; KDoc ohne Ist. |
+| 4 | `SPEC-300` Nr. 3 b) | **A.** [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a): Ein Mandant, den es nicht gibt, wird abgewiesen, „bevor ein Zugriff auf Daten erfolgt“; eine Kennung ohne Form ist nach `SPEC-301` Nr. 1 a) nie im Mandantensatz. Neu in b): `TENANT_UNKNOWN` vor der Transaktion, ohne den Satz zu lesen. B öffnete eine Transaktion ohne Erkenntnisgewinn. | KDoc ohne „lässt offen“; Tag `SPEC-300 Nr. 3 a) und b)`. Hauptcode unverändert (Menge unten). |
+| 5 | `SPEC-255` Nr. 3 | **A.** `SchemaSnapshot` hat eine zweite Form mit leerer `version`, und `compare` ist öffentlich; zwei leere Versionen sagen über den Inhalt nichts. Neu: gleiche, nicht leere `version` ⇒ kompatibel mit leerer Liste; leere `version` ⇒ Vergleich des Inhalts. | KDoc ohne Ist; der Fall prüft beide Hälften unter `SPEC-255 Nr. 3`. |
+| 6 | `SPEC-440` Nr. 6 h) | **A.** Neu in h): Fehlt ein Feld, das `ProcessStarter` liest, oder verletzt es die Form (`SPEC-465` Nr. 1, Nr. 4), ist die Zeile nicht lesbar — ohne Messaging-Adapter eine Ausnahme ohne Fehlercode in der Transaktion des Schreibers, über den Broker eine nicht lesbare Nachricht (`SPEC-429` Nr. 6). | Fall bekommt Tags `SPEC-440 Nr. 6 h)` und `SPEC-465 Nr. 4`; erwartet bleibt `UnreadableEvent`. |
+| 7 | `SPEC-041` e), g) (4), h) | **C — die Festlegung gilt, der Befund las falsch.** „Jede Abweisung“ in e) meint die Codes von e); `SPEC-123` e) nennt die Abweisungen „der Regelpakete (SPEC-041 e))“, übrige protokolliert das Log. Der Code erfasst eine Verweigerung der Policy ebenfalls ohne Ereignis (`DefaultAuthorizationStep` wirft `BlfException`; `AuditedAuthorizationRejection` trägt allein die Abweisung beim Laden nach `SPEC-041` i)). Neu in g) (4) ein Satz, der das sagt, weil Review und Verifikation dieselbe Fehllesung hatten. | Name, Rumpf und Tag `SPEC-041 g) (4)` bleiben, kein Umzug; KDoc nennt allein die Festlegung. |
+| 8 | `SPEC-354` | **A.** Die Zeile von `SPEC-354` und die Tabelle der Codes nennen für einen ungültigen Wert `INSTALLATION_CONFIGURATION_INVALID`; B schwächte eine bestehende Festlegung ab. Spezifikation unverändert. | Hauptcode: `PackageApprovals` wirft `InitializationFailed(INSTALLATION_CONFIGURATION_INVALID, parameter = "INSTALLATION_ID")` statt `require` (Muster `BrokerIntakeBinding`). Fall erwartet Code und `parameter`; KDoc ohne Ist; Mutation (`require` zurück) rot. |
+| 9 | `SPEC-486` Nr. 1 a) | **B, ohne Lücke.** Nr. 1 a) (ohne `DELETED`) mit `SPEC-301` Nr. 6 a) (Prozesse ruhen im gesperrten Mandanten) ergibt dieselbe Wirkung wie das Ist; welche Zustände die Umsetzung abfragt, sagt keine Stelle und bleibt frei. Spezifikation unverändert. | Der Fall prüft die Wirkung: Mandanten in `ACTIVE`, `SUSPENDED` und `DELETED` mit je einer fälligen Instanz; `PROCESS_STEP` über `ALL_TENANTS` führt allein die des aktiven aus. Die Abfrage nach `ACTIVE` wird nicht mehr geprüft. Tags `SPEC-486 Nr. 1 a)`, `SPEC-301 Nr. 6 a)`. Wand aus §6 beachten. |
+| 10 | `SPEC-462` Nr. 6 e) | **A.** Neu in e): Führt derselbe Worker auch `PROCESS_STEP` bzw. `PROCESS_WAKE`, hält ein gescheiterter Aufruf der einen Arbeit die andere nicht auf, der Worker endet nicht; das Entfernen nach dem Abstand erneut, die andere Arbeit im nächsten Durchlauf. Trägt [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Wiederanlauf). | Beide Fälle behalten ihre Tags; KDoc ohne Ist. |
+| 11 | `SPEC-386` Nr. 6, `SPEC-401` Nr. 3 c) | **A, zum Teil schon Bestand.** Die Sperre der Aufzeichnung steht in der Sperrreihenfolge von Nr. 6 („Schlüssel der `commandId`“ nach dem Mandantensatz); der Modus je Befehl folgt Nr. 6 (Beenden einer Zuweisung durch einen Prozess erhöht, sonst die vorab bestimmte Sperre, ohne Angabe geteilt). Neu in `SPEC-401` Nr. 3 c): Die Wiederholung sperrt geteilt; nach erhöhender Sperre und gefundener Aufzeichnung Neubeginn mit geteilter, der nicht gegen `TRANSACTION_MAX_ATTEMPTS` zählt; Konflikte davor und danach zählen gemeinsam. Deckt sich mit Entscheidung Nr. 5 von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md). | Erste zwei Fälle: KDoc ohne Ist (die Behauptung „nicht die Sperre der Aufzeichnung“ war falsch). Dritter Fall: Tag `SPEC-401 Nr. 3 c)` dazu, KDoc ohne Ist. Hauptcode unverändert. |
+| 12 | `SPEC-462` Nr. 4, `SPEC-457` Nr. 3 | **A und B in einem Fall.** Der Fall prüft schon mit der Deklaration der Spezifikation (`identityId` `UUID`, Zeile mit `declarations`); die abweichenden Deklarationen sind Gegenproben dafür, dass der Typ aus `ProcessDeclarations` kommt. Spezifikation unverändert. | Tags bleiben; KDoc nennt die abweichenden Deklarationen als Gegenprobe, nicht als Abweichung. |
+| 13 | `SPEC-462` Nr. 1 a) | **A.** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse): Eine Instanz läuft nach dem Stand, mit dem sie begann; Nr. 1 a) setzt aktive betroffene Fassungen bis zur Nachfolgefassung voraus. Neu: Die Prüfung läuft bei Übergabe und Aktivierung, nicht beim Laden und nicht beim Lesen aktiver Stände anderer Pakete (`SPEC-461` Nr. 2 a)). | Tag bleibt; KDoc ohne Ist. Hauptcode unverändert. |
+
+**Geschlossene Mengen gegen den Bestand** (Regel seit wave-012-teststufen):
+
+- Nr. 4 — jeder Driving Port, der den Mandanten aus `SecurityContext.tenantId` (dem einzigen `String`-Mandanten der API)
+  nimmt: `SchemaQuery`, `RulePackageCatalog`, `ObjectComponent`, `ProcessInstanceQueries` prüfen die Form vor der
+  Transaktion mit `TENANT_UNKNOWN` — konform. `DefaultAuthorizationStep.resolve` ist kein Driving Port und läuft nach
+  dieser Prüfung. Die IAM-Module lesen keinen `String`-Mandanten aus dem Kontext. Alle anderen Eingänge nehmen
+  `TenantId`, dessen Form der Typ sichert.
+- Nr. 8 — jede Stelle, die `INSTALLATION_ID` als Konfiguration annimmt: `BrokerIntakeBinding` (`InitializationFailed`),
+  `AuditJson` und `PostgresAuditChain` (`BlfException` mit dem Code) konform; `PackageApprovals` (`require`) weicht ab
+  und wird angeglichen. Die Invariante in `AuditEvent` (`require`) prüft einen schon angenommenen Wert und ist keine
+  Annahme der Konfiguration.
+- Nr. 13 — Aufrufe von `RuleChecker.checkCreationPaths`: Übergabe und Aktivierung in `RulePackageCatalog`, sonst
+  keiner — konform.
+- Nr. 1 — Fehlerwege der Typregistratur ohne `typeId`: nicht ladbarer Provider, nicht lesbare und nicht ladbare
+  Typliste, Klasse ohne oder mit ungültiger `@ObjectType` — alle mit Feldpfad nach f) (2), konform.
+
+**Akzeptierte Negative:**
+
+- Bei gleichem Feldpfad zweier Fehler entscheidet im Code der Grund; f) (4) legt das nicht fest, weil der Wortlaut des
+  Grunds nach f) (3) frei ist. Kein Fall soll es festschreiben; wer zwei Gründe auf einem Pfad prüft, prüft den Pfad.
+- Ob `DefaultAuthorizationStep.resolve`, direkt mit einer Kennung ohne Form gerufen, `TENANT_UNKNOWN` meldet, bleibt
+  offen: Kein Driving Port ruft ihn so, und eine eigene Umsetzung eines Ports prüft nach `SPEC-300` Nr. 3 b) vorher.
+- Eine ADR entsteht nicht: Keine Entscheidung hat Architektur-Wirkung, und keine weicht von einer Accepted-ADR ab
+  (Nr. 11 setzt Entscheidung Nr. 5 von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) um).
 
 ## 4. Trigger
 
@@ -206,8 +263,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1 oder 4, Lesart B); dann ändern sich die Stempel der Einheit
-  `test-blf-catalog` und jeder Einheit, die das Modul im Klassenpfad nennt.
+- Die Entscheidung ändert das Ist des Hauptcodes von `blf-catalog` (Nr. 8, `PackageApprovals`); damit ändern sich
+  die Stempel der Einheit `test-blf-catalog` und jeder Einheit, die das Modul im Klassenpfad nennt.
 - Der Tag eines Falls ist schmaler als der Klassen-Tag von `TypeRegistryInvalidTest` und `SnapshotComparatorTest`; die
   Entscheidung setzt ihn an die Fälle statt an die Klasse, wo die Fälle verschiedene Festlegungen prüfen.
 - Wand `ProcessKernelTest`: Die Klasse hat ab der Zeile `class` 567 Zeilen und 33 Zeilen Spielraum unter
