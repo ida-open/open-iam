@@ -244,7 +244,7 @@ dasteht.
   für ihre Zuweisungen eine wirksame Verantwortung (`DirectoryAssignee.responsibleEffective`); der Fall braucht also
   eine Regel ohne Berechtigung, und die liegt außerhalb des Aufbaus dieses Slice. Träger: die Closure legt einen Slice
   in `open/` an (Code-Review F-1). — **Ausgang:** weiter offen, Träger
-  [slice-370](../next/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md).
+  [slice-370](../in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md).
 - Ohne Fall bleibt eine zweite Identität der Art `PERSON` desselben Menschen. Das Framework erkennt sie nicht als
   dieselbe Person; [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nimmt das unter Konsequenzen hin, mit
   Erneut-prüfen-Bedingung „eine Person über zwei Principals, die das Framework nicht als dieselbe erkennt, sich ein
@@ -300,7 +300,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Notizen mit Ausgang:**
   - F-1: behoben für Vorgesetzte und Abteilung (18 Fälle in `e938e374b`); die nicht wirksame Verantwortung ist weiter
     offen mit Träger
-    [slice-370](../next/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md), die zweite
+    [slice-370](../in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md), die zweite
     `PERSON` entfällt als Slice-Risiko (V-3).
   - F-2: behoben; §3 nennt die Rot-Bedingung als P2, die Verifikation bestätigt sie (W3).
   - F-3: erfüllt durch die Übernahme ohne Rebase (Auflage A-4).
@@ -339,7 +339,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Sensor-Beschreibung von `make durchstich` nach ihrer Schärfung mit slice-321 erneut auf, diesmal mit einer
   Beschreibung, die mehr sagt als die Fälle; das liest die Closure von [wave-004-kern](../wave-004-kern.md).
 - **Folge-Slices:**
-  [slice-370](../next/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) (Person einer
+  [slice-370](../in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) (Person einer
   Dienstidentität ohne wirksame Verantwortung, [wave-004-kern](../wave-004-kern.md)).
 - **Risiken aus §6:** vier; zwei entfallen, eines weiter offen mit Träger slice-370, eines entfallen als Slice-Risiko
   mit Ausgang in [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), siehe §6.
