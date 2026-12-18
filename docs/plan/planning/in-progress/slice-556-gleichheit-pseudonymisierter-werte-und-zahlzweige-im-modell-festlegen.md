@@ -210,7 +210,7 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | P3v | `ReadableEqualityFormsTest` (Filter je Randform der Lesbarkeit: Zweck, `destroyedAt`, nicht in `keys`, lesbar mit `retiredAt`, `revokedAt`, `compromisedFrom`; „Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel“; `keys` wirft, läuft ab, liefert keine Liste; Ausfall nicht gehalten, Restfrist, ohne Provider); `PolicyQuellenTest` je Quelle der Basiskomposition (Autorisierung, Vergleich vorher und nachher, Vorschau); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
 | P3m | `ReadableEqualityFormsTest` „Sicht ohne Mandant nennt keine Gleichheitsformen“ (neu) mit einer Quelle, die unter `INSTALLATION` Formen nennt, mit und ohne Provider |
 | P3r | `ReadableEqualityFormsTest` „Restfrist gilt auch ueber einer Quelle ohne Budget“ (neu) |
-| P7n | wie P7w und P7v |
+| P7n | wie P7w und P7v; `PseudonymOwnAdvantageTest` „P7n entfernter Wert ist fehlend und nicht offen“ (neu) |
 | P6 | `PseudonymEqualityDecisionTest` „P6 vorgeschlagener Wert ist unbekannt“ (`SEC-530` (a)), „P6 Ressource gegen Ziel desselben Attributs“, „P6 gleiches Attribut an verschiedenen Typen wird abgewiesen“ |
 | P7 | `PseudonymOwnAdvantageTest` „P7 eigener Wert neben offenem Teil vergleicht den Restausdruck“ (`SEC-530` (c)); `MutationConditionReaderTest` „pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck“ |
 | P7v | `PseudonymOwnAdvantageTest` „P7v Wert zu eigenen Gunsten mit Formen der Mutation wird abgewiesen“ (`SEC-530` (b)); `MutationReadViewTest` „Nachherbild nennt die Gleichheitsformen der Mutation“ (auch entferntes Attribut) |
@@ -232,6 +232,15 @@ je Probe `ReadableEqualityFormsTest` bzw. `PolicyQuellenTest`, alle rot: früher
 `revokedAt` und `compromisedFrom` zusammen und je einzeln nicht lesbar (M2 der Verifikation), Zweck ignoriert,
 vernichteter Schlüssel lesbar, ein Schlüssel, den `keys` nicht nennt, lesbar, keine Liste als leere Liste (M6),
 Autorisierung, Vergleich vorher und nachher und Vorschau je ohne Dekorator, ruhende Beziehungen vom Aufrufer.
+
+**Mutationsproben zu P3m, P3r und P7n** im Wegwerfbaum aus `git archive` von `2c37bcf28`, Ausgangslauf grün, rot:
+Quelle unter `INSTALLATION` durchgereicht und `keys` unter `INSTALLATION` gelesen („Sicht ohne Mandant nennt keine
+Gleichheitsformen“); Sicht über einer Quelle ohne Budget nicht budgetiert, Restfrist dort nicht gesetzt, Arbeit nicht
+oder zweimal ausgeführt („Restfrist gilt auch ueber einer Quelle ohne Budget“); `pending` stets falsch („P7w fehlende
+Formen der Mutation machen den Vergleich offen“). „Entferntes Attribut als offen“ in `pending`
+blieb grün und ist gleichwertig: Der Leser fragt die Herkunft nur, wenn beide Werte `PseudonymizedValue` sind, ein
+entfernter Wert erreicht `pending` nie. Dieselbe Mutation im Leser (`eq` mit fehlendem und pseudonymisiertem Wert als
+Restausdruck) ist rot („P7n entfernter Wert ist fehlend und nicht offen“).
 
 ### Fall → Ziel
 
