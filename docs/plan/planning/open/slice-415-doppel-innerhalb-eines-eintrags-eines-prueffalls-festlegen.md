@@ -38,9 +38,9 @@ Datensatzes, in `permissions` von `call` oder in `proposedRelations` der Ressour
 des späteren. Gleiche Elemente im Wert eines `LIST`-Attributs in `attributes` oder `proposed` bleiben zulässig.
 
 Herkunft: [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
-Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zusammen bzw. liest `owners` allein auf
-die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
-Rolle trägt schon `SPEC-308` Nr. 1 a).
+Der Leser legt `assignedTo` einer Rolle, `systemRoles` eines Principals und `permissions` von `call` zu Mengen
+zusammen, liest `owners` allein auf die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das.
+Die doppelte Berechtigung einer Rolle trägt schon `SPEC-308` Nr. 1 a).
 
 **Festgelegt** (slice-558 §3, F41, 2026-12-18) in `SPEC-384` Nr. 4 e) (5) und `SPEC-387` Nr. 9 b) (4): Die dort
 genannten Listen innerhalb eines Eintrags sind Mengen: `assignedTo`, `permissions` und `owners` einer Rolle,
