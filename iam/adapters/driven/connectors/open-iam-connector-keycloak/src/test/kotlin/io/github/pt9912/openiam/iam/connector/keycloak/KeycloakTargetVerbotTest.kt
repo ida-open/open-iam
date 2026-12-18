@@ -91,15 +91,15 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
     private val standard = TargetGrant("REALM_ROLE", "default-roles-ziel")
     private val withStandard: TargetRef = ref.copy(mapping = ref.mapping.copy(positiveList = ref.mapping.positiveList + standard))
 
-    private fun holdsNothing() {
-        answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
-        answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm", 200, "[]")
+    private fun holdsNothing(realm: String) {
+        answer("GET /admin/realms/$realm/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/$realm/users/u-1/role-mappings/realm", 200, "[]")
     }
 
-    private fun assertNeverAssigned(target: TargetRef, role: String) {
+    private fun assertNeverAssigned(target: TargetRef, role: String, realm: String = "ziel") {
         val wanted = obj(externalId = "u-1", roles = listOf(role))
-        holdsNothing()
-        holdsNothing()
+        holdsNothing(realm)
+        holdsNothing(realm)
 
         val read = connector.readState(target, wanted)
         val written = connector.apply(ProvisioningCommand("cmd", "corr", target, wanted), Session())
@@ -154,6 +154,93 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
         val kunden = connector.readState(inRealm("Kunden"), obj(externalId = "u-1", roles = emptyList())).matches.single()
 
         assertEquals(listOf("default-roles-Kunden"), kunden.assignments.map { it.name })
+    }
+
+    /**
+     * Die Menge der Namen je Realm, gegen die Regeln von `SpecialCasing.txt` gerechnet: `KUNDEI` (Türkisch `I` → `ı`),
+     * `KUNDEİ` (ohne Sprache und Litauisch `İ` → `i` + `U+0307`, Türkisch `i`), `KI` + `U+0301` (Litauisch fügt vor dem
+     * Akzent `U+0307` ein, Türkisch `ı`: drei Namen), `KÌ` (Litauisch `i` + `U+0307 U+0300`), `KI` + `U+0307` (Türkisch
+     * nimmt den Punkt weg, Litauisch fügt einen zweiten ein) und `ziel` (ein Name). Den Connector erreichen allein Realms
+     * der Form `[A-Za-z0-9._-]{1,255}`; die übrigen Realms prüft der Fall an der Menge.
+     *
+     * @spec SPEC-220 Nr. 6 a) Namen aus default-roles- und den Kleinschreibungen des Realms ohne Sprache, unter Türkisch und unter Litauisch, höchstens drei
+     */
+    @Test
+    fun `die Namen der Standard-Rolle sind die Kleinschreibungen des Realms ohne Sprache, unter Türkisch und unter Litauisch`() {
+        fun names(vararg realms: String) = realms.map { "default-roles-$it" }.toSet()
+
+        assertEquals(names("kundei", "kunde\u0131"), UserGrants.standardRoleNames("KUNDEI"))
+        assertEquals(names("kundei\u0307", "kundei"), UserGrants.standardRoleNames("KUNDE\u0130"))
+        assertEquals(names("ki\u0301", "k\u0131\u0301", "ki\u0307\u0301"), UserGrants.standardRoleNames("KI\u0301"))
+        assertEquals(names("k\u00EC", "ki\u0307\u0300"), UserGrants.standardRoleNames("K\u00CC"))
+        assertEquals(names("ki\u0307", "ki", "ki\u0307\u0307"), UserGrants.standardRoleNames("KI\u0307"))
+        assertEquals(names("ziel"), UserGrants.standardRoleNames("ziel"))
+    }
+
+    private val kundei: TargetRef = inRealm("KUNDEI")
+    private val turkish = "default-roles-kunde\u0131"
+
+    /**
+     * Realm `KUNDEI`. Der Benutzer trägt die Standard-Rolle unter beiden Namen, `default-roles-KUNDEI` (allein in der
+     * Schreibweise verschieden), `default-roles-kundei-1` (eine Standard-Rolle unter anderem Namen wäre eine Realm-Rolle
+     * nach Nr. 10 c)) und `editor`. Die Positivliste nennt auch den Namen nach Türkisch, die Vorgabe verlangt nichts.
+     * `readState` liefert die beiden Namen nicht und entzieht keinen; es liefert die übrigen drei und entzieht allein
+     * `editor`. Für den Connector ist eine fremde Rolle unter dem Namen nach Türkisch dieselbe Lage (Grenze (2)).
+     *
+     * @spec SPEC-220 Nr. 6 a) jeder Name gilt bei den gehaltenen Zuordnungen und in der Positivliste als die Standard-Rolle: readState liefert sie nicht und entzieht sie nie; eine Realm-Rolle in anderer Schreibweise ist Fremdbestand
+     */
+    @Test
+    fun `eine gehaltene Realm-Rolle unter dem Namen nach Türkisch wird nicht geliefert und nie entzogen`() {
+        holdsRealmRoles(
+            "KUNDEI",
+            """[{"id":"r-d","name":"default-roles-kundei"},{"id":"r-t","name":"$turkish"},""" +
+                """{"id":"r-K","name":"default-roles-KUNDEI"},{"id":"r-1","name":"default-roles-kundei-1"},""" +
+                """{"id":"r-e","name":"editor"}]""",
+        )
+        val target = kundei.copy(mapping = kundei.mapping.copy(positiveList = kundei.mapping.positiveList + TargetGrant("REALM_ROLE", turkish)))
+
+        val state = connector.readState(target, obj(externalId = "u-1", roles = emptyList()))
+        val match = state.matches.single()
+
+        assertEquals(null, state.failure)
+        assertEquals(setOf("default-roles-KUNDEI", "default-roles-kundei-1", "editor"), match.assignments.map { it.name }.toSet())
+        assertEquals(listOf("REVOKE editor"), match.differences.map { "${it.kind} ${it.name}" })
+    }
+
+    /**
+     * Realm `KUNDEI`, der Benutzer trägt nichts. Die Vorgabe verlangt den Namen nach Türkisch, einmal mit, einmal ohne ihn
+     * in der Positivliste, und den Namen ohne Sprache: Lesen endet mit `MAPPING_VIOLATION`, `apply` ruft nichts
+     * Schreibendes und sucht keine Rolle als zuweisbar. `PRIVILEGE_EXCEEDED` bildet das Framework vor dem Aufruf aus der
+     * Positivliste (`StandardRolleAusserhalbPositivlisteTest`).
+     *
+     * @spec SPEC-220 Nr. 6 a) jeder Name gilt in assignments als die Standard-Rolle: nie zugeordnet, Lesen scheitert mit MAPPING_VIOLATION, ob die Positivliste ihn nennt oder nicht
+     */
+    @Test
+    fun `der Name nach Türkisch wird nie zugeordnet, ob die Positivliste ihn nennt oder nicht`() {
+        val withTurkish = kundei.copy(mapping = kundei.mapping.copy(positiveList = kundei.mapping.positiveList + TargetGrant("REALM_ROLE", turkish)))
+
+        assertNeverAssigned(withTurkish, turkish, "KUNDEI")
+        assertNeverAssigned(kundei, turkish, "KUNDEI")
+        assertNeverAssigned(kundei, "default-roles-kundei", "KUNDEI")
+    }
+
+    /**
+     * Realm `KUNDEI`, der Benutzer trägt nichts; Vorgabe und Positivliste nennen `default-roles-KUNDEI`, das sich von
+     * jedem Namen der Standard-Rolle allein in der Schreibweise unterscheidet: `readState` meldet die Zuordnung als
+     * Differenz, ohne Fehler.
+     *
+     * @spec SPEC-220 Nr. 6 a) der Vergleich mit jedem Namen unterscheidet die Schreibweise; eine Realm-Rolle in anderer Schreibweise ist keine Standard-Rolle
+     */
+    @Test
+    fun `eine Rolle, die sich von jedem Namen allein in der Schreibweise unterscheidet, wird zugeordnet`() {
+        val other = TargetGrant("REALM_ROLE", "default-roles-KUNDEI")
+        val target = kundei.copy(mapping = kundei.mapping.copy(positiveList = kundei.mapping.positiveList + other))
+        holdsRealmRoles("KUNDEI", "[]")
+
+        val state = connector.readState(target, obj(externalId = "u-1", roles = listOf(other.name)))
+
+        assertEquals(null, state.failure)
+        assertEquals(listOf("ASSIGN default-roles-KUNDEI"), state.matches.single().differences.map { "${it.kind} ${it.name}" })
     }
 
     private fun readRedirect(status: Int, location: String): ConnectorFailure {

@@ -281,9 +281,16 @@ Austritt nicht.
 - Er sieht Realm-Rollen, Gruppen und die Rollen der Clients, die die Positivliste nennt, auch außerhalb der
   Positivliste. Solche fremden Zuordnungen meldet die
   [Prüfung auf Abweichungen](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln); das Framework ändert sie nie.
-- Die Standard-Rolle des Realms (`default-roles-<Realm>`) lässt er außer Betracht: nie gemeldet, nie geändert. Nennen
-  Sie sie nicht in der Positivliste (`CONNECTOR_CONFIGURATION_INVALID`). Welche Rechte sie vermittelt, prüfen Sie
-  selbst. Im Namen steht der Realm-Name klein.
+- Die Standard-Rolle des Realms lässt er außer Betracht: nie gemeldet, nie zugeordnet, nie entzogen. Als ihr Name gilt
+  `default-roles-` mit dem Realm-Namen in Kleinschreibung, und zwar unter jeder dieser Kleinschreibungen: ohne
+  Sprache, nach Türkisch bzw. Aserbaidschanisch (`I` wird `ı`; Realm `KUNDEI`: auch `default-roles-kundeı`) und nach
+  Litauisch. So bildet Keycloak den Namen je nach Sprachumgebung seines Servers. Verglichen wird genau, mit Groß- und
+  Kleinschreibung: Eine Realm-Rolle, die sich von jedem dieser Namen allein in der Schreibweise unterscheidet, ist
+  keine Standard-Rolle. Nennen Sie keinen dieser Namen in der Positivliste (`CONNECTOR_CONFIGURATION_INVALID`).
+  Verlangt ein Auftrag einen, ordnet das Framework ihn nie zu: Nennt die Positivliste ihn, endet der Auftrag nach den
+  Entzügen dauerhaft mit `MAPPING_VIOLATION`, sonst mit `PRIVILEGE_EXCEEDED`. Führt der Realm eine andere Rolle unter
+  einem dieser Namen, behandelt der Connector sie ebenso; führt er seine Standard-Rolle unter einem anderen Namen, gilt
+  sie als gewöhnliche Realm-Rolle. Welche Rechte die Standard-Rolle vermittelt, prüfen Sie selbst.
 - **Rollen anderer Clients sieht er nicht,** auch wenn sie zugewiesen sind: Keycloak antwortet dann mit einer leeren
   Liste. Suchen Sie sie mit den Mitteln von Keycloak.
 

@@ -554,7 +554,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 15 | 0 | 0 | 0 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
 | [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
-| [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 38 | 0 | 1 | 3 |
+| [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 42 | 0 | 1 | 3 |
 | [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 39 | 0 | 1 | 2 |
 | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
 | [SPEC-225](../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | 13 | 0 | 0 | 0 |
@@ -1300,6 +1300,16 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-680](../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) |
 | [SPEC-681](../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung) |
 | [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
+| [SPEC-982](../../spec/specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) |
+| [SPEC-983](../../spec/specification.md#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung) |
+| [SPEC-984](../../spec/specification.md#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung) |
+| [SPEC-985](../../spec/specification.md#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre) |
+| [SPEC-986](../../spec/specification.md#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) |
+| [SPEC-987](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-988](../../spec/specification.md#spec-988--wiederanlaufsperre-und-zustand-held) |
+| [SPEC-989](../../spec/specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) |
+| [SPEC-990](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-991](../../spec/specification.md#6-externe-verträge) |
 
 ## Allein außerhalb von `make test`
 
