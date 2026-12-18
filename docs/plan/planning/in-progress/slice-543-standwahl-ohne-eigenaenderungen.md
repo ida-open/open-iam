@@ -95,14 +95,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation, mit einer ADR mit `Schärft:`,
+- [x] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation, mit einer ADR mit `Schärft:`,
       wo die Antwort Architektur-Wirkung hat. Der Architect bestätigt, dass die Standwahl ohne Eigenänderungen mit
       [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 2 vereinbar ist: O allein aus
       der Ereignisversion, solange kein Objektbefehl eine Attributposition des auslösenden Objekts schreibt, und eine
       eigene Schreibung ohne Positionsbeleg endet nach `SPEC-401` Nr. 4 g). Er legt fest, wie ein Schritt endet, dessen
       gewählter Weg vom gelaufenen abweicht, bis slice-544 den Wegwechsel trägt, und wie das Ergebnis JVM-kompatibel
       an `StepInputs` bindet ([Review vom 2026-12-09](../../../reviews/2026-12-09-slice-057-code.md) F-1).
-- [ ] **Kandidaten, Wahl und Wirkung in `make test`.** `ProcessCandidateEvaluation` nach `SPEC-457` Nr. 5; O auf der
+- [x] **Kandidaten, Wahl und Wirkung in `make test`.** `ProcessCandidateEvaluation` nach `SPEC-457` Nr. 5; O auf der
       Ereignisversion, N am gesperrten Stand mit den Urhebern der Fremdherkunft (`SPEC-401` Nr. 4 b)), die Wahl nach
       c), `prepare` und `apply` der gebundenen Handler mit dem Fallback nach d), die Folgeinstanz nach f) ohne
       Wegwechsel. Fehlende Herkunft endet mit `PROVENANCE_MISSING` nach g), getrennt von der regulär gelöschten
@@ -110,7 +110,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Decision Trace `processBasis` (`SPEC-456` Nr. 5) für diese Anlässe. Die Aktivierung ohne gebundenen
       `ProcessCandidateCommandHandler` ist `PROCESS_DEFINITION_INVALID` (`SPEC-401` Nr. 3 b)). Die Fälle folgen aus
       der Matrix in §3.
-- [ ] **Sperrfolge und Beispiel am produktiven Weg.** `AssignmentGate` hält die übergreifende Sperrfolge nach
+- [x] **Sperrfolge und Beispiel am produktiven Weg.** `AssignmentGate` hält die übergreifende Sperrfolge nach
       `SPEC-386` Nr. 6 beim Rollenentzug ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
       R-16), auch unter der Standwahl; Schritt und `ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den
       Objektzeilen, je Weg ein Fall,
@@ -124,33 +124,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit den
+- [x] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit den
       Zustandsraum aus dem Wortlaut von `SPEC-401` Nr. 4 a) bis d), f), g) und h), soweit dieser Slice sie trägt (je
       Kandidat: Weg und Befehlsfelder gleich oder verschieden, Befehl in beiden oder einem, hinzugekommene Identität,
       Abweisung von N, Herkunft belegt, fehlend, regulär gelöscht oder vorübergehend unlesbar, Replay; Paare, wo die
       Spezifikation eine Rangfolge setzt, etwa Wahl vor Fallback), und jeden Satz dieser Stellen mit Fall, Probe mit
       Träger oder Ausnahme mit Grund.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
+- [x] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
       E2E-Target nach Nr. 1 einmal, nacheinander, auf dem Stand, der nach `main` geht; Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update für den neuen Vertrag in `blf-api` und `docs/user/regelpakete.md`, soweit die Standwahl dort
+- [x] Doku-Update für den neuen Vertrag in `blf-api` und `docs/user/regelpakete.md`, soweit die Standwahl dort
       beschrieben ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -608,15 +608,109 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** Plan-Änderung nach dem Review: Liefer-Punkt 3 ohne Tresorreferenzen, mit dem
-  Durchstich „Herkunft“; Sperrfolge unter der Standwahl und Abweisung ohne Kandidaten-Handler
-  ([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18)). Übriges offen bis
-  zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Ergebnis.** Der fällige `APPLY_COMMAND` unter `ObjectChanged.v2` bildet unter der Objektsperre O auf der
+Ereignisversion und N am gesperrten Stand, wählt nach `SPEC-401` Nr. 4 c), greift nach d) zurück und wirkt über
+`prepare` und `apply`; fehlende Herkunft endet nach g) mit `PROVENANCE_MISSING`. Das Beispiel aus §1 endet an
+PostgreSQL in beiden Reihenfolgen ohne Zuweisung an P2 und mit `OWN_ADVANTAGE_REJECTED` für I2. Schritt und
+`ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den Objektzeilen.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-18-slice-543-code.md) mit Nachschau in `25512350e`.
+Verifikation: [Bericht](../../../reviews/2026-12-18-slice-543-verifikation.md) mit Nachverifikation in `735c3cea6`
+und `b24a3d995`, Liefer-Punkte 1 und 2 erfüllt, 3 erfüllt bis auf den Lauf der Closure.
+
+**DoD.** Die Liefer-Punkte 1 und 2 stützen sich auf die Verifikation, Liefer-Punkt 3 zusätzlich auf den E2E-Lauf
+unten. `main` ist in `f9fe44ce1` in den Zweig gemerged; danach `make gates` Exit 0, `make stempel-check` ohne
+Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), `make spec-abdeckung` Exit 0 ohne Befund.
+Matrix und Stempel in `63e6c1a94`.
+
+**E2E an der Closure** (`SPEC-542` Anm. 10 Nr. 7,
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)),
+nacheinander auf `63e6c1a94`, dem Stand nach dem letzten Merge von `main`:
+
+| Target | Exit | Fälle |
+|---|---|---|
+| `make e2e-embedded` | 0 | 179, keiner rot; darunter `ProzessStandwahlPostgresTest` 3, `ProzessRechtePostgresTest` 5, `ProzessTest` 17 |
+| `make keycloak-e2e-embedded` | 0 | 12 im Lauf `keycloak`, 1 im Lauf `ganzer-weg`, keiner rot |
+
+Der erste Closure-Anlauf auf `9877dafee` endete in `make e2e-embedded` mit Exit 2, 2 von 179 rot; der Slice ging an
+den Implementer zurück:
+
+- Rot 1, `ProzessStandwahlPostgresTest` „fehlender Beleg, geloeschte Quellversion und entfernte Outbox …“
+  (`BlfException`): Die Korrektur von V-5 löschte die Identität über den Objektbefehl; die Basiskomposition führt
+  keinen Löschbefehl für Identitäten. **Ausgang:** behoben in `ddb9b8748` (Löschung im Speicher, nachdem die Instanz auf
+  `assign` steht); zwei Mutationen in `9ad1540d2` rot gesehen. Der Fall war vor der Closure nie gelaufen.
+- Rot 2, `ProzessTest` „nach einem Abbruch setzt die Instanz am offenen Schritt fort“: Der Fall erwartete das
+  Regelergebnis der Instanz; die Standwahl ersetzt es durch das des gewählten Kandidaten (`SPEC-124`, `SPEC-456`
+  Nr. 5 a)). **Ausgang:** behoben in `ddb9b8748` und `cd06cf551`; zwei Mutationen in `9ad1540d2` rot gesehen.
+
+**Befunde ohne Ausgang im Review.**
+
+- N-1: behoben (`loadWorker` mit Standwahl, Zeile in §3 „Gebauter Stand“); der E2E-Lauf ist grün.
+- N-2: behoben, Fälle am Weg über `execute`; Mutationen in §3 rot gesehen.
+- N-3: behoben, Entscheidung Nr. 1 nennt `AssignmentRevisionTest` als Träger.
+- N-4: behoben, der Tag steht nicht mehr in `BasiskompositionTest`.
+- N-5: behoben, CO-008 R-47 nennt `ProcessKernel.kt` und `ProcessCommandStep.kt`.
+- N-6: entschieden durch den Architect, §3 Entscheidung Nr. 5; die Instanz ohne Ereignisgrundlage folgt Nr. 4 g).
+- V-5: behoben (Rot 1 oben ist die Nachkorrektur).
+- V-6: behoben, Kopf mit `SPEC-341`, keine Zelle „zu bauen“.
+- V-7: behoben, `docs/user/regelpakete.md` nennt die Abweisung ohne Kandidaten-Handler.
+- V-8: ohne Handlung, wie S-4 im Code-Review: Signaturstand und `JavaCallersTest` führen `lock`, die Spezifikation legt
+  es fest.
+
+Die Mutationen der Fallback-Probe (Tabelle in §3 unter der Probe) sind an PostgreSQL nicht gesehen. Die vier
+Eigenschaften halten Fälle in `make test` mit gesehener Mutation: „Abweisung von N fällt auf O zurück“ (Rückgriff,
+Grund `OWN_ADVANTAGE_FALLBACK`), „abgewiesene Vorbereitung schreibt nichts …“ und „die Identitaet der Person eines
+ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung“ (`AssignmentGateTest`).
+
+**Risiken aus §6.**
+
+1. Konflikte der Objektsperre unter Last: *weiter offen*, kein Wert beobachtet; die Durchstiche laufen ohne Last.
+   Träger ist [slice-552](../open/slice-552-konflikte-der-objektsperre-am-prozessbefehl-messen.md) mit der Messung
+   und der Entscheidung über eine Grenze.
+2. `PROVENANCE_MISSING` für Profile mit Eigenänderungen, wenn slice-528 vor slice-545 landet: *weiter offen*, so
+   geplant. [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in §1,
+   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
+3. Sicherung ohne Fall: *eingetreten* und im Slice geschlossen. Laufzeitwächter (F-4, Entscheidung Nr. 6) und
+   Fehlerweg über `execute` (N-2) haben je einen Fall, der unter der Mutation rot wird.
+4. Durchstiche des Entzugs erst an der Closure: *entfallen*, `ProzessRechtePostgresTest` ist im E2E-Lauf grün.
+5. Doppeltes `prepare` beim Rückgriff: *entfallen*, die Fallback-Probe ist an PostgreSQL grün, F-10 im Code-Review.
+
+**Lerneintrag.**
+
+- *Wiederkehr, gezählt, Regel-Kandidat für die Closure von wave-004-kern:* Dreimal traf eine Änderung im Kern einen
+  Fall im Quellsatz `durchstich`, den vor der Closure kein Lauf fuhr: `loadWorker` (N-1, im Review gefunden),
+  `ProzessTest` (Rot 2) und der neue Fall selbst (Rot 1). Der Plan sagte „der Lauf ist der E2E-Lauf an der
+  Closure“, und jede Rückgabe aus der Closure kostete einen weiteren Durchgang mit Review-Nachzug.
+  `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand` steht damit bei vier Belegen und ist offen.
+  Vorschlag: Ein neuer oder geänderter Fall im Quellsatz `durchstich` und jeder Fall dort, der ein vom Diff
+  geändertes Verhalten voraussetzt, läuft vor dem Review einmal im engsten Lauf seiner Klasse (`--tests`) gegen
+  PostgreSQL aus Compose; das ersetzt den E2E-Lauf der Closure nicht.
+- *Klasse von F-1, in beiden Richtungen:* Der Wechsel des Doubles nahm dem Weg über `execute` die Fehlerfälle (N-2);
+  gezählt in `BEO-ALL/wechsel-des-doubles-nimmt-zweigen-den-fall`, offen.
+
+**Beobachtungs-Register.** `evidence/slice-543.md` angelegt in:
+
+- `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand` (N-1, Rot 2), offen, 4 Belege;
+- `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-4 mit N-6, V-5 mit Rot 1), verkörpert;
+- `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (V-5), verkörpert;
+- `BEO-ALL/wechsel-des-doubles-nimmt-zweigen-den-fall` (N-2), offen, 2 Belege;
+- `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (F-5), offen, 2 Belege;
+- `BEO-ALL/tragende-stelle-ohne-fall` (F-4, Entscheidung Nr. 6), verkörpert;
+- `BEO-ALL/dod-sagt-ungebautes-zu` (F-3, V-2), verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (V-4, V-6, N-5), verkörpert;
+- `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (N-4), verkörpert;
+- `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-7), verkörpert.
+
+Es gibt keine neue Klasse, und kein Eintrag erreicht mit diesem Slice genau 3×.
+
+**Folge-Slices.** [slice-552](../open/slice-552-konflikte-der-objektsperre-am-prozessbefehl-messen.md) (Risiko 1),
+neu in `open/`. Die übrigen Träger bestehen: slice-544 (Wegwechsel, CO-008 R-47), slice-545, slice-528.
+
+**Was ging anders als geplant:** Plan-Änderung nach dem Review: Liefer-Punkt 3 ohne Tresorreferenzen, mit dem
+Durchstich „Herkunft“; Sperrfolge unter der Standwahl und Abweisung ohne Kandidaten-Handler
+([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18)). Die Closure ging
+einmal an den Implementer zurück (Rot 1 und Rot 2).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
