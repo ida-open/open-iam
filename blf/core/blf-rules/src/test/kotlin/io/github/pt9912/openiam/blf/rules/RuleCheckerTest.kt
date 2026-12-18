@@ -29,7 +29,7 @@ class RuleCheckerTest {
         listOf(
             CommandDeclaration(
                 "ASSIGN_ROLE",
-                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)),
+                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)), candidate = true,
             ),
         ),
     )
@@ -336,7 +336,7 @@ class RuleCheckerTest {
         listOf(
             CommandDeclaration(
                 "ASSIGN_ROLE",
-                listOf(FieldDeclaration("identityId", identityId, true), FieldDeclaration("roleId", roleId, true)),
+                listOf(FieldDeclaration("identityId", identityId, true), FieldDeclaration("roleId", roleId, true)), candidate = true,
             ),
         ),
     )

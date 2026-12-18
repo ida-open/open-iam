@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
+import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -76,11 +77,12 @@ class ProzessStandwahlPostgresTest {
      * `own` die Identität von P2 ist. Der Schritt fällt auf O zurück und weist D die Rolle mit den Urhebern {P2} zu.
      *
      * Der Commit von I gleicht dem Commit derselben Instanz ohne Fremdänderung, in der O allein wirkt: neue
-     * Zuweisungen, `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1`, `assignmentRevision` je Identität,
-     * Rechtezähler und Zähler der Principal-Zuordnungen. Allein `PROCESS_STEP_SELECTION` mit
-     * `OWN_ADVANTAGE_FALLBACK` kommt hinzu. Grenze: Die
-     * Komposition führt keine pseudonymisierten Attribute; Tresorreferenzen entstehen in keinem der beiden Läufe, der
-     * Fall vergleicht sie nicht.
+     * Zuweisungen, `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1`, `assignmentRevision` je Identität als Änderung
+     * und als Zählerdatensatz nach dem Schritt (Existenz und Wert, ohne Datensatz `null`), Rechtezähler und Zähler der
+     * Principal-Zuordnungen. Allein `PROCESS_STEP_SELECTION` mit `OWN_ADVANTAGE_FALLBACK` kommt hinzu.
+     *
+     * Grenze: Tresorreferenzen vergleicht der Fall nicht; die Komposition führt keine pseudonymisierten Attribute, und
+     * in keinem der beiden Läufe entsteht eine.
      *
      * @spec SPEC-401 Nr. 4 d)
      * @spec SPEC-401 Nr. 4 h)
@@ -102,6 +104,61 @@ class ProzessStandwahlPostgresTest {
         assertTrue(probe.fallback, "PROCESS_STEP_SELECTION nennt OWN_ADVANTAGE_FALLBACK")
     }
 
+    /**
+     * Drei Ausgänge derselben Ausgangslage: Ein Principal ohne Identität setzt die Abteilung einer neuen Identität auf
+     * `berichte`; ihre Instanz steht vor dem Schritt.
+     * - Ist der Herkunftsbeleg der Ereignisversion per SQL entfernt, endet die Instanz in `FAILED` mit einem
+     *   `PROCESS_STEP_SELECTION`, das `PROVENANCE_MISSING` nennt.
+     * - Ist die Identität regulär gelöscht und mit ihr jede Version, scheitert der Schritt mit `EVALUATION_ERROR`: Die
+     *   Instanz läuft nach einem gezählten Versuch weiter, ohne Auswahl.
+     * - Ist der Eintrag der Outbox über `purgeSent` entfernt und der Beleg vorhanden, läuft der Schritt und weist der
+     *   Identität die Rolle zu.
+     * Keiner der beiden ersten Ausgänge schreibt eine Zuweisung an die Identität.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `fehlender Beleg, geloeschte Quellversion und entfernte Outbox haben je ihren Ausgang`() {
+        fun prepared(name: String, test: ProzessRechteFixture): Pair<UUID, UUID> {
+            val subject = test.create(test.operatorContext, "einkauf", "$name-anlage")
+            test.drain()
+            test.move(test.otherContext, subject, "berichte", "$name-berichte")
+            return subject to test.running(DEFINITION, subject).single()
+        }
+
+        ProzessRechteFixture(url, "prozess-standwahl-beleg", archive.archive()).use { test ->
+            val (subject, instance) = prepared("beleg", test)
+            test.dropProvenance(subject, test.triggerVersion(instance))
+            test.drain()
+            assertEquals("FAILED", test.instanceStatus(instance))
+            assertEquals(1, test.payloads(SELECTION).count { it?.contains("PROVENANCE_MISSING") == true })
+            assertTrue(test.state().assignments.none { it.identity == subject })
+        }
+
+        ProzessRechteFixture(url, "prozess-standwahl-geloescht", archive.archive()).use { test ->
+            val (subject, instance) = prepared("geloescht", test)
+            test.remove(test.operatorContext, subject, "geloescht-entfernen")
+            test.drain()
+            val state = test.state()
+            assertEquals(
+                listOf("RUNNING" to 1L),
+                state.instances.filter { it.definition == DEFINITION && it.subject == subject }
+                    .map { it.status to it.attempts },
+            )
+            assertEquals("RUNNING", test.instanceStatus(instance))
+            assertEquals(emptyList<String>(), test.outcomes(SELECTION))
+            assertTrue(state.assignments.none { it.identity == subject })
+        }
+
+        ProzessRechteFixture(url, "prozess-standwahl-outbox", archive.archive()).use { test ->
+            val (subject, instance) = prepared("outbox", test)
+            assertTrue(test.purgeOutbox() > 0, "die Outbox führte Einträge")
+            test.drain()
+            assertEquals("COMPLETED", test.instanceStatus(instance))
+            assertEquals(listOf("ACTIVE"), test.state().assignments.filter { it.identity == subject }.map { it.state })
+        }
+    }
+
     /** Der Commit einer Instanz: Unterschied der Stände vor und nach ihrem Schritt, Identitäten nach Namen. */
     private data class Commit(
         val status: String,
@@ -109,6 +166,7 @@ class ProzessStandwahlPostgresTest {
         val audits: List<Audit>,
         val events: Int,
         val revisions: List<Pair<String, Long>>,
+        val revisionRows: Map<String, List<Long?>>,
         val counters: Map<String, Long>,
     )
 
@@ -149,6 +207,8 @@ class ProzessStandwahlPostgresTest {
                     (before.revisions.keys + after.revisions.keys).map { id ->
                         (names[id] ?: "andere") to (after.revisions[id] ?: 0) - (before.revisions[id] ?: 0)
                     }.filter { it.second != 0L }.sortedWith(compareBy({ it.first }, { it.second })),
+                    (names.keys + after.revisions.keys).groupBy { names[it] ?: "andere" }
+                        .mapValues { (_, ids) -> ids.map { after.revisions[it] }.sortedBy { it ?: -1 } },
                     (countersBefore.keys + countersAfter.keys).associateWith { key ->
                         (countersAfter[key] ?: 0) - (countersBefore[key] ?: 0)
                     },

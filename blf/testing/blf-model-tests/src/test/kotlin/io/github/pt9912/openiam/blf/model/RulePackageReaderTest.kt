@@ -16,7 +16,7 @@ class RulePackageReaderTest {
         listOf(
             CommandDeclaration(
                 "ASSIGN_ROLE",
-                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)),
+                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)), candidate = true,
             ),
         ),
     )
@@ -261,7 +261,7 @@ class RulePackageReaderTest {
     }
 
     private fun declaring(vararg fields: FieldDeclaration) =
-        ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields.toList())))
+        ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields.toList(), candidate = true)))
 
     private val identityId = FieldDeclaration("identityId", AttributeType.UUID, true)
     private val roleId = FieldDeclaration("roleId", AttributeType.UUID, true)
@@ -279,6 +279,24 @@ class RulePackageReaderTest {
         assertEquals("$.processes[0].steps[2].fields.roleId", path(declaring(identityId)))
         assertEquals("$.processes[0].steps[2].fields.identityId", path(declaring(roleId)))
         assertEquals("$.processes[0].steps[2].commandType", path(ProcessDeclarations(emptyList())))
+    }
+
+    /**
+     * Unter `ObjectChanged.v2` weist das Lesen einen Befehl ab, dessen Deklaration nicht `candidate` ist, mit
+     * `processDefinition`; unter einem anderen Auslöser liest es dieselbe Definition mit derselben Deklaration.
+     *
+     * @spec SPEC-401 Nr. 3 b) fehlende Bindung des Kandidaten-Handlers ist PROCESS_DEFINITION_INVALID
+     */
+    @Test
+    fun `unter ObjectChanged verlangt ein Befehl eine Deklaration mit candidate`() {
+        val plain = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", listOf(identityId, roleId))))
+        val failure = assertThrows<PackageFormatException> { RulePackageReader.read(decide.toByteArray(), plain) }
+        assertEquals("$.processes[0].steps[2].commandType", failure.path)
+        assertEquals(true, failure.processDefinition)
+
+        val roleEvent = EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)
+        val read = RulePackageReader.read(withTrigger(roleEvent.type), plain.copy(eventTypes = listOf(roleEvent)))
+        assertEquals("RoleAssignmentChanged.v1", read.content.processes.single().trigger.eventType)
     }
 
     @Test

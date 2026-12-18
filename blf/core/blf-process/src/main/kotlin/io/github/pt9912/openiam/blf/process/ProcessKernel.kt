@@ -138,11 +138,44 @@ class ProcessKernel(
     val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
     standwahl: StandwahlPorts? = null,
 ) : ProcessStarter, BackgroundWorkPort, ProcessStepPort {
+    /** JVM-Konstruktor der Form ohne [StandwahlPorts] samt Standardwerten. */
+    @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        unitOfWork: UnitOfWork,
+        tenants: TenantRegistry,
+        records: RecordStore,
+        catalog: CatalogView,
+        evaluation: StepEvaluation,
+        handlers: List<ProcessCommandHandler>,
+        audit: ProcessStepAudit,
+        clock: Clock,
+        claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
+        random: Random = Random.Default,
+        transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+        ledger: CommandLedger? = null,
+        counters: CounterStore? = null,
+        eventTypes: List<EventTypeDeclaration> = emptyList(),
+        execution: ProcessExecution? = null,
+        eventRetention: Duration = Duration.ofDays(30),
+        commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+    ) : this(
+        unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
+        transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl = null,
+    )
+
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
-    /** Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. */
-    val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
+    /**
+     * Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. Ohne [standwahl] ist
+     * keine Befehlsart `candidate`.
+     */
+    val declarations = ProcessDeclarations.of(handlers).let { declared ->
+        declared.copy(
+            commands = declared.commands.map { it.copy(candidate = it.candidate && standwahl != null) },
+            eventTypes = eventTypes.toList(),
+        )
+    }
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
     private val claims = ProcessClaimPlanner(::definition, evaluation)

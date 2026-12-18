@@ -344,10 +344,11 @@ class ObjectProcessRelationCommands internal constructor(
 
         /** Die Befehle mit ihren Feldern nach der Tabelle in SPEC-401 Nr. 1. */
         val DECLARATIONS = listOf(
-            CommandDeclaration(CREATE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID)),
-            CommandDeclaration(DELETE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID)),
+            CommandDeclaration(CREATE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID), candidate = true),
+            CommandDeclaration(DELETE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID), candidate = true),
             CommandDeclaration(REPLACE_RELATION,
-                ENDS + field(PREVIOUS_TARGET_ID, AttributeType.UUID) + field(TARGET_ID, AttributeType.UUID)),
+                ENDS + field(PREVIOUS_TARGET_ID, AttributeType.UUID) + field(TARGET_ID, AttributeType.UUID),
+                candidate = true),
         )
 
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -21,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -54,6 +56,7 @@ internal class ProzessRechteFixture(
     private val lookup = PgLookupKeys()
     private val signing = Freigabe()
     private val records = PostgresRecordStore()
+    private val outbox = PostgresOutboxStore()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val operator = Actor("https://idp.example", "operator")
 
@@ -213,6 +216,40 @@ internal class ProzessRechteFixture(
         query("SELECT revision FROM blf_policy_revision WHERE tenant_id = ?") { "rechte" to it.getLong(1) }.toMap() +
             query("SELECT revision FROM iam_principal_state WHERE tenant_id = ?") { "principals" to it.getLong(1) }
                 .toMap()
+
+    /** Ereignisversion der Instanz [instance]. */
+    fun triggerVersion(instance: UUID): Long =
+        query("SELECT trigger_object_version FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND instance_id = '$instance'") { it.getLong(1) }.single()
+
+    /** Setzt per SQL den Herkunftsbeleg der Version [version] von [identity] in ihrer Historie auf `NULL`. */
+    fun dropProvenance(identity: UUID, version: Long) = connect().use { connection ->
+        connection.prepareStatement(
+            "UPDATE obj_identity_history SET provenance = NULL WHERE tenant_id = ? AND id = ? AND version = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setObject(2, identity)
+            statement.setLong(3, version)
+            check(statement.executeUpdate() == 1) { "Version $version von $identity fehlt" }
+        }
+    }
+
+    /** Löscht [identity] über den Objektbefehl; [context] ist der auslösende Principal. */
+    fun remove(context: SecurityContext, identity: UUID, command: String) {
+        val version = app.unitOfWork.execute(scope) { tx ->
+            checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
+        }
+        app.commands.delete(context, ObjectDeletion(command, "identity", identity, version))
+    }
+
+    /** Markiert jeden Eintrag der Outbox des Mandanten als gesendet und entfernt ihn mit `purgeSent`. */
+    fun purgeOutbox(): Int {
+        val ids = query("SELECT event_id FROM blf_outbox WHERE tenant_id = ?") { UUID.fromString(it.getString(1)) }
+        return app.unitOfWork.execute(scope) { tx ->
+            ids.forEach { check(outbox.markSent(tx, tenant, it, now)) { "Eintrag $it nicht markiert" } }
+            outbox.purgeSent(tx, tenant, now.plusSeconds(1), ids.size + 1)
+        }
+    }
 
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {

@@ -213,7 +213,7 @@ internal class ProcessStepEvaluationTest {
         val DECLARATIONS = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
-        ))))
+        ), candidate = true)))
 
         fun ref(stand: RuleStand, definition: String, step: String) =
             StepRef(stand.packageId, stand.version, stand.digest, definition, step)

@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * JVM-Formen von `AuditEventDraft` und `DecisionTrace` vor `processSelection` und `processBasis`: Konstruktor, der
- * synthetische Konstruktor mit Standardwerten, `copy` und `copy$default` der bisherigen Parameterliste liegen vor und
- * lassen das neue Feld bei der Kopie unverändert.
+ * JVM-Formen von `AuditEventDraft`, `DecisionTrace` und `CommandDeclaration` vor `processSelection`, `processBasis` und
+ * `candidate`: Konstruktor, `copy` und `copy$default` der bisherigen Parameterliste liegen vor, bei `AuditEventDraft`
+ * auch der synthetische Konstruktor mit Standardwerten; die Kopie lässt das neue Feld unverändert.
  *
  * Kein Satz der Spezifikation nennt die JVM-Signaturen dieser Typen. `make port-signaturen-check` hält allein den
  * Quelltext und ist nach SPEC-532 Anm. 7 Nr. 1 keine Kompatibilitätsaussage.
@@ -79,6 +79,20 @@ class BisherigeJvmFormenTest {
             trace.copy(correlationId = "corr-2"),
             copyDefaults.invoke(null, trace, *values.copyOf().also { it[6] = "corr-2" }, 0xff xor (1 shl 6), null),
         )
+    }
+
+    @Test
+    fun `CommandDeclaration behaelt Konstruktor und Kopie der Form ohne candidate`() {
+        val type = CommandDeclaration::class.java
+        val previous = arrayOf(String::class.java, List::class.java)
+        val fields = listOf(FieldDeclaration("typeId", AttributeType.TEXT, true))
+        val declared = CommandDeclaration("CREATE_OBJECT", fields, candidate = true)
+
+        assertEquals(declared.copy(candidate = false), type.getConstructor(*previous).newInstance("CREATE_OBJECT", fields))
+        assertFalse(type.getConstructor(*previous).isSynthetic)
+        assertEquals(declared.copy(commandType = "X"), type.getMethod("copy", *previous).invoke(declared, "X", fields))
+        val copyDefaults = type.getMethod("copy\$default", type, *previous, mask, Any::class.java)
+        assertEquals(declared.copy(commandType = "X"), copyDefaults.invoke(null, declared, "X", null, 0b10, null))
     }
 
     private fun AuditEventDraft.previousValues(): Array<Any?> = arrayOf(

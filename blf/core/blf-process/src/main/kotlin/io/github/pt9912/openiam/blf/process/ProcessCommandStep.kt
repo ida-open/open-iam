@@ -77,14 +77,15 @@ internal fun interface InstanceInsert {
 }
 
 /**
- * Fälliger `APPLY_COMMAND` des Kerns. Ohne [standwahl], ohne Ereignisversion der Instanz oder ohne
- * [ProcessCandidateCommandHandler] wertet er die Felder am Stand beim Schritt aus und ruft `execute`. Sonst wählt
- * [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz `EXCLUSIVE`, bereitet
- * den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected` aus Wahl, Vorbereitung
- * und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED`
- * ab, bereitet er O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer hinzugekommenen Identität, legt
- * derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter Weg, der vom gelaufenen
- * abweicht (Grenze, slice-544), enden mit [FinalWithoutEffect].
+ * Fälliger `APPLY_COMMAND` des Kerns. Bei einem Auslöser `ObjectChanged.v2` ohne [standwahl] oder ohne
+ * [ProcessCandidateCommandHandler] endet er auf dem Weg ohne gebundenen Handler (SPEC-401 Nr. 3 b)). Bei einem anderen
+ * Auslöser oder ohne Ereignisversion der Instanz wertet er die Felder am Stand beim Schritt aus und ruft `execute`.
+ * Sonst wählt [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz
+ * `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected`
+ * aus Wahl, Vorbereitung und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit
+ * `OWN_ADVANTAGE_REJECTED` ab, bereitet er O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer
+ * hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter
+ * Weg, der vom gelaufenen abweicht (Grenze, slice-544), enden mit [FinalWithoutEffect].
  *
  * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff oder O wegen einer hinzugekommenen Identität, schreibt
  * derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED` (SPEC-123): Ereignisversion, gesperrte Version,
@@ -117,10 +118,16 @@ internal class ProcessCommandStep(
         held: CounterMode,
     ): List<ProcessInstance.StepResult>? {
         if (replay != null) return null
-        val handler = handlers[step.commandType]
         val chooser = standwahl
-        if (chooser != null && current.triggerObjectVersion != null && handler is ProcessCandidateCommandHandler) {
-            return candidate(tx, current, definition, step, key, held, chooser, handler)
+        val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
+        val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
+        val handler = if (underStandwahl && (chooser == null || candidateHandler == null)) {
+            null
+        } else {
+            handlers[step.commandType]
+        }
+        if (chooser != null && current.triggerObjectVersion != null && candidateHandler != null) {
+            return candidate(tx, current, definition, step, key, held, chooser, candidateHandler)
         }
         val inputs = stepSource { evaluate(tx, current, ref) }
         handler ?: throw StepSourceFailure(

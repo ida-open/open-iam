@@ -64,6 +64,29 @@ class AssignmentRevisionTest {
     }
 
     /**
+     * `lock` sperrt je Identität den Schlüssel ihres Zählers ausschließlich, aufsteigend nach `identityId`, auch eine
+     * Identität ohne Datensatz. Es erhöht nichts und legt nichts an: Danach steht `a` auf seinem Stand, `b` und `c`
+     * haben keinen Datensatz, und kein Aufruf außer `get` erreicht den Satzspeicher.
+     *
+     * @spec SPEC-341 Nr. 11 c)
+     */
+    @Test
+    fun `lock sperrt die Zaehler ausschliesslich und aufsteigend, ohne Erhoehung und ohne Anlage`() {
+        advance(a)
+        sicht.calls.clear()
+
+        welt.tx { revision.lock(it, welt.tenant, listOf(c, a, b, a)) }
+
+        assertEquals(listOf(a, b, c).map { listOf(RecordValue.Uuid(it)) }, sicht.calls.map { it.key })
+        assertEquals(listOf("get"), sicht.calls.map { it.operation }.distinct())
+        assertEquals(setOf(LockMode.EXCLUSIVE), sicht.calls.map { it.lock }.toSet())
+        assertEquals(setOf(TABLE), sicht.calls.map { it.table }.toSet())
+        assertEquals(1L, counter(a))
+        assertNull(counter(b))
+        assertNull(counter(c))
+    }
+
+    /**
      * Gewährt die Datenhaltung das Compare-and-Set nicht, ist das `TransactionFailed` mit `CONFLICT` — beim Erhöhen
      * eines bestehenden Zählers ebenso wie beim Anlegen des ersten.
      *

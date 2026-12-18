@@ -108,9 +108,10 @@ class AssignmentGate(
 
     /**
      * `END_ASSIGNMENT` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] öffnet die
-     * Prüfung bzw. sperrt die Zuordnungen, liest die Zuweisung gesperrt und prüft das Beenden, ohne zu schreiben;
-     * [apply] erhöht die `assignmentRevision` und beendet die Zuweisung oder liefert das vorbereitete `NO_EFFECT`.
-     * [execute] erhöht die `assignmentRevision` vor dem Lesen der Zuweisung (SPEC-309 Nr. 3 a)).
+     * Prüfung bzw. sperrt die Zuordnungen, sperrt die `assignmentRevision` mit `lock` (SPEC-341 Nr. 11 c)), liest die
+     * Zuweisung gesperrt und prüft das Beenden, ohne zu schreiben; [apply] erhöht die `assignmentRevision` derselben
+     * Identitäten und beendet die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung. [execute] erhöht
+     * die `assignmentRevision` vor dem Lesen der Zuweisung (SPEC-309 Nr. 3 a)).
      */
     private inner class EndHandler : ProcessCandidateCommandHandler {
         override val commandType = END_ASSIGNMENT_DECLARATION.commandType
@@ -135,16 +136,19 @@ class AssignmentGate(
             fields: Map<String, TypedValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
+            val identityId = uuid(fields, "identityId")
             val handle = openEnd(tx, context)
-            val checked = checkEnd(tx, context, handle, uuid(fields, "identityId"), uuid(fields, "roleId"))
-            return PreparedEnd(this, tx, context, checked)
+            val revised = revisionIds(tx, context, identityId)
+            revision.lock(tx, context.tenantId, revised)
+            val checked = checkEnd(tx, context, handle, identityId, uuid(fields, "roleId"))
+            return PreparedEnd(this, tx, context, revised, checked)
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             val end = prepared as? PreparedEnd
             require(end != null && end.handler === this && end.tx === tx) { "fremd vorbereitet" }
             val checked = end.checked ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
-            serialize(tx, end.context, checked.identityId)
+            revision.advance(tx, end.context.tenantId, end.revised)
             return writeEnd(tx, end.context, checked)
         }
 
@@ -152,11 +156,12 @@ class AssignmentGate(
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
 
-    /** Ein vorbereitetes `END_ASSIGNMENT`; [checked] fehlt bei `NO_EFFECT`. */
+    /** Ein vorbereitetes `END_ASSIGNMENT` mit den gesperrten Zählern [revised]; [checked] fehlt bei `NO_EFFECT`. */
     private class PreparedEnd(
         val handler: ProcessCandidateCommandHandler,
         val tx: Transaction,
         val context: ProcessCommandContext,
+        val revised: List<UUID>,
         val checked: CheckedEnd?,
     ) : PreparedProcessCommand {
         override val outcome =
@@ -174,9 +179,10 @@ class AssignmentGate(
     )
 
     /**
-     * `ASSIGN_ROLE` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] prüft wie
-     * [execute] ohne die `assignmentRevision` und schreibt nichts; [apply] erhöht die `assignmentRevision` und schreibt
-     * die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Fachmutation.
+     * `ASSIGN_ROLE` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] nimmt die Sperren
+     * von [execute] in dessen Reihenfolge, die `assignmentRevision` mit `lock` statt `advance` (SPEC-341 Nr. 11 c)),
+     * prüft wie [execute] und schreibt nichts; [apply] erhöht die `assignmentRevision` derselben Identitäten und
+     * schreibt die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung und ohne Fachmutation.
      */
     private inner class AssignHandler : ProcessCandidateCommandHandler {
         override val commandType = ASSIGN_ROLE_DECLARATION.commandType
@@ -196,15 +202,19 @@ class AssignmentGate(
         ): PreparedProcessCommand {
             val identityId = uuid(fields, "identityId")
             val roleId = uuid(fields, "roleId")
-            val checked = checkAssign(tx, context, identityId, roleId)
-            return PreparedAssign(this, tx, context, identityId, roleId, checked)
+            if (context.causes.unknown) throw rejected(context, identityId, roleId, "CAUSES_MISSING")
+            people.lock(tx, context.tenantId)
+            val revised = revisionIds(tx, context, identityId)
+            revision.lock(tx, context.tenantId, revised)
+            val checked = checkedAssignment(tx, context, identityId, roleId)
+            return PreparedAssign(this, tx, context, identityId, roleId, revised, checked)
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             val assign = prepared as? PreparedAssign
             require(assign != null && assign.handler === this && assign.tx === tx) { "fremd vorbereitet" }
             if (assign.checked == null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
-            serialize(tx, assign.context, assign.identityId)
+            revision.advance(tx, assign.context.tenantId, assign.revised)
             return write(tx, assign.context, assign.identityId, assign.roleId, assign.checked)
         }
 
@@ -212,13 +222,14 @@ class AssignmentGate(
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
 
-    /** Ein vorbereitetes `ASSIGN_ROLE`; [checked] fehlt bei `NO_EFFECT`. */
+    /** Ein vorbereitetes `ASSIGN_ROLE` mit den gesperrten Zählern [revised]; [checked] fehlt bei `NO_EFFECT`. */
     private class PreparedAssign(
         val handler: ProcessCandidateCommandHandler,
         val tx: Transaction,
         val context: ProcessCommandContext,
         val identityId: UUID,
         val roleId: UUID,
+        val revised: List<UUID>,
         val checked: Checked?,
     ) : PreparedProcessCommand {
         override val outcome =
@@ -239,12 +250,6 @@ class AssignmentGate(
     }
 
     /** Prüfungen von `ASSIGN_ROLE` ohne Schreiben; `null` bei bestehender Zuweisung. */
-    private fun checkAssign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): Checked? {
-        if (context.causes.unknown) throw rejected(context, identityId, roleId, "CAUSES_MISSING")
-        people.lock(tx, context.tenantId)
-        return checkedAssignment(tx, context, identityId, roleId)
-    }
-
     private fun checkedAssignment(
         tx: Transaction,
         context: ProcessCommandContext,
@@ -317,8 +322,13 @@ class AssignmentGate(
 
     /** Erhöht die `assignmentRevision` der Identität und, ist sie eine andere, der Identität ihrer Person (a)). */
     private fun serialize(tx: Transaction, context: ProcessCommandContext, identityId: UUID) {
+        revision.advance(tx, context.tenantId, revisionIds(tx, context, identityId))
+    }
+
+    /** Die Identität und, ist sie eine andere, die Identität ihrer Person: die Zähler nach a). */
+    private fun revisionIds(tx: Transaction, context: ProcessCommandContext, identityId: UUID): List<UUID> {
         val persons = directory.personIds(tx, context.tenantId, identityId).map(UUID::fromString)
-        revision.advance(tx, context.tenantId, (listOf(identityId) + persons).distinct())
+        return (listOf(identityId) + persons).distinct()
     }
 
     /** b): `PLANNED` ist zuweisbar; eine Dienstidentität verlangt eine wirksame Verantwortliche. */
@@ -544,8 +554,8 @@ class AssignmentGate(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
         )
-        private val ASSIGN_ROLE_DECLARATION = CommandDeclaration("ASSIGN_ROLE", FIELDS)
-        private val END_ASSIGNMENT_DECLARATION = CommandDeclaration("END_ASSIGNMENT", FIELDS)
+        private val ASSIGN_ROLE_DECLARATION = CommandDeclaration("ASSIGN_ROLE", FIELDS, candidate = true)
+        private val END_ASSIGNMENT_DECLARATION = CommandDeclaration("END_ASSIGNMENT", FIELDS, candidate = true)
 
         /** Die Befehle von [assign] und [end] mit ihren Feldern; Katalog und Typprüfung der Komposition lesen sie. */
         val DECLARATIONS = ProcessDeclarations(
