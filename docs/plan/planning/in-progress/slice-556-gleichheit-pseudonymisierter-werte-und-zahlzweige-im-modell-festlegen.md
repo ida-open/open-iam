@@ -86,7 +86,9 @@ schon festlegt.
 - Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
   Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
   `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`
-  Zahlen schon heute.
+  Zahlen schon heute. Die Sammlungsausdrücke der Regeln bindet
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) an; für sie gilt dann die Umwandlung nach
+  `SPEC-460` Nr. 5.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
   Zusage als [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
   greift die Rückführung in §4.
@@ -130,6 +132,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Klartext, auch nach einem Wechsel des Schlüssels; unbekannt ist der Vergleich bei einem vorgeschlagenen Wert, nach
       der Vernichtung des gemeinsamen Schlüssels und bei Werten verschiedener Art. „`if` mit zwei Zweigen desselben
       Typs“ nennt, dass `INTEGER` und `DECIMAL` sich in `if` und `coalesce` mischen und `DECIMAL` ergeben.
+- [ ] Doku-Update: `docs/user/eigenen-adapter-schreiben.md`, Abschnitt „Die Lesesicht der Policy“, nennt
+      `equalityForms` als Pflichtoperation mit ihren Randformen und `PDS-CT-06`, und dass der Adapter nicht nach
+      vernichteten Schlüsseln filtert; dazu `afterEqualityForms` der vorgesehenen Änderung für eigene Anwendungsfälle
+      ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
+- [ ] Signaturstand: `make port-signaturen-schreiben` nach der Port-Änderung, `make port-signaturen-check` grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -150,9 +157,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/` (`ExpressionValues`, `ModelEvaluation`, `ModelCaseState`, `MutationCondition`, `ModelExpressionTypes`) | update | Vergleich zweier pseudonymisierter Werte nach `SPEC-385` Nr. 4 a) und `SPEC-386` Nr. 4 a); Prüffall mit Textgleichheit; Typ und Wert von `if` und `coalesce` |
 | `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/…/engine/Evaluator.kt` | update | `ifType`, `coalesceType`; gewählter `INTEGER`-Wert als `DECIMAL` |
 | `blf/ports/blf-api/src/main/kotlin/…/api/PolicyData.kt` | update | `PolicyReadView.equalityForms` (`EqualityForm` liegt schon in `blf-api`) |
-| Umsetzungen der Lesesicht: `PostgresPolicyDataSource` (gespeicherte Formen, ohne Filter), `MutationReadView` (nachher die Formen der Mutation), `MemoryPolicyData` (Testkit), `BlfObjectPolicyData`, `NoPolicyData` (Referenzanwendung) | update | dieselbe Ursache, `SPEC-388` Nr. 7 b) |
-| `blf/core/blf-security/src/main/` (neuer Dekorator um `PolicyDataSource` mit `PseudonymKeyProvider`), Komposition (`Basiskomposition`, `BlfModelComposition`) | create, update | Formen eines Schlüssels mit `destroyedAt` ab der Vernichtung weglassen, `SPEC-388` Nr. 7 b); der Dekorator erhält `BudgetedPolicyReadView` (Nr. 7 e)) |
-| `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` |
+| `blf/ports/blf-api/src/main/kotlin/…/api/PlannedChange.kt` | update | `PlannedObjectChange.afterEqualityForms`, `SPEC-388` Nr. 1 b) |
+| Bildende Anwendungsfälle von `PlannedObjectChange`: `EngineObjectWriter`, `ObjectComponent` (setzen stabile Werte: pseudonymisieren vor `check`, Formen in `afterEqualityForms`); `ObjectWriteBack`, `RecalculationRightCheck` (berechnete Werte, nie pseudonymisiert: leere Abbildung) | update | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a) |
+| Umsetzungen der Lesesicht in Hauptquellen: `PostgresPolicyDataSource` (gespeicherte Formen, ohne Filter), `MutationReadView` (Vorherbild aus der Sicht, Nachherbild aus `afterEqualityForms`, leere Liste für entfernte), `ModelCaseState` (Prüffall), `MemoryPolicyData` (Testkit), `BlfObjectPolicyData`, `NoPolicyData` (Referenzanwendung) | update | dieselbe Ursache, `SPEC-388` Nr. 7 b) |
+| Umsetzungen der Lesesicht in Test- und Beispielquellen (`git grep "override fun relations("`): `PolicyDatenSicht` (Integration Postgres), `PostgresPolicyDataSourceTest`, `MutationReadViewTest`, `RuleGraphCalculationPreviewTest`, `DecisionFixture`, `GrantPolicyTest`, `GuardFixture`, `ModelPathTest`, `MutationModelComparisonTest`, `TenantModelPolicyTest`, `SecurityTest`, `blf-testing/verbraucher` `BeispielPolicy` | update | dieselbe Ursache; Doubles ohne pseudonymisierte Werte liefern die leere Liste |
+| `blf/core/blf-security/src/main/` (neuer Dekorator um `PolicyDataSource`, Aufruf von `keys` über das Paket `frist`), Komposition (`Basiskomposition`, `BlfModelComposition`) | create, update | `SPEC-388` Nr. 7 b): Formen eines Schlüssels mit `destroyedAt` ab der Vernichtung weglassen; Restfrist; Ausfall `POLICY_UNAVAILABLE`; erhält `BudgetedPolicyReadView` (Nr. 7 e)); gehört zu `ARC-061` (`ARCH-NEG-11`) |
+| `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Doku-DoD |
+| `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` mit allen Randformen |
 | `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`) und Fälle von `RuleChecker` und `Evaluator` | update | Fall je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
@@ -165,11 +177,12 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | P1 | zwei `D1`-Werte mit gemeinsamer Gleichheitsform: (i) gleiche Form im Objektzustand, (ii) Formen im Objektzustand unter verschiedenen Schlüsseln, gemeinsame unter dem früheren | `SPEC-385` Nr. 4 a), `SPEC-388` Nr. 7 b) | `eq` wahr, `ne` falsch: Erlaubnis mit `eq` `ALLOW`, mit `ne` `DENY`; Verbot mit `eq` `DENY` | Vergleich der Form im Objektzustand statt der Gleichheitsformen: (ii) wird unbekannt bzw. ungleich, Fall rot |
 | P2 | zwei `D1`-Werte, unter einem gemeinsamen Schlüssel verschiedene Gleichheitsformen | ebenda | `eq` falsch, `ne` wahr: Erlaubnis mit `eq` `DENY`, mit `ne` `ALLOW` | „gemeinsamer Schlüssel“ als „gleiche `keyId` irgendwo“ ohne Formvergleich bzw. `ne` als `not eq` über unbekannt: Fall rot |
 | P3 | zwei `D1`-Werte ohne gemeinsamen Schlüssel (disjunkte Schlüssel); `D1` neben `T1`; ein Wert ohne Form (Klartext aus dem Bestand) | `SPEC-385` Nr. 4 a), `SPEC-388` Nr. 7 b), `SPEC-240` Nr. 3 | unbekannt unter `eq` und `ne`; kein `EVALUATION_ERROR`, kein `POLICY_UNAVAILABLE` | ungleich statt unbekannt: Verbot mit `ne` greift nicht mehr bzw. Erlaubnis mit `ne` `ALLOW`, Fall rot; Ausnahme statt unbekannt: `FAILED`, Fall rot |
-| P3v | zwei `D1`-Werte, deren einzige gemeinsame Form unter einem Schlüssel liegt, den `keys` mit `destroyedAt` nennt, die Vernichtung noch nicht erfasst und `PURGE_KEY_FORMS` nicht gelaufen; dazu derselbe Fall mit einem Fehler von `keys` | `SPEC-388` Nr. 7 b), `SPEC-240` Nr. 3, `SPEC-235` Nr. 7 d) | unbekannt unter `eq` und `ne` ab der Vernichtung, wie P3; der Dekorator nennt die Form nicht. Fehler von `keys`: der Abruf wirft, keine leere Liste | Formen eines vernichteten Schlüssels zählen (Filter am erfassten Stand oder kein Dekorator): `eq` wahr, Erlaubnis `ALLOW`, Fall rot; Fehler als leere Liste: Fall rot |
+| P3v | zwei `D1`-Werte, deren einzige gemeinsame Form unter einem Schlüssel liegt, den `keys` mit `destroyedAt` nennt, die Vernichtung noch nicht erfasst und `PURGE_KEY_FORMS` nicht gelaufen; dazu derselbe Fall mit einem Fehler von `keys` | `SPEC-388` Nr. 7 b), `SPEC-240` Nr. 3, `SPEC-235` Nr. 7 d) | unbekannt unter `eq` und `ne` ab der Vernichtung, wie P3; der Dekorator nennt die Form nicht. `keys` wirft, blockiert über die Restfrist oder liefert nichts: Entscheidung und Abfrage `POLICY_UNAVAILABLE`, Vergleich vorher und nachher weist mit `POLICY_UNAVAILABLE` ab, nie `ACCESS_DENIED` oder `ALLOW`; danach erreichbar: nächste Sicht liest neu (`SEC-530` (d)) | Formen eines vernichteten Schlüssels zählen (Filter am erfassten Stand oder kein Dekorator): `eq` wahr, Erlaubnis `ALLOW`, Fall rot; Ausfall als leere Liste: unbekannt, Verbot `DENY` statt `POLICY_UNAVAILABLE`, Fall rot; Aufruf ohne Frist: Entscheidung blockiert, Fall rot; Ausfall gehalten: Aufruf danach rot |
 | P4 | zwei `T1`-Werte, gleiche und verschiedene Form | `SPEC-385` Nr. 4 a), `SPEC-237` Nr. 4 | gleiche Form: `eq` wahr; verschiedene: `eq` falsch, `ne` wahr; nie unbekannt | `T1` über `equalityForms` (leer): unbekannt, Fall rot |
 | P5 | ein Wert fehlt (Attribut nicht gesetzt); ein Wert unbestimmt | `SPEC-385` Nr. 4 | fehlend: unbekannt. Unbestimmt ist nicht erreichbar: Pseudonymisiert sind nur nicht berechnete Attribute (`SPEC-235` Nr. 1), kein Fall | fehlender Wert als ungleich: Fall rot |
 | P6 | `subject.*` gegen `resource.*` (Ressource vom Typ `identity`) und `resource.*` gegen `target.*` desselben Attributs; gleiche `attributeId` an verschiedenen Typen; `proposed` gegen gespeicherten Wert bei `NEW` | `SPEC-186` Nr. 5, `SPEC-385` Nr. 8 c) | Quellen wie P1/P2 entschieden; verschiedene Typen: `RULE_PACKAGE_REJECTED` am Knoten des `attr` (`SPEC-387` Nr. 9 b) (1)); `proposed`: unbekannt, keine Anfrage trägt Form (`POL-CT-19` unverändert) | Vergleich mit dem vorgeschlagenen Wert über Formen: Erlaubnis `ALLOW`, Fall rot |
 | P7 | P1 bis P4 im Änderungsvergleich: (i) beide Seiten bestimmt, nachher mit dem neu gesetzten Wert; (ii) pseudonymisierter Wert neben offenem Teil (`subject.*` geändert nach `SPEC-386` Nr. 4 b)); (iii) vorher und nachher offen mit gleichem Klartext unter verschiedenen Schlüsseln | `SPEC-386` Nr. 4 a) | (i) wie P1 bis P4 mit den Formen der Mutation: eine Änderung, nach der `eq` für `i` wahr wird, ist `OWN_ADVANTAGE_REJECTED`, dieselbe für eine andere Person gelingt; (ii) offen, Erlaubnis möglich: eigener Vorteil abgewiesen; (iii) Restausdrücke gleich, kein Vorteil | (ii) unbekannt statt offen: Vorteil übersehen, Fall rot; (iii) Gleichheit der Form statt nach `SPEC-385` Nr. 4 a): Vorteil gemeldet, Fall rot; (i) nachher ohne die Formen der Mutation: unbekannt, Vorteil übersehen, Fall rot |
+| P7v | Änderung eines gespeicherten `D1`-Werts X auf den Klartext Y der eigenen Identität, Bedingung `eq(resource.a, subject.a)`; gespeicherte Formen von X unter K1, Y der Identität unter K1, neue Form unter K2 mit Gleichheitsformen unter K1 und K2 in `afterEqualityForms`; dazu ein Attribut, das die Änderung entfernt | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a) | `OWN_ADVANTAGE_REJECTED` (`SEC-530` (b)); dieselbe Änderung zu Gunsten einer anderen Person gelingt; entferntes Attribut: nachher leere Liste, unbekannt | Nachherbild reicht `equalityForms` an die Quelle durch (`by source`): Formen von X, `eq` falsch, Vorteil übersehen, Fall rot; Formen nicht in `afterEqualityForms`: unbekannt, Erlaubnis nicht möglich, Vorteil übersehen, Fall rot |
 | Z1 | `if(BOOLEAN, INTEGER, DECIMAL)` und `if(BOOLEAN, DECIMAL, INTEGER)` in Regel und Modell | `SPEC-460` Nr. 5, 6 | angenommen, Typ `DECIMAL`; der gewählte `INTEGER`-Zweig ergibt `DECIMAL` desselben Zahlenwerts. `if(BOOLEAN, INTEGER, TEXT)` bleibt abgewiesen, Pfad am Knoten | Prüfung zurück auf Typgleichheit: Annahme rot; Ergebnistyp des ersten Zweigs: Typ `INTEGER`, Fall rot |
 | Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
 | Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
@@ -182,15 +195,19 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | `SPEC-385` Kopf: Ausführung auch von [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Kopf; kein Code |
 | `SPEC-385` Nr. 4 a) | `ExpressionValues` macht heute jeden pseudonymisierten Wert außer unter `exists`/`isNull` unbestimmt: ändert sich; `ModelCaseState` liefert die Textgleichheit des Prüffalls; P1 bis P6 |
 | `SPEC-386` Nr. 4 a), Typ nach `SPEC-460` Nr. 5 und Nr. 6 | Präzisierung des Verweises (Nr. 7 legt keinen Typ fest); `MutationCondition` typisiert nach dem Knoten; Z4 |
-| `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` macht heute einen pseudonymisierten Wert neben einem offenen Teil unbestimmt: ändert sich; `MutationReadView` nachher mit den Formen der Mutation; P7 |
+| `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` macht heute einen pseudonymisierten Wert neben einem offenen Teil unbestimmt: ändert sich; `MutationReadView` nachher mit den Formen aus `afterEqualityForms`, nie denen des vorherigen Werts; P7, P7v |
+| `SPEC-388` Nr. 1 b): `afterEqualityForms`, Pseudonymisierung vor `check`, Vorher- und Nachherbild | `PlannedChange.kt`; bildende Anwendungsfälle nach der Dateitabelle; Reihenfolge nach §6; P7v |
 | `SPEC-388` Tabelle, Nr. 7 Signatur und b), `PDS-CT-06` | Port in `blf-api` wächst; jede Umsetzung der Lesesicht nach der Dateitabelle; Vertragsfall im Testkit nennt gespeicherte Formen |
-| `SPEC-388` Nr. 7 b): Dekorator mit derselben Bedingung wie Auswahl und Regeln (`keys` ohne `destroyedAt`, `SPEC-236` Nr. 3 a)) | neuer Dekorator in `blf-security`, in jeder Komposition um die `PolicyDataSource` der Policy und des Vergleichs vorher und nachher; P3v |
+| `SPEC-388` Nr. 7 b): Dekorator mit derselben Bedingung wie Auswahl und Regeln (`keys` ohne `destroyedAt`, `SPEC-236` Nr. 3 a)), Restfrist, Ausfall `POLICY_UNAVAILABLE` | neuer Dekorator in `blf-security`, in jeder Komposition um die `PolicyDataSource` der Policy, des Vergleichs vorher und nachher und der Vorschau; P3v |
+| `SPEC-081` `ARCH-NEG-11`: Dekorator gehört zu `ARC-061`; `spec/architecture.md` `ARC-061`, `ARC-083` | kein Gate (`ARCH-NEG-11` hält das Review); der Dekorator liegt in `blf-security`, kein anderer Teil des Lesepfads ruft `keys` |
+| `SPEC-082` `ARCH-NEG-40` a): Paket `frist` ruft auch `keys` | Aufruf des Dekorators über `frist`; `architecture-check` unverändert |
+| `SPEC-057` `SEC-530`, `THR-028` Negativtest | Fälle (a) bis (d) in `make test`, getaggt mit `SEC-530`; P3v, P6, P7, P7v |
 | `SPEC-235` Nr. 7 b): geschlossene Liste der Nutzer der Gleichheitsformen | Gleichheitsauswahl und Eindeutigkeit unverändert; Regeln siehe §1; Modell neu über `SPEC-385` Nr. 4 a) |
 | `SPEC-237` Nr. 4: Gleichheit rückführbarer Formen auch im Modell | P4; kein weiterer Code |
 | `SPEC-238` Nr. 1: Zulässigkeit im Modell, Auswertung nach `SPEC-385` Nr. 4 a) | `ModelExpressionTypes.protectedOutside` hält die Zulässigkeit schon (Paar aus `typeId` und `attributeId`); P6 |
 | `SPEC-240` Nr. 3: Modell nutzt Formen eines vernichteten Schlüssels ab der Vernichtung nicht mehr | Dekorator nach `SPEC-388` Nr. 7 b); P3v |
 | `SPEC-460` Nr. 5: Menge der Argumente mit gemeinsamem Typ | `eq`/`ne` mischen Zahlen schon (`RuleChecker.comparisonType`, `ModelExpressionTypes.comparable`); `containsItem` im Modell ebenso; `in` und Regeln mit `containsItem` siehe §1; `if` und `coalesce` ändern sich (Z1 bis Z4) |
-| `THR-028` Minderung | kein Code; P6, P7 |
+| `THR-028` Minderung und Negativtest `SEC-530` | kein Code; P6, P7, P7v |
 | Rückverfolgung [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | kein Code |
 
 Die Spalte Erwartung gilt mit dem Spec-Commit dieses Durchgangs. Für a) setzt sie voraus, dass der Operator
@@ -240,13 +257,14 @@ dasteht.
 
 - Ein Vergleich, der zwei pseudonymisierte Werte gleich nennt, kann ein Recht gewähren. Jede Zelle P1 bis P6 braucht
   deshalb einen `DENY`-Fall neben dem `ALLOW`-Fall.
-- Die Gleichheitsformen in der Lesesicht dürfen weder Klartext noch Form in Entscheidung, Restausdruck oder
-  Fehlermeldung tragen
+- Die Gleichheitsformen in der Lesesicht dürfen weder Klartext noch Form in Entscheidung, Erklärung, Audit-Ereignis
+  oder Fehlermeldung tragen; im Restausdruck steht der Wert intern nach `SPEC-386` Nr. 4 a) und verlässt ihn nie
   ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative „Wert
   für die Policy“).
 - Annahme, nicht im Code geprüft: Die Prüfung auf eigene Vorteile (`ObjectMutationRights.check`) läuft nach der
-  Pseudonymisierung, sodass das Nachherbild die Formen der Mutation tragen kann (`SPEC-386` Nr. 4 a)). Hält sie nicht,
-  bildet der Implementer die Formen vor der Prüfung; ein Nachherbild ohne Formen ließe P7 (i) einen Vorteil übersehen.
+  Pseudonymisierung, sodass `afterEqualityForms` die Formen der Mutation tragen kann (`SPEC-388` Nr. 1 b)). Hält sie
+  nicht, ordnet der Implementer die Pseudonymisierung vor die Prüfung, wie `SPEC-388` Nr. 1 b) verlangt; ein
+  Nachherbild ohne Formen ließe P7v einen Vorteil übersehen.
 - Rückführung nach §4 (`in-progress` → `next`): entfallen. Die Operation der Lesesicht braucht Umsetzungen im
   Persistenzadapter, im Testkit und in der Referenzanwendung; der Planner trennt b) dennoch nicht ab, weil b) klein
   ist und den Umfang von a) nicht ändert (§4).
