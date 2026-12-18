@@ -465,18 +465,22 @@ internal class ModelCaseReader(
             DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
             DataType.BOOLEAN -> TypedValue.Bool(value.boolean())
             DataType.DATE -> ObjectValue.Date(date(value))
-            DataType.UUID -> TypedValue.Text(value.text().also {
-                if (!UUID_FORM.matches(it)) malformed(value.path, "keine UUID in Kleinschreibung")
-            })
-            DataType.ENUM -> TypedValue.Text(value.text().also {
-                if (it !in property.enumValues.orEmpty()) malformed(value.path, "keine Konstante der Werteliste")
-            })
+            DataType.UUID -> TypedValue.Text(matching(value, UUID_FORM, "keine UUID in Kleinschreibung"))
+            DataType.ENUM -> TypedValue.Text(constant(value, property))
         }
         if (value.violations.clean(value.path) && !property.acceptsNumericConstraints(parsed)) {
             malformed(value.path, "Attributgrenze im Prüffall verletzt")
         }
         return parsed
     }
+
+    private fun matching(value: ModelField, form: Regex, reason: String): String =
+        value.text().also { if (!form.matches(it)) malformed(value.path, reason) }
+
+    private fun constant(value: ModelField, property: PropertyDefinition): String =
+        value.text().also {
+            if (it !in property.enumValues.orEmpty()) malformed(value.path, "keine Konstante der Werteliste")
+        }
 
     /** `JJJJ-MM-TT` mit den Jahren 0001 bis 9999 (SPEC-460 Nr. 4). */
     private fun date(value: ModelField): LocalDate {

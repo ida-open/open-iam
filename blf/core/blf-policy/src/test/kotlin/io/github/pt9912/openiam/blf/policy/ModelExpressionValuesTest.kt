@@ -161,6 +161,23 @@ class ModelExpressionValuesTest {
     }
 
     /**
+     * A3 im Prüffall: Der Wert eines pseudonymisierten Attributs steht als Form; `exists` ist mit ihm wahr und ohne
+     * ihn falsch, `eq` mit demselben Attribut auch bei gleicher Form unbekannt.
+     *
+     * @spec SPEC-384 Nr. 4
+     * @spec SPEC-186 Nr. 5
+     */
+    @Test
+    fun `Pruefall liest einen pseudonymisierten Wert als Form`() {
+        val present = listOf(
+            ticketCase("mit", "ALLOW", mapOf("secret" to "form-1")), ticketCase("ohne", "DENY", emptyMap()),
+        )
+        check(model(rules = listOf(ticketRule(op("exists", secret))), cases = present)).accepted()
+        val compared = listOf(ticketCase("gleich", "DENY", mapOf("secret" to "form-1")))
+        check(model(rules = listOf(ticketRule(op("eq", secret, secret))), cases = compared)).accepted()
+    }
+
+    /**
      * A4: `eq` und `ne` über Text und Zahl der Sicht und `containsItem` über eine Liste aus `TEXT` mit einer Zahl der
      * Sicht sind Typfehler: `FAILED` mit `POLICY_UNAVAILABLE`.
      *
@@ -223,6 +240,7 @@ class ModelExpressionValuesTest {
                 Triple("day", "0000-01-01", "day"),
                 Triple("day", "2026-02-30", "day"),
                 Triple("day", "2026-2-1", "day"),
+                Triple("day", "-0001-01-01", "day"),
                 Triple("state", "DONE", "state"),
                 Triple("tags", listOf("a", 1), "tags[1]"),
                 Triple("tags", listOf("a", "b", "c"), "tags"),
