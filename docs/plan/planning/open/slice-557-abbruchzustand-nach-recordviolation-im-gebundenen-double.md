@@ -32,7 +32,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Spec-Nachschau von
-[slice-555](../in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) (N-1).
+[slice-555](../done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) (N-1).
 `SPEC-446` Nr. 3 g) sagt: Nach einer `RecordViolation` lässt sich die Transaktion allein zurückrollen. Das gebundene
 Double des Testkits schreibt nach einer abgefangenen Verletzung dennoch fest (`MemoryUnitOfWork` ruft `commit` nach
 jeder normal endenden Arbeit), und kein Vertragsfall von `RecordStore` oder `UnitOfWork` prüft den Zustand. Ein Modul,

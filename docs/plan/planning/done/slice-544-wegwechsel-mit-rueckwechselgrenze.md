@@ -399,7 +399,7 @@ Code dieses Slice tut das schon (Zeile 27); er hängt nicht an jenem Commit.
 3. Zweite Folgeinstanz zum selben Ereignis: *eingetreten* als Fehler der Festlegung in `SPEC-401` Nr. 4 f).
    [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) ist angenommen, Träger von
    Spezifikation, Kern und Fällen ist
-   [slice-555](../in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md). Bis dahin folgt
+   [slice-555](../done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md). Bis dahin folgt
    der Code
    dem geltenden Wortlaut von f); der Fall im Referenzpaket hält zwei Folgeinstanzen fest und kippt mit slice-555.
 4. Rechtezähler bei `END_ASSIGNMENT` ohne Beenden: *eingetreten* und in diesem Slice gebaut; der Code folgt
@@ -411,7 +411,7 @@ Code dieses Slice tut das schon (Zeile 27); er hängt nicht an jenem Commit.
   bei einem zweiten Befehlsschritt eine zweite Folgeinstanz zum selben Ereignis an und bei neuerer Version an einem
   erneut erreichten Schritt keine. Entschieden in
   [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md), Träger
-  [slice-555](../in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md).
+  [slice-555](../done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md).
 - *Neue Klasse, offen:* Beim Rechtezähler wich vorhandener Code von `SPEC-386` Nr. 6 ab, und vorgeschlagen war, den
   Satz der Spezifikation nach dem Code zu schreiben. Die Spezifikation ist das Zielbild; nur ein Fehler in ihr bewegt
   sie, und dann über ADR oder Spec-Änderung mit eigener Begründung (wie bei der Folgeinstanz). Gezählt in
