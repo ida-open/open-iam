@@ -1,6 +1,6 @@
 # ADR-0122: Folgeinstanz je Elterninstanz und Auslöseereignis
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-18
 
