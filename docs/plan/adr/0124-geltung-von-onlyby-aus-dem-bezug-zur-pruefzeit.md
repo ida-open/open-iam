@@ -12,7 +12,9 @@ Regelpakets)“, [ADR-0046](0046-urheber-und-prozessbefehle.md).
 **Schärft:**
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9,
 [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
-[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 2.
+[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 2,
+[`ARC-086`](../../../spec/architecture.md#arc-086) und die Tabelle
+[Verträge zwischen den Modulen](../../../spec/architecture.md#verträge-zwischen-den-modulen) der Sicht.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR).
@@ -75,14 +77,16 @@ Der Spec-Satz (SPEC-402 Nr. 9, neuer Buchstabe zum Vertrag) entsteht erst nach d
   verschieden sind, gleich wer aktiviert hat.
 - Negativ: Jede Prüfung mit `onlyBy` liest ihren Bezug. Ein Modul, das einen Bezug führt, muss zur Prüfung gebunden
   sein; sonst zählt der Eintrag.
-- Folgepflicht nach Annahme: Spec-Satz zum Vertrag in SPEC-402 Nr. 9; danach der Bau beider Pfade.
+- Folgepflicht nach Annahme: Spec-Satz zum Vertrag in SPEC-402 Nr. 9 und seine Zeile in der Tabelle „Verträge zwischen
+  den Modulen“ der Sicht (deklariert in `blf-api`, umgesetzt von `blf-catalog`, `open-iam-provisioning` und
+  `open-iam-governance`, aufgerufen von der Auswahl); danach der Bau beider Pfade.
 
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| a-check | `open-iam-access` und `blf-engine` importieren die Auswahl aus `blf-api` und keine eigene | `make architecture-check` |
-| Fälle je Pfad | Matrix Pfad × Art × Personenstand × weitere Einträge, rot unter Mutation „Rolle übergangen“ | `make test` |
+| a-check | Vertrag und Auswahl liegen in `blf-api`; die bestehenden Importregeln (SPEC-061) halten, dass kein Kern-Modul ein IAM-Modul importiert, sodass beide Pfade die Auswahl allein aus `blf-api` erreichen | `make architecture-check` |
+| Fälle je Pfad | eine Matrix Pfad × Art × Personenstand × weitere Einträge, gegen beide Pfade mit denselben Erwartungen gefahren; rot unter Mutation „Rolle übergangen“ und unter einer abweichenden Auswahl in einem der Pfade. Dass kein Pfad eine eigene Auswahl führt, hält diese gemeinsame Matrix, nicht a-check: eine Importregel sieht eine nachgebaute Funktion nicht | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -95,6 +99,7 @@ SPEC-402 Nr. 9 hinzu.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-18 | Proposed | slice-558 |
+| 2026-12-18 | Proposed, nach Spec-Review: Kante der Sicht in `Schärft:` und Folgepflicht, Fitness Function ohne Anspruch an a-check, den eine Importregel nicht trägt | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

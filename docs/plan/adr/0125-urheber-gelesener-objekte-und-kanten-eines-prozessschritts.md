@@ -57,14 +57,23 @@ Wir wählen **B — Urheber der gelesenen Stände**:
 1. Ein Schritt, der `EVALUATE_RULE` oder `APPLY_COMMAND` auswertet, vereinigt in die Urheber seiner Wirkung
    (SPEC-386 Nr. 8 c)) die `causes` jedes Objekts, das er über einen Relationspfad liest, und jeder Kantenmenge, über
    die er geht. Das gilt für jede Art von Auslöser, auch für deklarierte Ereignisse und `RelationChanged.v2`.
-2. Die Urheber eines gelesenen Objekts sind die `causes` der Herkunft der gelesenen Version. Fehlt sie, gilt die
-   Version als Version mit unbekannten Urhebern nach SPEC-402 (`unknown`).
+2. Die Urheber eines gelesenen Objekts sind die `causes` der Herkunft der gelesenen Version. Fehlt sie, gilt die Version
+   als Version mit unbekannten Urhebern nach SPEC-402 (`unknown`). Ebenso gilt eine Kantenmenge ohne Träger nach Nr. 3
+   als `unknown`.
 3. Eine **Kantenmenge** ist die Menge der Relationen einer Art an einem Objekt in einer Richtung (Quelle → Ziel oder
    umgekehrt). Jede Transaktion, die in einer Kantenmenge eine Relation anlegt oder entfernt, schreibt an ihr die
    `causes` dieser Änderung fest. So trägt auch ein Entfernen seine Urheber. Den Träger stellt der Persistenzadapter
    in derselben Transaktion wie die Relation; der Port gehört zu `blf-api` (SPEC-441).
-4. Die Vereinigung hängt nicht davon ab, wann die gelesene Änderung geschah. Auch Urheber einer Änderung vor dem
-   Auslöser zählen.
+4. **Lesart von [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g):** Der Satz nennt „die
+   Personen, deren Handlungen die Verarbeitung ausgelöst haben“, und sagt nicht, ob eine Änderung, die der Schritt liest
+   und die vor dem Auslöser geschah, die Verarbeitung auslöst. Die Entscheidung liest sie als auslösend. Grund ist der
+   folgende Satz derselben Stelle: Das Ergebnis hängt, außer in den dort genannten Fällen, nicht davon ab, wann
+   verarbeitet wird. Eine Grenze am Auslöser machte es davon abhängig, ob eine gelesene Änderung kurz vor oder kurz nach
+   dem Auslöser festgeschrieben wurde. Die Vereinigung hängt deshalb nicht davon ab, wann die gelesene Änderung geschah.
+   Nach der Annahme wird diese Lesart Spec-Satz und trägt dort die Markierung „Lesart der Spezifikation“. Hält der
+   Operator sie nicht, ist das CR-Bedarf nach
+   [MR-006](../../../harness/conventions/MR-006-change-requests-im-repository.md) zum Satz der auslösenden Personen;
+   Option C ist dann keine Ausweichlösung, weil sie die Zeitunabhängigkeit verletzt.
 
 Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleibt der Ausgang der Bedrohung *offen*.
 
@@ -72,7 +81,7 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — nichts tun, Ausgang *akzeptiert* | kein Bau | widerspricht [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“; nur per Change Request zulässig |
+| A — nichts tun, Ausgang *akzeptiert* | kein Bau | widerspricht [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“ schon für Änderungen nach dem Auslöser, also unter jeder Lesart von Nr. 4; nur per Change Request zulässig |
 | **B — Urheber der gelesenen Stände** (Objektversion und Kantenmenge) | zeitunabhängig wie [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); fängt auch ein Entfernen; Objektseite nutzt die bestehende Versionsherkunft | neuer Träger je Kantenmenge im Schema und Port; weist auch ab, wenn ein Begünstigter vor langer Zeit ein gelesenes Objekt geändert hat |
 | C — allein Änderungen nach dem Auslöser der Instanz | weniger Abweisungen | braucht eine Commit-Ordnung über Objekte und Relationen hinweg; das Ergebnis hängt vom Zeitpunkt der Verarbeitung ab, entgegen [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) |
 | D — offene Urheber (SPEC-386 Nr. 8 e)) auch für Lesungen der Prozessdefinitionen | bestehender Mechanismus | Einträge entfallen mit den Aufträgen, die Instanz hat keinen solchen Auftrag; zeitabhängig wie C |
@@ -83,7 +92,19 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 - Positiv: Das Beispiel der Bedrohung endet mit `OWN_ADVANTAGE_REJECTED`. Die Instanz mit `RelationChanged.v2` liest
   die Quelle als auslösendes Objekt und trägt die Urheber der Kantenmenge, über die sie geht.
 - Negativ: Ein Begünstigter, der ein gelesenes Objekt oder eine Kante früher selbst geändert hat, wird abgewiesen, auch
-  wenn diese Änderung nichts mit der Instanz zu tun hat. Das ist fail-closed; einen Vorteil gewinnt niemand.
+  wenn diese Änderung nichts mit der Instanz zu tun hat. Das ist fail-closed; einen Vorteil gewinnt niemand. Die Folge
+  hängt an der Lesart in Nr. 4.
+- Negativ, Bestand ohne Herkunft: Eine Objektversion ohne `provenance` (zulässig nach SPEC-441 Nr. 4 f) (1)) und jede
+  Kantenmenge, die vor dem Bau des Trägers zuletzt geändert wurde, gelten als `unknown` (Nr. 2). Nach SPEC-402 Nr. 8
+  führt eine Instanz, die über einen Pfad in solchen Bestand liest, allein entziehende Befehle aus (`END_ASSIGNMENT`,
+  `DELETE_RELATION`); jeder andere Befehl und jede Activity führen sie nach `FAILED` (`CAUSES_MISSING`). Ein Prozess,
+  der über Relationspfade liest und zuweist oder anlegt, wirkt also nach dem Wechsel nicht mehr, bis das gelesene Objekt
+  bzw. die Kantenmenge neu geschrieben ist; die nächste Änderung bringt ihre `causes` mit.
+- Umgang mit dem Altbestand: Urheber werden nicht nachträglich gesetzt. Sie lassen sich nicht wissen, und eine leere
+  Menge als Ersatz wäre fail-open, weil sie die Urheber der Bedrohung verschwiege. Wer einen solchen Prozess betreibt,
+  schreibt die gelesenen Objekte bzw. Kantenmengen einmal neu, als berechtigte Person, die dann Urheber ist; die
+  Nutzerdoku des bauenden Slice nennt diesen Weg und die Instanzen, die bis dahin mit `CAUSES_MISSING` enden. Der
+  Operator nimmt diese Folge mit der Annahme an.
 - Annahme, nicht gemessen: Der Träger je Kantenmenge kostet je Änderung einer Relation zwei Schreibvorgänge im selben
   Commit. Hält das gegen die Last nach
   [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) nicht, entscheidet eine
@@ -109,6 +130,7 @@ reißt; der Lauf steht mit Stand und Zahl in der Closure-Notiz des bauenden Slic
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-18 | Proposed, Ausgang der Bedrohung zur Annahme durch den Betreiber | slice-558 |
+| 2026-12-18 | Proposed, nach Spec-Review: Nr. 4 als Lesart benannt, Folge für Bestand ohne Herkunft in den Konsequenzen | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
