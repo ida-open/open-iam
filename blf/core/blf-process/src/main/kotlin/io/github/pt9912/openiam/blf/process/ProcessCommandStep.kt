@@ -77,9 +77,10 @@ internal fun interface InstanceInsert {
 }
 
 /**
- * Fälliger `APPLY_COMMAND` des Kerns. Bei einem Auslöser `ObjectChanged.v2` ohne [standwahl] oder ohne
- * [ProcessCandidateCommandHandler] endet er auf dem Weg ohne gebundenen Handler (SPEC-401 Nr. 3 b)). Bei einem anderen
- * Auslöser oder ohne Ereignisversion der Instanz wertet er die Felder am Stand beim Schritt aus und ruft `execute`.
+ * Fälliger `APPLY_COMMAND` des Kerns. Unter `ObjectChanged.v2` mit festgehaltener Ereignisversion endet er ohne
+ * [standwahl] oder ohne [ProcessCandidateCommandHandler] auf dem `EVALUATION_ERROR`-Pfad ohne gebundenen Handler
+ * (SPEC-401 Nr. 3 b)). Bei einem anderen Auslöser oder ohne Ereignisversion der Instanz wertet er die Felder am Stand
+ * beim Schritt aus und ruft `execute`.
  * Sonst wählt [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz
  * `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected`
  * aus Wahl, Vorbereitung und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit
@@ -120,7 +121,8 @@ internal class ProcessCommandStep(
         if (replay != null) return null
         val chooser = standwahl
         val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
-        val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
+        val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED &&
+            current.triggerObjectVersion != null
         val handler = if (underStandwahl && (chooser == null || candidateHandler == null)) {
             null
         } else {

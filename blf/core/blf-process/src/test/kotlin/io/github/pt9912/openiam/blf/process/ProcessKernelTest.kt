@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -49,6 +50,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -63,6 +65,7 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.Step
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -597,6 +600,60 @@ class ProcessKernelTest {
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> bound.start(tx, tenant, entry) }
 
         assertEquals(StepOutcome.STEPPED, bound.step(bound.claim(tenant).single()))
+        val effect = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
+            "roleId" to TypedValue.Text(UUID(0, 2).toString()))
+        assertEquals(listOf("ASSIGN_ROLE" to effect), handlerInputs)
+    }
+
+    /**
+     * Schritt eines Kerns ohne Standwahl, dessen Paket mit fremden Deklarationen gelesen ist: `ASSIGN_ROLE` ist dort
+     * `candidate`, der Auslöser ist `ObjectChanged.v2`. Hält die Instanz eine Ereignisversion fest, endet der Schritt
+     * mit `EVALUATION_ERROR` als [StepSourceFailure], und `execute` läuft nicht. Ohne Ereignisversion ruft derselbe
+     * Schritt `execute` mit den ausgewerteten Feldern.
+     *
+     * @spec SPEC-401 Nr. 3 b) Schritt unter Nr. 4 ohne Bindung folgt dem EVALUATION_ERROR-Pfad, nie execute
+     * @spec SPEC-401 Nr. 3 b) Instanz ohne festgehaltene Ereignisversion behält execute
+     */
+    @Test
+    fun `unter ObjectChanged endet ein Befehl ohne Standwahl mit Ereignisversion ohne execute`() {
+        val (_, stored) = assigning("""{"eventType": "ObjectChanged.v2", "typeId": "identity"}""")
+        val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", assignmentFields, candidate = true)),
+            emptyList())
+        val definition = RulePackageReader.read(stored.toByteArray(), foreign).content.processes.single()
+        val apply = definition.steps.single() as Step.ApplyCommand
+        val commands = ProcessCommandStep(
+            mapOf("ASSIGN_ROLE" to handler("ASSIGN_ROLE", assignmentFields)), null,
+            ProcessCommandModes { _, _, _, _ -> null }, ledger, ProcessInstances(records),
+            ProcessAwaiting(records, Clock { now }, Duration.ofDays(30), 1), records,
+            object : AuditWriter {
+                override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                    appended += events
+                }
+            },
+            Clock { now }, { _, instance, ref -> inputs(ref.stepId, instance.correlationId) },
+            { instance, step -> ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId,
+                step.stepId, "${instance.instanceId}:${step.stepId}:0", null, instance.causes,
+                instance.correlationId) },
+            { _, _, _, _, _, _, _, _, _ -> error("keine Folgeinstanz erwartet") },
+        )
+        val instance = ProcessInstance(
+            tenant, UUID(0, 7), "p", "a", "1", "d", UUID(0, 1), Events.CAUSES, "RUNNING", "c", "apply", emptyList(),
+            0, 1, triggerObjectVersion = 1,
+        )
+        fun run(current: ProcessInstance) = unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
+                "${current.instanceId}:apply:0")
+            commands.execute(tx, current, definition, apply, StepRef("p", "1", "d", "a", "apply"), key, null,
+                CounterMode.SHARED)
+        }
+        thrown = null
+
+        val failure = assertThrows<StepSourceFailure> { run(instance) }
+        assertEquals(ErrorCode.EVALUATION_ERROR, (failure.failure as BlfException).code)
+        assertEquals(0, handlerCalls)
+
+        assertEquals(null, run(instance.copy(instanceId = UUID(0, 8), triggerObjectVersion = null)))
+        assertEquals(1, handlerCalls)
         val effect = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
             "roleId" to TypedValue.Text(UUID(0, 2).toString()))
         assertEquals(listOf("ASSIGN_ROLE" to effect), handlerInputs)
