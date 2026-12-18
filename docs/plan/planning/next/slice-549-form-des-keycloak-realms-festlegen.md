@@ -20,7 +20,7 @@ Provisionierungsziel; Gegenstand ist der Realm, den die Abbildung nennt).
 Historie (Festlegung durch den Architect, Teil A).
 Gelesen: `SPEC-220` Nr. 1 a), Nr. 6 a) mit (1) und (2) · `SPEC-450` Nr. 3.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-549`
 
 **Autor:** Claude (Planner, Closure von slice-548). **Datum:** 2026-12-18.
 
