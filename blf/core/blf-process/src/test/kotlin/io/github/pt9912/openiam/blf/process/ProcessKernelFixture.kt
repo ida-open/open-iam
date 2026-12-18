@@ -209,6 +209,9 @@ abstract class ProcessKernelFixture {
     protected val handlerInputs = mutableListOf<Pair<String, Map<String, TypedValue>>>()
     protected var roleId = UUID(0, 2)
 
+    /** Ergebnis jedes Handler-Aufrufs, das der Handler ohne [thrown] liefert. */
+    protected var outcome: () -> CommandResult.Outcome = { CommandResult.Outcome.APPLIED }
+
     /**
      * Handler einer Befehlsart. Unter der Standwahl zählt und prüft `prepare` wie `execute`, `apply` liefert dessen
      * Ergebnis; beide Wege tragen dieselben Beobachtungen in [handlerCalls] und [handlerInputs].
@@ -225,7 +228,7 @@ abstract class ProcessKernelFixture {
             handlerCalls++
             handlerInputs += type to fields
             thrown?.let(::raise)
-            return CommandResult(CommandResult.Outcome.APPLIED, UUID(0, 5))
+            return CommandResult(outcome(), UUID(0, 5))
         }
 
         override fun prepare(

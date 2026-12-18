@@ -94,9 +94,12 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
  * `FAILED`. Ein Absturz zählt als Versuch: Die Lease läuft ab, und die nächste Übernahme setzt am offenen Schritt fort.
  * In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
  *
- * Den Rechtezähler nimmt der Schritt als erste Anweisung (SPEC-386 Nr. 6): erhöhend für `END_ASSIGNMENT` und für einen
- * Befehl, für den [commandModes] `ADVANCE` nennt, sonst geteilt. Verlangt der Befehl nach der Auswertung seiner Felder
- * einen anderen Modus als den gehaltenen, beginnt der Schritt nach dem Rollback mit diesem neu.
+ * Den Rechtezähler nimmt der Schritt als erste Anweisung (SPEC-386 Nr. 6): erhöhend für ein `END_ASSIGNMENT`, das eine
+ * Zuweisung beendet, und für einen Befehl, für den [commandModes] `ADVANCE` nennt, sonst geteilt. Ein `END_ASSIGNMENT`
+ * ohne Aufzeichnung beginnt erhöhend; beendet er im Wegwechsel oder mit `NO_EFFECT` nichts, beginnt er geteilt neu.
+ * Verlangt der Befehl nach der Auswertung seiner Felder oder nach seinem Ergebnis einen anderen Modus als den
+ * gehaltenen, beginnt der Schritt nach dem Rollback mit diesem neu; mehr als `transactionAttempts` Wechsel enden mit
+ * `CONFLICT`.
  *
  * Warteschritte halten ihre Frist und den Ereignisverbrauch ohne Lease. Die Anlage und Vormerkung teilen die
  * Schlüssel-Sperre der Korrelation. Ein gebundener Adapter erhält offene Aufrufe nach Commit.
@@ -559,8 +562,6 @@ class ProcessKernel(
                     val current = held(tx, claimed) ?: throw Fenced()
                     when {
                         mode == CounterMode.ADVANCE && replay != null -> throw ChangeRightsMode(CounterMode.SHARED)
-                        ending && mode == CounterMode.SHARED && replay == null ->
-                            throw ChangeRightsMode(CounterMode.ADVANCE)
                     }
                     audit.afterStep(tx) {
                         applyStep(tx, current, definition, step, key, replay, mode)

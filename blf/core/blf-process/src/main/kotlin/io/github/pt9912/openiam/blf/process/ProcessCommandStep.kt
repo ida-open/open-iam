@@ -126,8 +126,21 @@ internal class ProcessCommandStep(
             BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden"),
         )
         checkMode(tx, current, step, inputs.values, held)
-        record(tx, key, stepSource { handler.execute(tx, context(current, step), inputs.values) })
+        val result = stepSource { handler.execute(tx, context(current, step), inputs.values) }
+        checkEnding(step, result.outcome == CommandResult.Outcome.APPLIED, held)
+        record(tx, key, result)
         return null
+    }
+
+    /**
+     * Sperre des Rechtezählers für `END_ASSIGNMENT` nach SPEC-386 Nr. 6: `ADVANCE`, wenn der Versuch eine Zuweisung
+     * beendet ([ends]), sonst `SHARED`. Weicht sie vom gehaltenen Modus ab, beginnt der Schritt nach dem Rollback mit
+     * ihr neu.
+     */
+    private fun checkEnding(step: Step.ApplyCommand, ends: Boolean, held: CounterMode) {
+        if (step.commandType != END_ASSIGNMENT) return
+        val required = if (ends) CounterMode.ADVANCE else CounterMode.SHARED
+        if (required != held) throw ChangeRightsMode(required)
     }
 
     private fun checkMode(
@@ -167,7 +180,9 @@ internal class ProcessCommandStep(
         instances.lockUnchanged(tx, current)
         var chosen = wahl.gewaehlt
         var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
-        if (chosen.path != wahl.gelaufen.path) return pathChange(tx, current, definition, step, wahl, chosen, reason)
+        if (chosen.path != wahl.gelaufen.path) {
+            return pathChange(tx, current, definition, step, wahl, chosen, reason, held)
+        }
         val prepared = try {
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         } catch (source: StepSourceFailure) {
@@ -178,10 +193,11 @@ internal class ProcessCommandStep(
             chosen = wahl.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
             if (chosen.path != wahl.gelaufen.path) {
-                return pathChange(tx, current, definition, step, wahl, chosen, reason)
+                return pathChange(tx, current, definition, step, wahl, chosen, reason, held)
             }
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
+        checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
         record(tx, key, stepSource { handler.apply(tx, prepared) })
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
@@ -197,7 +213,7 @@ internal class ProcessCommandStep(
      * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl, ohne Vorbereitung und ohne Command-Eintrag: Derselbe Commit legt
      * bei der Wahl von O wegen einer hinzugekommenen Identität die Folgeinstanz an (f)) und schreibt
      * `PROCESS_STEP_SELECTION` mit dem Grund der Wahl, bei gleichem Weg und gleichen Feldern beider Kandidaten mit
-     * `BRANCH_CHANGE`, und dem Branch.
+     * `BRANCH_CHANGE`, und dem Branch. Ein `END_ASSIGNMENT` beendet dabei nichts und hält den Rechtezähler geteilt.
      */
     private fun pathChange(
         tx: Transaction,
@@ -207,7 +223,9 @@ internal class ProcessCommandStep(
         wahl: ProcessStandwahl.Wahl,
         chosen: ProcessStandwahl.Kandidat,
         reason: AuditProcessSelection.Reason?,
+        held: CounterMode,
     ): Gewaehlt {
+        checkEnding(step, ends = false, held)
         val wechsel = Wegwechsel.of(current, wahl, chosen, basis(wahl, chosen))
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         select(

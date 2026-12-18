@@ -50,21 +50,25 @@ class ProcessCommandStepTest {
     private val executed = mutableListOf<Map<String, TypedValue>>()
     private val recorded = mutableListOf<CommandKey>()
     private var thrown: RuntimeException? = null
+    private var outcome = CommandResult.Outcome.APPLIED
     private val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
         FieldDeclaration("roleId", AttributeType.UUID, required = true))
     private val values = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
         "roleId" to TypedValue.Text(UUID(0, 2).toString()))
 
-    /** Kandidaten-Handler, dessen `execute` die Felder festhält und danach [thrown] wirft; ohne Vorbereitung. */
-    private val assign = object : ProcessCandidateCommandHandler {
-        override val commandType = "ASSIGN_ROLE"
+    /**
+     * Kandidaten-Handler der Art [type], dessen `execute` die Felder festhält, danach [thrown] wirft und sonst [outcome]
+     * liefert; ohne Vorbereitung.
+     */
+    private fun handler(type: String) = object : ProcessCandidateCommandHandler {
+        override val commandType = type
         override val fields = this@ProcessCommandStepTest.fields
 
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
             CommandResult {
             executed += fields
             thrown?.let { throw it }
-            return CommandResult(CommandResult.Outcome.APPLIED)
+            return CommandResult(outcome)
         }
 
         override fun prepare(
@@ -101,14 +105,18 @@ class ProcessCommandStepTest {
         T::class.java.classLoader, arrayOf(T::class.java),
     ) { _, method, _ -> throw AssertionError("nicht gebraucht: ${method.name}") } as T
 
-    /** Definition `a` mit dem Schritt `apply`, gelesen mit fremden Deklarationen: `ASSIGN_ROLE` ist `candidate`. */
-    private fun definition(trigger: String): ProcessDefinition {
+    /**
+     * Definition `a` mit dem Schritt `apply` der Art [command], gelesen mit fremden Deklarationen: `ASSIGN_ROLE` und
+     * `END_ASSIGNMENT` sind `candidate`.
+     */
+    private fun definition(trigger: String, command: String = "ASSIGN_ROLE"): ProcessDefinition {
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [], "processes": [{"id": "a", "trigger": $trigger,
-            "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+            "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
               "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
               "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
-        val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true)),
+        val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true),
+            CommandDeclaration("END_ASSIGNMENT", fields, candidate = true)),
             listOf(EventTypeDeclaration(ROLE_EVENT, declared = false)))
         return RulePackageReader.read(stored.toByteArray(), foreign).content.processes.single()
     }
@@ -121,7 +129,7 @@ class ProcessCommandStepTest {
         val records = untouched<RecordStore>()
         val clock = Clock { Instant.EPOCH }
         return ProcessCommandStep(
-            mapOf("ASSIGN_ROLE" to assign), null, modes, ledger, ProcessInstances(records),
+            listOf("ASSIGN_ROLE", "END_ASSIGNMENT").associateWith { handler(it) }, null, modes, ledger, ProcessInstances(records),
             ProcessAwaiting(records, clock, Duration.ofDays(30), 1), records, untouched<AuditWriter>(), clock,
             { _, _, _ -> evaluate() },
             { instance, step ->
@@ -140,11 +148,12 @@ class ProcessCommandStepTest {
     private fun ProcessCommandStep.run(
         definition: ProcessDefinition,
         current: ProcessInstance = instance,
+        held: CounterMode = CounterMode.SHARED,
     ): List<ProcessInstance.StepResult>? {
         val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
             "${current.instanceId}:apply:0")
         return execute(tx, current, definition, definition.steps.single() as Step.ApplyCommand,
-            StepRef("p", "1", "d", "a", "apply"), key, null, CounterMode.SHARED)?.results
+            StepRef("p", "1", "d", "a", "apply"), key, null, held)?.results
     }
 
     /**
@@ -223,6 +232,35 @@ class ProcessCommandStepTest {
         assertEquals(null, commands().run(role, unversioned))
         assertEquals(listOf(values, values), executed)
         assertEquals(listOf("${unversioned.instanceId}:apply:0"), recorded.map { it.commandId })
+    }
+
+    /**
+     * `END_ASSIGNMENT` unter einem anderen Auslöser sperrt den Rechtezähler nach seinem Ergebnis: Mit `NO_EFFECT` aus
+     * `execute` verlangt der Schritt unter `ADVANCE` die geteilte Sperre und zeichnet nichts auf, unter `SHARED` zeichnet
+     * er auf. Beendet `execute` unter `SHARED` eine Zuweisung, verlangt der Schritt `ADVANCE`; unter `ADVANCE` zeichnet
+     * er auf.
+     *
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `END_ASSIGNMENT ohne Standwahl sperrt nach seinem Ergebnis`() {
+        val end = definition("""{"eventType": "$ROLE_EVENT"}""", "END_ASSIGNMENT")
+        val unversioned = instance.copy(triggerObjectVersion = null)
+        outcome = CommandResult.Outcome.NO_EFFECT
+
+        val shared = assertThrows<ChangeRightsMode> { commands().run(end, unversioned, CounterMode.ADVANCE) }
+        assertEquals(CounterMode.SHARED, shared.mode)
+        assertEquals(emptyList<CommandKey>(), recorded)
+        assertEquals(null, commands().run(end, unversioned, CounterMode.SHARED))
+        assertEquals(1, recorded.size)
+
+        outcome = CommandResult.Outcome.APPLIED
+        val advance = assertThrows<ChangeRightsMode> { commands().run(end, unversioned, CounterMode.SHARED) }
+        assertEquals(CounterMode.ADVANCE, advance.mode)
+        assertEquals(1, recorded.size)
+        assertEquals(null, commands().run(end, unversioned, CounterMode.ADVANCE))
+        assertEquals(2, recorded.size)
+        assertEquals(List(4) { values }, executed)
     }
 
     private companion object {

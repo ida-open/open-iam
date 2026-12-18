@@ -485,6 +485,28 @@ class ProcessWegwechselTest : StandwahlFixture() {
     }
 
     /**
+     * Ein `END_ASSIGNMENT` im Wegwechsel beendet nichts: Der Schritt beginnt mit erhöhender Sperre des Rechtezählers,
+     * verwirft den Versuch und schreibt den Wegwechsel unter geteilter Sperre.
+     *
+     * @spec SPEC-386 Nr. 6
+     * @spec SPEC-401 Nr. 4 e)
+     */
+    @Test
+    fun `Wegwechsel an END_ASSIGNMENT erhoeht den Rechtezaehler nicht`() {
+        steps = WEGE_ENDE
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "vertrieb"), p3)
+        rightsModes.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.ADVANCE, CounterMode.SHARED), rightsModes)
+        assertEquals(listOf(1L, emptyList<ProcessInstance.BranchReturn>(), "o_cmd", ProcessKernel.RUNNING), wege(id))
+        assertEquals(1, selections().size)
+    }
+
+    /**
      * Aufbau des Rückwechsels mit [WEGE]: P1 setzt `vertrieb` (Ereignis), P2 setzt `berichte`, der Regelschritt läuft
      * danach; der Schritt `t_cmd` wechselt nach O. Mit [failFirst] scheitert der erste Commit am Auswahl-Audit; der
      * Fall prüft dann den Stand dazwischen und lässt den Schritt erneut laufen.

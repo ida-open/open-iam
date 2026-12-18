@@ -109,6 +109,9 @@ abstract class StandwahlFixture {
 
     /** Das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit `PERSISTENCE_UNAVAILABLE`. */
     protected var selectionFailure = false
+
+    /** Sperrmodi des Rechtezählers je Versuch, auch der zurückgerollten. */
+    protected val rightsModes = mutableListOf<CounterMode>()
     protected val appended = mutableListOf<AuditEventDraft>()
 
     /** Schritte der Definition; ein Fall setzt [WEGE] vor dem ersten Start. */
@@ -123,7 +126,7 @@ abstract class StandwahlFixture {
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
             "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
             "steps": $steps}]}""".toByteArray(),
-            ProcessDeclarations.of(listOf(Handler())),
+            ProcessDeclarations.of(listOf(Handler(), Handler(END_ASSIGNMENT))),
         )
     }
     protected val stand by lazy { RuleStand("p", "1", read.digest, 1) }
@@ -189,9 +192,9 @@ abstract class StandwahlFixture {
         }
     }
 
-    /** Der Handler bereitet vor, ohne zu schreiben; `apply` und `execute` halten die Felder fest. */
-    protected inner class Handler : ProcessCandidateCommandHandler {
-        override val commandType = "ASSIGN_ROLE"
+    /** Der Handler der Art [type] bereitet vor, ohne zu schreiben; `apply` und `execute` halten die Felder fest. */
+    protected inner class Handler(type: String = "ASSIGN_ROLE") : ProcessCandidateCommandHandler {
+        override val commandType = type
         override val fields = listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
@@ -298,7 +301,7 @@ abstract class StandwahlFixture {
                 else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
             }
         },
-        handlers = listOf(Handler()),
+        handlers = listOf(Handler(), Handler(END_ASSIGNMENT)),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 if (selectionFailure && events.any { it.action == "PROCESS_STEP_SELECTION" }) {
@@ -327,7 +330,10 @@ abstract class StandwahlFixture {
         counters = object : CounterStore {
             override fun lock(
                 tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
-            ): Long = 0
+            ): Long {
+                rightsModes += mode
+                return 0
+            }
 
             override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
         },
@@ -432,9 +438,9 @@ abstract class StandwahlFixture {
 /** Die Identität, die `o_cmd` stets nennt. */
 internal val OTHER: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000a9")
 
-/** Ein `APPLY_COMMAND` mit `ASSIGN_ROLE` und Literalfeldern; [next] nennt den Folgeschritt. */
-internal fun befehlsschritt(stepId: String, next: String? = null) =
-    """{"stepId": "$stepId", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE",""" +
+/** Ein `APPLY_COMMAND` der Art [command] mit Literalfeldern; [next] nennt den Folgeschritt. */
+internal fun befehlsschritt(stepId: String, next: String? = null, command: String = "ASSIGN_ROLE") =
+    """{"stepId": "$stepId", "type": "APPLY_COMMAND", "commandType": "$command",""" +
         (next?.let { """ "next": "$it",""" } ?: "") +
         """ "fields": {
         "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
@@ -455,3 +461,11 @@ internal val WEGE_REGELN = """[{"stepId": "check", "type": "EVALUATE_RULE", "rul
   {"stepId": "t_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("t_cmd", "halt")},
   {"stepId": "o_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+/** Wie [WEGE], `t_cmd` beendet eine Zuweisung. */
+internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+  {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "o_cmd"},
+  ${befehlsschritt("t_cmd", "halt", END_ASSIGNMENT)}, ${befehlsschritt("o_cmd", "halt")},
+  {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+private const val END_ASSIGNMENT = "END_ASSIGNMENT"
