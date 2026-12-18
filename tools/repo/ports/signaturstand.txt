@@ -1160,6 +1160,23 @@ val fields: List<FieldDeclaration>
 fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult
 }
 class CommandRejected(val reasonCode: String, val event: AuditEventDraft? = null) : RuntimeException(reasonCode)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessCandidates.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+fun interface ProcessCandidateEvaluation {
+fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputs
+}
+data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), )
+data class CandidateStepInputs( val result: StepInputs, val ruleDependencies: CandidateDependencies? = null, val fieldDependencies: Map<String, CandidateDependencies> = emptyMap(), )
+data class CandidateDependencies(val reads: List<CandidateRead>, val resultSteps: List<String> = emptyList())
+data class CandidateRead(val typeId: String, val objectId: UUID, val version: Long, val attributeId: String)
+interface PreparedProcessCommand {
+val outcome: CommandResult.Outcome
+}
+interface ProcessCandidateCommandHandler : ProcessCommandHandler {
+fun prepare( tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>, fieldProvenance: List<ProcessFieldProvenance>, ): PreparedProcessCommand
+fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessExecution.kt
 package io.github.pt9912.openiam.blf.api
 import java.time.Duration

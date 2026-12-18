@@ -18,7 +18,10 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
@@ -99,7 +102,7 @@ class AssignmentGate(
     private val rights: RightsChangeGuard? = null,
     private val ids: () -> UUID = UUID::randomUUID,
 ) {
-    val assign: ProcessCommandHandler = Handler(ASSIGN_ROLE_DECLARATION, ::assign)
+    val assign: ProcessCandidateCommandHandler = AssignHandler()
 
     val end: ProcessCommandHandler = Handler(END_ASSIGNMENT_DECLARATION, ::end)
 
@@ -121,11 +124,85 @@ class AssignmentGate(
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
 
+    /**
+     * `ASSIGN_ROLE` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] prüft wie
+     * [execute] ohne die `assignmentRevision` und schreibt nichts; [apply] erhöht die `assignmentRevision` und schreibt
+     * die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Fachmutation.
+     */
+    private inner class AssignHandler : ProcessCandidateCommandHandler {
+        override val commandType = ASSIGN_ROLE_DECLARATION.commandType
+        override val fields = ASSIGN_ROLE_DECLARATION.fields
+
+        override fun execute(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+        ): CommandResult = assign(tx, context, uuid(fields, "identityId"), uuid(fields, "roleId"))
+
+        override fun prepare(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
+            val identityId = uuid(fields, "identityId")
+            val roleId = uuid(fields, "roleId")
+            val checked = checkAssign(tx, context, identityId, roleId)
+            return PreparedAssign(this, tx, context, identityId, roleId, checked)
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            val assign = prepared as? PreparedAssign
+            require(assign != null && assign.handler === this && assign.tx === tx) { "fremd vorbereitet" }
+            if (assign.checked == null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
+            serialize(tx, assign.context, assign.identityId)
+            return write(tx, assign.context, assign.identityId, assign.roleId, assign.checked)
+        }
+
+        private fun uuid(fields: Map<String, TypedValue>, name: String): UUID =
+            UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
+    }
+
+    /** Ein vorbereitetes `ASSIGN_ROLE`; [checked] fehlt bei `NO_EFFECT`. */
+    private class PreparedAssign(
+        val handler: ProcessCandidateCommandHandler,
+        val tx: Transaction,
+        val context: ProcessCommandContext,
+        val identityId: UUID,
+        val roleId: UUID,
+        val checked: Checked?,
+    ) : PreparedProcessCommand {
+        override val outcome =
+            if (checked == null) CommandResult.Outcome.NO_EFFECT else CommandResult.Outcome.APPLIED
+    }
+
+    /** Stand der neuen Zuweisung nach den Prüfungen: Zeitpunkt und Zustand. */
+    private class Checked(val now: Instant, val state: String)
+
     private fun assign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
         val reject = { code: String -> rejected(context, identityId, roleId, code) }
         if (context.causes.unknown) throw reject("CAUSES_MISSING")
         people.lock(tx, context.tenantId)
         serialize(tx, context, identityId)
+        val checked = checkedAssignment(tx, context, identityId, roleId)
+            ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
+        return write(tx, context, identityId, roleId, checked)
+    }
+
+    /** Prüfungen von `ASSIGN_ROLE` ohne Schreiben; `null` bei bestehender Zuweisung. */
+    private fun checkAssign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): Checked? {
+        if (context.causes.unknown) throw rejected(context, identityId, roleId, "CAUSES_MISSING")
+        people.lock(tx, context.tenantId)
+        return checkedAssignment(tx, context, identityId, roleId)
+    }
+
+    private fun checkedAssignment(
+        tx: Transaction,
+        context: ProcessCommandContext,
+        identityId: UUID,
+        roleId: UUID,
+    ): Checked? {
+        val reject = { code: String -> rejected(context, identityId, roleId, code) }
         val now = clock.now()
         val assignee = directory.assignee(tx, context.tenantId, identityId, now)
         val identity = objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true)
@@ -137,9 +214,20 @@ class AssignmentGate(
         if (attribute(role, "approvalRequired", APPROVAL_REQUIRED) != TypedValue.Bool(false))
             throw reject("ROLE_APPROVAL_REQUIRED")
         if (triggeredBy(tx, context, identityId)) throw reject("OWN_ADVANTAGE_REJECTED")
-        if (live(tx, context, identityId, roleId) != null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
+        if (live(tx, context, identityId, roleId) != null) return null
+        return Checked(now, if (assignee.everActive) ACTIVE else SCHEDULED)
+    }
+
+    private fun write(
+        tx: Transaction,
+        context: ProcessCommandContext,
+        identityId: UUID,
+        roleId: UUID,
+        checked: Checked,
+    ): CommandResult {
         val assignmentId = ids()
-        val state = if (assignee.everActive) ACTIVE else SCHEDULED
+        val state = checked.state
+        val now = checked.now
         records.insert(tx, context.tenantId, TABLE, created(context, assignmentId, identityId, roleId, state, now))
         if (state == ACTIVE) {
             relations.insert(

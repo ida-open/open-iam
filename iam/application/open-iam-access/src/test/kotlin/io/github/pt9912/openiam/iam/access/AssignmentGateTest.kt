@@ -581,6 +581,54 @@ class AssignmentGateTest {
         assertEquals("OWN_ADVANTAGE_REJECTED", rejection(by(activation, ActorRecord("test", "p", checked = true))))
     }
 
+    /**
+     * Die Vorbereitung prüft wie `execute` einschließlich der eigenen Vorteile und schreibt nichts, auch keine
+     * `assignmentRevision`; erst `apply` erhöht sie und schreibt die Zuweisung.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Vorbereiten schreibt nichts, Anwenden erhoeht assignmentRevision und weist zu`() {
+        val prepared = gate.assign.prepare(tx, context, fields, emptyList())
+
+        assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+        assertEquals(emptyList<EventDraft>(), drafts())
+        assertEquals(listOf("lock", "assignee", "identity", "live"), log)
+
+        assertEquals(CommandResult.Outcome.APPLIED, gate.assign.apply(tx, prepared).outcome)
+        assertEquals(listOf("lock", "assignee", "identity", "live", "revision ${listOf(identity)}"), log)
+        assertEquals(1, assignments.size)
+    }
+
+    /**
+     * Eine Vorbereitung mit auslösendem Urheber der Identität weist mit `OWN_ADVANTAGE_REJECTED` ab und schreibt weder
+     * Zuweisung noch `assignmentRevision`; eine bestehende Zuweisung ergibt ein vorbereitetes `NO_EFFECT`, das `apply`
+     * ohne Schreiben liefert.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `abgewiesene Vorbereitung schreibt nichts, vorbereitetes NO_EFFECT bleibt ohne Wirkung`() {
+        triggering += "p"
+        val rejected = assertThrows(CommandRejected::class.java) {
+            gate.assign.prepare(tx, context, fields, emptyList())
+        }
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
+        assertTrue(log.none { it.startsWith("revision") })
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+
+        triggering.clear()
+        gate.assign.execute(tx, context, fields)
+        log.clear()
+        val existing = gate.assign.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, existing.outcome)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.assign.apply(tx, existing).outcome)
+        assertTrue(log.none { it.startsWith("revision") })
+        assertEquals(1, assignments.size)
+    }
+
     @Test
     fun `ein CauseSet mit unknown ist CAUSES_MISSING vor jeder Sperre`() {
         val unknown = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), emptySet(), unknown = true))

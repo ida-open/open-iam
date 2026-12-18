@@ -2,6 +2,9 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
@@ -10,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -50,7 +54,60 @@ internal class ProcessStepEvaluationTest {
     private val activeCatalog = object : CatalogView by catalog {
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(active, alternate)
     }
-    private val evaluate: StepEvaluation = ProcessStepEvaluation(RuleStands(activeCatalog, DECLARATIONS), objects)
+    private val engine = ProcessStepEvaluation(RuleStands(activeCatalog, DECLARATIONS), objects)
+    private val evaluate: StepEvaluation = engine
+    private val candidates: ProcessCandidateEvaluation = engine
+
+    /**
+     * Die Kandidatenauswertung liest das Objekt allein aus dem Kandidaten, nicht aus dem Speicher, und nennt je Regel
+     * und Feld die direkten Positionen mit ihrer Version; eine Position mit eigener Version trägt diese, `$id` keine.
+     *
+     * @spec SPEC-457 Nr. 5
+     */
+    @Test
+    fun `Kandidat liest allein seine Grundlage und nennt die Positionen mit Version`() {
+        val stored = subject(TypedValue.Bool(true))
+        val candidate = ObjectInstance(TENANT, stored, TYPE, "", 4, mapOf("eligible" to TypedValue.Bool(false)))
+        val subject = CandidateSubject(candidate, 4, mapOf("eligible" to 3))
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            val rule = candidates.evaluate(tx, TENANT, ref(bound, "auswahl", "check"), subject, emptyMap(), "c")
+            assertEquals(true, rule.result.matched)
+            assertEquals(
+                CandidateDependencies(listOf(CandidateRead(TYPE, stored, 3, "eligible"))), rule.ruleDependencies,
+            )
+            val withRole = candidate.copy(
+                properties = candidate.properties + ("role" to TypedValue.Text(EXPECTED_ROLE.toString())),
+            )
+            val command = candidates.evaluate(
+                tx, TENANT, ref(bound, "ohne_eingabe", "assign"), subject.copy(instance = withRole), emptyMap(), "c",
+            )
+            assertEquals(fields(stored, EXPECTED_ROLE), command.result.values)
+            assertEquals(
+                mapOf(
+                    "identityId" to CandidateDependencies(emptyList()),
+                    "roleId" to CandidateDependencies(listOf(CandidateRead(TYPE, stored, 4, "role"))),
+                ),
+                command.fieldDependencies,
+            )
+        }
+        assertEquals(emptyList<Read>(), reads)
+    }
+
+    /**
+     * Ein Kandidat eines anderen Mandanten ist `EVALUATION_ERROR`, bevor die Auswertung den Stand liest.
+     *
+     * @spec SPEC-457 Nr. 5 a)
+     */
+    @Test
+    fun `Kandidat eines anderen Mandanten ist ein Auswertungsfehler`() {
+        val foreign = ObjectInstance(TenantId("anderer"), UUID(0, 9), TYPE, "", 1, emptyMap())
+        val step = ref(bound, "auswahl", "check").copy(digest = "kein-stand")
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                candidates.evaluate(tx, TENANT, step, CandidateSubject(foreign, 1), emptyMap(), "c")
+            }
+        }.code)
+    }
 
     /** @spec SPEC-457 Nr. 1 */
     @Test

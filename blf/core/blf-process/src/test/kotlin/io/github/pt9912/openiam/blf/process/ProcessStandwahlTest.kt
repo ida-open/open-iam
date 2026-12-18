@@ -1,0 +1,688 @@
+package io.github.pt9912.openiam.blf.process
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandDigest
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StepEvaluation
+import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Standwahl des fälligen `APPLY_COMMAND` (SPEC-401 Nr. 4) am Prozesskern mit Datensätzen, Objektversionen und Herkunft
+ * im Speicher. Die Definition prüft die Abteilung (`dept` gleich `berichte`), verzweigt und weist dann zu; die
+ * Auswertung der Kandidaten liest `dept` für die Regel, `owner` für `identityId` (ohne `owner` die Kennung des Objekts)
+ * und `role` für `roleId`. Der Handler weist mit `OWN_ADVANTAGE_REJECTED` ab, wenn ein Urheber die Identität des
+ * Befehls trägt oder sein Principal in [blocked] steht.
+ *
+ * @spec SPEC-401 Nr. 4
+ */
+class ProcessStandwahlTest {
+    private val tenant = TenantId("t1")
+    private val now = Instant.parse("2026-12-01T10:00:00Z")
+    private val subject = UUID.fromString("00000000-0000-0000-0000-0000000000a2")
+    private val role = UUID.fromString("00000000-0000-0000-0000-0000000000b1")
+    private val otherRole = UUID.fromString("00000000-0000-0000-0000-0000000000b2")
+    private val p1 = actor("p1", UUID.fromString("00000000-0000-0000-0000-0000000000a1"))
+    private val p2 = actor("p2", subject)
+    private val p3 = actor("p3", UUID.fromString("00000000-0000-0000-0000-0000000000a3"))
+
+    private val rows = mutableMapOf<String, Record>()
+    private var committed = mapOf<String, Record>()
+    private val commands = mutableMapOf<CommandKey, CommandReplay>()
+    private val lockOrder = mutableListOf<String>()
+    private val versions = sortedMapOf<Long, ObjectVersionWithProvenance>()
+    private val prepared = mutableListOf<CauseSet>()
+    private val applied = mutableListOf<Map<String, TypedValue>>()
+    private val executed = mutableListOf<Map<String, TypedValue>>()
+    private val blocked = mutableSetOf<String>()
+    private var historyMissing = false
+
+    private val read = RulePackageReader.read(
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
+        "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+        "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+          {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
+          {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+            "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
+            "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
+            .toByteArray(),
+        ProcessDeclarations.of(listOf(Handler())),
+    )
+    private val stand = RuleStand("p", "1", read.digest, 1)
+
+    private val records = object : RecordStore {
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
+            if (table != ProcessKernel.TABLE) null else (key.single() as RecordValue.Uuid).value.toString().let { id ->
+                if (lock == LockMode.EXCLUSIVE) lockOrder += "instance"
+                rows[id]
+            }
+
+        override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+            rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
+        }
+
+        override fun update(
+            tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+            changes: Record,
+        ): Boolean {
+            val id = (key.single() as RecordValue.Uuid).value.toString()
+            val row = rows[id] ?: return false
+            if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
+            rows[id] = Record(row.fields + changes.fields)
+            return true
+        }
+
+        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record) = true
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+        ): Boolean = throw UnsupportedOperationException()
+
+        override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
+            throw UnsupportedOperationException()
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+            throw UnsupportedOperationException()
+
+        override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage =
+            RecordPage(
+                if (query.index == ProcessKernel.DUE_INDEX) rows.values.filter {
+                    it.fields["status"] == query.equals.single() &&
+                        (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <= now
+                } else emptyList(),
+            )
+    }
+
+    private val unitOfWork = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            committed = rows.toMap()
+            val ledger = commands.toMap()
+            try {
+                return work(object : Transaction {
+                    override val scope = scope
+                })
+            } catch (failure: Throwable) {
+                rows.clear()
+                rows.putAll(committed)
+                commands.clear()
+                commands.putAll(ledger)
+                throw failure
+            }
+        }
+    }
+
+    /** Der Handler bereitet vor, ohne zu schreiben; `apply` und `execute` halten die Felder fest. */
+    private inner class Handler : ProcessCandidateCommandHandler {
+        override val commandType = "ASSIGN_ROLE"
+        override val fields = listOf(
+            FieldDeclaration("identityId", AttributeType.UUID, required = true),
+            FieldDeclaration("roleId", AttributeType.UUID, required = true),
+        )
+
+        override fun execute(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
+        ): CommandResult {
+            executed += fields
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
+            prepared += context.causes
+            val identity = UUID.fromString((fields.getValue("identityId") as TypedValue.Text).value)
+            if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
+                throw CommandRejected("OWN_ADVANTAGE_REJECTED")
+            }
+            return object : PreparedProcessCommand {
+                override val outcome = CommandResult.Outcome.APPLIED
+                val values = fields
+            }.also { lastPrepared = it to fields }
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            applied += checkNotNull(lastPrepared).second
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+    }
+
+    private var lastPrepared: Pair<PreparedProcessCommand, Map<String, TypedValue>>? = null
+
+    private fun latest() = versions.getValue(versions.lastKey()).instance
+
+    private fun dept(instance: ObjectInstance) = (instance.properties["dept"] as? TypedValue.Text)?.value
+
+    private val candidates = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+        val instance = candidate.instance
+        fun read(attribute: String) = CandidateRead("identity", instance.id, instance.version, attribute)
+        if (step.stepId == "check") {
+            CandidateStepInputs(
+                StepInputs(dept(instance) == "berichte", UUID.randomUUID(), emptyMap()),
+                ruleDependencies = CandidateDependencies(listOf(read("dept"))),
+            )
+        } else {
+            CandidateStepInputs(
+                StepInputs(null, null, fieldsOf(instance)),
+                fieldDependencies = mapOf(
+                    "identityId" to CandidateDependencies(listOf(read("owner"))),
+                    "roleId" to CandidateDependencies(listOf(read("role"))),
+                ),
+            )
+        }
+    }
+
+    private fun fieldsOf(instance: ObjectInstance): Map<String, TypedValue> = mapOf(
+        "identityId" to TypedValue.Text(
+            (instance.properties["owner"] as? TypedValue.Text)?.value ?: instance.id.toString(),
+        ),
+        "roleId" to TypedValue.Text((instance.properties["role"] as? TypedValue.Text)?.value ?: role.toString()),
+    )
+
+    private val kernel = ProcessKernel(
+        unitOfWork = unitOfWork,
+        tenants = object : TenantRegistry {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+                Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH)
+
+            override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
+
+            override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
+                error("nicht gebraucht")
+
+            override fun list(tx: Transaction, state: TenantState?): List<Tenant> = error("nicht gebraucht")
+        },
+        records = records,
+        catalog = object : CatalogView {
+            override fun snapshot(typeId: String): SchemaSnapshot? = null
+
+            override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(stand)
+
+            override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
+                RuleStandContent(stand, read.canonical)
+        },
+        evaluation = StepEvaluation { _, _, step, _, _, _ ->
+            if (step.stepId == "check") StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
+            else StepInputs(null, null, fieldsOf(latest()))
+        },
+        handlers = listOf(Handler()),
+        audit = ProcessStepAudit(object : AuditWriter {
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) = Unit
+        }),
+        clock = Clock { now },
+        ledger = object : CommandLedger {
+            override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?) = commands[key]
+
+            override fun record(
+                tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
+            ) {
+                commands[key] = replay
+            }
+
+            override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = error("nicht gebraucht")
+
+            override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
+                commands.keys.removeAll { it.caller == caller }
+            }
+        },
+        counters = object : CounterStore {
+            override fun lock(
+                tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+            ): Long = 0
+
+            override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+        },
+        standwahl = StandwahlPorts(
+            { _, _, _, _ ->
+                lockOrder += "object"
+                latest()
+            },
+            object : ObjectVersionProvenanceStore {
+                override fun read(
+                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
+                    throughVersion: Long,
+                ): List<ObjectVersionWithProvenance> {
+                    if (historyMissing) throw io.github.pt9912.openiam.blf.api.TransactionFailed(
+                        io.github.pt9912.openiam.blf.api.TransactionFailed.Kind.CONFLICT,
+                    )
+                    return versions.subMap(fromVersion, throughVersion + 1).values.toList()
+                }
+
+                override fun record(
+                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+                    provenance: ObjectVersionProvenance,
+                ) = error("nicht gebraucht")
+            },
+            candidates,
+        ),
+    )
+
+    private fun actor(principal: String, identity: UUID) = ActorRecord("test", principal, identityId = identity)
+
+    private fun causes(vararg actors: ActorRecord) = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet())
+
+    /** Schreibt Version [version] mit [properties] und Herkunft der Urheber [by]; ohne [by] ohne Herkunft. */
+    private fun version(
+        version: Long, properties: Map<String, String>, vararg by: ActorRecord, ownOf: UUID? = null,
+    ): UUID {
+        val eventId = UUID.randomUUID()
+        val provenance = if (by.isEmpty()) null else ObjectVersionProvenance(
+            causes(*by), ObjectVersionEvent(eventId, now, "c-$version"),
+            ownOf?.let { ProcessWriteProvenance(it, "x", "x", emptyList()) },
+        )
+        versions[version] = ObjectVersionWithProvenance(
+            ObjectInstance(tenant, subject, "identity", "1", version,
+                properties.mapValues { TypedValue.Text(it.value) as ObjectValue }),
+            provenance,
+        )
+        return eventId
+    }
+
+    /** Legt die Instanz aus dem Ereignis der Version [eventVersion] an und führt den Regelschritt aus. */
+    private fun started(eventVersion: Long, vararg by: ActorRecord): UUID {
+        val id = start(eventVersion, *by, correlation = "c-$eventVersion")
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        return id
+    }
+
+    private fun start(eventVersion: Long, vararg by: ActorRecord, correlation: String): UUID {
+        kernel.start(
+            object : Transaction {
+                override val scope = TransactionScope.Tenant(tenant)
+            },
+            tenant,
+            Events.objectChanged(subject, "identity", "UPDATED", correlation, now, eventVersion, causes(*by)),
+        )
+        val instance = rows.values.map { ProcessInstances(records).decode(tenant, it) }
+            .single { it.correlationId == correlation && it.followUpOf == null }
+        return instance.instanceId
+    }
+
+    private fun stepAssign(instanceId: UUID): StepOutcome =
+        kernel.step(kernel.claim(tenant).single { it.instanceId == instanceId })
+
+    private fun instance(instanceId: UUID) =
+        ProcessInstances(records).decode(tenant, rows.getValue(instanceId.toString()))
+
+    /**
+     * Gleicher Weg und gleiche Felder: O wirkt mit den Urhebern der Instanz; das Regelergebnis trägt `processBasis` mit
+     * O, der Ereignisversion und der gesperrten Version.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     * @spec SPEC-456 Nr. 5 a)
+     */
+    @Test
+    fun `gleicher Weg und gleiche Felder wirken mit O`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "other" to "x"), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(1, applied.size)
+        val basis = instance(id).results.single().processBasis
+        assertEquals(ProcessDecisionBasis(ProcessDecisionBasis.Candidate.O, 1, emptyList(), 2), basis)
+    }
+
+    /**
+     * Gleicher Weg, verschiedene Felder ohne hinzugekommene Identität: N wirkt mit den Urhebern des Ereignisses und der
+     * relevanten Fremdänderung.
+     *
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 c)
+     */
+    @Test
+    fun `verschiedene Felder wirken mit N`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "role" to otherRole.toString()), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3)), prepared)
+        assertEquals(otherRole.toString(), (applied.single().getValue("roleId") as TypedValue.Text).value)
+        assertEquals(ProcessDecisionBasis.Candidate.N, instance(id).results.single().processBasis?.candidate)
+    }
+
+    /**
+     * Eine Fremdänderung an einer Position, die N nicht liest, bringt ihre Urheber nicht in N.
+     *
+     * @spec SPEC-401 Nr. 4 b)
+     */
+    @Test
+    fun `irrelevante Fremdaenderung bleibt ohne Urheber`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "other" to "y"), p3)
+        blocked += "p3"
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+    }
+
+    /**
+     * Wählt die Wahl N und führt N einen anderen Weg als den gelaufenen, endet der Schritt nach R-47 ohne Vorbereitung,
+     * ohne Wirkung und ohne Ledger-Eintrag in `FAILED`.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     */
+    @Test
+    fun `abweichender Weg endet ohne Wirkung`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "vertrieb"), p3)
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        assertEquals(ProcessKernel.FAILED, instance(id).status)
+    }
+
+    /**
+     * Beispiel aus der Bedrohung, beide Reihenfolgen: P1 setzt `vertrieb` (I1), P2 setzt sich auf `berichte` (I2).
+     * I1 lief den Regelschritt auf `berichte`; der N-Befehl betrifft P2, das als Urheber hinzugekommen ist, also wählt
+     * die Wahl O, und O geht einen anderen Weg (R-47). I2 endet mit `OWN_ADVANTAGE_REJECTED`. Keine Zuweisung entsteht.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `das Beispiel endet in beiden Reihenfolgen ohne Zuweisung`() {
+        for (i1First in listOf(true, false)) {
+            rows.clear()
+            versions.clear()
+            prepared.clear()
+            version(1, mapOf("dept" to "berichte"), p1)
+            version(2, mapOf("dept" to "vertrieb"), p1)
+            version(3, mapOf("dept" to "berichte"), p2)
+            val i1 = start(2, p1, correlation = "i1-$i1First")
+            val i2 = start(3, p2, correlation = "i2-$i1First")
+            kernel.claim(tenant).forEach { assertEquals(StepOutcome.STEPPED, kernel.step(it)) }
+
+            val claimed = kernel.claim(tenant).associateBy { it.instanceId }
+            val order = if (i1First) listOf(i1, i2) else listOf(i2, i1)
+            order.forEach { assertEquals(StepOutcome.FAILED, kernel.step(claimed.getValue(it))) }
+
+            assertEquals(listOf(causes(p2)), prepared)
+            assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+            assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        }
+    }
+
+    /**
+     * Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED` ab, bereitet der Schritt O mit dessen Urhebern vor und
+     * wendet allein O an; der verworfene Versuch hinterlässt nichts.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Abweisung von N faellt auf O zurueck`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "role" to otherRole.toString()), p3)
+        blocked += "p3"
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3), causes(p1)), prepared)
+        assertEquals(role.toString(), (applied.single().getValue("roleId") as TypedValue.Text).value)
+        assertEquals(ProcessDecisionBasis.Candidate.O, instance(id).results.single().processBasis?.candidate)
+    }
+
+    /**
+     * Fällt der Rückgriff auf O und führt O einen anderen Weg als den gelaufenen, endet der Schritt nach R-47.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Fallback mit abweichendem Weg endet ohne Wirkung`() {
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p3)
+        val id = started(1, p1)
+        blocked += "p3"
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3)), prepared)
+        assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+    }
+
+    /**
+     * Ein Befehl, der eine hinzugekommene Identität betrifft, wählt O, ohne N vorzubereiten; bei gleichem Weg wirkt O,
+     * und derselbe Commit legt die Folgeinstanz mit `followUpOf` und dem Auslöser der gesperrten Version an.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-124
+     */
+    @Test
+    fun `hinzugekommene Identitaet waehlt O und legt die Folgeinstanz an`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        val lockedEvent = version(2, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(subject.toString(), (applied.single().getValue("identityId") as TypedValue.Text).value)
+        val followUp = rows.values.map { ProcessInstances(records).decode(tenant, it) }.single { it.followUpOf != null }
+        assertEquals(ProcessInstance.FollowUpOf(id, "assign"), followUp.followUpOf)
+        assertEquals(lockedEvent, followUp.triggerEventId)
+        assertEquals(2L, followUp.triggerObjectVersion)
+        assertEquals(causes(p3), followUp.triggerCauses)
+        assertEquals(StartKey.followUp(id, "assign"),
+            (rows.getValue(followUp.instanceId.toString()).fields["start_key"] as TypedValue.Text).value)
+    }
+
+    /**
+     * Ein O-Befehl, der eine hinzugekommene Identität betrifft, wählt ebenso O.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     */
+    @Test
+    fun `hinzugekommene Identitaet im O-Befehl waehlt O`() {
+        version(1, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "owner" to p1.identityId.toString()), p3)
+
+        stepAssign(id)
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(p3.identityId.toString(), (applied.single().getValue("identityId") as TypedValue.Text).value)
+    }
+
+    /**
+     * Fehlt die Herkunft der Ereignisversion, endet der Schritt ohne Wiederholung in `FAILED`, ohne Wirkung.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `fehlende Herkunft der Ereignisversion`() {
+        version(1, mapOf("dept" to "berichte"))
+        val id = started(1, p1)
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+    }
+
+    /**
+     * Fehlt die Herkunft einer relevanten Zwischenversion, endet der Schritt nach g).
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `fehlende Herkunft einer Zwischenversion`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "role" to otherRole.toString()))
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(emptyList<CauseSet>(), prepared)
+    }
+
+    /**
+     * Eine relevante Version aus dieser Instanz ohne Positionsbeleg endet nach g).
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `eigene Schreibung ohne Positionsbeleg`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "role" to otherRole.toString()), p3, ownOf = id)
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(emptyList<CauseSet>(), prepared)
+    }
+
+    /**
+     * Eine regulär gelöschte Ereignisversion folgt dem bisherigen `EVALUATION_ERROR`-Pfad: ein Versuch nach
+     * `retryPolicy`, nicht endgültig.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `geloeschte Ereignisversion`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        version(2, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        versions.remove(1L)
+
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(ProcessKernel.RUNNING, instance(id).status)
+    }
+
+    /**
+     * Ein vorübergehender Lesefehler der Historie führt in den Wiederholungsweg ohne `FAILED`.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `voruebergehender Lesefehler wiederholt`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        historyMissing = true
+
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(ProcessKernel.RUNNING, instance(id).status)
+    }
+
+    /**
+     * Ein aufgezeichneter Befehl liefert sein erstes Ergebnis ohne Standwahl: kein Objekt wird gesperrt, nichts
+     * vorbereitet.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Replay ohne Standwahl`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        commands[CommandKey(tenant, CommandCaller.Process(id), "ProcessCommands.execute", "$id:assign:0")] =
+            CommandReplay(emptyList(), """{"outcome":"APPLIED"}""")
+        lockOrder.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertTrue("object" !in lockOrder)
+    }
+
+    /**
+     * Der Schritt sperrt das auslösende Objekt vor der Instanz (SPEC-386 Nr. 6, SPEC-454 Nr. 11).
+     *
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `Sperrfolge des Schritts`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        val claimed = kernel.claim(tenant).single { it.instanceId == id }
+        lockOrder.clear()
+
+        kernel.step(claimed)
+
+        assertEquals("object", lockOrder.first())
+        assertTrue(lockOrder.indexOf("instance") > 0)
+    }
+
+    /**
+     * Eine Instanz ohne Ereignisversion bleibt auf dem Weg ohne Standwahl.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `Instanz ohne Ereignisversion ohne Standwahl`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        val row = rows.getValue(id.toString())
+        rows[id.toString()] = Record(row.fields + ("trigger_object_version" to null))
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(1, executed.size)
+        assertNull(instance(id).results.single().processBasis)
+    }
+}
