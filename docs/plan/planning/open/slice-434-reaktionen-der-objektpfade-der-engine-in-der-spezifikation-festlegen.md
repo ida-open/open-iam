@@ -24,9 +24,9 @@ bezeichnet §1 an der jeweiligen Stelle.
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7.
 
-**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 · `SPEC-386` Nr. 6 und Nr. 9 a) ·
-`SPEC-388` Nr. 1 · `SPEC-440` Nr. 5 g) · `SPEC-441` Nr. 4 und Nr. 6 d) · `SPEC-300` Nr. 5 und Nr. 6 ·
-`SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a).
+**Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 und Nr. 8 · `SPEC-240` Nr. 1 ·
+`SPEC-300` Nr. 5 · `SPEC-366` Nr. 1 a) · `SPEC-386` Nr. 5 und Nr. 9 a) (2) · `SPEC-388` Nr. 1 a) und d) ·
+`SPEC-440` Nr. 5 d) und Nr. 6 b) · `SPEC-441` Nr. 1 a), Nr. 4 c) und Nr. 6 d) · `SPEC-461` Nr. 6.
 
 **Verantwortlich:** —
 
@@ -43,9 +43,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation klärt die Reaktionen und Portzusagen an den folgenden Stellen der Objektpfade. Ein Fall
-belegt jede festgelegte Aussage. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus slice-438 und Nr. 18 aus
-slice-439.
+**Ziel:** Ein Fall belegt jede Reaktion und Portzusage, die die Spezifikation an den folgenden Stellen der Objektpfade
+festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus
+slice-438 und Nr. 18 aus slice-439. Die Liste beschreibt die Frage und das Ist bei Aufnahme; die Antwort steht an der
+Stelle in der Tabelle darunter
+([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18).
+
+| Nr. | Festgelegte Stelle | Erwartung für den Bau |
+|---|---|---|
+| 1 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau; das Ist (14 statt 10) gilt |
+| 2 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log |
+| 3 | `SPEC-441` Nr. 1 a) | vertragswidrige Antwort: Rollback, `PERSISTENCE_UNAVAILABLE`, bei Entscheidung oder Prüfung auf Vorteile `POLICY_UNAVAILABLE`; kein Programmfehler |
+| 4 | `SPEC-441` Nr. 6 d) | `removeBlock` mit Compare-and-Set; `false` aus `putBlock` oder `removeBlock` ist `CONFLICT` mit Wiederholung |
+| 5 | `SPEC-441` Nr. 4 c) | `StoreViolation` mit dem Code, wenn `SPEC-440` Nr. 3 ihn für die Operation nennt, sonst nach Nr. 1 a) |
+| 6 | `SPEC-388` Nr. 1 a) | anderer Code im `Reject` wirkt wie `POLICY_UNAVAILABLE`, auch bei der Neuberechnung |
+| 7 | `SPEC-440` Nr. 5 d) | `update` und `delete` sperren ihr Objekt mit `forUpdate` in der Sperrreihenfolge vor g) |
+| 8 | `SPEC-386` Nr. 9 a) (2) | ohne bisherige `causes` prüft allein die Prüfung, die den Vermerk beendet; jede andere nimmt die `causes` aller Vermerke hinzu |
+| 9 | `SPEC-386` Nr. 5 | Eingabe eines berechneten Attributs ohne Prüfung nach Nr. 4 f): `POLICY_UNAVAILABLE`, auditiert |
+| 10 | `SPEC-461` Nr. 6 | Fehler eines Pfads wirkt erst beim Lesen, mit eigenem Code; fehlender vorbereiteter Pfad `EVALUATION_ERROR` statt `PORT_NOT_CONFIGURED` |
+| 11 | `SPEC-440` Nr. 6 b) | verletzte Vorbedingung: `IllegalArgumentException` vor Datenzugriff; mehrere Änderungen und Handelnde sind zulässig, das Ist mit genau einer ist eine Lücke |
+| 12 | `SPEC-240` Nr. 1 | Freigaben nach `attributeId`, dann Token nach UTF-8-Bytefolge |
+| 13 | `SPEC-236` Nr. 8 | Ausnahme der Tresoroperation: `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` nach `SPEC-441` Nr. 2 e), auch am Tresor |
+| 14, 15 | offen | legt slice-558 nach dem Merge von slice-556 fest (dort §6); bis dahin kein Fall |
+| 16 | `SPEC-461` Nr. 6; Elementtyp offen | unbekanntes Attribut des Zieltyps `EVALUATION_ERROR`; den Elementtyp der Sammlung legt slice-558 nach dem Merge von slice-556 fest |
+| 17 | `SPEC-300` Nr. 5, `SPEC-441` Nr. 1 a) | fremde Zeile: nicht gefolgt, nicht gelesen, kein Guard, `PERSISTENCE_UNAVAILABLE` |
+| 18 | `SPEC-366` Nr. 1 a) | drei Zustände: gleich (genannt, gespeicherte Form), verschieden (genannt, neue Form), Vergleich fehlt (nicht genannt) |
 
 1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
    ausgewerteten Ausdrucksknoten; die Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`,
@@ -65,9 +87,7 @@ slice-439.
    `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` (etwa `ACCESS_DENIED`): `SPEC-386` Nr. 9 a) (3) nennt nur diese.
 7. **Sperre des Objekts beim Aktualisieren** (`forUpdate`): `SPEC-440` Nr. 5 g) verlangt Existenz und erwartete
    Version, keine Sperre; `SPEC-441` Nr. 4 b) sagt „`forUpdate` sperrt die Zeile bis zum Ende der Transaktion“ und
-   `SPEC-386` Nr. 6 nennt die Objektzeilen in der Sperrreihenfolge („aufsteigend nach `typeId` und Kennung“). Ob die
-   Sperre beim Aktualisieren verlangt ist und damit eine Festlegung der Sperre vorliegt, liest der Architect gegen
-   diese drei Stellen.
+   `SPEC-386` Nr. 6 nennt die Objektzeilen in der Sperrreihenfolge („aufsteigend nach `typeId` und Kennung“).
 8. **Urheber bei einem bestehenden Vermerk:** Die Prüfung nimmt die `causes` der behaltenen Vermerke zu den Handelnden
    hinzu; `SPEC-386` Nr. 9 a) (2) sagt „mit den offenen Urhebern ohne die bisherigen `causes`“.
 9. **Eingabe eines berechneten Attributs ohne Rechteprüfung:** Ohne Prüfung des Aufrufers endet die Änderung mit
@@ -125,8 +145,10 @@ slice-439.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — dieser Slice entscheidet die
-  Spezifikation; wo sie das Ist bestätigt, bleibt der Code.
+- Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — wo die Spezifikation das Ist
+  bestätigt, bleibt der Code.
+- Keine Änderung der Spezifikation — die Stellen sind festgelegt; eine Lücke, die der Bau findet, geht als Frage an den
+  Architect, nicht in diesen Diff.
 - Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
   Begründung in slice-334 §3.
 - Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
@@ -138,7 +160,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle aus §1 steht die Reaktion in der Spezifikation, oder §7 nennt sie als benannte Grenze mit Ausgang.
+- [ ] Je festgelegter Stelle aus der Tabelle in §1 folgt der Code ihr; Nr. 14, 15 und 16 (Elementtyp) erst nach ihrer
+      Festlegung, sonst nennt §7 sie mit Ausgang.
 - [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -156,7 +179,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf und Historie) | update | Reaktionen und Portzusagen aus §1 |
+| `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
 | `blf/core/blf-engine/src/test/` | update | Fälle zu den festgelegten Reaktionen |
 | `blf/core/blf-engine/src/main/` | update (bedingt) | wo die Festlegung das Ist ändert |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -175,9 +198,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`open` → `next`):
 [slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
-liegt in `done/`; die Stellen, die
-[slice-437](../done/wave-011-testabdeckung/slice-437-reihenfolgen-und-schritte-der-objektpfade-der-engine-auf-die-spezifikation-stellen.md)
-dem Architect mit Ausgang `slice-434` übergibt, sind als weitere Nummern in §1 eingetragen.
+liegt in `done/`, und
+[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegt in `done/`.
 
 ## 5. Closure-Trigger
 

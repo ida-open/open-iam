@@ -80,6 +80,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `SPEC-336` Nr. 4 nennt die Schlüsselhistorie („Entfernte Schlüssel bleiben in der Schlüsselhistorie“), keine Zahl der
    Lesungen. Lesart A: Die Spezifikation nennt die Zahl. Lesart B: Die Fälle prüfen nur das Ergebnis
    (`RULE_PACKAGE_INTEGRITY_FAILED`), nicht die Zahl.
+   **Festgelegt** (slice-558, 2026-12-18): Lesart B mit `SPEC-336` Nr. 4. Jeder Lade- oder Aktivierungsaufruf liest den
+   übernommenen Stand in eigener Transaktion, die Zahl der Lesungen ist offen. Die Fälle prüfen das Ergebnis und dass
+   ein im Stand entfernter Schlüssel beim nächsten Aufruf wirkt, nicht die Zahl. Verworfen: Lesart A, weil die Zahl
+   der Lesungen innerhalb eines Aufrufs das Ergebnis nicht ändert.
 4. **Gewöhnliche Ausnahme des Adapters im Vertragsbericht:** `ContractReportTest` „ein Fall mit Ausnahme des Adapters
    ist FAIL mit dem Namen der Ausnahme“ trägt `@spec SPEC-087`. `SPEC-087` nennt `java.lang.Error` am Aufruf als
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
@@ -93,7 +97,11 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    der Fall nicht). Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` („Schlüssel oder Tresor
    nicht verfügbar“) und `SPEC-235` Nr. 4 („Ist die Pseudonymisierung nicht möglich, scheitert die Mutation …“); keine
    der Stellen nennt den ungebundenen Tresor. Lesart A: Eine der Stellen nennt den ungebundenen Tresor als Ausfall.
-   Lesart B: Der Fall bleibt Ist ohne Tag. Dieselbe Stelle `SPEC-236` Nr. 5 entscheidet
+   Lesart B: Der Fall bleibt Ist ohne Tag.
+   **Festgelegt** (slice-558, 2026-12-18): Lesart A mit `SPEC-236` Nr. 5. Ein ungebundener Tresor, wo die Operation
+   einen braucht, ist ein fehlgeschlagener Aufruf: `PSEUDONYMIZATION_UNAVAILABLE`, Historie unverändert. Der Fall trägt
+   den Tag `SPEC-236`. Verworfen: Lesart B, weil sonst ein Löschen ohne Freigabe der Token durchginge.
+   Dieselbe Stelle `SPEC-236` Nr. 5 entscheidet
    [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und Nr. 13,
    Tresor in den Objektpfaden der Engine); beide Entscheidungen fallen zusammen.
 6. **Pflichtteilnehmer und Löschung:** `ObjectPortMutationBoundaryTest` „pflichtiger Modulteilnehmer lässt die
@@ -239,8 +247,8 @@ dasteht.
   `blf/testing/blf-testing/src/main/`; dann ändern sich die Stempel der Einheiten, die `blf-testing` im Klassenpfad
   nennen (wie Nr. 1 und Nr. 3).
 - Nr. 5 und [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und
-  Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Beide gehen an
-  denselben Architect-Lauf.
+  Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Gemeinsam
+  festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
 - Nr. 2 und
   [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) Q1 ändern denselben Satz von `SPEC-357` Nr.
   2; getrennt entschieden, widersprächen sie sich. Beide gehen an denselben Architect-Lauf.
