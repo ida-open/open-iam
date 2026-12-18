@@ -130,6 +130,26 @@ Mutationen in einer Wegwerfkopie des committeten Stands, je tragender Stelle: M1
 es `ACTIVE` ist; M2 `personIds` liefert es nur bei Wirksamkeit (Zustand und Austritt zur Wanduhr); M3 `members` nimmt
 eine Quelle nur auf, wenn `P` `ACTIVE` ist; M4 `members` nur bei Wirksamkeit von `P`. Erwartet: jede rot im neuen Fall.
 
+**Ergebnis der Mutationen** (Implementer, 2026-12-18; Wegwerfkopie aus `git archive` von `dd9754aa0`, engster Lauf
+`:open-iam-identity:test --tests RecordIdentityDirectoryTest`): Jede Mutation endet mit genau einem roten Fall, dem
+neuen Fall „die Person einer Dienstidentität bleibt die Verantwortliche, auch ohne wirksame Verantwortung“; die
+übrigen elf Fälle der Klasse bleiben grün. Die Meldung nennt die Zeile und die Assertion.
+
+| Mutation | Stelle | rot an Zeile | Assertion |
+|---|---|---|---|
+| M1 Ziel nur bei `ACTIVE` | `personIds` | `SECURITY_HOLD` | `personIds` |
+| M2 Ziel nur bei Wirksamkeit zur Wanduhr | `personIds` | `SECURITY_HOLD` | `personIds` |
+| M3 Quelle nur bei `ACTIVE` von `P` | `members` | `SECURITY_HOLD` | `members` |
+| M4 Quelle nur bei Wirksamkeit von `P` | `members` | `SECURITY_HOLD` | `members` |
+| Z1/Z2 genau `DISABLED`/`SECURITY_HOLD` ausgenommen | `personIds` / `members` | `SECURITY_HOLD` | `personIds` / `members` |
+| Z3/Z4 genau `DISABLED`/`TEMPORARY_ABSENCE` ausgenommen | `personIds` / `members` | `TEMPORARY_ABSENCE` | `personIds` / `members` |
+| Z5/Z6 genau `ACTIVE` mit fälligem Austritt ausgenommen | `personIds` / `members` | `Austritt fällig` | `personIds` / `members` |
+| Z7/Z8 genau `DISABLED`/`LEFT` ausgenommen | `personIds` / `members` | `LEFT` | `personIds` / `members` |
+| Z9/Z10 genau `DELETED`/`LEFT` ausgenommen | `personIds` / `members` | `DELETED` | `personIds` / `members` |
+
+Die Zeilen Z1 bis Z10 schließen jede Zelle der Matrix einzeln: Eine Mutation, die nur diesen einen Zustand der
+Verantwortlichen anders behandelt, färbt den Fall an genau dieser Zeile rot.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
