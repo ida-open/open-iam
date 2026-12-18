@@ -231,8 +231,9 @@ Darstellung statt Wert (A1); `BOOLEAN` als Zeichenkette (W1, C87 bis C89); je Fo
 
 **Mutationsproben (gelaufen 2026-12-18, Wegwerf-Arbeitsbaum, je Probe `:blf-policy:test` auf JDK 21).** Lauf auf
 `57d48295d`; M16, W5b und A3c liefen nach `2ae347e4b` neu, dazwischen ändert sich allein `ModelExpressionValuesTest`
-(Zahlen 20 gegen 20.0, Listenelement `true`). Der unveränderte Stand lief beide Male grün. T: `ModelExpressionTypesTest`,
-V: `ModelExpressionValuesTest`, R: `MutationConditionReaderTest`, P: `ModelPackageReadTest`.
+(Zahlen 20 gegen 20.0, Listenelement `true`). Der unveränderte Stand lief beide Male grün.
+T: `ModelExpressionTypesTest`, V: `ModelExpressionValuesTest`, R: `MutationConditionReaderTest`,
+P: `ModelPackageReadTest`.
 
 | Probe | Stelle | Mutation | roter Fall |
 |---|---|---|---|
