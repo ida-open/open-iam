@@ -217,6 +217,27 @@ class MutationConditionReaderTest {
     }
 
     /**
+     * Z3 in der Auswahl der Verbote: Der Teil über `subject.*` rechnet `add` über `coalesce(subject.level, 1.5)` mit
+     * dem größten `INTEGER`; der gewählte Wert ist ein `DECIMAL`, die Summe liegt über 64 Bit, und das Verbot zählt.
+     * Sein Teil über den Namen ändert den Restausdruck, die Änderung ist ein Vorteil.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     * @spec SPEC-386 Nr. 4 a)
+     */
+    @Test
+    fun `Verbot ueber subject rechnet mit dem gewaehlten INTEGER-Wert als DECIMAL`() {
+        val level = op("coalesce", attr("subject", "level"), ModelFixture.decimal("1.5"))
+        val sized = rule("deny_sized", "object.read", effect = "PROHIBITION") + mapOf(
+            "path" to ownerPath,
+            "condition" to op("and", op("gt", op("add", level, integer("1")), integer("0")),
+                op("containsItem", attr("call", "permissions"), attr("resource", "name"))),
+        )
+        val state = DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY)
+            .put("identity", IDENTITY, "level" to TypedValue.Integer(Long.MAX_VALUE))
+        assertEquals(reject, GuardWorld(listOf(sized), state).check(renaming("b", "c"), OWN))
+    }
+
+    /**
      * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 c) — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
      * `isNull` nicht fehlend; in `eq` ist er unbekannt, auch neben einem offenen Teil.
      *
