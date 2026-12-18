@@ -46,18 +46,18 @@ die Zusage, folgt der Code. Ist der Wortlaut falsch oder lückenhaft, wird er ko
   einem anderen Wert desselben Attributs sehen. Nach Boundary (Regeln) liefert das ein reproduzierbares Ergebnis. Das
   Modell gehört nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) e) zum Regelkatalog
   (Verifikation von slice-364). `SPEC-238` Nr. 1 legt den Vergleich über Gleichheitsformen (`SPEC-235` Nr. 7) allein
-  für Regeln und berechnete Attribute fest, `SPEC-385` schweigt dazu. Die Lesesicht der Policy liefert heute allein die
-  Form (`PseudonymizedValue`). `eq` und `ne` zweier solcher Werte sind deshalb unbekannt: Ein Verbot trifft zu, eine
-  Erlaubnis nicht. Festzulegen sind der Ausgang je Stand, auf welchem Weg die Gleichheitsformen die Auswertung der
+  für Regeln und berechnete Attribute fest, `SPEC-385` schwieg dazu. Vor diesem Slice lieferte die Lesesicht der
+  Policy allein die Form (`PseudonymizedValue`), und `eq` und `ne` zweier solcher Werte waren unbekannt: Ein Verbot traf
+  zu, eine Erlaubnis nicht. Gebaut ist der Vergleich über `equalityForms` nach `SPEC-385` Nr. 4 a). Festzulegen sind der Ausgang je Stand, auf welchem Weg die Gleichheitsformen die Auswertung der
   Policy erreichen (Port, Sicht oder Vergleich im Adapter) und was `MutationConditionReader` im Änderungsvergleich
   daraus macht (`SPEC-386` Nr. 4 a)). Hat der Weg Architektur-Wirkung, entsteht eine ADR mit den Stellen in
   `Schärft:`. Ändert sie den Port, schärft sie [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) oder löst sie
   ab.
 - **b) Umwandlung `INTEGER` nach `DECIMAL` bei `if` und `coalesce`.** `SPEC-460` Nr. 5 nennt die Umwandlung
   `INTEGER` nach `DECIMAL` als die einzige selbsttätige. Nr. 6 verlangt für `if` die Argumente `BOOLEAN, T, T` und für
-  `coalesce` mindestens zwei `T`. Nr. 6 sagt nicht, ob die Umwandlung dort gilt. `ModelExpressionTypes` und
-  `RuleChecker.ifType` bzw. `coalesceType` (`blf-rules`) weisen Zweige `INTEGER` und `DECIMAL` ab (Lesart in
-  slice-364 §3, Fall T2 mit `Grenze`-Satz). Festzulegen ist, ob die Umwandlung gilt und welchen Typ das Ergebnis hat.
+  `coalesce` mindestens zwei `T`. Nr. 6 sagte nicht, ob die Umwandlung dort gilt. Vor diesem Slice wiesen
+  `ModelExpressionTypes` und `RuleChecker.ifType` bzw. `coalesceType` (`blf-rules`) Zweige `INTEGER` und `DECIMAL` ab
+  (Lesart in slice-364 §3, Fall T2 mit `Grenze`-Satz); gebaut ist die Annahme mit Ergebnis `DECIMAL` (Z1 bis Z4). Festzulegen ist, ob die Umwandlung gilt und welchen Typ das Ergebnis hat.
   Ebenso, ob der Typ eines Restausdrucks im Änderungsvergleich dann statisch bleibt, wie `SPEC-386` Nr. 4 a)
   voraussetzt. Gilt die Umwandlung, folgen Regel und Modell.
 
@@ -86,7 +86,7 @@ schon festlegt.
 - Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
   Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
   `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`
-  Zahlen schon heute. Die Sammlungsausdrücke der Regeln bindet
+  Zahlen. Die Sammlungsausdrücke der Regeln bindet
   [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) an; für sie gilt dann die Umwandlung nach
   `SPEC-460` Nr. 5.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
@@ -152,8 +152,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-385`, `SPEC-460`, Historie) | update | Festlegung a) und b) |
-| `docs/plan/adr/` | create, falls a) Architektur-Wirkung hat | Weg der Gleichheitsformen zur Policy |
-| `docs/plan/adr/0123-…`, `docs/plan/adr/README.md` | create, update | [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) Proposed |
+| `docs/plan/adr/0123-…`, `docs/plan/adr/README.md` | create, update | Weg der Gleichheitsformen zur Policy: [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) Accepted |
 | `blf/core/blf-policy/src/main/` (`ExpressionValues`, `ModelEvaluation`, `ModelCaseState`, `MutationCondition`, `ModelExpressionTypes`) | update | Vergleich zweier pseudonymisierter Werte nach `SPEC-385` Nr. 4 a) und `SPEC-386` Nr. 4 a); Prüffall mit Textgleichheit; Typ und Wert von `if` und `coalesce` |
 | `blf/core/blf-rules/src/main/kotlin/…/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/…/engine/Evaluator.kt` | update | `ifType`, `coalesceType`; gewählter `INTEGER`-Wert als `DECIMAL`; `checkTyped` liefert mit dem Graphen die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` (`CheckedPackage`) |
 | `blf/domain/blf-model/src/main/kotlin/…/model/DecimalChoices.kt` | create | gemeinsame Regel der Zahlzweige für Regel und Modell: Ergebnistyp gemischter Zahlen, Menge der Aufrufe nach Identität, Umwandlung des gewählten Werts |
@@ -172,7 +171,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/PseudonymEquality.kt` | create | Vergleich zweier Werte über ihre Gleichheitsformen nach `SPEC-385` Nr. 4 a), gemeinsam für Entscheidung und Vergleich vorher und nachher; `PseudonymSource` (gespeichert oder nachher ohne Formen) |
-| `ModelRightsChangeGuard` (`blf-policy`) | update | Vorfilter über `subject.*` liest pseudonymisierte Werte ohne Herkunft: unbekannt, wie bisher |
+| `ModelRightsChangeGuard` (`blf-policy`) | update | Vorfilter über `subject.*` liest pseudonymisierte Werte ohne Herkunft: unbekannt |
 | `PostgresRegisteredObjectStore` (`blf-persistence-postgresql`) | update | Formen-Tabelle des Typs je `DETERMINISTIC`-Attribut lesen, aufsteigend nach `key_id` |
 | Vertragstypen mit rückführbarem Attribut `token`: `DdlFixtureQuellen` (Test), `PolicyDatenTestTypes` (Referenzanwendung), DDL-Fixture `policydaten` (`make integration-ddl-schreiben-blf-persistence-postgresql`) | update | `PDS-CT-06` braucht einen rückführbar pseudonymisierten Wert im Vertragstyp |
 | Testkit: `PolicyDefect` (`VIEW_FORMS_IGNORE_TENANT`, `VIEW_FORMS_UNSORTED`), `PolicyViolationTest`, `ContractGateTest` | update | Jeder neue Defekt fällt genau in `PDS-CT-06`; die Kennung `policy-data-source` führt sechs Fälle |
@@ -198,7 +197,7 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
 | Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
 | P3m | Sicht mit `scope = INSTALLATION` über einer Quelle, die entgegen `SPEC-388` Nr. 7 d) für ein Objekt Gleichheitsformen nennt; mit und ohne Schlüssel-Provider | `SPEC-388` Nr. 7 b) | `equalityForms` liefert die leere Liste, `keys` wird nicht gerufen (Zahl der Aufrufe 0); ohne Provider ebenso leere Liste, kein `POLICY_UNAVAILABLE`. Code: `ReadableEqualityForms.Readable.filter` liefert ohne Mandant mit `tenantId ?: return emptyList()` die leere Liste; das KDoc nennt sie | Durchreichen der Quelle (`return forms`): Liste nicht leer, Fall rot; `keys` unter `INSTALLATION` gelesen: Zahl der Aufrufe 1, Fall rot |
-| P3r | Quelle ohne `BudgetedPolicyReadView` (etwa `MemoryPolicyData`) im Dekorator mit Provider; Entscheidung über `withinPolicyBudget` mit steuerbarer `nanoTime`, Restfrist beim Aufruf von `keys` kleiner als `POLICY_MAX_DURATION`; dazu derselbe Abruf außerhalb von `withinPolicyBudget` | `SPEC-388` Nr. 7 b) und e) | Die Sicht des Dekorators ist `BudgetedPolicyReadView`, auch über dieser Quelle; `keys` erhält die Restfrist der Entscheidung, nicht `POLICY_MAX_DURATION`; die Arbeit in `withinPolicyBudget` läuft unverändert mit demselben Ergebnis wie ohne Dekorator; außerhalb gilt `POLICY_MAX_DURATION` ab dem Aufruf. Code: `ReadableEqualityForms.view` liefert stets eine budgetierte Sicht; über einer Quelle ohne Budget führt ihr `withinPolicyBudget` allein `forms.within(timeoutMillis) { … }` aus | `PlainView` für die Quelle ohne Budget (heutiger Code): Sicht nicht budgetiert, Frist von `keys` `POLICY_MAX_DURATION`, Fall rot; `withinPolicyBudget` ohne gesetzte Restfrist: Frist voll, Fall rot; `work` nicht ausgeführt oder zweimal: Ergebnis bzw. Zahl der Aufrufe rot |
+| P3r | Quelle ohne `BudgetedPolicyReadView` (etwa `MemoryPolicyData`) im Dekorator mit Provider; Entscheidung über `withinPolicyBudget` mit steuerbarer `nanoTime`, Restfrist beim Aufruf von `keys` kleiner als `POLICY_MAX_DURATION`; dazu derselbe Abruf außerhalb von `withinPolicyBudget` | `SPEC-388` Nr. 7 b) und e) | Die Sicht des Dekorators ist `BudgetedPolicyReadView`, auch über dieser Quelle; `keys` erhält die Restfrist der Entscheidung, nicht `POLICY_MAX_DURATION`; die Arbeit in `withinPolicyBudget` läuft unverändert mit demselben Ergebnis wie ohne Dekorator; außerhalb gilt `POLICY_MAX_DURATION` ab dem Aufruf. Code: `ReadableEqualityForms.view` liefert stets eine budgetierte Sicht; über einer Quelle ohne Budget führt ihr `withinPolicyBudget` allein `forms.within(timeoutMillis) { … }` aus | eigene unbudgetierte Sicht für die Quelle ohne Budget: Sicht nicht budgetiert, Frist von `keys` `POLICY_MAX_DURATION`, Fall rot; `withinPolicyBudget` ohne gesetzte Restfrist: Frist voll, Fall rot; `work` nicht ausgeführt oder zweimal: Ergebnis bzw. Zahl der Aufrufe rot |
 | P7t | Bedingung `eq(resource.a, subject.a)` einer Erlaubnis, `a` ist `TOKENIZED`; die Änderung setzt `resource.a` von der Form X auf (i) die `T1`-Form der eigenen Identität, (ii) eine andere `T1`-Form; `afterEqualityForms` nennt `a` nicht | `SPEC-386` Nr. 4 a), `SPEC-388` Nr. 1 b), `SPEC-237` Nr. 4 | Kein offener Vergleich: (i) `eq` nachher bestimmt wahr, Erlaubnis nachher sicher und vorher nicht, `OWN_ADVANTAGE_REJECTED`; (ii) `eq` nachher bestimmt falsch, kein Vorteil, die Änderung gelingt. Code folgt (`MutationModelComparison.pending` hält allein `D1.` offen, `PseudonymEquality` vergleicht `T1` nach Form); neuer Fall | `D1.`-Glied in `pending` entfernt (auch `T1` offen): (ii) abgewiesen, Fall rot; `T1` nachher nicht nach Form verglichen (unbekannt): (i) Erlaubnis nicht möglich, Vorteil übersehen, Fall rot |
 | P7n | Änderung setzt einen `D1`-Wert, `afterEqualityForms` nennt das Attribut nicht, das Nachherbild nennt für ihn die leere Liste; daneben ein Attribut, das `after` nicht mehr trägt | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a) | Die leere Liste entscheidet nicht: Vergleich nachher offen, Änderung zu eigenen Gunsten `OWN_ADVANTAGE_REJECTED`; entferntes Attribut fehlender Wert, unbekannt. Code folgt bereits (`MutationModelComparison.pending`, `MutationReadView`); Fälle wie P7w und P7v, kein neuer Code | Vergleich liest die leere Liste des Nachherbilds (`pending` stets falsch): unbekannt, Erlaubnis nachher nicht möglich, Vorteil übersehen, Fall rot; entferntes Attribut als offen: Vorteil gemeldet, wo keiner ist, Fall rot |
 | Z4 | Z1 als Restausdruck im Änderungsvergleich: Bedingung offen; Bedingung bestimmt, vorher `INTEGER`-Zweig `1`, nachher `DECIMAL`-Zweig `1.0` | `SPEC-386` Nr. 4 a) | offen: Restausdruck behält `if` mit seinen Argumenten; bestimmt: beide Werte `DECIMAL` 1, gleich, kein Vorteil | Typ des gewählten Zweigs statt des Knotens: `INTEGER` 1 gegen `DECIMAL` 1, Vorteil gemeldet, rot |
@@ -275,9 +274,9 @@ Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` N
 | Satz | Ausgang |
 |---|---|
 | `SPEC-385` Kopf: Ausführung auch von [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Kopf; kein Code |
-| `SPEC-385` Nr. 4 a) | `ExpressionValues` macht heute jeden pseudonymisierten Wert außer unter `exists`/`isNull` unbestimmt: ändert sich; `ModelCaseState` liefert die Textgleichheit des Prüffalls; P1 bis P6 |
+| `SPEC-385` Nr. 4 a) | `eq` und `ne` zweier pseudonymisierter Werte aus Objekten der Sicht entscheidet `ModelEvaluation` über `PseudonymEquality` nach ihren Gleichheitsformen, sonst bleiben sie in `ExpressionValues` unbestimmt; `ModelCaseState` liefert die Textgleichheit des Prüffalls; P1 bis P6 |
 | `SPEC-386` Nr. 4 a), Typ nach `SPEC-460` Nr. 5 und Nr. 6 | Präzisierung des Verweises (Nr. 7 legt keinen Typ fest); `MutationCondition` typisiert nach dem Knoten; Z4 |
-| `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` macht heute einen pseudonymisierten Wert neben einem offenen Teil unbestimmt: ändert sich; `MutationReadView` nachher mit den Formen aus `afterEqualityForms`, nie denen des vorherigen Werts; P7, P7v |
+| `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` lässt einen pseudonymisierten Wert neben einem offenen Teil im Restausdruck stehen; `MutationReadView` nachher mit den Formen aus `afterEqualityForms`, nie denen des vorherigen Werts; P7, P7v |
 | `SPEC-388` Nr. 1 b): `afterEqualityForms` ohne Standardwert, „gesetzt“, Vorher- und Nachherbild, leere Liste für einen gesetzten Wert ohne Formen | `PlannedChange.kt`; alle Erzeuger nach der Dateitabelle mit leerer Abbildung; `MutationReadView`; P7v, P7w |
 | `SPEC-235` Nr. 4: Pflicht jedes pseudonymisierenden Schreibwegs mit Prüfung auf eigene Vorteile | Schreibweg der Engine pseudonymisiert nicht und weist ab (Bestand bleibt); den produktiven Writer trägt [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) mit Pflichtfall in dessen DoD |
 | `SPEC-386` Nr. 4 a): fehlende Formen nachher machen den Vergleich offen | `MutationCondition`; P7w |
@@ -290,7 +289,7 @@ Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` N
 | `SPEC-237` Nr. 4: Gleichheit rückführbarer Formen auch im Modell | P4; kein weiterer Code |
 | `SPEC-238` Nr. 1: Zulässigkeit im Modell, Auswertung nach `SPEC-385` Nr. 4 a) | `ModelExpressionTypes.protectedOutside` hält die Zulässigkeit schon (Paar aus `typeId` und `attributeId`); P6 |
 | `SPEC-240` Nr. 3: Modell nutzt Formen eines vernichteten Schlüssels ab der Vernichtung nicht mehr | Dekorator nach `SPEC-388` Nr. 7 b); P3v |
-| `SPEC-460` Nr. 5: Menge der Argumente mit gemeinsamem Typ | `eq`/`ne` mischen Zahlen schon (`RuleChecker.comparisonType`, `ModelExpressionTypes.comparable`); `containsItem` im Modell ebenso; `in` und Regeln mit `containsItem` siehe §1; `if` und `coalesce` ändern sich (Z1 bis Z4) |
+| `SPEC-460` Nr. 5: Menge der Argumente mit gemeinsamem Typ | `eq`/`ne` mischen Zahlen schon (`RuleChecker.comparisonType`, `ModelExpressionTypes.comparable`); `containsItem` im Modell ebenso; `in` und Regeln mit `containsItem` siehe §1; `if` und `coalesce` nehmen gemischte Zahlen an und ergeben `DECIMAL` (Z1 bis Z4) |
 | `THR-028` Minderung und Negativtest `SEC-530` | kein Code; P6, P7, P7v |
 | `SPEC-388` Nr. 7 b): Sicht mit `scope = INSTALLATION` liefert die leere Liste, ohne `keys` zu lesen | `ReadableEqualityForms` liefert die leere Liste; P3m |
 | `SPEC-388` Nr. 7 b) und e): Restfrist auch über einer Quelle ohne Budget, Sicht des Dekorators stets budgetiert | `ReadableEqualityForms` liefert stets eine budgetierte Sicht; P3r |
@@ -298,10 +297,9 @@ Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` N
 | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a): leere Liste eines gesetzten Attributs entscheidet keinen Vergleich | `MutationModelComparison`, `MutationReadView` folgen schon; P7n |
 | Rückverfolgung [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | kein Code |
 
-Die Spalte Erwartung gilt mit dem Spec-Commit dieses Durchgangs. Für a) setzt sie voraus, dass der Operator
-[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) annimmt; lehnt er sie ab,
-entfallen `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) (Satz zu pseudonymisierten Werten), `SPEC-388` Nr. 7 b) und die
-Nachzüge der Menge, und P1 bis P7 gehen an den Architect zurück.
+Die Spalte Erwartung gilt mit den Spec-Commits dieses Slice; für a) mit
+[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md), die der Operator angenommen
+hat (`Accepted`).
 
 ## 4. Trigger
 
