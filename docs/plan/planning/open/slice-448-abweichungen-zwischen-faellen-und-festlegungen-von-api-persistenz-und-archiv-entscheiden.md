@@ -146,9 +146,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    die Ausnahme. Lesart B: Der Fall prüft nur die Abweisung; die Art bleibt Ist.
    **Festgelegt** (slice-558 §3, F58, 2026-12-18): Lesart A mit `SPEC-222` Nr. 2 c): Bei der Erzeugung ist die Abweisung
    `IllegalArgumentException` vor `sign`; es entstehen weder Signatur noch Prüfpunkt noch `AUDIT_CHECKPOINT`. Der Fall
-   ruft allein die kanonische Form (`AuditCheckpointSignatures.bytes`): Der Tag trägt die Long-Darstellung; die
-   Abweisung trägt ein Fall über die Erzeugung (kein Aufruf von `sign`, kein Prüfpunkt, kein Ereignis), bis dahin steht
-   sie im KDoc ohne Tag.
+   ruft allein die kanonische Form (`AuditCheckpointSignatures.bytes`): Der Tag trägt die Long-Darstellung, das KDoc
+   nennt die `IllegalArgumentException` der kanonischen Form, die der Fall prüft, und keine Abweisung bei der Erzeugung.
+   Diese belegt ein Fall über die Erzeugung eines Prüfpunkts (kein Aufruf von `sign`, kein Prüfpunkt, kein Ereignis);
+   ihn baut slice-514 mit der Erzeugung, die es bisher nicht gibt.
 10. **I-JSON-Werte, Kettengeltungsraum und `before`/`after` des Audits:** `ChainedAuditWriterTest` „Audit prüft alle
     I-JSON-Werte vor dem ersten Append eines Pakets“ (Tag `SPEC-123` Manipulationserkennung a) (1) bis (3)), „der
     übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion“ (`SPEC-441` Nr. 2 g): Ereignis eines
@@ -250,8 +251,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     bleiben ohne Tag, das KDoc des getaggten nennt den Rest mit der Nummer dieses Slice.
     **Festgelegt** (slice-558 §3, F66, 2026-12-18): Lesart A mit `SPEC-441` Nr. 2 h) (4) Randformen des Vorrats und (5)
     Einstufung nach SQL-Zustand. Die acht Fälle rufen den Vorrat und tragen (4). Der getaggte Fall trägt (5), wenn er
-    `23505` allein beim Anlegen des Schlüssels eines Zählers, Auftrags oder einer `commandId` als `CONFLICT` erwartet
-    und einen anderen `23505` als `UNAVAILABLE`.
+    `23505` an einer Operation, die einen gelesenen, vom Aufrufer bestimmten Schlüssel anlegt (`TenantRegistry.insert`,
+    Zähler, `RecalculationStore.insert`, `insertActivation`, `CommandStore.put`), als `CONFLICT` erwartet und einen
+    anderen `23505` als `UNAVAILABLE`. Zwei gleichzeitige `insert` desselben Mandantensatzes prüft `PERS-CT-11`
+    (`TenantRegistryContract`) gegen Adapter und Double; die zweite endet mit `CONFLICT`.
 
 18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (festgelegt, F49):**
     `JavaCallersTest` `keineOperationTraegtEineVoreinstellung` (`open-iam-api`) prüft vierzehn Ports, für die ein Satz
@@ -368,6 +371,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update (bedingt) | Nr. 20, Kennung der Fälle zu `due` und ihre Tags nach der Entscheidung |
+| `blf/testing/blf-testing/src/main/` (`TenantRegistryContract.kt`), `blf/testing/blf-testing/src/testFixtures/` (Double des Mandantensatzes) | update | Nr. 17, zwei gleichzeitige `insert` desselben Mandantensatzes in `PERS-CT-11` (slice-558 §3, F66) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: Die Festlegungen F49 bis F69 in slice-558 §3 sind je Nummer die Erwartung; die roten Mutationen dort

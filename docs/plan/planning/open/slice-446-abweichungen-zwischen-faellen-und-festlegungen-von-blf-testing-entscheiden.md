@@ -97,10 +97,14 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
    Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
    steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
-   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087`: Nicht erreichbare Infrastruktur zeigen
-   allein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, eine Ausnahme aus einem Mittel des Aufrufers und
-   das Ende einer Frist an (`ERROR`); jede andere `Exception` des Adapters, die das Orakel nicht erwartet, ist `FAIL`,
-   und das Detail nennt einfachen Klassennamen und Meldung.
+   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087` und `SPEC-299` Nr. 2 d) (1): Nicht
+   erreichbare Infrastruktur zeigen allein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, eine Ausnahme
+   aus Fabrik oder Mittel des Aufrufers, das Ende einer Frist und die Probe der Testinstanz an (`ERROR`, die Probe auch
+   statt `PASS`). Die Probe ist `ContractEnvironment.reachable()` am Aufbau; das Testkit ruft sie vor und nach dem Fall,
+   ein Fall hebt einen selbst hergestellten Ausfall vor seinem Ende auf. Jede andere `Exception` des Adapters, die das
+   Orakel nicht erwartet, ist `FAIL`, und das Detail nennt einfachen Klassennamen und Meldung; das heutige Kriterium
+   `IOException` in der Ursachenkette entfällt. Die Integrationsaufbauten dieses Repos mit einer Testinstanz außer der
+   Datenbank setzen die Probe um.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
    und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
@@ -234,6 +238,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update (bedingt) | Nr. 10: KDoc von `ProcessEngineFixture` nennt die Festlegung nach der Lesart; die Signatur bleibt |
 | `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update (bedingt) | Nr. 9: Tag oder Anpassung je Lesart; bei Lesart A mit Uhr oder Zeitpunkt im Katalog |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 

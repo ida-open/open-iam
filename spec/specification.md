@@ -1129,12 +1129,14 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - a) Kehrt `work` zurück, wird festgeschrieben, außer in einer abgebrochenen Transaktion; wirft es, wird alles
      zurückgerollt und der Fehler unverändert weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus
      (`PERS-CT-27`) und kehrt erst nach bestätigtem Commit zurück. **Abgebrochen** ist eine Transaktion, bei jeder
-     Bindung, nach einer `RecordViolation` (SPEC-446 Nr. 3 g)) oder einer `StoreViolation` eines Speichers dieses
-     Abschnitts (Nr. 4 c)); nach einer `StoreViolation` des Tresors (SPEC-236 Nr. 8 c) und f)) bleibt sie
-     fortsetzbar, weil SPEC-237 Nr. 4 in ihr ein neues Token zieht. In einer abgebrochenen Transaktion wirft jede
-     weitere Operation eines Speichers, ohne die Datenhaltung zu erreichen, und eine normale Rückkehr von `work`
+     Bindung, sobald eine Operation in ihr mit einer `RecordViolation` (SPEC-446 Nr. 3 g)), einer `StoreViolation` eines
+     Speichers dieses Abschnitts (Nr. 4 c)) oder einem Fehler der Datenhaltung (d), h) (5)) endet; allein nach einer
+     `StoreViolation` des Tresors (SPEC-236 Nr. 8 c) und f)) bleibt sie fortsetzbar, weil SPEC-237 Nr. 4 in ihr ein
+     neues Token zieht (`VLT-CT-02`). In einer abgebrochenen Transaktion wirft jede weitere Operation, die `tx` nimmt
+     (die jedes Speichers dieses Abschnitts, des `RecordStore`, des Tresors, `PolicyDataSource.view` und jede Operation
+     in der Transaktion des Aufrufers nach b)), ohne die Datenhaltung zu erreichen, und eine normale Rückkehr von `work`
      eine Ausnahme ohne Fehlercode (Programmfehler nach SPEC-446 Nr. 3 h)), weder `TransactionFailed` noch
-     `BlfException`; nichts wird festgeschrieben, auch kein Schreiben vor der Verletzung, und nichts wiederholt
+     `BlfException`; nichts wird festgeschrieben, auch kein Schreiben vor dem Abbruch, und nichts wiederholt
      (`PERS-CT-28`).
    - b) `Transaction` ist undurchsichtig, allein in `work` und im Thread des Aufrufers von `execute` gültig.
      Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
@@ -1143,8 +1145,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen. Nach
      dem Erwerb einer Sperre liest sie den Stand nach dem Commit des vorigen Halters; kann die Datenhaltung das nicht
      gewähren, ist das `CONFLICT`.
-   - d) `CONFLICT` (Serialisierungsfehler, Deadlock, Sperrzeitgrenze, gleichzeitiges Anlegen desselben Schlüssels
-     eines Zählers, Auftrags oder einer `commandId`) und `UNAVAILABLE` heißen: nichts ist festgeschrieben.
+   - d) `CONFLICT` (Serialisierungsfehler, Deadlock, Sperrzeitgrenze, gleichzeitiges Anlegen desselben Schlüssels eines
+     Mandantensatzes, Zählers, Auftrags oder einer `commandId`) und `UNAVAILABLE` heißen: nichts ist festgeschrieben.
      `OUTCOME_UNKNOWN` heißt: Der Commit wurde gesendet und nicht bestätigt.
    - e) Der Adapter wiederholt nichts. Der Anwendungsfall führt `work` bei `CONFLICT` neu aus, insgesamt höchstens
      `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) mal; engere Regeln (SPEC-237 Nr. 4) gehen vor. Danach, bei `UNAVAILABLE`
@@ -1210,12 +1212,15 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        wartende Faden unterbrochen, endet die Leihe mit `UNAVAILABLE`, und die Unterbrechung des Fadens bleibt
        gesetzt. Scheitert der Abbruch einer Sitzung, schließt die Rückgabe die Verbindung dennoch.
      - (5) **Einstufung:** Ein Fehler der Datenhaltung erreicht die Einstufung nach d) unverändert, mit seinem
-       SQL-Zustand. `40001` (Serialisierung), `40P01` (Deadlock), `55P03` (Sperrzeitgrenze) und ein `23505` beim
-       Anlegen des Schlüssels eines Zählers, eines Auftrags oder einer `commandId` (d)) sind `CONFLICT`. Jeder
-       andere Fehler der Verbindung oder der Datenhaltung ist `UNAVAILABLE`, auch ein anderer `23505`, den
-       kein Speicher in eine Verletzung nach Nr. 4 c) oder SPEC-446 Nr. 3 g) übersetzt; ein solcher Fehler nach dem
-       Senden des Commits ist `OUTCOME_UNKNOWN` (d)). Eine Operation in einer abgebrochenen Transaktion (a))
-       erreicht die Datenhaltung nicht.
+       SQL-Zustand. `40001` (Serialisierung), `40P01` (Deadlock) und `55P03` (Sperrzeitgrenze) sind `CONFLICT`, ebenso
+       ein `23505` an einer Operation, die einen vom Aufrufer bestimmten Schlüssel neu anlegt, dessen Fehlen der
+       Aufrufer in derselben Transaktion gelesen hat: `TenantRegistry.insert` (Nr. 3), das Anlegen eines Zählers (Nr. 3
+       a)), `RecalculationStore.insert` und `insertActivation` (Nr. 6) und `CommandStore.put` (Nr. 8). Die Wiederholung
+       nach e) liest den Schlüssel dann als vorhanden und endet mit dem Ergebnis ihres Anwendungsfalls, etwa
+       `TENANT_ALREADY_EXISTS` (SPEC-301 Nr. 1 a)). Jeder andere Fehler der Verbindung oder der Datenhaltung ist
+       `UNAVAILABLE`, auch ein anderer `23505`, den kein Speicher in eine Verletzung nach Nr. 4 c), SPEC-446 Nr. 3 g)
+       oder SPEC-236 Nr. 8 c) übersetzt; ein solcher Fehler nach dem Senden des Commits ist `OUTCOME_UNKNOWN` (d)). Eine
+       Operation in einer abgebrochenen Transaktion (a)) erreicht die Datenhaltung nicht.
 3. **Mandantensatz, Sperren und Zähler:**
 
    ```text
@@ -1691,7 +1696,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-08` | Zwei Transaktionen sperren dieselbe `commandId` ohne Aufzeichnung, die erste schreibt eine | Die zweite wartet und erhält sie oder ist `CONFLICT` |
    | `PERS-CT-09` | `RecordStore`: `update` und `delete` mit abweichendem `expected`; zweiter Datensatz mit gleichem Wert eines eindeutigen Index und zwei ohne Wert; `insertIfAbsent` zweimal; zwei Transaktionen sperren denselben Schlüssel ohne Datensatz; eine Transaktion hält `SHARED` auf einen Datensatz, eine zweite fordert `EXCLUSIVE` und wartet, danach fordert die erste denselben Schlüssel erneut `SHARED` an (Wiedereintritt) und eine dritte `SHARED` (`get` und `find`) | `false` ohne Wirkung; `RecordViolation` mit dem Namen des Index, die ohne Wert gelingen; `true`, dann `false`; die zweite wartet oder ist `CONFLICT`; die erste erhält ihn sofort, ohne Verklemmung, und beendet; die dritte erhält den Datensatz erst nach dem Ende der zweiten (Vorrang) |
    | `PERS-CT-10` | `RecordStore`: `find` über Primärschlüssel und Index mit `equals`, Grenzen, fehlenden Werten, `descending` und Seiten zu einem Datensatz; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen; in einer Tabelle mit Schlüssel allein aus `tenant_id`, in der A und B je einen Datensatz haben, ein zweiter Datensatz von A, `insertIfAbsent`, `update`, `delete` sowie `get`, `find` ohne Index und `count` mit und ohne den Datensatz von A | Reihenfolge und Seiten nach SPEC-446 Nr. 3 f), jeder Datensatz genau einmal; Zahl wie die Liste; A leer, B unverändert; der zweite Datensatz `RecordViolation` mit `primary_key` ohne Wirkung, `insertIfAbsent` `false`; `update` und `delete` mit leerem `key` treffen den Datensatz von A; mit ihm liefern `get`, `find` und `count` genau ihn, ohne ihn `null`, keinen und 0, nie den von B |
-   | `PERS-CT-11` | `TenantRegistry`: `insert` und `update` mit abgeschlossenen und offenen Einträgen in `locks`, danach `find`; `update` mit veralteter `version`; `EXCLUSIVE` während einer Transaktion mit `SHARED` und umgekehrt; wartende `EXCLUSIVE` vor später angefordertem `SHARED` | Jeder Eintrag unverändert gelesen; `false` ohne Wirkung; die jeweils zweite Sperre erhält den Satz erst nach dem Ende der ersten; Vorrang |
+   | `PERS-CT-11` | `TenantRegistry`: `insert` und `update` mit abgeschlossenen und offenen Einträgen in `locks`, danach `find`; `update` mit veralteter `version`; `EXCLUSIVE` während einer Transaktion mit `SHARED` und umgekehrt; wartende `EXCLUSIVE` vor später angefordertem `SHARED`; zwei Transaktionen lesen denselben, nicht geführten Satz mit `find` (`NONE`) und legen ihn mit `insert` an | Jeder Eintrag unverändert gelesen; `false` ohne Wirkung; die jeweils zweite Sperre erhält den Satz erst nach dem Ende der ersten; Vorrang; die zweite endet nach dem Commit der ersten mit `TransactionFailed` `CONFLICT`, ihr Satz ist nicht gespeichert |
    | `PERS-CT-12` | `RecalculationStore`: offene Einträge mit und ohne `jobs` in zwei Mandanten; `unattachedCauses` und `list` über mehrere Seiten, `list` mit `status` und `objectId`; `countQuarantined`; Aktivierungsaufträge zweier Typen T1 und T2 derselben `(packageId, sequence)` mit `insertActivation`, derselbe Schlüssel `(packageId, sequence, typeId)` ein zweites Mal, `updateActivation` für T1 mit veralteter und mit passender `version`, ein Auftrag mit `completed` wahr, `openActivations`; `due` von A zu `now` über Aufträge in `PENDING` mit `nextRunAt` vor, gleich und nach `now`, zwei davon mit gleichem `nextRunAt`, in `IN_PROGRESS` mit `leaseUntil` vor, gleich und nach `now`, in `COMPLETED` und `QUARANTINED` und einem fälligen in B, ohne und mit `limit` 2; ein fälliger, den eine zweite Transaktion sperrt; in einer Transaktion `due` mit `limit` 3, Übernahme des ersten, `QUARANTINED` des zweiten und ein zweites `due` | Allein die Einträge ohne `jobs` bzw. die passenden Aufträge des Mandanten, jeder genau einmal, mit `causeId`, `causeVersion`, `eventId` und `causes` unverändert; Zahl wie die Liste; je `(packageId, sequence, typeId)` genau ein Auftrag, ein zweiter wird nicht angelegt (Ausnahme oder ohne Wirkung); `updateActivation` mit veralteter `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag von T1 und der von T2 bleibt unverändert; `openActivations` führt die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen; `due` liefert allein die fälligen von A (`nextRunAt` gleich `now` und `leaseUntil` gleich `now` dabei, die danach nicht) aufsteigend nach `nextRunAt`, bei Gleichstand nach `jobId`, mit `limit` 2 die ersten beiden, den gesperrten nicht; das zweite `due` führt den dritten wieder, nicht die beiden geänderten |
    | `PERS-CT-13` | `OutboxStore`: `markHandled` zweimal; Zeilen ohne `handledAt`, mit `handledAt` und mit `sentAt` in zwei Mandanten, auch mit gleichem `occurredAt`; `unsent` mit `after` über mehrere Seiten; `occurredAt`, `handledAt` und `sentAt` mit Nanosekundenanteil 1 und 999 999 999, `trace` | `true`, dann `false`; `unhandled` führt allein Zeilen ohne beide; `unsent` liefert jede unversandte Zeile des Mandanten genau einmal in fester Ordnung mit `handledAt`; `unsent`, `unhandled` und `trace` liefern jeden Zeitpunkt auf die Nanosekunde gleich |
    | `PERS-CT-14` | `RecordStore`: in einer Tabelle mit `TEXT`-Schlüssel und eindeutigem Index zwei Datensätze, deren Werte sich allein in der Groß- und Kleinschreibung unterscheiden (`correlation_id` in zwei Schreibweisen derselben UUID), `get`, `find` mit `equals` und Sperre auf die eine; derselbe Wert in gleicher Schreibweise zweimal mit `insertIfAbsent`; in einer Spalte vom Typ `uuid` dieselbe UUID in zwei Schreibweisen | Zwei Datensätze ohne `RecordViolation`; `get` und `equals` treffen allein die genannte Schreibweise, die Sperre auf die eine hält die andere nicht auf; `true`, dann `false`; im Typ `uuid` ein Datensatz, die zweite Schreibweise `false` bzw. `RecordViolation` |
@@ -1708,7 +1713,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
-   | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der drei Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
+   | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten schreibt es d1, fängt einen Fehler der Datenhaltung, den die Fehlerinjektion (SPEC-087) am folgenden Schreiben auslöst, und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der vier Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -12218,17 +12223,20 @@ gestarteten endet nach einer festen Wandzeit-Schranke mit `ERROR`, nie mit `PASS
 Faden außerhalb der Uhr blockiert oder ohne Warten kreist. Das Warten eines über sie gestarteten Fadens hat keine eigene
 Schranke; es endet, wenn ein fremder Faden die Uhr vorstellt, sonst an der Zeitvorgabe des Testlaufs. Ein dynamischer
 Testfall des Testkits hält dieselbe Vorgabe wie ein Testfall als Methode.
-Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
-während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
-`ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
-macht den erwarteten Ausfall unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers
-ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Nicht erreichbare
-Infrastruktur zeigen allein an: ein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 d)),
-eine Ausnahme aus einem Mittel des Aufrufers (SPEC-299 Nr. 2 d)) und das Ende einer Frist nach dem Absatz davor; sie
-ergeben `ERROR`. Jede andere `Exception` des Adapters, die das Orakel des Falls nicht erwartet, ist `FAIL`; das
-Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung. Diese Einstufung regelt
-den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
-reproduzierbar und vom Test orchestriert sein.
+Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung, während Consumer-Verarbeitung).
+Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist `ERROR`, nicht `PASS`. Ein
+`java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall macht den erwarteten Ausfall
+unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers ausdrücklich prüft, wertet sein
+eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Nicht erreichbare Infrastruktur zeigen allein an: ein
+`TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 d)), eine Ausnahme aus der Fabrik des
+Aufbaus oder einem Mittel des Aufrufers (SPEC-299 Nr. 2 d)), das Ende einer Frist nach dem Absatz davor und die Probe
+der Testinstanz (SPEC-299 Nr. 2 d) (1)), wenn sie vor oder nach dem Fall `false` liefert oder wirft; sie ergeben
+`ERROR`, die Probe auch statt `PASS`. Die Probe deckt jede Testinstanz, die der Aufrufer stellt, gleich welchen Port sie
+bedient (Datenbank, Broker, Zielsystem, Verwahrung, Quelle, Schlüsselverwaltung, Ablage, Engine). Jede andere
+`Exception` des Adapters, die das Orakel des Falls nicht erwartet, ist `FAIL`, auch die einer nicht erreichbaren
+Testinstanz ohne Probe; das Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung. Diese
+Einstufung regelt den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection
+muss reproduzierbar und vom Test orchestriert sein.
 
 Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
 Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.
@@ -25474,6 +25482,11 @@ Anforderung hinzu.
        SPEC-087). Ohne Angabe ist sie die Wanduhr (`ContractClock.wall()`); der Aufrufer wählt sie mit seinem Adapter:
        gegen einen echten Adapter die Wanduhr, gegen ein Double, dessen Warten über dieselbe Uhr geht,
        `ManualContractClock`. Sie ist nicht die Uhr nach (2) c); beide bleiben getrennt.
+       Setzt der Aufbau `ContractEnvironment` (`reachable(): Boolean`) um, ist das die Probe der Testinstanz, die der
+       Aufrufer stellt: Das Testkit ruft sie vor dem Fall und nach dem Fall vor dem Schließen des Aufbaus. Liefert sie
+       vor dem Fall `false` oder wirft sie, läuft der Fall nicht. Einen Ausfall, den ein Fall selbst herstellt
+       (SPEC-087), hebt er vor seinem Ende auf. Ohne Probe erkennt das Testkit nicht erreichbare Infrastruktur allein an
+       den übrigen Anzeigen nach SPEC-087.
      - (2) **Mittel** in sechs Arten:
        - a) *Herstellen* des Zustands, den kein Port herstellt (Identitäten und ihre Zuordnung zu Principals, Rollen mit
          Stufen und Zustimmenden, Angebote, Zuweisungen, Zugriffe, Beziehungsarten, Vorgesetzte, Vertretungen, Regeln
@@ -25606,7 +25619,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `SRP-CT-02` | Zuteilung entzogen | der nächste Aufruf ist leer |
 | `SRP-CT-03` | Quelle der Zuteilung nicht erreichbar | nie eine Menge mit der Rolle |
 | `VLT-CT-01` | `insert`, dann `get` nach `(context, token)` und `find` nach `(context, keyId, mac)` | derselbe Eintrag |
-| `VLT-CT-02` | zweiter Eintrag mit gleichem `(context, token)` bzw. gleichem Suchschlüssel | `StoreViolation` `UNIQUENESS_VIOLATED`, der erste unverändert |
+| `VLT-CT-02` | in einer Transaktion zweiter Eintrag mit gleichem `(context, token)` bzw. gleichem Suchschlüssel und `reseal` eines anderen Eintrags auf den Suchschlüssel des ersten; nach jeder Verletzung in derselben Transaktion `insert` eines Eintrags mit neuem Token und neuem Suchschlüssel; Commit, danach in einer neuen Transaktion `get` | je `StoreViolation` `UNIQUENESS_VIOLATED`, der erste und der andere Eintrag unverändert; jedes folgende `insert` gelingt, der Commit gelingt, und `get` liefert jeden dieser Einträge (SPEC-441 Nr. 2 a)) |
 | `VLT-CT-03` | `addRef`, dann `release` bis `refCount` 0 | der Eintrag ist entfernt, vorher vorhanden |
 | `VLT-CT-04` | `reseal` mit neuer Siegelung und neuen Suchschlüsseln | `find` allein unter den neuen |
 | `VLT-CT-05` | Abbruch der Transaktion des Aufrufers nach `insert`; `eraseTenant` von A | kein Eintrag; A leer, B unverändert |
@@ -27952,3 +27965,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Policy, Modell und Provisionierung, Nachschau: `DELETED` Mandant ohne Zeile der Zeitzone von der Ausnahme der Initialisierung ausgenommen (SPEC-339 Nr. 2); `planned` allein in der Prüfung auf eigene Vorteile mit `RightsChange.at`, keine Entscheidung liest vorgemerkte Zugriffe (SPEC-388 Nr. 1 e) (2)); Ausnahme von `removing` an der Regel, dass der Teilnehmer keine Änderung abweist (SPEC-341 Nr. 1 c)); Löschprotokoll mit Umfang und Folgen nach SPEC-125 g) (1) bis (6) (SPEC-440 Nr. 6 i)) |
 | 2026-12-18 | Persistenz, API, Archiv und Testkit, nachgeschärft: abgebrochene Transaktion nach `RecordViolation` oder `StoreViolation` bei jeder Bindung, Tresor fortsetzbar (SPEC-441 Nr. 2 a), SPEC-446 Nr. 3 g), SPEC-236 Nr. 8 c), `PERS-CT-28`); Geltung von `ScopeViolation` (SPEC-441 Nr. 2 g) (1)); `23505` als `CONFLICT` allein beim Anlegen nach d) (Nr. 2 h) (5)); Klartext bei `TOKENIZED` (Nr. 4 a) (3), `PERS-CT-21`); doppelte `relationId` im Mandanten (Nr. 4 c)); Geltungsraum je `append` in `PERS-CT-18`; Entzug des Digests allein nach `subjects` (SPEC-443 Nr. 7); Logeintrag des Abbruchs (SPEC-382 Nr. 1 b)); Abgrenzung der Textform (SPEC-128); Mittel der Fälle von `ProcessExecution` (SPEC-454 Nr. 12 f)); Anzeige nicht erreichbarer Infrastruktur (SPEC-087); Constraints der Schemaergänzung (SPEC-256 Nr. 1 a)); `actor` bei Abweisung eines Systemkontexts (SPEC-501 Nr. 7 a), SPEC-483 Nr. 9 d)); Verwendungen von `TRANSACTION_MAX_ATTEMPTS` (SPEC-445); Vertragsfälle der Persistenz in der Rückverfolgbarkeit (SPEC-280); keine Referenzversion vor dem ersten Release (SPEC-532 Anm. 7 Nr. 1) |
 | 2026-12-18 | Policy, Modell und Provisionierung, zweite Nachschau: `at` von `planned` je Aufrufer, bei der Prüfung eigener Vorteile in Zielen der Prüfzeitpunkt aus `Clock` je Aufruf von `DerivedEffectGuard.check` (SPEC-388 Nr. 1 e) (2)) |
+| 2026-12-18 | Persistenz und Testkit, Nachschau: Abbruch nach jedem Fehler der Datenhaltung und Menge der weiteren Operationen (SPEC-441 Nr. 2 a), `PERS-CT-28`); Fortsetzung nach der Verletzung des Tresors im Fall (`VLT-CT-02`); `23505` als `CONFLICT` beim Anlegen eines gelesenen Schlüssels, auch des Mandantensatzes (Nr. 2 d), h) (5), `PERS-CT-11`); Probe der Testinstanz und Anzeigen nicht erreichbarer Infrastruktur (SPEC-087, SPEC-299 Nr. 2 d) (1)) |
