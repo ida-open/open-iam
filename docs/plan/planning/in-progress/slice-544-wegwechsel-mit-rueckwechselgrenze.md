@@ -42,7 +42,10 @@ Warteschritt.
 **Ziel:** Weicht der gewählte Weg vom gelaufenen ab, schreibt der Commit nach
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 6 den Wegwechsel mit Zielschritt,
 Regelresultaten, `decisionId` und Wegwechselzahl fest, begrenzt den Rückwechsel N→O je Branch und relevanter
-Fremdgrundlage und belegt K-1 nach einem tatsächlich konsumierten Warteereignis.
+Fremdgrundlage und belegt K-1 nach einem tatsächlich konsumierten Warteereignis. Ein `END_ASSIGNMENT`-Schritt erhöht
+den Rechtezähler nach `SPEC-386` Nr. 6 nur, wenn seine Transaktion eine Zuweisung tatsächlich beendet; endet er im
+Wegwechsel oder mit `NO_EFFECT`, sperrt er geteilt. `NO_EFFECT` bestand schon vor diesem Slice; es gehört dazu, weil die
+Ursache dieselbe ist (Lücke im selben Slice).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -72,7 +75,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Zielschritt erst beim nächsten fälligen Aufruf aus. Die Befehlskennung bindet die Wegwechselzahl; eine
       Bestandsinstanz ohne Zahl gilt als 0 (`SPEC-124`), ein zurückgerollter Wechsel verbraucht keine Zahl. Die
       Folgeinstanz beim bloßen Wegwechsel nach f) und das Audit mit `processSelection` zum Wegwechsel (`SPEC-123`)
-      entstehen im selben Commit.
+      entstehen im selben Commit. Ein `END_ASSIGNMENT`, der im Wegwechsel oder mit `NO_EFFECT` nichts beendet, beginnt
+      mit geteilter Sperre des Rechtezählers neu und erhöht ihn nicht; ein tatsächliches Beenden erhöht ihn weiter
+      (`SPEC-386` Nr. 6). Die vorhandene Begrenzung der Moduswechsel je Schritt verhindert ein Hin- und Herspringen.
 - [ ] **Rückwechselgrenze in `make test`.** Je Instanz, Branch und belegter relevanter Fremdgrundlage ist ein
       Rückwechsel N→O zulässig; `branchReturns` hält das verlassene Ziel und die gesperrte Version. Die Fälle trennen
       Replay, für den Branch irrelevante Fremdänderung und unveränderte Rückwechselgrundlage (Grenze hält, Ergebnis
@@ -125,11 +130,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Ziel und Zustandsfelder des Wegwechsels in den Commit des Schritts; `commandId` mit Wegwechselzahl (heute fest 0); KDoc ohne den Zwischenausgang |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Ziel und Zustandsfelder des Wegwechsels in den Commit des Schritts; `commandId` mit Wegwechselzahl (heute fest 0); KDoc ohne den Zwischenausgang; `applyWithRights` erzwingt `ADVANCE` nicht mehr ohne Aufzeichnung, den Modus nach dem ersten Versuch bestimmt der Befehlsschritt |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | update | Weg mit genommenen Branches und Lesemenge je Regelschritt; Rückwechselgrenze als Grund `RETURN_LIMIT` der Wahl |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Wegwechsel statt Zwischenausgang, auch nach dem Rückgriff auf O; Folgeinstanz und `PROCESS_STEP_SELECTION` mit Branch im selben Commit |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Wegwechsel statt Zwischenausgang, auch nach dem Rückgriff auf O; Folgeinstanz und `PROCESS_STEP_SELECTION` mit Branch im selben Commit; ein `END_ASSIGNMENT` ohne Beenden (Wegwechsel, `NO_EFFECT` aus `prepare` bzw. `execute`) verlangt `SHARED`, ein Beenden unter `SHARED` verlangt `ADVANCE` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt` | neu | Ziel des ersten abweichenden `BRANCH`, Regelergebnisse davor, `path_changes` und `branch_returns` |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt` | update, neu | Fälle der Tabelle unten; drei Fälle des Zwischenausgangs werden zu Wegwechsel-Fällen (Fall → Ziel). Der Kern im Speicher zieht in `StandwahlFixture`, die Wegwechsel-Fälle in eine eigene Klasse (Schwelle `MAX_LINES_PER_CLASS` je Klasse) |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStepTest.kt` | update | Helfer `run` an den Rückgabetyp `Gewaehlt` angepasst |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessRechtezaehlerTest.kt`, `ProcessKernelFixture.kt` | neu, update | Fälle zum Rechtezähler (Zeilen 24 bis 27); die Fixture steuert das Ergebnis des Handlers. Zeile 23 steht in `ProcessWegwechselTest`; `StandwahlFixture` bindet dafür einen Handler `END_ASSIGNMENT` und hält die Sperrmodi des Zählers fest |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessRechteFixture.kt` | update | Helfer `ref`, `wege` und `followUps` für K-1 und das Beispiel |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Beispiel der Bedrohung mit Wegwechsel statt Zwischenausgang; K-1 in beiden Aufrufreihenfolgen am produktiven `advance` |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-47 aufgelöst |
 | `docs/user/regelpakete.md` | update | Wegwechsel aus Sicht des Regelpakets |
@@ -158,10 +166,20 @@ entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR 
 - *`basisReason` beim Wegwechsel ohne Kandidatenabweichung:* Haben O und N gleichen Weg und gleiche Felder und weicht
   der gelaufene Weg ab (Regelschritt lief auf einer Zwischenversion), wirkt O mit dem Wegwechsel und
   `PROCESS_STEP_SELECTION` nennt `BRANCH_CHANGE` (`SPEC-123`: ein Ereignis je Commit mit Wegwechsel, der Grund ist
-  Pflicht, `BRANCH_CHANGE` ist der einzige passende Wert).
-- *Rechtezähler:* Ein Befehlsschritt `END_ASSIGNMENT` hält den Rechtezähler wie bisher vor der Wahl mit `ADVANCE`;
-  endet er im Wegwechsel ohne Befehl, rückt der Zähler dennoch vor. Das ist eine überzählige Invalidierung, keine
-  Rechtewirkung (§6).
+  Pflicht, `BRANCH_CHANGE` ist der einzige passende Wert, eindeutig durch Ausschluss der übrigen Werte nach
+  `SPEC-401` Nr. 4 c), d), g)).
+- *Folgeinstanz:* Die Eindeutigkeit der Folgeinstanz folgt dem Wortlaut von `SPEC-401` Nr. 4 f), `SPEC-124` und
+  [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 6 (je Mandant, Elterninstanz und
+  Schritt). Eine zweite O-Wahl wegen derselben hinzugekommenen Identität an einem weiteren Befehlsschritt legt deshalb
+  eine zweite Folgeinstanz zum selben Ereignis an. Das ist entschiedener Stand, bis eine Folge-ADR ihn ablöst.
+- *Rechtezähler (`SPEC-386` Nr. 6,
+  [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 5):* Erhöhen darf allein die Transaktion, die eine
+  Zuweisung tatsächlich beendet; jede andere sperrt geteilt. Der Schritt `END_ASSIGNMENT` beginnt wie bisher mit
+  `ADVANCE`. Stellt er fest, dass er nichts beendet (Wegwechsel; `NO_EFFECT` aus `prepare` unter der Standwahl oder aus
+  `execute` ohne sie), verwirft er den Versuch mit `ChangeRightsMode(SHARED)` und beginnt geteilt neu. Würde er unter
+  `SHARED` ohne Aufzeichnung doch beenden, verlangt er `ADVANCE`. Jeder Wechsel zählt in `applyWithRights` gegen
+  `transactionAttempts`; ein Hin und Her endet nach dieser Zahl mit `CONFLICT` als Versuch des Schritts.
+  Abweisungen laufen nach dem Rollback in eigener geteilter Transaktion und bleiben unberührt.
 - *K-1-Aufbau (h) erster Fall):* Paket mit `in_berichte`, der Anlage-Regel des Referenzpakets und dem Prozess
   `k1`: `check` → `route` (then `n_first`, otherwise `END`) → `n_first` (`END_ASSIGNMENT` an `x_delegate`) →
   `warten` (`WAIT_FOR_EVENT`) → `n_cmd` (`ASSIGN_ROLE` an `$id`). Y trägt die Rolle aus der Anlage. P1 (ohne Identität)
@@ -172,8 +190,8 @@ entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR 
   am zweiten Schritt anlegen.
 
 **Zustands- und Satztabelle** (`SPEC-401` Nr. 4 c) bis h), Nr. 3 c), `SPEC-124`, `SPEC-123`). Fälle in
-`ProcessStandwahlTest` bzw. `ProcessWegwechselTest` (U) und `ProzessStandwahlPostgresTest` (D); Mutation je Zelle in
-einer Wegwerfkopie.
+`ProcessStandwahlTest`, `ProcessWegwechselTest`, `ProcessRechtezaehlerTest` bzw. `ProcessKernelTest` (U) und
+`ProzessStandwahlPostgresTest` (D); Mutation je Zelle in einer Wegwerfkopie. Zeilen 23 bis 27 halten `SPEC-386` Nr. 6.
 
 | # | Zustand / Satz | Erwartung (Spec-Stelle) | Fall | Mutation |
 |---|---|---|---|---|
@@ -194,6 +212,16 @@ einer Wegwerfkopie.
 | 15 | Eigenänderung hebt die Grenze nicht auf (e), h)) | — | Ausnahme: slice-545 (§1) | — |
 | 16 | Belege bleiben lesbar (e) Satz 4) | — | Ausnahme: Der Wegwechsel schreibt und bereinigt keine Versionsherkunft; Träger `SPEC-441` Nr. 4 f) unverändert | — |
 | 17 | K-1 (h) erster Fall) | N-Schritt bleibt wirksam, O ohne `n_cmd`, Folgeinstanz genau einmal im Commit des Wechsels, beide Reihenfolgen ohne Ys Rolle, kein Wiederanlauf legt eine zweite an | D „K-1 wechselt nach dem Warteereignis ohne Befehl und legt die Folgeinstanz einmal an“ | Folgeanlage im Wegwechsel entfernt |
+| 18 | Grenze, Fremdänderung an einem Attribut, das N außerhalb der Branch-Regel liest | bleibt gesperrt (e), h)) | U „Fremdaenderung ausserhalb der Branch-Regel haelt die Grenze“ | Grenze mit der gesamten Lesemenge von N |
+| 19 | Grenze, der gelaufene Weg nimmt am Branch schon das verlassene Ziel | sperrt nicht (e)) | U „Grenze greift nicht auf dem Weg, den der Lauf schon nimmt“ | Vergleich mit dem gelaufenen Weg entfernt |
+| 20 | Grenze, Versionsbereich | nach der festgehaltenen bis einschließlich der gesperrten Version (e), h)) | U „Grenze rechnet die Versionen bis zur gesperrten“; untere Grenze U „Rueckwechsel sperrt …“ | gesperrte Version ausgenommen; festgehaltene Version eingeschlossen |
+| 21 | Wegwechsel, Kandidat wertet hinter dem Branch weitere Regeln aus | allein die Regelergebnisse vor dem Branch (e), Nr. 3 a)) | U „Wegwechsel traegt allein die Regelergebnisse vor dem Branch“ | Filter vor dem Branch entfernt |
+| 22 | Wegwechsel von N nach `END` | Abschluss ohne Befehl, Zahl 1, Audit mit Branch (e)) | U „Wegwechsel zu N endet ohne Befehl“ | Ziel `END` durch den laufenden Schritt ersetzt |
+| 23 | `END_ASSIGNMENT` im Wegwechsel | Commit unter `SHARED`, Zähler unverändert (`SPEC-386` Nr. 6) | U „Wegwechsel an END_ASSIGNMENT erhoeht den Rechtezaehler nicht“ | Prüfung beim Wegwechsel entfernt |
+| 24 | `END_ASSIGNMENT` mit `NO_EFFECT` unter der Standwahl | Commit unter `SHARED`, Zähler unverändert (`SPEC-386` Nr. 6) | U „NO_EFFECT unter der Standwahl erhoeht den Rechtezaehler nicht“ | Prüfung nach `prepare` entfernt |
+| 25 | `END_ASSIGNMENT` mit `NO_EFFECT` ohne Standwahl | wie 24 | U „NO_EFFECT ohne Standwahl erhoeht den Rechtezaehler nicht“ | Prüfung nach `execute` entfernt |
+| 26 | `END_ASSIGNMENT` beendet | erhöht; unter `SHARED` ohne Aufzeichnung verlangt er `ADVANCE` (`SPEC-386` Nr. 6) | U „END_ASSIGNMENT wiederholt unter SHARED …“ (bestehend); U „Beenden nach geteiltem Neubeginn erhoeht den Rechtezaehler“ | Prüfung unter `SHARED` entfernt |
+| 27 | Hin und Her der Modi | endet nach `transactionAttempts` Wechseln mit `CONFLICT` als Versuch, Zähler unverändert | U „Wechsel der Sperrmodi endet an der Grenze der Versuche“ | Zählung der Wechsel entfernt |
 
 **Mutationen, gesehen rot** (Wegwerfkopie des Stands `fef72641c`, je Mutation `:blf-process:test --tests
 ProcessStandwahlTest`; Zeile 17 und 4 im engen Lauf von `ProzessStandwahlPostgresTest` gegen PostgreSQL aus Compose):
@@ -265,9 +293,11 @@ dasteht.
   nach dem Wegwechsel an einem weiteren Befehlsschritt O wegen derselben hinzugekommenen Identität, entsteht eine zweite
   Folgeinstanz zum selben Ereignis; im Beispiel des Referenzpakets (`revoke` nach dem Wechsel) enden beide mit
   `OWN_ADVANTAGE_REJECTED`. Ob eine Folgeinstanz je Elterninstanz und Auslöseversion genügen soll, ist eine
-  Spec-Frage (Vorschlag an den Architect) — **Ausgang:** bei Closure.
-- Ein Befehlsschritt `END_ASSIGNMENT`, der im Wegwechsel ohne Befehl endet, hat den Rechtezähler mit `ADVANCE`
-  gehalten und rückt ihn vor (Lesart in §3) — **Ausgang:** bei Closure.
+  Spec-Frage; die Lesart in §3 hält den entschiedenen Stand — **Ausgang** an der Closure: Folge-Entscheidung
+  vorgeschlagen, eigener Slice (der Operator entscheidet noch).
+- Ein Befehlsschritt `END_ASSIGNMENT`, der im Wegwechsel ohne Befehl oder mit `NO_EFFECT` endet, hat den
+  Rechtezähler mit `ADVANCE` gehalten und rückt ihn vor — **Ausgang:** wird in diesem Slice gebaut (`SPEC-386` Nr. 6,
+  Lesart in §3, Zeilen 23 bis 27).
 
 ## 7. Closure-Notiz
 
