@@ -212,7 +212,72 @@ Wirkung, die der N-Weg verlangte. Die Fremdänderung, die N trägt, hat ihr eige
 eigene Instanz, soweit der Auslöser sie trifft. Der Ausgang steht als `FAILED` an der Instanz und im Log; ein
 Audit-Ereignis schreibt er nicht.
 
-Die Zustands- und Satztabelle folgt nach dem Commit der Entscheidung (§2).
+### Startabgleich vor dem Code (2026-12-18, Implementer)
+
+Gemessen am Stand `0795ce554`:
+
+- `blf-api` führt weder `ProcessCandidateEvaluation` noch `ProcessCandidateCommandHandler`; `StepInputs` hat drei
+  Felder (`Process.kt`). Die Felder der Instanz nach `SPEC-124` (`trigger_object_version`, `trigger_causes`,
+  `follow_up_of`, `results[].processBasis`) liest und schreibt `ProcessInstances.kt` seit slice-057.
+- `AuditEventDraft` führt kein `processSelection`, `DecisionTrace` in `Runtime.kt` kein `processBasis`.
+- `ObjectVersionProvenanceStore.read` liefert je Version Objektstand und Herkunft; eine fehlende Herkunft ist `null`,
+  eine nicht mehr gespeicherte Version fehlt in der Liste.
+- `ProcessStepEvaluation` liest das auslösende Objekt im Stand beim Schritt (`SPEC-462` Nr. 2 c)). Der gelaufene Weg
+  entsteht damit am Stand des Regelschritts, nicht an der Ereignisversion.
+
+**Befund zur Entscheidung, Punkt 1 und 2.** Die Folgerung „O führt den gelaufenen Weg“ gilt nur, solange vor dem
+Regelschritt keine Fremdänderung liegt: Nach `SPEC-462` Nr. 2 c) liest `EVALUATE_RULE` den Stand beim Schritt. Im
+Beispiel aus §1 lief I1 seinen Regelschritt auf `berichte`, O liest `vertrieb`. Ebenso kann der Fallback nach d) auf O
+einen anderen Weg wählen. Der Code folgt dem Wortlaut von
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47 („der nach c) und d) gewählte Kandidat
+führt einen anderen Weg als den gelaufenen“). Der Vergleich gilt gegen den gelaufenen Weg, nicht gegen O. Im Beispiel
+wählt I1 nach c) O, weil der N-Befehl P2 betrifft und P2 als Urheber der Fremdänderung hinzugekommen ist. O führt einen
+anderen Weg, also endet I1 nach R-47 ohne Wirkung, und I2 endet mit `OWN_ADVANTAGE_REJECTED`.
+
+### Zustands- und Satztabelle (2026-12-18, Implementer)
+
+Die Tabelle gilt für den fälligen `APPLY_COMMAND` einer Instanz aus `ObjectChanged.v2` mit `triggerObjectVersion` und
+einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `ProcessStandwahlTest` unter
+`blf/core/blf-process/src/test/`, sofern die Zeile keinen anderen Ort nennt.
+
+| Zelle | Erwartung (Stelle) | Fall | Mutation, die ihn rot macht |
+|---|---|---|---|
+| Weg und Felder gleich | O wirkt mit den Urhebern von O; `prepare` und `apply` mit O, kein `processSelection` (Nr. 4 c), d); `SPEC-123`) | „gleicher Weg und gleiche Felder wirken mit O“ | Wahl fällt immer auf N |
+| Weg gleich, Felder verschieden | N wirkt mit den Urhebern des Ereignisses und der relevanten Fremdänderung (b), c)); `processSelection` `FOREIGN_CHANGE` | „verschiedene Felder wirken mit N“ | Urheber von N ohne Fremdherkunft |
+| Gewählter Kandidat N, Weg weicht vom gelaufenen ab | R-47: kein `prepare`, Instanz `FAILED` mit `EVALUATION_ERROR` ohne Wiederholung, kein Ledger-Eintrag | „abweichender Weg endet ohne Wirkung“ | Vergleich gegen den gelaufenen Weg entfernt |
+| Befehl allein in N, Weg wie gelaufen | N wirkt (c) „auch wenn nur ein Kandidat den Befehl enthält“) | „Befehl allein in N wirkt mit N“ | Wahl bei fehlendem O-Befehl auf O |
+| N-Befehl betrifft hinzugekommene Identität | Wahl O ohne `prepare` von N (c)); `processSelection` `ADDED_IDENTITY` | „hinzugekommene Identität wählt O“ | Prüfung der hinzugekommenen Identität entfernt |
+| O-Befehl betrifft hinzugekommene Identität | ebenso (c) „von O oder N“) | „hinzugekommene Identität im O-Befehl wählt O“ | Prüfung allein am N-Befehl |
+| Wahl O wegen hinzugekommener Identität, Weg wie gelaufen | Folgeinstanz derselben Definition im selben Commit, `followUpOf`, Auslöser aus dem Herkunftsbeleg der gesperrten Version (f), `SPEC-124`) | „hinzugekommene Identität legt Folgeinstanz an“ | Anlage entfernt |
+| Folgeinstanz zweimal | eindeutig je Elterninstanz und Schritt (f)) | „Folgeinstanz bleibt eindeutig“ | `start_key` ohne Schritt |
+| `prepare` von N `OWN_ADVANTAGE_REJECTED`, O Weg wie gelaufen | Fallback: `prepare` und `apply` mit O und dessen Urhebern; der verworfene Versuch schreibt nichts; `OWN_ADVANTAGE_FALLBACK` (d)) | „Abweisung von N fällt auf O zurück“ | Fallback entfernt |
+| Fallback auf O, O weicht vom gelaufenen Weg ab | R-47 | „Fallback mit abweichendem Weg endet ohne Wirkung“ | Vergleich allein für N |
+| Fallback auf O, `prepare` von O weist ab | Nr. 3 e): `OWN_ADVANTAGE_REJECTED` endgültig `FAILED` (d) „endgültige Abweisung von O“) | „Abweisung von O ist endgültig“ | — (Bestand `FINAL_CODES`) |
+| Fallback-Probe | N wäre ohne Eigengunstprüfung `NO_EFFECT`; die Prüfung weist N ab; der Commit gleicht der alleinigen Ausführung von O (h) letzter Satz) | Fall in `ProcessStandwahlTest` am Kern mit Zähler, Ledger und Audit; am produktiven `advance` im Durchstich | `prepare` von N schreibt |
+| Herkunft der Ereignisversion fehlt | g): `FAILED` ohne Wiederholung, Anlass `PROVENANCE_MISSING`, keine Wirkung, kein Ledger | „fehlende Herkunft der Ereignisversion“ | Prüfung entfernt |
+| Herkunft einer relevanten Zwischenversion fehlt | g) | „fehlende Herkunft einer Zwischenversion“ | Prüfung allein an der Ereignisversion |
+| Zwischenversion aus dieser Instanz | g) (Entscheidung Punkt 1); mit Positionsbeleg slice-545 | „eigene Schreibung ohne Positionsbeleg“ | eigene Version als fremd gezählt |
+| Ereignisversion regulär gelöscht | bisheriger `EVALUATION_ERROR`-Pfad nach `retryPolicy` (g)) | „gelöschte Ereignisversion“ | als `PROVENANCE_MISSING` behandelt |
+| Lesefehler vorübergehend | Wiederholungsweg (g)) | „vorübergehender Lesefehler wiederholt“ | Fehler als endgültig |
+| Replay der `commandId` | erstes `CommandResult`, keine Standwahl (d), Nr. 3 c)) | „Replay ohne Standwahl“ | Standwahl vor dem Ledger |
+| Irrelevante Fremdänderung | ihre Urheber zählen für N nicht (b)) | „irrelevante Fremdänderung bleibt ohne Urheber“ | Relevanz über alle Positionen |
+| Rangfolge Wahl vor Fallback | hinzugekommene Identität wählt O, bevor N vorbereitet wird | Fall der Zeile „hinzugekommene Identität wählt O“ (Zähler der `prepare`-Aufrufe) | `prepare` von N vor der Wahl |
+| Sperrfolge | Objekt `EXCLUSIVE` vor der Versionslesung, Instanz `EXCLUSIVE` danach (`SPEC-386` Nr. 6, `SPEC-454` Nr. 11) | „Sperrfolge des Schritts“ | Reihenfolge vertauscht |
+| Sperrfolge `ProcessDispatch` | Instanz `EXCLUSIVE` vor dem Schreiben | Fall in `ProcessDispatch`-Tests | Sperre auf `NONE` |
+| Sperrfolge `AssignmentGate` beim Entzug | Rechtezähler vor `assignmentRevision` vor Objektzeilen (`SPEC-386` Nr. 6, R-16) | Fall in `open-iam-access` | Reihenfolge vertauscht |
+
+**Sätze ohne eigenen Fall:**
+
+- Nr. 4 a) Eigenänderungen in O, h) zweiter Fall (K-2) — slice-545; die Menge ist im gebauten Stand leer
+  (Entscheidung Punkt 1).
+- Nr. 4 e), f) beim bloßen Wegwechsel, h) erster Fall (K-1) — slice-544; bis dahin R-47.
+- Nr. 4 c) „gesperrte Wiederwahl“ und `RETURN_LIMIT` — slice-544, weil `branchReturns` leer bleibt.
+- g) „Altinstanzen“ und „Wiederaufnahme nach dauerhaftem Herkunftsmangel“ — eine Instanz ohne `triggerObjectVersion`
+  bleibt auf dem bisherigen Weg ohne Standwahl (Fall „Instanz ohne Ereignisversion ohne Standwahl“); ein separat
+  freigegebener Pfad ist nicht Gegenstand.
+- Hinzugekommene Identität: Der Kern vergleicht `identityId` und `personId` der Urheber mit den Kennungen des Befehls.
+  Die Zuordnung weiterer Identitäten einer Person nach `SPEC-348` liegt in IAM und ist Grenze im KDoc mit Träger
+  slice-061.
 
 ## 4. Trigger
 
