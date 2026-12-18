@@ -16,9 +16,11 @@ dessen benannte Grenze (Code-Review F-1, Verifikation V-2) dieser Slice als Folg
 **Bezug:** [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) (Keycloak als
 Provisionierungsziel; Gegenstand ist der Realm, den die Abbildung nennt).
 
-**Berührte Spec-Stellen:** `SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2 · `SPEC-220` Nr. 6 a) (Wortlaut der Klammern) ·
-Historie (Festlegung durch den Architect, Teil A).
-Gelesen: `SPEC-220` Nr. 1 a), Nr. 6 a) mit (1) und (2) · `SPEC-450` Nr. 3.
+**Berührte Spec-Stellen:** `SPEC-220` Nr. 1 c) mit (1) bis (4) · `SPEC-220` Nr. 6 a) (Wortlaut der Klammern) ·
+`SPEC-057` Zeile `SEC-16` (Name des Realms als Pfadsegment) · `SPEC-156` Zeile `THR-020` (Verwaltungs-Realm über die
+Kollation) · Historie (Festlegung durch den Architect, Teil A).
+Gelesen: `SPEC-220` Nr. 1 a), Nr. 6 a) mit (1) und (2) · `SPEC-452` Nr. 2 · `SPEC-450` Nr. 3 · `SPEC-156` Zeile
+`THR-021`.
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-549`
 
@@ -83,11 +85,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Historie; ein Spec-Review unter `docs/reviews/` liegt vor, bevor der erste Fall entsteht.
 - [ ] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
       Wortlaut von `SPEC-220` Nr. 1 c) (§3 „Zustandsraum“): Name des Realms (leer · nur Leerraum der JVM · Leerraum
-      allein außerhalb der JVM-Grenze · je reserviertes Zeichen · `.` · `..` · 255 und 256 Codepunkte, auch außerhalb
-      der BMP · `master` in jeder Schreibweise, auch `maſter` · `%` im Namen · `Müller` · `İzmir` · litauischer
-      Sonderfall · Zeichen, die unkodiert bleiben · kein oder mehr als ein Name) gegen Ort (`readState` · `apply`, je
-      Admin API und Token-Endpunkt). Ein Integrationsfall in `make integration-test-open-iam-connector-keycloak` belegt
-      an einem Realm, dessen Name kodiert werden muss, das vorausgesetzte Verhalten über Admin API und Token-Endpunkt.
+      allein außerhalb der JVM-Grenze · Leerraum allein am Anfang, allein am Ende · einzelnes hohes und tiefes
+      Surrogat · je reserviertes Zeichen · `.` · `..` · 255 und 256 Codepunkte, auch außerhalb der BMP · `master` in
+      jeder Schreibweise, auch `maſter` · Vergleichsform `master` nach (1) über NFKD, Filter und Kleinschreibung ·
+      `%` im Namen · `Müller` · `İzmir` · litauischer Sonderfall · Zeichen, die unkodiert bleiben · kein oder mehr als
+      ein Name) gegen Ort (`readState` · `apply`, je Admin API und Token-Endpunkt). Ein Integrationsfall in
+      `make integration-test-open-iam-connector-keycloak` belegt das vorausgesetzte Verhalten nach (3): an einem Realm,
+      dessen Name kodiert werden muss, das einmalige Dekodieren über Admin API und Token-Endpunkt, und an einem nicht
+      geführten Namen aus 255 Codepunkten außerhalb der BMP den Ausgang `TARGET_DEFINITION_MISSING`.
       Jeder neue Fall trägt das Tag der festgelegten Stelle und wird unter einer je Fall benannten Mutation rot;
       `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
@@ -113,8 +118,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2, `SPEC-220` Nr. 6 a), Historie) | update | Teil A: Form des Realms, Reaktion je Ort, Nennung für den Betreiber; Klammern in Nr. 6 a) als Beispiele |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`: `Call.realm`, `REALM`, KDoc) | update | Teil B: Annahme des Realms nach Teil A Nr. 1; die Grenze im KDoc wird Zusage oder entfällt |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetRealmTest` neu, `TargetTestBase`, `KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Tag der Stelle aus Teil A; die Basis zeichnet die Pfade des Token-Endpunkts auf; im KDoc des Falls zur Menge der Namen entfällt der Satz über die Form |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `compose.yaml`, neuer Realm-Import) | update | Spec-Review F-2: zweiter Realm, dessen Name kodiert werden muss, über Admin API und Token-Endpunkt |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetRealmTest` neu, `TargetTestBase`, `KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Tag der Stelle aus Teil A, für die Injection-Payloads `SEC-16`; die Basis zeichnet die Pfade des Token-Endpunkts auf; im KDoc des Falls zur Menge der Namen entfällt der Satz über die Form |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `compose.yaml`, neuer Realm-Import) | update | Spec-Review F-2: zweiter Realm, dessen Name kodiert werden muss, über Admin API und Token-Endpunkt (Z18); nicht geführter Name aus 255 Codepunkten außerhalb der BMP (Z23, Nr. 1 c) (3)) |
 | `harness/README.md` (Zeile `make integration-test-open-iam-connector-keycloak`), `harness/sensors/integration-test.md` | update | Die Einheit fährt einen neuen Fall (`AGENTS.md` §4) |
 | `docs/user/ziele-und-quellen.md`, `docs/user/betrieb-rechte-im-ziel.md` | update | Form und Reaktion für den Betreiber |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
@@ -132,14 +137,14 @@ Segment der Spalte.
 | Zelle | Name des Realms | Erwartung | Segment |
 |---|---|---|---|
 | Z1 | `""` | abgewiesen (leer) | — |
-| Z2 | `" "`, `"\t\n"`, `U+2003` | abgewiesen (`isBlank()` der JVM) | — |
-| Z3 | `U+00A0` allein | angenommen: kein Leerraum nach `Character.isWhitespace`, auch wenn Kotlin `isBlank()` ihn so nennt | `%C2%A0` |
+| Z2 | `" "`, `"\t\n"`, `U+2003` | abgewiesen (beginnt mit Leerraum nach `Character.isWhitespace`) | — |
+| Z3 | `U+00A0` allein | angenommen: kein Leerraum nach `Character.isWhitespace`, auch wenn Kotlin `isBlank()` ihn so nennt; Vergleichsform leer | `%C2%A0` |
 | Z4 | je eines der 18 Zeichen `: / ? # @ ! $ & ( ) * + , ; = [ ] \` in `a<Zeichen>b` (die ganze Klasse) | abgewiesen | — |
 | Z5 | `.`, `..` | abgewiesen | — |
 | Z6 | `...`, `.a` | angenommen (allein `.` und `..` sind ausgeschlossen) | `...`, `.a` |
 | Z7 | 255 × `a`; 255 × `U+1D538` (510 UTF-16-Einheiten); 254 × `a` + `U+1D538` | angenommen (genau die Grenze, in Codepunkten) | UTF-8 je Codepunkt |
 | Z8 | 256 × `a`; 256 × `U+1D538` | abgewiesen (eins darüber) | — |
-| Z9 | `master`, `Master`, `MASTER`, `maſter`, `MAſTER` | abgewiesen (Nr. 1 a), Zeichen für Zeichen ohne Groß-/Kleinschreibung) | — |
+| Z9 | `master`, `Master`, `MASTER`, `maſter`, `MAſTER` | abgewiesen (Nr. 1 a), Vergleichsform `master` nach Nr. 1 c) (1)) | — |
 | Z10 | `masters`, `xmaster` | angenommen (allein `master`) | unverändert |
 | Z11 | `a%2Fb` | angenommen, `%` kodiert | `a%252Fb` |
 | Z12 | `Müller` | angenommen | `M%C3%BCller` |
@@ -149,13 +154,23 @@ Segment der Spalte.
 | Z16 | `a b`, `a'b` | angenommen, Leerzeichen als `%20` (nicht `+`), `'` als `%27` | `a%20b`, `a%27b` |
 | Z17 | kein Eintrag `realm`, leere Liste, `["a", "b"]` | abgewiesen (kein oder mehr als ein Name) | — |
 | Z18 | Integrationsfall: Realm `İzmir Ì 100%2F` in Keycloak | `readState` und `apply` über Admin API und Token-Endpunkt gelingen; Keycloak dekodiert das Segment genau einmal (zweimal dekodiert wäre `%2F` ein `/`) | `%C4%B0zmir%20%C3%8C%20100%252F` |
+| Z19 | `master ` (Ende), ` kunden` (Anfang), `kunden\t` (Ende) | abgewiesen (Leerraum am Anfang oder Ende nach `Character.isWhitespace`; `master ` hat zudem die Vergleichsform `master`) | — |
+| Z20 | `a\uD800b` (hohes), `a\uDC00b` (tiefes Surrogat allein) | abgewiesen (einzelnes Surrogat); ein Paar wie `U+1D538` in Z7 bleibt angenommen | — |
+| Z21 | `mästér`, `ｍａｓｔｅｒ` (Vollbreite), `mas` `U+00AD` `ter`, `mas-ter` | abgewiesen (Vergleichsform `master` nach (1): NFKD, ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9`, ohne Sprache klein) | — |
+| Z22 | `Müller` (Vergleichsform `muller`), `masters`, `xmaster` | angenommen (Vergleichsform nicht `master`) | `M%C3%BCller`, unverändert |
+| Z23 | Integrationsfall: nicht geführter Realm aus 255 × `U+1D538` | `readState` endet mit `TARGET_DEFINITION_MISSING`: Keycloak antwortet am Token-Endpunkt mit 404 auf eine Anfragezeile mit 3060 Zeichen im Segment (Nr. 1 c) (3)); 400 ergäbe `CREDENTIALS_INVALID`, 414 `OPERATION_REJECTED` | 255 × `%F0%9D%94%B8` |
+| Z24 | Injection-Payloads `a%2Fb`, `%2e%2e`, `a'b"--`; `x/../master`, `a?b#c` | die ersten drei angenommen, allein prozentkodiert im Segment, die Aufrufe allein Suche und Anlage darunter; die letzten zwei abgewiesen ohne Aufruf (`SEC-16` für den Namen des Realms) | `a%252Fb`, `%252e%252e`, `a%27b%22--` |
 
 Nicht im Zustandsraum: `checkMapping` (Träger slice-247) und `listAccounts` (der Connector führt die Operation nicht).
-Grenze: Ein Name mit einem einzelnen Surrogat hat keine UTF-8-Form; `SPEC-220` Nr. 1 c) nennt ihn nicht, der Connector
-kodiert ihn mit dem Ersatzzeichen der JVM.
+Nicht im Zustandsraum: die Grenze (2) — eine Gleichsetzung durch die Kollation über die Vergleichsform hinaus erkennt
+der Connector nicht, kein Fall kann sie belegen —, und der gelesene Stand (4), den kein Fall belegt.
+Die Sprache der Kleinschreibung in (1) hat keine eigene Zelle: Nach dem Filter stehen allein `A`–`Z`, `a`–`z` und
+`0`–`9`; eine Sprache ändert darin allein `I`, und `master` enthält weder `i` noch `ı`. Ob mit oder ohne Sprache
+kleingeschrieben, die Vergleichsform ist für dieselben Namen `master`; die Mutation ist äquivalent.
 
-Fälle: `KeycloakTargetRealmTest` (Z1 bis Z17), `KeycloakIntegrationTest` „ein Realm, dessen Name kodiert werden muss,
-wird ueber Admin API und Token-Endpunkt erreicht“ (Z18).
+Fälle: `KeycloakTargetRealmTest` (Z1 bis Z17, Z19 bis Z22, Z24), `KeycloakIntegrationTest` „ein Realm, dessen Name
+kodiert werden muss, wird ueber Admin API und Token-Endpunkt erreicht“ (Z18) und „ein nicht gefuehrter Realm aus 255
+Codepunkten ausserhalb der BMP endet mit TARGET_DEFINITION_MISSING“ (Z23).
 
 ### Mutationen (je Teil der Bedingung, Wegwerfkopie des Commits `5fe009bba`)
 
@@ -178,6 +193,29 @@ Getragen in `KeycloakTarget.realmName` und `KeycloakTarget.pathSegment`, die Nam
 | `standardRoleNames` ohne Türkisch | „fuer einen Realm mit grossem I mit Punkt …“ |
 | `standardRoleNames` ohne Litauisch | „fuer einen Realm mit litauischem Sonderfall …“ |
 | Integration: Kodierung durch `URLEncoder` (Leerzeichen als `+`) | Z18 rot: Anlage endet mit `TARGET_DEFINITION_MISSING` |
+
+### Mutationen der Nacharbeit (Nr. 1 c) neu, Wegwerfkopie des Code-Commits)
+
+Getragen in `KeycloakTarget.realmName` und `KeycloakTarget.comparisonForm`. Rot heißt: der genannte Fall von
+`KeycloakTargetRealmTest` scheitert; die Spalte „Gesehen“ trägt der Code-Commit nach.
+
+| Mutation | Erwartet roter Fall | Gesehen |
+|---|---|---|
+| Prüfung auf Leerraum am Anfang und Ende entfällt (allein leer bleibt) | „Leerraum am Anfang oder Ende …“, „ein leerer Name und einer, der mit Leerraum beginnt …“ | offen |
+| allein der Anfang geprüft | „Leerraum am Anfang oder Ende …“ (`kunden\t`) | offen |
+| allein das Ende geprüft | „Leerraum am Anfang oder Ende …“ (` kunden`), „ein leerer Name …“ | offen |
+| Prüfung auf ein einzelnes Surrogat entfällt | „ein einzelnes Surrogat …“ | offen |
+| allein hohe Surrogate geprüft; allein tiefe | „ein einzelnes Surrogat …“ (je) | offen |
+| Prüfung über `chars()` statt Codepunkte (jedes Surrogat) | „die Grenze des Namens liegt bei 255 Codepunkten …“ | offen |
+| NFKD entfällt; NFD statt NFKD | „ein Name mit der Vergleichsform master …“, „master wird …“ (`maſter`) (je) | offen |
+| Filter entfällt; Filter ohne `A`–`Z` vor der Kleinschreibung | „ein Name mit der Vergleichsform master …“ bzw. „master wird …“ (`MASTER`) (je) | offen |
+| Filter vor NFKD | „ein Name mit der Vergleichsform master …“ (`mästér`, Vollbreite) | offen |
+| Kleinschreibung entfällt | „master wird …“ (`Master`) | offen |
+| Kleinschreibung mit Sprache (`tr`) | äquivalent (Zustandsraum), kein Fall rot | offen |
+| `== "master"` → `contains("master")` | „master wird …“ (`masters`, `xmaster` angenommen) | offen |
+| Integration: Codepunkte → `length` | Z23 rot: `MAPPING_VIOLATION` statt `TARGET_DEFINITION_MISSING` | offen |
+| `standardRoleNames` ohne Kleinschreibung ohne Sprache | „fuer einen Realm mit grossem I mit Punkt …“ (V-4) | offen |
+| `pathSegment` lässt `%` unkodiert; reservierte Zeichen nicht geprüft | „Injection-Payloads im Namen des Realms …“ (je) | offen |
 
 ## 4. Trigger
 
