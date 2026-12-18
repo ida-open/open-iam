@@ -51,6 +51,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -97,9 +98,15 @@ internal class ObjectProcessRelationCommandsTest {
     private var model: ObjectMutationModel? = ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), setOf(LINK))
     private var advantage = false
     private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
+
+    /** Ist es gesetzt, werfen `open` des Rechtevergleichs, die Quelle des Modells bzw. der Rechte diese Ausnahme. */
+    private var openFailure: RuntimeException? = null
+    private var modelFailure: RuntimeException? = null
+    private var rightsFailure: RuntimeException? = null
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
+            openFailure?.let { throw it }
             return object : RightsChangeHandle {}
         }
 
@@ -112,8 +119,11 @@ internal class ObjectProcessRelationCommandsTest {
     }
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { tx, tenantId -> requireOwnTenant(tx, tenantId); model },
-        { tx, tenantId -> requireOwnTenant(tx, tenantId); RecalculationRights(null, emptyMap()) },
+        { tx, tenantId -> requireOwnTenant(tx, tenantId); modelFailure?.let { throw it } ?: model },
+        { tx, tenantId ->
+            requireOwnTenant(tx, tenantId)
+            rightsFailure?.let { throw it } ?: RecalculationRights(null, emptyMap())
+        },
         rightsGuard,
     ) { _, _, relations -> relations.map { false } }
 
@@ -635,6 +645,44 @@ internal class ObjectProcessRelationCommandsTest {
         run(CREATE, fields(LINK, n.id, p.id), with = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
         assertEquals(guarded.single().first, checked.single().second)
         return checked.single().second
+    }
+
+    /**
+     * Eine `RejectedModelLoad` aus `open` des Rechtevergleichs im Befehl und aus den Quellen von Modell und Rechten in
+     * der Sperrwahl verlässt die Komponente unverändert und ist im Vorgang der Fangstelle vermerkt; eine aus dem Lesen
+     * des Typs (`typeOf`) ist es nicht. Der Prozesskern wertet allein die vermerkte als Abweisung beim Laden.
+     *
+     * @spec SPEC-041 i) Ladeabweisung im Prozessschritt allein aus dem Laden
+     */
+    @Test
+    fun `eine Ladeabweisung des Modells aus Befehl und Sperrwahl ist im Vorgang vermerkt`() {
+        val port = component()
+        val stand = RejectedStand("policy", "1", "sha256:0")
+        val sources = listOf<Pair<String, (RuntimeException?) -> Unit>>(
+            "open" to { openFailure = it }, "Modell" to { modelFailure = it }, "Rechte" to { rightsFailure = it },
+            "typeOf" to { typeOfFailure = it },
+        )
+        for ((source, set) in sources) {
+            val failure = RejectedModelLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            set(failure)
+            val call: () -> Unit = if (source == "open" || source == "typeOf") {
+                { run(CREATE, fields(LINK, n.id, p.id), port) }
+            } else {
+                {
+                    unitOfWork.execute(scope) { tx ->
+                        port.processRelations.mode(tx, tenant, CREATE, fields(LINK, n.id, p.id))
+                    }
+                }
+            }
+            val noted = LoadRejections.within {
+                val thrown = assertThrows<RejectedModelLoad>(source) { call() }
+                assertSame(failure, thrown, source)
+                LoadRejections.noted(thrown)
+            }
+            set(null)
+            assertEquals(source != "typeOf", noted, source)
+        }
+        assertEquals(emptyMap<UUID, RelationInstance>(), relationRows)
     }
 
     /**
