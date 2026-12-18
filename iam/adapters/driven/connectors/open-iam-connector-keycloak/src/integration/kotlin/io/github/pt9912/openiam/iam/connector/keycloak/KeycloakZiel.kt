@@ -61,6 +61,9 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
     /** Zahl der Anfragen, die den Proxy erreicht haben, auch die an den Token-Endpunkt. */
     val requests = AtomicInteger()
 
+    /** Jede Anfrage am Proxy als Methode und Pfad mit Abfrage, kodiert, in Reihenfolge; der Fall leert sie. */
+    val log: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     @Volatile
     private var readsFail = false
     private val writeFaults = Collections.synchronizedMap(mutableMapOf<TargetAction, ConnectorFailure>())
@@ -132,6 +135,7 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
         requests.incrementAndGet()
         val method = exchange.requestMethod
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
+        log += "$method $path"
         val body = exchange.requestBody.use { it.readAllBytes() }
         val admin = ADMIN.find(exchange.requestURI.rawPath)?.groupValues?.get(1)
         val writes = if (admin == null || method == "GET") emptyList() else classify(method, admin, body)

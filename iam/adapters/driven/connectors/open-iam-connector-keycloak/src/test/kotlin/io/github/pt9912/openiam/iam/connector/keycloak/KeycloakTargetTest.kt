@@ -342,8 +342,8 @@ class KeycloakTargetTest : TargetTestBase() {
     }
 
     /**
-     * Server, der jede Antwort der Admin-API bis zum Ende von [work] zurückhält, mit [slowToken] auch die des
-     * Token-Aufrufs.
+     * Server, der jede Antwort der Admin-API außer denen des Selbsttests (Pflichtmenge, sofort) bis zum Ende von
+     * [work] zurückhält, mit [slowToken] auch die des Token-Aufrufs.
      */
     private fun <T> slow(slowToken: Boolean, work: (Endpoint) -> T): T {
         val workers = Executors.newCachedThreadPool()
@@ -353,10 +353,13 @@ class KeycloakTargetTest : TargetTestBase() {
             executor = workers
             createContext("/") { exchange ->
                 val token = exchange.requestURI.rawPath.endsWith("/openid-connect/token")
+                val query = exchange.requestURI.rawQuery?.let { "?$it" } ?: ""
+                val selfTest = selfTestAnswer("${exchange.requestMethod} ${exchange.requestURI.rawPath}$query")
                 exchange.requestBody.use { it.readAllBytes() }
-                if (!token || slowToken) released.await()
-                val body = if (token) """{"access_token":"t"}""".toByteArray() else "[]".toByteArray()
-                exchange.sendResponseHeaders(if (token) 200 else 201, body.size.toLong())
+                if (selfTest == null && (!token || slowToken)) released.await()
+                val body = selfTest?.second?.toByteArray()
+                    ?: if (token) """{"access_token":"t"}""".toByteArray() else "[]".toByteArray()
+                exchange.sendResponseHeaders(selfTest?.first ?: if (token) 200 else 201, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }
             }
             start()

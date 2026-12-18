@@ -67,10 +67,15 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   `master` und ein Realm, dessen Name im Pfad kodiert werden muss: Admin API und Token-Endpunkt antworten unter dem
   prozentkodierten Segment, und Keycloak dekodiert es genau einmal; ein nicht geführter Name aus 255 Codepunkten
   außerhalb der BMP endet am Token-Endpunkt mit 404 und damit mit `TARGET_DEFINITION_MISSING`
-  ([`SPEC-220`](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 1 c) (3)). Den
+  ([`SPEC-220`](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 1 c) (3)).
+  Der Selbsttest (Nr. 9) besteht mit der Pflichteinrichtung; der Proxy führt die Anfragen in Reihenfolge und belegt
+  Token, die drei Aufrufe des Selbsttests und danach die Suche. Zwei weitere Service-Accounts tragen zur
+  Pflichteinrichtung `view-realm` bzw. eine Rolle aus einer Gruppe: `readState` und `apply` enden mit
+  `INSUFFICIENT_RIGHTS` ohne Aufruf nach dem Selbsttest und ohne Schreiben. Den
   Realm des Ziels bringt `src/integration/realm-openiam-ziel.json` mit, den kodierten
-  `src/integration/realm-kodiert.json`; dass der Service-Account im ersten dieselben Rollen und Gruppen trägt wie im
-  Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.
+  `src/integration/realm-kodiert.json`, beide mit der Pflichteinrichtung am Service-Account von `openiam-provisioning`;
+  dass er im ersten dieselben Rollen und Gruppen trägt wie im Realm der Referenzanwendung, hält
+  `RealmRechteKopplungTest` in `make test`.
 - `blf-persistence-postgresql`: Generator- und Integrationseinheit der Persistenz (`SPEC-542` Anm. 10 Nr. 9).
   Die Schemafälle prüfen die reproduzierbare Ableitung, den Adapter-Rundlauf auf der Fixture und die Wirkung von
   Eindeutigkeit und Index. Ein zweiter Fixture-Klon prüft Aufbau und Speicherung mit DML-Rechten. Die JDBC-Spur

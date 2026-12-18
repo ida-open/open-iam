@@ -59,7 +59,7 @@ an ihnen die Belege.
   nicht.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
-  [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass eine
+  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass eine
   Eigenänderung die Rückwechselgrenze nicht aufhebt.
 - Ablage und Lesen der Versionsherkunft —
   [slice-295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) hat den Vertrag geliefert; dieser Slice
@@ -152,7 +152,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+**Start** (`next` → `in-progress`): [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
 [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md) liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
