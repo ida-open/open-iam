@@ -103,7 +103,8 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    statt `PASS`). Die Probe ist `ContractEnvironment.reachable()` am Aufbau; das Testkit ruft sie vor und nach dem Fall,
    ein Fall hebt einen selbst hergestellten Ausfall vor seinem Ende auf. Jede andere `Exception` des Adapters, die das
    Orakel nicht erwartet, ist `FAIL`, und das Detail nennt einfachen Klassennamen und Meldung; das heutige Kriterium
-   `IOException` in der Ursachenkette entfällt. Die Integrationsaufbauten dieses Repos mit einer Testinstanz außer der
+   `IOException` in der Ursachenkette entfällt. Ein `FAIL` bleibt `FAIL`, wenn die Probe danach `false` liefert;
+   das Detail nennt dann die Testinstanz. Die Integrationsaufbauten dieses Repos mit einer Testinstanz außer der
    Datenbank setzen die Probe um.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
