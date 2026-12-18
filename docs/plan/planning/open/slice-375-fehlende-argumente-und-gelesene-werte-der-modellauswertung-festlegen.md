@@ -43,6 +43,15 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
 
+Übernommen aus [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
+F-5): `SPEC-460` Nr. 10 a) sagt allen Funktionen außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis zu,
+wenn ein Argument fehlt. `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`
+(`YIELDS_MISSING`). Vergleich (`eq`, `ne`, `lt`, `le`, `gt`, `ge`), Logik (`and`, `or`, `not`) und `containsItem` mit
+fehlendem Argument bleiben unbestimmt, also ist `isNull(eq(x, fehlend))` unbekannt statt wahr. Die Spezifikation ist
+das Zielbild. Trägt die Festlegung `SPEC-460` Nr. 10 a), folgt der Code für jede dieser Funktionen, auch für die
+Typen, die slice-364 neu annimmt (`UUID`, `DATE`, `ENUM`, Listen aus Zahlen). Ist Nr. 10 a) falsch, korrigiert der
+Architect den Satz, und der Kommentar an `YIELDS_MISSING` nennt die Stelle, die die Menge trägt.
+
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
 r6, Auflage A-2). Abweichung A1: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben
@@ -94,7 +103,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Fehlendes Argument: Die 42 Zellen „fehlt“ unter `isNull`, `coalesce(innen, x)` und `coalesce(x, innen)` tragen
       in `ModelConditionNestingTest` ihre Erwartung nach der Lesart mit Spec-Stelle; die Ausnahme im Fall entfällt, und
       er prüft 224 Zellen gegen die Zahl. Der Code folgt der Lesart, E80 ist rot, jedes Glied der geänderten Bedingung
-      ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+      ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Je eine Zelle unter `isNull` für Vergleich,
+      Logik und `containsItem` mit fehlendem Argument (Übernahme aus slice-364 in §1) folgt derselben Lesart, im
+      Entscheid und im Änderungsvergleich.
 - [ ] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
       Erwartung nach der Festlegung zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); Q6 ist rot, oder
