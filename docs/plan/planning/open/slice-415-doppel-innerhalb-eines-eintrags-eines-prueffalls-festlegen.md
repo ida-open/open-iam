@@ -31,10 +31,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-384` Nr. 4 e) legt fest, was ein Doppel innerhalb eines Eintrags eines Prüffalls bedeutet, und
-`ModelCaseReader` folgt dem Satz: eine Identität zweimal in `assignedTo` einer Rolle, eine Systemrolle zweimal in
-`systemRoles` eines Principals, ein Verantwortlicher zweimal in `owners`, eine Berechtigung zweimal in `permissions`
-von `call` und eine vorgeschlagene Beziehung zweimal in `proposedRelations`.
+**Ziel:** `ModelCaseReader` und die Fälle folgen dem Satz zu Doppeln innerhalb eines Eintrags eines Prüffalls
+(`SPEC-384` Nr. 4 e) (5), `SPEC-387` Nr. 9 b) (4)) an allen sieben Listen, die er nennt: ein zweites gleiches Element in
+`assignedTo`, `permissions` oder `owners` einer Rolle, in `systemRoles` eines Principals, in `reviewers` eines
+Datensatzes, in `permissions` von `call` oder in `proposedRelations` der Ressource ist ein Verstoß mit dem Feldpfad
+des späteren. Gleiche Elemente im Wert eines `LIST`-Attributs in `attributes` oder `proposed` bleiben zulässig.
 
 Herkunft: [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
 Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zusammen bzw. liest `owners` allein auf
@@ -62,8 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Leser und Fälle folgen dem Satz: je Liste ein Fall zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und je Glied eine rote Mutation in
+- [ ] Leser und Fälle folgen dem Satz: je der sieben Listen aus §1 ein Fall mit Verstoß und Feldpfad und ein Fall mit
+      gleichen Elementen im Wert eines `LIST`-Attributs ohne Verstoß, zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), und je Glied eine rote Mutation in
       einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
