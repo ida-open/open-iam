@@ -302,9 +302,11 @@ Austritt nicht.
 
 - **Attribute der Abbildung:** Bei der Anlage sendet er allein Benutzernamen, `enabled` und das Kennzeichen des
   Eigentumsnachweises. Weitere Attribute, auch freigeschaltete Felder, setzt und vergleicht er nicht.
-- **Löschen:** Einen Benutzer löscht er nicht, auch wenn die Abbildung das Löschen zulässt. Ein Auftrag zum Löschen
-  entzieht allein die Zuordnungen der Positivliste; das Konto bleibt bestehen und wird nicht deaktiviert. Löschen Sie es
-  mit den Mitteln von Keycloak.
+- **Löschen:** Einen Benutzer löscht er nicht, auch wenn die Abbildung das Löschen zulässt. Wird eine Person gelöscht,
+  stellt das Framework keinen Löschauftrag, sondern einen zum Deaktivieren ohne Zuordnungen: Das Konto wird
+  deaktiviert, die Zuordnungen der Positivliste werden entzogen, und das Konto bleibt bestehen. Ein ausdrücklicher
+  Auftrag zum Löschen an den Connector löscht ebenfalls nicht: Er entzieht allein die Zuordnungen und deaktiviert
+  nicht. Löschen Sie das Konto mit den Mitteln von Keycloak.
 - **Konten von Programmen:** Von den Regeln für Service-Accounts hält er allein zwei: Er legt keinen an
   (`MAPPING_VIOLATION`), und einen Auftrag auf seinen eigenen weist er ab (`PRIVILEGE_EXCEEDED`). Die Bestandsaufnahme
   liest er nicht, Verwaltungsrechte eines Service-Accounts erkennt er nicht, und eine Rolle aus `realm-management` in

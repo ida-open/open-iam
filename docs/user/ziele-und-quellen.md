@@ -1415,8 +1415,9 @@ grant { kind, name, qualifier? }
   endet mit `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf und ohne Schreiben. Geben Sie dem Client des Connectors
   trotzdem keine Zugangsdaten im Realm `master`.
 - Bei Keycloak setzt und vergleicht der Connector `attributes` noch nicht; bei der Anlage sendet er allein den
-  Benutzernamen, `enabled` und das Kennzeichen. Einen Benutzer löscht er auch mit `allowDelete` nicht: Ein Auftrag zum
-  Löschen entzieht allein die Zuordnungen der Positivliste, das Konto bleibt bestehen
+  Benutzernamen, `enabled` und das Kennzeichen. Einen Benutzer löscht er auch mit `allowDelete` nicht: Für eine
+  gelöschte Person deaktiviert der Auftrag das Konto und entzieht die Zuordnungen der Positivliste, das Konto bleibt
+  bestehen; ein ausdrücklicher Auftrag zum Löschen an den Connector löscht nicht, er entzieht allein die Zuordnungen
   ([Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak)).
 - Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
   Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
