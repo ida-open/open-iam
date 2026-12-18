@@ -52,7 +52,7 @@ class ProcessWorkerTest {
 
     /**
      * Scheitert jedes Entfernen, läuft `PROCESS_STEP` ohne Adapter in jedem Durchlauf weiter, und der Worker ruft
-     * das Entfernen nach dem Abstand erneut.
+     * das Entfernen erneut, in den ersten [WINDOW] Durchläufen in weniger als der Hälfte.
      *
      * @spec SPEC-454 Nr. 7
      * @spec SPEC-462 Nr. 6 e)
@@ -64,7 +64,7 @@ class ProcessWorkerTest {
 
     /**
      * Scheitert jedes Entfernen, läuft `PROCESS_WAKE` mit Adapter in jedem Durchlauf weiter, und der Worker ruft das
-     * Entfernen nach dem Abstand erneut.
+     * Entfernen erneut, in den ersten [WINDOW] Durchläufen in weniger als der Hälfte.
      *
      * @spec SPEC-454 Nr. 4
      * @spec SPEC-462 Nr. 6 e)
@@ -76,7 +76,8 @@ class ProcessWorkerTest {
 
     /**
      * Scheitert jeder Aufruf von `PROCESS_STEP` ohne Adapter bzw. `PROCESS_WAKE` mit Adapter, ruft der Worker diese
-     * Arbeit im nächsten Durchlauf erneut und das Entfernen nach dem Abstand erneut.
+     * Arbeit im nächsten Durchlauf erneut und das Entfernen erneut, in den ersten [WINDOW] Durchläufen in weniger als
+     * der Hälfte.
      *
      * @spec SPEC-454 Nr. 4
      * @spec SPEC-454 Nr. 7
