@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Block wirft die Typen der Matrix, und der Fall zeigt den Ausgang nach Spec ohne Stand und ohne Ereignis eines
       Ladevorgangs; ausgenommen ist P2, wo `ProcessKernel` die fremde Ausnahme nach der Fangstelle als Ladeabweisung
       wertet (§3 „Grenzen des Wegs, benannt statt gebaut“, Träger
-      [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md); die Closure hat den
+      [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md); die Closure hat den
       Träger von slice-530 umgehängt, §7). Die eigene Prüfung bleibt mit Stand und Ereignis die Kontrolle. Der Code
       folgt.
 - [x] Mutation: Je Stelle eine Mutation, die der fremden Ausnahme wieder Stand oder Code gibt, in einer Wegwerfkopie
@@ -251,12 +251,12 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
   Prüffälle trüge den Stand. Im Bestand werfen die Sichten keine.
 - `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
   Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt; Träger
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) b).
+  [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) b).
 - Im Prozesspfad öffnet keine Fangstelle einen Vorgang: `ProcessKernel` ruft `ObjectProcessRelationCommands` außerhalb
   von `LoadRejections.within`. Die Markierungen dort (`guard.open` und die Quellen in `prepareRelation`) vermerken
   daher nichts, und ihr Entfernen bleibt grün. Ausnahme mit Grund: Den Ausgang einer Ladeabweisung im Befehl trägt
   `ProcessKernel` (§1); ein Vorgang dort macht die Markierungen wirksam, ohne sie zu ändern. Träger
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a), mit Fall und Mutation
+  [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a), mit Fall und Mutation
   an
   `guard.open`.
 
@@ -363,7 +363,7 @@ Punkte sind Lesart, kein Verstoß:
   [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
   bricht. Heute ruft keine Hauptquelle unter `blf/` eine `suspend`-Funktion oder Coroutine. Das Review
   eines Slice, der das einführt, prüft diesen Vermerk. Träger der Folgepflicht:
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) c), eine Prüfung, die beim
+  [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) c), eine Prüfung, die beim
   Eintritt der Bedingung rot wird.
 
 ## 4. Trigger
@@ -448,7 +448,7 @@ auf, gilt das nicht mehr.
 **Befunde ohne Nacharbeit, mit Ausgang.**
 
 - N-1 (Träger der Ausnahme im Prozesspfad): *weiter offen*, Träger
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a) und b), mit dieser
+  [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a) und b), mit dieser
   Closure
   angelegt und in [wave-004-kern](../wave-004-kern.md) §4 und §5 eingetragen. slice-530 trägt den Gegenstand nicht:
   Sein §1 schließt die Rolle der Urhebereinträge und `FINAL_CODES`, er hat drei Liefer-Punkte und einen Start-Trigger
@@ -494,7 +494,7 @@ Es gibt keine neue Klasse. Mit diesem Slice erreicht allein
 einen Code, den der Code nicht vergibt; behoben), V-4 (Ausgang außerhalb der zugelassenen Formen; behoben), V-5, V-6
 (Zweig hinter `main`; mit dem Merge behoben), F-3 und F-4, je oben mit Ausgang; keiner führt eine Klasse des Registers.
 
-**Folge-Slice:** [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md),
+**Folge-Slice:** [slice-550](../done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md),
 eingetragen in
 [wave-004-kern](../wave-004-kern.md) §4 und §5.
 
