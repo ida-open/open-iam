@@ -506,7 +506,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SOD-SC-09](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [SPEC-001](../../spec/specification.md#spec-001--objektinstanz) | 4 | 0 | 0 | 0 |
 | [SPEC-002](../../spec/specification.md#spec-002--schema-snapshot) | 1 | 0 | 0 | 0 |
-| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 21 | 0 | 0 | 9 |
+| [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 22 | 0 | 0 | 9 |
 | [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 1 | 0 | 0 | 1 |
 | [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -516,7 +516,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
 | [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
-| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 82 | 0 | 0 | 12 |
+| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 85 | 0 | 0 | 12 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 3 | 0 | 0 | 0 |
 | [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 12 | 0 | 0 | 0 |
