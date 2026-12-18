@@ -310,7 +310,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - A-1: Laufzeiten mit Commit oben; der Vergleichswert in §3 nennt `8056821e4`. Register:
     `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` fortgeschrieben.
   - A-2: Träger für die heutige Person des auslösenden Urhebers in h) ist
-    [slice-381](../in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md), mit dem
+    [slice-381](../in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md), mit
+    dem
     Fall „die Principal-Zuordnung des Urhebers wechselt zwischen Auslösen und Schritt zur Person der Identität; das
     Zuweisen endet mit `OWN_ADVANTAGE_REJECTED`“ und Fällen über alle Paare der Glieder. Nicht in
     [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md): Dessen
@@ -372,7 +373,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) (Objekt- und
   Relationsbefehle
   eines Prozesses) und
-  [slice-381](../in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) (Personen des
+  [slice-381](../in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md)
+  (Personen des
   auslösenden Urhebers an der Zuweisungsschranke), beide in [wave-004-kern](../wave-004-kern.md).
 - **Risiken aus §6:** drei; eines entfallen, zwei eingetreten mit Folge-Slice slice-380 bzw. slice-246, siehe §6.
 

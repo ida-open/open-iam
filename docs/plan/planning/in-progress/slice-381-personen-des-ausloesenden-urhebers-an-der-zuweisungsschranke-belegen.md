@@ -47,7 +47,8 @@ V-2 und Auflage A-2 (Code-Review F-5).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Person der zugewiesenen Identität beim Stand des Auslösens —
-  [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md); dort fehlt ein
+  [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md); dort fehlt
+  ein
   Träger in der Spezifikation, hier nicht.
 - Herkunft des Kandidaten bei einem frischen Prozessbefehl —
   [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md).
