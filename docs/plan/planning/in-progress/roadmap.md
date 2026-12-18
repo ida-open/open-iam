@@ -40,7 +40,7 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 | `wave-007-kompositionen` | `wave-005-iam`, `wave-006-adapter` und `wave-012-teststufen` liegen in `done/`; [ADR-0015](../../adr/0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md), [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md), [ADR-0035](../../adr/0035-migrationsschritt-runner-flyway.md), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md) stehen auf `Accepted` | `slice-456`, `slice-458`, `slice-463` | L |
 | `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; `wave-016-fachdomaenenunabhaengiges-blf` liegt in `done/`, weil `slice-542` auf `slice-537` bis `slice-540` wartet; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074`, `slice-542` (Release-Nachweise nach Lastenheft 0.103.0 und 0.104.0) | L |
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | `slice-075`, `slice-078` | S |
-| `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
+| `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-519](../open/slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md), der `open-iam-provisioning` ändert, zusätzlich: [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
 | `wave-016-fachdomaenenunabhaengiges-blf` (Meilenstein M6, nicht M4) | `wave-004-kern` liegt in `done/`; für `slice-538` und `slice-540` zusätzlich: [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md), die Folge-ADR zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), steht auf `Accepted` | `slice-536` bis `slice-538` (Identitätsnachweise, Lastenheft 0.103.0), `slice-539` und `slice-540` (dynamische Policy, Lastenheft 0.104.0), `slice-541` (Provisionierung als Bibliothek, Lastenheft 0.105.0) | L |
 ## Meilensteine
 
@@ -52,9 +52,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | M1 Bauboden und Messentscheidung | wave-001 | `wave-001-geruest-und-gates` liegt in `done/` | erreicht: [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |
 | M2 Port-Stand für parallele Adapter-Sessions | wave-002 | `make contract-test` ist grün gegen Testdoubles, und der Signaturstand der Ports liegt auf `main` | erreicht: 2026-12-08, [`slice-147`](../done/wave-002-ports/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) |
 | M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | erreicht: `GanzerWegTest` in `make keycloak-e2e-embedded`, [Closure-Notiz](../done/wave-010-durchstich-results.md) |
-| M4 Funktionsumfang | wave-004 bis wave-007 | E2E und Parität beider Kompositionen sind grün | offen |
-| M5 Erstes Release | wave-008 | M6 ist erreicht; alle Artefakte sind veröffentlicht und per Consumer-Lauf aufgelöst (`SPEC-064`); die Abnahme verlangt dazu die Quickstart-Läufe externer Entwickler (`SPEC-204`, bei Major- und Minor-Releases) und die bestandenen Ausfall- und Wiederanlauffälle (`SPEC-488`) | offen |
 | M6 Fachdomänenunabhängiges BLF | wave-016 | `wave-016-fachdomaenenunabhaengiges-blf` liegt in `done/` | offen |
+| M4 Funktionsumfang | wave-004 bis wave-007 | M6 ist erreicht, weil die Slices von `wave-005-iam` und `wave-006-adapter`, die `open-iam-provisioning` ändern, nach `slice-541` starten; E2E und Parität beider Kompositionen sind grün | offen |
+| M5 Erstes Release | wave-008 | M6 ist erreicht; alle Artefakte sind veröffentlicht und per Consumer-Lauf aufgelöst (`SPEC-064`); die Abnahme verlangt dazu die Quickstart-Läufe externer Entwickler (`SPEC-204`, bei Major- und Minor-Releases) und die bestandenen Ausfall- und Wiederanlauffälle (`SPEC-488`) | offen |
 
 ## Abhängigkeitsgraph
 
@@ -85,13 +85,16 @@ flowchart LR
         W16 --> W8
         W16 -.->|"slice-541 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-541 vor slice-554"| W6
+        W4 --> W14[wave-014 Nachträge am Kern]
+        W16 -.->|"slice-541 vor slice-519"| W14
     end
     style BG fill:#ffffff,stroke:#999999
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelten Kanten binden nur einen Teil von `wave-005-iam` und `wave-006-adapter`: die Slices, die
-`open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`).
+Die gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
+die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
+`wave-014-nachtraege-am-kern` allein `slice-519`).
 
 Parallele Sessions:
 
@@ -321,3 +324,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-17 | Die Zeile `wave-006-adapter` der Wellentabelle nennt `TGT-CT-12` Fall 1 und 2 im Keycloak-Connector und die fehlenden Vertragsfälle von `ProvisioningTarget`; [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) trägt die Abweisung von Realm `master`, fehlendem oder `NONE`-Kennzeichen und Standard-Rolle in `checkMapping`, Vorlegen und Freigeben, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) `listAccounts` mit Realm `master` | Review der Spec-Entscheidungen von slice-440 (F-4): Die Träger standen allein im Drift-Log, die Slices nannten den Gegenstand nicht |
 | 2026-12-18 | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) vor [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md): `slice-541` startet mit der Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` und legt den Vertrag `RestoreHold` in `blf-provisioning-api` an; `slice-535` und die übrigen Slices von `wave-005-iam`, die `open-iam-provisioning` ändern, starten nach `slice-541` in `done/` (gestrichelte Kante W16 → W5) | Entscheidung des Operators: BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1); in der umgekehrten Folge legte `slice-535` `RestoreHold` in `open-iam-provisioning` an und `slice-541` zöge es um |
 | 2026-12-18 | `wave-006-adapter` erhält [slice-554](../open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md) für Attribute, Löschen und Verwaltungsrollen im Keycloak-Connector mit `TGT-CT-12` Fall 1 und 2; Start nach `slice-541` und `slice-551` in `done/` (gestrichelte Kante W16 → W6) | Closure von slice-551 (Nachverifikation V-7): Die drei Teile von `SPEC-220` standen als Grenze ohne Träger; der Slice ändert `open-iam-provisioning` |
+| 2026-12-18 | Umplanung zu [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md): Er liefert eine minimale Umsetzung von `RestoreHold` für `iam` (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) baut sie zur vollen aus; M6 liegt vor M4 (Trigger von M4); [slice-519](../open/slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md) in `wave-014-nachtraege-am-kern` startet nach `slice-541` in `done/` (gestrichelte Kante W16 → W14) | Entscheidung des Operators: Ohne Umsetzung widerspräche der Stand zwischen `slice-541` und `slice-535` `SPEC-677` Nr. 1 d) und `SPEC-680` Nr. 4; M4 hängt über die Slices an `open-iam-provisioning` an `slice-541`; `slice-519` ändert `open-iam-provisioning` |

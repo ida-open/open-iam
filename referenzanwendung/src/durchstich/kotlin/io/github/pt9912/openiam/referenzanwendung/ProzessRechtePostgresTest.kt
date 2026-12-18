@@ -69,6 +69,35 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /**
+     * Der Principal `operator` legt eine Identität der Abteilung `berichte` an, solange ihm die Identität `own` einer
+     * anderen Person zugeordnet ist; vor dem Schritt wird er der neuen Identität zugeordnet. Die beim Auslösen
+     * festgehaltene Person ist nicht die der Identität, die heutige ist es: Das Zuweisen endet mit
+     * `OWN_ADVANTAGE_REJECTED`, Instanz `FAILED` nach einem Versuch, Audit `REJECTED`, ohne Zuweisung, Relation,
+     * Ereignis, Meldung und `assignmentRevision`.
+     *
+     * @spec SPEC-309 Nr. 3 h) heute zur Person eines auslösenden Urhebers
+     * @spec SPEC-348 Nr. 5 Person der heutigen Zuordnung des Urhebers
+     */
+    @Test
+    fun `die Verarbeitung weist keine Rolle zu, wenn der Urheber nach dem Ausloesen der Identitaet zugeordnet ist`() {
+        fixture("prozess-zuordnung-gewechselt").use { test ->
+            val other = test.create(test.operatorContext, "berichte", "anlage-fremd")
+            test.relinkOperator(other)
+            test.drain()
+            val rejected = test.state()
+            assertEquals(emptyList<Assignment>(), rejected.assignments)
+            assertEquals(emptyList<UUID>(), rejected.relations)
+            assertEquals(emptyList<String>(), rejected.events)
+            assertEquals(emptyList<List<UUID>>(), test.reported)
+            assertEquals(listOf(Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")), rejected.audits)
+            val instance = rejected.instances.single { it.subject == other }
+            assertEquals(listOf("rolle_bei_anlage", "FAILED", 1L), listOf(instance.definition, instance.status,
+                instance.attempts))
+            assertEquals(null, rejected.revisions[other], "die Abweisung rollt assignmentRevision zurück")
+        }
+    }
+
     /** @spec SPEC-386 Nr. 7 b) Ende einer Zuweisung */
     @Test
     fun `die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt`() {

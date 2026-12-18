@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -59,6 +60,7 @@ internal class ProzessRechteFixture(
     private val outbox = PostgresOutboxStore()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val operator = Actor("https://idp.example", "operator")
+    private val operatorLink = UUID.randomUUID()
 
     /** Meldungen an den Sollzustand; [failNext] lässt die nächste scheitern. */
     val reported = mutableListOf<List<UUID>>()
@@ -118,7 +120,7 @@ internal class ProzessRechteFixture(
             val version = checkNotNull(registry.snapshot("role")).version
             objects.insert(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
             records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
-                "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(own),
+                "link_id" to RecordValue.Uuid(operatorLink), "identity_id" to RecordValue.Uuid(own),
                 "version" to TypedValue.Integer(1), "key_id" to text("active"),
                 "principal_key" to text(lookup.digest(tenant, operator, "active")),
             )))
@@ -149,6 +151,20 @@ internal class ProzessRechteFixture(
             checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
         }
         app.commands.update(context, ObjectUpdate(command, "identity", identity, version, mapOf(attribute to text(value))))
+    }
+
+    /**
+     * Ordnet den Principal [operator] heute [identity] zu: Die Zeile der Zuordnung und der Zähler der Zuordnungen
+     * (SPEC-346 Nr. 10) ändern sich direkt im Speicher, ohne Anforderung und Zustimmung nach SPEC-346 Nr. 5.
+     */
+    fun relinkOperator(identity: UUID) = app.unitOfWork.execute(scope) { tx ->
+        val state = checkNotNull(records.get(tx, tenant, "iam_principal_state", emptyList(), LockMode.EXCLUSIVE))
+        val revision = (state.fields.getValue("revision") as TypedValue.Integer).value
+        check(records.update(tx, tenant, "iam_principal_state", emptyList(),
+            Record(mapOf("revision" to TypedValue.Integer(revision))),
+            Record(mapOf("revision" to TypedValue.Integer(revision + 1)))))
+        check(records.update(tx, tenant, "iam_principal_link", listOf(RecordValue.Uuid(operatorLink)),
+            Record(emptyMap()), Record(mapOf("identity_id" to RecordValue.Uuid(identity)))))
     }
 
     /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */

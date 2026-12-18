@@ -51,7 +51,7 @@ Mutation.
 
 **Bündelung:** Aktionen und Datensätze gehören zusammen: Eine Regel über `{ recordKind }` braucht die Aktionen dieser
 Datensätze, und ein Prüffall zu ihr braucht `records` in der Ausgangslage. Aus demselben Punkt „Profil des Modells“ in
-slice-343 §6 trägt [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md) den Ausdruck.
+slice-343 §6 trägt [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) den Ausdruck.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
 `MutationConditionReader` aus;
@@ -64,7 +64,8 @@ einen Datensatz `x` liest (`SPEC-386` Nr. 4).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Operatoren und Typen im Ausdruck — [slice-364](slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Keine Operatoren und Typen im Ausdruck —
+  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Struktur der Prüffälle über Nr. 4 b) und die Ressource `RECORD` (oben) hinaus —
   [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md).
 - Kein Weg, auf dem die Anwendungsfälle die Aktionen fragen — der Slice belegt, dass das Modell sie annimmt und
