@@ -45,8 +45,26 @@ fun interface StepEvaluation {
 /** Feld eines Befehls mit Name, Typ und Pflicht (SPEC-401 Nr. 3). */
 data class FieldDeclaration(val name: String, val type: AttributeType, val required: Boolean)
 
-/** Befehlsart mit ihren Feldern, wie ein [ProcessCommandHandler] sie nennt. */
-data class CommandDeclaration(val commandType: String, val fields: List<FieldDeclaration>)
+/**
+ * Befehlsart mit ihren Feldern, wie ein [ProcessCommandHandler] sie nennt. [candidate] ist wahr, wenn für die
+ * Befehlsart ein [ProcessCandidateCommandHandler] unter der Standwahl gebunden ist (SPEC-401 Nr. 3 b)).
+ */
+data class CommandDeclaration(
+    val commandType: String,
+    val fields: List<FieldDeclaration>,
+    val candidate: Boolean = false,
+) {
+    /** JVM-Konstruktor der Form ohne [candidate]. */
+    constructor(commandType: String, fields: List<FieldDeclaration>) : this(commandType, fields, candidate = false)
+
+    /** `copy` und `copy$default` der Form ohne [candidate]; [candidate] bleibt. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyOhneCandidate(
+        commandType: String = this.commandType,
+        fields: List<FieldDeclaration> = this.fields,
+    ): CommandDeclaration = CommandDeclaration(commandType, fields, candidate)
+}
 
 /** Ereignistyp der Komposition. [declared] ist wahr bei einem von der Anwendung deklarierten Typ (SPEC-005 Nr. 5). */
 data class EventTypeDeclaration(val type: String, val declared: Boolean)
@@ -61,9 +79,11 @@ data class ProcessDeclarations(
     fun emitsFrameworkEvent(type: String): Boolean = eventTypes.any { it.type == type && !it.declared }
 
     companion object {
-        /** Die Deklarationen der Handler, je Befehlsart höchstens eine. */
+        /** Die Deklarationen der Handler, je Befehlsart höchstens eine; `candidate` je Kandidaten-Handler. */
         fun of(handlers: List<ProcessCommandHandler>): ProcessDeclarations =
-            ProcessDeclarations(handlers.map { CommandDeclaration(it.commandType, it.fields) }).also { declarations ->
+            ProcessDeclarations(handlers.map {
+                CommandDeclaration(it.commandType, it.fields, candidate = it is ProcessCandidateCommandHandler)
+            }).also { declarations ->
                 require(declarations.commands.map { it.commandType }.toSet().size == handlers.size) {
                     "je Befehlsart höchstens ein Handler"
                 }

@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLinkTransition
 import io.github.pt9912.openiam.blf.api.AuditPrincipalOpening
 import io.github.pt9912.openiam.blf.api.AuditPrincipalOpeningTransition
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditPseudonymizationRun
 import io.github.pt9912.openiam.blf.api.AuditReferenceRemoval
 import io.github.pt9912.openiam.blf.api.AuditReferenceRemovalEntry
@@ -46,6 +47,7 @@ import io.github.pt9912.openiam.blf.api.CalculationConfirmation
 import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
 import io.github.pt9912.openiam.blf.api.LifecycleChange
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.TenantChange
@@ -218,6 +220,12 @@ internal object AuditSupplementVectors {
         },
         vector("accountRelease", "ACCOUNT_RELEASE", identity) {
             it.copy(accountRelease = AuditAccountRelease(listOf("target")))
+        },
+        vector("processSelection", "PROCESS_STEP_SELECTION", ObjectRef("PROCESS_INSTANCE", null, firstId.toString(), null)) {
+            it.copy(processSelection = AuditProcessSelection(
+                "apply", AuditProcessSelection.Reason.ADDED_IDENTITY, 3, 5, ProcessDecisionBasis.Candidate.O,
+                "route", secondId,
+            ))
         },
     )
 

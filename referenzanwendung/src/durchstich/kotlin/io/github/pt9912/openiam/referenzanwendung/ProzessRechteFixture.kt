@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -21,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -36,8 +38,9 @@ import java.util.UUID
  * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
  * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
- * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ein Fall je
- * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
+ * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
+ * vom Typ `UUID`. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
@@ -45,6 +48,7 @@ internal class ProzessRechteFixture(
     private val archive: PostgresArchive,
     private val forbidden: String = Basiskomposition.REPORTS_READ,
     private val hold: Boolean = false,
+    private val paket: ByteArray? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -52,6 +56,7 @@ internal class ProzessRechteFixture(
     private val lookup = PgLookupKeys()
     private val signing = Freigabe()
     private val records = PostgresRecordStore()
+    private val outbox = PostgresOutboxStore()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val operator = Actor("https://idp.example", "operator")
     private val operatorLink = UUID.randomUUID()
@@ -69,7 +74,7 @@ internal class ProzessRechteFixture(
     val app = composition(true).also {
         it.allowlistPort.apply(scope, signing.eintraege)
         submit(it, model(forbidden))
-        submit(it, processes(hold))
+        submit(it, paket ?: processes(hold))
     }
 
     private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
@@ -136,6 +141,10 @@ internal class ProzessRechteFixture(
     fun move(context: SecurityContext, identity: UUID, department: String, command: String) =
         update(context, identity, "x_department", department, command)
 
+    /** Setzt `x_delegate` von [identity] auf [target]; [context] ist der auslösende Principal. */
+    fun delegate(context: SecurityContext, identity: UUID, target: UUID, command: String) =
+        update(context, identity, "x_delegate", target.toString(), command)
+
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
             checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
@@ -179,6 +188,104 @@ internal class ProzessRechteFixture(
                     "next_run_at" to RecordValue.DateTime(now))))) { "Instanz wartet nicht" }
         }
         drain()
+    }
+
+    /** Führt fällige Schritte aus, bis die laufende Instanz [instance] auf ihrem Schritt [step] steht. */
+    fun stepUntil(instance: UUID, step: String) {
+        repeat(DRAIN_LIMIT) {
+            val (status, current) = query("SELECT status, current_step FROM blf_process_instance WHERE tenant_id = ? " +
+                "AND instance_id = '$instance'") { it.getString(1) to it.getString(2) }.single()
+            check(status == "RUNNING") { "Instanz $instance ist $status" }
+            if (current == step) return
+            check(app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed > 0) {
+                "Instanz $instance steht auf $current"
+            }
+        }
+        error("Instanz $instance erreicht $step nicht")
+    }
+
+    /** Herkunftsbeleg der Version [version] von [identity] aus ihrer Historie; ohne Zeile keiner. */
+    fun provenance(identity: UUID, version: Long): String? =
+        query("SELECT provenance FROM obj_identity_history WHERE tenant_id = ? AND id = '$identity' " +
+            "AND version = $version") { it.getString(1) }.singleOrNull()
+
+    /** Die laufenden Instanzen [definition] zu [subject], geordnet nach der Version ihres Ereignisses. */
+    fun running(definition: String, subject: UUID): List<UUID> =
+        query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$definition' " +
+            "AND subject_id = '$subject' AND status = 'RUNNING' ORDER BY trigger_object_version") {
+            UUID.fromString(it.getString(1))
+        }
+
+    /** Verschiebt den nächsten Schritt der laufenden Instanz [instance] um eine halbe Stunde. */
+    fun postpone(instance: UUID) {
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("status" to text("RUNNING"))),
+                Record(mapOf("next_run_at" to RecordValue.DateTime(now.plus(Duration.ofMinutes(30))))))) {
+                "Instanz läuft nicht"
+            }
+        }
+    }
+
+    /** Ausgänge der Audit-Ereignisse [action] des Mandanten. */
+    fun outcomes(action: String): List<String> =
+        query("SELECT outcome FROM blf_audit WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") {
+            it.getString(1)
+        }
+
+    /** Zustand der Instanz [instance]. */
+    fun instanceStatus(instance: UUID): String =
+        query("SELECT status FROM blf_process_instance WHERE tenant_id = ? AND instance_id = '$instance'") {
+            it.getString(1)
+        }.single()
+
+    /** Payloads der Audit-Ereignisse [action] des Mandanten. */
+    fun payloads(action: String): List<String?> =
+        query("SELECT payload FROM blf_audit WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") {
+            it.getString(1)
+        }
+
+    /** Stand des Rechtezählers (`blf_policy_revision`) und des Zählers der Principal-Zuordnungen des Mandanten. */
+    fun counters(): Map<String, Long> =
+        query("SELECT revision FROM blf_policy_revision WHERE tenant_id = ?") { "rechte" to it.getLong(1) }.toMap() +
+            query("SELECT revision FROM iam_principal_state WHERE tenant_id = ?") { "principals" to it.getLong(1) }
+                .toMap()
+
+    /** Ereignisversion der Instanz [instance]. */
+    fun triggerVersion(instance: UUID): Long =
+        query("SELECT trigger_object_version FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND instance_id = '$instance'") { it.getLong(1) }.single()
+
+    /** Setzt per SQL den Herkunftsbeleg der Version [version] von [identity] in ihrer Historie auf `NULL`. */
+    fun dropProvenance(identity: UUID, version: Long) = connect().use { connection ->
+        connection.prepareStatement(
+            "UPDATE obj_identity_history SET provenance = NULL WHERE tenant_id = ? AND id = ? AND version = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setObject(2, identity)
+            statement.setLong(3, version)
+            check(statement.executeUpdate() == 1) { "Version $version von $identity fehlt" }
+        }
+    }
+
+    /**
+     * Löscht [identity] in ihrem Speicher samt Versionen. Grenze: Die Basiskomposition führt keinen Löschbefehl für
+     * Identitäten; der Objektbefehl weist den Typ mit Pflichtteilnehmer mit `POLICY_UNAVAILABLE` ab.
+     */
+    fun remove(identity: UUID) {
+        app.unitOfWork.execute(scope) { tx ->
+            val version = checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = true)).version
+            check(objects.delete(tx, tenant, "identity", identity, version)) { "$identity nicht gelöscht" }
+        }
+    }
+
+    /** Markiert jeden Eintrag der Outbox des Mandanten als gesendet und entfernt ihn mit `purgeSent`. */
+    fun purgeOutbox(): Int {
+        val ids = query("SELECT event_id FROM blf_outbox WHERE tenant_id = ?") { UUID.fromString(it.getString(1)) }
+        return app.unitOfWork.execute(scope) { tx ->
+            ids.forEach { check(outbox.markSent(tx, tenant, it, now)) { "Eintrag $it nicht markiert" } }
+            outbox.purgeSent(tx, tenant, now.plusSeconds(1), ids.size + 1)
+        }
     }
 
     /** Rückt die Uhr über den Backoff eines Versuchs. */
@@ -308,5 +415,9 @@ internal class ProzessRechteFixture(
 }
 
 private object ProzessRechteTypes : TypeModuleProvider {
-    override val types = listOf(Role::class.java)
+    override val types = listOf(Role::class.java, ProzessDelegat::class.java)
 }
+
+/** Ein Befehlsfeld aus einem Attribut vom Typ `UUID`: die Identität, der ein Prozess die Rolle zuweist. */
+@ExtendsType("identity")
+private data class ProzessDelegat(val x_delegate: UUID?)

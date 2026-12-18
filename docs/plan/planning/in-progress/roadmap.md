@@ -35,13 +35,13 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| `wave-005-iam` | `wave-004-kern` liegt in `done/` | `slice-190`, `slice-232`, `slice-248`, `slice-532` und `slice-533` (Personen im Berechtigungsexport, Lastenheft 0.101.0), `slice-534` und `slice-535` (Einschränkungen überdauern den Restore, Lastenheft 0.102.0; `slice-534` startet nach `slice-315` und nach `slice-510`) | L |
+| `wave-005-iam` | `wave-004-kern` liegt in `done/`; für die Slices, die `open-iam-provisioning` ändern (`slice-190`, `slice-246`, `slice-247`, `slice-248`, `slice-250`, `slice-507`, `slice-510`, `slice-517`, `slice-523` und [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)), zusätzlich: [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/` | `slice-190`, `slice-232`, `slice-248`, `slice-532` und `slice-533` (Personen im Berechtigungsexport, Lastenheft 0.101.0), `slice-534` und `slice-535` (Einschränkungen überdauern den Restore, Lastenheft 0.102.0; `slice-534` startet nach `slice-315` und nach `slice-510`) | L |
 | `wave-006-adapter` | `wave-002-ports` liegt in `done/` (nicht erst 003 bis 005); [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](../../adr/0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0041](../../adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md), [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) stehen auf `Accepted` | `slice-006`, `slice-132`; im Keycloak-Connector die Tests von `TGT-CT-12` Fall 1 (Stammdatum, Antwort 400) und Fall 2 (`emailVerified`); mit der Angleichung von `ProvisioningTarget` an `SPEC-450` die fehlenden Vertragsfälle `TGT-CT-09`, `-10`, `-13` und `-15` und die vollen Fälle von `TGT-CT-11`, `-12` und `-14` für Double und Keycloak (`TGT-CT-07` mit `slice-250`, `TGT-CT-08` mit `slice-247`) | L |
 | `wave-007-kompositionen` | `wave-005-iam`, `wave-006-adapter` und `wave-012-teststufen` liegen in `done/`; [ADR-0015](../../adr/0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md), [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md), [ADR-0035](../../adr/0035-migrationsschritt-runner-flyway.md), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md) stehen auf `Accepted` | `slice-456`, `slice-458`, `slice-463` | L |
 | `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; `wave-016-fachdomaenenunabhaengiges-blf` liegt in `done/`, weil `slice-542` auf `slice-537` bis `slice-540` wartet; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074`, `slice-542` (Release-Nachweise nach Lastenheft 0.103.0 und 0.104.0) | L |
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | `slice-075`, `slice-078` | S |
 | `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
-| `wave-016-fachdomaenenunabhaengiges-blf` (Meilenstein M6, nicht M4) | `wave-004-kern` liegt in `done/`; für `slice-538` und `slice-540` zusätzlich: [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md), die Folge-ADR zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), steht auf `Accepted`; für `slice-541`: `slice-535` liegt in `done/` | `slice-536` bis `slice-538` (Identitätsnachweise, Lastenheft 0.103.0), `slice-539` und `slice-540` (dynamische Policy, Lastenheft 0.104.0), `slice-541` (Provisionierung als Bibliothek, Lastenheft 0.105.0) | L |
+| `wave-016-fachdomaenenunabhaengiges-blf` (Meilenstein M6, nicht M4) | `wave-004-kern` liegt in `done/`; für `slice-538` und `slice-540` zusätzlich: [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md), die Folge-ADR zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), steht auf `Accepted` | `slice-536` bis `slice-538` (Identitätsnachweise, Lastenheft 0.103.0), `slice-539` und `slice-540` (dynamische Policy, Lastenheft 0.104.0), `slice-541` (Provisionierung als Bibliothek, Lastenheft 0.105.0) | L |
 ## Meilensteine
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -66,27 +66,40 @@ eine Phantom-Welle.
 
 ```mermaid
 flowchart LR
-    W1[wave-001 Gerüst und Gates] --> W2[wave-002 Ports]
-    W2 --> W3[wave-003 Persistenz, Audit, Mandant]
-    W3 --> W4[wave-004 Kern]
-    W4 --> W5[wave-005 IAM-Module]
-    W2 --> W6[wave-006 Adapter]
-    W5 --> W7[wave-007 Kompositionen]
-    W6 --> W7
-    W7 --> W8[wave-008 Release]
-    W9[wave-009 Spec-Review]
-    W1 --> W10[wave-010 Durchstich]
-    W10 --> W2
-    W11[wave-011 Testabdeckung]
-    W12[wave-012 Teststufen] --> W7
-    W11 --> W15[wave-015 Restabdeckung]
-    W4 --> W16[wave-016 Fachdomänenunabhängiges BLF]
-    W16 --> W8
+    subgraph BG[" "]
+        W1[wave-001 Gerüst und Gates] --> W2[wave-002 Ports]
+        W2 --> W3[wave-003 Persistenz, Audit, Mandant]
+        W3 --> W4[wave-004 Kern]
+        W4 --> W5[wave-005 IAM-Module]
+        W2 --> W6[wave-006 Adapter]
+        W5 --> W7[wave-007 Kompositionen]
+        W6 --> W7
+        W7 --> W8[wave-008 Release]
+        W9[wave-009 Spec-Review]
+        W1 --> W10[wave-010 Durchstich]
+        W10 --> W2
+        W11[wave-011 Testabdeckung]
+        W12[wave-012 Teststufen] --> W7
+        W11 --> W15[wave-015 Restabdeckung]
+        W4 --> W16[wave-016 Fachdomänenunabhängiges BLF]
+        W16 --> W8
+        W16 -.->|"slice-541 vor den Slices an open-iam-provisioning"| W5
+    end
+    style BG fill:#ffffff,stroke:#999999
+    linkStyle default stroke:#555555,stroke-width:1.5px
 ```
+
+Die gestrichelte Kante bindet nur einen Teil von `wave-005-iam`: die Slices, die `open-iam-provisioning` ändern
+(Trigger-Spalte).
 
 Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
+- `wave-016-fachdomaenenunabhaengiges-blf` und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices von
+  `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst mit
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) in `done/`, weil er die
+  Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht. BLF hängt von keinem IAM-Modul ab
+  (`SPEC-674` Nr. 1).
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
 - `wave-011-testabdeckung` hat keine Vorgänger-Welle, ihr Trigger ist `slice-320` in `done/`; sie läuft neben
@@ -299,9 +312,10 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-16 | Nach Veröffentlichung von Slice 471 folgt [slice-472](../done/wave-011-testabdeckung/slice-472-eingabebytegrenze-und-neuberechnungs-lease-belegen.md) zur Matrix. | Engine-Unit-Fälle tragen die Byte-, Default- und Lease-Nachweise im gemeinsamen Testquellsatz. |
 | 2026-12-16 | Nach Veröffentlichung von Slice 472 folgt [slice-473](../done/wave-011-testabdeckung/slice-473-schemasummen-und-pseudonymformate-belegen.md) am freien Schema-Testpfad. | Bestehende Schemasummen erhalten die Fallzuordnung. Die Formspalten und die längste reguläre `D1`-Form haben eigene Orakel. |
 | 2026-12-17 | `wave-011-testabdeckung` gibt [slice-350](../done/wave-015-restabdeckung/slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md), das Zeilenziel von `blf-persistence-postgresql` und die Positionen der [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) ohne Nachweis an die neue Zeile `wave-015-restabdeckung` ab. | Entscheidung des Operators. Die Persistenz steht bei 71,5 % Unit-Zeilen, bis 80 % fehlen 273 Zeilen; slice-350 startet erst, wenn sein Zuschnitt sie rechnerisch erreicht. Die Matrix führt 488 Positionen ohne Nachweis. Die Ziele in `SPEC-538` und die Untergrenzen in `make coverage-check` bleiben unverändert. |
-| 2026-12-17 | `wave-004-kern` zerlegt [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) in die Instanzgrundlage (bleibt slice-057) und [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), die nacheinander starten; slice-545 zusätzlich nach slice-528. Der Start von slice-061 hängt an slice-545. | Startabgleich von slice-057: Objektbefehl fehlt für Eigenänderungen, Felder der Instanz und `start_key` sind ein eigener Lieferwert (Rückführung „zu groß“). |
+| 2026-12-17 | `wave-004-kern` zerlegt [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) in die Instanzgrundlage (bleibt slice-057) und [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), die nacheinander starten; slice-545 zusätzlich nach slice-528. Der Start von slice-061 hängt an slice-545. | Startabgleich von slice-057: Objektbefehl fehlt für Eigenänderungen, Felder der Instanz und `start_key` sind ein eigener Lieferwert (Rückführung „zu groß“). |
 | 2026-12-17 | `wave-008-release` wartet auf `wave-016-fachdomaenenunabhaengiges-blf` (Kante W16 → W8, M6 vor M5) | Review der Umsetzung der Operator-Entscheidungen (F-4): `slice-542` wartet auf `slice-537` bis `slice-540`, und Lastenheft §1 e) verlangt im Release alles Spezifizierte; die Entscheidung des Operators schließt allein M4 aus |
 | 2026-12-17 | `wave-016-fachdomaenenunabhaengiges-blf` mit `slice-536` bis `slice-541` aus „vorgeschlagen“ in die geplanten Wellen aufgenommen, nach `wave-004-kern`; sie gehört nicht zu M4 und bekommt den eigenen Meilenstein M6. | Entscheidung des Operators. |
 | 2026-12-17 | `wave-004-kern` erhält [slice-488](../open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) für die Abweisung von Budgets unter 1 nach `SPEC-445` (`CO-008` R-46). Start nach der Closure von slice-454. | Der Carveout-Audit der Welle 011 fand den Starttrigger zu R-46 eingetreten, ohne ausführenden Slice (Review von slice-484, F-1). slice-454 ändert `RecalculationRunner.kt` mit anderem Gegenstand. |
 | 2026-12-17 | [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10 trägt die Mittel des Aufrufers von `ProcessExecution` (`SPEC-454` Nr. 12) statt `slice-153` | Closure von `slice-153`: Der Slice baut keinen `PRC-CT`-Fall, und der Architect hat die Mittel vor dem Start nicht festgelegt; slice-446 entscheidet die Nachbarstellen `SPEC-429` Nr. 11 i) und `SPEC-455` Nr. 7 |
 | 2026-12-17 | Die Zeile `wave-006-adapter` der Wellentabelle nennt `TGT-CT-12` Fall 1 und 2 im Keycloak-Connector und die fehlenden Vertragsfälle von `ProvisioningTarget`; [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) trägt die Abweisung von Realm `master`, fehlendem oder `NONE`-Kennzeichen und Standard-Rolle in `checkMapping`, Vorlegen und Freigeben, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) `listAccounts` mit Realm `master` | Review der Spec-Entscheidungen von slice-440 (F-4): Die Träger standen allein im Drift-Log, die Slices nannten den Gegenstand nicht |
+| 2026-12-18 | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) vor [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md): `slice-541` startet mit der Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` und legt den Vertrag `RestoreHold` in `blf-provisioning-api` an; `slice-535` und die übrigen Slices von `wave-005-iam`, die `open-iam-provisioning` ändern, starten nach `slice-541` in `done/` (gestrichelte Kante W16 → W5) | Entscheidung des Operators: BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1); in der umgekehrten Folge legte `slice-535` `RestoreHold` in `open-iam-provisioning` an und `slice-541` zöge es um |

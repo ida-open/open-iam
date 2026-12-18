@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -13,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.process.ProcessDecisionBasis as Paketform
 import java.time.Instant
 import java.util.UUID
 
@@ -54,7 +56,32 @@ data class ProcessInstance(
         val matched: Boolean,
         val decisionId: UUID,
         val processBasis: ProcessDecisionBasis? = null,
-    )
+    ) {
+        /** JVM-Konstruktor der Form mit [Paketform]. */
+        @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+        constructor(stepId: String, matched: Boolean, decisionId: UUID, processBasis: Paketform? = null) :
+            this(stepId, matched, decisionId, processBasis?.api())
+
+        /** Getter `getProcessBasis` der Form mit [Paketform]. */
+        @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+        @JvmName("getProcessBasis")
+        fun processBasisPaketform(): Paketform? = processBasis?.paketform()
+
+        /** `component4` der Form mit [Paketform]. */
+        @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+        @JvmName("component4")
+        fun component4Paketform(): Paketform? = processBasis?.paketform()
+
+        /** `copy` und `copy$default` der Form mit [Paketform]. */
+        @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+        @JvmName("copy")
+        fun copyPaketform(
+            stepId: String = this.stepId,
+            matched: Boolean = this.matched,
+            decisionId: UUID = this.decisionId,
+            processBasis: Paketform? = this.processBasis?.paketform(),
+        ): StepResult = StepResult(stepId, matched, decisionId, processBasis?.api())
+    }
 
     /** Je Branch das verlassene N-Ziel und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-124). */
     data class BranchReturn(val branchId: String, val fromTarget: String, val throughObjectVersion: Long)
@@ -63,18 +90,6 @@ data class ProcessInstance(
     data class FollowUpOf(val instanceId: UUID, val stepId: String)
 
     fun matched(): Map<String, Boolean> = results.associate { it.stepId to it.matched }
-}
-
-/** Entscheidungsgrundlage eines Regelergebnisses der Kandidatenwahl (SPEC-456 Nr. 5 a)), ohne Attributwerte. */
-data class ProcessDecisionBasis(
-    val candidate: Candidate,
-    val inputObjectVersion: Long,
-    val ownOverlays: List<OwnOverlay>,
-    val lockedObjectVersion: Long,
-) {
-    enum class Candidate { O, N }
-
-    data class OwnOverlay(val version: Long, val attributeIds: List<String>)
 }
 
 internal fun ProcessInstance.stepRef(stepId: String) =

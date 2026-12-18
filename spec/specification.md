@@ -4190,10 +4190,18 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Bei fehlender Bindung ist die Aktivierung dieser Definition `PROCESS_DEFINITION_INVALID`. Der Kern übergibt
      je Feld die geprüften Bezüge aus SPEC-457 und dem festgehaltenen Weg. Die Vorbereitung führt die fachlichen
      Prüfungen einschließlich der eigenen Vorteile unter den Sperren des Schritts aus und schreibt nichts.
+     Sperren, die `execute` vor seinen Prüfungen nimmt, nimmt sie in derselben Reihenfolge vor ihren Prüfungen; die
+     `assignmentRevision` (SPEC-309 Nr. 3 a)) sperrt sie mit `lock` ohne Erhöhung (SPEC-341 Nr. 11 c)). `apply`
+     erhöht sie mit `advance` vor dem Schreiben; das vorbereitete `NO_EFFECT` erhöht sie nicht. Nach dem Rückgriff
+     (Nr. 4 d)) bleiben die Sperren der Vorbereitung von N bis zum Ende der Transaktion.
      Der vorbereitete Befehl ist an diese Transaktion und die geprüften Eingaben gebunden. Nur für den endgültig
      gewählten und erfolgreich vorbereiteten Kandidaten ruft der Kern `apply` auf. Der Handler schreibt den
      Herkunftsbeleg für tatsächlich geschriebene Objektversionen nach SPEC-441 Nr. 4 f) und gibt das
-     vorbereitete `NO_EFFECT` ohne Fachmutation zurück. Ein Aufruf ohne Standwahl behält `execute`.
+     vorbereitete `NO_EFFECT` ohne Fachmutation zurück. Ein Aufruf außerhalb von Nr. 4 behält `execute`: unter
+     einem anderen Auslöser und aus einer Activity. Fehlt einer Instanz unter `ObjectChanged.v2` die
+     Ereignisgrundlage, folgt ihr frischer Befehl Nr. 4 g) (SPEC-124) und nicht `execute`. Ein Kern
+     ohne Standwahl bindet keine Befehlsart unter Nr. 4. Erreicht ein Schritt unter Nr. 4 die Ausführung ohne
+     diese Bindung, folgt er dem `EVALUATION_ERROR`-Pfad und nie `execute`.
    - c) `commandId` folgt deterministisch aus `instanceId`, `stepId` und der Ordnungszahl des Befehls im Schritt.
      Bei `APPLY_COMMAND` nach Nr. 4 steht anstelle der Ordnungszahl die festgeschriebene Wegwechselzahl.
      Für 0 bleibt die bisherige Kennung `<instanceId>:<stepId>:0` erhalten. Einer Wiederholung am selben erreichten
@@ -7394,7 +7402,8 @@ ProcessDeclarations {                               // von ActivationParticipant
      außerdem die Branch-Besuche nach SPEC-401 und SPEC-441 Nr. 4 f).
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
-     SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten.
+     SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
+     Was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -20853,7 +20862,7 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      1), und entfernt Einträge beim Löschen einer Rolle oder eines Zugriffsangebots und beim Schließen einer Kampagne
      (SPEC-340 Nr. 6);
    - e) `AssignmentRevision`, implementiert von `open-iam-identity`: erhöht in der Transaktion des Aufrufers die Zähler
-     benannter Identitäten per Compare-and-Set (Nr. 9);
+     benannter Identitäten per Compare-and-Set (Nr. 9) oder sperrt sie ohne Erhöhung (Nr. 11 c));
    - f) `RestrictedRelationSource` in `blf-api`: ein generischer Vertrag, der der Auswertung die ruhenden Relationen
      eines Mandanten nennt, sodass sie mit und ohne diese auswertet (SPEC-340 Nr. 3), implementiert von
      `open-iam-identity`:
@@ -21071,7 +21080,7 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
       record(tx, tenantId, identityId, kind, ref, principal: Actor)
       remove(tx, tenantId, kind, ref)
     }
-    AssignmentRevision { advance(tx, tenantId, identityIds[]) }
+    AssignmentRevision { advance(tx, tenantId, identityIds[]); lock(tx, tenantId, identityIds[]) }
     ```
 
     - a) `record` schreibt den Eintrag einer Stellung (SPEC-340 Nr. 1 und Nr. 2): `kind` ist `ROLE_OWNER`,
@@ -21083,13 +21092,18 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
     - b) `advance` erhöht `assignmentRevision` einmal je genannter Identität um 1, in aufsteigender
       vorzeichenloser UUID-Bytefolge der `identityId`, unter ausschließlicher Sperre bis zum Ende der Transaktion.
       Ein noch nie erhöhter Zähler steht auf 0. Der Aufrufer
-      ruft es vor seinen Prüfungen (SPEC-309 Nr. 3 a)) und liest danach, sodass ein unterlegener Schreiber den Stand
+      ruft es vor seinen Prüfungen (SPEC-309 Nr. 3 a)), im Fall von c) dort `lock`, und liest danach, sodass ein
+      unterlegener Schreiber den Stand
       nach dem Commit des vorigen liest (SPEC-441 Nr. 2 c)). Kann die Datenhaltung das nicht gewähren, ist das
       `TransactionFailed` mit `CONFLICT`, und der Anwendungsfall führt `work` neu aus (SPEC-441 Nr. 2 e)); der Vertrag
       fängt es nicht ab und meldet dem Aufrufer sonst nichts. Lesart der Spezifikation: Nr. 9 und SPEC-309 Nr. 3 a)
       sagen „per Compare-and-Set“ und „liest neu und wiederholt“, nicht, wie der Unterlegene es erfährt; der
       Zähler ist ein Datensatz von `open-iam-identity` im `RecordStore` (SPEC-441 Nr. 3 b)), und dessen Sperre liefert
       den Stand nach dem Commit des vorigen Halters oder `CONFLICT`.
+    - c) `lock` sperrt die Schlüssel der Zähler der genannten Identitäten in der Ordnung nach b) ausschließlich bis
+      zum Ende der Transaktion, auch ohne Datensatz (SPEC-446 Nr. 3 d)); es erhöht keinen Zähler und legt keinen an.
+      Der Aufrufer ruft es anstelle von `advance` vor seinen Prüfungen, wenn er bis zur Wirkung nichts schreiben darf
+      (SPEC-401 Nr. 3 b)), und vor dem Schreiben `advance` für dieselben Identitäten; dieses nimmt keine neue Sperre.
 
 ### SPEC-344 — Organisation, Datierung und Dienstidentitäten: E2E-Szenarien und Gates
 Technische Ausführung von
@@ -27535,3 +27549,8 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Fall `ARCH-NEG-40`: Zone ohne Befund des Fristwächters nach SPEC-382 Nr. 3 ist das Paket `frist` von `blf-security` statt einer Datei, Beispiel innerhalb und außerhalb des Pakets (SPEC-082); `PERS-CT-27` in beiden Geltungsräumen (SPEC-441 Nr. 9); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | 2026-12-18 | Keycloak-Anbindung: Selbsttest mit drei lesenden Aufrufen (Client `realm-management`, eigener Service-Account über die exakte Suche, effektive Rollen), Rechte allein aus der Pflichteinrichtung, Ausgänge je Antwort mit 404 und unlesbarer Antwort als nicht bestanden, Bindung an die `clientId` des Tokens, Stellung nach dem Token und vor jedem anderen Aufruf, ohne Deaktivieren und Entzüge bei Scheitern (SPEC-220 Nr. 2, Nr. 9 a), f) bis h), SPEC-135); Segment des Realms: kein Aufruf verlässt es, den Realm darunter wählt die Kollation (SPEC-220 Nr. 1 c)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Selbsttest nach dem Spec-Review: der Abbruch eines `apply` auf den eigenen Service-Account mit `PRIVILEGE_EXCEEDED` vor dem Token, erkannt am Abgleichswert aus `service-account-` und der `clientId` der Zugangsdaten; aus Nr. 5 allein der Löschauftrag ohne `allowDelete` vor dem Token (SPEC-220 Nr. 9 h)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Kandidatenauswertung: `StepInputs` behält seine Felder; was sie über `result` hinaus liefert, steht allein in `CandidateStepInputs` (SPEC-457 Nr. 5 c)) |
+| 2026-12-18 | Befehle eines Prozesses: Die Vorbereitung unter der Standwahl nimmt die Sperren von `execute` in derselben Reihenfolge vor ihren Prüfungen, die `assignmentRevision` ohne Erhöhung, `apply` erhöht sie vor dem Schreiben (SPEC-401 Nr. 3 b)); Operation `lock` des Vertrags `AssignmentRevision` (SPEC-341 Nr. 1 e) und Nr. 11 c)) |
+| 2026-12-18 | Befehle eines Prozesses: `lock` des Vertrags `AssignmentRevision` sperrt den Schlüssel auch ohne Datensatz und legt keinen Zähler an; Aufruf vor den Prüfungen bei der Standwahl (SPEC-341 Nr. 11 b) und c)) |
+| 2026-12-18 | Befehle eines Prozesses: `execute` allein außerhalb der Standwahl, Kern ohne Standwahl ohne Bindung unter Nr. 4, Schritt ohne Bindung auf dem `EVALUATION_ERROR`-Pfad (SPEC-401 Nr. 3 b)) |
+| 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |

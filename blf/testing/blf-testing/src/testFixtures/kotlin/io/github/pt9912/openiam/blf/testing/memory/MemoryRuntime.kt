@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRequest
 import io.github.pt9912.openiam.blf.api.ValidationResult
@@ -299,6 +300,8 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             effects,
             if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
             defect == RT_TRACE_PERSISTED,
+            ProcessDecisionBasis(ProcessDecisionBasis.Candidate.O, stored.version, emptyList(), stored.version)
+                .takeIf { defect == RT_TRACE_PROCESS_BASIS },
         )
     }
 

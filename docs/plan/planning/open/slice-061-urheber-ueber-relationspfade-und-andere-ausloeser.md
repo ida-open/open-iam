@@ -50,7 +50,7 @@ Entscheidung über das auslösende Objekt; bis dahin ist der Ausgang dieser Bedr
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
-  Instanz), [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md),
+  Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
   [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.

@@ -58,7 +58,7 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   zu b) legt die Übergabeform für Activities mit fest, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird
   hier allein `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
-  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
+  [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
   nach diesem Slice startet. Dieser Slice entscheidet nach d) nur, ob ein Attribut ein eigenes Feld ist, und
@@ -126,7 +126,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einen Prozess, der mit `UPDATE_OBJECT` ein rechtewirksames Attribut ändert: zugunsten einer anderen Person wirkt
       er, zugunsten der auslösenden wird er abgewiesen und auditiert. Ein zweiter Schritt legt mit `CREATE_OBJECT` ein
       Objekt an, das danach in PostgreSQL steht. Der Fall nutzt den Aufbau von `MutationRightsBackgroundPostgresTest`
-      ohne eigene Datenbank, und §3 nennt seine Dauer mit Stand.
+      ohne eigene Datenbank, und §3 nennt seine Dauer mit Stand. Übernommen aus
+      [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md): Die Fallback-Probe nach SPEC-401
+      Nr. 4 h) letzter Satz mit `UPDATE_OBJECT` zeigt, dass der Commit bei den Tresorreferenzen der alleinigen
+      Ausführung von O entspricht. Schreibt ein Objektbefehl nach der Entscheidung zu c) kein pseudonymisiertes
+      Attribut, nennt §3 diese Entscheidung als Grund, dass kein Prozessbefehl Tresorreferenzen schreibt.
 
 ### Abnahme- und Closure-Pflichten
 

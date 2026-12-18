@@ -468,8 +468,15 @@ class ProzessTest {
         assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status })
     }
 
-    /** @spec SPEC-124 Fortsetzung am gespeicherten Schritt unter Erhalt des Regelergebnisses
-     * @spec SPEC-454 Nr. 7 Lokaler Worker übernimmt den offenen Schritt erst nach Ablauf der Lease */
+    /**
+     * Nach dem Abbruch setzt die Instanz am offenen Schritt `assign` fort: Ein einziger Schritt schließt sie ab, der
+     * Regelschritt läuft nicht neu, und Schritt und Treffer des Regelergebnisses bleiben. Die Standwahl ersetzt das
+     * Regelergebnis durch das des gewählten Kandidaten mit seiner Grundlage; die `decisionId` der Zuweisung steht darin.
+     *
+     * @spec SPEC-124 Fortsetzung am gespeicherten Schritt; Regelergebnis des gewählten Kandidaten
+     * @spec SPEC-456 Nr. 5 a) processBasis am Regelergebnis des Prozessschritts
+     * @spec SPEC-454 Nr. 7 Lokaler Worker übernimmt den offenen Schritt erst nach Ablauf der Lease
+     */
     @Test
     fun `nach einem Abbruch setzt die Instanz am offenen Schritt fort`() {
         val tenant = tenant()
@@ -481,11 +488,11 @@ class ProzessTest {
         assertEquals(1, app.processes.claim(tenant).size, "Übernahme ohne Schritt: Abbruch")
         assertEquals(0, runDue(app, tenant).processed, "die Lease gilt noch")
         offset = offset.plusSeconds(301)
-        drain(tenant)
+        assertEquals(1, runDue(app, tenant).processed, "allein der offene Schritt")
 
         val done = instances(tenant).single()
-        assertEquals(listOf("COMPLETED", evaluated.results), listOf(done.status, done.results), "ohne erneute Auswertung")
-        assertEquals(true, done.results.contains(assignments(tenant).single().decisionId!!))
+        val (before, after) = listOf(evaluated, done).map { (JsonReader.read(it.results) as List<*>).single() as Map<*, *> }
+        assertEquals(listOf("COMPLETED", before["stepId"], before["matched"], assignments(tenant).single().decisionId, true), listOf(done.status, after["stepId"], after["matched"], after["decisionId"], after.containsKey("processBasis")), "ein Schritt ohne erneuten Regelschritt, Regelergebnis der Standwahl")
     }
 
     /** @spec SPEC-309 Nr. 4 Kennzeichenpflicht blockiert unmittelbare Zuweisung des Prozesses

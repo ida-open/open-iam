@@ -359,10 +359,11 @@ class AuditSourceAndTargetChangesTest {
         val current = draft.getConstructor(
             *historical.parameterTypes, AuditSourceChange::class.java, AuditSourceRun::class.java,
             AuditInventory::class.java, AuditTargetSetting::class.java, AuditTargetChange::class.java,
-            AuditBindingChange::class.java, AuditAccountRelease::class.java, mask, mask, marker,
+            AuditBindingChange::class.java, AuditAccountRelease::class.java, AuditProcessSelection::class.java, mask,
+            mask, marker,
         )
         val required = arrayOf(tenant, id, actor, baseline.action, baseline.objectRef, Instant.EPOCH, "corr", "EXECUTED")
-        val arguments = Array<Any?>(41) { required.getOrNull(it) }
+        val arguments = Array<Any?>(42) { required.getOrNull(it) }
         val rights = AuditRightsChange(listOf("department"), emptyList())
         arguments[31] = AuditPseudonymizationRun(runId, 0, 1)
         arguments[32] = rights

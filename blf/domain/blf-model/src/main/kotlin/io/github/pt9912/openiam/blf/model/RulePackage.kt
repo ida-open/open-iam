@@ -108,7 +108,8 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * von `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL` und `UUID`, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
  * `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit
- * `validFrom` oder `validTo` weisen das Lesen ab.
+ * `validFrom` oder `validTo` weisen das Lesen ab, unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen
+ * Deklaration nicht `candidate` ist (SPEC-401 Nr. 3 b)).
  */
 object RulePackageReader {
     const val OBJECT_CHANGED = "ObjectChanged.v2"
@@ -513,6 +514,13 @@ object RulePackageReader {
             throw PackageFormatException("$path.steps", "stepId $it ist doppelt")
         }
         steps.forEachIndexed { index, step -> checkJumps(steps, index, step, path) }
+        if (declarations != null && trigger.eventType == OBJECT_CHANGED) {
+            steps.forEachIndexed { index, step ->
+                if (step is Step.ApplyCommand && declarations.command(step.commandType)?.candidate != true) {
+                    throw PackageFormatException("$path.steps[$index].commandType", "kein Kandidaten-Handler gebunden")
+                }
+            }
+        }
         val maxAttempts = fields["retryPolicy"]?.let { policy ->
             val policyPath = "$path.retryPolicy"
             known(obj(policy, policyPath), setOf("maxAttempts"), policyPath)

@@ -23,6 +23,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), teilweise abgelöst
 durch [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
@@ -63,7 +64,10 @@ und Port stehen jetzt in `SPEC-119` Nr. 3 und `SPEC-988`. N-1 (gemischter Auftra
 
 Bestand am Basis-Commit `6fbf9d408`: `ProvisioningOrderState` in `ProvisioningOrders.kt` (`open-iam-api`) und
 `OrderState` in `ProvisioningOrder.kt` (`open-iam-provisioning`) kennen den Zustand nicht; ein neuer Wert ändert den
-Signaturstand nach `SPEC-532`.
+Signaturstand nach `SPEC-532`. Nach
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegen `OrderState` mit `HELD`,
+der Vertrag `RestoreHold` und der Worker in der Bibliothek (`SPEC-674` Nr. 2 und Nr. 3 d)); der Bestand wird beim
+Start neu gemessen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -71,13 +75,13 @@ Signaturstand nach `SPEC-532`.
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md). Das Setzen
   der Sperre in `SPEC-428` Nr. 3 d) baut dieser Slice; es hängt nicht am Einschränkungsprotokoll.
 - Die Sperre der fachdomänenunabhängigen Provisionierung je Fachdomäne
-  ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l)) —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); die IAM-Provisionierung behält
-  nach [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) die Sperre dieses
-  Slice. Die Naht dazwischen, den Vertrag `RestoreHold` nach `SPEC-674` Nr. 3 d) mit der Prüfung nach `SPEC-677` Nr. 2
-  f), baut dieser Slice (Liefer-Punkt „Zurückhalten“); slice-541 verschiebt Vertrag und Aufrufer mit der
-  Zustandsmaschine, und seine Pflicht, die bestehenden Fälle unverändert grün zu halten, trägt den Fall des gemischten
-  Auftrags mit.
+  ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l)), der Vertrag
+  `RestoreHold` mit `HoldState` und `HoldSplit` in `blf-provisioning-api` und sein Aufrufer, die Prüfung nach
+  `SPEC-677` Nr. 2 f) im Worker von `blf-provisioning` —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der vor diesem Slice in `done/`
+  liegt. Die IAM-Provisionierung behält nach
+  [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) die Sperre dieses
+  Slice; er setzt `RestoreHold` für die Fachdomäne `iam` in `open-iam-provisioning` um (Liefer-Punkt „Zurückhalten“).
 - Die Sperre externer Freigaben
   ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f)) und die
   Bestätigung der Vertrauensstände
@@ -108,15 +112,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Löschlauf des Mandanten (`SPEC-301` Nr. 5 b)); Metrik `iam.provisioning.held` und Logeintrag (`SPEC-988` Nr. 6,
       `SPEC-990`, `SPEC-455`); Fälle „Boundary (Neustart ohne Restore)“ und „Boundary (Restore ohne Angabe)“, eine
       zweite Initialisierung mit derselben `restoreId`.
-- [ ] **Zurückhalten:** `HELD` in `ProvisioningOrderState` und `OrderState`, Signaturstand; Vertrag `RestoreHold` in
-      der Form nach `SPEC-674` Nr. 3 d), umgesetzt in `open-iam-provisioning`, und die Prüfung nach `SPEC-677` Nr. 2 f)
-      im `OrderProcessor`, die nach slice-541 mit ihm in die Bibliothek zieht: `split` erkennt
-      erlaubende Operationen nach `SPEC-988` Nr. 3, der Versuch führt Entzüge aus und geht nach `HELD` bzw. bei
-      beendeter Sperre nach `PENDING` (`SPEC-988` Nr. 4, `SPEC-119` Nr. 3), verbraucht keine Wiederholung und
-      quarantäniert nicht; `HELD → DISCARDED` bei überholtem Auftrag, gelöschtem Quellobjekt und entferntem Ziel. Fälle
+- [ ] **Zurückhalten:** `HELD` in `ProvisioningOrderState`, Abbildung auf `OrderState` der Bibliothek, Signaturstand;
+      Umsetzung des Vertrags `RestoreHold` aus `blf-provisioning-api` in `open-iam-provisioning` nach `SPEC-674` Nr. 3
+      d), gebunden an die Fachdomäne `iam`, sodass der Worker von `blf-provisioning` die Prüfung nach `SPEC-677` Nr. 2
+      f) über sie führt: `state` mit `ACTIVE` aus `RestartHold` und `RETAINED` aus `TargetPair.retainedHold`, `split`
+      mit den Entzügen nach `SPEC-137` Nr. 11 a) und den erlaubenden Operationen nach `SPEC-988` Nr. 3; `kind` eines
+      gemischten Auftrags der Fachdomäne `iam` nach `SPEC-677` Nr. 1 d). Der Versuch führt Entzüge aus und geht nach
+      `HELD` bzw. bei beendeter Sperre nach `PENDING` (`SPEC-988` Nr. 4, `SPEC-119` Nr. 3), verbraucht keine
+      Wiederholung und quarantäniert nicht; `HELD → DISCARDED` bei überholtem Auftrag, gelöschtem Quellobjekt und
+      entferntem Ziel. Fälle
       in `make test` und im Vertrag des Testkits (`ProvisioningOrderContract`) zu „Boundary (offener Auftrag)“ und
       „Boundary (gemischter Auftrag und Felder)“, darunter gemischter Auftrag nach dem Restore: Entzug gesendet und
-      verifiziert, erlaubender Teil `HELD`, gleichzeitiges Ende der Sperre und Compare-and-Set, `LC-E2E-017`
+      verifiziert, erlaubender Teil `HELD`, gleichzeitiges Ende der Sperre und Compare-and-Set, `kind = EXTENDING`
+      für einen gemischten Auftrag, `LC-E2E-017`
       (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, `SEC-528` (c).
 - [ ] **Freigabe und Abfrage:** `listHeld` und `releaseHeld` am `ProvisioningOrderPort` nach `SPEC-989` und `SPEC-483`,
       Aktionen in `SPEC-383` und der Policy (`SPEC-989` Nr. 4), entscheidende Handlung nach `SPEC-348` Nr. 1 und Nr. 8,
@@ -177,8 +185,8 @@ vor dem Code.
 |---|---|---|
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | `HELD`, `listHeld`, `releaseHeld` und ihre Typen (`SPEC-988`, `SPEC-989`) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt` | update | `OrderState` und Übergänge |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` | update | Zurückhalten und Teilausführung (`SPEC-988` Nr. 4) |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt` | update | Abbildung von `HELD` der Bibliothek auf `ProvisioningOrderState` (Stand nach slice-541) |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (`SPEC-674` Nr. 3 d), `SPEC-988` Nr. 3 und Nr. 4) |
 | Initialisierungsteilnehmer von `open-iam-provisioning` | update | `RestartHold` setzen (`SPEC-428` Nr. 3 d)) |
 | `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | `iam_restart_hold`, Feld `held` des Auftrags (`SPEC-451` Nr. 7) |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertragsfälle des Zustands |
@@ -212,8 +220,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
 einen Treffer auf `main`), und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
-(ADR-Index). Kein Slice in `in-progress/` nennt in seiner §3 `OrderProcessor.kt` (`grep -l OrderProcessor.kt
-docs/plan/planning/in-progress/*.md` ohne Treffer).
+(ADR-Index), und [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in
+`done/`. Kein Slice in `in-progress/` nennt in seiner §3 `open-iam-provisioning` oder `blf-provisioning` (`grep -l
+'open-iam-provisioning\|blf-provisioning' docs/plan/planning/in-progress/slice-*.md` ohne Treffer).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -239,11 +248,9 @@ Spec-Review, Code-Review und Verifikation.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) verschiebt nach der Folge-ADR zu
-  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) womöglich die Zustandsmaschine (`SPEC-119`,
-  `ARC-005`, `ARC-043`) in eine BLF-Bibliothek. Der Zustand dieses Slice zieht dann mit um;
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) startet deshalb erst nach diesem
-  Slice.
+- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt Zustandsmaschine, Vertrag
+  `RestoreHold` und Worker in der Bibliothek an; weichen Form oder Pfade dort vom Stand nach `SPEC-674` Nr. 3 d) und
+  von dieser §3 ab, zieht der Planner §3 vor dem Übergang nach `next/` nach.
 - Ob ein Connector ein Feld als erlaubend erkennt, hängt an der Abbildung je Ziel; ein falsch eingestuftes Feld öffnet
   eine Anmeldung vor der Freigabe. Träger der Einstufung ist die Abbildung (`SPEC-988` Nr. 3 und Nr. 7); ein nicht als
   Feld geführtes Attribut bleibt eine hingenommene Grenze

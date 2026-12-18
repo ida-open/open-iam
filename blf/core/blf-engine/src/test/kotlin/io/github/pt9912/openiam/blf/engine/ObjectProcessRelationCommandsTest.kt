@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
@@ -393,6 +394,65 @@ internal class ObjectProcessRelationCommandsTest {
         assertEquals(listOf(OWNER, n.id, q.id), relationRows.values.single().let {
             listOf(it.relationTypeId, it.sourceId, it.targetId)
         })
+    }
+
+    /**
+     * Bei der Standwahl prüft `prepare` jeden der drei Befehle bis zum Rechtevergleich und schreibt weder Relation
+     * noch Ereignis noch Audit; erst `apply` des vorbereiteten Befehls schreibt. Ein vorbereitetes `NO_EFFECT` gibt
+     * `apply` ohne Schreiben zurück. Eine Abweisung zu eigenen Gunsten kommt aus `prepare`.
+     *
+     * @spec SPEC-401 Nr. 3 b) Vorbereitung schreibt nichts, Anwenden allein für den gewählten Kandidaten
+     */
+    @Test
+    fun `Vorbereiten der Relationsbefehle schreibt nichts, Anwenden schreibt`() {
+        val previous = relation(OWNER, n.id, p.id, UUID(0, 11))
+        val cases = listOf(
+            CREATE to fields(LINK, n.id, p.id), DELETE to fields(OWNER, n.id, p.id),
+            REPLACE to fields(OWNER, n.id, q.id, p.id),
+        )
+        for ((commandType, values) in cases) {
+            relationRows.clear()
+            relationRows[previous.relationId] = previous
+            state.audit.clear()
+            val rows = relationRows.toMap()
+            unitOfWork.execute(scope) { tx ->
+                val handler = component().processRelations.handlers(persons)
+                    .single { it.commandType == commandType } as ProcessCandidateCommandHandler
+                val prepared = handler.prepare(tx, context(), values, emptyList())
+                assertEquals(rows, relationRows, commandType)
+                assertEquals(emptyList<Any>(), state.audit, commandType)
+                assertEquals(emptyList<Any>(), participated, commandType)
+                assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome, commandType)
+
+                assertEquals(CommandResult.Outcome.APPLIED, handler.apply(tx, prepared).outcome, commandType)
+                assertTrue(rows != relationRows, commandType)
+                assertTrue(state.audit.isNotEmpty(), commandType)
+            }
+            participated.clear()
+        }
+
+        relation(LINK, n.id, p.id, UUID(0, 12))
+        unitOfWork.execute(scope) { tx ->
+            val handler = component().processRelations.handlers(persons)
+                .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
+            val prepared = handler.prepare(tx, context(), fields(LINK, n.id, p.id), emptyList())
+            assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
+            val audit = state.audit.toList()
+            assertEquals(CommandResult.Outcome.NO_EFFECT, handler.apply(tx, prepared).outcome)
+            assertEquals(audit, state.audit)
+        }
+
+        advantage = true
+        val rows = relationRows.toMap()
+        val rejection = assertThrows<CommandRejected> {
+            unitOfWork.execute(scope) { tx ->
+                val handler = component().processRelations.handlers(persons)
+                    .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
+                handler.prepare(tx, context(), fields(LINK, n.id, q.id), emptyList())
+            }
+        }
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection.reasonCode)
+        assertEquals(rows, relationRows)
     }
 
     /**

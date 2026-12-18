@@ -50,5 +50,6 @@ internal fun readStoredDraft(
         targetChange = optional("targetChange", ::readTargetChange),
         bindingChange = optional("bindingChange", ::readBindingChange),
         accountRelease = optional("accountRelease", ::readAccountRelease),
+        processSelection = optional("processSelection", ::readProcessSelection),
     )
 }

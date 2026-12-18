@@ -21,6 +21,8 @@ import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -34,6 +36,30 @@ class BasiskompositionTest {
     private val endpoint = Endpoint("https", "ziel.invalid", 443)
     private val provider = SecretProvider { _ -> error("nicht aufgerufen") }
     private val untouched: () -> Connection = { error("Datenhaltung berührt") }
+
+    /**
+     * Katalog, Regelstände und Broker lesen Pakete mit [Basiskomposition.PROZESS_DEKLARATIONEN], der Prozesskern
+     * liest sie beim Schritt mit seinen eigenen Deklarationen. Beide führen dieselben Befehlsarten mit
+     * denselben Feldern und demselben `candidate` sowie dieselben Ereignistypen.
+     *
+     * @spec SPEC-401 Nr. 3 b) Komposition bindet den Kandidaten-Handler; Aktivierung liest mit den Deklarationen des Kerns
+     */
+    @Test
+    fun `die Paketdeklarationen der Komposition sind die des Prozesskerns`() {
+        val connections = {
+            Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, _ ->
+                if (method.name == "close") null else throw AssertionError("Unerwarteter JDBC-Aufruf: ${method.name}")
+            } as Connection
+        }
+        Basiskomposition(connections, secrets = provider, targets = emptyList(),
+            persistence = PersistenceSettings(connections = 1)).use { app ->
+            val kernel = app.processes.declarations
+            val static = Basiskomposition.PROZESS_DEKLARATIONEN
+            assertEquals(static.commands.sortedBy { it.commandType }, kernel.commands.sortedBy { it.commandType })
+            assertEquals(static.eventTypes, kernel.eventTypes)
+            assertTrue(kernel.commands.all { it.candidate })
+        }
+    }
 
     @Test
     fun `jedes Attribut der Erweiterung von identity traegt das Praefix x_ und ist kein Pflichtattribut`() {

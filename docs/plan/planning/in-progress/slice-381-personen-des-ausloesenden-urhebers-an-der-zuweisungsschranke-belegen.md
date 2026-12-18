@@ -51,7 +51,7 @@ V-2 und Auflage A-2 (Code-Review F-5).
   ein
   Träger in der Spezifikation, hier nicht.
 - Herkunft des Kandidaten bei einem frischen Prozessbefehl —
-  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md).
+  [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md).
 - `REQUEST` aus einer Anfrage mit `requester.causes` — die Schranke des Prozesses führt diesen Weg nicht; er gehört zum
   Antragsweg in `wave-005-iam`.
 - Änderung der Schranke oder von `belongsTo` — Hauptcode ändert der Slice nur, wenn ein Fall eine Abweichung von

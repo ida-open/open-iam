@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -44,6 +46,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -152,6 +155,12 @@ class ProcessKernelGrundlageTest {
 
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
             val matching = when (query.index) {
+                null -> rows.values.sortedBy { (it.fields["instance_id"] as RecordValue.Uuid).value.toString() }
+                "blf_process_instance_pending" -> rows.values.filter {
+                    it.fields["execution_pending"] == query.equals.single() &&
+                        (it.fields.getValue("execution_retry_at") as RecordValue.DateTime).value <=
+                            (query.to!!.value as RecordValue.DateTime).value
+                }
                 "blf_process_instance_correlation" -> rows.values.filter {
                     listOf(it.fields["correlation_id"], it.fields["status"]) == query.equals
                 }
@@ -499,6 +508,66 @@ class ProcessKernelGrundlageTest {
         assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
         assertEquals(listOf("instance"), lockOrder)
         assertEquals(TypedValue.Text(ProcessDispatch.CANCEL), rows.getValue(id).fields["execution_pending"])
+    }
+
+    /**
+     * Übernahme und Quittung eines fälligen Adapteraufrufs sperren je zuerst den Rechtezähler geteilt, die Übernahme
+     * danach den Mandantensatz, und lesen die Instanz vor dem Schreiben `EXCLUSIVE`; der Lesestand davor liest ohne
+     * Sperre.
+     *
+     * @spec SPEC-386 Nr. 6
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `der Adapteraufruf sperrt Rechtezaehler, Mandant und Instanz vor dem Schreiben`() {
+        val woken = mutableListOf<ProcessExecutionRef>()
+        val dispatching = kernel(object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) {
+                woken += execution
+            }
+
+            override fun cancel(execution: ProcessExecutionRef) = Unit
+        })
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "weckruf", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> dispatching.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        instanceLocks.clear()
+        lockOrder.clear()
+
+        dispatching.runDue(BackgroundWork.PROCESS_WAKE, WorkScope.Tenant(tenant))
+
+        assertEquals(listOf(ref("d")), woken)
+        assertEquals(listOf("tenant", "SHARED", "tenant", "instance", "SHARED", "instance"), lockOrder)
+        assertEquals(listOf(LockMode.EXCLUSIVE, LockMode.EXCLUSIVE), instanceLocks)
+        assertNull(rows.getValue(id).fields["execution_pending"])
+    }
+
+    /**
+     * Die Vormerkung beim Start sperrt den Rechtezähler geteilt und liest jede vorgemerkte Instanz vor dem Schreiben
+     * `EXCLUSIVE`.
+     *
+     * @spec SPEC-386 Nr. 6
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die Vormerkung beim Start sperrt Rechtezaehler und Instanz vor dem Schreiben`() {
+        val dispatching = kernel(object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) = Unit
+
+            override fun cancel(execution: ProcessExecutionRef) = Unit
+        })
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "wiederanlauf", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> dispatching.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        rows[id] = Record(rows.getValue(id).fields + ("execution_pending" to null))
+        instanceLocks.clear()
+        lockOrder.clear()
+
+        dispatching.restoreExecutions()
+
+        assertEquals(listOf("SHARED", "instance"), lockOrder)
+        assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
+        assertEquals(TypedValue.Text(ProcessDispatch.WAKE), rows.getValue(id).fields["execution_pending"])
     }
 
     /**

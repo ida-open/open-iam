@@ -33,11 +33,15 @@ interface DormancyRecorder {
 
 /**
  * Vertrag, über den `open-iam-access` und `open-iam-governance` in der Transaktion des Aufrufers die
- * `assignmentRevision` benannter Identitäten erhöhen (SPEC-341 Nr. 1 e) und Nr. 9); Umsetzung `open-iam-identity`. Die
- * Umsetzung erhöht je Identität den Zähler um 1, aufsteigend nach `identityId`, unter einer ausschließlichen Sperre bis
- * zum Ende der Transaktion. Kann die Datenhaltung das nicht gewähren, ist das `TransactionFailed` mit `CONFLICT`; der
- * Vertrag fängt es nicht ab und meldet dem Aufrufer sonst nichts (SPEC-341 Nr. 11 b)).
+ * `assignmentRevision` benannter Identitäten erhöhen oder ohne Erhöhung sperren (SPEC-341 Nr. 1 e), Nr. 9 und Nr. 11);
+ * Umsetzung `open-iam-identity`. [advance] erhöht je Identität den Zähler um 1, aufsteigend nach `identityId`, unter
+ * einer ausschließlichen Sperre bis zum Ende der Transaktion. Kann die Datenhaltung das nicht gewähren, ist das
+ * `TransactionFailed` mit `CONFLICT`; der Vertrag fängt es nicht ab und meldet dem Aufrufer sonst nichts (SPEC-341
+ * Nr. 11 b)). [lock] sperrt die Zähler in derselben Ordnung ausschließlich bis zum Ende der Transaktion, auch einen,
+ * der noch nicht besteht, und schreibt nichts (SPEC-341 Nr. 11 c)).
  */
-fun interface AssignmentRevision {
+interface AssignmentRevision {
     fun advance(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>)
+
+    fun lock(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>)
 }

@@ -34,7 +34,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Die Bedrohung zu `SEC-53` und `THR-046` an der Grenze `ARC-004` mit `ARC-087` steht im Wortlaut in
-[slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), der sie mit
+[slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), der sie mit
 [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
 [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) mindert. Dieser Slice legt die Grundlage, auf
 der die Wahl entscheidet; er mindert die Bedrohung nicht selbst.
@@ -50,7 +50,7 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
 - Standwahl ohne Eigenänderungen: O auf der Ereignisversion, N am gesperrten Stand, Wahl, `prepare` und `apply`, die
   Folgeinstanz, `processSelection` im Audit und `processBasis` im Trace, `PROVENANCE_MISSING`, die Sperrfolge zu R-16
   und das Beispiel mit `OWN_ADVANTAGE_REJECTED` —
-  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md).
+  [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md).
   Dieser Slice führt `followUpOf` und `processBasis` als Felder; befüllt werden sie erst mit der Standwahl.
 - Wegwechsel mit Rückwechselgrenze und K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md).
   Dieser Slice führt `pathChanges` und `branchReturns`; fortgeschrieben werden sie erst mit dem Wegwechsel.
@@ -163,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProzessTest` unter `referenzanwendung/src/durchstich/` | update | `processEvent` trägt `aggregateVersion` (Nachschau N-1) |
 | `NeutralesUpgradeIntegrationTest` unter `blf-persistence-postgresql/src/integration/` | update | beide Paare nacheinander mit Nachschritt, beide Anlagearten nebeneinander |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/berechnungsstand-vorher/` | update | neu geschrieben, weil es das aktuelle Prozessmodul einschließt |
-| [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) §1 und §2, [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | Rest der Instanzsperre mit Wortlaut beim Träger; R-15 löst sich mit diesem Slice auf, der Rest steht bei slice-543 |
+| [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) §1 und §2, [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | Rest der Instanzsperre mit Wortlaut beim Träger; R-15 löst sich mit diesem Slice auf, der Rest steht bei slice-543 |
 
 ### Abgleich und Satztabelle zu Teil a) (2026-12-17, Implementer)
 
@@ -288,7 +288,7 @@ nimmt allein die Instanz, und die Folge davor bestimmt der Aufrufer. Die Schritt
 und `fail`) und die Aufrufe des Prozess-Adapters (`ProcessDispatch`) schreiben weiter per Compare-and-Set ohne
 vorherige Sperre. Im Schritt sperren Befehle Objektzeilen, die nach SPEC-386 Nr. 6 vor den Prozessinstanzen stehen;
 eine frühe Instanzsperre verletzte diese Folge. Träger mit Wortlaut in §1 und §2:
-[slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), das die Objektsperre vor der Wahl setzt.
+[slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), das die Objektsperre vor der Wahl setzt.
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) vermerkt R-15 als mit diesem Slice
 aufgelöst und den Rest bei slice-543.
 
@@ -343,7 +343,7 @@ Die DoD bleibt bis zur Entscheidung des Planners unverändert; kein Liefer-Punkt
 
 - **Planänderung 2026-12-17** (Planner): Zerlegung nach dem Startabgleich, Rückführung „zu groß“. Dieser Slice behält
   Teil a) und bleibt in `in-progress/`; §1, §2, §3 (Tabelle oben), §4, §5 und §6 sind darauf zurückgezogen. Teil b)
-  trägt [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
+  trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
   [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), alle in `open/`. Die Kandidatenauswertung,
   der Vertrag nach `SPEC-457` Nr. 5 und die JVM-kompatible Bindung an `StepInputs` gehen an slice-543. Audit und Trace
@@ -439,7 +439,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 **Umfang.** Der Slice umfasst nach der Planänderung vom 2026-12-17 allein Teil a) (Instanzgrundlage); kein Teil bleibt
-offen. Teil b) trägt [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
+offen. Teil b) trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
 [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
 [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), je mit eigenem Ziel und eigener DoD in
 `open/`.
@@ -485,7 +485,7 @@ Nachricht nach `SPEC-429` Nr. 6. Die Spezifikation bleibt unverändert. Die Abwe
 oder `version` gegen den Umschlag bleiben `EVENT_MESSAGE_MISMATCH`.
 
 **Rest der Instanzsperre.** Schrittausführung (`held` vor `applyStep` und `fail`) und Aufrufe des Prozess-Adapters
-(`ProcessDispatch`) trägt [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) in §1 mit dem Satz
+(`ProcessDispatch`) trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) in §1 mit dem Satz
 aus
 `SPEC-454` Nr. 11 und in der DoD mit einem Fall je Weg (Verifikation, Negativbefund „Rest der Instanzsperre“).
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt R-15 mit dieser Closure als aufgelöst,
