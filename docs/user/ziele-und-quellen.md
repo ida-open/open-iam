@@ -1380,6 +1380,15 @@ grant { kind, name, qualifier? }
 - Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+- Bei Keycloak nennt `scope.realm` genau einen Realm, genau so geschrieben, wie Keycloak ihn führt: mit Groß- und
+  Kleinschreibung, ohne Unicode-Normalisierung. Zeichen außerhalb von ASCII sind zulässig (`Müller`, `İzmir`). Nicht
+  angenommen sind ein leerer Name, ein Name allein aus Leerraum (nach Java, etwa Leerzeichen, Tabulator,
+  Zeilenumbruch), ein Name mit einem der Zeichen `:` `/` `?` `#` `@` `!` `$` `&` `(` `)` `*` `+` `,` `;` `=` `[`
+  `]` `\`, die Namen `.` und `..`, ein Name über 255 Zeichen (Unicode-Codepunkte), `master` in jeder Schreibweise
+  (auch mit langem `ſ`) und kein oder mehr als ein Name. Eine solche Abbildung weist das Framework beim Vorlegen und
+  Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` ab; erreicht sie dennoch einen Auftrag, endet er dauerhaft mit
+  `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak. Führt Keycloak einen angenommenen Namen nicht, endet der erste
+  Auftrag mit `TARGET_DEFINITION_MISSING`.
 - Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
   Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
   Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit

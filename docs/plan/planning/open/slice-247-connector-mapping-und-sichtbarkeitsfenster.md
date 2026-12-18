@@ -54,11 +54,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die öffentliche Operation `checkMapping(mapping: TargetMapping): MappingCheck` mit spezifiziertem Ergebnis
       ist aufrufbar. Keycloak prüft die tatsächliche Abbildung und meldet seine unmittelbare Sichtbarkeit mit
       `delayedVisibility=false`. Der gemeinsam nutzbare Vertragsfall `TGT-CT-08` prüft die Abbildungsoperation
-      einschließlich Abweisung. Keycloak meldet als Verstoß eine Abbildung mit Realm `master` in jeder Schreibweise
-      (am Feld `scope`), eine, deren `ownershipMarker` fehlt oder `NONE` ist, und eine, die die Standard-Rolle unter
+      einschließlich Abweisung. Keycloak meldet als Verstoß am Feld `scope` eine Abbildung mit Realm `master` in jeder
+      Schreibweise (auch `maſter`), mit keinem oder mehr als einem Realm und mit einem Namen, den `SPEC-220` Nr. 1 c)
+      nicht annimmt (leer oder allein Leerraum, ein reserviertes Zeichen, `.`, `..`, über 255 Codepunkte), dazu eine,
+      deren `ownershipMarker` fehlt oder `NONE` ist, und eine, die die Standard-Rolle unter
       einem ihrer Namen nennt (Kleinschreibung des Realms ohne Sprache, unter Türkisch und unter Litauisch);
       Vorlegen und Freigeben weisen jede mit `CONNECTOR_CONFIGURATION_INVALID` ab, ohne Verbindung zum Ziel
-      (`SPEC-220` Nr. 1 a) und b), Nr. 6 a)). Das Vorlegen und Freigeben einer Abbildung
+      (`SPEC-220` Nr. 1 a) bis c), Nr. 6 a)). Das Vorlegen und Freigeben einer Abbildung
       prüft die skalare Korrelationsform gegen den Typsnapshot (SPEC-452 Nr. 2 b)). Der Fehlerfall
       einer bereits wirksamen inkompatiblen Abbildung schützt Anlage und Änderung und belegt den möglichen Entzug.
 - [ ] Der Worker verwendet die Connector-Antwort. Ein prüfbarer Ablauf mit steuerbarer Uhr unterscheidet
@@ -89,7 +91,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-api`, `ProvisioningTarget` | ändern | `checkMapping` und `MappingCheck` nach dem öffentlichen Vertrag. |
 | Zielkonfiguration und Sollzustandspfad | ändern | Typverträglichkeit der Korrelation bei Vorlegen, Freigeben und bestehender Abbildung (SPEC-452 Nr. 2 b)). |
 | `open-iam-provisioning`, `OrderProcessor`, Zustandsübergänge | ändern | Ursprung, Zeitbeginn und Wiederholungen des Sichtbarkeitsfensters. |
-| `open-iam-connector-keycloak` und `open-iam-testing` | ändern | Tatsächliche Abbildungsprüfung und Connector-Fähigkeiten mit `TGT-CT-08`; Keycloak weist Realm `master`, fehlendes oder `NONE`-Kennzeichen und die Standard-Rolle ab (`SPEC-220` Nr. 1 a) und b), Nr. 6 a)), je mit Fall für `checkMapping`, Vorlegen und Freigeben. |
+| `open-iam-connector-keycloak` und `open-iam-testing` | ändern | Tatsächliche Abbildungsprüfung und Connector-Fähigkeiten mit `TGT-CT-08`; Keycloak weist Realm `master`, einen Realm-Namen außerhalb von `SPEC-220` Nr. 1 c), fehlendes oder `NONE`-Kennzeichen und die Standard-Rolle ab (`SPEC-220` Nr. 1 a) bis c), Nr. 6 a)), je mit Fall für `checkMapping`, Vorlegen und Freigeben. |
 
 ## 4. Trigger
 

@@ -1,0 +1,216 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetRef
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Der Name des Realms aus `scope.realm`: welche Namen der Connector annimmt, das Pfadsegment, unter dem `readState` und
+ * `apply` Admin API und Token-Endpunkt erreichen, und die Namen der Standard-Rolle für einen Realm mit `İ` und mit einem
+ * Zeichen, das allein unter Litauisch anders kleingeschrieben wird. Der Server steht in [TargetTestBase]; er zeichnet
+ * die Pfade kodiert auf, wie sie ihn erreichen.
+ */
+class KeycloakTargetRealmTest : TargetTestBase() {
+    private val violation = ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION")
+
+    private fun inRealm(names: List<String>?): TargetRef =
+        ref.copy(mapping = ref.mapping.copy(scope = names?.let { mapOf("realm" to it) } ?: emptyMap()))
+
+    private fun inRealm(name: String): TargetRef = inRealm(listOf(name))
+
+    private fun command(target: TargetRef, obj: TargetObject) = ProvisioningCommand("cmd", "corr", target, obj)
+
+    /** `readState` und `apply` enden dauerhaft mit `MAPPING_VIOLATION`, ohne Aufruf am Ziel und ohne Token. */
+    private fun assertRejected(target: TargetRef, label: String) {
+        calls.clear()
+        val before = tokens
+        val session = Session()
+
+        val read = connector.readState(target, obj())
+        val applied = connector.apply(command(target, obj()), session)
+
+        assertEquals(violation, read.failure, label)
+        assertEquals(Outcome.FAILED to violation, applied.outcome to applied.failure, label)
+        assertTrue(calls.isEmpty(), "kein Aufruf am Ziel für $label: $calls")
+        assertEquals(before, tokens, "kein Token für $label")
+        assertTrue(session.order.isEmpty(), "keine schreibende Zusage für $label")
+    }
+
+    /**
+     * `readState` sucht und `apply` legt an, je unter `/admin/realms/<segment>`; beide holen ihr Token unter
+     * `/realms/<segment>/protocol/openid-connect/token`.
+     */
+    private fun assertAccepted(name: String, segment: String) {
+        calls.clear()
+        tokenPaths.clear()
+        val search = "GET /admin/realms/$segment/users?username=ada%40example.org&exact=true&first=0&max=100"
+        val create = "POST /admin/realms/$segment/users"
+        answer(search, 200, "[]")
+        answer(create, 409)
+
+        val read = connector.readState(inRealm(name), obj())
+        val applied = connector.apply(command(inRealm(name), obj()), Session())
+
+        assertEquals(null, read.failure, name)
+        assertEquals(Outcome.ALREADY_PRESENT, applied.outcome, name)
+        assertEquals(listOf(search, create), calls, name)
+        assertEquals(List(2) { "/realms/$segment/protocol/openid-connect/token" }, tokenPaths, name)
+    }
+
+    /** @spec SPEC-220 Nr. 1 c) ein Name allein aus Leerraum (isBlank der JVM, auch leer) wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
+    @Test
+    fun `ein leerer Name und einer allein aus Leerraum werden ohne Verbindung abgewiesen`() {
+        listOf("", " ", "\t\n", "\u2003").forEach { assertRejected(inRealm(it), "Leerraum ${it.codePoints().toArray().toList()}") }
+    }
+
+    /**
+     * `U+00A0` ist für `Character.isWhitespace` kein Leerraum, für Kotlins `isBlank()` schon; es gilt die Grenze der JVM.
+     *
+     * @spec SPEC-220 Nr. 1 c) Leerraum nach isBlank der JVM; ein anderer Name wird angenommen und prozentkodiert
+     */
+    @Test
+    fun `ein Name allein aus einem Zeichen, das die JVM nicht als Leerraum führt, wird angenommen`() {
+        assertAccepted("\u00A0", "%C2%A0")
+    }
+
+    /** @spec SPEC-220 Nr. 1 c) ein Name mit einem der reservierten Zeichen wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
+    @Test
+    fun `ein Name mit einem reservierten Zeichen wird ohne Verbindung abgewiesen, je Zeichen`() {
+        ":/?#@!$&()*+,;=[]\\".forEach { assertRejected(inRealm("a${it}b"), "a${it}b") }
+    }
+
+    /** @spec SPEC-220 Nr. 1 c) weder . noch ..: abgewiesen, ein anderer Name aus Punkten wird angenommen */
+    @Test
+    fun `die Namen Punkt und zwei Punkte werden abgewiesen, andere mit Punkten angenommen`() {
+        listOf(".", "..").forEach { assertRejected(inRealm(it), it) }
+        assertAccepted("...", "...")
+        assertAccepted(".a", ".a")
+    }
+
+    /**
+     * Genau 255 Codepunkte werden angenommen, 256 abgewiesen, auch mit Zeichen außerhalb der BMP: `U+1D538` zählt als ein
+     * Codepunkt und belegt zwei UTF-16-Einheiten und vier Bytes.
+     *
+     * @spec SPEC-220 Nr. 1 c) höchstens 255 Codepunkte; ein längerer Name wird abgewiesen
+     */
+    @Test
+    fun `die Grenze des Namens liegt bei 255 Codepunkten, nicht bei UTF-16-Einheiten`() {
+        val wide = String(Character.toChars(0x1D538))
+        val wideSegment = "%F0%9D%94%B8"
+        assertAccepted("a".repeat(255), "a".repeat(255))
+        assertAccepted(wide.repeat(255), wideSegment.repeat(255))
+        assertAccepted("a".repeat(254) + wide, "a".repeat(254) + wideSegment)
+        assertRejected(inRealm("a".repeat(256)), "256 × a")
+        assertRejected(inRealm(wide.repeat(256)), "256 × U+1D538")
+    }
+
+    /**
+     * @spec SPEC-220 Nr. 1 a) master ohne Groß-/Kleinschreibung: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
+     * @spec SPEC-220 Nr. 1 c) master Zeichen für Zeichen ohne Groß-/Kleinschreibung, auch maſter; ein anderer Name gilt genau
+     */
+    @Test
+    fun `master wird Zeichen fuer Zeichen ohne Gross- und Kleinschreibung abgewiesen, auch mit langem s`() {
+        listOf("master", "Master", "MASTER", "ma\u017Fter", "MA\u017FTER").forEach { assertRejected(inRealm(it), it) }
+        assertAccepted("masters", "masters")
+        assertAccepted("xmaster", "xmaster")
+    }
+
+    /** @spec SPEC-220 Nr. 1 c) genau ein Name; kein oder mehr als ein Name wird abgewiesen */
+    @Test
+    fun `eine Abbildung ohne oder mit mehr als einem Namen wird ohne Verbindung abgewiesen`() {
+        assertRejected(inRealm(null), "ohne realm")
+        assertRejected(inRealm(emptyList()), "leere Liste")
+        assertRejected(inRealm(listOf("a", "b")), "zwei Namen")
+    }
+
+    /**
+     * Unkodiert bleiben allein `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; jedes andere Byte des Namens in UTF-8
+     * steht als `%` mit zwei Hex-Ziffern, das Leerzeichen als `%20`, `%` als `%25`.
+     *
+     * @spec SPEC-220 Nr. 1 c) Name auch mit Zeichen außerhalb von ASCII angenommen; ein Pfadsegment in UTF-8, prozentkodiert nach RFC 3986 außer A–Z a–z 0–9 - . _ ~, an Admin API und Token-Endpunkt
+     */
+    @Test
+    fun `der Name steht in Admin API und Token-Endpunkt als ein prozentkodiertes Segment`() {
+        assertAccepted("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        assertAccepted("a%2Fb", "a%252Fb")
+        assertAccepted("M\u00FCller", "M%C3%BCller")
+        assertAccepted("\u0130zmir", "%C4%B0zmir")
+        assertAccepted("a b", "a%20b")
+        assertAccepted("a'b", "a%27b")
+        assertAccepted("Kunden", "Kunden")
+    }
+
+    private fun holds(segment: String, roles: String) {
+        answer("GET /admin/realms/$segment/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/$segment/users/u-1/role-mappings/realm", 200, roles)
+    }
+
+    /**
+     * Der Benutzer trägt die Standard-Rolle unter [standard], dazu `editor`; die Vorgabe verlangt nichts. `readState`
+     * liefert allein `editor` mit einem Entzug, `apply` entzieht allein `editor`. Danach verlangt die Vorgabe den Namen
+     * [demanded], der Benutzer trägt nichts: `readState` endet mit `MAPPING_VIOLATION`, `apply` schreibt nichts und
+     * sucht keine Rolle als zuweisbar.
+     */
+    private fun assertStandardRole(realm: String, segment: String, standard: List<String>, demanded: String) {
+        val target = inRealm(realm)
+        val held = (standard.mapIndexed { i, name -> """{"id":"r-$i","name":"$name"}""" } + """{"id":"r-e","name":"editor"}""")
+            .joinToString(",", "[", "]")
+        holds(segment, held)
+        holds(segment, held)
+        val revoke = "DELETE /admin/realms/$segment/users/u-1/role-mappings/realm"
+        answer(revoke, 204)
+
+        val match = connector.readState(target, obj(externalId = "u-1", roles = emptyList())).matches.single()
+        val applied = connector.apply(command(target, obj(externalId = "u-1", roles = emptyList())), Session())
+
+        assertEquals(listOf("editor"), match.assignments.map { it.name }, realm)
+        assertEquals(listOf("REVOKE editor"), match.differences.map { "${it.kind} ${it.name}" }, realm)
+        assertEquals(Outcome.ACCEPTED, applied.outcome, realm)
+        assertEquals(listOf(revoke), calls.filter { !it.startsWith("GET ") }, realm)
+        assertEquals("""[{"id":"r-e","name":"editor"}]""", bodies[calls.indexOf(revoke)], realm)
+
+        calls.clear()
+        holds(segment, "[]")
+        holds(segment, "[]")
+        val wanted = obj(externalId = "u-1", roles = listOf(demanded))
+        val withDemanded = target.copy(mapping = target.mapping.copy(positiveList = target.mapping.positiveList + TargetGrant("REALM_ROLE", demanded)))
+
+        val read = connector.readState(withDemanded, wanted)
+        val written = connector.apply(command(withDemanded, wanted), Session())
+
+        assertEquals(violation, read.failure, realm)
+        assertEquals(Outcome.ACCEPTED, written.outcome, realm)
+        assertTrue(calls.all { it.startsWith("GET ") && !it.contains("available") }, "nichts geschrieben, nichts gesucht: $calls")
+    }
+
+    /**
+     * Realm `İzmir`: Die Standard-Rolle heißt ohne Sprache und nach Litauisch `default-roles-i̇zmir` (`i`, `U+0307`), nach
+     * Türkisch `default-roles-izmir`.
+     *
+     * @spec SPEC-220 Nr. 6 a) Namen aus default-roles- und den Kleinschreibungen des Realms ohne Sprache und unter Türkisch über readState und apply: nie geliefert, nie entzogen, nie zugeordnet
+     * @spec SPEC-220 Nr. 1 c) ein Name mit Zeichen außerhalb von ASCII (İzmir) wird angenommen
+     */
+    @Test
+    fun `fuer einen Realm mit grossem I mit Punkt gilt die Standard-Rolle unter beiden Namen ueber readState und apply`() {
+        assertStandardRole("\u0130zmir", "%C4%B0zmir", listOf("default-roles-i\u0307zmir", "default-roles-izmir"), "default-roles-izmir")
+    }
+
+    /**
+     * Realm `KÌ`: Die Standard-Rolle heißt ohne Sprache und nach Türkisch `default-roles-kì`, nach Litauisch
+     * `default-roles-ki̇̀` (`i`, `U+0307`, `U+0300`). Der Benutzer trägt allein den Namen nach Litauisch.
+     *
+     * @spec SPEC-220 Nr. 6 a) Name aus default-roles- und der Kleinschreibung des Realms unter Litauisch über readState und apply: nie geliefert, nie entzogen, nie zugeordnet
+     * @spec SPEC-220 Nr. 1 c) ein Name mit Zeichen außerhalb von ASCII wird angenommen
+     */
+    @Test
+    fun `fuer einen Realm mit litauischem Sonderfall gilt die Standard-Rolle unter dem Namen nach Litauisch ueber readState und apply`() {
+        assertStandardRole("K\u00CC", "K%C3%8C", listOf("default-roles-ki\u0307\u0300"), "default-roles-ki\u0307\u0300")
+    }
+}
