@@ -154,6 +154,31 @@ Nicht im Zustandsraum: `checkMapping` (Träger slice-247) und `listAccounts` (de
 Grenze: Ein Name mit einem einzelnen Surrogat hat keine UTF-8-Form; `SPEC-220` Nr. 1 c) nennt ihn nicht, der Connector
 kodiert ihn mit dem Ersatzzeichen der JVM.
 
+Fälle: `KeycloakTargetRealmTest` (Z1 bis Z17), `KeycloakIntegrationTest` „ein Realm, dessen Name kodiert werden muss,
+wird ueber Admin API und Token-Endpunkt erreicht“ (Z18).
+
+### Mutationen (je Teil der Bedingung, Wegwerfkopie des Commits `5fe009bba`)
+
+Getragen in `KeycloakTarget.realmName` und `KeycloakTarget.pathSegment`, die Namen der Standard-Rolle in
+`UserGrants.standardRoleNames`. Rot heißt: der genannte Fall von `KeycloakTargetRealmTest` scheitert.
+
+| Mutation | Roter Fall |
+|---|---|
+| Leerraum-Prüfung entfällt | „ein leerer Name und einer allein aus Leerraum …“ |
+| Leerraum nach Kotlin `isBlank()` statt `Character.isWhitespace` | „ein Name allein aus einem Zeichen, das die JVM nicht als Leerraum führt …“ |
+| Grenze `>` → `>=` | „die Grenze des Namens liegt bei 255 Codepunkten …“ |
+| Codepunkte → `length` (UTF-16-Einheiten) | „die Grenze des Namens liegt bei 255 Codepunkten …“ |
+| Prüfung der reservierten Zeichen entfällt; ohne `\`; ohne `:` | „ein Name mit einem reservierten Zeichen …, je Zeichen“ (je) |
+| Vergleich mit `.` entfällt; mit `..` entfällt | „die Namen Punkt und zwei Punkte …“ (je) |
+| Vergleich mit `master` entfällt; mit Groß-/Kleinschreibung; über `lowercase()` (`maſter`) | „master wird Zeichen fuer Zeichen …“ (je) |
+| `singleOrNull` → `firstOrNull` | „eine Abbildung ohne oder mit mehr als einem Namen …“ |
+| Kodierung durch `URLEncoder`; ohne `~` unkodiert; `%` unkodiert | „der Name steht in Admin API und Token-Endpunkt …“ (je) |
+| Hex-Ziffern klein | „der Name steht …“, „… 255 Codepunkten …“, „… JVM nicht als Leerraum …“, beide Fälle der Standard-Rolle |
+| Token-Endpunkt mit unkodiertem Namen; Admin API mit unkodiertem Namen | „der Name steht …“, „… JVM nicht als Leerraum …“ (je) |
+| `standardRoleNames` ohne Türkisch | „fuer einen Realm mit grossem I mit Punkt …“ |
+| `standardRoleNames` ohne Litauisch | „fuer einen Realm mit litauischem Sonderfall …“ |
+| Integration: Kodierung durch `URLEncoder` (Leerzeichen als `+`) | Z18 rot: Anlage endet mit `TARGET_DEFINITION_MISSING` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
