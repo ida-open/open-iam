@@ -66,7 +66,7 @@ Fall die Abweisung je Ort aus Teil A Nr. 2 an einem Realm mit `İ`. Die Betreibe
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein `checkMapping` — der Port führt die Operation nicht; Träger ist
-  [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md). Teil A legt die Reaktion dort fest, Teil B
+  [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md). Teil A legt die Reaktion dort fest, Teil B
   baut sie nicht; der Planner zieht den Satz in slice-247 nach, sobald Teil A auf `main` liegt.
 - Keine Änderung der Menge der Namen der Standard-Rolle — `SPEC-220` Nr. 6 a) ist mit slice-548 festgelegt und belegt.
 - Kein Realm `master` — `SPEC-220` Nr. 1 a) schließt ihn in jeder Schreibweise aus, unabhängig von der Form.
