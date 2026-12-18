@@ -244,6 +244,10 @@ blieb grün und ist gleichwertig: Der Leser fragt die Herkunft nur, wenn beide W
 entfernter Wert erreicht `pending` nie. Dieselbe Mutation im Leser (`eq` mit fehlendem und pseudonymisiertem Wert als
 Restausdruck) ist rot („P7n entfernter Wert ist fehlend und nicht offen“).
 
+**Mutationsproben zu P7t** im Wegwerfbaum aus `git archive` von `b3a3a599a`, Ausgangslauf grün, beide rot in „P7t
+gesetzter rueckfuehrbarer Wert ist nachher ueber seine Form bestimmt“: `D1.`-Glied in `pending` entfernt, Stand (ii)
+abgewiesen; `T1` neben `T1` in `PseudonymEquality` unbekannt statt nach Form verglichen, Stand (i) zugelassen.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
