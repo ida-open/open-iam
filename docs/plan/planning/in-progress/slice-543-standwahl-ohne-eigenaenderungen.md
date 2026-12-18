@@ -267,6 +267,29 @@ Spezifikation, Nr. 2 und Nr. 4 ändern den Plan, Nr. 3 bestätigt die Spezifikat
    sie sich dort nicht stellen. Über die Wiederholung entscheidet allein der Kern, und den Weg hält der Fall
    „vorübergehender Lesefehler“ in `make test`.
 
+Nachtrag nach der Nacharbeit (Stand `e8de2c012`):
+
+5. **„Ein Aufruf ohne Standwahl behält `execute`“: Satz geschärft.** Der Implementer las ihn für andere Auslöser.
+   Das ist die Lesart; `SPEC-401` Nr. 3 b) sagt jetzt, dass `execute` allein außerhalb von Nr. 4 gilt (anderer
+   Auslöser, Activity, Instanz ohne festgehaltene Ereignisversion) und ein Kern ohne Standwahl keine Befehlsart
+   unter Nr. 4 bindet. Code und Fälle ändern sich dadurch nicht.
+6. **Laufzeitwächter in `ProcessCommandStep.execute`: bleibt, mit Fall.** Er ist erreichbar, sobald eine
+   Komposition Pakete mit anderen Deklarationen liest, als ihr Kern bindet; die Referenzanwendung tut das mit
+   `PROZESS_DEKLARATIONEN` (Nr. 7). Ohne ihn fiele ein solcher Schritt auf `execute` zurück, also auf den Befund
+   F-4. `SPEC-401` Nr. 3 b) nennt jetzt seinen Ausgang. Fall in `ProcessKernelTest`: ein Kern ohne Standwahl,
+   dessen Paket mit Deklarationen `candidate = true` gelesen ist, endet am Befehl unter `ObjectChanged.v2` auf dem
+   `EVALUATION_ERROR`-Pfad ohne Aufruf von `execute`. Er wird rot, wenn der Wächter entfällt. Der Wächter greift
+   allein bei festgehaltener Ereignisversion; eine Instanz ohne sie behält `execute` (Code-Folge: die Bedingung
+   nennt `triggerObjectVersion`).
+7. **Statische `PROZESS_DEKLARATIONEN` der Referenzanwendung: unterläuft `SPEC-401` Nr. 3 b) nicht, Kopplung mit
+   Fall.** Katalog, Regelstände, Broker und Freigabe lesen mit einer festen Deklaration, in der jede Befehlsart
+   `candidate` ist; der Kern entsteht später. In der Basiskomposition stimmt das, denn sie bindet die Standwahl und
+   allein Kandidaten-Handler. Eine Abweichung fängt der Wächter aus Nr. 6, zur Laufzeit statt bei der Aktivierung.
+   Damit sie nicht entsteht, hält ein Fall in `BasiskompositionTest` (`make test`) die Befehle von
+   `PROZESS_DEKLARATIONEN` gleich denen von `processes.declarations`, `candidate` eingeschlossen. Verworfen: die
+   Deklarationen aus dem Kern lesen; der Kern entsteht nach dem Katalog, und die Umstellung der Reihenfolge wäre
+   ein eigener Umbau der Komposition.
+
 ### Startabgleich vor dem Code (2026-12-18, Implementer)
 
 Gemessen am Stand `0795ce554`:
@@ -320,9 +343,14 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
 | Sperrfolge | Objekt `EXCLUSIVE` vor der Versionslesung, Instanz `EXCLUSIVE` danach (`SPEC-386` Nr. 6, `SPEC-454` Nr. 11) | „Sperrfolge des Schritts“ | Reihenfolge vertauscht |
 | Sperrfolge `ProcessDispatch` | Instanz `EXCLUSIVE` vor dem Schreiben | Fall in `ProcessDispatch`-Tests | Sperre auf `NONE` |
 | Sperrfolge `AssignmentGate` beim Entzug | Rechtezähler vor `assignmentRevision` vor Objektzeilen (`SPEC-386` Nr. 6, R-16) | Fall in `open-iam-access` | Reihenfolge vertauscht |
-| `AssignmentRevision.lock` | ausschließlich je Schlüssel, aufsteigend nach `identityId`, ohne Erhöhung und ohne Anlage, auch ohne Datensatz (`SPEC-341` Nr. 11 c)) | Fall in `AssignmentRevisionTest` (`make test`) am aufzeichnenden Satzspeicher wie der Fall zu `advance`; die Schlüsselsperre ohne Datensatz an PostgreSQL hält `PostgresRecordLocksTest` (`SPEC-446` Nr. 3 d)) | `lock` mit `NONE`, absteigende Ordnung, `advance` statt `lock`, Anlage des Datensatzes |
+| `AssignmentRevision.lock` | ausschließlich je Schlüssel, aufsteigend nach `identityId`, ohne Erhöhung und ohne Anlage, auch ohne Datensatz (`SPEC-341` Nr. 11 c)) | `AssignmentRevisionTest` (`make test`): „lock sperrt die Zaehler ausschliesslich und aufsteigend, ohne Erhoehung und ohne Anlage“ am aufzeichnenden Satzspeicher; die Schlüsselsperre ohne Datensatz an PostgreSQL hält `PostgresRecordLocksTest` (`SPEC-446` Nr. 3 d)) | `lock` mit `NONE`, absteigende Ordnung, `advance` statt `lock`, Anlage des Datensatzes |
 | Sperrfolge `AssignmentGate` unter der Standwahl | `prepare` sperrt die `assignmentRevision` mit `lock` vor Identitäts- bzw. Zuweisungszeile, `apply` erhöht sie, `NO_EFFECT` nicht (`SPEC-401` Nr. 3 b), `SPEC-341` Nr. 11 c)) | Fälle in `AssignmentGateTest` | `lock` nach der Zeile oder `advance` in `prepare` |
-| Aktivierung ohne Kandidaten-Handler | `PROCESS_DEFINITION_INVALID` bei einfachem Handler und bei Kern ohne `standwahl`; anderer Auslöser aktiviert (`SPEC-401` Nr. 3 b)) | Fall in `make test` | Rückfall auf `execute` |
+| Aktivierung ohne Kandidaten-Handler | `PROCESS_DEFINITION_INVALID` bei einfachem Handler und bei Kern ohne `standwahl`; anderer Auslöser aktiviert (`SPEC-401` Nr. 3 b)) | `ProcessKernelTest`: „unter ObjectChanged laedt der Kern einen Befehl allein mit Standwahl und Kandidaten-Handler“, „unter einem anderen Ausloeser laedt und fuehrt der Kern einen Befehl ohne Standwahl mit execute aus“, „der Kern behaelt den Konstruktor der Form ohne Standwahl“; `RulePackageReaderTest`: „unter ObjectChanged verlangt ein Befehl eine Deklaration mit candidate“ | Prüfung beim Lesen entfernt; `candidate` ohne Standwahl gesetzt |
+| Schritt unter Nr. 4 ohne Bindung zur Laufzeit | `EVALUATION_ERROR`-Pfad, nie `execute` (`SPEC-401` Nr. 3 b)) | `ProcessKernelTest`, Fall nach [§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18) Nr. 6 (zu bauen) | Wächter entfernt |
+| Deklarationen der Referenzanwendung | `PROZESS_DEKLARATIONEN` gleich den Befehlen des Kerns, `candidate` eingeschlossen | `BasiskompositionTest`, Fall nach [§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18) Nr. 7 (zu bauen) | ein Handler ohne Kandidatenform in der Komposition |
+| JVM-Form `CommandDeclaration` | Konstruktor und Kopie der Form ohne `candidate` bleiben | `BisherigeJvmFormenTest`: „CommandDeclaration behaelt Konstruktor und Kopie der Form ohne candidate“ | Konstruktor entfernt |
+| JVM-Form `StepResult` | Form mit der Grundlage dieses Pakets bleibt | `ProcessInstancesTest`: „StepResult behaelt die JVM-Form mit der Grundlage dieses Pakets“ | Getter der Paketform entfernt |
+| Herkunft an PostgreSQL (`SPEC-401` Nr. 4 g)) | dauerhafte Lücke `FAILED` mit `PROVENANCE_MISSING`, gelöschte Quellversion `EVALUATION_ERROR`, entfernte Outbox verarbeitbar | `ProzessStandwahlPostgresTest`: „fehlender Beleg, geloeschte Quellversion und entfernte Outbox haben je ihren Ausgang“ (`make e2e-embedded` an der Closure) | Prüfung der Herkunft entfernt |
 
 **Sätze ohne eigenen Fall:**
 
@@ -359,6 +387,16 @@ Die Datei-Tabelle oben ist der Plan; gebaut ist dieser Teil:
 | `blf/testing/blf-testing/`: `RuntimeScenarios.kt` (BLR-SC-03), `DrivingDefect.RT_TRACE_PROCESS_BASIS` | update: die Antwort von `evaluate` nennt kein `processBasis`; der Defekt macht BLR-SC-03 dauerhaft rot |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt` | neu / update: das Beispiel aus §1 in beiden Reihenfolgen und die Fallback-Probe am produktiven Schritt; die Fixture nimmt ein eigenes Paket und führt `x_delegate` (`UUID`) an Identitäten; läuft mit `make e2e-embedded` an der Closure |
 | Integrationsvektor `processSelection` in `AuditSupplementVectors.kt` und `supplement-vectors.tsv` | update: läuft mit `make integration-test-blf-persistence-postgresql` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Process.kt` | update: `CommandDeclaration.candidate` mit JVM-Form ohne das Feld; `ProcessDeclarations.of` setzt es je Kandidaten-Handler |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update: Lesen unter `ObjectChanged.v2` verlangt `candidate` (`SPEC-401` Nr. 3 b)) |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt`, `ProcessCommandStep.kt` | update: `candidate` allein mit Standwahl; Laufzeitwächter unter `ObjectChanged.v2`; zustandslose Helfer auf Dateiebene, damit die Klasse unter der Grenze `LargeClass` bleibt |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessDecisionBasis.kt`, `ProcessInstances.kt` | neu / update: frühere JVM-Form von `StepResult` mit der Grundlage in der Paketform; die Grundlage selbst steht in `blf-api` |
+| `iam/ports/open-iam-api/.../AccessContracts.kt`, `iam/application/open-iam-identity/.../IdentityRevisions.kt`, `AssignmentGate.kt` | update: `AssignmentRevision.lock`; `prepare` sperrt vor den Prüfungen, `apply` erhöht |
+| `tools/repo/ports/signaturstand.txt` | update: `candidate`, `lock`, Formen von `StepResult` |
+| Fälle: `ProcessKernelTest`, `RulePackageReaderTest`, `BisherigeJvmFormenTest`, `ProcessInstancesTest`, `AssignmentRevisionTest`, `AssignmentGateTest`, `ObjectProcessRelationCommandsTest`, `JavaCallersTest` (`lock`), `ProzessStandwahlPostgresTest` | neu / update: Zeilen der Satztabelle |
+| Fixturen: `ProcessKernelTest` und `ProcessWorld` (`blf-testing`) | update: Kandidaten-Handler und Ports der Standwahl. Die Bestandsfälle unter `ObjectChanged.v2` laufen über die Standwahl mit O = N; `assertCommandReplay` erwartet zwei Auswertungen (O und N) im ersten Lauf statt einer |
+| Deklarationen in Bestandsfällen: `RulePackageCatalogTest`, `RuleCheckerTest`, `RuleActivationRejectionTest`, `RulePackageReaderTest` | update: `candidate = true`, weil die Pakete unter `ObjectChanged.v2` lesen |
+| `MemoryRuntime.kt` (`blf-testing`), `AuditSourceAndTargetChangesTest` (`blf-api`) | update: Defekt `RT_TRACE_PROCESS_BASIS` mit der Grundlage aus `blf-api`; Feld `processSelection` in der Reflexionsprobe |
 
 Den Befehlsschritt trägt `ProcessCommandStep.kt` neben dem Kern; der Kern ruft ihn aus `applyStep`.
 
@@ -401,8 +439,9 @@ Mutationen der Spalte „Mutation“, je einmal in einem Wegwerf-Arbeitsbaum ges
 | `assignmentRevision` vor der Prüfung beim Beenden (`execute`) | „Beenden mit Rechteprüfung öffnet sie vor assignmentRevision …“, „Beenden ohne Rechteprüfung sperrt die Zuordnungen …“ |
 | `evaluate` nennt `processBasis` (`DrivingDefect.RT_TRACE_PROCESS_BASIS`, dauerhaft) | BLR-SC-03 in `DrivingViolationTest` |
 
-`ProcessInstances.kt` und `EngineObjectWriter.kt` blieben unverändert: Die Instanzfelder bestehen seit slice-057, die
-Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
+`EngineObjectWriter.kt` blieb unverändert: Die Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
+`ProcessInstances.kt` ändert allein die JVM-Form von `StepResult` (Zeile oben); die Instanzfelder bestehen seit
+slice-057.
 
 Zu den Zeilen der Tabelle, die der erste Teil offen ließ:
 

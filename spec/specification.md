@@ -4195,7 +4195,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Der vorbereitete Befehl ist an diese Transaktion und die geprüften Eingaben gebunden. Nur für den endgültig
      gewählten und erfolgreich vorbereiteten Kandidaten ruft der Kern `apply` auf. Der Handler schreibt den
      Herkunftsbeleg für tatsächlich geschriebene Objektversionen nach SPEC-441 Nr. 4 f) und gibt das
-     vorbereitete `NO_EFFECT` ohne Fachmutation zurück. Ein Aufruf ohne Standwahl behält `execute`.
+     vorbereitete `NO_EFFECT` ohne Fachmutation zurück. Ein Aufruf außerhalb von Nr. 4 behält `execute`: unter
+     einem anderen Auslöser, aus einer Activity und für eine Instanz ohne festgehaltene Ereignisversion. Ein Kern
+     ohne Standwahl bindet keine Befehlsart unter Nr. 4. Erreicht ein Schritt unter Nr. 4 die Ausführung ohne
+     diese Bindung, folgt er dem `EVALUATION_ERROR`-Pfad und nie `execute`.
    - c) `commandId` folgt deterministisch aus `instanceId`, `stepId` und der Ordnungszahl des Befehls im Schritt.
      Bei `APPLY_COMMAND` nach Nr. 4 steht anstelle der Ordnungszahl die festgeschriebene Wegwechselzahl.
      Für 0 bleibt die bisherige Kennung `<instanceId>:<stepId>:0` erhalten. Einer Wiederholung am selben erreichten
@@ -27457,3 +27460,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Kandidatenauswertung: `StepInputs` behält seine Felder; was sie über `result` hinaus liefert, steht allein in `CandidateStepInputs` (SPEC-457 Nr. 5 c)) |
 | 2026-12-18 | Befehle eines Prozesses: Die Vorbereitung unter der Standwahl nimmt die Sperren von `execute` in derselben Reihenfolge vor ihren Prüfungen, die `assignmentRevision` ohne Erhöhung, `apply` erhöht sie vor dem Schreiben (SPEC-401 Nr. 3 b)); Operation `lock` des Vertrags `AssignmentRevision` (SPEC-341 Nr. 1 e) und Nr. 11 c)) |
 | 2026-12-18 | Befehle eines Prozesses: `lock` des Vertrags `AssignmentRevision` sperrt den Schlüssel auch ohne Datensatz und legt keinen Zähler an; Aufruf vor den Prüfungen bei der Standwahl (SPEC-341 Nr. 11 b) und c)) |
+| 2026-12-18 | Befehle eines Prozesses: `execute` allein außerhalb der Standwahl, Kern ohne Standwahl ohne Bindung unter Nr. 4, Schritt ohne Bindung auf dem `EVALUATION_ERROR`-Pfad (SPEC-401 Nr. 3 b)) |
