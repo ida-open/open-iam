@@ -11,8 +11,8 @@ import java.util.concurrent.TimeoutException
 /**
  * Ruft `keys` des [provider] für den Dekorator der Lesesicht der Policy auf eigenem Thread und begrenzt die Wartezeit
  * auf die übergebene Frist (SPEC-388 Nr. 7 b)). Das Paket `frist` ist Zone ohne Befund nach `ARCH-NEG-40` a)
- * (SPEC-082): Der Provider erhält keine `Transaction`. `null` heißt: `keys` warf, lief über die Frist oder lieferte
- * keine Liste.
+ * (SPEC-082): Der Provider erhält keine `Transaction`. `null` heißt: `keys` warf eine `Exception`, lief über die Frist
+ * oder lieferte keine Liste. Einen `Error` aus `keys` wirft der Aufruf unverändert weiter.
  */
 internal class KeysWithinDeadline(private val provider: PseudonymKeyProvider) {
     fun read(tenantId: TenantId, timeoutNanos: Long): List<PseudonymKeyState>? {

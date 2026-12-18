@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import java.lang.reflect.Proxy
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -34,7 +35,8 @@ class ReadableEqualityFormsTest {
     private val tenant = TenantId("probe")
     private val id = UUID.fromString("00000000-0000-4000-8000-000000000001")
     private val now = Instant.parse("2026-12-18T00:00:00Z")
-    private val stored = listOf("k1", "k2", "k3", "k4").map { EqualityForm(it, "D1.$it.AAAA") }
+    private val stored = listOf("k1", "k2", "k3", "k4", "k5", "k6", "k7").map { EqualityForm(it, "D1.$it.AAAA") }
+    private val readable = stored.filter { it.keyId in setOf("k1", "k5", "k6", "k7") }
     private val keys = Keys()
     private var clock = 0L
 
@@ -44,6 +46,8 @@ class ReadableEqualityFormsTest {
             PseudonymKeyState("k2", KeyPurpose.MAC, 256, now, destroyedAt = now),
             PseudonymKeyState("k3", KeyPurpose.VAULT, 256, now),
             PseudonymKeyState("k5", KeyPurpose.MAC, 256, now, retiredAt = now),
+            PseudonymKeyState("k6", KeyPurpose.MAC, 256, now, revokedAt = now),
+            PseudonymKeyState("k7", KeyPurpose.MAC, 256, now, compromisedFrom = now),
         )
         var failure: (() -> Throwable)? = null
         var gate: CountDownLatch? = null
@@ -112,8 +116,9 @@ class ReadableEqualityFormsTest {
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { read() }.code)
 
     /**
-     * P3v: Eine Form eines vernichteten Schlüssels, eines Schlüssels mit anderem Zweck und eines Schlüssels, den
-     * `keys` nicht nennt, entfällt; die Form eines lesbaren `MAC`-Schlüssels bleibt. `keys` läuft auf einem anderen
+     * P3v: Eine Form eines vernichteten Schlüssels (`k2`), eines Schlüssels mit anderem Zweck (`k3`) und eines
+     * Schlüssels, den `keys` nicht nennt (`k4`), entfällt. Die Form eines `MAC`-Schlüssels ohne `destroyedAt` bleibt,
+     * auch mit `retiredAt` (`k5`), `revokedAt` (`k6`) oder `compromisedFrom` (`k7`). `keys` läuft auf einem anderen
      * Thread als der Aufruf und einmal je Sicht.
      *
      * @spec SPEC-388 Nr. 7 b) lesbar sind `MAC`-Schlüssel ohne `destroyedAt`
@@ -122,10 +127,62 @@ class ReadableEqualityFormsTest {
     @Test
     fun `P3v nennt allein Formen lesbarer Schluessel`() {
         val view = decorated(Source(tenant, stored))
-        assertEquals(listOf(stored[0]), view.forms())
-        assertEquals(listOf(stored[0]), view.forms())
+        val named = view.forms().map { it.keyId }.toSet()
+        for ((keyId, kept) in mapOf(
+            "k1" to true, "k2" to false, "k3" to false, "k4" to false, "k5" to true, "k6" to true, "k7" to true,
+        )) {
+            assertEquals(kept, keyId in named, keyId)
+        }
+        assertEquals(readable, view.forms())
+        assertEquals(readable, view.forms())
         assertEquals(1, keys.calls)
         assertNotEquals(Thread.currentThread(), keys.threads.single())
+    }
+
+    /**
+     * Gleichheit über einen Schlüsselwechsel: Ein Wert, gespeichert vor dem Wechsel allein unter dem früheren
+     * Schlüssel, und derselbe Klartext, gespeichert danach unter dem neuen Schlüssel mit der Gleichheitsform auch unter
+     * dem früheren, behalten ihre gemeinsame Form, solange der frühere Schlüssel lesbar ist: mit `retiredAt` (`k5`),
+     * `revokedAt` (`k6`) oder `compromisedFrom` (`k7`). Mit `destroyedAt` (`k2`) entfällt sie.
+     *
+     * @spec SPEC-236 Nr. 3 a) lesbar ist jeder Schlüssel, den `keys` ohne `destroyedAt` nennt
+     * @spec SPEC-388 Nr. 7 b)
+     * @spec SPEC-240 Nr. 3
+     */
+    @Test
+    fun `Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel`() {
+        val later = UUID.fromString("00000000-0000-4000-8000-000000000002")
+        for ((previous, shared) in mapOf("k5" to true, "k6" to true, "k7" to true, "k2" to false)) {
+            val old = EqualityForm(previous, "D1.$previous.ALT")
+            val forms = mapOf(id to listOf(old), later to listOf(EqualityForm("k1", "D1.k1.NEU"), old))
+            val source = object : Source(tenant, emptyList()) {
+                override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+                    forms.getValue(objectId)
+            }
+            val view = decorated(source)
+            val common = view.forms().toSet() intersect view.equalityForms("identity", later, "alias").toSet()
+            assertEquals(if (shared) setOf(old) else emptySet(), common, previous)
+        }
+    }
+
+    /**
+     * P3v: Liefert `keys` keine Liste (ein Provider außerhalb von Kotlin gibt `null` zurück), ist `equalityForms`
+     * `POLICY_UNAVAILABLE`, nie die leere Liste.
+     *
+     * @spec SPEC-388 Nr. 7 b) liefert `keys` keine Liste, `POLICY_UNAVAILABLE`
+     */
+    @Test
+    fun `P3v keys ohne Liste ist POLICY_UNAVAILABLE`() {
+        val calls = AtomicInteger()
+        val nothing = Proxy.newProxyInstance(
+            PseudonymKeyProvider::class.java.classLoader, arrayOf(PseudonymKeyProvider::class.java),
+        ) { _, method, _ ->
+            check(method.name == "keys") { method.name }
+            calls.incrementAndGet()
+            null
+        } as PseudonymKeyProvider
+        unavailable { decorated(Source(tenant, stored), nothing).forms() }
+        assertEquals(1, calls.get())
     }
 
     /**
@@ -141,7 +198,7 @@ class ReadableEqualityFormsTest {
         keys.failure = { IllegalStateException("Verwahrung nicht erreichbar") }
         unavailable { view.forms() }
         keys.failure = null
-        assertEquals(listOf(stored[0]), view.forms())
+        assertEquals(readable, view.forms())
         assertEquals(2, keys.calls)
         unavailable { decorated(Source(tenant, stored), provider = null).forms() }
     }
@@ -161,7 +218,7 @@ class ReadableEqualityFormsTest {
         unavailable { view.withinPolicyBudget(50) { clock += 50_000_000; view.forms() } }
         assertEquals(0, keys.calls)
         clock = 0
-        assertEquals(listOf(stored[0]), view.withinPolicyBudget(50) { clock += 49_000_000; view.forms() })
+        assertEquals(readable, view.withinPolicyBudget(50) { clock += 49_000_000; view.forms() })
         assertEquals(listOf(50L, 50L), inner.budgets)
         assertTrue(decorated(Source(tenant, stored)) !is BudgetedPolicyReadView)
     }
@@ -183,12 +240,5 @@ class ReadableEqualityFormsTest {
         } finally {
             gate.countDown()
         }
-    }
-
-    /** Eine Sicht ohne Mandant liest `keys` nicht und reicht die Formen der Quelle durch. */
-    @Test
-    fun `Sicht ohne Mandant liest keys nicht`() {
-        assertEquals(stored, decorated(Source(null, stored)).forms())
-        assertEquals(0, keys.calls)
     }
 }

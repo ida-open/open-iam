@@ -21,9 +21,14 @@ import java.util.concurrent.TimeUnit
  * a)). Beim ersten Abruf von `equalityForms` in einer Sicht liest der Dekorator `keys` des Mandanten über
  * [KeysWithinDeadline] und lässt jede Form eines Schlüssels weg, der kein `MAC`-Schlüssel ist, `destroyedAt` trägt oder
  * in `keys` fehlt. Frist: innerhalb von `withinPolicyBudget` die Restfrist, sonst `POLICY_MAX_DURATION` ab dem Aufruf.
- * Wirft `keys`, läuft es über die Frist, liefert es keine Liste oder fehlt der Provider ([keys] `null`), wirft
- * `equalityForms` `POLICY_UNAVAILABLE`; der Ausfall wird nicht gehalten, der nächste Abruf liest neu. Eine Sicht mit
- * [BudgetedPolicyReadView] bleibt eine solche (Nr. 7 e)). Die übrigen Lesezugriffe reicht er unverändert durch.
+ * Wirft `keys` eine `Exception`, läuft es über die Frist, liefert es keine Liste oder fehlt der Provider ([keys]
+ * `null`), wirft `equalityForms` `POLICY_UNAVAILABLE`; der Ausfall wird nicht gehalten, der nächste Abruf liest neu.
+ * Einen `Error` aus `keys` wirft `equalityForms` unverändert weiter. Eine Sicht mit [BudgetedPolicyReadView] bleibt
+ * eine solche (Nr. 7 e)). Die übrigen Lesezugriffe reicht er unverändert durch.
+ *
+ * Grenze: Eine Sicht ohne Mandant (Bereich `INSTALLATION`) liest `keys` nicht und reicht die Formen der Quelle
+ * ungefiltert durch. Ohne Formen nicht lesbarer Schlüssel ist sie nur, solange die Quelle dort keine Objekte führt
+ * (SPEC-388 Nr. 7 d)).
  */
 class ReadableEqualityForms(
     private val source: PolicyDataSource,

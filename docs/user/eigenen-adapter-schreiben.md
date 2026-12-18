@@ -168,7 +168,8 @@ Attribut ohne Pseudonymisierung, ein rückführbar pseudonymisiertes Attribut un
 filtert nicht nach vernichteten Schlüsseln; das tut die Basis vor der Auswertung. Der Vertragsfall `PDS-CT-06` prüft
 diese Randformen. Wer eine vorgesehene Änderung (`PlannedObjectChange`) selbst bildet, nennt in `afterEqualityForms`
 je gesetztem pseudonymisierten Attribut die Formen des neuen Werts; fehlt ein Eintrag, ist ein Vergleich über das
-Attribut nach der Änderung unbekannt.
+Attribut nach der Änderung offen: Eine Erlaubnis bleibt möglich, und ein möglicher Vorteil zu eigenen Gunsten wird
+abgewiesen.
 
 In `PERS-CT-04` muss der Speicher ein Objekt mit noch vorhandener ein- oder ausgehender Relation mit
 `OBJECT_REFERENCED` stehen lassen. Beim Anlegen einer Relation müssen Quelle und Ziel mit ihrem deklarierten Typ im

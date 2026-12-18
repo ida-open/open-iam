@@ -163,8 +163,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Erzeuger von `PlannedObjectChange` in Hauptquellen (`git grep "PlannedObjectChange("`): `EngineObjectWriter`, `ObjectComponent` (Schreibweg der Engine pseudonymisiert nicht und weist neue pseudonymisierte Werte mit `PSEUDONYMIZATION_UNAVAILABLE` ab, `SPEC-235` Nr. 4: leere Abbildung); `ObjectWriteBack`, `RecalculationRightCheck` (berechnete Werte, nie pseudonymisiert: leere Abbildung); Testkit `RightsChangeGuardContract`, `CalculatedValuePreviewContract` | update | `SPEC-388` Nr. 1 b): Feld ohne Standardwert, jeder Erzeuger nennt es |
 | Erzeuger in Testquellen: `MutationReadViewTest`, `ObjectMutationCommandRightsTest`, `ObjectMutationRightsTest`, `RuleGraphCalculationPreviewTest` (`blf-engine`); `ChangeEvaluationGuardTest`, `ChangeKindGuardTest`, `GuardFixture`, `MutationModelComparisonTest`, `OwnAdvantageCommandTest`, `OwnAdvantageSourcesTest`, `RightsChangeGuardTest` (`blf-policy`); `RecalculationBlockBaselineTest` (`blf-testing`); `MutationGuardTest`, `MutationParticipantTest` (`open-iam-identity`) | update | dieselbe Ursache |
 | Umsetzungen der Lesesicht in Hauptquellen: `PostgresPolicyDataSource` (gespeicherte Formen, ohne Filter), `MutationReadView` (Vorherbild aus der Sicht, Nachherbild aus `afterEqualityForms`, leere Liste für entfernte), `ModelCaseState` (Prüffall), `MemoryPolicyData` (Testkit), `BlfObjectPolicyData`, `NoPolicyData` (Referenzanwendung) | update | dieselbe Ursache, `SPEC-388` Nr. 7 b) |
-| Umsetzungen der Lesesicht in Test- und Beispielquellen (`git grep "override fun relations("`): `PolicyDatenSicht` (Integration Postgres), `PostgresPolicyDataSourceTest`, `MutationReadViewTest`, `RuleGraphCalculationPreviewTest`, `DecisionFixture`, `GrantPolicyTest`, `GuardFixture`, `ModelPathTest`, `MutationModelComparisonTest`, `TenantModelPolicyTest`, `SecurityTest`, `blf-testing/verbraucher` `BeispielPolicy` | update | dieselbe Ursache; Doubles ohne pseudonymisierte Werte liefern die leere Liste |
-| `blf/core/blf-security/src/main/` (neuer Dekorator um `PolicyDataSource`, Aufruf von `keys` über das Paket `frist`), Komposition (`Basiskomposition`, `BlfModelComposition`) | create, update | `SPEC-388` Nr. 7 b): Formen eines Schlüssels mit `destroyedAt` ab der Vernichtung weglassen; Restfrist; Ausfall `POLICY_UNAVAILABLE`; erhält `BudgetedPolicyReadView` (Nr. 7 e)); gehört zu `ARC-061` (`ARCH-NEG-11`) |
+| Umsetzungen der Lesesicht in Test- und Beispielquellen (`git grep "override fun relations("`): `PolicyDatenSicht` (Integration Postgres), `MutationReadViewTest`, `RuleGraphCalculationPreviewTest`, `DecisionFixture`, `GrantPolicyTest`, `GuardFixture`, `ModelPathTest`, `MutationModelComparisonTest`, `SecurityTest`, `blf-testing/verbraucher` `BeispielPolicy` | update | dieselbe Ursache; Doubles ohne pseudonymisierte Werte liefern die leere Liste |
+| `blf/core/blf-security/src/main/` (neuer Dekorator um `PolicyDataSource`, Aufruf von `keys` über das Paket `frist`), Komposition (`Basiskomposition`, `BlfModelComposition`), `PolicyQuellen` (Referenzanwendung: die drei Quellen der Basiskomposition im Dekorator) | create, update | `SPEC-388` Nr. 7 b): Formen eines Schlüssels mit `destroyedAt` ab der Vernichtung weglassen; Restfrist; Ausfall `POLICY_UNAVAILABLE`; erhält `BudgetedPolicyReadView` (Nr. 7 e)); gehört zu `ARC-061` (`ARCH-NEG-11`) |
 | `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Doku-DoD |
 | `blf/testing/blf-testing/src/main/kotlin/…/PolicyDataSourceContract.kt` | update | `PDS-CT-06` mit allen Randformen |
@@ -177,7 +177,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Vertragstypen mit rückführbarem Attribut `token`: `DdlFixtureQuellen` (Test), `PolicyDatenTestTypes` (Referenzanwendung), DDL-Fixture `policydaten` (`make integration-ddl-schreiben-blf-persistence-postgresql`) | update | `PDS-CT-06` braucht einen rückführbar pseudonymisierten Wert im Vertragstyp |
 | Testkit: `PolicyDefect` (`VIEW_FORMS_IGNORE_TENANT`, `VIEW_FORMS_UNSORTED`), `PolicyViolationTest`, `ContractGateTest` | update | Jeder neue Defekt fällt genau in `PDS-CT-06`; die Kennung `policy-data-source` führt sechs Fälle |
 | `DecisionFixture.WithForms`, `GuardWorld.forms`/`formsFailure` (Test, `blf-policy`) | update | Gleichheitsformen und Ausfall der Sicht je Fall |
-| `PseudonymEqualityDecisionTest`, `PseudonymOwnAdvantageTest` (`blf-policy`), `ReadableEqualityFormsTest` (`blf-security`) | create | Fälle zu P1 bis P7w und `SEC-530` |
+| `PseudonymEqualityDecisionTest`, `PseudonymOwnAdvantageTest` (`blf-policy`), `ReadableEqualityFormsTest` (`blf-security`), `PolicyQuellenTest` (Referenzanwendung) | create | Fälle zu P1 bis P7w und `SEC-530` |
 
 **Zustandsraum.** „Erlaubnis“ und „Verbot“ meinen eine Regel, deren Bedingung allein der Vergleich ist; „unbekannt“
 heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
@@ -204,7 +204,7 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Zelle | Fälle |
 |---|---|
 | P1, P2, P3, P4, P5 | `PseudonymEqualityDecisionTest` je Zelle (Erlaubnis und Verbot mit `eq` und `ne`); `MutationConditionReaderTest` „bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen“ und „pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt“; Prüffall: `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich“ und „Pruefall liest einen pseudonymisierten Wert als Form“ |
-| P3v | `ReadableEqualityFormsTest` (Filter, Ausfall nicht gehalten, Restfrist, Ablauf, ohne Provider); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
+| P3v | `ReadableEqualityFormsTest` (Filter je Randform der Lesbarkeit: Zweck, `destroyedAt`, nicht in `keys`, lesbar mit `retiredAt`, `revokedAt`, `compromisedFrom`; „Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel“; `keys` wirft, läuft ab, liefert keine Liste; Ausfall nicht gehalten, Restfrist, ohne Provider); `PolicyQuellenTest` je Quelle der Basiskomposition (Autorisierung, Vergleich vorher und nachher, Vorschau); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
 | P6 | `PseudonymEqualityDecisionTest` „P6 vorgeschlagener Wert ist unbekannt“ (`SEC-530` (a)), „P6 Ressource gegen Ziel desselben Attributs“, „P6 gleiches Attribut an verschiedenen Typen wird abgewiesen“ |
 | P7 | `PseudonymOwnAdvantageTest` „P7 eigener Wert neben offenem Teil vergleicht den Restausdruck“ (`SEC-530` (c)); `MutationConditionReaderTest` „pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck“ |
 | P7v | `PseudonymOwnAdvantageTest` „P7v Wert zu eigenen Gunsten mit Formen der Mutation wird abgewiesen“ (`SEC-530` (b)); `MutationReadViewTest` „Nachherbild nennt die Gleichheitsformen der Mutation“ (auch entferntes Attribut) |
@@ -325,6 +325,23 @@ dasteht.
   der pseudonymisiert und das Feld füllt, trägt
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD mit Pflichtfall). P7v
   prüft am Guard mit gebildeter Änderung, nicht über den Objektport.
+- Grenze: `BlfObjectPolicyData.equalityForms` wirft `PORT_NOT_CONFIGURED` wie schon `count` und `relations`. Die
+  Klasse ist keine Quelle einer Komposition (Verwender allein `PolicyLesesichtTest` und
+  `ObjectVersionProvenancePostgresTest` mit fester Erlaubnis) und steht nicht unter `PDS-CT`; wird sie Quelle einer
+  Komposition, gilt `PDS-CT-06`.
+- Grenze: `BlfModelComposition` gibt dem Dekorator keinen Schlüssel-Provider. Ein Vergleich zweier pseudonymisierter
+  Werte endet dort mit `POLICY_UNAVAILABLE`, nie unbekannt (`SPEC-388` Nr. 7 b)); erreichbar ist er nicht, weil die
+  Registrierung des Profils kein pseudonymisiertes Attribut führt und das Modell `eq` darüber dann nicht annimmt.
+  Dasselbe gilt für `Basiskomposition` mit `pseudonymKeys` `null`. Die drei Quellen der Basiskomposition hält
+  `PolicyQuellenTest`; die Quelle von `BlfModelComposition` hat keinen Fall, weil die Komposition beim Bau die
+  Datenhaltung braucht.
+- Grenze: Abfrage und Erklärung des Query-Ports haben keinen Fall, weil `PolicyQueryPort` in den Hauptquellen keine
+  Umsetzung hat; die Erwartung „Abfrage `POLICY_UNAVAILABLE`“ aus P3v ist hier unerreichbar. Träger:
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), dessen Ziel
+  `SPEC-385` Nr. 4 a) und `SEC-530` als Pflichtfälle des Query-Ports nennt.
+- Grenze: Eine Sicht ohne Mandant reicht die Formen der Quelle ungefiltert durch (KDoc von `ReadableEqualityForms`);
+  ohne Formen nicht lesbarer Schlüssel ist sie nur, solange die Quelle `SPEC-388` Nr. 7 d) hält. Die Spec-Frage geht
+  an den Architect.
 - Rückführung nach §4 (`in-progress` → `next`): entfallen. Die Operation der Lesesicht braucht Umsetzungen im
   Persistenzadapter, im Testkit und in der Referenzanwendung; der Planner trennt b) dennoch nicht ab, weil b) klein
   ist und den Umfang von a) nicht ändert (§4).
