@@ -22,7 +22,7 @@ Gelesen: `SPEC-220` Nr. 1 a), Nr. 1 c) (2), Nr. 8 f) und g), Nr. 10 · `SPEC-135
 `SPEC-156` Zeile `THR-020` · `SPEC-117` `KC-E2E-007` (g) · [ARC-050](../../../../spec/architecture.md#arc-050)
 (Keycloak-Connector, Grenze zum Zielsystem).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-551`
 
 **Autor:** Claude (Planner, Closure von slice-549). **Datum:** 2026-12-18.
 
