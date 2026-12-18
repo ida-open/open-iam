@@ -143,14 +143,17 @@ Planänderung vor dem Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/` (`ProcessKernel`, `ProcessClaimPlanner`) | update | Vorgang um Schritt und Übernahme; Stand und Ereignis allein für eine vermerkte Abweisung (a), b)); `definitions` vermerkt |
+| `blf/core/blf-process/src/main/` (`ProcessKernel`, `ProcessClaimPlanner`, neu `ProcessStepSource.kt`) | update | Vorgang um Schritt und Übernahme; Stand und Ereignis allein für eine vermerkte Abweisung (a), b)); `definitions` vermerkt; `stepSource` in eigener Datei (Planänderung beim Bau) |
 | `blf/core/blf-engine/src/main/` (`ObjectProcessRelationCommands`) | unverändert | Die Markierungen werden mit dem Vorgang wirksam; geprüft, nicht geändert |
 | `blf/domain/blf-model/src/main/` (`LoadRejections`) | update, allein KDoc | Faden des Vermerks und die Prüfung aus c) |
-| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 |
-| `harness/sensors/architecture-check.md` | update | Grenze der Regel aus c) (`AGENTS.md` §4) |
-| `blf/core/blf-process/src/test/` (`ProcessKernelLoadRejectionTest` über `ProcessKernelFixture`, `ProcessKernelGrundlageTest`), `blf/core/blf-engine/src/test/` (`ObjectProcessRelationCommandsTest`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
+| `blf/core/blf-security/src/main/` (`SystemRolesAtDecision` nach Paket `frist`, `DefaultAuthorizationStep`), `blf/core/blf-security/src/test/` (`SecurityTest`) | move, update | Zone des Fristwächters als Paket statt Datei (c), Nachtrag nach dem Code-Review F-1): reiner Umzug, danach Paketzeile, Importe und KDoc |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; Zone und Kommentar der Zeile mit dem Paket `frist`; zweite und dritte Datei unter `B40` in `blf-security` (Pakete `fristnah` und `frist`) |
+| `harness/sensors/architecture-check.md` | update | Zeile der Regel, Beispiel 40 und Grenze 11 der Regel aus c) mit dem Paket `frist` (`AGENTS.md` §4) |
+| `blf/core/blf-process/src/test/` (`ProcessKernelLoadRejectionTest` über `ProcessKernelFixture`, `ProcessKernelTest`, `ProcessKernelGrundlageTest`), `blf/core/blf-engine/src/test/` (`ObjectProcessRelationCommandsTest`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete); M1 mit dem Teil ohne Vorgang (Code-Review F-4) |
 | `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082`, der Thread von `work` in `SPEC-441` Nr. 2 a) und b) mit `PERS-CT-27` (c)); für a) und b) keine Änderung |
-| `blf/testing/blf-testing/src/main/` (Vertragsfälle der Persistenz-Ports, `portId` `unit-of-work`), Integrationseinheit von `blf-persistence-postgresql` | update | Vertragsfall `PERS-CT-27` (c)) |
+| `blf/testing/blf-testing/src/main/` (`UnitOfWorkContract`, `portId` `unit-of-work`) | update | Vertragsfall `PERS-CT-27` in beiden Geltungsräumen (c), Code-Review F-2) |
+| `blf/testing/blf-testing/src/testFixtures/` (`Defect`, `MemoryDatabase`), `blf/testing/blf-testing/src/test/` (`ContractGateTest`, `ContractViolationTest`) | update | Verletzungen `WORK_IN_OTHER_THREAD` (Installation) und `TENANT_WORK_IN_OTHER_THREAD` (Mandant) des Doubles; `PERS-CT-27` in der Sollmenge von `unit-of-work` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest`) | update | Fall `PERS-CT-27` unter `TENANT(A)` auf dem Weg mit Rechtesperre (`rightsSnapshot`, `withSharedRights`); der Vertragslauf fährt beide Geltungsräume mit `READ COMMITTED` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
 
@@ -255,8 +258,10 @@ Nachtrag nach dem Code-Review (`docs/reviews/2026-12-18-slice-550-code.md`, F-1 
   `blf-security` außerhalb von `frist` ergibt `construct-leak`, dieselbe Zeile in `frist` bleibt ohne Befund. Ob
   Code im Paket eine `Transaction` erhält, hält das Review (`ARCH-NEG-40` b)).
 - **F-2, Geltungsräume von `PERS-CT-27`.** Der Fall fährt `execute` je einmal mit `TENANT(A)` und mit `INSTALLATION`
-  und erwartet beide Male den rufenden Thread. Die Verletzung des Doubles verlegt `work` in beiden Geltungsräumen. Den
-  `TENANT`-Weg des PostgreSQL-Adapters (`IsolationMode.RIGHTS`) fährt die Integrationseinheit.
+  und erwartet beide Male den rufenden Thread. Je Geltungsraum verlegt eine Verletzung des Doubles `work`. Gegen
+  PostgreSQL fährt der Vertragslauf beide Geltungsräume mit `READ COMMITTED`; den `TENANT`-Weg mit
+  `IsolationMode.RIGHTS` (`rightsSnapshot`) fährt ein eigener Fall `PERS-CT-27` in `PersistenzVertragsfaelleTest`
+  derselben Integrationseinheit, weil dieser Weg `INSTALLATION` abweist.
 - **F-3 (Verifikation F-2), Fall bis ins Audit.** Die DoD-Zeile a) nennt jetzt die gebaute Kette aus zwei Fällen. Den
   ganzen Weg mit Persistenz zeigte allein ein Durchstich gegen PostgreSQL mit beschädigtem Modellstand. Das wiegt den
   Aufwand nicht auf, weil die Naht zwischen beiden Gliedern die Bindung in `Basiskomposition.processes` ist: Die
@@ -330,7 +335,7 @@ Handler, eine Abweisung der Quellen dort erreicht den Kern also zuerst aus `mode
   scheitert mit `PERSISTENCE_UNAVAILABLE`, Instanz unverändert; `IllegalArgumentException` erreicht den Aufrufer
   unverändert; `SPEC-441` Nr. 2 a).
 - M1 Start in der Transaktion einer Mutation, Definition, eigen → im Vorgang vermerkt (Ausgang an `ObjectTransactions`
-  nach slice-531 O1); `SPEC-041` i).
+  nach slice-531 O1), ohne Vorgang nicht vermerkt; `SPEC-041` i).
 
 **Satztabelle der zitierten Stellen:**
 
@@ -342,7 +347,7 @@ Handler, eine Abweisung der Quellen dort erreicht den Kern also zuerst aus `mode
 | `SPEC-401` Nr. 3 e) (3), `POLICY_UNAVAILABLE` ohne Versuch, jeder Durchlauf erfasst sein Ereignis | S4, S5 |
 | `SPEC-401` Nr. 3 e) (3), übrige Sätze (Vorteil, Guard-Vorbedingung, Erschöpfung) | Ausnahme: [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) c), §1 |
 | `SPEC-441` Nr. 2 a), Fehler unverändert weitergegeben | S3, S7, C4 |
-| `SPEC-441` Nr. 2 a), `work` im Thread des Aufrufers | `PERS-CT-27` (Double und `blf-persistence-postgresql`), M15 |
+| `SPEC-441` Nr. 2 a), `work` im Thread des Aufrufers | `PERS-CT-27` unter `TENANT(A)` und `INSTALLATION` (Double und `blf-persistence-postgresql`, dort auch `rightsSnapshot`), M15, M16 |
 | `SPEC-441` Nr. 2 b), Transaktion allein im Thread des Aufrufers von `execute` | `PERS-CT-27`; Abgabe aus `blf/` heraus: `ARCH-NEG-40` (B40, Proben unten) |
 | `SPEC-386` Nr. 5, nicht auswertbares Modell | S4, S5 |
 | `SPEC-005` Nr. 3, `SPEC-462` Nr. 7, Versuch nach `retryPolicy` | S3, S7 |
@@ -359,9 +364,13 @@ eigener Fall: `StepEvaluation` lädt kein Modell; eine solche geht wie C4.
   `models.active` und `targets.current` in `mode` verlässt die Komponente als dieselbe Instanz und ist im Vorgang
   vermerkt; die aus `typeOf` ist es nicht. Mit S4 und S5 im Kern trägt die Kette den Fall aus §2 a).
 - Regel `ARCH-NEG-40`: Beispiel B40 in `make architecture-fixtures`, Proben unten.
-- `PERS-CT-27` in `UnitOfWorkContract` (`portId` `unit-of-work`), gegen das Double in `make test` und gegen
-  `blf-persistence-postgresql` in dessen Integrationseinheit; die eingespielte Verletzung `WORK_IN_OTHER_THREAD`
-  des Doubles in `ContractViolationTest` färbt allein `PERS-CT-27` rot.
+- `PERS-CT-27` in `UnitOfWorkContract` (`portId` `unit-of-work`) unter `TENANT(A)` und `INSTALLATION`, gegen das
+  Double in `make test` und gegen `blf-persistence-postgresql` (`READ COMMITTED`) in dessen Integrationseinheit; dort
+  zusätzlich der Fall `PERS-CT-27` unter `TENANT(A)` mit `rightsSnapshot`. Die eingespielten Verletzungen
+  `WORK_IN_OTHER_THREAD` (Installation) und `TENANT_WORK_IN_OTHER_THREAD` (Mandant) des Doubles färben in
+  `ContractViolationTest` je allein `PERS-CT-27` rot.
+- Regel `ARCH-NEG-40`, Zone `frist`: zweite und dritte Datei unter B40 nach dem Vorbild von B18,
+  `Thread.ofVirtual` in `blf-security` im Paket `fristnah` (`construct-leak`) und im Paket `frist` (ohne Befund).
 
 Kein Fall entfällt oder zieht um.
 
@@ -372,9 +381,11 @@ Kein Fall entfällt oder zieht um.
   `blf-testing` führt keine Welt, die beide zusammensetzt; der Kern sieht von der Komponente allein die Instanz der
   Ausnahme und ihren Vermerk, und beide Glieder halten genau diese. Die Mutationen der drei Markierungen sind rot
   (M12 bis M14). Den Weg über eine echte Komposition bis ins Audit zeigt kein Fall in einem Lauf.
-- `WORK_IN_OTHER_THREAD` verlegt allein `work` mit `TransactionScope.Installation`, und `PERS-CT-27` ruft `execute`
-  mit diesem Geltungsbereich. Grund: Unter `Tenant` färbte dieselbe Verletzung auch `ISO-07`, je nach Lauf als `FAIL`
-  oder `ERROR` (die Uhr des Doubles kennt den fremden Faden nicht); die Menge der roten Fälle war nicht fest.
+- Nach dem Code-Review F-2: `WORK_IN_OTHER_THREAD` verlegt `work` mit `TransactionScope.Installation`,
+  `TENANT_WORK_IN_OTHER_THREAD` jedes `work` mit `TransactionScope.Tenant`. Das verlegte `work` läuft in einem Faden
+  der Uhr des Doubles (`ContractClock.start`), und der Aufrufer wartet auf der Uhr; so wartet eine Sperre im verlegten
+  `work` wie im Faden des Aufrufers, und `ISO-07` bleibt grün. Mit einem Faden außerhalb der Uhr färbte die Verletzung
+  unter `Tenant` auch `ISO-07`, je nach Lauf als `FAIL` oder `ERROR`.
 - Die neuen Fälle des Kerns stehen in `ProcessKernelLoadRejectionTest`; den Aufbau teilt sie mit `ProcessKernelTest`
   über `ProcessKernelFixture`, und `stepSource` steht in `ProcessStepSource.kt`. Grund: `make solid-check` wies
   `ProcessKernel` und `ProcessKernelTest` mit `MAX_LINES_PER_CLASS` ab. Kein Fall des Hauptzweigs zieht um; die
@@ -471,6 +482,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**DoD a), Kette statt eines Falls bis ins Audit** (Code-Review F-3, Verifikation F-2; Entscheidung des Architects in
+§3, Nachtrag nach dem Code-Review): Zwei Fälle tragen den Weg, in `blf-engine` die Komponente (dieselbe Instanz,
+vermerkt) und im Kern S4 und S5 (vermerkte Abweisung mit Stand und `LOADED`). Die Naht dazwischen ist die Bindung in
+`Basiskomposition.processes`, die die Handler der Komponente unverändert an den Kern reicht. Akzeptiertes Negativ: Eine
+Hülle dort, die Ausnahmen abbildet, trennte Instanz und Vermerk, ohne dass ein Fall rot wird; sie widerspräche
+`SPEC-401` Nr. 3 e) („reicht sie unverändert“), das Review hält das. Den ganzen Weg mit Persistenz zeigte allein ein
+Durchstich gegen PostgreSQL mit beschädigtem Modellstand; das wiegt den Aufwand nicht auf.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
