@@ -30,8 +30,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
- * Aufbau des Mandanten [tenant], weiterer über [open], über die gebundenen Doubles von `RecordStore`, `RelationStore`, `UnitOfWork` und
- * `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare Schlüssel `active`.
+ * Aufbau des Mandanten [tenant], weiterer über [open], über die gebundenen Doubles von `RecordStore`, `RelationStore`,
+ * `UnitOfWork` und `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare
+ * Schlüssel `active`.
  * Identitäten entstehen als Datensatz des Lebenszyklus (SPEC-224 Nr. 1), Zuordnungen als Zeile nach SPEC-346 Nr. 1.
  * [lookupKeys] ersetzt den Port, den Auflösung und Ruhenssicht sehen; der Aufbau rechnet Schlüssel stets über [keys].
  */
@@ -94,7 +95,9 @@ internal class IdentityWelt(
     fun responsible(
         service: UUID, target: UUID, relationId: UUID = UUID.randomUUID(), tenantId: TenantId = tenant,
     ) = tx(tenantId) {
-        relations.insert(it, tenantId, RelationInstance(tenantId, relationId, "identity_responsible", service, target, 1))
+        relations.insert(
+            it, tenantId, RelationInstance(tenantId, relationId, "identity_responsible", service, target, 1),
+        )
     }
 
     fun exitDate(identity: UUID, date: LocalDate) = tx {
