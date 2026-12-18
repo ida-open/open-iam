@@ -58,7 +58,7 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   zu b) legt die Übergabeform für Activities mit fest, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird
   hier allein `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
-  [slice-543](slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
+  [slice-543](../next/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
   nach diesem Slice startet. Dieser Slice entscheidet nach d) nur, ob ein Attribut ein eigenes Feld ist, und

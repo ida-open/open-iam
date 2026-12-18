@@ -68,16 +68,16 @@ deshalb erst nach der Objektsperre vor der Wahl.
   [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
   dieser Slice schreibt in die Felder, er legt sie nicht an.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
-  Gegenfall K-1 — [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom gelaufenen
+  Gegenfall K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom gelaufenen
   ab, gilt bis dahin der Zwischenausgang, den Liefer-Punkt 1 festlegt.
 - Eigenänderungen derselben Instanz in O (`SPEC-401` Nr. 4 a)), Positions- und Wegbelege der Prozessschreibung
   (`SPEC-441` Nr. 4 f)), Gegenfall K-2 und gültige Eigenwirkung —
-  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne Positionsbeleg endet
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne Positionsbeleg endet
   hier nach `SPEC-401` Nr. 4 g).
-- Der Ausdruck `result` — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md); `resultSteps` in
+- Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `resultSteps` in
   `CandidateDependencies` bleibt bis dahin leer.
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
@@ -201,7 +201,7 @@ dasteht.
 
 - Die Sperre des Objekts beim Befehl erzeugt Konflikte mit Mutationen desselben Objekts unter Last — **Ausgang:** bei
   Closure, mit dem beobachteten Wert.
-- Landet [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile, die eine
+- Landet [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile, die eine
   Attributposition des auslösenden Objekts schreiben, bis dahin mit `PROVENANCE_MISSING` — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
