@@ -17,7 +17,8 @@ Nachschau V-7) dieser Slice als Folge-Slice trägt.
 technischen Identität) und Negative „Verwaltungs-Realm“.
 
 **Berührte Spec-Stellen:** `SPEC-220` Nr. 1 c) (Satz „so adressiert jeder Aufruf allein diesen Realm“, V-10) ·
-`SPEC-220` Nr. 9 a) bis e) (geprüft auf Ratelücken für den Bau, geändert nur nach Teil A) · Historie.
+`SPEC-220` Nr. 2 (geschlossene Menge der Operationen) · `SPEC-220` Nr. 9 a) und neu f) bis h) (Teil A) · `SPEC-135`
+Zeile „Selbsttest nicht bestanden“ · Historie.
 Gelesen: `SPEC-220` Nr. 1 a), Nr. 1 c) (2), Nr. 8 f) und g), Nr. 10 · `SPEC-135` · `SPEC-450` Nr. 2 g) ·
 `SPEC-156` Zeile `THR-020` · `SPEC-117` `KC-E2E-007` (g) · [ARC-050](../../../../spec/architecture.md#arc-050)
 (Keycloak-Connector, Grenze zum Zielsystem).
@@ -147,6 +148,52 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` | update | Selbsttest als geführt; Fehlerbild `INSUFFICIENT_RIGHTS` und Grenze nach Nr. 9 e) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel aus `make gates` und `make integration-test-open-iam-connector-keycloak` (`AGENTS.md` §3.8) |
+
+**Teil A — Ergebnis (Architect, 2026-12-18).** `SPEC-220` Nr. 9 f) bis h) legen Aufrufe, Ausgänge und Stellung des
+Selbsttests fest; Nr. 2 nennt die Suche nach dem eigenen Service-Account, `SPEC-135` den 404 im Selbsttest; Nr. 1 c)
+sagt nach V-10, dass kein Aufruf das Segment verlässt. Die Rechte gibt die Pflichteinrichtung (`SPEC-212` c), die
+Sicht auf `realm-management` nach d)); die Rückführung nach `open/` aus §4 tritt nicht ein. Lesarten, an denen der
+Bau hängt:
+
+- Die Token-Anforderung ist kein Arbeiten im Ziel
+  ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) „Bevor der Connector im
+  Ziel arbeitet“); sie geht dem Selbsttest voraus, wie Nr. 1 c) (2) es schon voraussetzt.
+- „Nichts wird geschrieben“ und „Solange der Selbsttest scheitert, wirken auch Sicherheitssperre und Austritt im Ziel
+  nicht“ (dieselbe Anforderung, e)) gehen den Sätzen über Deaktivieren und Entzüge trotz fehlender Rechte vor:
+  Nr. 5 a) und b) und Nr. 10 b) gelten erst nach bestandenem Selbsttest.
+- „Findet er den Client oder seinen Benutzer nicht“ (Nr. 9 a)) umfasst einen 404 und eine unlesbare 2xx-Antwort auf
+  einen der drei Aufrufe; beides endet mit `INSUFFICIENT_RIGHTS`, nicht mit `TARGET_DEFINITION_MISSING`. Einen
+  unbekannten Realm meldet schon der Token-Endpunkt (Nr. 1 c)).
+- Was „vor dem Aufruf“ ohne Aufruf am Ziel endet (`MAPPING_VIOLATION` nach Nr. 1, Nr. 5, Nr. 8 e)), bleibt vor Token
+  und Selbsttest; der Selbsttest wird damit der erste Aufruf am Ziel, nicht der erste Schritt von `readState`/`apply`.
+
+**Zustandsraum-Vorgaben für Teil B** (zusätzlich zur DoD; die Satztabelle umfasst Nr. 9 f) bis h) Satz für Satz):
+
+- Reihenfolge: (1) Client vor (2) Service-Account vor (3) Rollen; nach „nicht gefunden“ in (1) kein Aufruf (2) und
+  (3), nach „nicht gefunden“ in (2) kein Aufruf (3). Ort: `readState` · `apply` mit Entzug, mit Deaktivieren, mit
+  Anlage (ohne `externalId`).
+- Treffer in (1): keiner · genau einer · nur `Realm-Management` (andere Schreibweise, nicht gefunden) · zwei mit
+  `realm-management`. Treffer in (2): keiner · `username` in Großschreibung der `clientId` (gefunden) · nur ein
+  Teiltreffer mit anderem `username` · zwei gleiche.
+- Menge in (3) zusätzlich zur DoD: `Query-Users` statt `query-users` (abweichend) · ein Name doppelt (besteht).
+- Antwort je Aufruf (1) bis (3) und je Klasse: 404 und 2xx ohne Liste bzw. Eintrag ohne
+  `clientId`/`username`/`id`/`name` → `INSUFFICIENT_RIGHTS`; 429, 5xx, Zeitüberschreitung → `RETRYABLE`; 401 einmal
+  → Erneuerung, zweimal → `CREDENTIALS_INVALID`; 403 → `INSUFFICIENT_RIGHTS`; 400 → `OPERATION_REJECTED`; je ohne
+  Folgeaufruf am Ziel.
+- Je Ausgang von Nr. 9 g) mindestens eine Zelle: nicht gefunden in (1) und in (2), abweichende Menge, 404, 2xx ohne
+  Liste, Eintrag ohne Feld, zu große Antwort (über der Grenze des Connectors, unlesbar → `INSUFFICIENT_RIGHTS`), 3xx
+  nach `SPEC-141` Nr. 5 (anderer Server `SCOPE_VIOLATION`, ohne `https` `TRANSPORT_NOT_SECURED`, sonst
+  `OPERATION_REJECTED`), TLS-Fehler `TRANSPORT_NOT_SECURED`, 429, 5xx, Zeitüberschreitung, 401 zweimal, 403, 400,
+  andere `clientId` nach Erneuerung.
+- Token: Erneuerung nach 401 mit derselben `clientId` wiederholt den Selbsttest nicht; mit anderer `clientId` endet
+  der Aufruf mit `INSUFFICIENT_RIGHTS`, ohne Aufruf mit dem neuen Token.
+- Vorrang ohne Aufruf: `master`, Anlage mit `ownershipMarker` `NONE`, Anlage mit `service-account-` →
+  `MAPPING_VIOLATION`; `apply` auf den eigenen Service-Account (Abgleichswert `service-account-` und `clientId` der
+  Zugangsdaten, auch in anderer Schreibweise) → `PRIVILEGE_EXCEEDED`; je ohne Token und ohne Selbsttest (die übrigen
+  Fälle aus Nr. 5 und Nr. 8 e) trägt der Bau des Löschens, nicht dieser Slice).
+- Scheitern in `apply`: kein Deaktivieren, kein Entzug, kein `recordCreation`, kein `beforeWrite`, `FAILED` ohne
+  `rejectedRevocations`; in `readState`: keine Treffer, `failure` gesetzt, keine Suche nach Nr. 10 b).
+- Pfad: Kennungen aus (1) und (2) als prozentkodiertes Segment (Kennung mit `/` bleibt ein Segment, `SEC-16`).
 
 ## 4. Trigger
 
