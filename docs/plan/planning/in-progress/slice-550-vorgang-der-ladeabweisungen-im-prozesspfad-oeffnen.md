@@ -146,7 +146,7 @@ Planänderung vor dem Code.
 | `blf/domain/blf-model/src/main/` (`LoadRejections`) | update, allein KDoc | Faden des Vermerks und die Prüfung aus c) |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 |
 | `harness/sensors/architecture-check.md` | update | Grenze der Regel aus c) (`AGENTS.md` §4) |
-| `blf/core/blf-process/src/test/` (`ProcessKernelTest`), `blf/core/blf-engine/src/test/` (`ObjectProcessRelationCommandsTest`), `blf/testing/blf-testing/src/test/` | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
+| `blf/core/blf-process/src/test/` (`ProcessKernelTest`, `ProcessKernelGrundlageTest`), `blf/testing/blf-testing/src/test/` (neuer Fall, `MutationRightsWorld`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
 | `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082` und der Thread von `work` in `SPEC-441` Nr. 2 a) (c)); für a) und b) keine Änderung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
@@ -235,6 +235,88 @@ Form für den Implementer:
   sagt es schon.
 - Aus slice-531 übernommen: Eine fremde `BlfException` mit `POLICY_*` aus einem Befehl zählt nicht als Versuch
   (`POLICY_RETRY_CODES`). Ein solcher Adapter ist ein Programmfehler; die Matrix führt ihn nicht.
+
+### Plan des Implementers (2026-12-18)
+
+**Gemessen gegen den Bestand** (`grep`, vor dem Code): `ProcessKernel.step` ruft `definition`, `applyWithRights` und
+`finishStepFailure` ohne Vorgang; `stepSource` umschließt Auswertung und Handler, nicht `commandModes.mode`.
+`ProcessClaimPlanner.plan` und `verifyExpiredLease` werten `RejectedRulePackageLoad` nach dem Typ. `definitions` ruft
+`catalog.standContent`, vergleicht den Digest und liest mit `PackageLoad.read`, ohne Vermerk. In der Komposition ist
+`commandModes` `ObjectProcessRelationCommands.mode`; es ruft `prepareRelation` in der Transaktion des Schritts vor dem
+Handler, eine Abweisung der Quellen dort erreicht den Kern also zuerst aus `mode`.
+
+**Planänderungen gegenüber der Entscheidung, mit Grund:**
+
+- `definitions` vermerkt als Ganzes, einschließlich `catalog.standContent`, wie `RuleStands.load`. Grund: Der Katalog
+  weist einen Stand ohne Eingangsbeleg mit einer `RejectedRulePackageLoad` außerhalb von `checkedLoad` ab
+  (`RulePackageCatalog.standContent`), und `RuleStands` zählt dieselbe Ausnahme als eigene. Mit dem engeren Schnitt
+  verlöre diese Abweisung im Prozesspfad ihr Ladeaudit.
+- `commandModes.mode` läuft in `stepSource`. Grund: Sonst erreicht eine vermerkte Abweisung der Quellen in
+  `prepareRelation` den Kern ohne Quelle und zählt als Versuch ohne Ereignis; die Mutationen dieser Quellen aus §2
+  blieben grün.
+- Folge von `definitions` außerhalb des Schritts: Der Start einer Instanz in der Transaktion einer Mutation (Vorgang
+  von `ObjectTransactions`) vermerkt eine Abweisung des Prozessstands jetzt; `ObjectTransactions` gibt ihr Stand und
+  Ereignis (`SPEC-041` i), „eine Mutation“). Zelle M1 unten.
+
+**Matrix der Stände** (Zelle: Pfad, Quelle und Typ → Erwartung, Spec-Stelle). Fremde Typen je Zelle:
+`RejectedRulePackageLoad`, `RejectedModelLoad`, `BlfException` mit `RULE_PACKAGE_INTEGRITY_FAILED`,
+`IllegalArgumentException`. „Eigen“ ist ein Aufruf eines Ladevertrags im Vorgang.
+
+- S1 Schritt, Definition, eigen: `definitions` weist den Stand ab → `LOADED` mit Stand und Code, Versuch nach
+  `MAX_ATTEMPTS`, `RETRY`; `SPEC-041` i) „einen Prozessschritt“.
+- S2 Schritt, Auswertung, eigen (`RuleStands`, im Fall ein vermerkender Double) → `LOADED` mit Stand und Code, Versuch
+  gezählt; `SPEC-041` i).
+- S3 Schritt, Auswertung, fremd (`ObjectStoreReads`, im Fall ein Double ohne Vermerk), die vier Typen → kein Ereignis,
+  Versuch gezählt, `RETRY`; `SPEC-041` i), `SPEC-441` Nr. 2 a), `SPEC-005` Nr. 3, `SPEC-462` Nr. 7.
+- S4 Schritt, Befehl, eigen, `RejectedModelLoad` aus `guard.open` → `LOADED` mit Stand und ihrem Code als
+  `reasonCode`; Wertung `POLICY_UNAVAILABLE`: kein Versuch (`step_attempts` unverändert), `RETRY`; `SPEC-041` i),
+  `SPEC-386` Nr. 5, `SPEC-401` Nr. 3 e) (3).
+- S5 Schritt, Befehl, eigen, `RejectedModelLoad` aus den Quellen in `prepareRelation` (`models.active`,
+  `targets.current`), erreicht über `mode` → wie S4.
+- S6 Schritt, Befehl, eigen, `RejectedRulePackageLoad` (`RuleStands` in `prepareRelation`) → `LOADED`, Versuch
+  gezählt; `SPEC-041` i).
+- S7 Schritt, Befehl, fremd (`ObjectStore.typeOf`), die vier Typen → kein Ereignis, Versuch gezählt, `RETRY`, auch
+  aus `mode`; `SPEC-041` i), `SPEC-442` Satz 2, `SPEC-441` Nr. 2 a), `SPEC-005` Nr. 3, `SPEC-462` Nr. 7.
+- C1 Übernahme, Definition, eigen → `LOADED`, die Übernahme scheitert mit `PERSISTENCE_UNAVAILABLE`, Instanz
+  unverändert; `SPEC-041` i).
+- C2 Übernahme, Definition, fremd: **Ausnahme mit Grund.** `definitions` ist als Ganzes Ladevertrag; kein anderer
+  Vertrag liegt im Block.
+- C3 Übernahme, Leseprobe am Ende des Budgets, eigen (`RuleStands`) → `LOADED`, `FAILED`; `SPEC-041` i).
+- C4 Übernahme, Leseprobe, fremd (`ObjectStoreReads`), die drei `BlfException`-Typen → kein Ereignis, Übernahme
+  scheitert mit `PERSISTENCE_UNAVAILABLE`, Instanz unverändert; `IllegalArgumentException` erreicht den Aufrufer
+  unverändert; `SPEC-441` Nr. 2 a).
+- M1 Start in der Transaktion einer Mutation, Definition, eigen → im Vorgang vermerkt (Ausgang an `ObjectTransactions`
+  nach slice-531 O1); `SPEC-041` i).
+
+**Satztabelle der zitierten Stellen:**
+
+| Stelle, Satz | Ausgang |
+|---|---|
+| `SPEC-041` i), Ereignis je abgewiesenem Vorgang, auch Prozessschritt | S1, S2, S4, S5, S6, C1, C3, M1 |
+| `SPEC-041` i), Weg nach `SPEC-442` | S1 bis S6: das Ereignis entsteht in der Transaktion der Folge (`fail`); Bestand |
+| `SPEC-401` Nr. 3 e) (1), Weg der Abweisung | Ausnahme: allein `CommandRejected`, unverändert; Fälle im Bestand |
+| `SPEC-401` Nr. 3 e) (3), `POLICY_UNAVAILABLE` ohne Versuch, jeder Durchlauf erfasst sein Ereignis | S4, S5 |
+| `SPEC-401` Nr. 3 e) (3), übrige Sätze (Vorteil, Guard-Vorbedingung, Erschöpfung) | Ausnahme: [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) c), §1 |
+| `SPEC-441` Nr. 2 a), Fehler unverändert weitergegeben | S3, S7, C4 |
+| `SPEC-441` Nr. 2 a), `work` im Thread des Aufrufers | Ausnahme: hält das Review, `ARCH-NEG-40` sieht `UnitOfWork` außerhalb von `blf/` nicht |
+| `SPEC-441` Nr. 2 b), Transaktion im ausführenden Thread bzw. in der Coroutine | `ARCH-NEG-40` (B40, Proben unten) |
+| `SPEC-386` Nr. 5, nicht auswertbares Modell | S4, S5 |
+| `SPEC-005` Nr. 3, `SPEC-462` Nr. 7, Versuch nach `retryPolicy` | S3, S7 |
+
+**Benannt statt gebaut:** Die Zelle C2 (oben). Eine `RejectedModelLoad` in der Leseprobe der Übernahme ist kein
+eigener Fall: `StepEvaluation` lädt kein Modell; eine solche geht wie C4.
+
+**Fälle und Träger:**
+
+- `blf-process`, `ProcessKernelTest`: S1, S2, S3, S4 (Double vermerkt), S5 (Double von `mode` vermerkt), S6, S7 (je
+  aus Handler und `mode`), C1, M1.
+- `blf-process`, `ProcessKernelGrundlageTest`: C3 (der Double der Auswertung vermerkt jetzt) und C4.
+- `blf-testing`, neuer Fall über `ObjectComponent.processRelations` und `ProcessKernel`: S4 und S5 aus den echten
+  Ladeverträgen (`guard.open`, `models.active`, `targets.current`), dazu S7 aus `typeOf` als Gegenprobe. Er trägt den
+  Fall aus §2 a); `MutationRightsWorld` bekommt dafür Ausfälle der drei Quellen.
+- Regel `ARCH-NEG-40`: Beispiel B40 in `make architecture-fixtures`, Proben unten.
+
+Kein Fall entfällt oder zieht um.
 
 ## 4. Trigger
 
