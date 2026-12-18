@@ -172,13 +172,17 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - eine unterstützte Keycloak-Version, an der sich die Einrichtung unten herstellen lässt; die geprüfte Version nennt
   der Release-Nachweis. Eine Version, an der die Einrichtung nicht gelingt, ist nicht unterstützt; weitere Rollen
   ersetzen die Berechtigungen nicht. Die Schritte nutzen die Admin-API,
-- ein anderer Realm als `master`, dessen Name das Framework annimmt: nicht `master` in einer Schreibweise (auch nicht
-  mit langem `ſ`), nicht leer und nicht allein aus Leerraum, ohne die Zeichen `:` `/` `?` `#` `@` `!` `$` `&` `(` `)`
-  `*` `+` `,` `;` `=` `[` `]` `\`, weder `.` noch `..` und höchstens 255 Zeichen (Unicode-Codepunkte); Zeichen
-  außerhalb von ASCII sind zulässig. Eine Abbildung mit einem anderen Namen weist das Framework beim Vorlegen und
-  Freigeben ab (`CONNECTOR_CONFIGURATION_INVALID`); ein Auftrag mit ihr endet dauerhaft mit `MAPPING_VIOLATION`, ohne
-  Verbindung zu Keycloak
+- ein anderer Realm als `master`, dessen Name das Framework annimmt: kein Name, der nach Zerlegung (NFKD), ohne jedes
+  Zeichen außer `A`–`Z`, `a`–`z` und `0`–`9` und ohne Sprache kleingeschrieben `master` lautet (auch nicht `maſter`,
+  `mästér` oder `mas-ter`), nicht leer, ohne Leerraum am Anfang oder Ende, ohne einzelnes Surrogat, ohne die Zeichen
+  `:` `/` `?` `#` `@` `!` `$` `&` `(` `)` `*` `+` `,` `;` `=` `[` `]` `\`, weder `.` noch `..` und höchstens 255
+  Zeichen (Unicode-Codepunkte); Zeichen außerhalb von ASCII sind zulässig. Eine Abbildung mit einem anderen Namen
+  weist das Framework beim Vorlegen und Freigeben ab (`CONNECTOR_CONFIGURATION_INVALID`); ein Auftrag mit ihr endet
+  dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak
   ([Schema der Abbildung](ziele-und-quellen.md#nachschlagen-schema-der-abbildung)),
+- eine Kollation der Datenbank von Keycloak, die `master` mit keinem Namen gleichsetzt, den die Regel oben nicht als
+  `master` erkennt (etwa über einen Buchstaben, den NFKD nicht zerlegt); das Framework erkennt eine solche
+  Gleichsetzung nicht,
 - Administratorzugang zum Realm des Ziels,
 - die Rollen, Gruppen und Clients der Positivliste,
 - **keine Verwalterkonten im Realm:** kein Benutzer und kein Service-Account mit Rechten aus `realm-management`, außer

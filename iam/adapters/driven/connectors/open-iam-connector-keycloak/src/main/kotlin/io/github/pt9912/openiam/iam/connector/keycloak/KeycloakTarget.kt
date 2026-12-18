@@ -31,8 +31,10 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.text.Normalizer
 import java.time.Duration
 import java.util.HexFormat
+import java.util.Locale
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
@@ -80,9 +82,10 @@ import javax.net.ssl.SSLParameters
  * Standard-Rolle ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne
  * Entzug schon das Lesen. Standard-Rolle ist jede Realm-Rolle unter `default-roles-` und einer Kleinschreibung des
  * Realms ohne Sprache, unter Türkisch oder unter Litauisch; gehalten liefert er sie nicht und entzieht sie nie.
- * Name des Realms ([realmName], SPEC-220 Nr. 1 c)): Einen anderen Namen, `master` in jeder Schreibweise (Nr. 1 a)) und
- * keinen oder mehr als einen Namen weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne Aufruf am
- * Ziel und ohne Token. Admin API und Token-Endpunkt erreicht er unter dem Segment aus [pathSegment].
+ * Name des Realms (SPEC-220 Nr. 1 c)): Angenommen ist genau ein Name, den [realmName] zulässt. Einen Namen, den
+ * [realmName] nicht zulässt, darunter jeden mit der Vergleichsform `master` (Nr. 1 a), Nr. 1 c) (1)), und keinen oder
+ * mehr als einen Namen weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne Aufruf am Ziel und
+ * ohne Token. Admin API und Token-Endpunkt erreicht er unter dem Segment aus [pathSegment]. Grenze: [comparisonForm].
  * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
@@ -334,7 +337,11 @@ class KeycloakTarget(
 
     private data class Found(val user: Map<*, *>, val by: FoundBy)
 
-    /** Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. */
+    /**
+     * Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. Den Realm nimmt er nach
+     * [realmName] an, sonst endet der Bau mit `MAPPING_VIOLATION` vor jeder Verbindung (SPEC-220 Nr. 1 c)); in den
+     * Adressen steht er als [pathSegment].
+     */
     private inner class Call(target: TargetRef) : Admin {
         override val realm: String =
             realmName(target.mapping.scope["realm"]) ?: throw Failed(permanent("MAPPING_VIOLATION"))
@@ -533,23 +540,40 @@ class KeycloakTarget(
         /** Zeichen, die im Pfadsegment des Realms unkodiert stehen (RFC 3986 `unreserved`). */
         private const val UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 
+        /** Zeichen, die die Vergleichsform eines Namens behält (SPEC-220 Nr. 1 c) (1)). */
+        private const val ASCII_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
         /**
          * Der Name des Realms aus `scope.realm` (SPEC-220 Nr. 1 c)), `null` bei keinem oder mehr als einem Namen und
-         * bei einem Namen, der allein aus Leerraum nach `Character.isWhitespace` besteht (auch leer), mehr als 255
-         * Codepunkte hat, ein Zeichen aus [RESERVED] enthält, `.` oder `..` ist oder Zeichen für Zeichen ohne
-         * Groß-/Kleinschreibung `master` gleicht (Nr. 1 a), auch `maſter`).
+         * bei einem Namen, der leer ist, mit Leerraum nach `Character.isWhitespace` beginnt oder endet, ein einzelnes
+         * Surrogat enthält, mehr als 255 Codepunkte hat, ein Zeichen aus [RESERVED] enthält, `.` oder `..` ist oder
+         * dessen [comparisonForm] `master` ist (Nr. 1 a), Nr. 1 c) (1)).
          */
         internal fun realmName(names: List<String>?): String? = names?.singleOrNull()?.takeUnless { name ->
-            name.codePoints().allMatch(Character::isWhitespace) ||
+            name.isEmpty() ||
+                Character.isWhitespace(name.codePointAt(0)) ||
+                Character.isWhitespace(name.codePointBefore(name.length)) ||
+                name.codePoints().anyMatch { it in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code } ||
                 name.codePointCount(0, name.length) > MAX_REALM_CODE_POINTS ||
                 name.any { it in RESERVED } ||
                 name == "." || name == ".." ||
-                name.equals("master", ignoreCase = true)
+                comparisonForm(name) == "master"
         }
+
+        /**
+         * Die Vergleichsform eines Namens (SPEC-220 Nr. 1 c) (1)): nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`,
+         * `a`–`z` und `0`–`9`, ohne Sprache kleingeschrieben.
+         * Grenze: Setzt die Kollation der Datenbank von Keycloak `master` mit einem Namen gleich, dessen Vergleichsform
+         * nicht `master` ist, erkennt der Connector das nicht (Nr. 1 c) (2)).
+         */
+        internal fun comparisonForm(name: String): String =
+            Normalizer.normalize(name, Normalizer.Form.NFKD).filter { it in ASCII_ALNUM }.lowercase(Locale.ROOT)
 
         /**
          * [name] als ein Pfadsegment (SPEC-220 Nr. 1 c)): in UTF-8, jedes Byte außerhalb von [UNRESERVED] als `%` und
          * zwei Hex-Ziffern in Großschreibung (RFC 3986).
+         * Kopplung: [realmName] nimmt keinen Namen mit einem einzelnen Surrogat an; dadurch hat jeder angenommene Name
+         * eine UTF-8-Form, und zwei Namen ergeben nie dasselbe Segment.
          */
         internal fun pathSegment(name: String): String = buildString {
             for (byte in name.toByteArray(Charsets.UTF_8)) {

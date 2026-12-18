@@ -64,20 +64,66 @@ class KeycloakTargetRealmTest : TargetTestBase() {
         assertEquals(List(2) { "/realms/$segment/protocol/openid-connect/token" }, tokenPaths, name)
     }
 
-    /** @spec SPEC-220 Nr. 1 c) ein Name allein aus Leerraum (isBlank der JVM, auch leer) wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
+    /** @spec SPEC-220 Nr. 1 c) ein leerer Name und einer, der mit Leerraum nach Character.isWhitespace beginnt (auch allein aus Leerraum), wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
     @Test
-    fun `ein leerer Name und einer allein aus Leerraum werden ohne Verbindung abgewiesen`() {
+    fun `ein leerer Name und einer, der mit Leerraum beginnt, werden ohne Verbindung abgewiesen`() {
         listOf("", " ", "\t\n", "\u2003").forEach { assertRejected(inRealm(it), "Leerraum ${it.codePoints().toArray().toList()}") }
+    }
+
+    /** @spec SPEC-220 Nr. 1 c) ein Name, der mit Leerraum nach Character.isWhitespace beginnt oder endet, wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
+    @Test
+    fun `ein Name mit Leerraum am Anfang oder Ende wird ohne Verbindung abgewiesen, je Ende`() {
+        listOf("master ", " kunden", "kunden\t").forEach { assertRejected(inRealm(it), "Leerraum ${it.codePoints().toArray().toList()}") }
+        assertAccepted("kun den", "kun%20den")
     }
 
     /**
      * `U+00A0` ist für `Character.isWhitespace` kein Leerraum, für Kotlins `isBlank()` schon; es gilt die Grenze der JVM.
      *
-     * @spec SPEC-220 Nr. 1 c) Leerraum nach isBlank der JVM; ein anderer Name wird angenommen und prozentkodiert
+     * @spec SPEC-220 Nr. 1 c) Leerraum am Anfang und Ende nach Character.isWhitespace; ein anderer Name wird angenommen und prozentkodiert
      */
     @Test
     fun `ein Name allein aus einem Zeichen, das die JVM nicht als Leerraum führt, wird angenommen`() {
         assertAccepted("\u00A0", "%C2%A0")
+    }
+
+    /**
+     * Ein einzelnes hohes und ein einzelnes tiefes Surrogat; ein Paar steht im Fall zur Grenze von 255 Codepunkten.
+     *
+     * @spec SPEC-220 Nr. 1 c) ein Name mit einem einzelnen Surrogat wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
+     */
+    @Test
+    fun `ein Name mit einem einzelnen Surrogat wird ohne Verbindung abgewiesen, hoch und tief`() {
+        listOf("a\uD800b", "a\uDC00b", "\uDBFF", "a\uDFFF").forEach { assertRejected(inRealm(it), "Surrogat ${it.map { c -> c.code }}") }
+    }
+
+    /**
+     * Vergleichsform: nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`, `a`–`z` und `0`–`9`, ohne Sprache
+     * kleingeschrieben. `mästér` (Akzente), `ｍａｓｔｅｒ` (Vollbreite), `mas` `U+00AD` `ter` (ignorierbar), `mas-ter`
+     * (ein anderer Realm) haben die Vergleichsform `master`; `Müller` hat `muller` und wird angenommen.
+     *
+     * @spec SPEC-220 Nr. 1 c) (1) als master gilt jeder Name mit der Vergleichsform master (NFKD, nur A–Z a–z 0–9, ohne Sprache klein), auch ein anderer Realm wie mas-ter: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
+     */
+    @Test
+    fun `ein Name mit der Vergleichsform master wird ohne Verbindung abgewiesen`() {
+        listOf("m\u00E4st\u00E9r", "\uFF4D\uFF41\uFF53\uFF54\uFF45\uFF52", "mas\u00ADter", "mas-ter", "MA\u0308STER")
+            .forEach { assertRejected(inRealm(it), it) }
+        assertAccepted("M\u00FCller", "M%C3%BCller")
+    }
+
+    /**
+     * Angenommene Payloads stehen allein prozentkodiert in einem Segment, die Aufrufe sind allein Suche und Anlage
+     * darunter; Payloads mit `/`, `?` oder `#` erreichen das Ziel nicht.
+     *
+     * @spec SEC-16 Name des Realms aus der Abbildung als Pfadsegment: Injection-Payloads erscheinen allein prozentkodiert oder werden abgelehnt, kein zusätzlicher Aufruf am Ziel
+     * @spec SPEC-220 Nr. 1 c) ein Pfadsegment in UTF-8, prozentkodiert nach RFC 3986; ein Name mit einem reservierten Zeichen wird abgewiesen
+     */
+    @Test
+    fun `Injection-Payloads im Namen des Realms erreichen das Ziel allein prozentkodiert oder gar nicht`() {
+        assertAccepted("a%2Fb", "a%252Fb")
+        assertAccepted("%2e%2e", "%252e%252e")
+        assertAccepted("a'b\"--", "a%27b%22--")
+        listOf("x/../master", "a?b#c").forEach { assertRejected(inRealm(it), it) }
     }
 
     /** @spec SPEC-220 Nr. 1 c) ein Name mit einem der reservierten Zeichen wird abgewiesen: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token */
@@ -113,10 +159,10 @@ class KeycloakTargetRealmTest : TargetTestBase() {
 
     /**
      * @spec SPEC-220 Nr. 1 a) master ohne Groß-/Kleinschreibung: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
-     * @spec SPEC-220 Nr. 1 c) master Zeichen für Zeichen ohne Groß-/Kleinschreibung, auch maſter; ein anderer Name gilt genau
+     * @spec SPEC-220 Nr. 1 c) (1) Vergleichsform master ohne Groß-/Kleinschreibung, auch maſter über NFKD; ein Name mit anderer Vergleichsform (masters, xmaster) wird angenommen
      */
     @Test
-    fun `master wird Zeichen fuer Zeichen ohne Gross- und Kleinschreibung abgewiesen, auch mit langem s`() {
+    fun `master wird ueber die Vergleichsform ohne Gross- und Kleinschreibung abgewiesen, auch mit langem s`() {
         listOf("master", "Master", "MASTER", "ma\u017Fter", "MA\u017FTER").forEach { assertRejected(inRealm(it), it) }
         assertAccepted("masters", "masters")
         assertAccepted("xmaster", "xmaster")
@@ -154,11 +200,11 @@ class KeycloakTargetRealmTest : TargetTestBase() {
 
     /**
      * Der Benutzer trägt die Standard-Rolle unter [standard], dazu `editor`; die Vorgabe verlangt nichts. `readState`
-     * liefert allein `editor` mit einem Entzug, `apply` entzieht allein `editor`. Danach verlangt die Vorgabe den Namen
-     * [demanded], der Benutzer trägt nichts: `readState` endet mit `MAPPING_VIOLATION`, `apply` schreibt nichts und
-     * sucht keine Rolle als zuweisbar.
+     * liefert allein `editor` mit einem Entzug, `apply` entzieht allein `editor`. Danach verlangt die Vorgabe je einen
+     * der Namen aus [standard], der Benutzer trägt nichts: `readState` endet mit `MAPPING_VIOLATION`, `apply` schreibt
+     * nichts und sucht keine Rolle als zuweisbar.
      */
-    private fun assertStandardRole(realm: String, segment: String, standard: List<String>, demanded: String) {
+    private fun assertStandardRole(realm: String, segment: String, standard: List<String>) {
         val target = inRealm(realm)
         val held = (standard.mapIndexed { i, name -> """{"id":"r-$i","name":"$name"}""" } + """{"id":"r-e","name":"editor"}""")
             .joinToString(",", "[", "]")
@@ -176,18 +222,20 @@ class KeycloakTargetRealmTest : TargetTestBase() {
         assertEquals(listOf(revoke), calls.filter { !it.startsWith("GET ") }, realm)
         assertEquals("""[{"id":"r-e","name":"editor"}]""", bodies[calls.indexOf(revoke)], realm)
 
-        calls.clear()
-        holds(segment, "[]")
-        holds(segment, "[]")
-        val wanted = obj(externalId = "u-1", roles = listOf(demanded))
-        val withDemanded = target.copy(mapping = target.mapping.copy(positiveList = target.mapping.positiveList + TargetGrant("REALM_ROLE", demanded)))
+        standard.forEach { demanded ->
+            calls.clear()
+            holds(segment, "[]")
+            holds(segment, "[]")
+            val wanted = obj(externalId = "u-1", roles = listOf(demanded))
+            val withDemanded = target.copy(mapping = target.mapping.copy(positiveList = target.mapping.positiveList + TargetGrant("REALM_ROLE", demanded)))
 
-        val read = connector.readState(withDemanded, wanted)
-        val written = connector.apply(command(withDemanded, wanted), Session())
+            val read = connector.readState(withDemanded, wanted)
+            val written = connector.apply(command(withDemanded, wanted), Session())
 
-        assertEquals(violation, read.failure, realm)
-        assertEquals(Outcome.ACCEPTED, written.outcome, realm)
-        assertTrue(calls.all { it.startsWith("GET ") && !it.contains("available") }, "nichts geschrieben, nichts gesucht: $calls")
+            assertEquals(violation, read.failure, "$realm $demanded")
+            assertEquals(Outcome.ACCEPTED, written.outcome, "$realm $demanded")
+            assertTrue(calls.all { it.startsWith("GET ") && !it.contains("available") }, "nichts geschrieben, nichts gesucht: $calls")
+        }
     }
 
     /**
@@ -199,7 +247,7 @@ class KeycloakTargetRealmTest : TargetTestBase() {
      */
     @Test
     fun `fuer einen Realm mit grossem I mit Punkt gilt die Standard-Rolle unter beiden Namen ueber readState und apply`() {
-        assertStandardRole("\u0130zmir", "%C4%B0zmir", listOf("default-roles-i\u0307zmir", "default-roles-izmir"), "default-roles-izmir")
+        assertStandardRole("\u0130zmir", "%C4%B0zmir", listOf("default-roles-i\u0307zmir", "default-roles-izmir"))
     }
 
     /**
@@ -211,6 +259,6 @@ class KeycloakTargetRealmTest : TargetTestBase() {
      */
     @Test
     fun `fuer einen Realm mit litauischem Sonderfall gilt die Standard-Rolle unter dem Namen nach Litauisch ueber readState und apply`() {
-        assertStandardRole("K\u00CC", "K%C3%8C", listOf("default-roles-ki\u0307\u0300"), "default-roles-ki\u0307\u0300")
+        assertStandardRole("K\u00CC", "K%C3%8C", listOf("default-roles-ki\u0307\u0300"))
     }
 }

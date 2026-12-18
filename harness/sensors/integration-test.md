@@ -65,8 +65,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   ([`SPEC-450`](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10). Dazu
   kommen die Rechtegrenze des Service-Accounts, Fehlerantworten (Rechte, Geheimnis, fehlende Gruppe), der Realm
   `master` und ein Realm, dessen Name im Pfad kodiert werden muss: Admin API und Token-Endpunkt antworten unter dem
-  prozentkodierten Segment, und Keycloak dekodiert es genau einmal
-  ([`SPEC-220`](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 1 c)). Den
+  prozentkodierten Segment, und Keycloak dekodiert es genau einmal; ein nicht geführter Name aus 255 Codepunkten
+  außerhalb der BMP endet am Token-Endpunkt mit 404 und damit mit `TARGET_DEFINITION_MISSING`
+  ([`SPEC-220`](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 1 c) (3)). Den
   Realm des Ziels bringt `src/integration/realm-openiam-ziel.json` mit, den kodierten
   `src/integration/realm-kodiert.json`; dass der Service-Account im ersten dieselben Rollen und Gruppen trägt wie im
   Realm der Referenzanwendung, hält `RealmRechteKopplungTest` in `make test`.

@@ -235,4 +235,25 @@ class KeycloakIntegrationTest {
         assertEquals(emptyList<TargetGrant>(), byId.matches.single().assignments)
         assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING"), missing.failure)
     }
+
+    /**
+     * Ein Name aus 255 × `U+1D538`, den Keycloak nicht führt: Der Connector nimmt ihn an, das Segment hat 3060 Zeichen.
+     * Keycloak antwortet am Token-Endpunkt mit 404, und `readState` endet mit `TARGET_DEFINITION_MISSING`; eine
+     * Abweisung der Anfragezeile ergäbe 400 (`CREDENTIALS_INVALID`) oder 414 (`OPERATION_REJECTED`), eine Abweisung im
+     * Connector `MAPPING_VIOLATION` ohne Anfrage. Der Proxy zählt die Anfrage.
+     *
+     * @spec SPEC-220 Nr. 1 c) (3) ein angenommener, nicht geführter Name aus 255 Codepunkten mit je vier Bytes in UTF-8 (kodiert 3060 Zeichen) endet am Token-Endpunkt mit 404, beim ersten Aufruf TARGET_DEFINITION_MISSING
+     */
+    @Test
+    fun `ein nicht gefuehrter Realm aus 255 Codepunkten ausserhalb der BMP endet mit TARGET_DEFINITION_MISSING`() {
+        val realm = String(Character.toChars(0x1D538)).repeat(255)
+        val before = ziel.requests.get()
+
+        val state = connector().readState(ref(realm = realm), vorgabe(null, null))
+
+        assertEquals(255, realm.codePointCount(0, realm.length))
+        assertEquals(3060, realm.toByteArray(Charsets.UTF_8).size * 3)
+        assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING"), state.failure)
+        assertEquals(before + 1, ziel.requests.get())
+    }
 }
