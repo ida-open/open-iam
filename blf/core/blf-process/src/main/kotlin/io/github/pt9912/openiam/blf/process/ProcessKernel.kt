@@ -14,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandReplay
-import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -24,7 +23,6 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
-import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessAdvance
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -34,7 +32,6 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
-import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
@@ -56,8 +53,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -144,12 +139,15 @@ class ProcessKernel(
     val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
-    private val standwahl = standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation) }
     private val claims = ProcessClaimPlanner(::definition, evaluation)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
         ProcessDispatch(unitOfWork, records, tenants, clock, it, claimSize, ::backoff)
     }
+    private val commands = ProcessCommandStep(
+        this.handlers, standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation) }, commandModes,
+        this.ledger, instances, awaiting, records, ::evaluate, ::context, ::insertInstance,
+    )
 
     init {
         require(this.handlers.size == handlers.size) { "je Befehlsart höchstens ein Handler" }
@@ -565,7 +563,8 @@ class ProcessKernel(
                 step.next ?: definition.following(step)
             }
             is Step.ApplyCommand -> {
-                val chosen = executeCommand(tx, current, definition, step, ref, checkNotNull(commandKey), replay, held)
+                val key = checkNotNull(commandKey)
+                val chosen = commands.execute(tx, current, definition, step, ref, key, replay, held)
                 chosen?.let { results = it }
                 step.next ?: definition.following(step)
             }
@@ -587,134 +586,6 @@ class ProcessKernel(
         instances.lockUnchanged(tx, current)
         if (!instances.write(tx, current, changes)) throw Fenced()
         return StepOutcome.STEPPED
-    }
-
-    /**
-     * Führt den Befehl aus und liefert bei der Standwahl die Regelergebnisse des gewählten Kandidaten; ohne Standwahl
-     * und beim Replay `null`. Die Instanz sperrt der Schritt nach den Objektzeilen des Befehls (SPEC-386 Nr. 6).
-     */
-    private fun executeCommand(
-        tx: Transaction,
-        current: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        ref: StepRef,
-        key: CommandKey,
-        replay: CommandReplay?,
-        held: CounterMode,
-    ): List<ProcessInstance.StepResult>? {
-        if (replay != null) return null
-        val handler = handlers[step.commandType]
-        val chooser = standwahl
-        if (chooser != null && current.triggerObjectVersion != null && handler is ProcessCandidateCommandHandler) {
-            return candidateCommand(tx, current, definition, step, key, held, chooser, handler)
-        }
-        val inputs = stepSource { evaluate(tx, current, ref) }
-        handler ?: throw StepSourceFailure(
-            BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden"),
-        )
-        checkMode(tx, current, step, inputs.values, held)
-        record(tx, key, stepSource { handler.execute(tx, context(current, step), inputs.values) })
-        return null
-    }
-
-    private fun checkMode(
-        tx: Transaction, current: ProcessInstance, step: Step.ApplyCommand, values: Map<String, TypedValue>,
-        held: CounterMode,
-    ) {
-        if (step.commandType == END_ASSIGNMENT) return
-        val required = commandModes.mode(tx, current.tenantId, step.commandType, values) ?: CounterMode.SHARED
-        if (required != held) throw ChangeRightsMode(required)
-    }
-
-    private fun record(tx: Transaction, key: CommandKey, result: CommandResult) {
-        val stored = CanonicalJson.write(buildMap {
-            put("outcome", result.outcome.name)
-            result.resourceId?.let { put("resourceId", it.toString()) }
-        })
-        ledger.record(tx, key, null, CommandReplay(emptyList(), stored), emptyList())
-    }
-
-    /** Standwahl nach SPEC-401 Nr. 4 c) und d); R-47 und g) enden mit [FinalWithoutEffect]. */
-    private fun candidateCommand(
-        tx: Transaction,
-        current: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        key: CommandKey,
-        held: CounterMode,
-        chooser: ProcessStandwahl,
-        handler: ProcessCandidateCommandHandler,
-    ): List<ProcessInstance.StepResult> {
-        val wahl = try {
-            stepSource { chooser.choose(tx, current, definition, step) }
-        } catch (missing: ProcessStandwahl.ProvenanceMissing) {
-            throw FinalWithoutEffect("PROVENANCE_MISSING")
-        }
-        wahl.folge?.locked?.provenance?.objectEvent?.let { awaiting.lock(tx, current.tenantId, it.correlationId) }
-        instances.lockUnchanged(tx, current)
-        var chosen = wahl.gewaehlt
-        if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
-        val prepared = try {
-            prepare(tx, current, step, chosen, held, handler)
-        } catch (rejected: CommandRejected) {
-            val fallback = chosen.kind == ProcessDecisionBasis.Candidate.N &&
-                rejected.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
-            if (!fallback) throw StepSourceFailure(rejected)
-            chosen = wahl.o
-            if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
-            stepSource { prepare(tx, current, step, chosen, held, handler) }
-        }
-        record(tx, key, stepSource { handler.apply(tx, prepared) })
-        wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
-        val basis = ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
-        val chosenResults = chosen.results.map { it.copy(processBasis = basis) }
-        return current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } } + chosenResults
-    }
-
-    private fun prepare(
-        tx: Transaction,
-        current: ProcessInstance,
-        step: Step.ApplyCommand,
-        chosen: ProcessStandwahl.Kandidat,
-        held: CounterMode,
-        handler: ProcessCandidateCommandHandler,
-    ): PreparedProcessCommand {
-        val values = checkNotNull(chosen.values)
-        checkMode(tx, current, step, values, held)
-        val context = context(current, step).copy(
-            causes = chosen.causes,
-            decisionId = chosen.results.lastOrNull()?.decisionId,
-        )
-        return handler.prepare(tx, context, values, emptyList())
-    }
-
-    /**
-     * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp`; die Sperre der Korrelation hält
-     * der Aufrufer vor der Instanzsperre.
-     */
-    private fun insertFollowUp(
-        tx: Transaction,
-        parent: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        folge: ProcessStandwahl.Folgegrundlage,
-    ) {
-        val event = checkNotNull(folge.locked.provenance?.objectEvent)
-        val startKey = StartKey.followUp(parent.instanceId, step.stepId)
-        val instanceId = UUID.nameUUIDFromBytes("${parent.tenantId}|$startKey".toByteArray())
-        if (records.get(tx, parent.tenantId, TABLE, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null) return
-        val locked = folge.locked.instance
-        val trigger = EventTrigger(
-            event.eventId, EventTrigger.OBJECT_CHANGED, locked.typeId, null, locked.id, event.occurredAt,
-            event.correlationId, folge.causes, locked.version,
-        )
-        val bound = ProcessRef(parent.packageId, definition.id, parent.definitionVersion)
-        val followUpOf = ProcessInstance.FollowUpOf(parent.instanceId, step.stepId)
-        insertInstance(
-            tx, parent.tenantId, instanceId, bound, parent.packageDigest, definition, trigger, startKey,
-            mapOf("follow_up_of" to ProcessInstances.encodeFollowUpOf(followUpOf)),
-        )
     }
 
     private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
@@ -901,28 +772,9 @@ class ProcessKernel(
 
     private fun text(value: String) = TypedValue.Text(value)
 
-    /**
-     * Ausnahme aus Definition, Auswertung oder Befehl des Schritts (SPEC-041 i), SPEC-401 Nr. 3 e)); allein sie trägt
-     * eine Ladeabweisung oder einen Code in [finishStepFailure].
-     */
-    private class StepSourceFailure(val failure: RuntimeException) : RuntimeException(failure)
-
-    private fun <T> stepSource(block: () -> T): T = try {
-        block()
-    } catch (failure: BlfException) {
-        throw StepSourceFailure(failure)
-    } catch (failure: CommandRejected) {
-        throw StepSourceFailure(failure)
-    }
-
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 
-    /** Endgültiges `EVALUATION_ERROR` ohne Wirkung und ohne Ereignis (SPEC-401 Nr. 4 g), R-47); [reason] ohne Werte. */
-    private class FinalWithoutEffect(val reason: String) : RuntimeException(reason)
-
     private class Resting : RuntimeException()
-
-    private class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
 
     companion object {
         const val TABLE = "blf_process_instance"
@@ -936,7 +788,7 @@ class ProcessKernel(
         const val RUNNING = "RUNNING"
         const val COMPLETED = "COMPLETED"
         const val FAILED = "FAILED"
-        private const val END_ASSIGNMENT = "END_ASSIGNMENT"
+        private const val END_ASSIGNMENT = ProcessCommandStep.END_ASSIGNMENT
 
         /** `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420): Gruppengröße nach SPEC-486 Nr. 1. */
         const val EVENT_CAUSES_CLEANUP_BATCH_SIZE = 500
