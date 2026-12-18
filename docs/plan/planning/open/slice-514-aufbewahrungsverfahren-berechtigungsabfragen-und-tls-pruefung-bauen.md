@@ -44,7 +44,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Drei Ports und Prüfungen des Kerns ohne Umsetzung in `src/main` bekommen eine: das Aufbewahrungsverfahren des
 Audits (`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer und Ablauf der Frist, die Berechtigungsabfragen
 (`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`) und die Prüfung der TLS-Einstellung samt `tlsDeviations` bei
-der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge.
+der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge. Pflichtfälle des Query-Ports sind
+dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die Gleichheitsformen, auch in Abfrage und
+Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der Erklärung, (d) Ausfall von `keys` in der
+Abfrage `POLICY_UNAVAILABLE`), aus
+[slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)

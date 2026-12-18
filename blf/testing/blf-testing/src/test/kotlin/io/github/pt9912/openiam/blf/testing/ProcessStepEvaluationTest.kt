@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -175,6 +176,29 @@ internal class ProcessStepEvaluationTest {
         assertFailure(ref(bound, "auswahl", "check"), selected, ErrorCode.EVALUATION_BASIS_DORMANT)
     }
 
+    /**
+     * Z3 im Prozessschritt: Die Regel rechnet `add` über `coalesce(amount, rank)` mit fehlendem `amount` und dem
+     * größten `INTEGER`; der gewählte Wert ist ein `DECIMAL`, die Summe liegt über 64 Bit, und die Regel trifft zu.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     * @spec SPEC-457 Nr. 1
+     */
+    @Test
+    fun `Regel des Schritts rechnet mit dem gewaehlten INTEGER-Wert als DECIMAL`() {
+        val numbers = catalog.activate(TENANT, NUMBER_PACKAGE)
+        val largest = UUID.randomUUID().also { id ->
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                world.objects.insert(
+                    tx, TENANT,
+                    ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("rank" to TypedValue.Integer(Long.MAX_VALUE))),
+                )
+            }
+        }
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            assertEquals(true, run(tx, ref(numbers, "zahl", "check"), largest).matched)
+        }
+    }
+
     private fun subject(eligible: ObjectValue): UUID = UUID.randomUUID().also { id ->
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("eligible" to eligible)))
@@ -209,6 +233,8 @@ internal class ProcessStepEvaluationTest {
         val SNAPSHOT = SchemaSnapshot(TYPE, "", listOf(
             PropertyDefinition("eligible", DataType.BOOLEAN),
             PropertyDefinition("role", DataType.UUID),
+            PropertyDefinition("rank", DataType.INTEGER),
+            PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(20, 2)),
         ), emptyList())
         val DECLARATIONS = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
@@ -239,6 +265,17 @@ internal class ProcessStepEvaluationTest {
              "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"bound_rule"},
                {"stepId":"assign","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                  "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},"roleId":$role}}]}
+        """.trimIndent()
+
+        /** Regel `bound_rule`: `add(coalesce(amount, rank), 1) > 0`, Prozess `zahl` wie [definition]. */
+        val NUMBER_PACKAGE = """
+            {"formatVersion":"1","packageId":"zahl-evaluation","version":"1","schemaRefs":["$TYPE"],
+             "rules":[{"ruleId":"bound_rule","typeId":"$TYPE",
+               "when":{"op":"gt","args":[{"op":"add","args":[{"op":"coalesce","args":[
+                 {"op":"attr","source":"resource","name":"amount"},{"op":"attr","source":"resource","name":"rank"}]},
+                 {"op":"literal","type":"INTEGER","value":"1"}]},{"op":"literal","type":"INTEGER","value":"0"}]},
+               "effect":{"kind":"DECIDE","decision":"READY","explanation":"Summe positiv"}}],
+             "processes":[${definition("zahl", literalRole(EXPECTED_ROLE))}]}
         """.trimIndent()
 
         private fun literalRole(id: UUID) = """{"op":"literal","type":"UUID","value":"$id"}"""

@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -37,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -57,18 +60,23 @@ class RuleGraphCalculationPreviewTest {
     private val firstId = UUID(0, 2)
     private val secondId = UUID(0, 3)
     private val unknownId = UUID(0, 9)
-    private val team = ObjectInstance(tenant, teamId, "team", "", 1, emptyMap())
+    private val team = ObjectInstance(tenant, teamId, "team", "", 1, mapOf("level" to TypedValue.Integer(1)))
     private val first = person(firstId, 3)
     private val second = person(secondId, 5)
     private val points = CalculatedObjectAttributeRef("team", teamId, "points")
     private val selection = PreviewSelection(setOf(CalculatedAttributeRef("team", "points")), emptySet(), BUDGET)
-    private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7))), emptyList())
+    private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7), emptyMap())), emptyList())
 
     private val catalog = StubCatalog(
         listOf(
             SchemaSnapshot(
                 "team", "",
-                listOf(PropertyDefinition("points", DataType.LIST, elementType = DataType.INTEGER, calculated = true)),
+                listOf(
+                    PropertyDefinition("points", DataType.LIST, elementType = DataType.INTEGER, calculated = true),
+                    PropertyDefinition("level", DataType.INTEGER),
+                    PropertyDefinition("bonus", DataType.DECIMAL, decimal = DecimalDefinition(20, 2)),
+                    PropertyDefinition("best", DataType.DECIMAL, decimal = DecimalDefinition(30, 2), calculated = true),
+                ),
                 listOf(RelationDefinition("member", "person", 0, null)),
             ),
             SchemaSnapshot("person", "", listOf(PropertyDefinition("score", DataType.INTEGER)), emptyList()),
@@ -77,7 +85,10 @@ class RuleGraphCalculationPreviewTest {
         activate(tenant, """
             {"formatVersion":"1","packageId":"punkte","version":"1","schemaRefs":["team"],"rules":[
               {"ruleId":"punkte","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"points","value":{"op":"attr","source":"resource","name":"score","path":["member"]}}}
+                "attributeId":"points","value":{"op":"attr","source":"resource","name":"score","path":["member"]}}},
+              {"ruleId":"bestwert","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"best",
+                "value":{"op":"coalesce","args":[{"op":"attr","source":"resource","name":"bonus"},
+                  {"op":"attr","source":"resource","name":"level"}]}}}
             ]}
         """.trimIndent())
     }
@@ -147,7 +158,7 @@ class RuleGraphCalculationPreviewTest {
     @Test
     fun `eine geplante Anlage hat keinen Vorherwert und den berechneten Nachherwert`() {
         val link = PlannedRelationChange(RelationRef("member", createdId, firstId), null, RelationState(false))
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), listOf(link))
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), listOf(link))
         val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
         val value = PreviewValues(null, ObjectValue.IntegerList(listOf(3)))
         assertEquals(PreviewedValue(points.copy(objectId = createdId), value, value, false), entry)
@@ -160,7 +171,7 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `eine geplante Loeschung hat den Vorherwert und keinen Nachherwert`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
         val entry = values(preview.preview(tx, tenant, change, selection)).entries.single()
         val value = PreviewValues(ObjectValue.IntegerList(listOf(3, 5)), null)
         assertEquals(PreviewedValue(points, value, value, false), entry)
@@ -174,10 +185,10 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `ein Objekt, das in keiner Sicht steht, ist MissingInput, neben einer Anlage`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         val candidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, candidate))
-        val deletion = PlannedChange(listOf(PlannedObjectChange(team, null)), emptyList())
+        val deletion = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, deletion, candidate))
     }
 
@@ -190,7 +201,7 @@ class RuleGraphCalculationPreviewTest {
      */
     @Test
     fun `eine Anlage ohne Beziehung kostet genau einen Ausdrucksknoten`() {
-        val change = PlannedChange(listOf(PlannedObjectChange(null, created)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection)).effort)
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection.copy(remainingEffort = 1))).effort)
         assertEquals(PreviewResult.LimitExceeded, preview.preview(tx, tenant, change, selection.copy(remainingEffort = 0)))
@@ -261,8 +272,8 @@ class RuleGraphCalculationPreviewTest {
     @Test
     fun `ein geplantes Objekt eines anderen Mandanten ist ScopeViolation vor dem Datenzugriff`() {
         val foreignObject = ObjectInstance(stranger, teamId, "team", "", 1, emptyMap())
-        val before = PlannedChange(listOf(PlannedObjectChange(foreignObject, null)), emptyList())
-        val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject)), emptyList())
+        val before = PlannedChange(listOf(PlannedObjectChange(foreignObject, null, emptyMap())), emptyList())
+        val after = PlannedChange(listOf(PlannedObjectChange(null, foreignObject, emptyMap())), emptyList())
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, before, selection) }
         assertThrows<ScopeViolation> { countingPreview.preview(tx, tenant, after, selection) }
         assertEquals(0, dataReads)
@@ -327,6 +338,22 @@ class RuleGraphCalculationPreviewTest {
         assertEquals(PreviewValues(before, ObjectValue.IntegerList(listOf(7))), entry.withoutDormant)
     }
 
+    /**
+     * Z2 in der Vorschau: `best` ist `coalesce(bonus, level)` mit fehlendem `bonus`; vorher und nachher steht der Wert
+     * von `level` als `DECIMAL`.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     */
+    @Test
+    fun `die Vorschau nennt den gewaehlten INTEGER-Wert als DECIMAL`() {
+        val levelled = team.copy(properties = mapOf("level" to TypedValue.Integer(2)))
+        val change = PlannedChange(listOf(PlannedObjectChange(team, levelled, emptyMap())), emptyList())
+        val best = PreviewSelection(setOf(CalculatedAttributeRef("team", "best")), emptySet(), BUDGET)
+        val entry = values(preview.preview(tx, tenant, change, best)).entries.single()
+        val expected = PreviewValues(ObjectValue.Decimal(BigDecimal.ONE), ObjectValue.Decimal(BigDecimal.TWO))
+        assertEquals(expected, entry.all)
+    }
+
     private fun values(result: PreviewResult) =
         assertInstanceOf(PreviewResult.Values::class.java, result, "Vorschau ergibt $result")
 
@@ -350,6 +377,9 @@ class RuleGraphCalculationPreviewTest {
 
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long =
             matching(relationTypeId, nodeId, end).size.toLong()
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
 
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,

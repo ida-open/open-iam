@@ -17,6 +17,7 @@ private data class PdsObject(
     val name: String,
     @Calculated val calculated: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val pseudonym: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val token: String?,
 )
 
 @ObjectType("contract_node")

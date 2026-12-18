@@ -169,7 +169,7 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `doppelte Kennung und Eintrag ohne Seite sind je Art IllegalArgumentException vor dem Datenzugriff`() {
-        val created = PlannedObjectChange(null, instance("document", DOCUMENT))
+        val created = PlannedObjectChange(null, instance("document", DOCUMENT), emptyMap())
         val owning = PlannedRelationChange(RelationRef("document_owner", DOCUMENT, OTHER_IDENTITY), null,
             RelationState(dormant = false))
         val role = PlannedRoleChange("rolle", null, RoleState(setOf("x"), emptyList()))
@@ -179,7 +179,7 @@ class RightsChangeGuardTest {
         val base = change()
         val malformed = mapOf(
             "Objekt doppelt" to change(objects = listOf(created, created)),
-            "Objekt ohne Seite" to change(objects = listOf(PlannedObjectChange(null, null))),
+            "Objekt ohne Seite" to change(objects = listOf(PlannedObjectChange(null, null, emptyMap()))),
             "Beziehung doppelt" to change(relations = listOf(owning, owning)),
             "Beziehung ohne Seite" to change(relations = listOf(owning.copy(after = null))),
             "Rolle doppelt" to base.copy(roles = listOf(role, role)),
@@ -485,7 +485,7 @@ class RightsChangeGuardTest {
             "Relation" to base.copy(planned = PlannedChange(emptyList(),
                 listOf(PlannedRelationChange(relation, null, RelationState(dormant = false))))),
             "Objekt" to base.copy(planned = PlannedChange(
-                listOf(PlannedObjectChange(null, instance("identity", identity))), emptyList())),
+                listOf(PlannedObjectChange(null, instance("identity", identity), emptyMap())), emptyList())),
             "Rolle" to base.copy(roles = listOf(PlannedRoleChange("rolle", null, RoleState(setOf("x"), emptyList())))),
             "Vermerk" to base.copy(records = listOf(PlannedRecordChange(RecordKind.ASSIGNMENT, "vermerk", null,
                 RecordState(emptyMap(), RecordLinks())))),

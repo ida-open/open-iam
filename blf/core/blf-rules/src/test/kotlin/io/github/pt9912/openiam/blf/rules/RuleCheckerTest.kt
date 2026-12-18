@@ -14,6 +14,8 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -457,6 +459,75 @@ class RuleCheckerTest {
         assertRejected(
             "${'$'}.rules[0].effect.value.args[0]: kein Attribut des Typs", "flag", call("exists", attr("unknown")),
         )
+    }
+
+    private val counter = SchemaSnapshot("zaehler", "", listOf(
+        PropertyDefinition("flag", DataType.BOOLEAN), PropertyDefinition("rank", DataType.INTEGER),
+        PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(20, 2)),
+        PropertyDefinition("label", DataType.TEXT),
+        PropertyDefinition("count", DataType.INTEGER, calculated = true),
+        PropertyDefinition("total", DataType.DECIMAL, decimal = DecimalDefinition(30, 2), calculated = true),
+        PropertyDefinition("ok", DataType.BOOLEAN, calculated = true),
+    ), emptyList())
+
+    /** Prüfung einer Regel auf `zaehler`, die [value] nach [attributeId] schreibt. */
+    private fun counterChecked(attributeId: String, value: String): CheckedPackage {
+        val read = pkg(rule("r", attributeId, value, typeId = "zaehler"), schemaRefs = "[\"zaehler\"]")
+        return RuleChecker.checkTyped(read, { id: String -> counter.takeIf { id == "zaehler" } }, declarations)
+    }
+
+    private fun counterRejection(attributeId: String, value: String): String =
+        assertThrows<BlfException> { counterChecked(attributeId, value) }.message!!
+
+    /**
+     * Z1 bis Z3 in Regeln: `if` (zweites und drittes Argument) und `coalesce` nehmen `INTEGER` und `DECIMAL` in jeder
+     * Stellung an und haben den Typ `DECIMAL`. Das zeigt das Ziel: Ein berechnetes Attribut `DECIMAL` nimmt den Wert,
+     * eines vom Typ `INTEGER` nicht; zwei Zweige `INTEGER` gehen in ein `INTEGER`. `add` über das Ergebnis hat den Typ
+     * `DECIMAL`, `eq` und `lt` vergleichen es mit `INTEGER` und `DECIMAL`. `INTEGER` mit `TEXT` bleibt ein Verstoß am
+     * Knoten des Aufrufs. Jeder Aufruf `if` und `coalesce` vom Typ `DECIMAL` steht in `decimalChoices`, einer vom Typ
+     * `INTEGER` nicht.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if und coalesce
+     * @spec SPEC-460 Nr. 6 if, coalesce, add
+     * @spec SPEC-461 Nr. 2
+     */
+    @Test
+    fun `if und coalesce mischen INTEGER und DECIMAL zum Typ DECIMAL`() {
+        val flag = attr("flag")
+        val rank = attr("rank")
+        val amount = attr("amount")
+        val decimals = listOf(
+            call("if", flag, rank, amount), call("if", flag, amount, rank), call("coalesce", rank, amount),
+            call("coalesce", amount, rank, rank),
+        )
+        for (value in decimals) {
+            assertEquals(1, counterChecked("total", value).graph.size, value)
+            assertEquals(
+                "p/r ${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", counterRejection("count", value),
+            )
+            assertEquals(
+                "p/r ${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut",
+                counterRejection("count", call("add", value, literal("INTEGER", "1"))),
+            )
+            assertEquals(1, counterChecked("ok", call("eq", value, literal("INTEGER", "1"))).graph.size, value)
+            assertEquals(1, counterChecked("ok", call("lt", value, literal("DECIMAL", "1.5"))).graph.size, value)
+        }
+        assertEquals(1, counterChecked("count", call("if", flag, rank, literal("INTEGER", "2"))).graph.size)
+        assertEquals(1, counterChecked("count", call("coalesce", rank, rank)).graph.size)
+        assertEquals(
+            "p/r ${'$'}.rules[0].effect.value: Zweige verschiedenen Typs",
+            counterRejection("total", call("if", flag, rank, attr("label"))),
+        )
+        assertEquals(
+            "p/r ${'$'}.rules[0].effect.value: Argumente verschiedenen Typs",
+            counterRejection("total", call("coalesce", rank, attr("label"))),
+        )
+        val read = pkg(rule("r", "total", call("if", flag, call("if", flag, rank, rank), amount), typeId = "zaehler"),
+            schemaRefs = "[\"zaehler\"]")
+        val choices = RuleChecker.checkTyped(read, { id: String -> counter.takeIf { id == "zaehler" } }, declarations)
+            .decimalChoices
+        val outer = (read.rules.single().effect as Effect.SetCalculated).value as Expr.Call
+        assertTrue(choices.single() === outer)
     }
 
     /** @spec SPEC-460 Nr. 5 */

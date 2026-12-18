@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -20,7 +21,8 @@ import java.util.Arrays
  * Argument wird ausgewertet, ohne Kurzschluss; fehlt eines, fehlt das Ergebnis, außer bei `exists`, `isNull` und
  * `coalesce` (Nr. 10 a) bis c)). Text wird nicht normalisiert, `lower` und `upper` bilden ohne Gebietsschema ab, `trim`
  * entfernt Zeichen mit der Unicode-Eigenschaft `White_Space` an beiden Enden (Nr. 8). `$id` ist die Kennung des Objekts
- * als Text in Kleinschreibung.
+ * als Text in Kleinschreibung. Ein Aufruf aus `decimalChoices` gibt einen gewählten `INTEGER`-Wert als `DECIMAL`
+ * desselben Zahlenwerts zurück (Nr. 5, [DecimalChoices]).
  */
 object Evaluator {
     fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? =
@@ -34,9 +36,10 @@ object Evaluator {
         related: Map<List<String>, ResolvedRelationPath>,
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
+        decimalChoices: Set<Expr> = emptySet(),
     ): ObjectValue? {
         budget.input(resource, uuidAttributes)
-        return evaluate(expr, Input(resource, related, uuidAttributes, budget), 1).value
+        return evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices), 1).value
     }
 
     private class Input(
@@ -44,6 +47,7 @@ object Evaluator {
         val related: Map<List<String>, ResolvedRelationPath>,
         val uuidAttributes: Set<String>,
         val budget: ExpressionBudget,
+        val decimalChoices: Set<Expr>,
     )
 
     private class Evaluated(val value: ObjectValue?, val uuid: Boolean = false)
@@ -57,7 +61,8 @@ object Evaluator {
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
-                evaluatedCall(expr, args, input.budget)
+                val result = evaluatedCall(expr, args, input.budget)
+                if (expr in input.decimalChoices) Evaluated(DecimalChoices.widened(result.value)) else result
             }
         }
         input.budget.value(result.value, result.uuid)

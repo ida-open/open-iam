@@ -128,7 +128,7 @@ class EngineObjectWriter(
     /** Die Vorschau führt bestätigte unveränderte Quellwerte in ihrer gespeicherten Form. */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        return PlannedObjectChange(bound.before, bound.proposed)
+        return PlannedObjectChange(bound.before, bound.proposed, emptyMap())
     }
 
     internal fun comparedPseudonyms(handle: WriteHandle): Set<String> = owned(handle).validated.comparedPseudonyms

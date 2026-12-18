@@ -6,7 +6,6 @@ import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyDecision
-import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
@@ -302,10 +301,11 @@ class Basiskomposition(
             }, configured.snapshots)
         } else null
     }
-    private val rightsData = if (tenantPolicyEnabled) PostgresPolicyDataSource(checkNotNull(registry).snapshots) else null
-    private val policyData = rightsData?.let { source ->
-        PolicyDataSource { tx, scope, _ -> source.view(tx, scope, checkNotNull(identity).dormancy) }
-    } ?: NoPolicyData
+    private val policySources = PolicyQuellen(
+        if (tenantPolicyEnabled) PostgresPolicyDataSource(checkNotNull(registry).snapshots) else null,
+        pseudonymKeys,
+    ) { checkNotNull(identity).dormancy }
+    private val policyData = policySources.policy
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
         tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
@@ -349,10 +349,12 @@ class Basiskomposition(
     /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit `tenantPolicyEnabled`. */
     private val rightsGuard: ModelRightsChangeGuard? by lazy {
         val policy = tenantPolicy ?: return@lazy null
-        val data = checkNotNull(rightsData)
+        val data = checkNotNull(policySources.comparison)
         val identity = checkNotNull(identity)
         val access = configuredAccess
-        val preview = RuleGraphCalculationPreview(stands, catalog, objectStore, relations, jobs, data, identity.dormancy)
+        val preview = RuleGraphCalculationPreview(
+            stands, catalog, objectStore, relations, jobs, checkNotNull(policySources.preview), identity.dormancy,
+        )
         ModelRightsChangeGuard(
             policy, data, identity.principals, preview, access.roles, access.planned, identity.dormancy,
             lockAssignments = identity.principals::lockAssignments,

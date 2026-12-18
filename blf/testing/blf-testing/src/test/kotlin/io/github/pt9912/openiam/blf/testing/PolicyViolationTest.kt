@@ -53,6 +53,8 @@ class PolicyViolationTest {
         v("policy-data-source", PolicyDefect.VIEW_PSEUDONYM_AS_TEXT, "PDS-CT-04"),
         v("policy-data-source", PolicyDefect.VIEW_STALE_SNAPSHOT, "PDS-CT-05"),
         v("policy-data-source", PolicyDefect.VIEW_INSTALLATION_SEES_TENANTS, "PDS-CT-05"),
+        v("policy-data-source", PolicyDefect.VIEW_FORMS_IGNORE_TENANT, "PDS-CT-06"),
+        v("policy-data-source", PolicyDefect.VIEW_FORMS_UNSORTED, "PDS-CT-06"),
         v("system-role", PolicyDefect.ROLE_IGNORES_ISSUER, "SRP-CT-01", "ISO-01"),
         v("system-role", PolicyDefect.ROLE_IGNORES_TENANT, "SRP-CT-01", "ISO-01", "ISO-03"),
         v("system-role", PolicyDefect.ROLE_REVOKE_ALL_TENANTS, "ISO-03"),

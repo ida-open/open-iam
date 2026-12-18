@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.IdentityKind
@@ -36,6 +37,9 @@ class GrantPolicyTest {
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = error("nicht gelesen")
 
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long = error("nicht gelesen")
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
 
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = error("nicht gelesen")

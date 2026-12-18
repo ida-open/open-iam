@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -66,6 +68,9 @@ class MutationReadViewTest {
 
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) =
             relations.count { matches(it, relationTypeId, nodeId, end) }.toLong()
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
 
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
@@ -129,9 +134,15 @@ class MutationReadViewTest {
      */
     @Test
     fun `ein Objekt eines anderen Mandanten im Delta ist ScopeViolation, vorher wie nachher`() {
-        val foreignBefore = PlannedChange(listOf(PlannedObjectChange(obj(low, owner = other), null)), emptyList())
-        val foreignAfter = PlannedChange(listOf(PlannedObjectChange(null, obj(low, owner = other))), emptyList())
-        val mixed = PlannedChange(listOf(PlannedObjectChange(obj(low), obj(low, 2, owner = other))), emptyList())
+        val foreignBefore = PlannedChange(
+            listOf(PlannedObjectChange(obj(low, owner = other), null, emptyMap())), emptyList(),
+        )
+        val foreignAfter = PlannedChange(
+            listOf(PlannedObjectChange(null, obj(low, owner = other), emptyMap())), emptyList(),
+        )
+        val mixed = PlannedChange(
+            listOf(PlannedObjectChange(obj(low), obj(low, 2, owner = other), emptyMap())), emptyList(),
+        )
         for (planned in listOf(foreignBefore, foreignAfter, mixed)) {
             for (after in listOf(false, true)) assertThrows<ScopeViolation> { view(source(), planned, after) }
         }
@@ -149,9 +160,9 @@ class MutationReadViewTest {
         val kept = obj(mid)
         val deleted = obj(high)
         val planned = PlannedChange(listOf(
-            PlannedObjectChange(stored, obj(low, 2, text = "neu")),
-            PlannedObjectChange(null, obj(UUID(1, 1))),
-            PlannedObjectChange(deleted, null),
+            PlannedObjectChange(stored, obj(low, 2, text = "neu"), emptyMap()),
+            PlannedObjectChange(null, obj(UUID(1, 1)), emptyMap()),
+            PlannedObjectChange(deleted, null, emptyMap()),
         ), emptyList())
         val src = source(listOf(stored, kept, deleted))
         val before = view(src, planned, after = false)
@@ -182,7 +193,8 @@ class MutationReadViewTest {
         val created = obj(UUID.fromString("40000000-0000-0000-0000-000000000000"))
         val changed = obj(mid, 2, text = "neu")
         val planned = PlannedChange(listOf(
-            PlannedObjectChange(null, created), PlannedObjectChange(b, changed), PlannedObjectChange(c, null),
+            PlannedObjectChange(null, created, emptyMap()), PlannedObjectChange(b, changed, emptyMap()),
+            PlannedObjectChange(c, null, emptyMap()),
         ), emptyList())
         val src = source(listOf(a, b, c))
         val before = view(src, planned, false)
@@ -206,7 +218,7 @@ class MutationReadViewTest {
     @Test
     fun `page nachher liefert hoechstens limit Objekte, wenn geloeschte Objekte mehrere Quellseiten fuellen`() {
         val stored = (1..200).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it))) }
-        val planned = PlannedChange(stored.take(60).map { PlannedObjectChange(it, null) }, emptyList())
+        val planned = PlannedChange(stored.take(60).map { PlannedObjectChange(it, null, emptyMap()) }, emptyList())
         val after = view(source(stored), planned, true)
         val remaining = stored.drop(60)
         assertEquals(remaining, pages(remaining.size, 100, ObjectInstance::id) { cursor, limit ->
@@ -224,7 +236,9 @@ class MutationReadViewTest {
     fun `page ordnet Kennungen vorzeichenlos und liefert jedes Objekt genau einmal ueber die Seitengrenze`() {
         val stored = (0 until 5).map { obj(UUID.fromString("%08x-0000-0000-0000-000000000000".format(it * 0x30000000L))) }
         val removed = stored[2]
-        val planned = PlannedChange(listOf(PlannedObjectChange(removed, null)), emptyList())
+        val planned = PlannedChange(
+            listOf(PlannedObjectChange(removed, null, emptyMap())), emptyList(),
+        )
         val after = view(source(stored), planned, true)
         val remaining = stored - removed
         assertEquals(remaining, pages(remaining.size, 3, ObjectInstance::id) { cursor, limit ->
@@ -342,4 +356,43 @@ class MutationReadViewTest {
         assertEquals(0, view(src, planned, true).count("link", UUID(3, 3), RelationEnd.TARGET))
     }
 
+    /**
+     * P7v und P7w an der Überlagerung: Das Vorherbild nennt die Formen der Lesesicht. Das Nachherbild nennt für ein
+     * Attribut aus `afterEqualityForms` dessen Formen, für ein gesetztes Attribut ohne Eintrag und für ein entferntes
+     * die leere Liste, für ein unverändertes und für ein nicht geplantes Objekt die der Lesesicht; die Formen des
+     * vorherigen Werts nennt es nie.
+     *
+     * @spec SPEC-388 Nr. 1 b) Vorher- und Nachherbild von `equalityForms`
+     */
+    @Test
+    fun `Nachherbild nennt die Gleichheitsformen der Mutation`() {
+        fun d1(key: String, tag: String) = PseudonymizedValue("D1.$key.$tag")
+        fun form(key: String, tag: String) = EqualityForm(key, "D1.$key.$tag")
+        val stored = ObjectInstance(
+            tenant, low, "note", "1", 1,
+            mapOf("listed" to d1("k1", "x"), "unlisted" to d1("k1", "x"), "removed" to d1("k1", "x"),
+                "kept" to d1("k1", "x")),
+        )
+        val changed = stored.copy(
+            version = 2,
+            properties = mapOf("listed" to d1("k2", "y"), "unlisted" to d1("k2", "y"), "kept" to d1("k1", "x")),
+        )
+        val old = listOf(form("k1", "x"))
+        val src = object : PolicyReadView by source(listOf(stored, obj(mid))) {
+            override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) = old
+        }
+        val listed = listOf(form("k1", "y"), form("k2", "y"))
+        val planned =
+            PlannedChange(listOf(PlannedObjectChange(stored, changed, mapOf("listed" to listed))), emptyList())
+        val before = view(src, planned, false)
+        val after = view(src, planned, true)
+        for (attribute in listOf("listed", "unlisted", "removed", "kept")) {
+            assertEquals(old, before.equalityForms("note", low, attribute), attribute)
+        }
+        assertEquals(listed, after.equalityForms("note", low, "listed"))
+        assertEquals(emptyList<EqualityForm>(), after.equalityForms("note", low, "unlisted"))
+        assertEquals(emptyList<EqualityForm>(), after.equalityForms("note", low, "removed"))
+        assertEquals(old, after.equalityForms("note", low, "kept"))
+        assertEquals(old, after.equalityForms("note", mid, "listed"))
+    }
 }

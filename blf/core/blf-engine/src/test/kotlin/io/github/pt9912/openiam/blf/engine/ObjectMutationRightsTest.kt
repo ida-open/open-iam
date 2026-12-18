@@ -181,9 +181,9 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         }
         val noRelations = RelationPlan(emptyList(), emptyList())
         val deltas = listOf(
-            "Löschen" to PlannedObjectChange(foreignIdentity, null),
-            "Ändern" to PlannedObjectChange(identity, foreignIdentity),
-            "Anlegen" to PlannedObjectChange(null, foreignIdentity),
+            "Löschen" to PlannedObjectChange(foreignIdentity, null, emptyMap()),
+            "Ändern" to PlannedObjectChange(identity, foreignIdentity, emptyMap()),
+            "Anlegen" to PlannedObjectChange(null, foreignIdentity, emptyMap()),
         )
         for ((name, change) in deltas) {
             for (single in listOf(false, true)) {

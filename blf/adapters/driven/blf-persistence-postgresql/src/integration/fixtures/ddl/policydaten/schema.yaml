@@ -280,12 +280,14 @@ tables:
       a_calculated: { type: json }
       a_name: { required: true, type: json }
       a_pseudonym: { type: text }
+      a_token: { type: text }
       id: { required: true, type: uuid }
       schema_version: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
       undetermined_attributes: { type: json }
       version: { required: true, type: biginteger }
     indices:
+      - { columns: [tenant_id, a_token], name: ix_122dcb7eedd3d297 }
       - { columns: [tenant_id, a_pseudonym], name: ix_3d32a244dfe65bab }
     primary_key: [tenant_id, id]
   obj_contract_object_history:

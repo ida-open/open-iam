@@ -169,6 +169,7 @@ object DdlFixtureQuellen {
                 PropertyDefinition("calculated", DataType.TEXT, calculated = true),
                 PropertyDefinition("name", DataType.TEXT, required = true),
                 PropertyDefinition("pseudonym", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+                PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
             ),
             emptyList(),
         ),

@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -184,6 +185,24 @@ internal object DecisionFixture {
         ): List<ViewRelation> {
             if (after == null) expanded += nodeId to end
             return inner.relations(relationTypeId, nodeId, end, after, limit)
+        }
+    }
+
+    /**
+     * Sicht außerhalb eines Prüffalls: `equalityForms` nennt die Formen aus [forms] je Typ, Objekt und Attribut und
+     * wirft, solange [failure] gesetzt ist; [asked] hält jeden Abruf fest.
+     */
+    class WithForms(
+        private val inner: PolicyReadView,
+        private val forms: Map<Triple<String, UUID, String>, List<EqualityForm>>,
+    ) : PolicyReadView by inner {
+        var failure: (() -> Throwable)? = null
+        val asked = mutableListOf<Triple<String, UUID, String>>()
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> {
+            asked += Triple(typeId, objectId, attributeId)
+            failure?.let { throw it() }
+            return forms[Triple(typeId, objectId, attributeId)].orEmpty()
         }
     }
 

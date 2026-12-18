@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -14,12 +15,18 @@ internal data class CaseEdge(val id: UUID, val type: String, val source: UUID, v
     fun touches(node: UUID, end: RelationEnd) = node == if (end == RelationEnd.SOURCE) source else target
 }
 
+/**
+ * Sicht eines Prüffalls: Zwei pseudonymisierte Werte gespeicherter Objekte sind genau bei gleicher Textform gleich
+ * (SPEC-385 Nr. 4 a)); der Prüffall hat keine Schlüssel und nennt keine Gleichheitsformen.
+ */
+internal interface CaseFormView : PolicyReadView
+
 /** Die Modellprüfung benutzt allein die Ausgangslage des jeweiligen Prüffalls (SPEC-384 Nr. 4). */
 internal class ModelCaseState(
     private val objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
     private val edges: List<CaseEdge>,
 ) {
-    fun view(tx: Transaction, tenant: TenantId): PolicyReadView = object : PolicyReadView {
+    fun view(tx: Transaction, tenant: TenantId): PolicyReadView = object : CaseFormView {
         override val scope = tx.scope
         override val transaction = tx
 
@@ -30,6 +37,8 @@ internal class ModelCaseState(
         override fun page(typeId: String, after: UUID?, limit: Int) = objects.keys.asSequence()
             .filter { it.first == typeId && (after == null || it.second.toString() > after.toString()) }
             .sortedBy { it.second.toString() }.take(limit).map { checkNotNull(find(it.first, it.second)) }.toList()
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) = emptyList<EqualityForm>()
 
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) =
             edges.count { it.type == relationTypeId && it.touches(nodeId, end) }.toLong()

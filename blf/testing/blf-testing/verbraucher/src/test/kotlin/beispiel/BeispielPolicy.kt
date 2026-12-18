@@ -1,5 +1,6 @@
 package beispiel
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelStand
@@ -219,6 +220,9 @@ private class PolicyObjects : PolicyDataSource, UnitOfWork, ObjectSeed, PolicyFi
                 tx.checkScope()
                 return 0
             }
+
+            override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+                emptyList<EqualityForm>()
 
             override fun relations(
                 relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,

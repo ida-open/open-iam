@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -88,6 +89,12 @@ internal class GuardWorld(
     /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
     var failure: (() -> Throwable)? = null
 
+    /** Gespeicherte Gleichheitsformen je Typ, Objekt und Attribut, die `equalityForms` der Sicht nennt. */
+    val forms = mutableMapOf<Triple<String, UUID, String>, List<EqualityForm>>()
+
+    /** Ist er gesetzt, wirft `equalityForms` der Sicht, was er liefert. */
+    var formsFailure: (() -> Throwable)? = null
+
     /** Ist er gesetzt, wirft das Bilden der Sicht (`PolicyDataSource.view`), was er liefert. */
     var viewFailure: (() -> Throwable)? = null
 
@@ -127,6 +134,9 @@ internal class GuardWorld(
                 relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
             ): List<ViewRelation> =
                 failure?.let { throw it() } ?: view.relations(relationTypeId, nodeId, end, after, limit)
+
+            override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
+                formsFailure?.let { throw it() } ?: forms[Triple(typeId, objectId, attributeId)].orEmpty()
         }
     }
 
@@ -268,7 +278,7 @@ internal object GuardFixture {
 
     fun identity(vararg values: Pair<String, ObjectValue>, id: UUID = IDENTITY) = instance("identity", id, *values)
 
-    fun updated(before: ObjectInstance, after: ObjectInstance) = PlannedObjectChange(before, after)
+    fun updated(before: ObjectInstance, after: ObjectInstance) = PlannedObjectChange(before, after, emptyMap())
 
     fun added(type: String, source: UUID, target: UUID) =
         PlannedRelationChange(RelationRef(type, source, target), null, RelationState(false))

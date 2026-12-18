@@ -275,6 +275,7 @@ CREATE TABLE "obj_contract_object" (
     "a_calculated" JSONB,
     "a_name" JSONB NOT NULL,
     "a_pseudonym" TEXT,
+    "a_token" TEXT,
     "id" UUID NOT NULL,
     "schema_version" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
@@ -348,6 +349,8 @@ CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id",
 CREATE UNIQUE INDEX "ux_blf_recalculation_activation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "activation_cause_package_id", "cause_version");
 
 CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "cause_id", "cause_version");
+
+CREATE INDEX "ix_122dcb7eedd3d297" ON "obj_contract_object" ("tenant_id", "a_token");
 
 CREATE INDEX "ix_3d32a244dfe65bab" ON "obj_contract_object" ("tenant_id", "a_pseudonym");
 

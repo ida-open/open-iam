@@ -274,7 +274,7 @@ class ChangeEvaluationGuardTest {
             assertEquals(unavailable, world.check(unlinking, OWN), "entfernte Beziehung $missing")
         }
         val creating = change(
-            listOf(PlannedObjectChange(null, instance("org_unit", UNKNOWN))),
+            listOf(PlannedObjectChange(null, instance("org_unit", UNKNOWN), emptyMap())),
             listOf(added("identity_unit", IDENTITY, UNKNOWN)),
         )
         assertEquals(allow, world.check(creating, OWN))

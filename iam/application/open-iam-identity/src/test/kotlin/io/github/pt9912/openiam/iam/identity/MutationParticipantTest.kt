@@ -101,7 +101,8 @@ class MutationParticipantTest {
                 RecordSicht.Call("insertIfAbsent", ORG, emptyList(), null),
             ), sicht.calls)
             assertEquals(1L, revision(tx, ORG))
-            participant.applied(tx, welt.tenant, MutationChange(objects = listOf(PlannedObjectChange(null, unit))))
+            val creation = MutationChange(objects = listOf(PlannedObjectChange(null, unit, emptyMap())))
+            participant.applied(tx, welt.tenant, creation)
         }
 
         assertEquals(2, sicht.calls.size)
@@ -123,7 +124,7 @@ class MutationParticipantTest {
 
         assertTrue(ORG to LockMode.EXCLUSIVE in sicht.locks())
 
-        applied(MutationChange(objects = listOf(PlannedObjectChange(unit, null))))
+        applied(MutationChange(objects = listOf(PlannedObjectChange(unit, null, emptyMap()))))
 
         raised(1, revision(ORG))
         assertNull(revision(ASSIGNMENTS, unit.id))
@@ -159,7 +160,7 @@ class MutationParticipantTest {
                     RelationRef(RESPONSIBLE, UUID.randomUUID(), before.id),
                 )
                 participant.applied(tx, welt.tenant, MutationChange(
-                    objects = listOf(PlannedObjectChange(before, null)), removedRelations = relations,
+                    objects = listOf(PlannedObjectChange(before, null, emptyMap())), removedRelations = relations,
                 ))
                 assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
                 assertEquals(expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
@@ -188,7 +189,7 @@ class MutationParticipantTest {
 
         applied(MutationChange(addedRelations = listOf(RelationRef("identity_manager", person, manager))))
         applied(MutationChange(removedRelations = listOf(RelationRef("identity_unit", person, unit))))
-        applied(MutationChange(objects = listOf(PlannedObjectChange(instance(ORG_UNIT, unit), null))))
+        applied(MutationChange(objects = listOf(PlannedObjectChange(instance(ORG_UNIT, unit), null, emptyMap()))))
 
         raised(3, revision(ORG))
         raised(2, revision(ASSIGNMENTS, person))
@@ -253,7 +254,13 @@ class MutationParticipantTest {
     fun `die Anlage einer Identität schreibt ihren Datensatz des Lebenszyklus`() {
         val identity = instance(IDENTITY)
         val unit = instance(ORG_UNIT)
-        applied(MutationChange(objects = listOf(PlannedObjectChange(null, identity), PlannedObjectChange(null, unit))))
+        applied(
+            MutationChange(
+                objects = listOf(
+                    PlannedObjectChange(null, identity, emptyMap()), PlannedObjectChange(null, unit, emptyMap()),
+                ),
+            ),
+        )
 
         assertEquals(DirectoryState.ACTIVE, welt.tx { welt.directory.lifecycle(it, welt.tenant, identity.id) }?.state)
         assertNull(welt.tx { welt.directory.lifecycle(it, welt.tenant, unit.id) })
@@ -456,7 +463,7 @@ class MutationParticipantTest {
             if (refusal) throw RefusedDeletion()
             assertTrue(objects.delete(tx, welt.tenant, IDENTITY, identity.id, stored.version))
             participant.applied(tx, welt.tenant,
-                MutationChange(objects = listOf(PlannedObjectChange(stored, null))))
+                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))))
             val result = "{}"
             commands.put(tx, welt.tenant, CommandRecord(key, now, "digest", null, emptyList(), result, emptyList()))
             if (rollback) throw RefusedDeletion()

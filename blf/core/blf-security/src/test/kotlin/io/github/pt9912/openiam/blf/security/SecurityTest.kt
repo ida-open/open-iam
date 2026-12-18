@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.security
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
@@ -83,6 +84,9 @@ class SecurityTest {
             override fun page(typeId: String, after: UUID?, limit: Int) = emptyList<ObjectInstance>()
 
             override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+
+            override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+                emptyList<EqualityForm>()
 
             override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
                 emptyList<ViewRelation>()
