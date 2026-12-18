@@ -311,7 +311,8 @@ Je Satz der geltenden Fassung, soweit Teil A ihn geändert hat; Zellen aus der Z
 
 ### Fälle je Zelle
 
-U = `blf-process` (`make test`), I = `NeutralesUpgradeIntegrationTest` (`make integration-test-blf-persistence-postgresql`).
+U = `blf-process` (`make test`), I = `NeutralesUpgradeIntegrationTest`
+(`make integration-test-blf-persistence-postgresql`), D = `make e2e-embedded`.
 
 | Zelle | Fall |
 |---|---|
