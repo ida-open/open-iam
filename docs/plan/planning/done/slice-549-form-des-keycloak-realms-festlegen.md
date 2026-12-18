@@ -333,7 +333,8 @@ der Betreiber prüft die vier Rollen bis dahin selbst. Die Doku nennt keine Kenn
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) den Selbsttest, für
   `KC-E2E-007` (g) [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - V-10 (an den Architect): Der Satz „so adressiert jeder Aufruf allein diesen Realm“ in Nr. 1 c) ist unter einer
-  Kollation nach (1) zu eng. Träger [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md) Teil A
+  Kollation nach (1) zu eng. Träger [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md)
+  Teil A
   Nr. 1.
 - Klasse „Betreiber-Doku beschreibt Verhalten eines offenen Trägers“ (V-5, V-8): `checkMapping` (Vorlegen und
   Freigeben mit `CONNECTOR_CONFIGURATION_INVALID`, auch für Vergleichsform, Surrogat und Leerraum) trägt
