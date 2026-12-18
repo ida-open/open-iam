@@ -1,6 +1,6 @@
 # ADR-0123: Gleichheit pseudonymisierter Werte im Berechtigungsmodell über die Gleichheitsformen der Lesesicht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-18
 
