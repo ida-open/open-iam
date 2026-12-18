@@ -9,4 +9,4 @@
   Kandidaten mit dessen `decisionId`. `make e2e-embedded` endete im ersten Closure-Anlauf auf `9877dafee` rot; behoben
   in `ddb9b8748`, die Mutation ist in `9ad1540d2` rot gesehen.
 **Quelle:** [Code-Review](../../../../../../reviews/2026-12-18-slice-543-code.md) Nachschau N-1;
-  [Closure-Notiz](../../../../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md#7-closure-notiz) von slice-543.
+  [Closure-Notiz](../../../../done/slice-543-standwahl-ohne-eigenaenderungen.md#7-closure-notiz) von slice-543.

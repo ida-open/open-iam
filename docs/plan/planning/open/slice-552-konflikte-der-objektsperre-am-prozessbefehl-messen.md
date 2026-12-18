@@ -32,7 +32,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: Risiko aus §6 von [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md), an dessen
+Herkunft: Risiko aus §6 von [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), an dessen
 Closure ohne beobachteten Wert *weiter offen*. Der fällige `APPLY_COMMAND` unter `ObjectChanged.v2` sperrt das
 auslösende Objekt `EXCLUSIVE`, bevor er die Versionen liest; eine gleichzeitige Mutation desselben Objekts wartet oder
 endet nach `SPEC-401` Nr. 4 d) mit `CONFLICT` und wird wiederholt.

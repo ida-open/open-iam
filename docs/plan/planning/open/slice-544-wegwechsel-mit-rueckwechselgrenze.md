@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Zerlegung von [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
 Startabgleich in §3 (Rückführung „zu groß“); dieser Slice trägt dort Teil c). Die Bedrohung steht im Wortlaut in
-[slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md); dieser Slice schließt ihr Fenster über einen
+[slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); dieser Slice schließt ihr Fenster über einen
 Warteschritt.
 
 **Ziel:** Weicht der gewählte Weg vom gelaufenen ab, schreibt der Commit nach
@@ -47,7 +47,7 @@ Fremdgrundlage und belegt K-1 nach einem tatsächlich konsumierten Warteereignis
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kandidaten, Wahl, `prepare` und `apply`, die Folgeinstanz ohne Wegwechsel und `PROVENANCE_MISSING` —
-  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) liefert sie vorher; dieser Slice ersetzt
+  [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) liefert sie vorher; dieser Slice ersetzt
   dessen
   Zwischenausgang bei abweichendem Weg.
 - Eigenänderungen derselben Instanz, darunter der Fall „Eigenänderung hebt die Rückwechselgrenze nicht auf“ aus
@@ -138,7 +138,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) liegt in
 `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

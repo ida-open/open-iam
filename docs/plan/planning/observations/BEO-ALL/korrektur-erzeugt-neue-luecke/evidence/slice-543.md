@@ -9,4 +9,4 @@
   (`9877dafee`). Behoben in `ddb9b8748` mit der Löschung im Speicher; die Mutationen sind in `9ad1540d2` rot gesehen.
 **Quelle:** [Code-Review](../../../../../../reviews/2026-12-18-slice-543-code.md) F-4, Nachschau N-6;
   [Verifikation](../../../../../../reviews/2026-12-18-slice-543-verifikation.md) V-5;
-  [Closure-Notiz](../../../../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md#7-closure-notiz) von slice-543.
+  [Closure-Notiz](../../../../done/slice-543-standwahl-ohne-eigenaenderungen.md#7-closure-notiz) von slice-543.
