@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) · `SPEC-186` Nr. 2, 3 und 5 · `SPEC-460` Nr. 4 und 6 · `SPEC-385`
-Nr. 6.
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 2 d) und Nr. 4 · `SPEC-186` Nr. 2, 3 und 5 · `SPEC-460` Nr. 4, 5, 6 und 10 ·
+`SPEC-385` Nr. 6 · `SPEC-386` Nr. 4 a).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-364`
 
@@ -292,6 +292,8 @@ benannt. Negative (Wert für die Policy): unberührt, `proposedProtected` bleibt
 **Lesart:** `if` verlangt zwei Zweige genau desselben Typs, ohne Umwandlung `INTEGER` nach `DECIMAL` — wie `coalesce`
 im Modell und `if` im Leser der Regeln (`blf-rules`). So bleibt der Typ eines Restausdrucks statisch, wie
 slice-391 Frage 4 für `SPEC-386` Nr. 4 a) voraussetzt.
+Das ist eine Lesart, keine Festlegung: `SPEC-460` Nr. 5 nennt die Umwandlung `INTEGER` nach `DECIMAL`, Nr. 6 sagt
+nicht, ob sie für `T, T` von `if` gilt. Frage an den Architect in §6.
 
 **Gelesen wurden:** `SPEC-186` Nr. 1 bis 7, `SPEC-460` Nr. 1 bis 11, `SPEC-384` Nr. 1 bis 4, `SPEC-385` Nr. 1 bis 11,
 `SPEC-238` Nr. 1, slice-391 §3 und §7, slice-343 §3 und §6 (Archiv), slice-308 und slice-309 §1 und §2.
@@ -336,6 +338,14 @@ dasteht.
 
 - Neue Operatoren in der Auswertung des Modells erweitern, was eine Regel erlauben kann; ein Fehler dort gewährt ein
   Recht. Jede Familie braucht deshalb einen `DENY`-Fall.
+- Frage an den Architect (Lesart in §3, Verifikation F-4): Gilt die Umwandlung `INTEGER` nach `DECIMAL`
+  (`SPEC-460` Nr. 5) für die Zweige von `if` und die Argumente von `coalesce`? Der Code weist sie ab wie der Leser der
+  Regeln. Träger legt die Closure an.
+- Frage an den Architect (Review F-5): `SPEC-460` Nr. 10 a) sagt für jede Funktion außer `exists`, `isNull` und
+  `coalesce` ein fehlendes Ergebnis zu; `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`.
+  Vergleich, Logik und `containsItem` mit fehlendem Argument bleiben unbestimmt, sodass `isNull(eq(x, fehlend))`
+  unbekannt ist statt wahr. Ob `SPEC-385` Nr. 4 diese Lesart trägt, entscheidet der Architect; das Verhalten bestand
+  vor diesem Slice. Träger legt die Closure an.
 
 ## 7. Closure-Notiz
 

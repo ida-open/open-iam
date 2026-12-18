@@ -93,7 +93,9 @@ internal class ModelPackageReader(
         val resource = field.field("resource", ::ruleResource)
         val actions = field.field("actions") { actions(it, resource) }
         val attributes = field.held("attributes") { attributes(it, actions, resource) }
-        val condition = field.held("condition") { condition(it, ExpressionSources(resource?.let { known -> Held(known.type) })) }
+        val condition = field.held("condition") {
+            condition(it, ExpressionSources(resource?.let { known -> Held(known.type) }))
+        }
         val effect = field.field("effect") { effect ->
             when (effect.text()) {
                 "PROHIBITION" -> true

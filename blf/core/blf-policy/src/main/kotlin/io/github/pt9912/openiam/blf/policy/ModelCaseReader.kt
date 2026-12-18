@@ -455,7 +455,9 @@ internal class ModelCaseReader(
             }?.let { id to it }
         }.toMap()
 
-    /** Wert in der Textform seines Typs (SPEC-460 Nr. 4); jede andere ist ein Wert falschen Typs (SPEC-384 Nr. 4 d)). */
+    /**
+     * Wert in der Textform seines Typs (SPEC-460 Nr. 4); jede andere ist ein Wert falschen Typs (SPEC-384 Nr. 4 d)).
+     */
     private fun value(value: ModelField, property: PropertyDefinition): ObjectValue {
         val parsed = when (property.dataType) {
             DataType.TEXT -> TypedValue.Text(value.text())
@@ -495,8 +497,8 @@ internal class ModelCaseReader(
 
     /**
      * Liste mit Elementen vom Elementtyp von [property]; jeder Eintrag ist eine eigene Prüfung, bei `DECIMAL` auch
-     * gegen `@Decimal` des Attributs; bei `TEXT` hält die Zahl der Elemente `@Size`, wenn kein Element einen Verstoß hat
-     * (SPEC-384 Nr. 4 e) (4)).
+     * gegen `@Decimal` des Attributs; bei `TEXT` hält die Zahl der Elemente `@Size`, wenn kein Element einen Verstoß
+     * hat (SPEC-384 Nr. 4 e) (4)).
      */
     private fun listValue(value: ModelField, property: PropertyDefinition): ObjectValue = when (property.elementType) {
         DataType.TEXT -> ObjectValue.TextList(value.list().mapNotNull { item -> item.checked { it.text() } }).also {

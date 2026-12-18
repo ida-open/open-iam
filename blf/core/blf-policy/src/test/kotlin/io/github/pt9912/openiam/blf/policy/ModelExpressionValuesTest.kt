@@ -40,12 +40,7 @@ import org.junit.jupiter.api.Test
  * (nicht auswertbar), [LH-FA-33] Boundary (Regeln).
  *
  * Grenze: `eq` und `ne` zweier pseudonymisierter Werte sind unbekannt, auch bei gleicher Form; einen Vergleich über
- * Gleichheitsformen belegt die Klasse nicht.
- *
- * @spec SPEC-384 Nr. 4
- * @spec SPEC-385 Nr. 4 und 6
- * @spec SPEC-460 Nr. 4 und 10
- * @spec SPEC-186 Nr. 5
+ * Gleichheitsformen belegt die Klasse nicht. Die Kennungen trägt jeder Fall selbst.
  */
 class ModelExpressionValuesTest {
     private val flag = attr("resource", "flag")
@@ -79,8 +74,8 @@ class ModelExpressionValuesTest {
      * Zahlen vergleicht den Zahlenwert, nicht die Darstellung.
      *
      * @spec SPEC-384 Nr. 4
-     * @spec SPEC-460 Nr. 5, 6 und 8
-     * @spec SPEC-186 Nr. 2
+     * @spec SPEC-460 Nr. 6 und 7
+     * @spec SPEC-186 Nr. 7
      */
     @Test
     fun `je Familie ein Pruefall mit ALLOW und DENY`() {
@@ -126,7 +121,7 @@ class ModelExpressionValuesTest {
      * A2: Ein unbestimmter Wert macht `if` unbekannt, auch im nicht gewählten Zweig; die Erlaubnis gilt dann nicht.
      * Ein fehlender Zweig macht `if` fehlend, sodass `isNull` wahr ist.
      *
-     * @spec SPEC-460 Nr. 10 a) und b)
+     * @spec SPEC-460 Nr. 10 a), b), c) und d)
      * @spec SPEC-385 Nr. 4
      */
     @Test
@@ -144,6 +139,7 @@ class ModelExpressionValuesTest {
      * A3: Ein pseudonymisierter Wert der Sicht ist unter `exists` vorhanden und unter `isNull` nicht fehlend; `eq` und
      * `ne` zweier solcher Werte sind unbekannt, sodass weder die Bedingung noch ihre Verneinung erlaubt.
      *
+     * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
      * @spec SPEC-385 Nr. 4
      */
@@ -165,7 +161,9 @@ class ModelExpressionValuesTest {
      * ihn falsch, `eq` mit demselben Attribut auch bei gleicher Form unbekannt.
      *
      * @spec SPEC-384 Nr. 4
+     * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
+     * @spec SPEC-385 Nr. 4
      */
     @Test
     fun `Pruefall liest einen pseudonymisierten Wert als Form`() {

@@ -167,11 +167,11 @@ class MutationConditionReaderTest {
     }
 
     /**
-     * A5: SPEC-386 Nr. 4 a) mit SPEC-186 Nr. 5 — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
+     * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 c) — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
      * `isNull` nicht fehlend; in `eq` ist er unbekannt, auch neben einem offenen Teil.
      *
      * @spec SPEC-386 Nr. 4 a)
-     * @spec SPEC-186 Nr. 5
+     * @spec SPEC-460 Nr. 10 c)
      */
     @Test
     fun `pseudonymisierter Wert ist im Vergleich vorhanden und unbekannt`() {

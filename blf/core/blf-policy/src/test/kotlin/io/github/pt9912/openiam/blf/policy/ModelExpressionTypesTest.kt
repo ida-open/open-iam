@@ -27,11 +27,7 @@ import org.junit.jupiter.api.Test
  * [LH-FA-50] und [LH-FA-33] Boundary (Regeln).
  *
  * Grenze: Funktionen der Sammlungen und des Datums und die Literale `DATE`, `ENUM` und `LIST` nimmt der Leser nicht
- * an; ihren Verstoß an `op` bzw. `type` belegt [ModelPackageReadTest].
- *
- * @spec SPEC-460 Nr. 4, 5 und 6
- * @spec SPEC-186 Nr. 5
- * @spec SPEC-387 Nr. 9 b) (1)
+ * an; ihren Verstoß an `op` bzw. `type` belegt [ModelPackageReadTest]. Die Kennungen trägt jeder Fall selbst.
  */
 class ModelExpressionTypesTest {
     private val node = "$RULE.condition"
@@ -69,11 +65,15 @@ class ModelExpressionTypesTest {
 
     /**
      * T1, T2: `if` verlangt eine boolesche Bedingung und zwei Zweige genau desselben Typs; sein Typ ist der der
-     * Zweige. Eine Bedingung außerhalb von `BOOLEAN` ist ein Verstoß an ihr, ungleiche Zweige am Knoten, auch
-     * `INTEGER` gegen `DECIMAL`.
+     * Zweige. Eine Bedingung außerhalb von `BOOLEAN` ist ein Verstoß an ihr, ungleiche Zweige am Knoten. `if` steht in
+     * der Bedingung eines Modells.
      *
-     * @spec SPEC-460 Nr. 5 und 6
-     * @spec SPEC-186 Nr. 2
+     * Grenze: Zweige `INTEGER` und `DECIMAL` weist die Prüfung ab; ob die Umwandlung nach SPEC-460 Nr. 5 für `T, T`
+     * gilt, legt die Spezifikation nicht fest.
+     *
+     * @spec SPEC-460 Nr. 6 if
+     * @spec SPEC-186 Nr. 3 und 7
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `if verlangt boolesche Bedingung und Zweige desselben Typs`() {
@@ -100,7 +100,8 @@ class ModelExpressionTypesTest {
      * T3, T4: Das Literal `UUID` und ein Attribut `UUID` vergleichen sich unter `eq`; `DATE` ordnet sich gegen `DATE`.
      * `UUID` gegen `TEXT`, `UUID` unter `lt` und `DATE` gegen `DATETIME` sind Verstöße am Knoten.
      *
-     * @spec SPEC-460 Nr. 4, 5 und 6
+     * @spec SPEC-460 Nr. 5 und 6
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `UUID und DATE vergleichen sich nur mit ihrem Typ`() {
@@ -126,7 +127,10 @@ class ModelExpressionTypesTest {
      * T5: Ein `ENUM` vergleicht sich allein mit demselben Attribut; ein anderes `ENUM` mit derselben Werteliste, `TEXT`
      * und `lt` sind Verstöße am Knoten.
      *
+     * Grenze: Eine Konstante der Werteliste als Literal `ENUM` liest der Leser nicht; ein Literal `TEXT` ist keine.
+     *
      * @spec SPEC-460 Nr. 5 und 6
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `ENUM vergleicht sich allein mit demselben Attribut`() {
@@ -146,6 +150,7 @@ class ModelExpressionTypesTest {
      * Verstöße am Knoten.
      *
      * @spec SPEC-460 Nr. 5 und 6
+     * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `containsItem verlangt ein Element vom Typ der Liste`() {
