@@ -279,6 +279,29 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
   Die Zuordnung weiterer Identitäten einer Person nach `SPEC-348` liegt in IAM und ist Grenze im KDoc mit Träger
   slice-061.
 
+### Gebauter Stand (2026-12-18, Implementer)
+
+Die Datei-Tabelle oben ist der Plan; gebaut ist dieser Teil:
+
+| Datei / Komponente | Stand |
+|---|---|
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessCandidates.kt` | neu: Kandidatenauswertung, `PreparedProcessCommand`, `ProcessCandidateCommandHandler`; Signaturstand geschrieben, `StepInputs` unverändert |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update: Auswertung auf der Kandidatengrundlage mit Mandantenprüfung und direkten Positionen je Regel und Feld |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | neu: Objektsperre, Versionslesung, O und N, Wahl nach c), Folgegrundlage nach f), `PROVENANCE_MISSING` nach g) |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update: Vorbereiten, Rückgriff nach d), R-47, Folgeinstanz, `processBasis` am Regelergebnis; Instanzsperre nach den Objektzeilen, auch im Fehlerweg |
+| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update: `ASSIGN_ROLE` mit `prepare` ohne Schreiben und `apply` mit `assignmentRevision` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update: Standwahl an Objektsperre und Versionsherkunft der Persistenz gebunden |
+| `ProcessStandwahlTest`, `ProcessStepEvaluationTest` (`blf-testing`), `AssignmentGateTest` | Fälle der Tabelle oben, soweit gebaut |
+
+`ProcessInstances.kt` und `EngineObjectWriter.kt` blieben unverändert: Die Instanzfelder bestehen seit slice-057, die
+Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
+
+**Offen im Zweig** (Zeilen der Tabelle ohne gebauten Fall): `processSelection` am Audit-Ereignis (`SPEC-123`),
+`processBasis` im Decision Trace (`SPEC-456` Nr. 5), `prepare` und `apply` der Relationsbefehle, von `END_ASSIGNMENT`
+und `REQUEST_ASSIGNMENT` (sie laufen weiter über `execute` ohne Standwahl), die Sperrzeilen `ProcessDispatch` und
+`AssignmentGate` beim Entzug, die Zeile „Folgeinstanz zweimal“, das Beispiel und die Fallback-Probe im Durchstich und
+die Matrix aus `make spec-abdeckung`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

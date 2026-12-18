@@ -403,20 +403,24 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Eine Fremdänderung an einer Position, die N nicht liest, bringt ihre Urheber nicht in N.
+     * Eine Fremdänderung an einer Position, die N nicht liest, bringt ihre Urheber nicht in N; N wirkt hier wegen
+     * einer späteren relevanten Änderung allein mit deren Urhebern.
      *
      * @spec SPEC-401 Nr. 4 b)
      */
     @Test
     fun `irrelevante Fremdaenderung bleibt ohne Urheber`() {
+        val p4 = actor("p4", UUID.fromString("00000000-0000-0000-0000-0000000000a4"))
         version(1, mapOf("dept" to "berichte"), p1)
         val id = started(1, p1)
         version(2, mapOf("dept" to "berichte", "other" to "y"), p3)
+        version(3, mapOf("dept" to "berichte", "other" to "y", "role" to otherRole.toString()), p4)
         blocked += "p3"
 
         assertEquals(StepOutcome.STEPPED, stepAssign(id))
 
-        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(listOf(causes(p1, p4)), prepared)
+        assertEquals(otherRole.toString(), (applied.single().getValue("roleId") as TypedValue.Text).value)
     }
 
     /**
@@ -571,6 +575,30 @@ class ProcessStandwahlTest {
         assertEquals(causes(p3), followUp.triggerCauses)
         assertEquals(StartKey.followUp(id, "assign"),
             (rows.getValue(followUp.instanceId.toString()).fields["start_key"] as TypedValue.Text).value)
+    }
+
+    /**
+     * Die Folgeinstanz ist je Elterninstanz und Schritt eindeutig: Liegt sie unter ihrer Kennung schon vor, legt der
+     * Schritt keine zweite an und lässt die vorhandene unverändert.
+     *
+     * @spec SPEC-401 Nr. 4 f)
+     */
+    @Test
+    fun `Folgeinstanz bleibt eindeutig`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p3)
+        val key = StartKey.followUp(id, "assign")
+        val followUpId = UUID.nameUUIDFromBytes("$tenant|$key".toByteArray())
+        val present = Record(rows.getValue(id.toString()).fields + mapOf(
+            "instance_id" to RecordValue.Uuid(followUpId), "start_key" to TypedValue.Text(key),
+            "status" to TypedValue.Text(ProcessKernel.COMPLETED),
+        ))
+        rows[followUpId.toString()] = present
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertTrue(present === rows.getValue(followUpId.toString()))
     }
 
     /**
