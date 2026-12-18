@@ -91,24 +91,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung (Teil A): `SPEC-220` Nr. 6 a) nennt Nr. 1 bis 4 aus §1, ohne ADR und Slice im Text, mit Zeile in der
+- [x] Festlegung (Teil A): `SPEC-220` Nr. 6 a) nennt Nr. 1 bis 4 aus §1, ohne ADR und Slice im Text, mit Zeile in der
       Historie; ein Spec-Review unter `docs/reviews/` liegt vor, bevor der erste Fall entsteht.
-- [ ] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
+- [x] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
       Wortlaut: Rollenname (genau `default-roles-` + Realm nach `lowercase()` · gleich nur unter einer anderen
       Sprachumgebung · allein in der Schreibweise verschieden · fremd) gegen Ort (Positivliste · Zielvorgabe
       `assignments` · gehalten in `readState`) gegen Realm (mit `I` · mit `İ` · ohne beide). Jeder Satz der neuen
       Festlegung steht in der Satztabelle mit Zelle und Fall, Probe mit Träger oder Ausnahme mit Grund (`checkMapping`
       → slice-247, `listAccounts` → slice-510). Jeder neue Fall trägt `@spec SPEC-220 Nr. 6 a)` und wird unter der
       Mutation aus §1 rot; `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+      Abgehakt mit Verifikation V-1: Unter der Mutation aus §1 (M1) werden zwei der vier neuen Fälle rot; jeder neue
+      Fall wird unter wenigstens einer der Mutationen M1 bis M4 aus §3 rot, der Mengen-Fall unter M2 und M3, der Fall
+      „allein in der Schreibweise“ unter M4 ([Verifikation](../../../reviews/2026-12-18-slice-548-verifikation.md)).
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: `docs/user/ziele-und-quellen.md` nennt die Abweisung, wenn Teil A eine für den Betreiber sichtbare
+- [x] Doku-Update: `docs/user/ziele-und-quellen.md` nennt die Abweisung, wenn Teil A eine für den Betreiber sichtbare
       Reaktion festlegt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+      Offen, bis der Operator der Lesart in §7 zugestimmt hat: Der Ausgang von Risiko 1 gilt erst mit dieser
+      Zustimmung.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -195,7 +200,8 @@ Zeilen: `SPEC-220` Nr. 6 a).
 
 - `checkMapping` (slice-247), `listAccounts` (slice-510) — wie §1.
 - Realm außerhalb der Form `[A-Za-z0-9._-]{1,255}`: Der Connector weist ihn ab; die Namen für `İ` und Litauisch prüft
-  der Mengen-Fall, nicht der Weg über den Connector. Träger offen (Bericht an die Closure).
+  der Mengen-Fall, nicht der Weg über den Connector. Träger:
+  [slice-549](../open/slice-549-form-des-keycloak-realms-festlegen.md), angelegt an der Closure.
 
 **Mutation (geplant):** `Grants.standardRole` zurück auf den Vergleich allein mit
 `"default-roles-" + realm.lowercase()`; der Fall mit einem Realm mit `I` und dem Namen unter türkischer
@@ -237,10 +243,18 @@ dasteht.
 
 - Die Abweisung über alle Sprachumgebungen trifft eine fremde Realm-Rolle, deren Name zufällig der Form unter einer
   anderen Sprachumgebung gleicht (Realm ohne Standard-Rolle unter diesem Namen); sie wäre dann nicht zuordenbar —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen als Risiko der Lieferung, weil Teil A den Fall ausdrücklich festlegt: Nach `SPEC-220` Nr. 6 a)
+  (2) gilt eine fremde Realm-Rolle unter einem der Namen als Standard-Rolle, wird nie zugeordnet, nie entzogen und
+  nicht geliefert; der Fall „eine gehaltene Realm-Rolle unter dem Namen nach Türkisch …“ belegt es. Der Ausgang gilt
+  erst mit der Zustimmung des Operators zur Lesart in §7; liest der Operator
+  [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) anders, ist das Risiko
+  eingetreten, und die Closure legt einen Change Request unter `docs/plan/cr/` und einen Folge-Slice an.
 - Teil A ändert die Sicht in `readState` (Teil A Nr. 3); dann ändert sich ein Fall der Integrationseinheit
-  `integration-open-iam-connector-keycloak-jdk21`, und die Closure fährt `make integration-test` — **Ausgang:** bei
-  Closure.
+  `integration-open-iam-connector-keycloak-jdk21`, und die Closure fährt `make integration-test` — **Ausgang:**
+  entfallen. Teil A Nr. 3 verbirgt zusätzlich allein die Namen unter Türkisch und Litauisch; kein Fall der
+  Integrationseinheit nennt einen solchen Namen, und keiner änderte sich im Diff. Die Einheit lief trotzdem, weil der
+  Hauptquelltext des Connectors sich änderte: `make integration-test-open-iam-connector-keycloak` mit `PASS`, Stempel
+  in `e579678fa`, gültig laut `make stempel-check` der Verifikation.
 
 ## 7. Closure-Notiz
 
@@ -256,7 +270,82 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Teil A: Festlegung in `056a6ddaf`, [Spec-Review](../../../reviews/2026-12-18-slice-548-spec.md) in
+`4ff2e017c` (F-1 MEDIUM, F-2 LOW, F-3 INFO; nicht blockierend), beide auf `main` vor dem ersten Fall (`140b25c82`).
+Teil B: Plan in `ea6d376e7`, Fälle und Code in `140b25c82`, Stempel und Matrix in `e579678fa`.
+[Code-Review](../../../reviews/2026-12-18-slice-548-code.md) in `42fc2267f` (F-1 LOW, F-2 INFO; nicht blockierend).
+[Verifikation](../../../reviews/2026-12-18-slice-548-verifikation.md) in `a110770d8` an `e579678fa`: DoD bestätigt,
+Mutationen M1 bis M4 selbst gefahren, je neuer Fall rot unter wenigstens einer; V-1 LOW, V-2 und V-3 INFO.
+
+**Gates und Stempel.** `make gates` ist auf `e579678fa` grün; die Verifikation bestätigt den Gate-Nachweis an diesem
+Commit in einer Wegwerfkopie. `make integration-test-open-iam-connector-keycloak` mit `PASS`, Stempel in `e579678fa`.
+`make stempel-check` nennt laut Verifikation keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `make spec-abdeckung` ohne Befund, Matrix
+bytegleich mit der eingecheckten. Den Stand nach dieser Notiz hält `make gates` vor dem Merge.
+
+**E2E.** Ausgang der Pflicht nach `SPEC-542` Anm. 10 Nr. 7: kein Auslöser. Der Diff gegen `main` berührt keine Datei
+unter `referenzanwendung/`, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines E2E-Targets;
+`stempel/test-referenzanwendung-*` liegt unter `stempel/` (Verifikation, DoD-Zeile `make gates`). Kein E2E-Target
+läuft an dieser Closure ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), solange
+der Zweig bis zum Merge keinen Auslöser aufnimmt; `main` (`8bb9b7efd`) ist Vorfahr des Zweigs.
+
+**Lesart zur Sicht (Spec-Review F-1, Verifikation V-3) — Frage an den Operator.** `SPEC-220` Nr. 6 a) (2) liest
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e), Absatz „Sicht“ („Die
+Standard-Rolle des Realms meldet und ändert es nicht, und die Positivliste darf sie nicht nennen“), so: Alle bis zu
+drei Namen der Standard-Rolle werden verborgen, auch eine fremde Realm-Rolle unter einem dieser Namen; sie wird nie
+zugeordnet, nie entzogen und weder in `readState` noch in `listAccounts` geliefert. Maßgeblich ist
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e); das Lastenheft nimmt
+wörtlich allein „die Standard-Rolle des Realms“ aus. Das Spec-Review hält die Lesart für tragbar: Die Gegen-Lesart
+(allein der Name nach `lowercase()`) bräche auf einem Server unter Türkisch, Aserbaidschanisch oder Litauisch zwei
+Sätze desselben Absatzes, und anlegen kann eine solche Rolle nur, wer Rollen des Realms definieren darf. Die Frage an
+den Operator: *Trägt
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) diese Lesart?* Ja:
+Risiko 1 aus §6 ist entfallen, und die DoD-Zeile zu den Risiken wird gesetzt. Nein: Change Request zum Lastenheft unter
+`docs/plan/cr/` und Folge-Slice; erst dann gilt ein Ausgang. Bis zur Antwort bleibt die DoD-Zeile zu den Risiken offen.
+
+**Benannte Grenze mit Träger.** Realm-Form `[A-Za-z0-9._-]{1,255}` in `Call.realm` ohne Spec-Stelle (Code-Review F-1,
+Verifikation V-2): Träger [slice-549](../open/slice-549-form-des-keycloak-realms-festlegen.md) — Architect entscheidet,
+ob die Form Vertrag wird (`SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2) oder weitere Realms angenommen werden; dann Bau,
+Fälle für `İ` und Litauisch über den Connector-Weg, Betreiber-Doku. Ebenda Teil A Nr. 4: der Wortlaut der Klammern
+nach Spec-Review F-2.
+
+**Ohne Handlung.** Spec-Review F-3 (INFO): bestätigt Keycloak 26.8.2 und JDK 21 am gepinnten Stand, kein Befund.
+Code-Review F-2 (INFO): Die Betreiber-Doku nennt die Abweisung durch `checkMapping` als Zielbild neben dem Ausgang,
+der heute eintritt; `checkMapping` trägt
+[slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), dessen Plan die Standard-Rolle unter
+jedem ihrer Namen nennt.
+
+- **Was hat funktioniert:** Die Reihenfolge „Teil A mit Spec-Review auf `main`, dann Plan mit Zustandsraum, dann
+  Code“ hielt: Teil B musste nichts raten (Spec-Review, Negativbefund „Raten in Teil B“), und die Messung vor dem
+  Code fand die Realm-Form als Grenze, bevor ein Fall sie stillschweigend festschrieb. Die Menge der Namen kommt aus
+  `Locale` statt aus Ersetzung von Hand; das Orakel der Verifikation bestätigt sie über alle Sprachumgebungen der JVM.
+- **Was ging anders als geplant:** Die DoD band jeden neuen Fall an die eine Mutation aus §1, während §3 vier
+  Mutationen je Teil der Bedingung plante; zwei Fälle konnten unter der Mutation aus §1 nicht rot werden (V-1).
+  Die Grenze der Realm-Form stand bis zur Closure mit „Träger offen“ im Plan.
+- **Steering-Loop-Eintrag:**
+  - *Benannte Spec-Lücke mit Träger:* Die Form des Realms, die der Keycloak-Connector annimmt, steht in keiner
+    Spec-Stelle; ein Betreiber mit einem Realm außerhalb von `[A-Za-z0-9._-]{1,255}` erhält dauerhaft
+    `MAPPING_VIOLATION`, ohne dass Spezifikation oder Betreiber-Doku es nennen. Träger
+    [slice-549](../open/slice-549-form-des-keycloak-realms-festlegen.md); Register `BEO-ALL/spec-luecke-ohne-traeger`.
+  - *Gezählt, keine neue Regel:* `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (V-1) steht mit diesem Slice bei
+    2×; die Regel aus [`.claude/agents/planner.md`](../../../../.claude/agents/planner.md) zur DoD eines Test-Slice
+    (Zustandsraum und Satztabelle) nennt die Rot-Bedingung je Fall nicht. Keine Regel unter 3×.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-548.md` angelegt in
+  `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger` (Spec-Review F-1, V-3; dieselbe Klasse wie Spec-Review
+  F-2 zu slice-440; 7×), `BEO-ALL/abschliessende-liste-unvollstaendig` (Spec-Review F-2; 14×),
+  `BEO-ALL/spec-luecke-ohne-traeger` (Code-Review F-1, V-2; 17×) und
+  `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (V-1; 2×). Kein neues Verzeichnis: Jede Klasse dieses Slice hat
+  eine vorhandene Kennung. Keine Klasse erreicht mit diesem Slice genau drei Evidence-Dateien; die drei über der
+  Schwelle sind schon verkörpert. Ohne Eintrag: Spec-Review F-3 und Code-Review F-2 (INFO, oben).
+- **Folge-Slices:** [slice-549](../open/slice-549-form-des-keycloak-realms-festlegen.md) (Form des Keycloak-Realms
+  festlegen) — ist eine Datei in `open/`, eingetragen in [wave-004-kern](../wave-004-kern.md). Getragen von bestehenden
+  Slices, je mit dem Satz im Plan: [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md)
+  (`checkMapping`) und
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (`listAccounts`).
+- **Risiken aus §6:** Risiko 1 entfallen, gilt mit der Zustimmung des Operators zur Lesart oben (sonst eingetreten:
+  Change Request und Folge-Slice); Risiko 2 entfallen mit Grund — je in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
