@@ -12557,7 +12557,7 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    Passwortattribute sind nicht Teil der Abbildung. Für Service-Accounts gilt Nr. 8. Was diese Nummer über Antworten und
    Wirkungen von Keycloak sagt, ist vorausgesetztes Verhalten des Ziels, keine Zusage des Systems; je unterstützter
    Version (SPEC-170) belegen es die genannten Fälle.
-   - a) **Verwaltungs-Realm:** Der Realm `master` (Vergleich ohne Groß-/Kleinschreibung) ist kein Ziel; er führt keinen
+   - a) **Verwaltungs-Realm:** Der Realm `master` (Vergleich nach c) (1)) ist kein Ziel; er führt keinen
      Client `realm-management`. `checkMapping` meldet eine Abbildung, deren `scope.realm` ihn nennt, als Verstoß am Feld
      `scope`, sodass Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` abgewiesen werden (SPEC-450 Nr. 3);
      eine Verbindung entsteht dabei nicht. Erreicht eine solche Abbildung den Connector dennoch in `readState`, `apply`
@@ -12566,24 +12566,49 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      c)), weist `checkMapping` ab; Keycloak führt nach SPEC-365 Nr. 3 keine Ausnahme. Erreicht sie den Connector
      dennoch und verlangt die Zielvorgabe eine Anlage, endet `apply` in beiden Formen dauerhaft mit
      `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und ohne `recordCreation`; `NONE` ist nie der Name eines Attributs.
-   - c) **Name des Realms:** `scope.realm` nennt genau einen Namen. Der Connector nimmt jeden Namen an, der nicht allein
-     aus Leerraum besteht (`isBlank()` der JVM, auch leer), höchstens 255 Codepunkte hat, keines der Zeichen
+   - c) **Name des Realms:** `scope.realm` nennt genau einen Namen. Der Connector nimmt jeden Namen an, der nicht leer
+     ist, weder mit Leerraum beginnt noch endet (`Character.isWhitespace` der JVM), kein einzelnes Surrogat enthält,
+     höchstens 255 Codepunkte hat, keines der Zeichen
      `:` `/` `?` `#` `@` `!` `$` `&` `(` `)` `*` `+` `,` `;` `=` `[` `]` `\` enthält und weder `.` noch `..` ist,
-     auch mit Zeichen außerhalb von ASCII (`Müller`, `İzmir`). Für `master` gilt a), Zeichen für Zeichen ohne
-     Groß-/Kleinschreibung verglichen, also auch für `maſter` mit `ſ` (`U+017F`). Sonst gilt der Name genau, mit
+     auch mit Zeichen außerhalb von ASCII (`Müller`, `İzmir`). Außer im Vergleich nach (1) gilt der Name genau, mit
      Groß-/Kleinschreibung und ohne Unicode-Normalisierung. In die Adressen der Admin API und des Token-Endpunkts
      setzt der Connector ihn als ein Pfadsegment, in UTF-8 prozentkodiert nach RFC 3986, jedes Zeichen außer `A`–`Z`,
-     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so adressiert jeder Aufruf allein diesen Realm. Einen anderen Namen und
-     eine Abbildung mit keinem oder mehr als einem Namen behandelt er wie den Realm `master` nach a): `checkMapping`
-     meldet einen Verstoß am Feld `scope`, und `readState`, `apply` und `listAccounts` enden dauerhaft mit
-     `MAPPING_VIOLATION`, ohne Verbindung und ohne Token. Ein Name, den der Connector annimmt und den das Ziel nicht
-     führt, ist eine unbekannte Realm-Zuordnung: Der erste Aufruf endet mit `TARGET_DEFINITION_MISSING` (SPEC-135).
-     **Vorausgesetztes Verhalten:** Keycloak weist beim Anlegen eines Realms einen allein aus Leerraum bestehenden
-     Namen und einen mit einem dieser Zeichen ab und dekodiert das Pfadsegment vor der Suche nach dem Realm. Den
-     Namen legt es in einer Spalte mit 255 Zeichen ab; PostgreSQL zählt darin Codepunkte, eine Datenbank, die
-     UTF-16-Einheiten zählt, führt eine Teilmenge davon. Einen Namen über 255 Codepunkte führt keine von beiden.
-     Die Anfragezeile nimmt Keycloak bis 32779 Zeichen an; ein angenommener Name belegt kodiert höchstens 3060 davon.
-     Einen Realm `.` oder `..` erreicht der Connector nicht, weil ein solches Segment im Pfad keinen Namen trägt.
+     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so adressiert jeder Aufruf allein diesen Realm, und zwei Namen ergeben
+     nie dasselbe Segment.
+     Einen anderen Namen und eine Abbildung mit keinem oder mehr als einem Namen behandelt er wie den Realm `master`
+     nach a): `checkMapping` meldet einen Verstoß am Feld `scope`, und `readState`, `apply` und `listAccounts` enden
+     dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token. Ein Name, den der Connector annimmt und den
+     das Ziel nicht führt, ist eine unbekannte Realm-Zuordnung: Der erste Aufruf endet mit `TARGET_DEFINITION_MISSING`
+     (SPEC-135).
+     - (1) **Vergleich mit `master`:** Die Datenbank von Keycloak (die gepinnte Version kennt PostgreSQL, MySQL,
+       MariaDB, TiDB, SQL Server, Oracle und die eingebaute H2) vergleicht Namen nach ihrer Kollation; diese kann
+       Groß-/Kleinschreibung, Akzente, Breite, ignorierbare Zeichen und Leerzeichen am Ende übergehen und Buchstaben
+       ohne Zerlegung einem anderen gleichsetzen (`ß` = `s` unter `utf8mb4_general_ci`). Als `master` nach a) gilt
+       deshalb jeder Name, dessen Vergleichsform sich als `master` lesen lässt. Die Vergleichsform ist der nach NFKD
+       zerlegte Name ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und den übrigen Buchstaben der lateinischen
+       Schrift (`Character.UnicodeScript.LATIN`), mit `A`–`Z` kleingeschrieben. Sie lässt sich als `master` lesen,
+       wenn sie sechs Zeichen hat und jedes davon der Buchstabe von `master` an seiner Stelle oder ein lateinischer
+       Buchstabe außerhalb von ASCII ist (`MASTER`, `maſter`, `mästér`, `ｍａｓｔｅｒ`, `mas` `U+00AD` `ter`, `maßter`,
+       `masŧer`). Abgewiesen sind damit auch andere Realms, etwa `mas-ter` und `mæster`.
+     - (2) **Grenze:** Liest eine Kollation `master` aus einem Namen, dessen Vergleichsform sich nicht so lesen lässt,
+       etwa weil sie einen Buchstaben einer anderen Schrift einem lateinischen gleichsetzt oder einen lateinischen
+       Buchstaben als zwei Buchstaben von `master` liest, erkennt der Connector das nicht: Die Abbildung wird
+       freigegeben und erst beim Aufruf abgewiesen. Die Wirkung begrenzt der Selbsttest (Nr. 9): Der Aufruf erhält ein
+       Token nur, wenn die Zugangsdaten des Connectors im Verwaltungs-Realm gelten, sonst endet er mit
+       `CREDENTIALS_INVALID`; erhält er eines, findet der Selbsttest dort den Client `realm-management` nicht
+       (Nr. 1 a)), und der Aufruf endet nach Nr. 9 a) mit `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf und ohne
+       Schreiben.
+     - (3) **Vorausgesetztes Verhalten,** belegt in der Integrationseinheit des Connectors (SPEC-542): Keycloak
+       dekodiert das Pfadsegment genau einmal vor der Suche nach dem Realm, und ein angenommener, nicht geführter Name
+       aus 255 Codepunkten mit je vier Bytes in UTF-8 (kodiert 3060 Zeichen) endet am Token-Endpunkt mit 404, nicht mit
+       einer anderen Antwort; die gepinnte Version nimmt Anfragezeilen bis 32779 Zeichen an.
+     - (4) **Gelesener Stand, keine Zusage:** Die übrigen Grenzen folgen dem Code der gepinnten Version, kein Fall
+       belegt sie: Keycloak weist beim Anlegen eines Realms einen allein aus Leerraum bestehenden Namen und einen mit
+       einem der Zeichen oben ab und legt den Namen in einer Spalte mit 255 Zeichen ab (PostgreSQL zählt Codepunkte,
+       eine Datenbank mit UTF-16-Einheiten führt eine Teilmenge). Weicht eine Version davon ab, weist der Connector
+       womöglich einen Realm ab, den das Ziel führt, oder nimmt einen an, den es nicht führt; dann gilt
+       `TARGET_DEFINITION_MISSING` oben. Ein Realm mit Leerraum am Anfang oder Ende, mit einem einzelnen Surrogat und
+       der Realm `.` oder `..` bleiben unerreichbar, auch wenn Keycloak sie führt.
 2. **Operationen:** Die Mengen sind geschlossen (SPEC-121 Nr. 1): Benutzer suchen (nach dem Abgleichsmerkmal mit exaktem
    Vergleich, `exact=true`, seitenweise mit `first` und `max`; der Connector prüft die Gleichheit mit dem gelesenen
    `username` nochmals, Teiltreffer scheiden aus), lesen, anlegen, Stammdaten ändern, aktivieren bzw. deaktivieren und
@@ -12670,8 +12695,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      Gruppe gelten genau, mit Groß-/Kleinschreibung: in `sameGrant`, in den Differenzen und beim Auflösen einer Rolle
      aus den Zuordnungen und den zuweisbaren Rollen (Nr. 2). Eine Zuordnung, die sich von einer der Positivliste allein
      in der Schreibweise unterscheidet, liegt außerhalb der Positivliste (Nr. 10 c)). Unter den Namen im Ziel vergleicht
-     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3), den Realm `master` (Nr. 1 a)) und den
-     Namensanfang `service-account-` (Nr. 8 a)); die Standard-Rolle erkennt er genau nach a). Vorausgesetzt
+     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3) und den Namensanfang
+     `service-account-` (Nr. 8 a)), den Realm `master` nach seiner Vergleichsform (Nr. 1 c) (1)); die Standard-Rolle
+     erkennt er genau nach a). Vorausgesetzt
      ist, dass Keycloak Rollennamen, `clientId` und Gruppenpfade selbst genau vergleicht; ob seine Datenbank dabei die
      Schreibweise unterscheidet, entscheidet ihre Sortierung. Unterscheidet sie sie nicht, führt das Ziel je Name nur
      eine Schreibweise: Eine Zuordnung, die in anderer Schreibweise verlangt wird, endet mit
@@ -17589,7 +17615,7 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
 | THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung über einen Port, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
-| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte in der Software, Geltungsbereich (SPEC-146), ausgeschlossene Felder der Abbildung (SPEC-452 Nr. 2 l)); die Pflichtkonfiguration (SPEC-212) begrenzt im Ziel allein, was SPEC-212 je Ziel nennt; im Übrigen ist die technische Identität wie ein Administrator ihres Bereichs zu schützen. Nicht verhindert: Ein Eskalationsversuch, den das Ziel verweigert, erscheint als `INSUFFICIENT_RIGHTS`, wo die Antwort ihn nicht vom fehlenden Recht unterscheidet (SPEC-146 Nr. 2); eine Definition, die der Betreiber durch eine gleichnamige ersetzt, gilt mit ihrem neuen Inhalt (SPEC-146 Nr. 1); ein Mitglied ohne Benutzer bleibt in einer SCIM-Gruppe stehen, und vergibt der Dienst die `id` eines gelöschten Benutzers erneut, erhält der neue Benutzer die Mitgliedschaft (SPEC-142 Nr. 2) | SEC-15, CLOUD-E2E-006, SCIM-E2E-011, KC-E2E-007, CLOUD-E2E-014, LDAP-E2E-010, JDBC-E2E-013, SCIM-E2E-009 |
+| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies, bei Keycloak Wirkung im Verwaltungs-Realm über einen Namen, den die Kollation der Datenbank von Keycloak als `master` liest, bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte in der Software, Geltungsbereich (SPEC-146), bei Keycloak kein Name des Realms mit der Vergleichsform `master` (SPEC-220 Nr. 1 c) (1)), ausgeschlossene Felder der Abbildung (SPEC-452 Nr. 2 l)); die Pflichtkonfiguration (SPEC-212) begrenzt im Ziel allein, was SPEC-212 je Ziel nennt; im Übrigen ist die technische Identität wie ein Administrator ihres Bereichs zu schützen. Nicht verhindert: Ein Eskalationsversuch, den das Ziel verweigert, erscheint als `INSUFFICIENT_RIGHTS`, wo die Antwort ihn nicht vom fehlenden Recht unterscheidet (SPEC-146 Nr. 2); eine Definition, die der Betreiber durch eine gleichnamige ersetzt, gilt mit ihrem neuen Inhalt (SPEC-146 Nr. 1); ein Mitglied ohne Benutzer bleibt in einer SCIM-Gruppe stehen, und vergibt der Dienst die `id` eines gelöschten Benutzers erneut, erhält der neue Benutzer die Mitgliedschaft (SPEC-142 Nr. 2); eine Gleichsetzung mit `master` durch die Kollation über die Vergleichsform hinaus erkennt der Keycloak-Connector nicht; dann hält erst der Selbsttest den Aufruf ohne Schreiben auf, und auch nur, wenn seine Zugangsdaten im Verwaltungs-Realm gelten (SPEC-220 Nr. 1 c) (2), Nr. 9 a)) | SEC-15, CLOUD-E2E-006, SCIM-E2E-011, KC-E2E-007, CLOUD-E2E-014, LDAP-E2E-010, JDBC-E2E-013, SCIM-E2E-009 |
 | THR-021 | T | Injection über Attributwerte in Anweisungen und Filtern des Ziels (SQL bei JDBC, Suchfilter und Distinguished Name bei LDAP, Filter bei SCIM) bei DF-07/DF-11; A-01 | Beide | Hoch | Parametrisierte Anweisungen, Bezeichner nur aus der Abbildung, Maskierung nach Standard (SPEC-148, SPEC-144, SPEC-142) | SEC-16 |
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141) | SEC-17 |
 | THR-023 | E | Nicht berechtigte Wiederaufnahme oder Verwerfen eines quarantänierten Auftrags bei DF-01/02; A-04 | Beide | Hoch | Deny-by-default für die manuelle Entscheidung, Audit auch der Ablehnung (SPEC-119 Nr. 3, SPEC-123), kein Entscheiden über Aufträge der eigenen Person | SEC-18, SEC-76 |
@@ -27460,5 +27486,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Standard-Rolle unter jeder Kleinschreibung des Realms, ohne Sprache sowie nach den Regeln von Unicode für Türkisch, Aserbaidschanisch und Litauisch, an jeder Stelle wie die Standard-Rolle, auch in `readState` und `listAccounts` nicht geliefert; vorausgesetzte Bildung des Namens in der Sprachumgebung des Servers und Grenze (SPEC-220 Nr. 6 a) und b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms festgelegt, jeder Name, den Keycloak beim Anlegen zulässt, außer `.`, `..` und `master`, als prozentkodiertes Pfadsegment; ein anderer Name wie `master` als Verstoß am Feld `scope` bzw. mit `MAPPING_VIOLATION` ohne Verbindung (SPEC-220 Nr. 1 c)); Kleinschreibungen der Standard-Rolle mit `SpecialCasing.txt` als maßgeblicher Regel, Fälle in Klammern als Beispiele (SPEC-220 Nr. 6 a)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Name des Realms ohne Leerraum am Anfang und Ende und ohne einzelnes Surrogat; `master` nach einer Vergleichsform gegen Gleichsetzungen der Kollation, mit Grenze; vorausgesetztes Verhalten auf das belegte Dekodieren und die Antwort auf den längsten Namen beschränkt, übrige Grenzen als gelesener Stand (SPEC-220 Nr. 1 c)); Bedrohung des Verwaltungs-Realms über die Kollation (THR-020); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Vergleichsform des Realms `master` mit lateinischen Buchstaben außerhalb von ASCII als Platzhalter (`maßter`); Grenze auf den Rest beschränkt, mit dem Selbsttest als begrenzender Wirkung, auch bei THR-020; Nr. 1 a) und Nr. 6 b) verweisen auf die Vergleichsform (SPEC-220 Nr. 1 a), c) und Nr. 6 b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Fall `ARCH-NEG-40`: Keine Hauptquelle unter `blf/` außer Testkit und Workern gibt Arbeit an eine Coroutine oder einen anderen Thread ab, damit ein Ladevertrag und die Auswertung seiner Abweisung im selben Thread laufen (SPEC-082, SPEC-041 i)); `execute` führt `work` im Thread seines Aufrufers aus (SPEC-441 Nr. 2 a)); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
 | 2026-12-18 | Fall `ARCH-NEG-40` geschärft: auch `Thread.ofVirtual`, `Thread.ofPlatform` und `Thread.startVirtualThread`, Kommentar und Zeichenkette ohne Befund, Zonen ohne Befund mit Grund einschließlich des Fristwächters nach SPEC-382 Nr. 3, Grenze; Begründung über die Prüfung beim Laden statt „Ladevertrag“ (SPEC-082); Vertragsfall `PERS-CT-27` zum Thread von `work`, `Transaction` gültig im Thread des Aufrufers (SPEC-441 Nr. 2 a), b) und Nr. 9); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |

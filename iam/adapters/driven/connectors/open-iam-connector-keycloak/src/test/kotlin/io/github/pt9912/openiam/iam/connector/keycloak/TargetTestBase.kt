@@ -50,6 +50,9 @@ abstract class TargetTestBase {
 
     @Volatile
     protected var tokens = 0
+
+    /** Die Pfade der Aufrufe des Token-Endpunkts, kodiert, wie sie den Server erreichen. */
+    protected val tokenPaths: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected var plainCalls = 0
     /** Threads der Testserver; ein Handler, der wartet, hält die übrigen nicht auf. */
     protected val workers = Executors.newCachedThreadPool()
@@ -82,7 +85,7 @@ abstract class TargetTestBase {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
-        val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply() else recordedReply(key, path, request)
+        val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply(path) else recordedReply(key, path, request)
         val status = if (answered == HANG) {
             released.await()
             204
@@ -98,8 +101,9 @@ abstract class TargetTestBase {
     }
 
     /** Antwort, Rumpf und Ort einer Weiterleitung des Token-Endpunkts. */
-    private fun tokenReply(): Triple<Int, String, String?> {
+    private fun tokenReply(path: String): Triple<Int, String, String?> {
         tokens++
+        tokenPaths += path
         val location = tokenRedirect
         return if (location != null) Triple(302, "", location) else Triple(200, """{"access_token":"t$tokens"}""", null)
     }

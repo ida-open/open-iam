@@ -42,10 +42,10 @@ internal class KeycloakTestumgebung : AutoCloseable {
         }
     }
 
-    private fun token(): String {
+    private fun token(realm: String): String {
         val form = "grant_type=client_credentials&client_id=openiam-fixture&client_secret=" +
             URLEncoder.encode(fixtureSecret, Charsets.UTF_8)
-        val request = HttpRequest.newBuilder(base.resolve("/realms/$REALM/protocol/openid-connect/token"))
+        val request = HttpRequest.newBuilder(base.resolve("${realmPath("/realms", realm)}/protocol/openid-connect/token"))
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form)).build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())
@@ -53,10 +53,13 @@ internal class KeycloakTestumgebung : AutoCloseable {
         return (JsonReader.read(response.body()) as Map<*, *>)["access_token"] as String
     }
 
-    /** Ein Aufruf der Admin-API des Realms [REALM] als `openiam-fixture`; Status außerhalb 2xx ist ein Fehler. */
-    fun admin(method: String, path: String, body: String? = null): Any? {
-        val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$REALM$path"))
-            .header("Authorization", "Bearer ${token()}")
+    /**
+     * Ein Aufruf der Admin-API des Realms [realm] als `openiam-fixture`; Status außerhalb 2xx ist ein Fehler. Den Namen
+     * des Realms kodiert `java.net.URI`, nicht der Connector.
+     */
+    fun admin(method: String, path: String, body: String? = null, realm: String = REALM): Any? {
+        val request = HttpRequest.newBuilder(base.resolve("${realmPath("/admin/realms", realm)}$path"))
+            .header("Authorization", "Bearer ${token(realm)}")
             .header("Content-Type", "application/json")
             .method(method, body?.let(HttpRequest.BodyPublishers::ofString) ?: HttpRequest.BodyPublishers.noBody())
             .build()
@@ -65,7 +68,11 @@ internal class KeycloakTestumgebung : AutoCloseable {
         return response.body().takeIf { it.isNotBlank() }?.let(JsonReader::read)
     }
 
-    fun adminList(path: String): List<Map<*, *>> = (admin("GET", path) as List<*>).map { it as Map<*, *> }
+    fun adminList(path: String, realm: String = REALM): List<Map<*, *>> =
+        (admin("GET", path, realm = realm) as List<*>).map { it as Map<*, *> }
+
+    /** [prefix] und [realm] als ein Segment, prozentkodiert in UTF-8. */
+    private fun realmPath(prefix: String, realm: String): String = URI(null, null, "$prefix/$realm", null).toASCIIString()
 
     override fun close() {
         try {
@@ -98,6 +105,12 @@ internal class KeycloakTestumgebung : AutoCloseable {
 
     companion object {
         const val REALM = "openiam-ziel"
+
+        /**
+         * Zweiter Realm aus `src/integration/realm-kodiert.json`: Sein Name muss im Pfad kodiert werden, und ein
+         * zweites Dekodieren machte aus `%2F` ein `/`.
+         */
+        const val KODIERT = "\u0130zmir \u00CC 100%2F"
         private const val COMPOSE_TIMEOUT_SECONDS = 300L
 
         private fun eigenschaft(name: String) =
