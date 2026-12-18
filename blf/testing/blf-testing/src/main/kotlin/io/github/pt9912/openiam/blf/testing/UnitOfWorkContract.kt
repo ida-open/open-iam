@@ -85,13 +85,20 @@ object UnitOfWorkContract {
         }
     }
 
-    /** `execute` aus einem eigenen Faden des Falls führt `work` in genau diesem Faden aus (SPEC-441 Nr. 2 a)). */
+    /**
+     * `execute` aus einem eigenen Faden des Falls führt `work` in genau diesem Faden aus, je einmal unter dem Mandanten
+     * [ContractTenants.A] und unter der Installation (SPEC-441 Nr. 2 a) und Nr. 9).
+     */
     private fun workRunsInTheCallingThread(subject: UnitOfWorkSubject) = with(subject) {
-        val (caller, worker) = Background(timing) {
-            val caller = Thread.currentThread()
-            caller to unitOfWork.execute(TransactionScope.Installation) { Thread.currentThread() }
-        }.outcome().getOrThrow()
-        oracle(worker === caller) { "work lief im Faden ${worker.name}, nicht im Aufrufer ${caller.name}" }
+        for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
+            val (caller, worker) = Background(timing) {
+                val caller = Thread.currentThread()
+                caller to unitOfWork.execute(scope) { Thread.currentThread() }
+            }.outcome().getOrThrow()
+            oracle(worker === caller) {
+                "work unter $scope lief im Faden ${worker.name}, nicht im Aufrufer ${caller.name}"
+            }
+        }
     }
 
     private fun suspendWaitsForTheMutation(subject: UnitOfWorkSubject) = with(subject) {

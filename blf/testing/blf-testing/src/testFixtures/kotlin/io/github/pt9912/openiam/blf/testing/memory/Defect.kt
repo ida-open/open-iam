@@ -371,6 +371,9 @@ enum class Defect {
     /** `execute` führt `work` der Installation in einem eigenen Faden aus und wartet auf ihn. */
     WORK_IN_OTHER_THREAD,
 
+    /** `execute` führt `work` eines Mandanten in einem eigenen Faden aus und wartet auf ihn. */
+    TENANT_WORK_IN_OTHER_THREAD,
+
     /** Der Name einer Referenz gilt ohne ihren `scope`. */
     SCOPE_IGNORED,
 

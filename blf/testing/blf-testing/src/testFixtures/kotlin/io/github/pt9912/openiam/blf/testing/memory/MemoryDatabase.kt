@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.ContractFaults
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
 
 /** Schlüssel eines Datensatzes im Speicher: Art, Mandant (oder `null`) und Kennung. */
 data class Key(val kind: String, val tenant: String?, val id: Any)
@@ -20,8 +21,8 @@ private object Removed
  */
 class MemoryDatabase(
     val defect: Defect? = null,
-    clock: ContractClock = ContractClock.wall(),
-    lockTimeout: Duration = Duration.ofSeconds(DEFAULT_LOCK_TIMEOUT_SECONDS),
+    internal val clock: ContractClock = ContractClock.wall(),
+    internal val lockTimeout: Duration = Duration.ofSeconds(DEFAULT_LOCK_TIMEOUT_SECONDS),
 ) {
     private val monitor = Any()
     private val committed = LinkedHashMap<Key, Any>()
@@ -151,8 +152,7 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
         val tx = MemoryTransaction(scope, database)
         try {
-            val moved = database.defect == Defect.WORK_IN_OTHER_THREAD && scope == TransactionScope.Installation
-            val result = if (moved) elsewhere { work(tx) } else work(tx)
+            val result = if (movedToOtherThread(scope)) elsewhere { work(tx) } else work(tx)
             commit(tx)
             return result
         } catch (failure: TransactionFailed) {
@@ -165,10 +165,23 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
         }
     }
 
+    private fun movedToOtherThread(scope: TransactionScope) = when (database.defect) {
+        Defect.WORK_IN_OTHER_THREAD -> scope == TransactionScope.Installation
+        Defect.TENANT_WORK_IN_OTHER_THREAD -> scope is TransactionScope.Tenant
+        else -> false
+    }
+
+    /**
+     * Führt [work] in einem Faden der Uhr aus und wartet auf der Uhr auf sein Ende, höchstens doppelt so lange wie eine
+     * Sperre; eine Sperre im verlegten `work` wartet damit wie im Faden des Aufrufers.
+     */
     private fun <T> elsewhere(work: () -> T): T {
-        var result: Result<T>? = null
-        Thread { result = runCatching(work) }.apply { start() }.join()
-        return checkNotNull(result).getOrThrow()
+        val result = AtomicReference<Result<T>?>()
+        database.clock.start("unit-of-work-elsewhere") { result.set(runCatching(work)) }
+        check(database.clock.awaitUntil(database.lockTimeout.multipliedBy(2)) { result.get() != null }) {
+            "das verlegte work endete nicht"
+        }
+        return checkNotNull(result.get()).getOrThrow()
     }
 
     private fun commit(tx: MemoryTransaction) {
