@@ -2,6 +2,9 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -12,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -23,10 +27,15 @@ import java.util.UUID
 /**
  * Übernimmt fällige Adapteraufrufe per CAS. Die Fälligkeit hält die Lease und die Versuchsnummer schützt die Quittung.
  * Der idempotente Adapteraufruf läuft nach dem Commit der Übernahme.
+ *
+ * Jede schreibende Transaktion sperrt den Rechtezähler geteilt als erste Anweisung und liest die Instanz vor dem
+ * Schreiben `EXCLUSIVE` (SPEC-386 Nr. 6, SPEC-454 Nr. 11); Übernahme und Vormerkung beim Start lesen davor den
+ * Mandantensatz.
  */
 internal class ProcessDispatch(
     private val unitOfWork: UnitOfWork,
     private val records: RecordStore,
+    private val counters: CounterStore,
     private val tenants: TenantRegistry,
     private val clock: Clock,
     private val execution: ProcessExecution,
@@ -62,11 +71,13 @@ internal class ProcessDispatch(
     }
 
     private fun claim(scope: TransactionScope.Tenant, call: Pending): Pending? = unitOfWork.execute(scope) { tx ->
+        counters.lock(tx, call.ref.tenantId, CounterKey.Rights, CounterMode.SHARED)
         if (tenants.find(tx, call.ref.tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) {
             return@execute null
         }
         val now = clock.now()
         if (call.dueAt > now) return@execute null
+        lock(tx, call.ref.tenantId, call.key)
         val claimed = call.copy(attempts = call.attempts + 1, dueAt = now.plus(ProcessKernel.STEP_TIMEOUT))
         val updated = records.update(
             tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.dueFence(), Record(mapOf(
@@ -92,8 +103,14 @@ internal class ProcessDispatch(
             "execution_retry_at" to RecordValue.DateTime(clock.now().plus(backoff(call.attempts))),
         )
         unitOfWork.execute(scope) { tx ->
+            counters.lock(tx, call.ref.tenantId, CounterKey.Rights, CounterMode.SHARED)
+            lock(tx, call.ref.tenantId, call.key)
             records.update(tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(changes))
         }
+    }
+
+    private fun lock(tx: Transaction, tenantId: TenantId, key: List<RecordValue>) {
+        records.get(tx, tenantId, ProcessKernel.TABLE, key, LockMode.EXCLUSIVE)
     }
 
     fun restore() {
@@ -105,6 +122,7 @@ internal class ProcessDispatch(
         var query = RecordQuery(limit = batchSize)
         do {
             val page = unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val found = records.find(tx, tenantId, ProcessKernel.TABLE, query)
                 val now = clock.now()
                 found.records.forEach { row ->
@@ -112,6 +130,7 @@ internal class ProcessDispatch(
                         row.fields["execution_pending"] == null
                     ) {
                         val key = listOf(requireNotNull(row.fields["instance_id"]))
+                        lock(tx, tenantId, key)
                         records.update(tx, tenantId, ProcessKernel.TABLE, key,
                             Record(mapOf("status" to TypedValue.Text(ProcessKernel.RUNNING),
                                 "execution_generation" to row.fields["execution_generation"])),

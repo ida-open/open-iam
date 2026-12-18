@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandRejected
@@ -9,10 +14,12 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -20,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
@@ -40,8 +48,15 @@ internal fun <T> stepSource(block: () -> T): T = try {
     throw StepSourceFailure(failure)
 }
 
-/** Endgültiges `EVALUATION_ERROR` ohne Wirkung und ohne Ereignis (SPEC-401 Nr. 4 g), R-47); [reason] ohne Werte. */
-internal class FinalWithoutEffect(val reason: String) : RuntimeException(reason)
+/**
+ * Endgültiges `EVALUATION_ERROR` ohne Wirkung (SPEC-401 Nr. 4 g), R-47); [reason] ohne Werte. [event] ist bei fehlender
+ * Herkunft das Ereignis `PROCESS_STEP_SELECTION` mit `REJECTED` für den Commit von `FAILED` (SPEC-123); beim
+ * abweichenden Weg fehlt es.
+ */
+internal class FinalWithoutEffect(
+    val reason: String,
+    val event: AuditEventDraft? = null,
+) : RuntimeException(reason)
 
 /** Der Befehl verlangt einen anderen Modus des Rechtezählers als den gehaltenen. */
 internal class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
@@ -69,6 +84,11 @@ internal fun interface InstanceInsert {
  * O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die
  * Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter Weg, der vom gelaufenen abweicht ([CO-008] R-47),
  * enden mit [FinalWithoutEffect].
+ *
+ * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff oder O wegen einer hinzugekommenen Identität, schreibt
+ * derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED` (SPEC-123): Ereignisversion, gesperrte Version,
+ * Kandidat, Grund und bei der hier angelegten Folgeinstanz ihre Kennung. Wirkt O bei gleichem Weg und gleichen
+ * Feldern, entsteht keines.
  */
 internal class ProcessCommandStep(
     private val handlers: Map<String, ProcessCommandHandler>,
@@ -78,6 +98,8 @@ internal class ProcessCommandStep(
     private val instances: ProcessInstances,
     private val awaiting: ProcessAwaiting,
     private val records: RecordStore,
+    private val audit: AuditWriter,
+    private val clock: Clock,
     private val evaluate: (Transaction, ProcessInstance, StepRef) -> StepInputs,
     private val context: (ProcessInstance, Step) -> ProcessCommandContext,
     private val insert: InstanceInsert,
@@ -138,11 +160,18 @@ internal class ProcessCommandStep(
         val wahl = try {
             stepSource { chooser.choose(tx, current, definition, step) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
-            throw FinalWithoutEffect("PROVENANCE_MISSING")
+            val selection = AuditProcessSelection(
+                step.stepId, AuditProcessSelection.Reason.PROVENANCE_MISSING, current.triggerObjectVersion,
+                missing.lockedVersion,
+            )
+            throw FinalWithoutEffect(
+                "PROVENANCE_MISSING", selectionEvent(current, selection, ErrorCode.EVALUATION_ERROR.name),
+            )
         }
         wahl.folge?.locked?.provenance?.objectEvent?.let { awaiting.lock(tx, current.tenantId, it.correlationId) }
         instances.lockUnchanged(tx, current)
         var chosen = wahl.gewaehlt
+        var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
         if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
         val prepared = try {
             prepare(tx, current, step, chosen, held, handler)
@@ -151,11 +180,18 @@ internal class ProcessCommandStep(
                 rejected.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
             if (!fallback) throw StepSourceFailure(rejected)
             chosen = wahl.o
+            reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
             if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         record(tx, key, stepSource { handler.apply(tx, prepared) })
-        wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
+        val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
+        reason?.let {
+            val selection = AuditProcessSelection(
+                step.stepId, it, wahl.eventVersion, wahl.lockedVersion, chosen.kind, followUpInstanceId = followUp,
+            )
+            audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(selectionEvent(current, selection)))
+        }
         val basis = ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
         val chosenResults = chosen.results.map { it.copy(processBasis = basis) }
         return current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } } + chosenResults
@@ -178,9 +214,29 @@ internal class ProcessCommandStep(
         return handler.prepare(tx, context, values, emptyList())
     }
 
+    /** `PROCESS_STEP_SELECTION` der Instanz (SPEC-123); mit [reasonCode] `REJECTED`, sonst `EXECUTED`. */
+    private fun selectionEvent(
+        current: ProcessInstance,
+        selection: AuditProcessSelection,
+        reasonCode: String? = null,
+    ) = AuditEventDraft(
+        tenantId = current.tenantId,
+        auditId = UUID.randomUUID(),
+        actor = PROCESS_ACTOR,
+        action = PROCESS_STEP_SELECTION,
+        objectRef = ObjectRef("PROCESS_INSTANCE", null, current.instanceId.toString(), null),
+        occurredAt = clock.now(),
+        correlationId = current.correlationId,
+        outcome = if (reasonCode == null) "EXECUTED" else "REJECTED",
+        reasonCode = reasonCode,
+        rulePackageId = current.packageId,
+        rulePackageVersion = current.definitionVersion,
+        processSelection = selection,
+    )
+
     /**
      * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp`; die Sperre der Korrelation nimmt
-     * [candidate] vor der Instanzsperre.
+     * [candidate] vor der Instanzsperre. Liefert die Kennung der hier angelegten Instanz; besteht sie schon, `null`.
      */
     private fun insertFollowUp(
         tx: Transaction,
@@ -188,12 +244,14 @@ internal class ProcessCommandStep(
         definition: ProcessDefinition,
         step: Step.ApplyCommand,
         folge: ProcessStandwahl.Folgegrundlage,
-    ) {
+    ): UUID? {
         val event = checkNotNull(folge.locked.provenance?.objectEvent)
         val startKey = StartKey.followUp(parent.instanceId, step.stepId)
         val instanceId = UUID.nameUUIDFromBytes("${parent.tenantId}|$startKey".toByteArray())
         val table = ProcessKernel.TABLE
-        if (records.get(tx, parent.tenantId, table, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null) return
+        if (records.get(tx, parent.tenantId, table, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null) {
+            return null
+        }
         val locked = folge.locked.instance
         val trigger = EventTrigger(
             event.eventId, EventTrigger.OBJECT_CHANGED, locked.typeId, null, locked.id, event.occurredAt,
@@ -205,9 +263,14 @@ internal class ProcessCommandStep(
             tx, parent.tenantId, instanceId, bound, parent.packageDigest, definition, trigger, startKey,
             mapOf("follow_up_of" to ProcessInstances.encodeFollowUpOf(followUpOf)),
         )
+        return instanceId
     }
 
     companion object {
         const val END_ASSIGNMENT = "END_ASSIGNMENT"
+        const val PROCESS_STEP_SELECTION = "PROCESS_STEP_SELECTION"
+
+        /** Handelnder eines Prozessschritts (SPEC-348 Nr. 11). */
+        val PROCESS_ACTOR = Actor("system", "process")
     }
 }

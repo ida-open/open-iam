@@ -77,7 +77,7 @@ object AuditJson {
 
     private fun supplement(draft: AuditEventDraft, stored: Boolean): Map<String, Any> =
         coreAuditSupplement(draft, stored) + identityAuditSupplement(draft, stored) +
-            sourceTargetAuditSupplement(draft, stored)
+            sourceTargetAuditSupplement(draft, stored) + processAuditSupplement(draft)
 
     data class StoredHeader(
         val tenantId: TenantId?,

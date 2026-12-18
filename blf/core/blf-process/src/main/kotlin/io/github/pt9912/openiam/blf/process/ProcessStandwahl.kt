@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
@@ -66,7 +67,8 @@ internal class ProcessStandwahl(
     /** Auslöser einer Folgeinstanz nach f): Ereignis der gesperrten Version und Urheber der Versionen danach. */
     class Folgegrundlage(val locked: ObjectVersionWithProvenance, val causes: CauseSet)
 
-    class ProvenanceMissing(message: String) : RuntimeException(message)
+    /** Fehlende Herkunft nach g); [lockedVersion] ist die gesperrte Version des auslösenden Objekts. */
+    class ProvenanceMissing(message: String, val lockedVersion: Long) : RuntimeException(message)
 
     fun choose(
         tx: Transaction,
@@ -82,7 +84,9 @@ internal class ProcessStandwahl(
             .associateBy { it.instance.version }
         val event = history[eventVersion]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.stepId}: Ereignisversion gelöscht")
-        if (event.provenance == null) throw ProvenanceMissing("${step.stepId}: Herkunft der Ereignisversion")
+        if (event.provenance == null) {
+            throw ProvenanceMissing("${step.stepId}: Herkunft der Ereignisversion", locked.version)
+        }
         val gelaufen = walk(definition, current) { rule -> current.results.firstOrNull { it.stepId == rule.stepId } }
         val o = candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, event.instance, current.causes)
         val reads = mutableSetOf<String>()
@@ -175,13 +179,15 @@ internal class ProcessStandwahl(
     ): List<CauseSet> = (eventVersion + 1..lockedVersion).mapNotNull { version ->
         val before = history[version - 1]
         val after = history[version]
-        if (before == null || after == null) throw ProvenanceMissing("Version $version fehlt in der Historie")
+        if (before == null || after == null) {
+            throw ProvenanceMissing("Version $version fehlt in der Historie", lockedVersion)
+        }
         val changed = (before.instance.properties.keys + after.instance.properties.keys)
             .filter { before.instance.properties[it] != after.instance.properties[it] }
         if (changed.none { it in reads }) return@mapNotNull null
-        val provenance = after.provenance ?: throw ProvenanceMissing("Herkunft der Version $version")
+        val provenance = after.provenance ?: throw ProvenanceMissing("Herkunft der Version $version", lockedVersion)
         if (provenance.processWrite?.instanceId == current.instanceId) {
-            throw ProvenanceMissing("eigene Schreibung in Version $version ohne Positionsbeleg")
+            throw ProvenanceMissing("eigene Schreibung in Version $version ohne Positionsbeleg", lockedVersion)
         }
         provenance.causes
     }
@@ -192,9 +198,9 @@ internal class ProcessStandwahl(
         lockedVersion: Long,
     ): Folgegrundlage {
         val locked = checkNotNull(history[lockedVersion])
-        if (locked.provenance?.objectEvent == null) throw ProvenanceMissing("Auslöser der Folgeinstanz")
+        if (locked.provenance?.objectEvent == null) throw ProvenanceMissing("Auslöser der Folgeinstanz", lockedVersion)
         val causes = (eventVersion + 1..lockedVersion).map {
-            history[it]?.provenance?.causes ?: throw ProvenanceMissing("Herkunft der Version $it")
+            history[it]?.provenance?.causes ?: throw ProvenanceMissing("Herkunft der Version $it", lockedVersion)
         }
         return Folgegrundlage(locked, causes.reduce(::union))
     }

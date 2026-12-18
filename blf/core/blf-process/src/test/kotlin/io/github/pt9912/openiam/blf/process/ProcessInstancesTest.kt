@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery

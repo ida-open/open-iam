@@ -675,6 +675,9 @@ enum class DrivingDefect {
     /** Der Trace nennt die Objektversion 0. */
     RT_TRACE_INPUT_VERSION_ZERO,
 
+    /** Die Antwort von `evaluate` nennt `processBasis`. */
+    RT_TRACE_PROCESS_BASIS,
+
     /** Der Trace nennt die `correlationId` nicht. */
     RT_TRACE_CORRELATION_DROPPED,
 

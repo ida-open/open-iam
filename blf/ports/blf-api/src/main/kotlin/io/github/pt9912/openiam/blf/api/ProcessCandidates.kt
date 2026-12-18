@@ -47,6 +47,22 @@ data class CandidateDependencies(val reads: List<CandidateRead>, val resultSteps
 data class CandidateRead(val typeId: String, val objectId: UUID, val version: Long, val attributeId: String)
 
 /**
+ * Entscheidungsgrundlage eines Regelergebnisses der Kandidatenwahl (SPEC-456 Nr. 5 a)), ohne Attributwerte: bei O ist
+ * [inputObjectVersion] die Ereignisversion, bei N die gesperrte; [lockedObjectVersion] ist bei beiden die gesperrte.
+ */
+data class ProcessDecisionBasis(
+    val candidate: Candidate,
+    val inputObjectVersion: Long,
+    val ownOverlays: List<OwnOverlay>,
+    val lockedObjectVersion: Long,
+) {
+    enum class Candidate { O, N }
+
+    /** Überlagerte Positionen einer Eigenversion in Commit-Reihenfolge. */
+    data class OwnOverlay(val version: Long, val attributeIds: List<String>)
+}
+
+/**
  * Ein vorbereiteter Befehl (SPEC-401 Nr. 3 b)): gebunden an die Transaktion seiner Vorbereitung und die geprüften
  * Eingaben; allein der Handler, der ihn vorbereitet hat, wendet ihn an. [outcome] ist das Ergebnis, das `apply`
  * liefert.

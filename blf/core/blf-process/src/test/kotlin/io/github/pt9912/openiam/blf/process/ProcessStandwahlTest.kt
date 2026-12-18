@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
 import io.github.pt9912.openiam.blf.api.CandidateRead
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
@@ -33,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
@@ -91,6 +94,7 @@ class ProcessStandwahlTest {
     private val executed = mutableListOf<Map<String, TypedValue>>()
     private val blocked = mutableSetOf<String>()
     private var historyMissing = false
+    private val appended = mutableListOf<AuditEventDraft>()
 
     private val read = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
@@ -264,7 +268,9 @@ class ProcessStandwahlTest {
         },
         handlers = listOf(Handler()),
         audit = ProcessStepAudit(object : AuditWriter {
-            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) = Unit
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                appended += events
+            }
         }),
         clock = Clock { now },
         ledger = object : CommandLedger {
@@ -361,10 +367,24 @@ class ProcessStandwahlTest {
     private fun instance(instanceId: UUID) =
         ProcessInstances(records).decode(tenant, rows.getValue(instanceId.toString()))
 
+    /** Die Ereignisse `PROCESS_STEP_SELECTION` mit Ausgang, Grund, Kennungen und Versionen. */
+    private fun selections() = appended.filter { it.action == "PROCESS_STEP_SELECTION" }
+
+    private fun executedSelection(
+        id: UUID, candidate: ProcessDecisionBasis.Candidate, reason: AuditProcessSelection.Reason, locked: Long,
+        followUp: UUID? = null,
+    ) = listOf(
+        Triple("EXECUTED", ObjectRef("PROCESS_INSTANCE", null, id.toString(), null),
+            AuditProcessSelection("assign", reason, 1, locked, candidate, followUpInstanceId = followUp)),
+    )
+
+    private fun observed() = selections().map { Triple(it.outcome, it.objectRef, it.processSelection) }
+
     /**
      * Gleicher Weg und gleiche Felder: O wirkt mit den Urhebern der Instanz; das Regelergebnis trägt `processBasis` mit
-     * O, der Ereignisversion und der gesperrten Version.
+     * O, der Ereignisversion und der gesperrten Version, und kein `PROCESS_STEP_SELECTION` entsteht.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-456 Nr. 5 a)
      */
@@ -380,12 +400,14 @@ class ProcessStandwahlTest {
         assertEquals(1, applied.size)
         val basis = instance(id).results.single().processBasis
         assertEquals(ProcessDecisionBasis(ProcessDecisionBasis.Candidate.O, 1, emptyList(), 2), basis)
+        assertEquals(emptyList<AuditEventDraft>(), selections())
     }
 
     /**
      * Gleicher Weg, verschiedene Felder ohne hinzugekommene Identität: N wirkt mit den Urhebern des Ereignisses und der
-     * relevanten Fremdänderung.
+     * relevanten Fremdänderung; derselbe Commit schreibt `PROCESS_STEP_SELECTION` mit N und `FOREIGN_CHANGE`.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 b)
      * @spec SPEC-401 Nr. 4 c)
      */
@@ -400,6 +422,11 @@ class ProcessStandwahlTest {
         assertEquals(listOf(causes(p1, p3)), prepared)
         assertEquals(otherRole.toString(), (applied.single().getValue("roleId") as TypedValue.Text).value)
         assertEquals(ProcessDecisionBasis.Candidate.N, instance(id).results.single().processBasis?.candidate)
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2),
+            observed(),
+        )
+        assertEquals(listOf("p" to "1"), selections().map { it.rulePackageId to it.rulePackageVersion })
     }
 
     /**
@@ -425,7 +452,7 @@ class ProcessStandwahlTest {
 
     /**
      * Wählt die Wahl N und führt N einen anderen Weg als den gelaufenen, endet der Schritt nach R-47 ohne Vorbereitung,
-     * ohne Wirkung und ohne Ledger-Eintrag in `FAILED`.
+     * ohne Wirkung, ohne Ledger-Eintrag und ohne `PROCESS_STEP_SELECTION` in `FAILED`.
      *
      * @spec SPEC-401 Nr. 4 c)
      */
@@ -441,6 +468,7 @@ class ProcessStandwahlTest {
         assertEquals(emptyList<Map<String, TypedValue>>(), applied)
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
         assertEquals(ProcessKernel.FAILED, instance(id).status)
+        assertEquals(emptyList<AuditEventDraft>(), selections())
     }
 
     /**
@@ -476,8 +504,10 @@ class ProcessStandwahlTest {
 
     /**
      * Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED` ab, bereitet der Schritt O mit dessen Urhebern vor und
-     * wendet allein O an; der verworfene Versuch hinterlässt nichts.
+     * wendet allein O an; der verworfene Versuch hinterlässt nichts, und `PROCESS_STEP_SELECTION` nennt O mit
+     * `OWN_ADVANTAGE_FALLBACK`.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 d)
      */
     @Test
@@ -492,6 +522,12 @@ class ProcessStandwahlTest {
         assertEquals(listOf(causes(p1, p3), causes(p1)), prepared)
         assertEquals(role.toString(), (applied.single().getValue("roleId") as TypedValue.Text).value)
         assertEquals(ProcessDecisionBasis.Candidate.O, instance(id).results.single().processBasis?.candidate)
+        assertEquals(
+            executedSelection(
+                id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK, 2,
+            ),
+            observed(),
+        )
     }
 
     /**
@@ -552,8 +588,10 @@ class ProcessStandwahlTest {
 
     /**
      * Ein Befehl, der eine hinzugekommene Identität betrifft, wählt O, ohne N vorzubereiten; bei gleichem Weg wirkt O,
-     * und derselbe Commit legt die Folgeinstanz mit `followUpOf` und dem Auslöser der gesperrten Version an.
+     * und derselbe Commit legt die Folgeinstanz mit `followUpOf` und dem Auslöser der gesperrten Version an und schreibt
+     * `PROCESS_STEP_SELECTION` mit O, `ADDED_IDENTITY` und der Kennung der Folgeinstanz.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 f)
      * @spec SPEC-124
@@ -575,12 +613,21 @@ class ProcessStandwahlTest {
         assertEquals(causes(p3), followUp.triggerCauses)
         assertEquals(StartKey.followUp(id, "assign"),
             (rows.getValue(followUp.instanceId.toString()).fields["start_key"] as TypedValue.Text).value)
+        assertEquals(
+            executedSelection(
+                id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                followUp.instanceId,
+            ),
+            observed(),
+        )
     }
 
     /**
      * Die Folgeinstanz ist je Elterninstanz und Schritt eindeutig: Liegt sie unter ihrer Kennung schon vor, legt der
-     * Schritt keine zweite an und lässt die vorhandene unverändert.
+     * Schritt keine zweite an und lässt die vorhandene unverändert; `PROCESS_STEP_SELECTION` nennt dann keine
+     * Folgeinstanz.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 f)
      */
     @Test
@@ -599,6 +646,10 @@ class ProcessStandwahlTest {
         assertEquals(StepOutcome.STEPPED, stepAssign(id))
 
         assertTrue(present === rows.getValue(followUpId.toString()))
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2),
+            observed(),
+        )
     }
 
     /**
@@ -619,8 +670,11 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Fehlt die Herkunft der Ereignisversion, endet der Schritt ohne Wiederholung in `FAILED`, ohne Wirkung.
+     * Fehlt die Herkunft der Ereignisversion, endet der Schritt ohne Wiederholung in `FAILED`, ohne Wirkung; der Commit
+     * von `FAILED` schreibt `PROCESS_STEP_SELECTION` mit `REJECTED`, `EVALUATION_ERROR`, `PROVENANCE_MISSING`, beiden
+     * Versionen und ohne Kandidaten.
      *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 g)
      */
     @Test
@@ -632,6 +686,12 @@ class ProcessStandwahlTest {
 
         assertEquals(emptyList<CauseSet>(), prepared)
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        val missing = AuditProcessSelection("assign", AuditProcessSelection.Reason.PROVENANCE_MISSING, 1, 1)
+        assertEquals(
+            listOf(Triple("REJECTED", ObjectRef("PROCESS_INSTANCE", null, id.toString(), null), missing)),
+            observed(),
+        )
+        assertEquals(listOf("EVALUATION_ERROR"), selections().map { it.reasonCode })
     }
 
     /**

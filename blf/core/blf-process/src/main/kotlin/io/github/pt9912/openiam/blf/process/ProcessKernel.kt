@@ -107,10 +107,16 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
  * Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft endet
  * nach g) ohne Wiederholung in `FAILED`.
  *
+ * Die Wahl des abweichenden Kandidaten, der Rückgriff auf O und die Folgeanlage schreiben im selben Commit
+ * `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
+ * (SPEC-123).
+ *
  * Grenze ([CO-008] R-47): Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, endet der Schritt ohne
- * Wirkung mit `EVALUATION_ERROR` ohne Wiederholung in `FAILED`, ohne Wegwechsel und Folgeinstanz. Aktivitäten,
- * Abbruchentscheidung bei Aktivierung, Wirkbeginn und Audit beim Übergang nach `FAILED`; das Ereignis
- * `PROCESS_STEP_SELECTION` fehlt.
+ * Wirkung mit `EVALUATION_ERROR` ohne Wiederholung in `FAILED`, ohne Wegwechsel, Folgeinstanz und
+ * `PROCESS_STEP_SELECTION`.
+ *
+ * Grenze: Aktivitäten, Abbruchentscheidung bei Aktivierung, Wirkbeginn und Audit beim Übergang nach `FAILED` außer
+ * bei fehlender Herkunft.
  */
 class ProcessKernel(
     private val unitOfWork: UnitOfWork,
@@ -142,11 +148,11 @@ class ProcessKernel(
     private val claims = ProcessClaimPlanner(::definition, evaluation)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
-        ProcessDispatch(unitOfWork, records, tenants, clock, it, claimSize, ::backoff)
+        ProcessDispatch(unitOfWork, records, this.counters, tenants, clock, it, claimSize, ::backoff)
     }
     private val commands = ProcessCommandStep(
         this.handlers, standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation) }, commandModes,
-        this.ledger, instances, awaiting, records, ::evaluate, ::context, ::insertInstance,
+        this.ledger, instances, awaiting, records, audit, clock, ::evaluate, ::context, ::insertInstance,
     )
 
     init {
@@ -472,14 +478,14 @@ class ProcessKernel(
             StepOutcome.DISCARDED
         } catch (ended: FinalWithoutEffect) {
             LOG.log(System.Logger.Level.WARNING, "EVALUATION_ERROR ${claimed.currentStep}: ${ended.reason}")
-            finishFinal(claimed, maxAttempts)
+            finishFinal(claimed, maxAttempts, ended.event)
         } catch (failure: RuntimeException) {
             finishStepFailure(claimed, maxAttempts, failure)
         }
     }
 
-    private fun finishFinal(claimed: ProcessInstance, maxAttempts: Int?): StepOutcome = try {
-        fail(claimed, null, maxAttempts, countAttempt = true, final = true)
+    private fun finishFinal(claimed: ProcessInstance, maxAttempts: Int?, event: AuditEventDraft?): StepOutcome = try {
+        fail(claimed, event, maxAttempts, countAttempt = true, final = true)
     } catch (_: Fenced) {
         StepOutcome.DISCARDED
     }

@@ -149,6 +149,7 @@ data class AuditEventDraft(
     val targetChange: AuditTargetChange? = null,
     val bindingChange: AuditBindingChange? = null,
     val accountRelease: AuditAccountRelease? = null,
+    val processSelection: AuditProcessSelection? = null,
 ) {
     init {
         require((tenantId == null) != (installationId == null)) {
@@ -167,6 +168,7 @@ data class AuditEventDraft(
             "policyChange gehört zu SECURITY_POLICY_RELAXED"
         }
         checkTenantChange()
+        checkProcessSelection()
         checkCoreChanges()
         checkIdentityChanges()
         checkSourceAndTargetChanges()
