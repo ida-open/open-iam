@@ -151,7 +151,8 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
         val tx = MemoryTransaction(scope, database)
         try {
-            val result = work(tx)
+            val moved = database.defect == Defect.WORK_IN_OTHER_THREAD && scope == TransactionScope.Installation
+            val result = if (moved) elsewhere { work(tx) } else work(tx)
             commit(tx)
             return result
         } catch (failure: TransactionFailed) {
@@ -162,6 +163,12 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
         } finally {
             database.locks.releaseAll(tx)
         }
+    }
+
+    private fun <T> elsewhere(work: () -> T): T {
+        var result: Result<T>? = null
+        Thread { result = runCatching(work) }.apply { start() }.join()
+        return checkNotNull(result).getOrThrow()
     }
 
     private fun commit(tx: MemoryTransaction) {

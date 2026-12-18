@@ -368,6 +368,9 @@ enum class Defect {
     /** Der Fehler von `work` erreicht den Aufrufer in einer Hülle statt unverändert. */
     ABORT_ERROR_WRAPPED,
 
+    /** `execute` führt `work` der Installation in einem eigenen Faden aus und wartet auf ihn. */
+    WORK_IN_OTHER_THREAD,
+
     /** Der Name einer Referenz gilt ohne ihren `scope`. */
     SCOPE_IGNORED,
 
