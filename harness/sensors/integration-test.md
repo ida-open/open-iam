@@ -142,7 +142,13 @@ liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopie
 oder, bei `process-waiting-upgrade`, das Ausgangsschema von `process-start-key-upgrade`. Nach beiden Prozess-Hinwegen
 und dem Nachschritt `postgresql-process-start-key.sql` trägt eine Bestandsinstanz ihren gewöhnlichen Startschlüssel
 ohne Ereignisversion und Urheber; eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
-Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index.
+Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index. Auf `referenzschema` scheitert
+dieselbe Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) am eindeutigen Index, die zu
+einem anderen Ereignis derselben Elterninstanz gelingt. Der Nachschritt `postgresql-process-follow-up-key.sql` bindet
+Folgezeilen in `RUNNING`, `COMPLETED` und `FAILED` an den Folgeschlüssel im Text von `CanonicalJson`, lässt eine
+gewöhnliche Zeile und Zeilen ohne `follow_up_of.instanceId` unberührt, vergibt bei zwei und drei Zeilen mit demselben
+Schlüssel ihn an die kleinste `instance_id` als vorzeichenlose Bytefolge, vergibt einen belegten Schlüssel nicht, ein
+zweiter Lauf ändert nichts, und in zwei Mandanten mit demselben Schlüssel gilt die Regel je Mandant.
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
 `postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
 `process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach

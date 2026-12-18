@@ -42,8 +42,9 @@ class ProzessStandwahlPostgresTest {
     /**
      * In beiden Reihenfolgen erhält P2 keine Rolle: I2 endet mit `OWN_ADVANTAGE_REJECTED`. I1 lief den Regelschritt auf
      * `berichte`; ihr N-Befehl beträfe P2, also wirkt O und wechselt den Weg nach `revoke`: Zahl 1 und Rückwechsel an
-     * `route`. Auch `revoke` nennt P2 und wirkt mit O. Beide Befehlsschritte von I1 legen je eine Folgeinstanz an
-     * (Eindeutigkeit je Elterninstanz und Schritt); beide enden mit `OWN_ADVANTAGE_REJECTED`.
+     * `route`. Auch `revoke` nennt P2 und wirkt mit O, bei derselben gesperrten Version: Allein der Wechsel an `route`
+     * legt die Folgeinstanz zum Ereignis von P2 an und nennt sie im Auswahl-Audit; `revoke` findet sie über ihren
+     * Anlageschlüssel, legt keine zweite an und nennt keine. Die Folgeinstanz endet mit `OWN_ADVANTAGE_REJECTED`.
      *
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 d)
@@ -69,14 +70,17 @@ class ProzessStandwahlPostgresTest {
                 assertEquals(1L to "COMPLETED", test.wege(i1).let { it.first to it.third }, "i1First=$i1First")
                 assertTrue(test.wege(i1).second.contains("\"fromTarget\":\"assign\""), test.wege(i1).second)
                 val rejected = Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")
-                assertEquals(listOf(rejected, rejected, rejected), state.audits, "i1First=$i1First")
+                assertEquals(listOf(rejected, rejected), state.audits, "i1First=$i1First")
                 val changed = state.instances.filter { it.definition == DEFINITION }.map { it.status }.sorted()
-                assertEquals(listOf("COMPLETED", "COMPLETED", "FAILED", "FAILED", "FAILED"), changed)
+                assertEquals(listOf("COMPLETED", "COMPLETED", "FAILED", "FAILED"), changed)
                 val folge = test.followUps(i1)
                 val selections = test.payloads(SELECTION).map { it?.replace(" ", "") }
-                assertEquals(2, folge.size, "je Befehlsschritt von I1 eine Folgeinstanz")
+                assertEquals(1, folge.size, "eine Folgeinstanz je Elterninstanz und Ereignis")
                 assertTrue(selections[0]?.contains("\"branchStepId\":\"route\"") == true, "$selections")
+                assertTrue(selections[0]?.contains("\"followUpInstanceId\":\"${folge.single()}\"") == true,
+                    "$selections")
                 assertTrue(selections[1]?.contains("\"stepId\":\"revoke\"") == true, "$selections")
+                assertTrue(selections[1]?.contains("followUpInstanceId") == false, "$selections")
                 assertEquals(2, selections.count { it?.contains("ADDED_IDENTITY") == true }, "$selections")
             }
         }

@@ -143,19 +143,23 @@ class ProcessInstancesTest {
 
     /**
      * Die Textform von `start_key` ist das kanonische JSON-Array; Anführungszeichen, Rückstrich und Steuerzeichen
-     * der Kennung stehen maskiert.
+     * der Kennung stehen maskiert. Der Folgeschlüssel nennt Elterninstanz und Ereigniskennung in Kleinschreibung, auch
+     * wenn die Kennung in Großschreibung gelesen wurde.
      *
      * @spec SPEC-454 Nr. 11
      */
     @Test
     fun `start_key ist das kanonische JSON-Array beider Anlagearten`() {
         val trigger = UUID.fromString("0000000a-000b-000c-000d-00000000000e")
+        val parent = UUID.fromString("0000000A-000B-000C-000D-0000000000FF")
 
         assertEquals("""["ordinary","d","0000000a-000b-000c-000d-00000000000e"]""", StartKey.ordinary("d", trigger))
         assertEquals("""["ordinary","q\"\\\u0001\n","0000000a-000b-000c-000d-00000000000e"]""",
             StartKey.ordinary("q\"\\\u0001\n", trigger))
-        assertEquals("""["followUp","0000000a-000b-000c-000d-00000000000e","schritt"]""",
-            StartKey.followUp(trigger, "schritt"))
+        assertEquals(
+            """["followUp","0000000a-000b-000c-000d-0000000000ff","0000000a-000b-000c-000d-00000000000e"]""",
+            StartKey.followUp(parent, trigger),
+        )
     }
 
     /**

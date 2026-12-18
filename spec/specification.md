@@ -3588,7 +3588,11 @@ Schritt nach SPEC-401 Nr. 4 g).
 Wiederholungen und Timeouts nach Retry-/Timeout-Policy (SPEC-005) laufen innerhalb von `RUNNING`; erschöpfte Policy oder
 Timeout führt nach `FAILED`. Die gewöhnliche Anlage ist je Mandant und `(definitionId, triggerEventId)` eindeutig.
 Ein doppelt zugestelltes Ereignis legt keine zweite gewöhnliche Instanz an. Folgeinstanzen haben eine eigene
-`instanceId` und sind je Mandant und `followUpOf` eindeutig. Das gewöhnliche Triggerereignis und das einer
+`instanceId`. Ihre Anlage ist je Mandant, Elterninstanz und `triggerEventId` eindeutig (SPEC-401 Nr. 4 f)); ob eine
+besteht, entscheidet ihr Anlageschlüssel (SPEC-454 Nr. 11), nicht ihre Kennung. Neben ihr bestehen zu derselben
+Elterninstanz und demselben Ereignis allein Folgeinstanzen, deren `start_key` nicht ihr Folgeschlüssel ist
+(SPEC-454 Nr. 11).
+`followUpOf` nennt Elterninstanz und Schritt der ersten Anlage. Das gewöhnliche Triggerereignis und das einer
 Folgeinstanz können gleich sein. Jede Instanz entsteht in `RUNNING` mit `currentStep` am ersten Schritt
 (SPEC-462 Nr. 1), `stepAttempts` 0 und sofort fälligem `nextRunAt` (SPEC-454 Nr. 11). Die gewöhnliche Anlage
 führt `ProcessStarter` (SPEC-440 Nr. 6 h), SPEC-462 Nr. 2) bzw. die Verarbeitung der Rolle `process` aus.
@@ -4322,9 +4326,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      wenn der N-Befehl entfällt und der O-Weg ohne Befehl endet. Auslöser ist das Ereignis der gesperrten Version.
      Ereigniskennung, Zeitpunkt und Korrelation stammen aus dem Herkunftsbeleg. Die instanzauslösenden Urheber
      sind die der Versionen nach dem Eltern-Auslöser. Die Anlage bindet die Korrelationssperre und die erwarteten
-     Ereignisse der neuen Korrelation nach SPEC-462 Nr. 6. Die Eindeutigkeit gilt je
-     Mandant, Elterninstanz und Schritt neben der gewöhnlichen Trigger-Eindeutigkeit. Ein Rollback hinterlässt
-     weder Folgeinstanz noch neuen Wiederholungsschlüssel. Auswahl-Audit und Trace folgen SPEC-123 und SPEC-456.
+     Ereignisse der neuen Korrelation nach SPEC-462 Nr. 6. Die Eindeutigkeit gilt je Mandant, Elterninstanz und
+     Ereigniskennung der gesperrten Version neben der gewöhnlichen Trigger-Eindeutigkeit (SPEC-454 Nr. 11). Wählt
+     ein weiterer Schritt derselben Elterninstanz bei derselben gesperrten Version ebenso O, legt er keine zweite an,
+     wenn eine Folgeinstanz derselben Elterninstanz zu diesem Ereignis ihren Folgeschlüssel trägt; trägt keine ihn,
+     legt er sie an (SPEC-454 Nr. 11).
+     Wählt ein anderer oder erneut erreichter Schritt bei einer neueren gesperrten Version O wegen einer
+     hinzugekommenen Identität, legt er die Folgeinstanz zu deren Ereignis an. `followUpOf` nennt die Elterninstanz
+     und den Schritt der ersten Anlage und bleibt danach unverändert. Ein Rollback hinterlässt weder Folgeinstanz
+     noch neuen Wiederholungsschlüssel. Auswahl-Audit und Trace folgen SPEC-123 und SPEC-456; `followUpInstanceId`
+     steht allein im Commit, der die Folgeinstanz anlegt.
    - g) **Fehlende Herkunft:** Fehlt nach einer erfolgreichen Historienlesung ein erforderlicher Herkunftsbeleg
      der Ereignisversion, einer relevanten Zwischenversion oder einer positions- oder wegbezogenen Wirkung,
      scheitert der Schritt mit `EVALUATION_ERROR` ohne Wiederholung. Gleiches gilt für einen unbelegten Auslöser
@@ -8316,15 +8327,32 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 | `causes` | `causes` (`text`) | Kanonisches JSON-Dokument des `CauseSet` (SPEC-402, SPEC-470 Nr. 4) |
 | `triggerObjectVersion`, `triggerCauses` | `trigger_object_version`, `trigger_causes` | Feste Ereignisgrundlage nach SPEC-124, Urheber in derselben Form wie `causes` |
 | `pathChanges`, `branchReturns` | `path_changes`, `branch_returns` (`json` für die Liste) | Wechselzahl und je Branch das verlassene Ziel mit gesperrter Version |
-| `followUpOf` | `follow_up_of` (`json`) | Elterninstanz und Schritt der Folgeanlage. Bei gewöhnlicher Anlage fehlt das Feld. |
+| `followUpOf` | `follow_up_of` (`json`) | Elterninstanz und Schritt der ersten Anlage. Bei gewöhnlicher Anlage fehlt das Feld. |
 
     Der Kern bildet für `start_key` die kanonische JSON-Textform nach SPEC-463 Nr. 3 aus einem Array.
     Gewöhnliche Instanzen verwenden `["ordinary", definitionId, triggerEventId]`, Folgeinstanzen
-    `["followUp", parentInstanceId, sourceStepId]`. `(tenant_id, start_key)` ist eindeutig.
+    `["followUp", parentInstanceId, triggerEventId]` mit der Ereigniskennung der gesperrten Version (SPEC-401 Nr. 4
+    f)). `(tenant_id, start_key)` ist eindeutig. Ob eine Folgeinstanz besteht, stellt der Kern vor der Einfügung mit
+    `find` am eindeutigen Index über `start_key` fest (SPEC-446 Nr. 3 f)), ohne Sperre: Folgeschlüssel einer
+    Elterninstanz legen allein ihre Schritte unter deren Sperre an. Die Kennung der Instanz entscheidet nicht über das
+    Bestehen, und die Abweisung der Einfügung ist keine Prüfung, denn danach lässt sich die Transaktion allein
+    zurückrollen (SPEC-446 Nr. 3 g)).
     Das Upgrade bindet bestehende Zeilen an ihre gewöhnlichen Schlüssel und ersetzt die bisherige Eindeutigkeit
-    über `definition_id` und `trigger_event_id` vor Freigabe der Folgeanlage. Es ergänzt keine unbelegte
-    Ereignisversion und keine Urheber. PostgreSQL belegt den alten gewöhnlichen Schlüssel, die Koexistenz beider
-    Anlagearten für dieselbe Triggerkennung und die wiederholte Einfügung derselben Folgeanlage.
+    über `definition_id` und `trigger_event_id` vor Freigabe der Folgeanlage. Ein eigener Nachschritt ohne
+    Schemaänderung bindet jede Zeile mit `follow_up_of` in jedem Status, deren `start_key` nicht der Folgeschlüssel
+    aus `follow_up_of.instanceId` und `trigger_event_id` ist, an diesen Schlüssel. Er läuft bei angehaltener
+    Anwendung in einer Transaktion unter Sperre der Tabelle, nach dem Nachschritt der gewöhnlichen Schlüssel, wenn
+    beide laufen, und vor dem ersten Schritt des Kerns mit dem neuen Schlüssel. Ergeben mehrere Zeilen eines Mandanten
+    denselben Folgeschlüssel, erhält ihn die mit der kleinsten `instance_id` (vorzeichenlose Folge der 16 Bytes wie
+    SPEC-446 Nr. 3 f)); trägt ihn schon eine Zeile, erhält ihn keine weitere. Die übrigen behalten Schlüssel, Kennung
+    und Status und laufen zu Ende. Ein zweiter Lauf ändert nichts. Läuft der Kern mit dem neuen Schlüssel vor dem
+    Nachschritt, findet er eine Bestandszeile mit altem Schlüssel nicht: Wählt danach ein Schritt ihrer Elterninstanz
+    bei der gesperrten Version ihres Ereignisses O wegen einer hinzugekommenen Identität (SPEC-401 Nr. 4 f)), legt er
+    eine weitere Folgeinstanz an; der Nachschritt bindet die Bestandszeile danach nicht mehr, beide laufen zu Ende. Kein
+    Nachschritt löscht oder beendet eine Instanz oder ergänzt eine unbelegte Ereignisversion oder Urheber. PostgreSQL
+    belegt den alten gewöhnlichen Schlüssel, die Koexistenz beider Anlagearten für dieselbe Triggerkennung, die
+    wiederholte Einfügung derselben Folgeanlage aus einem zweiten Schritt, die Anlage zu einem anderen Ereignis
+    derselben Elterninstanz und den Nachschritt der Folgezeilen mit und ohne gleichen Folgeschlüssel.
 
 12. **Vertragsfälle** (`portId` `process-execution`, SPEC-078; `make contract-test`): Das Testkit stellt für
     `ProcessStepPort` einen Ersatz mit vorgegebenen Antworten und Aufrufjournal, der Aufrufer die Engine.
@@ -27591,3 +27619,6 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Reaktionen an den Rändern von Typregistrierung, Mandantenprüfung, Snapshot-Vergleich und Prozesskern: Provider als Deklaration seines Typmoduls, Feldpfad ohne `typeId`, Form der Meldung, kleinster Feldpfad bei mehreren Fehlern ohne Folgefehler (SPEC-253 Nr. 4 f)); `tenantId` ohne Form ist `TENANT_UNKNOWN` ohne Transaktion (SPEC-300 Nr. 3 b)); leere `version` im Vergleich (SPEC-255 Nr. 3); nicht lesbare Zeile an `ProcessStarter` (SPEC-440 Nr. 6 h)); verweigertes `submit` und `activate` eines Regelpakets ohne Ereignis (SPEC-041 g) (4)); Wiederholung eines Prozessbefehls mit geteilter Sperre und Neubeginn ohne Versuch (SPEC-401 Nr. 3 c)); Prüfung der Rückkehrziele allein bei Übergabe und Aktivierung (SPEC-462 Nr. 1 a)); gescheiterte Arbeit des Prozess-Workers hält die andere nicht auf (SPEC-462 Nr. 6 e)); betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | 2026-12-18 | Feldpfad ohne `typeId` nennt den binären Namen der Klasse (SPEC-253 Nr. 4 f) (2)); eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets sagt nichts mehr über das Log (SPEC-041 g) (4)) |
 | 2026-12-18 | Befehle eines Prozesses: Ein Schritt, der geteilt sperrt und eine Erhöhung verlangt, beginnt mit erhöhender Sperre neu; höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel der Sperre je Ausführung des Schritts, danach `CONFLICT` als gescheiterter Versuch (SPEC-401 Nr. 3 c)) |
+| 2026-12-18 | Prozessinstanz, Befehle eines Prozesses und Prozess-Port: Folgeinstanz je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version; `followUpOf` nennt den Schritt der ersten Anlage; Bestehen per Abfrage am Anlageschlüssel; ein Nachschritt bindet bestehende Folgezeilen, bei gleichem Schlüssel die mit der kleinsten Kennung (SPEC-124, SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
+| 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
+| 2026-12-18 | Befehle eines Prozesses und Prozess-Port: keine zweite Folgeinstanz zum selben Ereignis, wenn eine ihren Folgeschlüssel trägt; die weitere Folgeinstanz eines Kerns vor dem Nachschritt entsteht allein bei einer Wahl nach SPEC-401 Nr. 4 f) (SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
