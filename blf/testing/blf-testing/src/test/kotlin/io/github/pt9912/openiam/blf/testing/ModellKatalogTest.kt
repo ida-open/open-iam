@@ -268,11 +268,11 @@ class ModellKatalogTest {
     }
 
     /**
-     * Scheitert beim Laden des entgegengenommenen Modellstands für den Compiler das Lesen
-     * seines Lebenszyklus mit `PERSISTENCE_UNAVAILABLE`, ist das keine Prüfung beim Laden. Die Aktivierung weist mit
-     * diesem Code ab, das Ereignis `REJECTED` nennt den Aufrufer und diesen Code, kein Audit `LOADED` entsteht, und das
-     * aktive Modell bleibt. Kontrolle: Ein ersetzter Inhalt des Stands ist die Prüfung beim Laden und steht als
-     * `LOADED` mit dem Akteur `system`/`catalog` im Audit.
+     * Scheitert beim Laden des entgegengenommenen Modellstands für den Compiler das Lesen seines Lebenszyklus mit
+     * `PERSISTENCE_UNAVAILABLE`, ist das keine Prüfung beim Laden. Die Aktivierung weist mit diesem Code ab, das
+     * Ereignis `REJECTED` nennt den Aufrufer und diesen Code, kein Audit `LOADED` entsteht, und das aktive Modell
+     * bleibt. Kontrolle: Ein ersetzter Inhalt des Stands ist die Prüfung beim Laden und steht als `LOADED` mit dem
+     * Akteur `system`/`catalog` im Audit.
      *
      * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
      * @spec SPEC-041 h)
@@ -307,9 +307,9 @@ class ModellKatalogTest {
     }
 
     /**
-     * Wirft `checkCandidate` bei der Entgegennahme eines Modellstands eine
-     * `RejectedModelLoad`, lädt der Katalog keinen gespeicherten Stand. Die Entgegennahme weist mit deren Code ab, das
-     * Ereignis `REJECTED` nennt den Aufrufer und den Übergang `RECEIVED`, kein Audit `LOADED` entsteht.
+     * Wirft `checkCandidate` bei der Entgegennahme eines Modellstands eine `RejectedModelLoad`, lädt der Katalog keinen
+     * gespeicherten Stand. Die Entgegennahme weist mit deren Code ab, das Ereignis `REJECTED` nennt den Aufrufer und den
+     * Übergang `RECEIVED`, kein Audit `LOADED` entsteht.
      *
      * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
      * @spec SPEC-041 e) Abweisung mit Ereignis REJECTED
