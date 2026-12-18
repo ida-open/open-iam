@@ -142,7 +142,7 @@ vergessen wird.
 | [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) | Auslösende Urhebereinträge nach ihrer Rolle in Handler und Zuweisungsschranke | SPEC-402, SPEC-401 |
 | [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) | Stand und Code fremder Ausnahmen an den Fangstellen außerhalb des Ladens | SPEC-041, SPEC-442, SPEC-382, SPEC-386 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
-| [slice-381](in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
+| [slice-381](done/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
 | [slice-411](done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
@@ -151,7 +151,7 @@ vergessen wird.
 | [slice-436](open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md) | Grenze „Feld ohne Felder“ beim ausstehenden Entzug | SPEC-137 |
 | [slice-434](open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) | Reaktionen der Objektpfade der Engine | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-440](done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Keycloak-Anbindung und des Testkits | SPEC-450, SPEC-220, SPEC-365, SPEC-138, SPEC-452, SPEC-299, SPEC-366, SPEC-441, SPEC-104 |
-| [slice-444](open/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440, SPEC-041, SPEC-354, SPEC-486, SPEC-454, SPEC-462, SPEC-386 |
+| [slice-444](in-progress/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440, SPEC-041, SPEC-354, SPEC-486, SPEC-454, SPEC-462, SPEC-386 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-452](open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) | Ansatz eines Schritts im Modellbericht | SPEC-387 |
@@ -406,7 +406,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   wenn slice-531 in `done/` liegt und slice-530 nicht in `in-progress/`; beide ändern `ProcessKernel`. Er öffnet den
   Vorgang der Ladeabweisungen im Prozesspfad, nimmt einer fremden Ladeabweisung aus einem Befehl den Stand und macht
   die Bindung des Vermerks an den Faden prüfbar.
-  [slice-381](in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
+  [slice-381](done/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
 - **Vorrang:** Sobald slice-331 aus `wave-011-testabdeckung` in `done/` liegt, ist
   [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) der nächste zu

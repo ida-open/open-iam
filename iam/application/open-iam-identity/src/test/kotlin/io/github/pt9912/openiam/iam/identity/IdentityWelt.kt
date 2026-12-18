@@ -30,8 +30,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
- * Aufbau eines Mandanten über die gebundenen Doubles von `RecordStore`, `RelationStore`, `UnitOfWork` und
- * `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare Schlüssel `active`.
+ * Aufbau des Mandanten [tenant], weiterer über [open], über die gebundenen Doubles von `RecordStore`, `RelationStore`,
+ * `UnitOfWork` und `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare
+ * Schlüssel `active`.
  * Identitäten entstehen als Datensatz des Lebenszyklus (SPEC-224 Nr. 1), Zuordnungen als Zeile nach SPEC-346 Nr. 1.
  * [lookupKeys] ersetzt den Port, den Auflösung und Ruhenssicht sehen; der Aufbau rechnet Schlüssel stets über [keys].
  */
@@ -51,40 +52,52 @@ internal class IdentityWelt(
     private val setupKeys = PrincipalKeys(keys)
 
     init {
-        keys.activate(tenant, LookupPurpose.PRINCIPAL_LINK, ACTIVE_KEY)
-        tx {
-            records.insert(it, tenant, PrincipalRecords.REVISION_TABLE, Record(mapOf(
+        open(tenant, zone)
+    }
+
+    /** Legt in [tenantId] Schlüssel, Zähler der Zuordnungen und Zeitzone an, wie für [tenant] beim Aufbau. */
+    fun open(tenantId: TenantId, zone: String? = "UTC") {
+        keys.activate(tenantId, LookupPurpose.PRINCIPAL_LINK, ACTIVE_KEY)
+        tx(tenantId) {
+            records.insert(it, tenantId, PrincipalRecords.REVISION_TABLE, Record(mapOf(
                 "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
             )))
             if (zone != null) {
-                records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text(zone))))
+                records.insert(it, tenantId, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text(zone))))
             }
         }
     }
 
-    fun <T> tx(run: (Transaction) -> T): T = unitOfWork.execute(TransactionScope.Tenant(tenant), run)
+    fun <T> tx(tenantId: TenantId = tenant, run: (Transaction) -> T): T =
+        unitOfWork.execute(TransactionScope.Tenant(tenantId), run)
 
     fun identity(
         kind: IdentityKind = IdentityKind.PERSON,
         state: LifecycleState = LifecycleState.ACTIVE,
         reason: LifecycleReason? = null,
         id: UUID = UUID.randomUUID(),
+        tenantId: TenantId = tenant,
     ): UUID {
         val everActive = state != LifecycleState.PLANNED
-        tx {
-            records.insert(it, tenant, IdentityLifecycleRecorder.TABLE, IdentityLifecycleRecorder.record(
+        tx(tenantId) {
+            records.insert(it, tenantId, IdentityLifecycleRecorder.TABLE, IdentityLifecycleRecorder.record(
                 IdentityLifecycle(id, kind, state, everActive, Instant.EPOCH, 1, reason),
             ))
         }
         return id
     }
 
-    fun service(responsible: UUID?): UUID = identity(IdentityKind.SERVICE).also { service ->
-        if (responsible != null) responsible(service, responsible)
-    }
+    fun service(responsible: UUID?, tenantId: TenantId = tenant): UUID =
+        identity(IdentityKind.SERVICE, tenantId = tenantId).also { service ->
+            if (responsible != null) responsible(service, responsible, tenantId = tenantId)
+        }
 
-    fun responsible(service: UUID, target: UUID, relationId: UUID = UUID.randomUUID()) = tx {
-        relations.insert(it, tenant, RelationInstance(tenant, relationId, "identity_responsible", service, target, 1))
+    fun responsible(
+        service: UUID, target: UUID, relationId: UUID = UUID.randomUUID(), tenantId: TenantId = tenant,
+    ) = tx(tenantId) {
+        relations.insert(
+            it, tenantId, RelationInstance(tenantId, relationId, "identity_responsible", service, target, 1),
+        )
     }
 
     fun exitDate(identity: UUID, date: LocalDate) = tx {
@@ -94,13 +107,13 @@ internal class IdentityWelt(
     }
 
     /** Zeile mit Aussteller und Kennung (SPEC-346 Nr. 1 c)), Suchschlüssel unter [ACTIVE_KEY]. */
-    fun link(principal: Actor, identity: UUID): UUID {
+    fun link(principal: Actor, identity: UUID, tenantId: TenantId = tenant): UUID {
         val link = UUID.randomUUID()
-        tx {
-            records.insert(it, tenant, PrincipalRecords.TABLE, Record(PrincipalPair.records(principal).fields + mapOf(
+        tx(tenantId) {
+            records.insert(it, tenantId, PrincipalRecords.TABLE, Record(PrincipalPair.records(principal).fields + mapOf(
                 "link_id" to RecordValue.Uuid(link), "identity_id" to RecordValue.Uuid(identity),
                 "version" to TypedValue.Integer(1), "key_id" to TypedValue.Text(ACTIVE_KEY),
-                "principal_key" to TypedValue.Text(setupKeys.key(tenant, principal, ACTIVE_KEY)),
+                "principal_key" to TypedValue.Text(setupKeys.key(tenantId, principal, ACTIVE_KEY)),
             )))
         }
         return link
