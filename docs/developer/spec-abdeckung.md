@@ -650,7 +650,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
-| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 48 | 0 | 6 | 9 |
+| [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 48 | 0 | 7 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 2 | 0 | 0 | 1 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 13 | 0 | 0 | 0 |
