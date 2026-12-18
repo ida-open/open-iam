@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 und Nr. 4 a) bis d), f), g) · `SPEC-457` Nr. 5 · `SPEC-462` Nr. 2 c) ·
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 und Nr. 4 a) bis d), f) bis h) · `SPEC-457` Nr. 5 · `SPEC-462` Nr. 2 c) ·
 `SPEC-386` Nr. 6 · `SPEC-454` Nr. 11 · `SPEC-309` · `SPEC-123` · `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` ·
 `ARC-087`
 
@@ -258,7 +258,7 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
 | `prepare` von N `OWN_ADVANTAGE_REJECTED`, O Weg wie gelaufen | Fallback: `prepare` und `apply` mit O und dessen Urhebern; der verworfene Versuch schreibt nichts; `OWN_ADVANTAGE_FALLBACK` (d)) | „Abweisung von N fällt auf O zurück“ | Fallback entfernt |
 | Fallback auf O, O weicht vom gelaufenen Weg ab | R-47 | „Fallback mit abweichendem Weg endet ohne Wirkung“ | Vergleich allein für N |
 | Fallback auf O, `prepare` von O weist ab | Nr. 3 e): `OWN_ADVANTAGE_REJECTED` endgültig `FAILED` (d) „endgültige Abweisung von O“) | „Abweisung von O ist endgültig“ | — (Bestand `FINAL_CODES`) |
-| Fallback-Probe | N wäre ohne Eigengunstprüfung `NO_EFFECT`; die Prüfung weist N ab; der Commit gleicht der alleinigen Ausführung von O (h) letzter Satz) | Fall in `ProcessStandwahlTest` am Kern mit Zähler, Ledger und Audit; am produktiven `advance` im Durchstich | `prepare` von N schreibt |
+| Fallback-Probe | N wäre ohne Eigengunstprüfung `NO_EFFECT`; die Prüfung weist N ab; der Commit gleicht der alleinigen Ausführung von O (h) letzter Satz) | „Abweisung von N fällt auf O zurück“ am Kern; „die Fallback-Probe gleicht der alleinigen Ausfuehrung von O“ in `ProzessStandwahlPostgresTest` am produktiven Schritt (Aufbau unter „Gebauter Stand“) | `prepare` von N schreibt |
 | Herkunft der Ereignisversion fehlt | g): `FAILED` ohne Wiederholung, Anlass `PROVENANCE_MISSING`, keine Wirkung, kein Ledger | „fehlende Herkunft der Ereignisversion“ | Prüfung entfernt |
 | Herkunft einer relevanten Zwischenversion fehlt | g) | „fehlende Herkunft einer Zwischenversion“ | Prüfung allein an der Ereignisversion |
 | Zwischenversion aus dieser Instanz | g) (Entscheidung Punkt 1); mit Positionsbeleg slice-545 | „eigene Schreibung ohne Positionsbeleg“ | eigene Version als fremd gezählt |
@@ -304,7 +304,7 @@ Die Datei-Tabelle oben ist der Plan; gebaut ist dieser Teil:
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update: die drei Relationsbefehle mit `prepare` ohne Schreiben und `apply`; `execute` ist `apply` nach `prepare` |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update: `END_ASSIGNMENT` mit `prepare` ohne Schreiben und `apply` mit `assignmentRevision`; `execute` behält Prüfung, `assignmentRevision`, Zuweisung |
 | `blf/testing/blf-testing/`: `RuntimeScenarios.kt` (BLR-SC-03), `DrivingDefect.RT_TRACE_PROCESS_BASIS` | update: die Antwort von `evaluate` nennt kein `processBasis`; der Defekt macht BLR-SC-03 dauerhaft rot |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt` | neu / update: das Beispiel aus §1 in beiden Reihenfolgen am produktiven Schritt; läuft mit `make e2e-embedded` an der Closure |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt` | neu / update: das Beispiel aus §1 in beiden Reihenfolgen und die Fallback-Probe am produktiven Schritt; die Fixture nimmt ein eigenes Paket und führt `x_delegate` (`UUID`) an Identitäten; läuft mit `make e2e-embedded` an der Closure |
 | Integrationsvektor `processSelection` in `AuditSupplementVectors.kt` und `supplement-vectors.tsv` | update: läuft mit `make integration-test-blf-persistence-postgresql` |
 
 Den Befehlsschritt trägt `ProcessCommandStep.kt` neben dem Kern; der Kern ruft ihn aus `applyStep`.
@@ -378,14 +378,57 @@ Zu den Zeilen der Tabelle, die der erste Teil offen ließ:
   zweiten Instanz). Kompiliert; der Lauf ist der E2E-Lauf an der Closure.
 - Die Matrix aus `make spec-abdeckung` liegt mit dem letzten Commit des Zweigs vor.
 
-**Offen, mit Vorschlag zur Rückführung:** die Fallback-Probe am produktiven `advance` (Zeile „Fallback-Probe“). Sie
-braucht O und N mit gleichem Weg und verschiedenen Befehlsfeldern, bei denen N nur an der Prüfung auf eigene Vorteile
-scheitert. Die Prozesse des Referenzpakets bilden `identityId` aus `$id` und `roleId` als Literal; O und N haben dort
-immer dieselben Felder, und c) wählt O ohne Rückgriff. Die Probe verlangt ein eigenes Paket mit einem Befehlsfeld aus
-einem Attribut vom Typ `UUID` und einem Typmodul dafür in der Komposition der Probe, also einen eigenen Gegenstand.
-Am Kern hält der Fall „Abweisung von N fällt auf O zurück“ den Rückgriff samt Ledger und `processSelection`.
-Vorschlag: Rückführung dieses einen Satzes (`SPEC-401` Nr. 4 h) letzter Satz) in einen Folge-Slice der Welle; die
-Entscheidung liegt beim Planner.
+**Fallback-Probe am produktiven Schritt (`SPEC-401` Nr. 4 h) letzter Satz).** Entscheidung des Koordinators vom
+2026-12-18: Der Punkt steht in der DoD und bleibt im Slice. Die Prozesse des Referenzpakets bilden `identityId` aus
+`$id`; O und N haben dort immer dieselben Felder, und c) wählt O ohne Rückgriff. Die Probe nutzt deshalb ein eigenes
+Paket im Testquellsatz (`DELEGATION` in `ProzessStandwahlPostgresTest`): Regel `in_berichte` und Prozess
+`rolle_an_delegat`, `ObjectChanged.v2` `UPDATED` an `identity`, Schritte `check` → `route` → `assign` mit `ASSIGN_ROLE`,
+`identityId` aus dem Attribut `x_delegate` und `roleId` als Literal. `x_delegate` (`UUID`) steht im Typmodul
+`ProzessRechteTypes` der Fixture; der Hauptcode der Referenzanwendung bleibt unverändert. Fall: „die Fallback-Probe
+gleicht der alleinigen Ausfuehrung von O“.
+
+Aufbau, Schritt für Schritt gegen `SPEC-401` Nr. 4 c), d) und h). P1 ist `otherContext` ohne Identität, P2 der
+Principal `operator` mit der Identität `own`, S das Subjekt mit `x_department` `berichte`, D eine dritte Identität.
+Beide Läufe teilen die Schritte 1 bis 3; der Probelauf hat Schritt 4, der Vergleichslauf nicht.
+
+1. P2 legt S und D an. Kein Prozess startet, denn das Paket kennt allein `UPDATED`.
+2. Vorlauf: P1 setzt `x_delegate` von S auf `own`. Instanz I0 mit Urhebern {P1}. Beim Schritt sind Ereignisversion und
+   gesperrte Version gleich, O = N, c) wählt O. `prepare` mit {P1}: P1 hat keine Identität, also keine Abweisung nach
+   `SPEC-309` Nr. 3 h). `apply` weist `own` die Rolle zu. Danach trägt `own` die Rolle (`ACTIVE`).
+3. Ereignis: P2 setzt `x_delegate` von S auf D. Instanz I mit Urhebern {P2}. Ereignisversion v_E: `x_delegate` = D.
+4. Nur im Probelauf, die Fremdänderung: P1 setzt `x_delegate` von S auf `own`. Gesperrte Version v_F: `x_delegate` =
+   `own`. Instanz I' mit Urhebern {P1}; sie wird verschoben und läuft im Messfenster nicht.
+5. Messfenster: Der Lauf liest die Stände, dann führt `drain` die Schritte von I aus. `check` liest den Stand beim
+   Schritt (`berichte`), der gelaufene Weg ist `assign`.
+   - Probelauf: O liest v_E: Weg `assign`, `identityId` D. N liest v_F: Weg `assign`, `identityId` `own`. Die Urheber
+     von N sind {P2, P1} (b)), denn die Fremdänderung schreibt `x_delegate`, das Befehlsfeld liest. c): gleicher Weg,
+     verschiedene Felder, also wirkt N, außer ein Befehl betrifft eine hinzugekommene Identität. Hinzugekommen ist
+     allein P1 ohne Identität; `own` ist die Identität von P2, das schon beim Ereignis Urheber war. N wird gewählt.
+     d): `prepare` von N mit {P2, P1}. `own` gehört zu P2, also `OWN_ADVANTAGE_REJECTED`. Diese Prüfung steht vor der
+     bestehenden Zuweisung; ohne sie wäre N `NO_EFFECT`, weil `own` die Rolle aus Schritt 2 trägt (h)). Der Schritt
+     verwendet O. Der Weg von O gleicht dem gelaufenen, also greift R-47 nicht. `prepare` von O mit {P2}: D gehört
+     nicht zu P2. `apply` weist D die Rolle zu. `PROCESS_STEP_SELECTION` mit `EXECUTED` und `OWN_ADVANTAGE_FALLBACK`.
+   - Vergleichslauf: v_E ist die gesperrte Version, O = N, c) wählt O. `prepare` und `apply` mit {P2} weisen D die
+     Rolle zu. Kein `PROCESS_STEP_SELECTION`.
+6. Orakel (h) letzter Satz): Der Unterschied der Stände über das Messfenster ist in beiden Läufen gleich. Verglichen
+   werden neue Zuweisungen (D, `ACTIVE`, `RULE`), `ROLE_ASSIGNMENT_CHANGE` (`EXECUTED`, `CREATE`), die Zahl der
+   `RoleAssignmentChanged.v1`, `assignmentRevision` je Identität, der Rechtezähler (`blf_policy_revision`), der Zähler
+   der Principal-Zuordnungen (`iam_principal_state`) und der Zustand von I (`COMPLETED`). Allein der Probelauf hat
+   `PROCESS_STEP_SELECTION`.
+
+Grenze: Tresorreferenzen. Die Komposition der Probe führt kein pseudonymisiertes Attribut, also entstehen in keinem Lauf
+welche, und der Fall vergleicht sie nicht. `ASSIGN_ROLE` schreibt keine Attributwerte. Der Satz „bei Tresorreferenzen“
+hat damit in dieser Probe keinen Gegenstand.
+
+Mutationen, die den Fall rot machen müssen. Sie sind bisher nicht gesehen, denn der Fall läuft allein mit
+`make e2e-embedded` an der Closure:
+
+| Mutation | Erwartung |
+|---|---|
+| Rückgriff entfernt (`ProcessCommandStep.candidate`, `fallback` immer falsch) | I endet nach Nr. 3 e) in `FAILED` mit `OWN_ADVANTAGE_REJECTED`. Keine Zuweisung an D. Zuweisungen, Audit und Zustand weichen ab. |
+| Prüfung auf eigene Vorteile nach der bestehenden Zuweisung (`AssignmentGate.checkedAssignment`, Zeilen getauscht) | `prepare` von N liefert `NO_EFFECT` ohne Abweisung, kein Rückgriff. Keine Zuweisung an D, kein `PROCESS_STEP_SELECTION`. |
+| `prepare` von N schreibt (`AssignmentGate.AssignHandler.prepare` mit `serialize`) | Die `assignmentRevision` von `own` wächst im Probelauf, nicht im Vergleichslauf. |
+| Rückgriff ohne Grund `OWN_ADVANTAGE_FALLBACK` | `fallback` ist falsch. |
 
 ## 4. Trigger
 
@@ -428,8 +471,8 @@ dasteht.
   Standwahl; die Durchstiche des Entzugs (`ProzessRechtePostgresTest`) laufen erst an der Closure — **Ausgang:** bei
   Closure, mit dem E2E-Lauf.
 - Beim Rückgriff ruft der Kern `prepare` zweimal in derselben Transaktion; die Handler öffnen die Rechteprüfung bzw.
-  sperren die Zuordnungen dann zweimal. Am Kern und an den Handlern belegt, an PostgreSQL nicht (Fallback-Probe
-  oben) — **Ausgang:** bei Closure.
+  sperren die Zuordnungen dann zweimal. Am Kern und an den Handlern belegt, an PostgreSQL mit der Fallback-Probe im
+  E2E-Lauf der Closure — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
