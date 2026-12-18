@@ -293,6 +293,34 @@ Die Datei-Tabelle oben ist der Plan; gebaut ist dieser Teil:
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update: Standwahl an Objektsperre und Versionsherkunft der Persistenz gebunden |
 | `ProcessStandwahlTest`, `ProcessStepEvaluationTest` (`blf-testing`), `AssignmentGateTest` | Fälle der Tabelle oben, soweit gebaut |
 
+Den Befehlsschritt trägt `ProcessCommandStep.kt` neben dem Kern; der Kern ruft ihn aus `applyStep`.
+
+Mutationen der Spalte „Mutation“, je einmal in einem Wegwerf-Arbeitsbaum gesehen (rot ist der genannte Fall):
+
+| Mutation | roter Fall |
+|---|---|
+| gleicher Weg wählt N | „gleicher Weg und gleiche Felder wirken mit O“, „das Beispiel …“ |
+| N ohne Urheber der Fremdänderung | „verschiedene Felder wirken mit N“, „Abweisung von N fällt auf O zurück“ |
+| Prüfung der hinzugekommenen Identität entfernt | beide Fälle „hinzugekommene Identität …“, „das Beispiel …“ |
+| Prüfung allein am N-Befehl | „hinzugekommene Identität im O-Befehl wählt O“ |
+| Herkunft der Ereignisversion nicht geprüft | „fehlende Herkunft der Ereignisversion“ |
+| eigene Schreibung als fremd gezählt | „eigene Schreibung ohne Positionsbeleg“ |
+| Relevanz über alle Positionen | „irrelevante Fremdänderung bleibt ohne Urheber“ |
+| Zwischenversion ohne Herkunft übergangen | „fehlende Herkunft einer Zwischenversion“ |
+| gelöschte Ereignisversion als `PROVENANCE_MISSING` | „gelöschte Ereignisversion“ |
+| Wegvergleich vor `prepare` entfernt | „abweichender Weg endet ohne Wirkung“, „das Beispiel …“ |
+| Rückgriff entfernt | „Abweisung von N fällt auf O zurück“ |
+| Wegvergleich nach dem Rückgriff entfernt | „Fallback mit abweichendem Weg endet ohne Wirkung“ |
+| Anlage der Folgeinstanz entfernt | „hinzugekommene Identität wählt O und legt die Folgeinstanz an“ |
+| Prüfung auf vorhandene Folgeinstanz entfernt | „Folgeinstanz bleibt eindeutig“ |
+| Instanzsperre vor der Objektsperre | „Sperrfolge des Schritts“ |
+| Standwahl beim Replay | „Replay ohne Standwahl“ |
+| `processBasis` nicht gesetzt | „Abweisung von N …“, „gleicher Weg …“ u. a. |
+| Mandantenprüfung des Kandidaten entfernt | „Kandidat eines anderen Mandanten ist ein Auswertungsfehler“ |
+| Positionsversion übergangen | „Kandidat liest allein seine Grundlage …“ |
+| `assignmentRevision` beim Anwenden entfernt | „Vorbereiten schreibt nichts, Anwenden erhöht assignmentRevision …“ |
+| `assignmentRevision` beim Vorbereiten | „abgewiesene Vorbereitung schreibt nichts …“ |
+
 `ProcessInstances.kt` und `EngineObjectWriter.kt` blieben unverändert: Die Instanzfelder bestehen seit slice-057, die
 Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
 
