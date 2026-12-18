@@ -48,7 +48,7 @@ der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge. Pfl
 dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die Gleichheitsformen, auch in Abfrage und
 Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der Erklärung, (d) Ausfall von `keys` in der
 Abfrage `POLICY_UNAVAILABLE`), aus
-[slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
+[slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)

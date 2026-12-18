@@ -47,7 +47,7 @@ Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
 - Der interne Ausdruckswert erhält die Elementtypen aus SPEC-460. Registrierte persistierbare
   Attributtypen und deren Abbildung gelten nach SPEC-253.
 - Übernommen aus
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §1:
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §1:
   `SPEC-460` Nr. 5 nennt `in` und `containsItem` in der Menge der Argumente mit gemeinsamem Typ; `INTEGER` und
   `DECIMAL` mischen sich dort mit der Umwandlung nach `DECIMAL`. Das gilt für `in` und `containsItem` in Regeln und für
   `in` in der Bedingung eines Berechtigungsmodells.

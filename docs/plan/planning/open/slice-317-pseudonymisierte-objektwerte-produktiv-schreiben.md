@@ -65,7 +65,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Pflichtfall über den Objektport: Eine Änderung eines Werts auf den Klartext, mit dem eine Bedingung `eq` die
       eigene Identität begünstigt, die neue Form unter einem anderen Schlüssel als die gespeicherten, ergibt
       `OWN_ADVANTAGE_REJECTED`; dieselbe Änderung zu Gunsten einer anderen Person gelingt (`SEC-530` (b), aus
-      [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)).
+      [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)).
 - [ ] PostgreSQL prüft Anlage, Ersatz und Entfernen, reguläre Wiederfassung desselben ungeführten Werts
       und `commandId`-Replay. Version, Historie, Tresorreferenz und Audit/Outbox folgen der gespeicherten
       Wirkung. Das Abbrechen einer Mutation hinterlässt weder eine Form noch eine Tresorreferenz.

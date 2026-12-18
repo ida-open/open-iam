@@ -96,7 +96,7 @@ Liefer-Punkte bleiben.
   Lesesicht liefert allein die Form (`PseudonymizedValue`), keine Gleichheitsformen unter den lesbaren Schlüsseln.
   `eq` und `ne` zweier solcher Werte bleiben unbekannt (eine Erlaubnis trifft nicht zu, ein Verbot zu). Wie die Policy
   die Gleichheitsformen erreicht, ist eine Entscheidung über Port und Sicht (Architect), keine Angleichung; Träger:
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
   (§3 „Benannt statt gebaut“).
 
 ## 2. Definition of Done
@@ -280,7 +280,7 @@ P: `ModelPackageReadTest`.
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
 - `eq`/`ne` zweier pseudonymisierter Werte über Gleichheitsformen (`SPEC-238` Nr. 1); Ausgang unbekannt (§1). Träger:
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - `in`, `size`, `isEmpty`, `distinct`, Literale `ENUM` und `LIST<…>` → slice-308; `dateAdd`, `dateDiff`, Literal `DATE`
   → slice-309.
 - Größe eines `UUID`-Werts nach `SPEC-460` Nr. 4 (16 Byte): Die Auswertung zählt seine UTF-8-Bytes wie bei `TEXT`, weil
@@ -346,7 +346,7 @@ dasteht.
 - Frage an den Architect (Lesart in §3, Verifikation F-4): Gilt die Umwandlung `INTEGER` nach `DECIMAL`
   (`SPEC-460` Nr. 5) für die Zweige von `if` und die Argumente von `coalesce`? Der Code weist sie ab wie der Leser der
   Regeln. Träger:
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - Frage an den Architect (Review F-5): `SPEC-460` Nr. 10 a) sagt für jede Funktion außer `exists`, `isNull` und
   `coalesce` ein fehlendes Ergebnis zu; `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`.
   Vergleich, Logik und `containsItem` mit fehlendem Argument bleiben unbestimmt, sodass `isNull(eq(x, fehlend))`
@@ -410,13 +410,13 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
 |---|---|
 | Code F-1 (MEDIUM, Tags `if` und A1) | behoben vor der Nachschau; Folgebefund N-1 |
 | Code F-2 (LOW, Zeilen über 120) | behoben (Nachschau: höchstens 117) |
-| Code F-3 (INFO, Bedienungsdoku „unbekannt“) | weiter offen, Träger [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md); der Satz beschreibt das gebaute Verhalten wie der Satz davor die Abweisungen und sagt nichts Falsches zu; die DoD von slice-556 zieht ihn nach |
+| Code F-3 (INFO, Bedienungsdoku „unbekannt“) | weiter offen, Träger [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md); der Satz beschreibt das gebaute Verhalten wie der Satz davor die Abweisungen und sagt nichts Falsches zu; die DoD von slice-556 zieht ihn nach |
 | Code F-4 (INFO, Matrix vor den Stempeln) | behoben in `96dc50db2`; nach dem Merge unverändert |
 | Code F-5 (INFO, fehlender Wert in Prädikaten) | weiter offen, Träger [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) (Satz in §1 und DoD übernommen, `abd59e233`) |
 | Verifikation F-1 (LOW, Matrix) | behoben in `96dc50db2` |
 | Verifikation F-2 (INFO, Gate-Nachweis) | entfallen: Der Nachweis der Closure deckt den Merge-Stand und die Commits danach |
-| Verifikation F-3 (LOW, Träger fehlt) | behoben: [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) in `abd59e233` |
-| Verifikation F-4 (LOW, Lesart `if`) | weiter offen, Träger [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) b) |
+| Verifikation F-3 (LOW, Träger fehlt) | behoben: [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) in `abd59e233` |
+| Verifikation F-4 (LOW, Lesart `if`) | weiter offen, Träger [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) b) |
 | Verifikation F-5 (INFO, DoD von slice-308) | behoben: DoD-Zeile 1 von slice-308 nennt Funktionen und Literale im Modell (`abd59e233`); slice-309 trägt die Übernahme in DoD 1 und 2 |
 | Verifikation F-6 (INFO, Kopf) | behoben über N-2 |
 | Nachschau N-1 (MEDIUM, Feldpfad) | behoben in `9696ca452` und `932c30bf6`, Fall T10, Mutationen N1 und N2 rot; von der Closure gelesen (oben) |
@@ -427,7 +427,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
 - Neue Operatoren gewähren ein Recht: **entfallen.** Jede neue Familie hat neben `ALLOW` einen `DENY`-Fall (A1, A3).
   Die Verifikation hat die Orakel nachgerechnet.
 - Frage zu `INTEGER` nach `DECIMAL` bei `if` und `coalesce`: **eingetreten** als Spec-Lücke, Träger
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - Frage zu `SPEC-460` Nr. 10 a) gegen den Code: **eingetreten** als Abweichung des Bestands, Träger
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
   Die Spezifikation ist das Zielbild. Der Code folgt ihr, oder der Architect korrigiert sie.
@@ -448,7 +448,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
   `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (23×), `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (5×),
   `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (43×). Keiner erreicht mit diesem Slice genau 3×.
 - **Folge-Slices:**
-  [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
+  [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
   (neu); [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
   [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md) mit übernommenem Satz.
