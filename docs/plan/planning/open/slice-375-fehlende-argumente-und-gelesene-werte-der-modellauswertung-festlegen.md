@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
 
-Übernommen aus [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
+Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
 F-5): `SPEC-460` Nr. 10 a) sagt allen Funktionen außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis zu,
 wenn ein Argument fehlt. `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`
 (`YIELDS_MISSING`). Vergleich (`eq`, `ne`, `lt`, `le`, `gt`, `ge`), Logik (`and`, `or`, `not`) und `containsItem` mit
@@ -67,7 +67,7 @@ Rechenart und `isNull`.
 **Bündelung:** Beide Punkte liegen in der Auswertung von `ModelEvaluation` unter `SPEC-460`, und beide brauchen vor dem
 Code dieselbe Art Entscheidung: Wie weit trägt eine Regel für Ergebnisse auch Argumente und gelesene Werte? Ein
 Architect-Durchgang legt sie in einem Zug fest, die Fälle stehen in derselben Matrix.
-[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne
+[slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne
 Architect-Durchgang
 an, was `SPEC-186` und `SPEC-460` schon festlegen.
 
@@ -84,7 +84,7 @@ slice-391 fest.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Operatoren, Funktionen oder Typen des Profils —
-  [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+  [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Quellen `principal.*` — [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
 - Keine Änderung am Lastenheft — beide Punkte sind technische Festlegungen; verlangt die Lesart eine Änderung des

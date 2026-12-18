@@ -34,7 +34,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein **Architect-Durchgang** schließt zwei Spec-Fragen aus
-[slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §3 und §6. Danach gleicht der
+[slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §3 und §6. Danach gleicht der
 Implementer im selben Slice Code und Fälle an die Festlegung an. Die Spezifikation ist das Zielbild. Trägt ihr Wortlaut
 die Zusage, folgt der Code. Ist der Wortlaut falsch oder lückenhaft, wird er korrigiert, und erst dann folgt der Code.
 

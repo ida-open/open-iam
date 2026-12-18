@@ -37,7 +37,7 @@ Regel- und Policy-Auswertung in UTC nach SPEC-460 Nr. 9 ausgewertet.
 
 **Abgrenzung**
 
-- Übernommen aus [slice-364](../in-progress/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §1: In der
+- Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §1: In der
   Bedingung eines Berechtigungsmodells nimmt die Typprüfung von `ModelPackageReader` `dateAdd`, `dateDiff` und das
   Literal `DATE` an, und `ExpressionValues` wertet sie aus. Attribute vom Typ `DATE` und ihr Vergleich liefert
   slice-364.
