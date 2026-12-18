@@ -47,6 +47,7 @@ class ReadableEqualityFormsTest {
         )
         var failure: (() -> Throwable)? = null
         var gate: CountDownLatch? = null
+        private val caller = Thread.currentThread()
         val threads = mutableListOf<Thread>()
         private val counter = AtomicInteger()
         val calls get() = counter.get()
@@ -55,7 +56,10 @@ class ReadableEqualityFormsTest {
             check(tenantId == tenant)
             synchronized(threads) { threads += Thread.currentThread() }
             counter.incrementAndGet()
-            gate?.await()
+            gate?.let {
+                check(Thread.currentThread() != caller) { "keys auf dem Thread des Aufrufs" }
+                it.await()
+            }
             failure?.let { throw it() }
             return states
         }

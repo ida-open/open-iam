@@ -211,6 +211,16 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | P7w | `PseudonymOwnAdvantageTest` „P7w fehlende Formen der Mutation machen den Vergleich offen“; `MutationConditionReaderTest` „fehlende Formen nachher machen den Vergleich offen“; `MutationReadViewTest` wie P7v |
 | `PDS-CT-06` | `PolicyDataSourceContract` gegen `MemoryPolicyData` (`make test`) und `PostgresPolicyDataSource` (`make integration-test-blf-persistence-postgresql`) |
 
+**Mutationsproben zu a)** im Wegwerfbaum aus `git archive` von `6c7258f6c`, je Probe allein die Testklassen der Zelle,
+jede einzeln zurückgenommen, alle rot: Form im Objektzustand statt Gleichheitsform (P1), gemeinsamer Schlüssel ohne
+Formvergleich (P2), ungleich und Ausnahme statt unbekannt (P3), `T1` über die Gleichheitsformen (P4), fehlender Wert
+als ungleich (P5), vorgeschlagener Wert über die Textform, `target.*` ohne Formen, gleiche `attributeId` an
+verschiedenen Typen angenommen (P6), Prüffall ohne Textgleichheit, Ausfall als leere Liste in der Entscheidung, im
+Dekorator und im Wächter, Formen vernichteter Schlüssel gezählt, Ausfall gehalten, `keys` ohne Frist, ohne Restfrist
+und auf dem Thread des Aufrufs, Budget der Sicht verloren (P3v, `SEC-530` (d)), Restausdruck unbekannt statt offen und
+nach Form statt nach `SPEC-385` Nr. 4 a) (P7), Nachherbild ohne die Formen der Mutation und durch die Quelle (P7v),
+kein offener Vergleich ohne Formen, unbekannt statt offen und Nachherbild mit den Formen der Quelle (P7w).
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
