@@ -271,16 +271,19 @@ Nachtrag nach der Nacharbeit (Stand `e8de2c012`):
 
 5. **„Ein Aufruf ohne Standwahl behält `execute`“: Satz geschärft.** Der Implementer las ihn für andere Auslöser.
    Das ist die Lesart; `SPEC-401` Nr. 3 b) sagt jetzt, dass `execute` allein außerhalb von Nr. 4 gilt (anderer
-   Auslöser, Activity, Instanz ohne festgehaltene Ereignisversion) und ein Kern ohne Standwahl keine Befehlsart
-   unter Nr. 4 bindet. Code und Fälle ändern sich dadurch nicht.
+   Auslöser, Activity) und ein Kern ohne Standwahl keine Befehlsart unter Nr. 4 bindet. Eine Instanz unter
+   `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl Nr. 4 g), wie es `SPEC-124` („Fehlende
+   Ereignisgrundlage oder Herkunft folgt SPEC-401 Nr. 4 g)“) und
+   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 7 verlangen (Nachschau N-6;
+   die erste Fassung dieses Satzes ließ sie auf `execute` und widersprach beiden).
 6. **Laufzeitwächter in `ProcessCommandStep.execute`: bleibt, mit Fall.** Er ist erreichbar, sobald eine
    Komposition Pakete mit anderen Deklarationen liest, als ihr Kern bindet; die Referenzanwendung tut das mit
    `PROZESS_DEKLARATIONEN` (Nr. 7). Ohne ihn fiele ein solcher Schritt auf `execute` zurück, also auf den Befund
    F-4. `SPEC-401` Nr. 3 b) nennt jetzt seinen Ausgang. Fall in `ProcessKernelTest`: ein Kern ohne Standwahl,
    dessen Paket mit Deklarationen `candidate = true` gelesen ist, endet am Befehl unter `ObjectChanged.v2` auf dem
-   `EVALUATION_ERROR`-Pfad ohne Aufruf von `execute`. Er wird rot, wenn der Wächter entfällt. Der Wächter greift
-   allein bei festgehaltener Ereignisversion; eine Instanz ohne sie behält `execute` (Code-Folge: die Bedingung
-   nennt `triggerObjectVersion`).
+   `EVALUATION_ERROR`-Pfad ohne Aufruf von `execute`. Er wird rot, wenn der Wächter entfällt. Eine Instanz unter
+   `ObjectChanged.v2` ohne Ereignisgrundlage endet am frischen Befehl nach Nr. 4 g) in `FAILED` mit
+   `PROVENANCE_MISSING`, ohne Versionsfelder, die nicht bekannt sind (`SPEC-123`), gleich ob der Kern Standwahl hat.
 7. **Statische `PROZESS_DEKLARATIONEN` der Referenzanwendung: unterläuft `SPEC-401` Nr. 3 b) nicht, Kopplung mit
    Fall.** Katalog, Regelstände, Broker und Freigabe lesen mit einer festen Deklaration, in der jede Befehlsart
    `candidate` ist; der Kern entsteht später. In der Basiskomposition stimmt das, denn sie bindet die Standwahl und
@@ -358,9 +361,10 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
   (Entscheidung Punkt 1).
 - Nr. 4 e), f) beim bloßen Wegwechsel, h) erster Fall (K-1) — slice-544; bis dahin R-47.
 - Nr. 4 c) „gesperrte Wiederwahl“ und `RETURN_LIMIT` — slice-544, weil `branchReturns` leer bleibt.
-- g) „Altinstanzen“ und „Wiederaufnahme nach dauerhaftem Herkunftsmangel“ — eine Instanz ohne `triggerObjectVersion`
-  bleibt auf dem bisherigen Weg ohne Standwahl (Fall „Instanz ohne Ereignisversion ohne Standwahl“); ein separat
-  freigegebener Pfad ist nicht Gegenstand.
+- g) „Altinstanzen“ und „Wiederaufnahme nach dauerhaftem Herkunftsmangel“ — eine Instanz unter `ObjectChanged.v2`
+  ohne `triggerObjectVersion` endet am frischen Befehl nach g) mit `PROVENANCE_MISSING` (Fall „Instanz ohne
+  Ereignisversion …“, umzustellen nach den Entscheidungen nach dem Review Nr. 5); ein separat freigegebener Pfad
+  der Wiederaufnahme ist nicht Gegenstand.
 - Hinzugekommene Identität: Der Kern vergleicht `identityId` und `personId` der Urheber mit den Kennungen des Befehls.
   Die Zuordnung weiterer Identitäten einer Person nach `SPEC-348` liegt in IAM und ist Grenze im KDoc mit Träger
   slice-061.
