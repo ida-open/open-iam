@@ -4311,7 +4311,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      sind die der Versionen nach dem Eltern-Auslöser. Die Anlage bindet die Korrelationssperre und die erwarteten
      Ereignisse der neuen Korrelation nach SPEC-462 Nr. 6. Die Eindeutigkeit gilt je Mandant, Elterninstanz und
      Ereigniskennung der gesperrten Version neben der gewöhnlichen Trigger-Eindeutigkeit (SPEC-454 Nr. 11). Wählt
-     ein weiterer Schritt derselben Elterninstanz bei derselben gesperrten Version ebenso O, legt er keine zweite an.
+     ein weiterer Schritt derselben Elterninstanz bei derselben gesperrten Version ebenso O, legt er keine zweite an,
+     wenn eine Folgeinstanz derselben Elterninstanz zu diesem Ereignis ihren Folgeschlüssel trägt; trägt keine ihn,
+     legt er sie an (SPEC-454 Nr. 11).
      Wählt ein anderer oder erneut erreichter Schritt bei einer neueren gesperrten Version O wegen einer
      hinzugekommenen Identität, legt er die Folgeinstanz zu deren Ereignis an. `followUpOf` nennt die Elterninstanz
      und den Schritt der ersten Anlage und bleibt danach unverändert. Ein Rollback hinterlässt weder Folgeinstanz
@@ -8322,8 +8324,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
     denselben Folgeschlüssel, erhält ihn die mit der kleinsten `instance_id` (vorzeichenlose Folge der 16 Bytes wie
     SPEC-446 Nr. 3 f)); trägt ihn schon eine Zeile, erhält ihn keine weitere. Die übrigen behalten Schlüssel, Kennung
     und Status und laufen zu Ende. Ein zweiter Lauf ändert nichts. Läuft der Kern mit dem neuen Schlüssel vor dem
-    Nachschritt, findet er eine Bestandszeile mit altem Schlüssel nicht und legt zu ihrem Ereignis eine weitere
-    Folgeinstanz an; der Nachschritt bindet die Bestandszeile danach nicht mehr, beide laufen zu Ende. Kein
+    Nachschritt, findet er eine Bestandszeile mit altem Schlüssel nicht: Wählt danach ein Schritt ihrer Elterninstanz
+    bei der gesperrten Version ihres Ereignisses O wegen einer hinzugekommenen Identität (SPEC-401 Nr. 4 f)), legt er
+    eine weitere Folgeinstanz an; der Nachschritt bindet die Bestandszeile danach nicht mehr, beide laufen zu Ende. Kein
     Nachschritt löscht oder beendet eine Instanz oder ergänzt eine unbelegte Ereignisversion oder Urheber. PostgreSQL
     belegt den alten gewöhnlichen Schlüssel, die Koexistenz beider Anlagearten für dieselbe Triggerkennung, die
     wiederholte Einfügung derselben Folgeanlage aus einem zweiten Schritt, die Anlage zu einem anderen Ereignis
@@ -27581,3 +27584,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |
 | 2026-12-18 | Prozessinstanz, Befehle eines Prozesses und Prozess-Port: Folgeinstanz je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version; `followUpOf` nennt den Schritt der ersten Anlage; Bestehen per Abfrage am Anlageschlüssel; ein Nachschritt bindet bestehende Folgezeilen, bei gleichem Schlüssel die mit der kleinsten Kennung (SPEC-124, SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
 | 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
+| 2026-12-18 | Befehle eines Prozesses und Prozess-Port: keine zweite Folgeinstanz zum selben Ereignis, wenn eine ihren Folgeschlüssel trägt; die weitere Folgeinstanz eines Kerns vor dem Nachschritt entsteht allein bei einer Wahl nach SPEC-401 Nr. 4 f) (SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |

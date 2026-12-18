@@ -212,6 +212,22 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
      Ausnahme fest); es dafür zu erweitern, träfe jeden Nutzer des Doubles und gehört nicht in diesen Slice. Die
      Integrationseinheit der Persistenz führt den Kern nicht aus. Unter PostgreSQL trägt den Weg zusätzlich der
      Referenzpaket-Fall in `make e2e-embedded` (Zelle 2, D), ohne Mutation.
+   - Abweichung von der Regel zum gebundenen Double (`.claude/commands/implement-slice.md`, seit
+     wave-012-teststufen; Spec-Nachschau N-2): `StandwahlFixture` und `ProcessKernelFixture` sind eigene Fakes von
+     `RecordStore` und `UnitOfWork` und fahren die Vertragsfälle des Testkits nicht. Grund:
+     [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)
+     Nr. 2 b) deckt keine Kante aus einem Kern-Modul zu den Test-Fixtures, und die Fälle von `blf-process` laufen im
+     eigenen Test-Task. Der Zustand bestand vor diesem Slice; der Slice erweitert die Fakes allein um `find` am Index
+     `blf_process_instance_start` und, in `StandwahlFixture`, um dessen Eindeutigkeit mit dem Abbruchzustand nach
+     `SPEC-446` Nr. 3 g). Der Abbruchzustand ist damit allein für diesen Index nachgebildet; das ist die Grenze der
+     Fakes, ihr KDoc nennt sie. Ein eigener Träger für die Fakes entsteht nicht: Die Wirkung unter PostgreSQL trägt
+     Zelle 2 (D).
+   - Träger für das gebundene Double (Spec-Nachschau N-1): Kein offener Slice hält `SPEC-446` Nr. 3 g) in einem
+     Vertragsfall (gesucht in `open/`, `next/`, `in-progress/` nach Abbruchzustand, Rückrollen und `MemoryUnitOfWork`;
+     [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+     betrifft die Fälle des PostgreSQL-Adapters, nicht das Double).
+     [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den Vertragsfall
+     und den Abbruchzustand des Doubles; dieser Slice hängt nicht von ihm ab.
 4. **Kennung einer neuen Folgeinstanz.** **Entscheidung: bleibt abgeleitet** aus Mandant und neuem `start_key`
    (`UUID.nameUUIDFromBytes("<tenant>|<startKey>")`, Version 3). Die Spezifikation legt die Ableitung nicht fest; sie
    sagt allein, dass die Kennung nicht über das Bestehen entscheidet und eine übernommene Bestandszeile ihre behält.
@@ -239,7 +255,7 @@ Messbefehl für den Bestand der Fälle zur Folgeinstanz (auf dem Stand nach dem 
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | `revoke` nach dem Wechsel: genau eine Folgeinstanz statt zwei, KDoc nachgezogen; E2E-Auslöser |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/` (Nachschritt nach Teil A Frage 2) | neu oder update | Bindung der Bestandsfolgezeilen an den neuen Schlüssel mit Kollisionsregel |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/NeutralesUpgradeIntegrationTest.kt` | update | wiederholte Einfügung derselben Folgeanlage aus zweitem Schritt; anderes Ereignis gelingt; Upgrade mit Kollision zu zwei und drei Zeilen, ohne Kollision, gewöhnliche Zeile unberührt, zweiter Lauf |
-| `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachschritt und Kollisionsregel für den Betreiber |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachschritt, sein Zeitpunkt und die Kollisionsregel für den Betreiber; die Folge eines Kerns, der vor dem Nachschritt läuft (`SPEC-454` Nr. 11) |
 | `harness/sensors/integration-test.md` | update | neue Fälle der Einheit `blf-persistence-postgresql` (AGENTS.md §4) |
 | `docs/user/regelpakete.md` | update | höchstens eine Folgeinstanz je Elterninstanz und Ereignis |
 | `docs/developer/spec-abdeckung.md`, `stempel/*` | update (erzeugt) | Matrix aus `make spec-abdeckung`, Stempel der Läufe |
@@ -262,7 +278,7 @@ U = `make test`, I = `make integration-test-blf-persistence-postgresql`, D = `ma
 | 5 | Replay, Rollback | keine Folgeinstanz, kein neuer Wiederholungsschlüssel | U (bestehend, nachgezogen) | — bestehende Mutationen aus slice-543 und slice-544 gelten fort |
 | 6 | PostgreSQL: zweite Einfügung, gleiche Elterninstanz und Ereignis | scheitert an `(tenant_id, start_key)` | I | Index ohne `start_key` (Fixture) |
 | 7 | PostgreSQL: andere Ereigniskennung derselben Elterninstanz | gelingt | I | — Gegenprobe zu 6 |
-| 8 | Upgrade: eine Folgezeile | neuer Schlüssel, Kennung bleibt; der Text gleicht buchstabengenau (`SPEC-446` Nr. 3 j)) dem von `CanonicalJson.write(listOf("followUp", parent, trigger))`, demselben Schreiber und derselben Liste wie `StartKey.followUp` (dessen Textform hält `ProcessInstancesTest`, Zelle 1); danach scheitert die Einfügung einer Folgeanlage mit diesem Schlüssel an `(tenant_id, start_key)` | I | Nachschritt ausgelassen; Kennung im SQL ohne Kleinschreibung bzw. mit Leerzeichen nach dem Komma |
+| 8 | Upgrade: eine Folgezeile | neuer Schlüssel, Kennung bleibt; der Text gleicht buchstabengenau (`SPEC-446` Nr. 3 j)) dem von `CanonicalJson.write(listOf("followUp", parent, trigger))`, demselben Schreiber und derselben Liste wie `StartKey.followUp` (dessen Textform hält `ProcessInstancesTest`, Zelle 1); danach scheitert die Einfügung einer Folgeanlage mit diesem Schlüssel an `(tenant_id, start_key)` | I | Nachschritt ausgelassen; Leerzeichen nach dem Komma im SQL. Die Mutation „Kennung ohne Kleinschreibung“ entfällt: `follow_up_of.instanceId` schreibt allein der Kern, mit `UUID.toString()` in Kleinschreibung, und `trigger_event_id` liegt in `uuid` und wird als Text klein ausgegeben; eine Bestandsform mit Großschreibung entsteht nicht. |
 | 9 | Upgrade: zwei und drei Zeilen, ein neuer Schlüssel | genau eine trägt ihn nach Teil A Frage 1, die übrigen behalten den alten, keine gelöscht oder beendet | I | Regel umgekehrt; Übrige gelöscht; Status geändert |
 | 10 | Upgrade: gewöhnliche Zeile | unberührt | I | Filter auf Folgezeilen entfernt |
 | 11 | Upgrade: zweiter Lauf | keine Änderung | I | Nachschritt bindet bei jedem Lauf neu (Kollision kippt) |
