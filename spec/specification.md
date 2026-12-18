@@ -5165,10 +5165,15 @@ jeder.
      Regeln aus wie die Entscheidung (SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 7 und 10). Pseudonymisierte Werte vergleicht
      es nach SPEC-385 Nr. 4 a); nachher trägt ein Wert, den die Änderung setzt, Form und Gleichheitsformen, die die
      Mutation für ihn gebildet hat (SPEC-235 Nr. 4, `afterEqualityForms` nach SPEC-388 Nr. 1 b)), nie die des
-     vorherigen Werts. Fehlen sie dort, ist ein Vergleich nachher mit diesem Wert offen, nicht unbekannt, auch
-     wenn das Nachherbild für ihn die leere Liste nennt (SPEC-388 Nr. 1 b)): Eine
+     vorherigen Werts. Fehlen sie dort für den Wert eines `DETERMINISTIC`-Attributs, ist ein Vergleich nachher mit
+     diesem Wert offen, nicht unbekannt, auch wenn das Nachherbild für ihn die leere Liste nennt (SPEC-388 Nr. 1 b)):
+     Eine
      Erlaubnis bleibt möglich, und eine Änderung zu eigenen Gunsten wird nach Nr. 5 abgewiesen, statt still
-     durchzugehen. Steht ein solcher Wert in `eq` oder `ne` neben einem offenen Teil,
+     durchzugehen. Ein gesetzter Wert eines `TOKENIZED`-Attributs hat keine Gleichheitsformen (SPEC-235 Nr. 7) und
+     macht den Vergleich nicht offen: Nachher vergleicht das Framework ihn über seine Form in `after`, die bei
+     gleichem Klartext im selben Kontext gleich ist (SPEC-237 Nr. 4, SPEC-385 Nr. 4 a)).
+     Steht ein pseudonymisierter Wert in `eq` oder
+     `ne` neben einem offenen Teil,
      ist der Vergleich offen, und der Wert bleibt im Restausdruck; dort sind zwei pseudonymisierte Werte gleich, wenn
      SPEC-385 Nr. 4 a) sie gleich nennt, sonst verschieden. Mit ruhenden Beziehungen vergleicht das Framework je Sicht:
      Gleich ist allein, was in der Sicht mit allen und in der ohne die ruhenden jeweils vorher und nachher gleich ist.
@@ -5837,10 +5842,13 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      setzt, füllt das Feld nach SPEC-235 Nr. 4. Das Nachherbild der Überlagerung nennt in `equalityForms` für ein
      Attribut aus `afterEqualityForms` dessen Formen, für ein gesetztes Attribut, das darin fehlt, und für eines, das
      `after` nicht mehr trägt, die leere Liste und sonst die der Lesesicht; die Formen des vorherigen Werts nennt es
-     nie. Die leere Liste eines gesetzten Attributs, das in `afterEqualityForms` fehlt, entscheidet keinen
-     Vergleich: Der Vergleich vorher und nachher erkennt diesen Wert an `after`, `before` und `afterEqualityForms` und
+     nie. Die leere Liste eines gesetzten `DETERMINISTIC`-Attributs, das in `afterEqualityForms` fehlt, entscheidet
+     keinen Vergleich: Der Vergleich vorher und nachher erkennt diesen Wert an `after`, `before` und
+     `afterEqualityForms` und
      hält ihn nach SPEC-386 Nr. 4 a) offen, nicht nach SPEC-385 Nr. 4 a) unbekannt; ein Attribut, das `after` nicht
-     mehr trägt, ist dort ein fehlender Wert nach SPEC-385 Nr. 4. Das Vorherbild nennt
+     mehr trägt, ist dort ein fehlender Wert nach SPEC-385 Nr. 4. Ein `TOKENIZED`-Attribut hat keine Gleichheitsformen
+     und fehlt in `afterEqualityForms` immer; seinen gesetzten Wert vergleicht der Vergleich vorher und nachher
+     bestimmt über die Form in `after` (SPEC-386 Nr. 4 a)). Das Vorherbild nennt
      die der Lesesicht. `RelationRef` bezeichnet das Tripel
      aus Relationsart, Quelle und Ziel. So sind auch vorgemerkte Beziehungen ohne Instanzkennung und
      Änderungen allein des Ruhens darstellbar. Unveränderte Einträge werden aus der Lesesicht gelesen. Der
@@ -27702,3 +27710,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
 | 2026-12-18 | Befehle eines Prozesses und Prozess-Port: keine zweite Folgeinstanz zum selben Ereignis, wenn eine ihren Folgeschlüssel trägt; die weitere Folgeinstanz eines Kerns vor dem Nachschritt entsteht allein bei einer Wahl nach SPEC-401 Nr. 4 f) (SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
 | 2026-12-18 | Sicht ohne Mandant ohne Gleichheitsformen, Restfrist für `keys` auch über einer Quelle ohne Budget, Dekorator mit blockierendem Zugriff als budgetierte Sicht (SPEC-388 Nr. 7 b), e)); leere Liste des Nachherbilds für einen gesetzten Wert ohne Formen entscheidet keinen Vergleich (SPEC-388 Nr. 1 b), SPEC-386 Nr. 4 a)) |
+| 2026-12-18 | Gesetzter Wert eines `TOKENIZED`-Attributs ohne Gleichheitsformen im Vergleich vorher und nachher bestimmt über seine Form, offen allein ein `DETERMINISTIC`-Wert ohne Formen (SPEC-386 Nr. 4 a), SPEC-388 Nr. 1 b)) |
