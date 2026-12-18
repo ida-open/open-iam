@@ -187,7 +187,14 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
      den Startschlüssel schon hat, fährt allein den neuen Nachschritt.
    - Die Textform des Schlüssels entsteht wie im bestehenden Nachschritt mit `to_json`; die Kennung aus
      `follow_up_of` steht in Kleinschreibung wie im Kern.
-   - Folge für Doku: die Anleitung zum Registry-Upgrade nennt den Nachschritt, seinen Zeitpunkt und die Regel.
+   - Folge für Doku: die Anleitung zum Registry-Upgrade nennt den Nachschritt, seinen Zeitpunkt, die Regel und die
+     Folge eines Kerns, der vor ihm läuft.
+   - Kein Wächter gegen einen Kern vor dem Nachschritt (Spec-Review F-3): Das Merkmal „Nachschritt offen“ (eine
+     Folgezeile mit fremdem Schlüssel, deren Folgeschlüssel frei ist) ließe sich nur mandantenübergreifend über die
+     ganze Tabelle prüfen und bräuchte einen eigenen Initialisierungsschritt. Die Folge ist begrenzt: je übersehener
+     Bestandszeile und Ereignis höchstens eine weitere Folgeinstanz, dieselbe Art Doppelung, die der Bestand schon
+     trägt und ADR Nr. 3 zu Ende laufen lässt. `SPEC-454` Nr. 11 nennt die Folge, `SPEC-124` bestimmt die zulässigen
+     weiteren Folgeinstanzen über das Merkmal des Schlüssels.
 3. **Bestehen am `start_key`.** **Entscheidung: Abfrage** mit `RecordStore.find` am Index
    `blf_process_instance_start` (`equals` = `[startKey]`, `limit` 1, ohne Sperre) vor der Einfügung. Ohne Sperre
    genügt, weil Folgeschlüssel einer Elterninstanz allein ihre Schritte anlegen und jeder davon die Elterninstanz
@@ -196,6 +203,15 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
    - Folge für Code: `records.get` über die abgeleitete Kennung entfällt als Bestehensprüfung; eine dennoch auftretende
      `RecordViolation` bleibt ein Fehler des Schritts, kein Bestehen.
    - Folge für Fall: Zelle 4 (Mutation: Prüfung über die abgeleitete Kennung) und Zelle 14 neu.
+   - Ort der Mutation „Bestehen über abgefangene Einfügung“ (Spec-Review F-1): der Ersatz-Speicher in
+     `StandwahlFixture.kt` bildet den eindeutigen Index `blf_process_instance_start` nach `SPEC-446` Nr. 3 g) nach —
+     eine Einfügung mit belegtem `start_key` wirft `RecordViolation` mit dem Namen des Index, und die Transaktion
+     lässt sich danach allein zurückrollen: `execute` stellt den Stand vor ihr wieder her und wirft, auch wenn die
+     Arbeit die Verletzung abgefangen hat. Damit wird Zelle 2 in U rot (der Commit des zweiten Schritts bleibt aus).
+     Das gebundene Double des Testkits hält diesen Zustand nicht (`MemoryUnitOfWork` schreibt nach einer abgefangenen
+     Ausnahme fest); es dafür zu erweitern, träfe jeden Nutzer des Doubles und gehört nicht in diesen Slice. Die
+     Integrationseinheit der Persistenz führt den Kern nicht aus. Unter PostgreSQL trägt den Weg zusätzlich der
+     Referenzpaket-Fall in `make e2e-embedded` (Zelle 2, D), ohne Mutation.
 4. **Kennung einer neuen Folgeinstanz.** **Entscheidung: bleibt abgeleitet** aus Mandant und neuem `start_key`
    (`UUID.nameUUIDFromBytes("<tenant>|<startKey>")`, Version 3). Die Spezifikation legt die Ableitung nicht fest; sie
    sagt allein, dass die Kennung nicht über das Bestehen entscheidet und eine übernommene Bestandszeile ihre behält.
@@ -218,7 +234,8 @@ Messbefehl für den Bestand der Fälle zur Folgeinstanz (auf dem Stand nach dem 
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstancesTest.kt` | update | Textform des neuen Schlüssels (`SPEC-454` Nr. 11) |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt` | update | „Folgeinstanz bleibt eindeutig“ auf die neue Achse; neu: zwei Befehlsschritte bei derselben gesperrten Version; Bestandszeile mit alter Kennung und neuem Schlüssel; Referenzpaket-Fall prüfen ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary) |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechselTest.kt` | update | neu: erneut erreichter Schritt nach dem Wegwechsel bei neuerer Version legt eine zweite Folgeinstanz an |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/StandwahlFixture.kt` | update, falls nötig | Aufbau zweier Befehlsschritte und einer neueren Version |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/StandwahlFixture.kt` | update | `find` am Index `blf_process_instance_start`; eindeutiger Index mit `RecordViolation` und Transaktion danach allein zurückrollbar (`SPEC-446` Nr. 3 g), Teil A Frage 3); Aufbau zweier Befehlsschritte und einer neueren Version |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelFixture.kt` | update | `find` am Index `blf_process_instance_start`, sonst liefert die Bestehensprüfung dort nie einen Treffer |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | `revoke` nach dem Wechsel: genau eine Folgeinstanz statt zwei, KDoc nachgezogen; E2E-Auslöser |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/` (Nachschritt nach Teil A Frage 2) | neu oder update | Bindung der Bestandsfolgezeilen an den neuen Schlüssel mit Kollisionsregel |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/NeutralesUpgradeIntegrationTest.kt` | update | wiederholte Einfügung derselben Folgeanlage aus zweitem Schritt; anderes Ereignis gelingt; Upgrade mit Kollision zu zwei und drei Zeilen, ohne Kollision, gewöhnliche Zeile unberührt, zweiter Lauf |
@@ -245,13 +262,13 @@ U = `make test`, I = `make integration-test-blf-persistence-postgresql`, D = `ma
 | 5 | Replay, Rollback | keine Folgeinstanz, kein neuer Wiederholungsschlüssel | U (bestehend, nachgezogen) | — bestehende Mutationen aus slice-543 und slice-544 gelten fort |
 | 6 | PostgreSQL: zweite Einfügung, gleiche Elterninstanz und Ereignis | scheitert an `(tenant_id, start_key)` | I | Index ohne `start_key` (Fixture) |
 | 7 | PostgreSQL: andere Ereigniskennung derselben Elterninstanz | gelingt | I | — Gegenprobe zu 6 |
-| 8 | Upgrade: eine Folgezeile | neuer Schlüssel, Kennung bleibt | I | Nachschritt ausgelassen |
+| 8 | Upgrade: eine Folgezeile | neuer Schlüssel, Kennung bleibt; der Text gleicht buchstabengenau (`SPEC-446` Nr. 3 j)) dem von `CanonicalJson.write(listOf("followUp", parent, trigger))`, demselben Schreiber und derselben Liste wie `StartKey.followUp` (dessen Textform hält `ProcessInstancesTest`, Zelle 1); danach scheitert die Einfügung einer Folgeanlage mit diesem Schlüssel an `(tenant_id, start_key)` | I | Nachschritt ausgelassen; Kennung im SQL ohne Kleinschreibung bzw. mit Leerzeichen nach dem Komma |
 | 9 | Upgrade: zwei und drei Zeilen, ein neuer Schlüssel | genau eine trägt ihn nach Teil A Frage 1, die übrigen behalten den alten, keine gelöscht oder beendet | I | Regel umgekehrt; Übrige gelöscht; Status geändert |
 | 10 | Upgrade: gewöhnliche Zeile | unberührt | I | Filter auf Folgezeilen entfernt |
 | 11 | Upgrade: zweiter Lauf | keine Änderung | I | Nachschritt bindet bei jedem Lauf neu (Kollision kippt) |
-| 12 | Upgrade: neuer Schlüssel schon von einer Zeile getragen (vom Kern angelegt) | keine weitere Zeile erhält ihn | I | Bedingung „Schlüssel frei“ entfernt |
+| 12 | Upgrade: neuer Schlüssel schon von einer Zeile getragen (vom Kern angelegt, auch wenn der Kern vor dem Nachschritt lief) | keine weitere Zeile erhält ihn, beide laufen zu Ende | I | Bedingung „Schlüssel frei“ entfernt |
 | 13 | Upgrade: beendete Folgezeile (`COMPLETED`/`FAILED`) | erhält den neuen Schlüssel, Status bleibt | I | Filter auf `RUNNING` |
-| 14 | Kern: Bestehen über `find` am Index, Elterninstanz gesperrt | kein Abbruch der Transaktion, Commit des Befehls bleibt | U (Zelle 2 und 4) | Bestehen über abgefangene Einfügung |
+| 14 | Kern: Bestehen über `find` am Index, Elterninstanz gesperrt | kein Abbruch der Transaktion, Commit des Befehls bleibt | U (Zelle 2 und 4; Ersatz-Speicher nach Teil A Frage 3) | Bestehen über abgefangene Einfügung |
 
 ### Satztabelle (nach Teil A)
 
@@ -265,13 +282,14 @@ Je Satz der geltenden Fassung, soweit Teil A ihn geändert hat; Zellen aus der Z
 | `SPEC-401` Nr. 4 f) | `followUpOf` nennt den Schritt der ersten Anlage und bleibt unverändert | Zelle 1, 2 |
 | `SPEC-401` Nr. 4 f) | `followUpInstanceId` allein im anlegenden Commit | Zelle 1, 2 |
 | `SPEC-124` | Anlage je Mandant, Elterninstanz und `triggerEventId` eindeutig; Anlageschlüssel, nicht Kennung | Zelle 2, 4 |
-| `SPEC-124` | mehrere zum selben Ereignis allein aus dem Bestand | Zelle 9 |
+| `SPEC-124` | weitere zum selben Ereignis allein mit `start_key` ungleich ihrem Folgeschlüssel | Zelle 9, 12 |
 | `SPEC-454` Nr. 11 | Schlüssel `["followUp", parentInstanceId, triggerEventId]` | Zelle 1 (Textform in `ProcessInstancesTest`) |
 | `SPEC-454` Nr. 11 | Bestehen per `find` ohne Sperre; Abweisung der Einfügung ist keine Prüfung | Zelle 4, 14 |
 | `SPEC-454` Nr. 11 | Nachschritt: Zeilen mit `follow_up_of` in jedem Status | Zelle 8, 10, 13 |
 | `SPEC-454` Nr. 11 | kleinste `instance_id`; belegter Schlüssel wird nicht vergeben; übrige laufen zu Ende | Zelle 9, 12 |
 | `SPEC-454` Nr. 11 | zweiter Lauf ändert nichts | Zelle 11 |
 | `SPEC-454` Nr. 11 | Lauf bei angehaltener Anwendung, eine Transaktion, nach dem gewöhnlichen Nachschritt | Ausnahme: Betriebsanweisung, kein Fall; getragen von der Anleitung zum Registry-Upgrade |
+| `SPEC-454` Nr. 11 | Kern vor dem Nachschritt: weitere Folgeinstanz, deren Schlüssel der Nachschritt nicht vergibt | Zelle 12 (Nachzustand); die Anleitung zum Registry-Upgrade nennt die Folge |
 | `SPEC-454` Nr. 11 | Belegsatz PostgreSQL (zweiter Schritt, anderes Ereignis, Nachschritt mit und ohne gleichen Schlüssel) | Zelle 6, 7, 8, 9 |
 
 ## 4. Trigger

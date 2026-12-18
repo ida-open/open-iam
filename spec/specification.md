@@ -3581,8 +3581,9 @@ Wiederholungen und Timeouts nach Retry-/Timeout-Policy (SPEC-005) laufen innerha
 Timeout führt nach `FAILED`. Die gewöhnliche Anlage ist je Mandant und `(definitionId, triggerEventId)` eindeutig.
 Ein doppelt zugestelltes Ereignis legt keine zweite gewöhnliche Instanz an. Folgeinstanzen haben eine eigene
 `instanceId`. Ihre Anlage ist je Mandant, Elterninstanz und `triggerEventId` eindeutig (SPEC-401 Nr. 4 f)); ob eine
-besteht, entscheidet ihr Anlageschlüssel (SPEC-454 Nr. 11), nicht ihre Kennung. Mehrere Folgeinstanzen derselben
-Elterninstanz zum selben Ereignis bestehen allein aus dem Bestand vor dieser Eindeutigkeit (SPEC-454 Nr. 11).
+besteht, entscheidet ihr Anlageschlüssel (SPEC-454 Nr. 11), nicht ihre Kennung. Neben ihr bestehen zu derselben
+Elterninstanz und demselben Ereignis allein Folgeinstanzen, deren `start_key` nicht ihr Folgeschlüssel ist
+(SPEC-454 Nr. 11).
 `followUpOf` nennt Elterninstanz und Schritt der ersten Anlage. Das gewöhnliche Triggerereignis und das einer
 Folgeinstanz können gleich sein. Jede Instanz entsteht in `RUNNING` mit `currentStep` am ersten Schritt
 (SPEC-462 Nr. 1), `stepAttempts` 0 und sofort fälligem `nextRunAt` (SPEC-454 Nr. 11). Die gewöhnliche Anlage
@@ -8320,11 +8321,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
     beide laufen, und vor dem ersten Schritt des Kerns mit dem neuen Schlüssel. Ergeben mehrere Zeilen eines Mandanten
     denselben Folgeschlüssel, erhält ihn die mit der kleinsten `instance_id` (vorzeichenlose Folge der 16 Bytes wie
     SPEC-446 Nr. 3 f)); trägt ihn schon eine Zeile, erhält ihn keine weitere. Die übrigen behalten Schlüssel, Kennung
-    und Status und laufen zu Ende. Ein zweiter Lauf ändert nichts. Kein Nachschritt löscht oder beendet eine Instanz
-    oder ergänzt eine unbelegte Ereignisversion oder Urheber. PostgreSQL belegt den alten gewöhnlichen Schlüssel, die
-    Koexistenz beider Anlagearten für dieselbe Triggerkennung, die wiederholte Einfügung derselben Folgeanlage aus
-    einem zweiten Schritt, die Anlage zu einem anderen Ereignis derselben Elterninstanz und den Nachschritt der
-    Folgezeilen mit und ohne gleichen Folgeschlüssel.
+    und Status und laufen zu Ende. Ein zweiter Lauf ändert nichts. Läuft der Kern mit dem neuen Schlüssel vor dem
+    Nachschritt, findet er eine Bestandszeile mit altem Schlüssel nicht und legt zu ihrem Ereignis eine weitere
+    Folgeinstanz an; der Nachschritt bindet die Bestandszeile danach nicht mehr, beide laufen zu Ende. Kein
+    Nachschritt löscht oder beendet eine Instanz oder ergänzt eine unbelegte Ereignisversion oder Urheber. PostgreSQL
+    belegt den alten gewöhnlichen Schlüssel, die Koexistenz beider Anlagearten für dieselbe Triggerkennung, die
+    wiederholte Einfügung derselben Folgeanlage aus einem zweiten Schritt, die Anlage zu einem anderen Ereignis
+    derselben Elterninstanz und den Nachschritt der Folgezeilen mit und ohne gleichen Folgeschlüssel.
 
 12. **Vertragsfälle** (`portId` `process-execution`, SPEC-078; `make contract-test`): Das Testkit stellt für
     `ProcessStepPort` einen Ersatz mit vorgegebenen Antworten und Aufrufjournal, der Aufrufer die Engine.
@@ -27577,3 +27580,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: `execute` allein außerhalb der Standwahl, Kern ohne Standwahl ohne Bindung unter Nr. 4, Schritt ohne Bindung auf dem `EVALUATION_ERROR`-Pfad (SPEC-401 Nr. 3 b)) |
 | 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |
 | 2026-12-18 | Prozessinstanz, Befehle eines Prozesses und Prozess-Port: Folgeinstanz je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version; `followUpOf` nennt den Schritt der ersten Anlage; Bestehen per Abfrage am Anlageschlüssel; ein Nachschritt bindet bestehende Folgezeilen, bei gleichem Schlüssel die mit der kleinsten Kennung (SPEC-124, SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
+| 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
