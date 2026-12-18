@@ -68,11 +68,13 @@ deshalb erst nach der Objektsperre vor der Wahl.
   [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
   dieser Slice schreibt in die Felder, er legt sie nicht an.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
-  Gegenfall K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom gelaufenen
+  Gegenfall K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom
+  gelaufenen
   ab, gilt bis dahin der Zwischenausgang, den Liefer-Punkt 1 festlegt.
 - Eigenänderungen derselben Instanz in O (`SPEC-401` Nr. 4 a)), Positions- und Wegbelege der Prozessschreibung
   (`SPEC-441` Nr. 4 f)), Gegenfall K-2 und gültige Eigenwirkung —
-  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne Positionsbeleg endet
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne Positionsbeleg
+  endet
   hier nach `SPEC-401` Nr. 4 g).
 - Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `resultSteps` in
   `CandidateDependencies` bleibt bis dahin leer.

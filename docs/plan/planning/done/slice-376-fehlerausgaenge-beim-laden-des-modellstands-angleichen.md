@@ -614,7 +614,8 @@ dasteht.
   die beiden Typen. Die Fänger derselben Typen in `blf-engine` und `blf-security` (`ObjectTransactions`,
   `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `DefaultAuthorizationStep`) liegen außerhalb der
   Ladestellen dieses Slices. Ausgang: weiter offen, Träger
-  [slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md); die
+  [slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md);
+  die
   Closure legt ihn für dieses Fangmuster an.
 
 ## 7. Closure-Notiz
@@ -713,7 +714,8 @@ Nach Nr. 6 b) fährt ein Diff ohne Auslöser keines.
 - Grenze aus der Nachschau N-2: *weiter offen*, Träger
   [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md).
 - Rest der Klasse aus der Nachschau N-3: *weiter offen*, Träger
-  [slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md), mit
+  [slice-531](../in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md),
+  mit
   dieser Closure angelegt und in [wave-004-kern](../wave-004-kern.md) §4 und §5 eingetragen. Er führt die sieben
   Fangstellen mit je einem Fall und einer Mutation.
 

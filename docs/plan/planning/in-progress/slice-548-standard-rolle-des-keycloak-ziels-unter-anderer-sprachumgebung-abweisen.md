@@ -73,7 +73,8 @@ Sprachumgebung, wie heute) macht ihn rot.
 
 - Keine Operation `checkMapping` und keine Fälle für Vorlegen und Freigeben — der Port führt `checkMapping` nicht;
   Träger ist
-  [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), der `SPEC-220` Nr. 6 a) für diese Pfade schon
+  [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), der `SPEC-220` Nr. 6 a) für diese Pfade
+  schon
   führt. Teil A legt die Reaktion dort fest, Teil B baut sie nicht.
 - Kein `listAccounts` — der Port führt die Operation nicht; Träger
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Was Teil A Nr. 3 für

@@ -49,7 +49,8 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
 
 - Standwahl ohne Eigenänderungen: O auf der Ereignisversion, N am gesperrten Stand, Wahl, `prepare` und `apply`, die
   Folgeinstanz, `processSelection` im Audit und `processBasis` im Trace, `PROVENANCE_MISSING`, die Sperrfolge zu R-16
-  und das Beispiel mit `OWN_ADVANTAGE_REJECTED` — [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md).
+  und das Beispiel mit `OWN_ADVANTAGE_REJECTED` —
+  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md).
   Dieser Slice führt `followUpOf` und `processBasis` als Felder; befüllt werden sie erst mit der Standwahl.
 - Wegwechsel mit Rückwechselgrenze und K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md).
   Dieser Slice führt `pathChanges` und `branchReturns`; fortgeschrieben werden sie erst mit dem Wegwechsel.
@@ -484,7 +485,8 @@ Nachricht nach `SPEC-429` Nr. 6. Die Spezifikation bleibt unverändert. Die Abwe
 oder `version` gegen den Umschlag bleiben `EVENT_MESSAGE_MISMATCH`.
 
 **Rest der Instanzsperre.** Schrittausführung (`held` vor `applyStep` und `fail`) und Aufrufe des Prozess-Adapters
-(`ProcessDispatch`) trägt [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) in §1 mit dem Satz aus
+(`ProcessDispatch`) trägt [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) in §1 mit dem Satz
+aus
 `SPEC-454` Nr. 11 und in der DoD mit einem Fall je Weg (Verifikation, Negativbefund „Rest der Instanzsperre“).
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt R-15 mit dieser Closure als aufgelöst,
 in Tabelle, Auflösungs-Trigger und Geschichte, und nennt den Rest bei Slice 543.

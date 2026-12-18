@@ -463,7 +463,8 @@ Nr. 1 und Nr. 5 das Verhalten des Connectors ändern, den das Target fährt.
     Realm in Kleinschreibung, „so bildet Keycloak ihn“; unter einer Sprachumgebung wie der türkischen bildet Keycloak
     ihn anders, und keine Stelle sagt, was der Connector mit einem solchen Namen in Positivliste und Zielvorgabe tut.
     Träger:
-    [slice-548](../in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md), Teil A
+    [slice-548](../in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md),
+    Teil A
     (Architect, Vorbedingung vor dem Code) und Teil B (Fall und Mutation); Register
     `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt`.
   - *Neue Klasse, gezählt:* `BEO-ALL/risiko-mit-ausgang-einer-bedrohung` — ein Slice-Risiko mit „akzeptiert, ohne

@@ -63,7 +63,8 @@ Ereignis eines Ladevorgangs, keinen Stand und den Ausgang nach der Spec-Stelle d
   `ModelRightsChangeGuard.open` und `ProcessKernel.step`: Sie hat slice-376 geschlossen, mit Fall und Mutation.
 - `ProcessKernel` wertet einen Code aus `stepSource` weiter nach dem Code aus (`OWN_ADVANTAGE_REJECTED` eines
   Befehls): Das trägt
-  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) (Nachschau N-2 von slice-376).
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) (Nachschau N-2 von
+  slice-376).
 - Kein neuer Fehlercode und kein neuer Typ in `blf-api`: Die Stellen unterscheiden die Quelle über interne Typen oder
   über die Lage des Fangs, wie slice-376 mit `LoadCheckFailed` und `stepSource`.
 
