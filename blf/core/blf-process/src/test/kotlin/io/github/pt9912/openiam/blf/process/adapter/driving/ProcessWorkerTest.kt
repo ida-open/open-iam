@@ -10,13 +10,14 @@ import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 
+/** Ein Fall, dessen Worker die erwarteten Aufrufe nicht erreicht, endet an der Grenze von zehn Sekunden. */
+@Timeout(10)
 class ProcessWorkerTest {
     /**
      * Der Faden endet durch seine Unterbrechung an der Leerlaufkante. Die Liste enthält alle regulären Aufrufe
@@ -103,15 +104,11 @@ class ProcessWorkerTest {
             WorkResult(1, false)
         }
         ProcessWorker(port, Duration.ofMillis(10), withAdapter, Duration.ofSeconds(1)).start().use { worker ->
-            assertTrue(cleanups.await(WAIT_SECONDS, TimeUnit.SECONDS), "Entfernen nach dem Abstand erneut")
-            assertTrue(activities.await(WAIT_SECONDS, TimeUnit.SECONDS), "$activity im nächsten Durchlauf erneut")
+            cleanups.await()
+            activities.await()
             assertSame(failure, worker.lastFailure.get())
         }
         val expected = setOf(BackgroundWork.PROCESS_CLEANUP to WorkScope.AllTenants, activity to WorkScope.AllTenants)
         assertEquals(expected, calls.toSet())
-    }
-
-    private companion object {
-        const val WAIT_SECONDS = 10L
     }
 }
