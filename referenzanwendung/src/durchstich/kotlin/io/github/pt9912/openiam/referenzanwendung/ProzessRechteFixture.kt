@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -35,8 +36,9 @@ import java.util.UUID
  * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
  * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
- * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ein Fall je
- * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
+ * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
+ * vom Typ `UUID`. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
@@ -44,6 +46,7 @@ internal class ProzessRechteFixture(
     private val archive: PostgresArchive,
     private val forbidden: String = Basiskomposition.REPORTS_READ,
     private val hold: Boolean = false,
+    private val paket: ByteArray? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -67,7 +70,7 @@ internal class ProzessRechteFixture(
     val app = composition(true).also {
         it.allowlistPort.apply(scope, signing.eintraege)
         submit(it, model(forbidden))
-        submit(it, processes(hold))
+        submit(it, paket ?: processes(hold))
     }
 
     private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
@@ -134,6 +137,10 @@ internal class ProzessRechteFixture(
     fun move(context: SecurityContext, identity: UUID, department: String, command: String) =
         update(context, identity, "x_department", department, command)
 
+    /** Setzt `x_delegate` von [identity] auf [target]; [context] ist der auslösende Principal. */
+    fun delegate(context: SecurityContext, identity: UUID, target: UUID, command: String) =
+        update(context, identity, "x_delegate", target.toString(), command)
+
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
             checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
@@ -188,6 +195,24 @@ internal class ProzessRechteFixture(
         query("SELECT outcome FROM blf_audit WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") {
             it.getString(1)
         }
+
+    /** Zustand der Instanz [instance]. */
+    fun instanceStatus(instance: UUID): String =
+        query("SELECT status FROM blf_process_instance WHERE tenant_id = ? AND instance_id = '$instance'") {
+            it.getString(1)
+        }.single()
+
+    /** Payloads der Audit-Ereignisse [action] des Mandanten. */
+    fun payloads(action: String): List<String?> =
+        query("SELECT payload FROM blf_audit WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") {
+            it.getString(1)
+        }
+
+    /** Stand des Rechtezählers (`blf_policy_revision`) und des Zählers der Principal-Zuordnungen des Mandanten. */
+    fun counters(): Map<String, Long> =
+        query("SELECT revision FROM blf_policy_revision WHERE tenant_id = ?") { "rechte" to it.getLong(1) }.toMap() +
+            query("SELECT revision FROM iam_principal_state WHERE tenant_id = ?") { "principals" to it.getLong(1) }
+                .toMap()
 
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {
@@ -316,5 +341,9 @@ internal class ProzessRechteFixture(
 }
 
 private object ProzessRechteTypes : TypeModuleProvider {
-    override val types = listOf(Role::class.java)
+    override val types = listOf(Role::class.java, ProzessDelegat::class.java)
 }
+
+/** Ein Befehlsfeld aus einem Attribut vom Typ `UUID`: die Identität, der ein Prozess die Rolle zuweist. */
+@ExtendsType("identity")
+private data class ProzessDelegat(val x_delegate: UUID?)
