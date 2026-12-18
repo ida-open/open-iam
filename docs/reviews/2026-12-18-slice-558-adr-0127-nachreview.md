@@ -115,7 +115,9 @@ diese Liste ist der Lauf nicht reproduzierbar):
   hat sechs Zeilen mit vorhandenen Targets. Die Folgepflicht nennt die Stellen von `Schärft:`; ihren Träger nennt die
   DoD von slice-558 (Spec-Satz nach der Annahme). `Supersedes:` nennt
   [ADR-0126](../plan/adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md). Sie ist im Commit
-  unberührt und steht im Index `Accepted`, ADR-0127 dort `Proposed` mit vollem `Bezug:`. `Schärft:` ist unvollständig
+  unberührt und steht im Index `Accepted`,
+  [ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) dort `Proposed` mit
+  vollem `Bezug:`. `Schärft:` ist unvollständig
   (Q-2).
 
 **Prüffrage 3 — Satz
