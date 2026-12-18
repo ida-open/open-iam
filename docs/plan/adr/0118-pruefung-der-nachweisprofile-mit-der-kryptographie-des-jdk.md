@@ -1,6 +1,6 @@
 # ADR-0118: Prüfung der Nachweisprofile mit der Kryptographie des JDK in einem eigenen Driving Adapter
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-17
 
@@ -107,6 +107,7 @@ der beiden unterstützten JDK-Versionen
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-17 | Proposed | [Slice 537](../planning/open/slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) |
+| 2026-12-18 | Accepted durch den Menschen | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

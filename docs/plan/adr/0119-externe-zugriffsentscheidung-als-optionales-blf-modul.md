@@ -1,6 +1,6 @@
 # ADR-0119: Externe Zugriffsentscheidung als optionales BLF-Modul mit serverseitiger Bindung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-17
 
@@ -160,6 +160,7 @@ Grenze.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-17 | Proposed | Festlegungen zur dynamischen Policy |
+| 2026-12-18 | Accepted durch den Menschen | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

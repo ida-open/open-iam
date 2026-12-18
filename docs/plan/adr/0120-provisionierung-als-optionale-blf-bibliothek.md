@@ -1,6 +1,6 @@
 # ADR-0120: Provisionierung als optionale BLF-Bibliothek, die IAM-Provisionierung als ihre Fachdomäne
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-17
 
@@ -123,6 +123,7 @@ die Grenze.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-17 | Proposed | Festlegungen zur fachdomänenunabhängigen Provisionierung |
+| 2026-12-18 | Accepted durch den Menschen; Index führt ADR-0018 als teils abgelöst | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

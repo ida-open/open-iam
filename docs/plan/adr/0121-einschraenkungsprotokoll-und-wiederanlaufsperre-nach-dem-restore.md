@@ -1,6 +1,6 @@
 # ADR-0121: Einschränkungsprotokoll in der Ablage, gemeinsames Aufheben und Wiederanlaufsperre nach dem Restore
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-17
 
@@ -215,3 +215,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-17 | Proposed | — |
+| 2026-12-18 | Accepted durch den Menschen; Index führt ADR-0048, ADR-0052 und ADR-0053 als teils abgelöst | — |
