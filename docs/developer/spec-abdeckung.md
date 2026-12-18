@@ -173,7 +173,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative | 0 | 0 | 0 | 1 |
 | [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Negative | 12 | 0 | 0 | 0 |
-| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 2 | 0 | 0 | 0 |
+| [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 4 | 0 | 1 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 0 | 0 | 1 | 0 |
@@ -532,11 +532,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 1 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
-| [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 11 | 0 | 3 | 0 |
+| [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
 | [SPEC-137](../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) | 60 | 0 | 0 | 0 |
 | [SPEC-138](../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) | 22 | 0 | 0 | 0 |
 | [SPEC-139](../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) | 20 | 0 | 0 | 0 |
-| [SPEC-141](../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) | 13 | 0 | 0 | 0 |
+| [SPEC-141](../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) | 14 | 0 | 0 | 0 |
 | [SPEC-162](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-163](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-164](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -555,7 +555,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 15 | 0 | 0 | 0 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
 | [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
-| [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 58 | 0 | 3 | 3 |
+| [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 76 | 0 | 5 | 3 |
 | [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 39 | 0 | 1 | 2 |
 | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
 | [SPEC-225](../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | 13 | 0 | 0 | 0 |
