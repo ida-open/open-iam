@@ -86,7 +86,8 @@ Slice, keine Zerlegung. Deshalb drei Bündel:
 - Keine Annahme einer ADR — eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor; annehmen kann
   allein der Operator.
 - Keine Fragen außerhalb von `wave-004-kern` — die zweite Frage von
-  [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Reaktivierung des Mandanten) bleibt dort;
+  [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Reaktivierung des Mandanten) bleibt
+  dort;
   nur seine erste Frage fällt mit `slice-446` Nr. 2 zusammen und bekommt einen Verweis auf die Stelle.
 - Kein Wechsel des Lifecycle-Zustands eines Herkunfts-Slice — sie bleiben in `open/`; der Slice ändert allein ihren
   Inhalt.

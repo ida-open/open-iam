@@ -174,7 +174,8 @@ vergessen wird.
 ### Anschlussbedingungen aus der Roadmap
 
 - **Halt der Bau-Claims:** Kein weiterer Bau-Slice dieser Welle geht nach `in-progress/`, bevor
-  [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/` liegt; er legt
+  [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/` liegt; er
+  legt
   die Spezifikation für alle offenen Slices der Welle fest (Entscheidung des Operators vom 2026-12-18: Die
   Spezifikation ist Zielbild, der Code folgt ihr). `slice-555` und `slice-556` laufen weiter. Die Closure von
   slice-558 nimmt diese Bedingung zurück.
