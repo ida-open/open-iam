@@ -42,7 +42,7 @@ class BasiskompositionTest {
      * liest sie beim Schritt mit seinen eigenen Deklarationen. Beide führen dieselben Befehlsarten mit
      * denselben Feldern und demselben `candidate` sowie dieselben Ereignistypen.
      *
-     * @spec SPEC-401 Nr. 3 b) Kern ohne Standwahl bindet keine Befehlsart unter Nr. 4
+     * @spec SPEC-401 Nr. 3 b) Komposition bindet den Kandidaten-Handler; Aktivierung liest mit den Deklarationen des Kerns
      */
     @Test
     fun `die Paketdeklarationen der Komposition sind die des Prozesskerns`() {

@@ -6,6 +6,8 @@ import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -107,10 +109,11 @@ class ProzessStandwahlPostgresTest {
     /**
      * Drei Ausgänge derselben Ausgangslage: Ein Principal ohne Identität setzt die Abteilung einer neuen Identität auf
      * `berichte`; ihre Instanz steht vor dem Schritt.
-     * - Ist der Herkunftsbeleg der Ereignisversion per SQL entfernt, endet die Instanz in `FAILED` mit einem
+     * - Ist der vorhandene Herkunftsbeleg der Ereignisversion per SQL entfernt, endet die Instanz in `FAILED` mit einem
      *   `PROCESS_STEP_SELECTION`, das `PROVENANCE_MISSING` nennt.
-     * - Ist die Identität regulär gelöscht und mit ihr jede Version, scheitert der Schritt mit `EVALUATION_ERROR`: Die
-     *   Instanz läuft nach einem gezählten Versuch weiter, ohne Auswahl.
+     * - Ist die Identität regulär gelöscht, nachdem die Instanz auf `assign` steht, findet die Standwahl das auslösende
+     *   Objekt nicht und der Schritt scheitert mit `EVALUATION_ERROR`: Die Instanz läuft nach einem gezählten Versuch
+     *   weiter, ohne Auswahl.
      * - Ist der Eintrag der Outbox über `purgeSent` entfernt und der Beleg vorhanden, läuft der Schritt und weist der
      *   Identität die Rolle zu.
      * Keiner der beiden ersten Ausgänge schreibt eine Zuweisung an die Identität.
@@ -128,7 +131,10 @@ class ProzessStandwahlPostgresTest {
 
         ProzessRechteFixture(url, "prozess-standwahl-beleg", archive.archive()).use { test ->
             val (subject, instance) = prepared("beleg", test)
-            test.dropProvenance(subject, test.triggerVersion(instance))
+            val version = test.triggerVersion(instance)
+            assertNotNull(test.provenance(subject, version), "die Ereignisversion trägt ihren Beleg")
+            test.dropProvenance(subject, version)
+            assertNull(test.provenance(subject, version))
             test.drain()
             assertEquals("FAILED", test.instanceStatus(instance))
             assertEquals(1, test.payloads(SELECTION).count { it?.contains("PROVENANCE_MISSING") == true })
@@ -137,6 +143,7 @@ class ProzessStandwahlPostgresTest {
 
         ProzessRechteFixture(url, "prozess-standwahl-geloescht", archive.archive()).use { test ->
             val (subject, instance) = prepared("geloescht", test)
+            test.stepUntil(instance, "assign")
             test.remove(test.operatorContext, subject, "geloescht-entfernen")
             test.drain()
             val state = test.state()

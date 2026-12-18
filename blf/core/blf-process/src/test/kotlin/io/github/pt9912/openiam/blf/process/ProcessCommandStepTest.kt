@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
@@ -9,10 +10,12 @@ import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -27,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
 import java.lang.reflect.Proxy
@@ -45,12 +49,13 @@ class ProcessCommandStepTest {
     }
     private val executed = mutableListOf<Map<String, TypedValue>>()
     private val recorded = mutableListOf<CommandKey>()
+    private var thrown: RuntimeException? = null
     private val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
         FieldDeclaration("roleId", AttributeType.UUID, required = true))
     private val values = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
         "roleId" to TypedValue.Text(UUID(0, 2).toString()))
 
-    /** Kandidaten-Handler, dessen `execute` die Felder festhält; Vorbereitung und Anwendung laufen hier nicht. */
+    /** Kandidaten-Handler, dessen `execute` die Felder festhält und danach [thrown] wirft; ohne Vorbereitung. */
     private val assign = object : ProcessCandidateCommandHandler {
         override val commandType = "ASSIGN_ROLE"
         override val fields = this@ProcessCommandStepTest.fields
@@ -58,6 +63,7 @@ class ProcessCommandStepTest {
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
             CommandResult {
             executed += fields
+            thrown?.let { throw it }
             return CommandResult(CommandResult.Outcome.APPLIED)
         }
 
@@ -95,57 +101,132 @@ class ProcessCommandStepTest {
         T::class.java.classLoader, arrayOf(T::class.java),
     ) { _, method, _ -> throw AssertionError("nicht gebraucht: ${method.name}") } as T
 
-    /**
-     * Ein Kern ohne Standwahl, dessen Paket mit Deklarationen gelesen ist, in denen `ASSIGN_ROLE` `candidate` ist:
-     * Hält die Instanz unter `ObjectChanged.v2` eine Ereignisversion fest, endet der Schritt mit `EVALUATION_ERROR`
-     * als [StepSourceFailure], und `execute` läuft nicht. Ohne Ereignisversion ruft derselbe Schritt `execute` mit den
-     * ausgewerteten Feldern und hält das Ergebnis im Befehlsledger fest.
-     *
-     * @spec SPEC-401 Nr. 3 b) Schritt unter Nr. 4 ohne Bindung folgt dem EVALUATION_ERROR-Pfad, nie execute
-     * @spec SPEC-401 Nr. 3 b) Instanz ohne festgehaltene Ereignisversion behält execute
-     */
-    @Test
-    fun `unter ObjectChanged endet ein Befehl ohne Standwahl mit Ereignisversion ohne execute`() {
+    /** Definition `a` mit dem Schritt `apply`, gelesen mit fremden Deklarationen: `ASSIGN_ROLE` ist `candidate`. */
+    private fun definition(trigger: String): ProcessDefinition {
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-            "rules": [], "processes": [{"id": "a", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+            "rules": [], "processes": [{"id": "a", "trigger": $trigger,
             "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
               "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
               "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
         val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true)),
-            emptyList())
-        val definition = RulePackageReader.read(stored.toByteArray(), foreign).content.processes.single()
-        val apply = definition.steps.single() as Step.ApplyCommand
+            listOf(EventTypeDeclaration(ROLE_EVENT, declared = false)))
+        return RulePackageReader.read(stored.toByteArray(), foreign).content.processes.single()
+    }
+
+    /** Befehlsschritt ohne Standwahl mit der Sperrwahl [modes] und der Auswertung [evaluate]. */
+    private fun commands(
+        modes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+        evaluate: () -> StepInputs = { StepInputs(true, UUID(0, 3), values) },
+    ): ProcessCommandStep {
         val records = untouched<RecordStore>()
         val clock = Clock { Instant.EPOCH }
-        val commands = ProcessCommandStep(
-            mapOf("ASSIGN_ROLE" to assign), null, ProcessCommandModes { _, _, _, _ -> null }, ledger,
-            ProcessInstances(records), ProcessAwaiting(records, clock, Duration.ofDays(30), 1), records,
-            untouched<AuditWriter>(), clock, { _, _, _ -> StepInputs(true, UUID(0, 3), values) },
+        return ProcessCommandStep(
+            mapOf("ASSIGN_ROLE" to assign), null, modes, ledger, ProcessInstances(records),
+            ProcessAwaiting(records, clock, Duration.ofDays(30), 1), records, untouched<AuditWriter>(), clock,
+            { _, _, _ -> evaluate() },
             { instance, step ->
                 ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId, step.stepId,
                     "${instance.instanceId}:${step.stepId}:0", null, instance.causes, instance.correlationId)
             },
             { _, _, _, _, _, _, _, _, _ -> error("keine Folgeinstanz erwartet") },
         )
-        val instance = ProcessInstance(
-            tenant, UUID(0, 7), "p", "a", "1", "d", UUID(0, 1), Events.CAUSES, "RUNNING", "c", "apply", emptyList(),
-            0, 1, triggerObjectVersion = 1,
-        )
-        fun run(current: ProcessInstance): List<ProcessInstance.StepResult>? {
-            val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
-                "${current.instanceId}:apply:0")
-            return commands.execute(tx, current, definition, apply, StepRef("p", "1", "d", "a", "apply"), key, null,
-                CounterMode.SHARED)
-        }
+    }
 
-        val failure = assertThrows<StepSourceFailure> { run(instance) }
+    private val instance = ProcessInstance(
+        tenant, UUID(0, 7), "p", "a", "1", "d", UUID(0, 1), Events.CAUSES, "RUNNING", "c", "apply", emptyList(),
+        0, 1, triggerObjectVersion = 1,
+    )
+
+    private fun ProcessCommandStep.run(
+        definition: ProcessDefinition,
+        current: ProcessInstance = instance,
+    ): List<ProcessInstance.StepResult>? {
+        val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
+            "${current.instanceId}:apply:0")
+        return execute(tx, current, definition, definition.steps.single() as Step.ApplyCommand,
+            StepRef("p", "1", "d", "a", "apply"), key, null, CounterMode.SHARED)
+    }
+
+    /**
+     * Ein Kern ohne Standwahl über einem Paket, in dem `ASSIGN_ROLE` `candidate` ist: Hält die Instanz unter
+     * `ObjectChanged.v2` eine Ereignisversion fest, endet der Schritt mit `EVALUATION_ERROR` als [StepSourceFailure],
+     * und `execute` läuft nicht.
+     *
+     * @spec SPEC-401 Nr. 3 b) Schritt unter Nr. 4 ohne Bindung folgt dem EVALUATION_ERROR-Pfad, nie execute
+     */
+    @Test
+    fun `unter ObjectChanged endet ein Befehl ohne Standwahl mit Ereignisversion ohne execute`() {
+        val failure = assertThrows<StepSourceFailure> { commands().run(definition(OBJECT_CHANGED)) }
+
         assertEquals(ErrorCode.EVALUATION_ERROR, (failure.failure as BlfException).code)
         assertEquals(emptyList<Map<String, TypedValue>>(), executed)
         assertEquals(emptyList<CommandKey>(), recorded)
+    }
 
-        val unversioned = instance.copy(instanceId = UUID(0, 8), triggerObjectVersion = null)
-        assertEquals(null, run(unversioned))
+    /**
+     * Fehlt der Instanz unter `ObjectChanged.v2` die Ereignisversion, endet ihr frischer Befehl auch ohne Standwahl
+     * mit fehlender Herkunft: [FinalWithoutEffect] mit `PROCESS_STEP_SELECTION`, `REJECTED`, `EVALUATION_ERROR`,
+     * `PROVENANCE_MISSING`, ohne Versionen und ohne Kandidaten; `execute` läuft nicht, nichts wird aufgezeichnet.
+     *
+     * @spec SPEC-401 Nr. 3 b) Instanz ohne Ereignisgrundlage folgt Nr. 4 g), nicht execute
+     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-124 Fehlende Ereignisgrundlage folgt SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `ohne Ereignisversion endet ein Befehl unter ObjectChanged ohne Standwahl mit fehlender Herkunft`() {
+        val unversioned = instance.copy(triggerObjectVersion = null)
+
+        val ended = assertThrows<FinalWithoutEffect> { commands().run(definition(OBJECT_CHANGED), unversioned) }
+
+        assertEquals("PROVENANCE_MISSING", ended.reason)
+        val event = checkNotNull(ended.event)
+        assertEquals(listOf("PROCESS_STEP_SELECTION", "REJECTED", "EVALUATION_ERROR"),
+            listOf(event.action, event.outcome, event.reasonCode))
+        assertEquals(AuditProcessSelection("apply", AuditProcessSelection.Reason.PROVENANCE_MISSING),
+            event.processSelection)
+        assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        assertEquals(emptyList<CommandKey>(), recorded)
+    }
+
+    /**
+     * Unter einem anderen Auslöser ruft der Schritt `execute` und zeichnet das Ergebnis auf. Ein Code aus `execute`
+     * und aus der Auswertung erreicht den Kern als [StepSourceFailure]; verlangt die Sperrwahl `ADVANCE` unter
+     * geteiltem Rechtezähler, endet der Schritt vor `execute` mit [ChangeRightsMode].
+     *
+     * @spec SPEC-401 Nr. 3 b) Aufruf unter anderem Auslöser behält execute
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `unter einem anderen Ausloeser fuehren Code, Auswertungsfehler und Sperrwahl ueber execute`() {
+        val role = definition("""{"eventType": "$ROLE_EVENT"}""")
+        val unversioned = instance.copy(triggerObjectVersion = null)
+
+        thrown = CommandRejected("OBJECT_NOT_FOUND")
+        val rejected = assertThrows<StepSourceFailure> { commands().run(role, unversioned) }
+        assertEquals("OBJECT_NOT_FOUND", (rejected.failure as CommandRejected).reasonCode)
         assertEquals(listOf(values), executed)
+
+        thrown = null
+        val evaluation = assertThrows<StepSourceFailure> {
+            commands(evaluate = { throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }).run(role, unversioned)
+        }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, (evaluation.failure as BlfException).code)
+
+        val mode = assertThrows<ChangeRightsMode> {
+            commands(modes = { _, _, _, _ -> CounterMode.ADVANCE }).run(role, unversioned)
+        }
+        assertEquals(CounterMode.ADVANCE, mode.mode)
+        assertEquals(listOf(values), executed)
+        assertEquals(emptyList<CommandKey>(), recorded)
+
+        assertEquals(null, commands().run(role, unversioned))
+        assertEquals(listOf(values, values), executed)
         assertEquals(listOf("${unversioned.instanceId}:apply:0"), recorded.map { it.commandId })
+    }
+
+    private companion object {
+        const val ROLE_EVENT = "RoleAssignmentChanged.v1"
+        const val OBJECT_CHANGED = """{"eventType": "ObjectChanged.v2", "typeId": "identity"}"""
     }
 }

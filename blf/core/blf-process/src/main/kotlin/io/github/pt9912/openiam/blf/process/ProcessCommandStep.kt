@@ -77,10 +77,10 @@ internal fun interface InstanceInsert {
 }
 
 /**
- * Fälliger `APPLY_COMMAND` des Kerns. Unter `ObjectChanged.v2` mit festgehaltener Ereignisversion endet er ohne
- * [standwahl] oder ohne [ProcessCandidateCommandHandler] auf dem `EVALUATION_ERROR`-Pfad ohne gebundenen Handler
- * (SPEC-401 Nr. 3 b)). Bei einem anderen Auslöser oder ohne Ereignisversion der Instanz wertet er die Felder am Stand
- * beim Schritt aus und ruft `execute`.
+ * Fälliger `APPLY_COMMAND` des Kerns. Unter `ObjectChanged.v2` endet ein frischer Befehl einer Instanz ohne
+ * Ereignisversion mit fehlender Herkunft (SPEC-401 Nr. 4 g)), mit und ohne [standwahl]. Mit Ereignisversion endet er
+ * ohne [standwahl] oder ohne [ProcessCandidateCommandHandler] auf dem `EVALUATION_ERROR`-Pfad ohne gebundenen Handler
+ * (SPEC-401 Nr. 3 b)). Bei einem anderen Auslöser wertet er die Felder am Stand beim Schritt aus und ruft `execute`.
  * Sonst wählt [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz
  * `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected`
  * aus Wahl, Vorbereitung und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit
@@ -121,14 +121,14 @@ internal class ProcessCommandStep(
         if (replay != null) return null
         val chooser = standwahl
         val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
-        val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED &&
-            current.triggerObjectVersion != null
+        val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
+        if (underStandwahl && current.triggerObjectVersion == null) throw provenanceMissing(current, step, null)
         val handler = if (underStandwahl && (chooser == null || candidateHandler == null)) {
             null
         } else {
             handlers[step.commandType]
         }
-        if (chooser != null && current.triggerObjectVersion != null && candidateHandler != null) {
+        if (chooser != null && underStandwahl && candidateHandler != null) {
             return candidate(tx, current, definition, step, key, held, chooser, candidateHandler)
         }
         val inputs = stepSource { evaluate(tx, current, ref) }
@@ -170,13 +170,7 @@ internal class ProcessCommandStep(
         val wahl = try {
             stepSource { chooser.choose(tx, current, definition, step) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
-            val selection = AuditProcessSelection(
-                step.stepId, AuditProcessSelection.Reason.PROVENANCE_MISSING, current.triggerObjectVersion,
-                missing.lockedVersion,
-            )
-            throw FinalWithoutEffect(
-                "PROVENANCE_MISSING", selectionEvent(current, selection, ErrorCode.EVALUATION_ERROR.name),
-            )
+            throw provenanceMissing(current, step, missing.lockedVersion)
         }
         wahl.folge?.locked?.provenance?.objectEvent?.let { awaiting.lock(tx, current.tenantId, it.correlationId) }
         instances.lockUnchanged(tx, current)
@@ -224,6 +218,23 @@ internal class ProcessCommandStep(
         )
         return handler.prepare(tx, context, values, emptyList())
     }
+
+    /**
+     * Ausgang der fehlenden Herkunft nach SPEC-401 Nr. 4 g): `PROCESS_STEP_SELECTION` mit `REJECTED`, `EVALUATION_ERROR`
+     * und `PROVENANCE_MISSING`, ohne Kandidaten; eine Version steht nur, wenn sie bekannt ist.
+     */
+    private fun provenanceMissing(current: ProcessInstance, step: Step.ApplyCommand, lockedVersion: Long?) =
+        FinalWithoutEffect(
+            "PROVENANCE_MISSING",
+            selectionEvent(
+                current,
+                AuditProcessSelection(
+                    step.stepId, AuditProcessSelection.Reason.PROVENANCE_MISSING, current.triggerObjectVersion,
+                    lockedVersion,
+                ),
+                ErrorCode.EVALUATION_ERROR.name,
+            ),
+        )
 
     /** `PROCESS_STEP_SELECTION` der Instanz (SPEC-123); mit [reasonCode] `REJECTED`, sonst `EXECUTED`. */
     private fun selectionEvent(

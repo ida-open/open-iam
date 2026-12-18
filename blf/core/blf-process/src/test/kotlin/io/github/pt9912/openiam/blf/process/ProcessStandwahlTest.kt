@@ -73,7 +73,8 @@ import org.junit.jupiter.api.Test
  * im Speicher. Die Definition prüft die Abteilung (`dept` gleich `berichte`), verzweigt und weist dann zu; die
  * Auswertung der Kandidaten liest `dept` für die Regel, `owner` für `identityId` (ohne `owner` die Kennung des Objekts)
  * und `role` für `roleId`. Der Handler weist mit `OWN_ADVANTAGE_REJECTED` ab, wenn ein Urheber die Identität des
- * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt.
+ * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt. Die Auswertung
+ * der Kandidaten wirft [chooseFailure], die Anwendung [applyFailure], wenn gesetzt.
  *
  * @spec SPEC-401 Nr. 4
  */
@@ -97,6 +98,8 @@ class ProcessStandwahlTest {
     private val executed = mutableListOf<Map<String, TypedValue>>()
     private val blocked = mutableSetOf<String>()
     private var prepareFailure: RuntimeException? = null
+    private var chooseFailure: RuntimeException? = null
+    private var applyFailure: RuntimeException? = null
     private var historyMissing = false
     private val appended = mutableListOf<AuditEventDraft>()
 
@@ -208,6 +211,7 @@ class ProcessStandwahlTest {
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            applyFailure?.let { throw it }
             applied += checkNotNull(lastPrepared).second
             return CommandResult(CommandResult.Outcome.APPLIED)
         }
@@ -220,6 +224,7 @@ class ProcessStandwahlTest {
     private fun dept(instance: ObjectInstance) = (instance.properties["dept"] as? TypedValue.Text)?.value
 
     private val candidates = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+        chooseFailure?.let { throw it }
         val instance = candidate.instance
         fun read(attribute: String) = CandidateRead("identity", instance.id, instance.version, attribute)
         if (step.stepId == "check") {
@@ -364,6 +369,11 @@ class ProcessStandwahlTest {
         val instance = rows.values.map { ProcessInstances(records).decode(tenant, it) }
             .single { it.correlationId == correlation && it.followUpOf == null }
         return instance.instanceId
+    }
+
+    private fun dropEventVersion(instanceId: UUID) {
+        val row = rows.getValue(instanceId.toString())
+        rows[instanceId.toString()] = Record(row.fields + ("trigger_object_version" to null))
     }
 
     private fun stepAssign(instanceId: UUID): StepOutcome =
@@ -654,6 +664,37 @@ class ProcessStandwahlTest {
     }
 
     /**
+     * Ein Code aus der Auswertung der Kandidaten und aus der Anwendung erreicht den Kern wie einer aus der Vorbereitung:
+     * `POLICY_UNAVAILABLE` aus der Wahl wiederholt ohne gezählten Versuch, `CAUSES_MISSING` aus der Anwendung endet
+     * ohne Wiederholung in `FAILED`. Keiner zeichnet den Befehl auf.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-124
+     */
+    @Test
+    fun `Code aus Wahl und Anwendung entscheidet den Schritt`() {
+        for ((choose, apply) in listOf(BlfException(ErrorCode.POLICY_UNAVAILABLE) to null,
+            null to BlfException(ErrorCode.CAUSES_MISSING))) {
+            rows.clear()
+            versions.clear()
+            commands.clear()
+            version(1, mapOf("dept" to "berichte"), p1)
+            val id = started(1, p1)
+            chooseFailure = choose
+            applyFailure = apply
+
+            val name = (choose ?: apply)?.message
+            val expected = if (choose != null) StepOutcome.RETRY to 0L else StepOutcome.FAILED to 1L
+            assertEquals(expected.first, stepAssign(id), name)
+            assertEquals(TypedValue.Integer(expected.second), rows.getValue(id.toString()).fields["step_attempts"],
+                name)
+            assertEquals(emptyMap<CommandKey, CommandReplay>(), commands, name)
+        }
+        chooseFailure = null
+        applyFailure = null
+    }
+
+    /**
      * Ein Befehl, der eine hinzugekommene Identität betrifft, wählt O, ohne N vorzubereiten; bei gleichem Weg wirkt O,
      * und derselbe Commit legt die Folgeinstanz mit `followUpOf` und dem Auslöser der gesperrten Version an und schreibt
      * `PROCESS_STEP_SELECTION` mit O, `ADDED_IDENTITY` und der Kennung der Folgeinstanz.
@@ -862,21 +903,43 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Eine Instanz ohne Ereignisversion bleibt auf dem Weg ohne Standwahl.
+     * Eine Instanz unter `ObjectChanged.v2` ohne Ereignisversion endet am frischen Befehl nach g): `FAILED` ohne
+     * Vorbereitung, ohne `execute`, ohne Aufzeichnung und ohne Folgeinstanz; `PROCESS_STEP_SELECTION` mit `REJECTED`,
+     * `EVALUATION_ERROR`, `PROVENANCE_MISSING`, ohne Versionen und ohne Kandidaten. Ein schon aufgezeichneter Befehl
+     * derselben Lage liefert sein Ergebnis unverändert.
      *
      * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-401 Nr. 3 b) Instanz ohne Ereignisgrundlage folgt Nr. 4 g), nicht execute
+     * @spec SPEC-124 Fehlende Ereignisgrundlage folgt SPEC-401 Nr. 4 g)
      */
     @Test
     fun `Instanz ohne Ereignisversion ohne Standwahl`() {
         version(1, mapOf("dept" to "berichte"), p1)
         val id = started(1, p1)
-        val row = rows.getValue(id.toString())
-        rows[id.toString()] = Record(row.fields + ("trigger_object_version" to null))
+        dropEventVersion(id)
 
-        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
 
         assertEquals(emptyList<CauseSet>(), prepared)
-        assertEquals(1, executed.size)
-        assertNull(instance(id).results.single().processBasis)
+        assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        assertEquals(TypedValue.Text("FAILED"), rows.getValue(id.toString()).fields["status"])
+        assertEquals(emptyList<UUID>(), rows.values.map { ProcessInstances(records).decode(tenant, it) }
+            .filter { it.followUpOf != null }.map { it.instanceId })
+        val missing = AuditProcessSelection("assign", AuditProcessSelection.Reason.PROVENANCE_MISSING)
+        assertEquals(
+            listOf(Triple("REJECTED", ObjectRef("PROCESS_INSTANCE", null, id.toString(), null), missing)),
+            observed(),
+        )
+        assertEquals(listOf("EVALUATION_ERROR"), selections().map { it.reasonCode })
+
+        val replayed = start(1, p1, correlation = "c-replay")
+        assertEquals(StepOutcome.STEPPED, stepAssign(replayed))
+        dropEventVersion(replayed)
+        val key = CommandKey(tenant, CommandCaller.Process(replayed), "ProcessCommands.execute", "$replayed:assign:0")
+        commands[key] = CommandReplay(emptyList(), """{"outcome":"APPLIED"}""")
+        assertEquals(StepOutcome.STEPPED, stepAssign(replayed))
+        assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        assertEquals(1, selections().size)
     }
 }

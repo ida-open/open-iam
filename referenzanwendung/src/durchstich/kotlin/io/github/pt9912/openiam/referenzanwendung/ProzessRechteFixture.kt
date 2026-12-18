@@ -175,6 +175,25 @@ internal class ProzessRechteFixture(
         drain()
     }
 
+    /** Führt fällige Schritte aus, bis die laufende Instanz [instance] auf ihrem Schritt [step] steht. */
+    fun stepUntil(instance: UUID, step: String) {
+        repeat(DRAIN_LIMIT) {
+            val (status, current) = query("SELECT status, current_step FROM blf_process_instance WHERE tenant_id = ? " +
+                "AND instance_id = '$instance'") { it.getString(1) to it.getString(2) }.single()
+            check(status == "RUNNING") { "Instanz $instance ist $status" }
+            if (current == step) return
+            check(app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed > 0) {
+                "Instanz $instance steht auf $current"
+            }
+        }
+        error("Instanz $instance erreicht $step nicht")
+    }
+
+    /** Herkunftsbeleg der Version [version] von [identity] aus ihrer Historie; ohne Zeile keiner. */
+    fun provenance(identity: UUID, version: Long): String? =
+        query("SELECT provenance FROM obj_identity_history WHERE tenant_id = ? AND id = '$identity' " +
+            "AND version = $version") { it.getString(1) }.singleOrNull()
+
     /** Die laufenden Instanzen [definition] zu [subject], geordnet nach der Version ihres Ereignisses. */
     fun running(definition: String, subject: UUID): List<UUID> =
         query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$definition' " +

@@ -345,6 +345,11 @@ wahlfreies Feld.
 - Führt der gewählte Stand einen anderen Weg als den gelaufenen, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR`
   in `FAILED`.
 - Fehlt die Herkunft einer Version des Objekts, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR` in `FAILED`.
+  Ebenso endet eine Instanz ohne festgehaltene Version des Ereignisses an einem noch nicht ausgeführten Befehl.
+
+Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposition. Lesen und Aktivierung eines Pakets
+weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab. In der
+Referenzkomposition haben alle Befehle der Tabelle mit Handler einen.
 
 Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff oder entsteht eine Folgeinstanz, schreibt das Audit
 `PROCESS_STEP_SELECTION` mit `EXECUTED` und dem Feld `processSelection`. Fehlt die Herkunft, schreibt es
