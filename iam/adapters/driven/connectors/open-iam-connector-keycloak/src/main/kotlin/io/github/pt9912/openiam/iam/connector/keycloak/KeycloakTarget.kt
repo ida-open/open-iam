@@ -90,6 +90,8 @@ import javax.net.ssl.SSLParameters
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Ist der Abgleichswert ohne Groß-/Kleinschreibung `service-account-` und die `clientId` der Zugangsdaten dieses
  * Aufrufs, endet `apply` mit `PRIVILEGE_EXCEEDED`, ohne Token und ohne Aufruf (Nr. 8 f), Nr. 9 h)).
+ * Ohne `externalId` und mit einem Abgleichswert, der kein Text ist, endet `readState` dauerhaft mit
+ * `MAPPING_VIOLATION`, ohne Token und ohne Aufruf (Nr. 9 h)); `apply` ebenso über die Anlage.
  * Selbsttest (SPEC-220 Nr. 9): In jedem Aufruf von `readState` und `apply` liest er nach dem Token und vor jedem
  * anderen Aufruf am Ziel, vor `beforeWrite` und `recordCreation` ([Call.selfTest]): (1) den Client `realm-management`
  * über die Suche nach `clientId`, (2) seinen Service-Account über die exakte Suche nach `service-account-` und der
@@ -139,6 +141,7 @@ class KeycloakTarget(
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
         val call = Call(target)
+        if (obj.externalId == null && obj.matchValue !is TypedValue.Text) throw Failed(permanent("MAPPING_VIOLATION"))
         call.selfTest()
         TargetState(find(call, obj).map { observe(call, target, obj, it) })
     } catch (failure: Failed) {
@@ -415,17 +418,18 @@ class KeycloakTarget(
         /**
          * Der Selbsttest nach SPEC-220 Nr. 9 f) und g), einmal je Aufruf: (1) Client `realm-management`, (2) eigener
          * Service-Account, (3) dessen effektive Rollen an diesem Client, je allein nach dem Fund im vorigen. Er endet
-         * mit `INSUFFICIENT_RIGHTS`, wenn (1) oder (2) nicht genau einen Eintrag findet, die Menge aus (3) nicht
-         * [REQUIRED_ROLES] ist, ein Aufruf 404 liefert oder eine 2xx, die er nicht liest; jede andere Antwort nach
-         * [check].
+         * mit `INSUFFICIENT_RIGHTS`, wenn (1) oder (2) nicht genau einen Eintrag findet oder dessen `id` kein Segment
+         * ist, die Menge aus (3) nicht [REQUIRED_ROLES] ist, ein Aufruf 404 liefert oder eine 2xx, die er nicht liest;
+         * jede andere Antwort nach [check]. Fund und `id` prüft er an der Antwort, vor dem nächsten Aufruf.
          */
         fun selfTest() {
             if (passed) return
-            val client = single(selfRead(CLIENT_SEARCH), "clientId") { it == REALM_MANAGEMENT }
+            val client = idSegment(single(selfRead(CLIENT_SEARCH), "clientId") { it == REALM_MANAGEMENT })
             val account = SERVICE_ACCOUNT_PREFIX + checkNotNull(boundClientId)
             val query = "username=${pathSegment(account)}&exact=true&first=0&max=$PAGE_SIZE"
-            val user = single(selfRead("/users?$query"), "username") { it.equals(account, ignoreCase = true) }
-            val roles = "/users/${idSegment(user)}/role-mappings/clients/${idSegment(client)}/composite"
+            val found = single(selfRead("/users?$query"), "username") { it.equals(account, ignoreCase = true) }
+            val user = idSegment(found)
+            val roles = "/users/$user/role-mappings/clients/$client/composite"
             val names = entries(selfRead(roles)).map { text(it, "name") }.toSet()
             if (names != REQUIRED_ROLES) throw insufficient()
             passed = true

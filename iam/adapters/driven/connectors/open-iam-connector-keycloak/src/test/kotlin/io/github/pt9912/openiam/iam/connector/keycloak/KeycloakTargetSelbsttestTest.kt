@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Aufrufe (1) Client `realm-management`, (2) eigener Service-Account `service-account-c`, (3) dessen effektive Rollen,
  * ihre Stellung nach dem Token und vor jedem anderen Aufruf, die Ausgänge nach g) und das Ende ohne weiteren Aufruf.
  * Die Orte eines Scheiterns sind `readState`, `apply` mit Entzug (`editor` gehalten, nicht verlangt), mit Deaktivieren
- * und mit Anlage; [trace] hält jeden Aufruf in Reihenfolge, `TOKEN` für den Token-Endpunkt.
+ * und mit Anlage; [trace] hält jeden Aufruf in Reihenfolge, `TOKEN` für den Token-Endpunkt. Dazu der Abbruch vor dem
+ * Token in `readState` und die Grenze des Löschens, die die Betreiber-Doku nennt.
  */
 class KeycloakTargetSelbsttestTest : TargetTestBase() {
     private val clients = selfTest[0]
@@ -249,8 +250,8 @@ class KeycloakTargetSelbsttestTest : TargetTestBase() {
     /**
      * 2xx, deren Einträge oder Felder er nicht als Text liest: auf (1) ein Objekt statt Liste, kein JSON, ein leerer
      * Rumpf, ein Eintrag, der kein Objekt ist, ein Eintrag ohne `clientId` und ein Rumpf über der Grenze von 4 MiB; auf
-     * (2) ein Eintrag ohne `username`; auf (3) ein Eintrag ohne `name` und ein Objekt. Der Fund in (1) oder (2) ohne
-     * `id` oder mit einer Zahl als `id` endet vor (3).
+     * (2) ein Eintrag ohne `username`; auf (3) ein Eintrag ohne `name` und ein Objekt. Der Fund in (1) ohne `id` oder
+     * mit einer Zahl als `id` endet vor (2), der in (2) vor (3).
      *
      * @spec SPEC-220 Nr. 9 g) eine Antwort mit 2xx, aus der er die Einträge oder clientId, username, id bzw. name nicht als Text liest
      */
@@ -266,8 +267,8 @@ class KeycloakTargetSelbsttestTest : TargetTestBase() {
             Triple(clients, """["realm-management"]""", upToClients),
             Triple(clients, """[{"id":"rm-1"}]""", upToClients),
             Triple(clients, "[" + " ".repeat(4 * 1024 * 1024) + "]", upToClients),
-            Triple(clients, """[{"clientId":"realm-management"}]""", upToAccount),
-            Triple(clients, """[{"id":7,"clientId":"realm-management"}]""", upToAccount),
+            Triple(clients, """[{"clientId":"realm-management"}]""", upToClients),
+            Triple(clients, """[{"id":7,"clientId":"realm-management"}]""", upToClients),
             Triple(account, """[{"id":"sa-c"}]""", upToAccount),
             Triple(account, """[{"username":"service-account-c"}]""", upToAccount),
             Triple(roles, """[{"id":"r1"}]""", upToRoles),
@@ -439,13 +440,73 @@ class KeycloakTargetSelbsttestTest : TargetTestBase() {
     @Test
     fun `eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS`() {
         listOf("", ".", "..").forEach { id ->
-            assertStopsEverywhere(insufficient, listOf(TOKEN, clients, account)) {
+            assertStopsEverywhere(insufficient, listOf(TOKEN, clients)) {
                 answer(clients, 200, """[{"id":"$id","clientId":"realm-management"}]""")
             }
             assertStopsEverywhere(insufficient, listOf(TOKEN, clients, account)) {
                 answer(account, 200, """[{"id":"$id","username":"service-account-c"}]""")
             }
         }
+    }
+
+    /**
+     * Bricht der Server die Verbindung auf (1), (2) oder (3) ab, ohne zu antworten, endet jeder Ort mit `RETRYABLE`,
+     * ohne Folgeaufruf.
+     *
+     * @spec SPEC-220 Nr. 9 g) Verbindungsabbruch RETRYABLE wie bei einem lesenden Aufruf
+     */
+    @Test
+    fun `ein Verbindungsabbruch im Selbsttest ist RETRYABLE`() {
+        val retryable = ConnectorFailure(ErrorClass.RETRYABLE)
+        assertStopsEverywhere(retryable, listOf(TOKEN, clients)) { drop(clients) }
+        assertStopsEverywhere(retryable, listOf(TOKEN, clients, account)) { drop(account) }
+        assertStopsEverywhere(retryable, listOf(TOKEN) + selfTest) { drop(roles) }
+    }
+
+    /**
+     * `readState` ohne `externalId` mit einer Zahl, einem Wahrheitswert oder ohne Abgleichswert endet mit
+     * `MAPPING_VIOLATION`, ohne Token und ohne Aufruf; mit `externalId` beginnt derselbe Auftrag mit dem Selbsttest.
+     *
+     * @spec SPEC-220 Nr. 9 h) was allein aus dem Auftrag entscheidbar ist und vor jedem Aufruf endet, vor dem Token
+     */
+    @Test
+    fun `readState ohne Kennung und ohne Text als Abgleichswert endet ohne Token`() {
+        listOf(TypedValue.Integer(7), TypedValue.Bool(true), null).forEach { value ->
+            val state = connector.readState(ref, obj().copy(matchValue = value))
+
+            assertTrue(state.matches.isEmpty(), "$value")
+            assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION"), state.failure, "$value")
+        }
+        assertEquals(0, tokens)
+        assertTrue(trace.isEmpty(), trace.toString())
+
+        connector.readState(ref, obj(externalId = "u-1").copy(matchValue = TypedValue.Integer(7)))
+
+        assertEquals(listOf(TOKEN) + selfTest, trace.take(4))
+    }
+
+    /**
+     * Grenze des Connectors, die die Betreiber-Doku nennt: Ein `apply` mit Sollzustand `DELETED` löscht den Benutzer
+     * nicht und deaktiviert ihn nicht; es entzieht nach dem Selbsttest allein die Zuordnung der Positivliste, die die
+     * Vorgabe nicht nennt (`editor`).
+     */
+    @Test
+    fun `ein Auftrag zum Löschen entzieht allein, der Benutzer bleibt bestehen und aktiv`() {
+        ziel()
+        val path = "/admin/realms/ziel/users/u-1"
+        answer("DELETE $path/role-mappings/realm", 204)
+
+        val result = connector.apply(
+            command(obj(externalId = "u-1", roles = emptyList()).copy(state = TargetObjectState.DELETED)),
+            Session(),
+        )
+
+        assertEquals(Outcome.ACCEPTED, result.outcome)
+        assertEquals(listOf(TOKEN) + selfTest, trace.take(4))
+        assertEquals(
+            listOf("GET $path", "GET $path/role-mappings/realm", "GET $path/groups", "DELETE $path/role-mappings/realm"),
+            calls,
+        )
     }
 
     private fun named(value: String, externalId: String?) = TargetObject(

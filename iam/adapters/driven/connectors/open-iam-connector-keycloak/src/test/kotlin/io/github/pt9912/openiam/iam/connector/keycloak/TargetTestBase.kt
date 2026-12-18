@@ -93,6 +93,10 @@ abstract class TargetTestBase {
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
         val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply(path) else recordedReply(key, path, request)
+        if (answered == DROP) {
+            exchange.close()
+            return
+        }
         val status = if (answered == HANG) {
             released.await()
             204
@@ -121,6 +125,10 @@ abstract class TargetTestBase {
      * festgelegte Antwort mit der Pflichtmenge.
      */
     private fun recordedReply(key: String, path: String, request: String): Triple<Int, String, String?> {
+        if (answers[key]?.firstOrNull()?.first == DROP) {
+            if (trace.lastOrNull() != key) trace += key
+            return Triple(DROP, "", null)
+        }
         trace += key
         val selfTest = selfTestAnswer(key)
         if (selfTest == null) {
@@ -156,6 +164,12 @@ abstract class TargetTestBase {
      * Zeitgrenze des Clients beendet den Aufruf.
      */
     protected fun hang(key: String) = answer(key, HANG)
+
+    /**
+     * Der Server schließt jede Verbindung auf [key], ohne zu antworten. [trace] führt den Aufruf einmal, auch wenn der
+     * Client der JDK eine Anfrage mit `GET` nach dem Abbruch wiederholt; [calls] führt ihn nicht.
+     */
+    protected fun drop(key: String) = answer(key, DROP)
 
     /** Der Server antwortet auf [key] einmal mit [status] und dem Ort [location]. */
     protected fun redirect(key: String, status: Int, location: String) {
@@ -198,6 +212,7 @@ abstract class TargetTestBase {
 }
 
 private const val HANG = -1
+private const val DROP = -2
 
 /** Eintrag des Token-Endpunkts in [TargetTestBase.trace]. */
 internal const val TOKEN = "TOKEN"
