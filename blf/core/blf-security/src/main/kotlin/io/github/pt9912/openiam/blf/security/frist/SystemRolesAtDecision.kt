@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.security
+package io.github.pt9912.openiam.blf.security.frist
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -6,12 +6,16 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.SystemRoleProvider
+import io.github.pt9912.openiam.blf.security.AuthorizationLog
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/** Ruft den Provider außerhalb des Transaktionsfadens auf und begrenzt die Wartezeit nach SPEC-382 Nr. 3. */
+/**
+ * Ruft den Provider außerhalb des Transaktionsfadens auf und begrenzt die Wartezeit nach SPEC-382 Nr. 3. Das Paket
+ * `frist` ist Zone ohne Befund nach `ARCH-NEG-40` a) (SPEC-082): Der Provider erhält keine `Transaction`.
+ */
 internal class SystemRolesAtDecision(
     private val provider: SystemRoleProvider,
     private val clock: Clock,

@@ -2,6 +2,7 @@
 {"ruleId":"PERS-CT-01","portId":"unit-of-work","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-03","portId":"unit-of-work","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-07","portId":"unit-of-work","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
+{"ruleId":"PERS-CT-27","portId":"unit-of-work","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-01","portId":"object-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"PERS-CT-04","portId":"object-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"ohne RELATION_INVALID für zweite Relation bei max 1 oder ein fehlendes Ende (Fall des RelationStore)","exceptionId":null},
 {"ruleId":"PERS-CT-18","portId":"object-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
@@ -407,7 +408,7 @@
 {"ruleId":"IKR-SC-01","portId":"issuer-key-record","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"IKR-SC-02","portId":"issuer-key-record","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null}
 ],"kataloge":[
-{"katalog":"driven","portId":"unit-of-work","faelle":"unit-of-work/PERS-CT-01/memory unit-of-work/PERS-CT-03/memory unit-of-work/ISO-07/memory"},
+{"katalog":"driven","portId":"unit-of-work","faelle":"unit-of-work/PERS-CT-01/memory unit-of-work/PERS-CT-03/memory unit-of-work/ISO-07/memory unit-of-work/PERS-CT-27/memory"},
 {"katalog":"driven","portId":"object-store","faelle":"object-store/PERS-CT-01/memory object-store/PERS-CT-04/memory object-store/PERS-CT-18/memory object-store/PERS-CT-20/memory object-store/PERS-CT-21/memory object-store/PERS-CT-22/memory object-store/ISO-01/memory object-store/ISO-02/memory object-store/ISO-03/memory object-store/ISO-04/memory object-store/ISO-06/memory"},
 {"katalog":"driven","portId":"relation-store","faelle":"relation-store/PERS-CT-01/memory relation-store/PERS-CT-04/memory relation-store/PERS-CT-18/memory relation-store/ISO-01/memory relation-store/ISO-03/memory relation-store/ISO-05/memory"},
 {"katalog":"driven","portId":"outbox-store","faelle":"outbox-store/PERS-CT-01/memory outbox-store/PERS-CT-05/memory outbox-store/PERS-CT-13/memory outbox-store/PERS-CT-18/memory outbox-store/PERS-CT-23/memory outbox-store/ISO-01/memory outbox-store/ISO-03/memory outbox-store/ISO-06/memory"},

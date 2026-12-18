@@ -73,7 +73,7 @@ class ContractGateTest {
             "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) } + "ISO-01",
             "system-role" to (1..3).map { "SRP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
             "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
-            "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
+            "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07", "PERS-CT-27"),
             "object-store" to listOf(
                 "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
                 "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",

@@ -258,6 +258,23 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
+    /**
+     * `PERS-CT-27` unter `TENANT(A)` auf dem Weg mit Rechtesperre vor dem Lesestand (`rightsSnapshot`,
+     * `withSharedRights`): `execute` aus dem Thread des Falls führt `work` in genau diesem Thread aus. Den Weg mit
+     * `READ COMMITTED` unter beiden Geltungsräumen fährt der Vertragslauf von `UnitOfWork` in dieser Klasse; `INSTALLATION` weist dieser Weg ab.
+     *
+     * @spec PERS-CT-27
+     * @spec SPEC-441 Nr. 2 a)
+     */
+    @Test
+    fun `UnitOfWork mit Rechtesperre führt work unter dem Mandanten im Thread des Aufrufers aus`() {
+        val url = umgebung.datenbank(GRUNDSCHEMA, mandanten = false)
+        val snapshot = PostgresUnitOfWork.rightsSnapshot { DriverManager.getConnection(url) }
+        val caller = Thread.currentThread()
+        val worker = snapshot.execute(TransactionScope.Tenant(ContractTenants.A)) { Thread.currentThread() }
+        assertTrue(worker === caller) { "work lief im Faden ${worker.name}, nicht im Aufrufer ${caller.name}" }
+    }
+
     /** @spec SPEC-441 Nr. 9 · UTF-8-Text der Modulressource gleicht der Probe-Deklaration des Testkits */
     @Test
     fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {

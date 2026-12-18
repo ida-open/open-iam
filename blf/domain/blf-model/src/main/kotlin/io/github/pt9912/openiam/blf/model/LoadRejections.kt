@@ -13,6 +13,10 @@ import java.util.IdentityHashMap
  *
  * Grenze: Der Vorgang gilt im Faden des Aufrufs von [within]. Außerhalb davon vermerkt kein Aufruf etwas. Gibt ein
  * anderer Vertrag die vermerkte Abweisung eines Ladevertrags weiter, den er selbst aufruft, bleibt sie vermerkt.
+ * Kopplung: Die Bindung an den Faden setzt `ARCH-NEG-40` (SPEC-082) voraus; die Regel in `.a-check.yml` weist eine
+ * Hauptquelle unter `blf/` außerhalb der Zonen ohne Befund ab, die eines ihrer Muster für Coroutine, Thread oder
+ * Executor nennt. Eine Abgabe über ein anderes Konstrukt und eine Prüfung beim Laden auf einem anderen Thread in
+ * einer Zone ohne Befund sieht sie nicht.
  */
 object LoadRejections {
     private val noted = ThreadLocal<MutableSet<BlfException>?>()

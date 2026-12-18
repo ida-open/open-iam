@@ -39,6 +39,7 @@ object UnitOfWorkContract {
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-03", ::failedCommitIsNeverSuccess),
         ContractCase("ISO-07", ::suspendWaitsForTheMutation),
+        ContractCase("PERS-CT-27", ::workRunsInTheCallingThread),
     )
 
     private fun UnitOfWorkSubject.find(id: UUID) =
@@ -81,6 +82,22 @@ object UnitOfWorkContract {
         unitOfWork.inTenant(A) { tx -> objects.insert(tx, A, contractObject(after, 1, "danach")) }
         oracle(find(after) == contractObject(after, 1, "danach")) {
             "nach dem Fehler beim Commit arbeitet der Adapter nicht regulär"
+        }
+    }
+
+    /**
+     * `execute` aus einem eigenen Faden des Falls führt `work` in genau diesem Faden aus, je einmal unter dem Mandanten
+     * [ContractTenants.A] und unter der Installation (SPEC-441 Nr. 2 a) und Nr. 9).
+     */
+    private fun workRunsInTheCallingThread(subject: UnitOfWorkSubject) = with(subject) {
+        for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
+            val (caller, worker) = Background(timing) {
+                val caller = Thread.currentThread()
+                caller to unitOfWork.execute(scope) { Thread.currentThread() }
+            }.outcome().getOrThrow()
+            oracle(worker === caller) {
+                "work unter $scope lief im Faden ${worker.name}, nicht im Aufrufer ${caller.name}"
+            }
         }
     }
 
