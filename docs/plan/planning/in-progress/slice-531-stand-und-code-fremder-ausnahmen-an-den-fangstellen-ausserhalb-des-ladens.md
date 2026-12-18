@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
 **Berührte Spec-Stellen:** `SPEC-041` e), h) und i) · `SPEC-442` Nr. 1 · `SPEC-382` Nr. 1 b) · `SPEC-386` Nr. 5 ·
-`SPEC-004` j).
+`SPEC-004` j) · `SPEC-441` Nr. 2 a).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-531`
 
@@ -88,7 +88,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
       [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit). Ein Vertrag im
       Block wirft die Typen der Matrix, und der Fall zeigt den Ausgang nach Spec ohne Stand und ohne Ereignis eines
-      Ladevorgangs. Die eigene Prüfung bleibt mit Stand und Ereignis die Kontrolle. Der Code folgt.
+      Ladevorgangs; ausgenommen ist P2, wo `ProcessKernel` die fremde Ausnahme nach der Fangstelle als Ladeabweisung
+      wertet (§3 „Grenzen des Wegs, benannt statt gebaut“, Träger slice-530). Die eigene Prüfung bleibt mit Stand und
+      Ereignis die Kontrolle. Der Code folgt.
 - [ ] Mutation: Je Stelle eine Mutation, die der fremden Ausnahme wieder Stand oder Code gibt, in einer Wegwerfkopie
       (`AGENTS.md` §6). Jede ist rot und steht mit Commit in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt seine Kennungen als `@spec`
@@ -116,11 +118,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/domain/blf-model/src/main/` (`LoadRejections`) | neu | Vermerk der Abweisungen eines Ladevertrags im laufenden Vorgang (§3, Weg) |
-| `blf/core/blf-catalog/src/main/` (`RulePackageCatalog`, `Rejection.unless`, `modelCandidate`) | update | Stand allein aus der Prüfung beim Laden der Aktivierung; `modelCandidate` nach der Planänderung in §1 |
-| `blf/core/blf-engine/src/main/` (`ObjectTransactions`, `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `ObjectProcessRelationCommands`) | update | Stand und Code allein aus der eigenen Prüfung |
+| `blf/core/blf-catalog/src/main/` (`RulePackageCatalog`, `Rejection.unless`, `modelCandidate`; `PackageContentReader` allein KDoc) | update | Stand allein aus der Prüfung beim Laden der Aktivierung; `modelCandidate` nach der Planänderung in §1 |
+| `blf/core/blf-engine/src/main/` (`ObjectTransactions`, `RecalculationRunner`, `ObjectComponent`, `ObjectProcessRelationCommands`) | update | Stand und Code allein aus der eigenen Prüfung; `RuleActivationWork` bleibt unverändert, A2 hält ihren bestehenden Fang |
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep`) | update | `RejectedModelLoad` aus `policyData.view` ist ein Ausfall ohne Stand (`SPEC-382` Nr. 1 b)) |
 | `blf/core/blf-engine/src/main/` (`RuleStands`, `ObjectMutationRights`, `RecalculationPreparation`, `RecalculationRightCheck`, `RecalculationScheduler`) | update | Aufrufe der Ladeverträge vermerken ihre Abweisung (§3, Weg) |
-| `blf/core/blf-catalog/src/test/`, `blf/core/blf-engine/src/test/`, `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | update | Fälle je Zelle der Matrix, nach dem Negative der Anforderung zu Regelpaketen und Punkt n) der Anforderung zum Audit (Bezug im Kopf) |
+| `blf/core/blf-catalog/src/test/`, `blf/core/blf-engine/src/test/`, `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/`, `blf/testing/blf-model-tests/src/test/` | update | Fälle je Zelle der Matrix, nach dem Negative der Anforderung zu Regelpaketen und Punkt n) der Anforderung zum Audit (Bezug im Kopf) |
 | `spec/specification.md` | update, nur nach Entscheidung des Architects | Ausgang einer fremden Ausnahme, wo die Stelle ihn nicht nennt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
@@ -221,7 +223,7 @@ Vermerk ändert keinen Typ und keinen Weg außerhalb der Fangstellen.
 | Stelle, Satz | Ausgang |
 |---|---|
 | `SPEC-041` i), Ereignis je abgewiesenem Vorgang mit `LOADED` | Kontrollen K1, K4, O1, P1, R1, R3, A1, S1 |
-| `SPEC-041` i), Weg nach `SPEC-442`, auch lesend | O1 (Abweisung, Rücksetzen, Ereignis, dann Code); lesend: Probe ohne Träger nötig, der Slice ändert den Weg nicht |
+| `SPEC-041` i), Weg nach `SPEC-442`, auch lesend | O1 (Abweisung, Rücksetzen, Ereignis, dann Code); lesend: Ausnahme mit Grund, der Slice ändert den lesenden Weg nicht |
 | `SPEC-041` e) letzter Satz, h) (jede Abweisung `REJECTED`) | K2, K3 |
 | `SPEC-442` Satz 2 (gilt, wenn ein Abschnitt ein Ereignis verlangt) | O2, O3 |
 | `SPEC-441` Nr. 2 a), Fehler aus `work` wird nach dem Zurückrollen weitergegeben | O2, P2, A2, R4 (Code ohne Stand, Entscheidung des Architects unten) |
@@ -247,6 +249,10 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
   Prüffälle trüge den Stand. Im Bestand werfen die Sichten keine.
 - `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
   Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt.
+- Im Prozesspfad öffnet keine Fangstelle einen Vorgang: `ProcessKernel` ruft `ObjectProcessRelationCommands` außerhalb
+  von `LoadRejections.within`. Die Markierungen dort (`guard.open` und die Quellen in `prepareRelation`) vermerken
+  daher nichts, und ihr Entfernen bleibt grün. Ausnahme mit Grund: Den Ausgang einer Ladeabweisung im Befehl trägt
+  `ProcessKernel` (§1, slice-530); ein Vorgang dort macht die Markierungen wirksam, ohne sie zu ändern.
 
 **Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, die Zeilen
 zu K2, O1, O2, O3 und C1 auf `52135102a` (Fälle in eigenen Klassen), mit dem engen Testlauf des Moduls; jede ist rot.
@@ -266,6 +272,22 @@ Die Mutation macht die Stelle so, wie sie vor dem Slice war, oder weitet einen e
 | `ObjectComponent.checkActiveModel` (C1, O3) | Fang des Modells um die ganze Operation ohne gebundene Prüfung | `FremderVertragInDerObjektoperationTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
 | `ObjectProcessRelationCommands.checkActiveModel` (P2) | Fang des Modells um den ganzen Befehl | `ObjectProcessRelationCommandsTest` „ohne gebundene Pruefung traegt allein das Laden des Modells den Stand“ |
 | `DefaultAuthorizationStep` (S2) | Lesesicht ohne Fang der `RejectedModelLoad` | `SecurityTest` „eine Ladeabweisung traegt den Stand allein aus der Policy, nicht aus der Lesesicht“ |
+
+**Mutationen des Vorgangs und der Markierungen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf
+Commit `807d73e72`, mit dem engen Testlauf des Moduls. Die Mutation nimmt dem Aufruf eines Ladevertrags seine
+Markierung bzw. dem Vorgang Aufräumen oder Einschluss.
+
+| Stelle | Mutation | rot wird |
+|---|---|---|
+| `LoadRejections.within`, Aufräumen | ohne `noted.remove()` | `LoadRejectionsTest` „nach dem Vorgang ist nichts mehr vermerkt“ |
+| `LoadRejections.within`, Einschluss | ohne `if (noted.get() != null) return block()` | `LoadRejectionsTest` „ein offener Vorgang schliesst den inneren ein“ |
+| `ObjectMutationRights.prepare`, `targets.current` | ohne `LoadRejections.model` | `FremderVertragInDerObjektoperationTest` „eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit“ |
+| `ObjectMutationRights.verify`, `models.active` | ohne `LoadRejections.model` | dieselbe |
+| `ObjectMutationRights.verify`, `targets.current` | ohne `LoadRejections.model` | dieselbe |
+| `ObjectComponent`, `guard.open` | ohne `LoadRejections.model` | dieselbe |
+| `RecalculationScheduler.changesModelInput`, `commandRights` | ohne `LoadRejections.model` | dieselbe |
+| `RecalculationRightCheck.open` | ohne `LoadRejections.model` | `RecalculationAuthorsTest` „eine abgewiesene Rechtepruefung des Rueckschreibens steht als Ladevorgang im Audit“ |
+| `ObjectProcessRelationCommands`, `guard.open` | ohne `LoadRejections.model` | keiner: `blf-engine`, `blf-process` und `blf-testing` bleiben grün; Ausnahme mit Grund unter „Grenzen des Wegs“ |
 
 **Boundary und Negative der Bezüge:** Das Negative von
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) („beim Laden …
@@ -310,10 +332,12 @@ festlegen“) ist nicht eingetreten: Keine der fünf Zellen brauchte eine neue F
 
 **Akzeptierte Negative** (bewusst ohne Folge-Slice):
 
-- Eine fremde `RejectedModelLoad` trägt `POLICY_UNAVAILABLE`. In R2 zählt der Versuch daher nach `SPEC-004` h) nicht.
-  Ein Adapter, der sie dauerhaft außerhalb seines Vertrags wirft, hält den Auftrag ohne Quarantäne in der Wiederholung.
-  Das folgt aus dem Wortlaut, und ein solcher Adapter ist ein Programmfehler. Kein Adapter im Bestand wirft den Typ
-  (§1).
+- Eine fremde `RejectedModelLoad` behält in `processJob` ihren eigenen Code. In R2 trägt sie
+  `RULE_PACKAGE_INTEGRITY_FAILED` und zählt als Versuch (`attempts` 1); nach `SPEC-004` h) zählt jeder Code außer
+  `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`. Ein Adapter, der sie dauerhaft außerhalb seines Vertrags wirft,
+  bringt den Auftrag deshalb nach `MAX_RECALC_ATTEMPTS` Versuchen in die Quarantäne. Allein eine fremde Abweisung mit
+  einem Code `POLICY_*` zählt nicht und hält den Auftrag ohne Quarantäne in der Wiederholung. Das folgt aus dem
+  Wortlaut, und ein solcher Adapter ist ein Programmfehler. Kein Adapter im Bestand wirft den Typ (§1).
 - `withoutStand` gibt die ursprüngliche Ausnahme nicht als Ursache weiter. Keine Spec-Stelle verlangt sie. Für die
   Diagnose eines Adapters außerhalb seines Vertrags wäre sie nützlich, das ist ein Hinweis an Review, kein Befund.
 
