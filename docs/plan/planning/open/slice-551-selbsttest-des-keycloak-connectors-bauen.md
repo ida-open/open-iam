@@ -10,7 +10,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) — wie
-[slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md), dessen benannte Grenze (Verifikation,
+[slice-549](../done/slice-549-form-des-keycloak-realms-festlegen.md), dessen benannte Grenze (Verifikation,
 Nachschau V-7) dieser Slice als Folge-Slice trägt.
 
 **Bezug:** [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) (Selbsttest der
