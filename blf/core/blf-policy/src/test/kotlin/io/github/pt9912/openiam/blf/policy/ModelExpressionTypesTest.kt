@@ -173,7 +173,8 @@ class ModelExpressionTypesTest {
 
     /**
      * T10: Eine Textfunktion mit einem Argument falschen Typs ist ein Verstoß an ihrem Knoten, nicht am Argument; eine
-     * falsche Zahl von Argumenten nennt das Feld `args` ihres Knotens. Eine Rechenfunktion nennt dagegen das Argument.
+     * falsche Zahl von Argumenten weist schon das Lesen der Form am Feld `args` ab. Eine Rechenfunktion nennt dagegen
+     * das Argument.
      *
      * @spec SPEC-387 Nr. 9 b) (1)
      * @spec SPEC-460 Nr. 2 und 6

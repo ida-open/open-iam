@@ -101,8 +101,8 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
 
     /**
      * Typ eines Aufrufs; jedes pseudonymisierte Argument außerhalb von SPEC-186 Nr. 5 ist ein eigener Verstoß an
-     * seinem Knoten. Ein Typfehler außerhalb der Rechenfunktionen nennt den Knoten des Aufrufs, eine falsche Zahl von
-     * Argumenten sein Feld `args` (SPEC-387 Nr. 9 b) (1)). Hat ein Argument keinen Typ, hat der Aufruf keinen.
+     * seinem Knoten. Ein Typfehler außerhalb der Rechenfunktionen nennt den Knoten des Aufrufs (SPEC-387 Nr. 9 b) (1));
+     * die Zahl der Argumente prüft schon das Lesen der Form. Hat ein Argument keinen Typ, hat der Aufruf keinen.
      */
     private fun callType(
         expr: Expr.Call, args: List<ExpressionType?>, path: String, violations: ModelViolations,
@@ -115,8 +115,8 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
         return violations.attempt {
             when (expr.op) {
                 in TextExpressions.operations -> ExpressionType(
-                    TextExpressions.resultType(expr.op, types.map { it.dataType }) { suffix, reason ->
-                        malformed(if (suffix == ".args") path + suffix else path, reason)
+                    TextExpressions.resultType(expr.op, types.map { it.dataType }) { _, reason ->
+                        malformed(path, reason)
                     },
                 )
                 "coalesce" -> types.first().also {
