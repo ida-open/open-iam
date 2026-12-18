@@ -102,6 +102,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 Hauptcode ändert der Slice nicht; zeigt ein Fall eine Abweichung von SPEC-348 Nr. 5, nennt §3 sie vor dem Diff.
 
+**Abgleich mit dem Ist-Stand (Implementer, 2026-12-18):** `RecordIdentityDirectory.personIds` liest allein `kind` und
+die erste Relation `identity_responsible`; `members` liest über `presentPerson` dieselbe Stelle je Quelle der Relation.
+Keine der beiden liest Zustand, Grund oder Austrittsdatum. Der Befehlsweg kommt nur über diese beiden Stellen zur
+Person (`RecordPrincipalIdentity` über `presentPerson` und `members`, `IdentityMutationParticipant` über `personIds`);
+die Rückführung aus §4 tritt nicht ein. Kein vorhandener Fall prüft `personIds` oder `members` bei nicht wirksamer
+Verantwortung; `members` prüft im Modul bisher kein Fall von `RecordIdentityDirectoryTest`.
+
+**Zustandsraum der Verantwortlichen** — eine Dienstidentität `D` (`ACTIVE`) mit Relation `identity_responsible` auf
+`P` (`PERSON`). Wirksamkeit nach SPEC-338 Nr. 3, Wegfall nach SPEC-338 Nr. 5. Erwartung nach SPEC-348 Nr. 5:
+`personIds(D)` ist `[P]`, `members(P)` ist `{P, D}`; die Spalte „wirksam“ ist die Vorbedingung, gelesen über
+`assignee(D).responsibleEffective` (SPEC-341 Nr. 1 a)).
+
+| Zustand von `P` | Erreichbar mit Relation | wirksam | `personIds(D)` | `members(P)` | Fall |
+|---|---|---|---|---|---|
+| `ACTIVE`, ohne fälligen Austritt | ja | ja | `[P]` | `{P, D}` | neuer Fall, Vergleichszeile |
+| `DISABLED`, `SECURITY_HOLD` | ja, SPEC-338 Nr. 5 speichert nichts am Datensatz von `D` | nein | `[P]` | `{P, D}` | neuer Fall |
+| `DISABLED`, `TEMPORARY_ABSENCE` | ja, wie oben | nein | `[P]` | `{P, D}` | neuer Fall |
+| `ACTIVE`, Austritt fällig (SPEC-339 Nr. 3 a)) | ja, bis zum Übergang `EXIT_DUE` | nein | `[P]` | `{P, D}` | neuer Fall |
+| `DISABLED`, `LEFT` | ja, Relation bleibt, `lost` wird wahr (SPEC-338 Nr. 5) | nein | `[P]` | `{P, D}` | neuer Fall |
+| `DELETED` (`LEFT`, SPEC-224 Nr. 1) | ja, Relation bleibt | nein | `[P]` | `{P, D}` | neuer Fall |
+| `PLANNED` | nein: Benennen und Anlage verlangen `ACTIVE` (SPEC-338 Nr. 2 und Nr. 4), mit `everActive` nie `PLANNED` (SPEC-224 Nr. 1) | — | — | — | kein Fall |
+| gelöscht | nein: Die Relation entfällt (SPEC-338 Nr. 5, SPEC-337 Nr. 7); dann ist `D` ihre eigene Person | — | `[D]` | — | vorhandener Fall „ohne identity_responsible ist die Person die Identität selbst, die Liste nie leer“ |
+| `ACTIVE` nach Rückkehr, `lost` wahr | ja | nein | `[P]` | `{P, D}` | Grenze: Die Ablage führt `responsibility.lost` nicht (KDoc von `RecordIdentityDirectory`); für das Verzeichnis gleicht der Zustand der Vergleichszeile |
+
+Mutationen in einer Wegwerfkopie des committeten Stands, je tragender Stelle: M1 `personIds` liefert das Ziel nur, wenn
+es `ACTIVE` ist; M2 `personIds` liefert es nur bei Wirksamkeit (Zustand und Austritt zur Wanduhr); M3 `members` nimmt
+eine Quelle nur auf, wenn `P` `ACTIVE` ist; M4 `members` nur bei Wirksamkeit von `P`. Erwartet: jede rot im neuen Fall.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
