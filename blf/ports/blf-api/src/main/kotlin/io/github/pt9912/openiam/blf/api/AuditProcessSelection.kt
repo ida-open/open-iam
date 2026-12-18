@@ -26,10 +26,8 @@ data class AuditProcessSelection(
  * `PROVENANCE_MISSING` und keinen Kandidaten.
  */
 internal fun AuditEventDraft.checkProcessSelection() {
-    require((action == PROCESS_STEP_SELECTION) == (processSelection != null)) {
-        "processSelection gehört zu PROCESS_STEP_SELECTION"
-    }
     val selection = processSelection ?: return
+    require(action == PROCESS_STEP_SELECTION) { "processSelection gehört zu PROCESS_STEP_SELECTION" }
     val missing = selection.basisReason == AuditProcessSelection.Reason.PROVENANCE_MISSING
     require(tenantId != null && objectRef.kind == "PROCESS_INSTANCE") {
         "PROCESS_STEP_SELECTION bezeichnet eine Prozessinstanz des Mandanten"

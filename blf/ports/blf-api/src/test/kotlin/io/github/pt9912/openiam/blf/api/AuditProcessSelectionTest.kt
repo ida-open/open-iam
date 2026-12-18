@@ -39,7 +39,6 @@ class AuditProcessSelectionTest {
 
     @Test
     fun `processSelection steht allein bei PROCESS_STEP_SELECTION einer Prozessinstanz`() {
-        assertThrows<IllegalArgumentException> { draft(null) }
         assertThrows<IllegalArgumentException> { draft(executed, action = "OBJECT_UPDATE") }
         assertThrows<IllegalArgumentException> { draft(executed, ref = ObjectRef("OBJECT", "identity", "o", 1)) }
     }
