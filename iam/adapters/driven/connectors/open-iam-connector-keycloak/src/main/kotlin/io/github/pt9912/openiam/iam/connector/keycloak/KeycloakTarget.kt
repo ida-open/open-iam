@@ -31,6 +31,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.text.Normalizer
 import java.time.Duration
 import java.util.HexFormat
 import javax.net.ssl.SSLContext
@@ -80,8 +81,11 @@ import javax.net.ssl.SSLParameters
  * Standard-Rolle ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne
  * Entzug schon das Lesen. Standard-Rolle ist jede Realm-Rolle unter `default-roles-` und einer Kleinschreibung des
  * Realms ohne Sprache, unter Türkisch oder unter Litauisch; gehalten liefert er sie nicht und entzieht sie nie.
- * Grenze: Einen Realm außerhalb von `[A-Za-z0-9._-]{1,255}` weisen `readState` und `apply` mit `MAPPING_VIOLATION`
- * ab, ohne Aufruf am Ziel; unter dieser Form weicht allein die türkische Kleinschreibung (`I` → `ı`) ab.
+ * Name des Realms (SPEC-220 Nr. 1 c)): Angenommen ist genau ein Name, den [realmName] zulässt. Einen Namen, den
+ * [realmName] nicht zulässt, darunter jeden, dessen Vergleichsform sich als `master` lesen lässt (Nr. 1 a), Nr. 1 c)
+ * (1)), und keinen oder mehr als einen Namen weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne
+ * Aufruf am Ziel und ohne Token. Admin API und Token-Endpunkt erreicht er unter dem Segment aus [pathSegment].
+ * Grenze: [readsAsMaster].
  * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
@@ -89,9 +93,7 @@ import javax.net.ssl.SSLParameters
  * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht). Fehlt `ownershipMarker`
  * oder ist es `NONE`, legt `apply` nichts an und endet dauerhaft mit `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und
  * ohne `recordCreation` (SPEC-220 Nr. 1 b)).
- * Den Realm `master` in jeder Schreibweise weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne
- * Aufruf am Ziel und ohne Token (SPEC-220 Nr. 1 a)). Mehrere Treffer der Suche liefert `readState` alle, ohne
- * `failure` (SPEC-220 Nr. 4).
+ * Mehrere Treffer der Suche liefert `readState` alle, ohne `failure` (SPEC-220 Nr. 4).
  * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und
  * Seiten der Suche über die erste hinaus führt er nicht.
  */
@@ -335,11 +337,15 @@ class KeycloakTarget(
 
     private data class Found(val user: Map<*, *>, val by: FoundBy)
 
-    /** Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. */
+    /**
+     * Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. Den Realm nimmt er nach
+     * [realmName] an, sonst endet der Bau mit `MAPPING_VIOLATION` vor jeder Verbindung (SPEC-220 Nr. 1 c)); in den
+     * Adressen steht er als [pathSegment].
+     */
     private inner class Call(target: TargetRef) : Admin {
         override val realm: String =
-            target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
-            ?: throw Failed(permanent("MAPPING_VIOLATION"))
+            realmName(target.mapping.scope["realm"]) ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        private val realmPath = pathSegment(realm)
         private val endpoint = target.access.endpoints.singleOrNull()?.also {
             if (!it.scheme.equals("https", ignoreCase = true)) throw Failed(permanent("TRANSPORT_NOT_SECURED"))
         } ?: throw Failed(permanent("MAPPING_VIOLATION"))
@@ -417,7 +423,7 @@ class KeycloakTarget(
         }
 
         private fun exchange(method: String, path: String, body: String?, write: Boolean, bearer: String): Response {
-            val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realm$path"))
+            val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realmPath$path"))
                 .timeout(timeouts.request)
                 .header("Authorization", "Bearer $bearer")
                 .header("Accept", "application/json")
@@ -439,7 +445,7 @@ class KeycloakTarget(
             val form = "grant_type=client_credentials" +
                 "&client_id=${URLEncoder.encode(credentials.clientId, Charsets.UTF_8)}" +
                 "&client_secret=${URLEncoder.encode(credentials.clientSecret, Charsets.UTF_8)}"
-            val request = HttpRequest.newBuilder(base.resolve("/realms/$realm/protocol/openid-connect/token"))
+            val request = HttpRequest.newBuilder(base.resolve("/realms/$realmPath/protocol/openid-connect/token"))
                 .timeout(timeouts.request)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form))
@@ -524,7 +530,80 @@ class KeycloakTarget(
         private const val SERVICE_ACCOUNT_PREFIX = "service-account-"
         private const val TOO_MANY_REQUESTS = 429
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
-        private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
+
+        /** Höchstzahl der Codepunkte im Namen des Realms (SPEC-220 Nr. 1 c)). */
+        private const val MAX_REALM_CODE_POINTS = 255
+
+        /** Zeichen, die kein Name eines Realms enthält (SPEC-220 Nr. 1 c)). */
+        private const val RESERVED = ":/?#@!$&()*+,;=[]\\"
+
+        /** Zeichen, die im Pfadsegment des Realms unkodiert stehen (RFC 3986 `unreserved`). */
+        private const val UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+
+        /** Zeichen aus ASCII, die die Vergleichsform eines Namens behält (SPEC-220 Nr. 1 c) (1)). */
+        private const val ASCII_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+        /** Erster Codepunkt außerhalb von ASCII. */
+        private const val ASCII_END = 0x80
+
+        /** Der Name des Verwaltungs-Realms (SPEC-220 Nr. 1 a)). */
+        private const val MASTER = "master"
+
+        /**
+         * Der Name des Realms aus `scope.realm` (SPEC-220 Nr. 1 c)), `null` bei keinem oder mehr als einem Namen und
+         * bei einem Namen, der leer ist, mit Leerraum nach `Character.isWhitespace` beginnt oder endet, ein einzelnes
+         * Surrogat enthält, mehr als 255 Codepunkte hat, ein Zeichen aus [RESERVED] enthält, `.` oder `..` ist oder
+         * dessen [comparisonForm] sich nach [readsAsMaster] als `master` lesen lässt (Nr. 1 a), Nr. 1 c) (1)).
+         */
+        internal fun realmName(names: List<String>?): String? = names?.singleOrNull()?.takeUnless { name ->
+            name.isEmpty() ||
+                Character.isWhitespace(name.codePointAt(0)) ||
+                Character.isWhitespace(name.codePointBefore(name.length)) ||
+                name.codePoints().anyMatch { it in Character.MIN_SURROGATE.code..Character.MAX_SURROGATE.code } ||
+                name.codePointCount(0, name.length) > MAX_REALM_CODE_POINTS ||
+                name.any { it in RESERVED } ||
+                name == "." || name == ".." ||
+                readsAsMaster(comparisonForm(name))
+        }
+
+        /**
+         * Die Vergleichsform eines Namens (SPEC-220 Nr. 1 c) (1)): nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`,
+         * `a`–`z`, `0`–`9` und den übrigen Buchstaben der lateinischen Schrift, mit `A`–`Z` kleingeschrieben; in
+         * Codepunkten.
+         */
+        internal fun comparisonForm(name: String): List<Int> =
+            Normalizer.normalize(name, Normalizer.Form.NFKD).codePoints().toArray()
+                .filter { it < ASCII_END && it.toChar() in ASCII_ALNUM || latinLetter(it) }
+                .map { if (it in 'A'.code..'Z'.code) it + ('a' - 'A') else it }
+
+        private fun latinLetter(codePoint: Int): Boolean =
+            Character.isLetter(codePoint) && Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.LATIN
+
+        /**
+         * Ob sich eine [comparisonForm] als `master` lesen lässt (SPEC-220 Nr. 1 c) (1)): sechs Zeichen, jedes der
+         * Buchstabe von `master` an seiner Stelle oder ein lateinischer Buchstabe außerhalb von ASCII.
+         * Grenze (Nr. 1 c) (2)): Liest die Kollation der Datenbank von Keycloak `master` aus einem Namen, dessen
+         * Vergleichsform sich nicht so lesen lässt (ein Buchstabe einer anderen Schrift, ein lateinischer Buchstabe als
+         * zwei von `master`), erkennt der Connector das nicht. Ein Token erhält der Aufruf dann nur, wenn die
+         * Zugangsdaten im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`; den Selbsttest, der ihn
+         * danach nach Nr. 9 a) mit `INSUFFICIENT_RIGHTS` aufhält, führt der Connector nicht (Grenze der Klasse).
+         */
+        internal fun readsAsMaster(form: List<Int>): Boolean =
+            form.size == MASTER.length &&
+                form.withIndex().all { (i, codePoint) -> codePoint == MASTER[i].code || codePoint >= ASCII_END }
+
+        /**
+         * [name] als ein Pfadsegment (SPEC-220 Nr. 1 c)): in UTF-8, jedes Byte außerhalb von [UNRESERVED] als `%` und
+         * zwei Hex-Ziffern in Großschreibung (RFC 3986).
+         * Kopplung: [realmName] nimmt keinen Namen mit einem einzelnen Surrogat an; dadurch hat jeder angenommene Name
+         * eine UTF-8-Form, und zwei Namen ergeben nie dasselbe Segment.
+         */
+        internal fun pathSegment(name: String): String = buildString {
+            for (byte in name.toByteArray(Charsets.UTF_8)) {
+                val char = byte.toUByte().toInt().toChar()
+                if (char in UNRESERVED) append(char) else append("%%%02X".format(byte))
+            }
+        }
 
         /**
          * TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors] (ohne Anker die der Plattform) und dem Rückruf nach

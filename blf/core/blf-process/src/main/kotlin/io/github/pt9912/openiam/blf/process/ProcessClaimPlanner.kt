@@ -6,19 +6,26 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Instant
 
 internal class ProcessClaimPlanner(
     private val definition: (Transaction, ProcessInstance) -> ProcessDefinition,
     private val evaluation: StepEvaluation,
 ) {
-    fun plan(tx: Transaction, current: ProcessInstance, now: Instant): ProcessClaimPlan {
+    /**
+     * Die Planung läuft in einem Vorgang von [LoadRejections]; allein eine vermerkte `RejectedRulePackageLoad` ist eine
+     * Ladeabweisung der Übernahme ([ClaimLoadRejected], SPEC-041 i)), eine andere verliert ihren Stand.
+     */
+    fun plan(tx: Transaction, current: ProcessInstance, now: Instant): ProcessClaimPlan = LoadRejections.within {
         val bound = try {
             definition(tx, current)
         } catch (rejection: RejectedRulePackageLoad) {
+            if (!LoadRejections.noted(rejection)) throw withoutStand(rejection)
             throw ClaimLoadRejected(current, rejection)
         }
         val step = bound.step(current.currentStep)
@@ -28,12 +35,13 @@ internal class ProcessClaimPlanner(
         if (exhausted && current.leaseUntil?.let { now >= it } == true) {
             verifyExpiredLease(tx, current, step)
         }
-        return ProcessClaimPlan(current, bound, changes, exhausted)
+        ProcessClaimPlan(current, bound, changes, exhausted)
     }
 
     /**
      * Die Leseprobe am Ende des Versuchsbudgets benutzt denselben Stand wie der Schritt.
-     * `StepEvaluation` schreibt nach SPEC-457 nichts. Ein Prozessbefehl wird hier nicht ausgeführt.
+     * `StepEvaluation` schreibt nach SPEC-457 nichts. Ein Prozessbefehl wird hier nicht ausgeführt. Eine
+     * `RejectedRulePackageLoad`, die kein Ladevertrag vermerkt hat, wertet sie wie jede `BlfException` nach dem Code.
      */
     private fun verifyExpiredLease(tx: Transaction, current: ProcessInstance, step: Step) {
         try {
@@ -42,10 +50,15 @@ internal class ProcessClaimPlanner(
                 current.matched(), current.correlationId,
             )
         } catch (rejection: RejectedRulePackageLoad) {
-            throw ClaimLoadRejected(current, rejection, exhausted = true)
+            if (!LoadRejections.noted(rejection)) evaluationFailed(rejection)
+            else throw ClaimLoadRejected(current, rejection, exhausted = true)
         } catch (failure: BlfException) {
-            if (failure.code !in evaluationFailures) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+            evaluationFailed(failure)
         }
+    }
+
+    private fun evaluationFailed(failure: BlfException) {
+        if (failure.code !in evaluationFailures) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
     private companion object {

@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepEvaluation
@@ -53,6 +54,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -474,10 +476,13 @@ class ProcessKernel(
             tx, instance.tenantId, ref, instance.subjectId, instance.matched(), instance.correlationId,
         )
 
-    /** Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. */
-    fun step(claimed: ProcessInstance): StepOutcome {
+    /**
+     * Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. Definition, Wirkung und Wertung einer
+     * Ausnahme laufen in einem Vorgang von [LoadRejections] (SPEC-041 i)).
+     */
+    fun step(claimed: ProcessInstance): StepOutcome = LoadRejections.within {
         var maxAttempts: Int? = null
-        return try {
+        try {
             val scope = TransactionScope.Tenant(claimed.tenantId)
             val conflicts = Conflicts(transactionAttempts)
             val definition = retrying(scope, conflicts) { stepSource { definition(it, claimed) } }
@@ -503,7 +508,9 @@ class ProcessKernel(
     }
 
     /**
-     * Ladeabweisung, Abweisungsereignis und Code kommen allein aus [StepSourceFailure]. Eine `BlfException` oder
+     * Ladeabweisung, Abweisungsereignis und Code kommen allein aus [StepSourceFailure]. Eine vermerkte
+     * `RejectedRulePackageLoad` bzw. `RejectedModelLoad` erfasst `LOADED` mit ihrem Stand und Code; die des Modells ist
+     * `POLICY_UNAVAILABLE` (SPEC-386 Nr. 5) und damit kein Versuch (SPEC-401 Nr. 3 e) (3)). Eine `BlfException` oder
      * `CommandRejected` eines anderen Vertrags (Datenhaltung, Zähler, Ledger) zählt als Versuch ohne Code und ohne
      * Stand.
      */
@@ -514,15 +521,19 @@ class ProcessKernel(
         val source = (failure as? StepSourceFailure)?.failure
         val rejection = source as? CommandRejected
         val load = source as? RejectedRulePackageLoad
-        val event = load?.let { loadRejection(claimed, it) } ?: rejection?.event
-        val code = (source as? BlfException)?.code?.name ?: rejection?.reasonCode
+        val model = source as? RejectedModelLoad
+        val loadEvent = load?.let { loadRejection(claimed, it.rejectedStand, it.code) }
+            ?: model?.let { loadRejection(claimed, it.stand, it.code) }
+        val event = loadEvent ?: rejection?.event
+        val code = if (model != null) ErrorCode.POLICY_UNAVAILABLE.name
+        else (source as? BlfException)?.code?.name ?: rejection?.reasonCode
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { load != null }
         return try {
             fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES, final = code in FINAL_CODES)
         } catch (_: Fenced) {
             StepOutcome.DISCARDED
         } catch (failed: RuntimeException) {
-            if (load != null) loadRejectionAuditUnavailable(load.code)
+            (load ?: model)?.let { loadRejectionAuditUnavailable(it.code) }
             StepOutcome.DISCARDED
         }
     }
@@ -640,10 +651,8 @@ class ProcessKernel(
             if (exhausted) StepOutcome.FAILED else StepOutcome.RETRY
         }
 
-    private fun loadRejection(instance: ProcessInstance, failure: RejectedRulePackageLoad): AuditEventDraft =
-        failure.rejectedStand.loadRejection(
-            instance.tenantId, instance.correlationId, failure.code, clock.now(), UUID.randomUUID(),
-        )
+    private fun loadRejection(instance: ProcessInstance, stand: RejectedStand, code: ErrorCode): AuditEventDraft =
+        stand.loadRejection(instance.tenantId, instance.correlationId, code, clock.now(), UUID.randomUUID())
 
     /** Die Folge-Transaktion schreibt Audit und gegebenenfalls das Ende der erschöpften Instanz. */
     private fun <T> auditedClaim(
@@ -659,7 +668,7 @@ class ProcessKernel(
     private fun recordClaimRejection(rejection: ClaimLoadRejected): Boolean {
         val tenantId = rejection.instance.tenantId
         val scope = TransactionScope.Tenant(tenantId)
-        val draft = loadRejection(rejection.instance, rejection.failure)
+        val draft = loadRejection(rejection.instance, rejection.failure.rejectedStand, rejection.failure.code)
         return try {
             retrying(scope) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -720,7 +729,8 @@ class ProcessKernel(
     /**
      * Definitionen des Stands nach der Prüfung beim Laden ([PackageLoad], SPEC-041 d)): Weicht der Stand des Katalogs
      * ab oder scheitert der Umschlag oder eine Operation, ist das `RejectedRulePackageLoad` mit dem Stand; jede andere
-     * Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE`.
+     * Abweisung des Inhalts ist `RULE_SNAPSHOT_UNAVAILABLE`. Das Laden mit dem Katalog ist ein Ladevertrag: seine
+     * `RejectedRulePackageLoad` ist in [LoadRejections] vermerkt.
      */
     private fun definitions(
         tx: Transaction,
@@ -729,7 +739,7 @@ class ProcessKernel(
         version: String,
         digest: String,
     ): List<ProcessDefinition> =
-        loaded["$tenantId|$packageId|$version|$digest"] ?: run {
+        loaded["$tenantId|$packageId|$version|$digest"] ?: LoadRejections.rules {
             val content = catalog.standContent(tx, tenantId, packageId, version)
                 ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "$packageId: Stand fehlt")
             val ref = RejectedStand(packageId, version, digest)

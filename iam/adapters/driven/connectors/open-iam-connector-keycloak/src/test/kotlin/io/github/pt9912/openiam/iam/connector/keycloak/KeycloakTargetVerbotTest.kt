@@ -160,8 +160,8 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
      * Die Menge der Namen je Realm, gegen die Regeln von `SpecialCasing.txt` gerechnet: `KUNDEI` (Türkisch `I` → `ı`),
      * `KUNDEİ` (ohne Sprache und Litauisch `İ` → `i` + `U+0307`, Türkisch `i`), `KI` + `U+0301` (Litauisch fügt vor dem
      * Akzent `U+0307` ein, Türkisch `ı`: drei Namen), `KÌ` (Litauisch `i` + `U+0307 U+0300`), `KI` + `U+0307` (Türkisch
-     * nimmt den Punkt weg, Litauisch fügt einen zweiten ein) und `ziel` (ein Name). Den Connector erreichen allein Realms
-     * der Form `[A-Za-z0-9._-]{1,255}`; die übrigen Realms prüft der Fall an der Menge.
+     * nimmt den Punkt weg, Litauisch fügt einen zweiten ein) und `ziel` (ein Name). Den Weg über `readState` und `apply`
+     * für Realms mit `İ` und mit litauischem Sonderfall prüft `KeycloakTargetRealmTest`.
      *
      * @spec SPEC-220 Nr. 6 a) Namen aus default-roles- und den Kleinschreibungen des Realms ohne Sprache, unter Türkisch und unter Litauisch, höchstens drei
      */

@@ -39,6 +39,7 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
 | Audit-Persistenztypen | Explizite Typnamen der beiden Ports und PostgreSQL-Klassen außerhalb ihrer Rollenpfade (`ARCH-NEG-29`, `ARCH-NEG-30`, `SPEC-082`) | `constructs` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/` | `constructs` |
+| Abgabe an einen Thread | `suspend`, Coroutinen, Start eines Threads, Executor, `CompletableFuture`, `ForkJoinPool`, `parallelStream` in Hauptquellen unter `blf/` außer den Zonen nach `ARCH-NEG-40` a) (`SPEC-082`) | `constructs` |
 | Allowlist je Build-Datei | `plugins` und `dependencies` jedes Moduls: Projektkanten der Matrixzeile (`SPEC-061`), Fremdkoordinaten bzw. Katalog-Aliasse des Moduls | `shapes` |
 | Modulliste | `settings.gradle.kts` gleich `tools/repo/architecture-settings.gradle.kts` (nach Normalisierung) | `shapes`, `mode: exact` |
 
@@ -114,6 +115,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 37 | `ARCH-NEG-33` | `build.gradle.kts` von `open-iam-governance` mit `implementation` auf die Test-Fixtures von `blf-testing`; Gegenprobe `build.gradle.kts` von `open-iam-identity` mit `testImplementation` darauf | `shape-unlisted`; die Gegenprobe bleibt grün |
 | 38 | `ARCH-NEG-34` | `build.gradle.kts` von `blf-testing`, zweiter Block mit `testFixturesImplementation` zu `blf-engine`; dritter Block mit `snakeyaml-engine` als Gegenprobe | `shape-unlisted` |
 | 39 | `ARCH-NEG-35` | dieselbe Build-Datei ohne die Herausnahme der Varianten; die Zeile von `blf-testing` führt `unused: fail` | `shape-unused` an der Zeile von `blf-testing` in `.a-check.yml` |
+| 40 | `ARCH-NEG-40` | `B40Coroutine.kt` (`blf-engine`) mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar; `B40Nachbar.kt` und `B40Frist.kt` (`blf-security`) mit derselben Zeile `Thread.ofVirtual` im Paket `fristnah` und im Paket `frist` | `construct-leak` an der `suspend`-Funktion und im Paket `fristnah`; die übrigen bleiben grün |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -176,6 +178,10 @@ Die akzeptierten Negative aus
     weitergereichten Empfängern hält das Review die Rollen. Dazu zählen das Archivieren und Entfernen durch
     die Aufbewahrung, `removeCheckpoints` beim Löschen einer ganzen Mandantenkette sowie `saveCheckpoint`
     im jeweiligen Prüfpunkt- oder Restore-Verfahren (`SPEC-222`, `SPEC-441` Nr. 7, `SPEC-482`).
+11. **Abgabe an einen Thread (`ARCH-NEG-40` b)):** Eine Abgabe über ein Konstrukt außerhalb des Musters sieht die
+    Regel nicht. Ob Code in den Zonen ohne Befund (Testkit, `adapter.driving`, Paket `frist` von `blf-security`) auf
+    einem anderen Thread eine Prüfung beim Laden in einem Vorgang erreicht, sieht sie ebenfalls nicht; beides hält das
+    Review.
 
 Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)

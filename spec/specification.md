@@ -1085,9 +1085,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `PolicyReadView` steht in SPEC-388 Nr. 7.
 
    - a) Kehrt `work` zurück, wird festgeschrieben; wirft es, wird alles zurückgerollt und der Fehler unverändert
-     weitergegeben. `execute` kehrt erst nach bestätigtem Commit zurück.
-   - b) `Transaction` ist undurchsichtig, allein in `work` und im ausführenden Thread bzw. in der ausführenden
-     Coroutine gültig. Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
+     weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus (`PERS-CT-27`) und kehrt erst nach
+     bestätigtem Commit zurück.
+   - b) `Transaction` ist undurchsichtig, allein in `work` und im Thread des Aufrufers von `execute` gültig.
+     Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
      des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr. 1 und
      SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen ihn aus.
    - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen. Nach
@@ -1605,6 +1606,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
+   | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -10375,6 +10377,21 @@ Pfadteil mit abschließendem Trennzeichen. Eine Spiegelung dieses Pfadteils zäh
 An der erlaubten Stelle entscheidet das Rollenreview über den Methodenaufruf. Auch inferierte Empfängertypen
 und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 
+`ARCH-NEG-40` Eine Hauptquelle unter `blf/` gibt Arbeit an eine Coroutine oder einen anderen Thread ab: Sie
+deklariert eine `suspend`-Funktion oder einen `suspend`-Typ, nennt `kotlin.coroutines` oder `kotlinx.coroutines` oder
+startet Arbeit mit `Thread`, auch über `Thread.ofVirtual`, `Thread.ofPlatform` oder `Thread.startVirtualThread`, mit
+`thread`, einem Executor, `CompletableFuture`, `ForkJoinPool` oder `parallelStream`. Ein Kommentar oder eine
+Zeichenkette mit einem dieser Namen ergibt keinen Befund. Regel nach SPEC-041 i): Die Prüfung beim Laden nach
+SPEC-041 d) und die Stelle, die ihre Abweisung als Abweisung beim Laden auswertet, laufen im selben Thread.
+- a) **Zonen ohne Befund:** das Testkit (`blf/testing/`), die Pakete `adapter.driving` der Worker und das Paket
+  `frist` von `blf-security` (`io.github.pt9912.openiam.blf.security.frist`). Jede Zone ist ein Paket mit einer Rolle,
+  keine einzelne Datei; eine Ausnahme nach SPEC-080 gibt es für `architecture-check` nicht. Das Paket `frist` ruft
+  einen Driven Port ohne `Transaction` auf einem eigenen Thread, um eine Frist zu halten, heute `SystemRoleProvider`
+  für die Frist nach SPEC-382 Nr. 3; ein Port ohne `Transaction` erreicht keine Prüfung beim Laden. Ein Worker ruft
+  auf seinem Thread Driving Ports, die ihre Transaktion dort öffnen.
+- b) **Grenze:** Ob Code in diesen Zonen auf einem anderen Thread eine Prüfung beim Laden innerhalb eines Vorgangs
+  erreicht, sieht `architecture-check` nicht; das hält das Review.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -10402,6 +10419,7 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
+| `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -12531,7 +12549,7 @@ Der Connector ordnet jede Antwort der Admin API einer Klasse zu (SPEC-139); die 
 | Timeout, 5xx, Verbindungsabbruch bei einem lesenden Aufruf | Temporär, ohne Zielwirkung: `CONNECTOR_RETRYABLE` | Zustand `RETRYABLE` |
 | 401 | Einmalige Erneuerung des Tokens der technischen Identität (SPEC-095), danach Wiederholung | Erneut 401: `CONNECTOR_PERMANENT_FAILURE` mit `CREDENTIALS_INVALID` |
 | 403 | Dauerhaft (fehlende Adminrechte): `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED` |
-| Selbsttest nicht bestanden (SPEC-220 Nr. 9) | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED`; kein schreibender Aufruf |
+| Selbsttest nicht bestanden (SPEC-220 Nr. 9 a) und g)), auch ein 404 auf einen seiner Aufrufe | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED`; kein schreibender Aufruf |
 | 404 auf eine bekannte externe Kennung eines Benutzers oder einer Zuordnung | Zustand lesen | Fehlt das verwaltete Konto, gilt SPEC-450 Nr. 2 g): bei `DISABLED` und `DELETED` `VERIFIED` ohne schreibenden Aufruf, auch wenn ein anderer Benutzer gefunden wird. Bei `ACTIVE` folgt ein über das Abgleichsmerkmal gefundener anderer Benutzer SPEC-365 Nr. 2; ohne ihn fährt der Auftrag mit dem Vorab-Abgleich fort, also mit der Anlage (SPEC-138 Nr. 3), nie bei einem Service-Account (SPEC-220 Nr. 8 c)). Fehlt allein die Zuordnung beim Lesen, gilt sie als nicht vorhanden |
 | 404 auf einen in der Abbildung benannten Realm, eine Rolle oder eine Gruppe | Dauerhaft | `TARGET_DEFINITION_MISSING`; eine fehlende Rolle oder Gruppe wird nicht angelegt und nicht zugeordnet |
 | 409, weil der Benutzer mit dem Abgleichsmerkmal oder die Zuordnung bereits vorhanden ist | Zustand bereits erreicht | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)), sonst `RECONCILING` |
@@ -12550,7 +12568,7 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    Passwortattribute sind nicht Teil der Abbildung. Für Service-Accounts gilt Nr. 8. Was diese Nummer über Antworten und
    Wirkungen von Keycloak sagt, ist vorausgesetztes Verhalten des Ziels, keine Zusage des Systems; je unterstützter
    Version (SPEC-170) belegen es die genannten Fälle.
-   - a) **Verwaltungs-Realm:** Der Realm `master` (Vergleich ohne Groß-/Kleinschreibung) ist kein Ziel; er führt keinen
+   - a) **Verwaltungs-Realm:** Der Realm `master` (Vergleich nach c) (1)) ist kein Ziel; er führt keinen
      Client `realm-management`. `checkMapping` meldet eine Abbildung, deren `scope.realm` ihn nennt, als Verstoß am Feld
      `scope`, sodass Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` abgewiesen werden (SPEC-450 Nr. 3);
      eine Verbindung entsteht dabei nicht. Erreicht eine solche Abbildung den Connector dennoch in `readState`, `apply`
@@ -12559,32 +12577,59 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      c)), weist `checkMapping` ab; Keycloak führt nach SPEC-365 Nr. 3 keine Ausnahme. Erreicht sie den Connector
      dennoch und verlangt die Zielvorgabe eine Anlage, endet `apply` in beiden Formen dauerhaft mit
      `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und ohne `recordCreation`; `NONE` ist nie der Name eines Attributs.
-   - c) **Name des Realms:** `scope.realm` nennt genau einen Namen. Der Connector nimmt jeden Namen an, der nicht allein
-     aus Leerraum besteht (`isBlank()` der JVM, auch leer), höchstens 255 Codepunkte hat, keines der Zeichen
+   - c) **Name des Realms:** `scope.realm` nennt genau einen Namen. Der Connector nimmt jeden Namen an, der nicht leer
+     ist, weder mit Leerraum beginnt noch endet (`Character.isWhitespace` der JVM), kein einzelnes Surrogat enthält,
+     höchstens 255 Codepunkte hat, keines der Zeichen
      `:` `/` `?` `#` `@` `!` `$` `&` `(` `)` `*` `+` `,` `;` `=` `[` `]` `\` enthält und weder `.` noch `..` ist,
-     auch mit Zeichen außerhalb von ASCII (`Müller`, `İzmir`). Für `master` gilt a), Zeichen für Zeichen ohne
-     Groß-/Kleinschreibung verglichen, also auch für `maſter` mit `ſ` (`U+017F`). Sonst gilt der Name genau, mit
+     auch mit Zeichen außerhalb von ASCII (`Müller`, `İzmir`). Außer im Vergleich nach (1) gilt der Name genau, mit
      Groß-/Kleinschreibung und ohne Unicode-Normalisierung. In die Adressen der Admin API und des Token-Endpunkts
      setzt der Connector ihn als ein Pfadsegment, in UTF-8 prozentkodiert nach RFC 3986, jedes Zeichen außer `A`–`Z`,
-     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so adressiert jeder Aufruf allein diesen Realm. Einen anderen Namen und
-     eine Abbildung mit keinem oder mehr als einem Namen behandelt er wie den Realm `master` nach a): `checkMapping`
-     meldet einen Verstoß am Feld `scope`, und `readState`, `apply` und `listAccounts` enden dauerhaft mit
-     `MAPPING_VIOLATION`, ohne Verbindung und ohne Token. Ein Name, den der Connector annimmt und den das Ziel nicht
-     führt, ist eine unbekannte Realm-Zuordnung: Der erste Aufruf endet mit `TARGET_DEFINITION_MISSING` (SPEC-135).
-     **Vorausgesetztes Verhalten:** Keycloak weist beim Anlegen eines Realms einen allein aus Leerraum bestehenden
-     Namen und einen mit einem dieser Zeichen ab und dekodiert das Pfadsegment vor der Suche nach dem Realm. Den
-     Namen legt es in einer Spalte mit 255 Zeichen ab; PostgreSQL zählt darin Codepunkte, eine Datenbank, die
-     UTF-16-Einheiten zählt, führt eine Teilmenge davon. Einen Namen über 255 Codepunkte führt keine von beiden.
-     Die Anfragezeile nimmt Keycloak bis 32779 Zeichen an; ein angenommener Name belegt kodiert höchstens 3060 davon.
-     Einen Realm `.` oder `..` erreicht der Connector nicht, weil ein solches Segment im Pfad keinen Namen trägt.
+     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so verlässt kein Aufruf dieses Segment, und zwei Namen ergeben nie
+     dasselbe Segment. Welchen Realm Keycloak unter dem Segment findet, entscheidet die Kollation seiner Datenbank
+     ((1)): Unter einer, die die Groß-/Kleinschreibung übergeht, erreicht das Segment `Kunden` auch den Realm `kunden`.
+     Einen anderen Namen und eine Abbildung mit keinem oder mehr als einem Namen behandelt er wie den Realm `master`
+     nach a): `checkMapping` meldet einen Verstoß am Feld `scope`, und `readState`, `apply` und `listAccounts` enden
+     dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token. Ein Name, den der Connector annimmt und den
+     das Ziel nicht führt, ist eine unbekannte Realm-Zuordnung: Der erste Aufruf endet mit `TARGET_DEFINITION_MISSING`
+     (SPEC-135).
+     - (1) **Vergleich mit `master`:** Die Datenbank von Keycloak (die gepinnte Version kennt PostgreSQL, MySQL,
+       MariaDB, TiDB, SQL Server, Oracle und die eingebaute H2) vergleicht Namen nach ihrer Kollation; diese kann
+       Groß-/Kleinschreibung, Akzente, Breite, ignorierbare Zeichen und Leerzeichen am Ende übergehen und Buchstaben
+       ohne Zerlegung einem anderen gleichsetzen (`ß` = `s` unter `utf8mb4_general_ci`). Als `master` nach a) gilt
+       deshalb jeder Name, dessen Vergleichsform sich als `master` lesen lässt. Die Vergleichsform ist der nach NFKD
+       zerlegte Name ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und den übrigen Buchstaben der lateinischen
+       Schrift (`Character.UnicodeScript.LATIN`), mit `A`–`Z` kleingeschrieben. Sie lässt sich als `master` lesen,
+       wenn sie sechs Zeichen hat und jedes davon der Buchstabe von `master` an seiner Stelle oder ein lateinischer
+       Buchstabe außerhalb von ASCII ist (`MASTER`, `maſter`, `mästér`, `ｍａｓｔｅｒ`, `mas` `U+00AD` `ter`, `maßter`,
+       `masŧer`). Abgewiesen sind damit auch andere Realms, etwa `mas-ter` und `mæster`.
+     - (2) **Grenze:** Liest eine Kollation `master` aus einem Namen, dessen Vergleichsform sich nicht so lesen lässt,
+       etwa weil sie einen Buchstaben einer anderen Schrift einem lateinischen gleichsetzt oder einen lateinischen
+       Buchstaben als zwei Buchstaben von `master` liest, erkennt der Connector das nicht: Die Abbildung wird
+       freigegeben und erst beim Aufruf abgewiesen. Die Wirkung begrenzt der Selbsttest (Nr. 9): Der Aufruf erhält ein
+       Token nur, wenn die Zugangsdaten des Connectors im Verwaltungs-Realm gelten, sonst endet er mit
+       `CREDENTIALS_INVALID`; erhält er eines, findet der Selbsttest dort den Client `realm-management` nicht
+       (Nr. 1 a)), und der Aufruf endet nach Nr. 9 a) mit `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf und ohne
+       Schreiben.
+     - (3) **Vorausgesetztes Verhalten,** belegt in der Integrationseinheit des Connectors (SPEC-542): Keycloak
+       dekodiert das Pfadsegment genau einmal vor der Suche nach dem Realm, und ein angenommener, nicht geführter Name
+       aus 255 Codepunkten mit je vier Bytes in UTF-8 (kodiert 3060 Zeichen) endet am Token-Endpunkt mit 404, nicht mit
+       einer anderen Antwort; die gepinnte Version nimmt Anfragezeilen bis 32779 Zeichen an.
+     - (4) **Gelesener Stand, keine Zusage:** Die übrigen Grenzen folgen dem Code der gepinnten Version, kein Fall
+       belegt sie: Keycloak weist beim Anlegen eines Realms einen allein aus Leerraum bestehenden Namen und einen mit
+       einem der Zeichen oben ab und legt den Namen in einer Spalte mit 255 Zeichen ab (PostgreSQL zählt Codepunkte,
+       eine Datenbank mit UTF-16-Einheiten führt eine Teilmenge). Weicht eine Version davon ab, weist der Connector
+       womöglich einen Realm ab, den das Ziel führt, oder nimmt einen an, den es nicht führt; dann gilt
+       `TARGET_DEFINITION_MISSING` oben. Ein Realm mit Leerraum am Anfang oder Ende, mit einem einzelnen Surrogat und
+       der Realm `.` oder `..` bleiben unerreichbar, auch wenn Keycloak sie führt.
 2. **Operationen:** Die Mengen sind geschlossen (SPEC-121 Nr. 1): Benutzer suchen (nach dem Abgleichsmerkmal mit exaktem
    Vergleich, `exact=true`, seitenweise mit `first` und `max`; der Connector prüft die Gleichheit mit dem gelesenen
    `username` nochmals, Teiltreffer scheiden aus), lesen, anlegen, Stammdaten ändern, aktivieren bzw. deaktivieren und
    löschen; Realm- und Client-Rollen-Zuordnungen eines Benutzers lesen (allein nach Nr. 10), hinzufügen und entfernen;
    Gruppenzugehörigkeiten
    eines Benutzers lesen, hinzufügen und entfernen; Rollen und Gruppen der Abbildung lesen; einen Client lesend nach
-   seiner `clientId` suchen (für Client-Rollen und Nr. 8 g)); die zuweisbaren und die effektiven Rollen eines Benutzers
-   lesen. Die Kennung einer Rolle gewinnt er aus den Zuordnungen und den zuweisbaren Rollen des Benutzers. Steht eine
+   seiner `clientId` suchen (für Client-Rollen, Nr. 8 g) und Nr. 9); den eigenen Service-Account mit der exakten
+   Suche finden (Nr. 9 f)); die zuweisbaren und die effektiven Rollen eines Benutzers lesen. Die Kennung einer Rolle
+   gewinnt er aus den Zuordnungen und den zuweisbaren Rollen des Benutzers. Steht eine
    verlangte Rolle in keinem von beiden, ist das `TARGET_DEFINITION_MISSING`; ob sie nicht besteht, nicht zuweisbar oder
    ihr Client nicht sichtbar ist, unterscheidet er nicht. Der Connector ruft keine andere Operation auf (SPEC-137 Nr.
    8), insbesondere nie eine schreibende an einem Client, nie den Abruf des Service-Accounts eines Clients und nie den
@@ -12663,8 +12708,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      Gruppe gelten genau, mit Groß-/Kleinschreibung: in `sameGrant`, in den Differenzen und beim Auflösen einer Rolle
      aus den Zuordnungen und den zuweisbaren Rollen (Nr. 2). Eine Zuordnung, die sich von einer der Positivliste allein
      in der Schreibweise unterscheidet, liegt außerhalb der Positivliste (Nr. 10 c)). Unter den Namen im Ziel vergleicht
-     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3), den Realm `master` (Nr. 1 a)) und den
-     Namensanfang `service-account-` (Nr. 8 a)); die Standard-Rolle erkennt er genau nach a). Vorausgesetzt
+     der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3) und den Namensanfang
+     `service-account-` (Nr. 8 a)), den Realm `master` nach seiner Vergleichsform (Nr. 1 c) (1)); die Standard-Rolle
+     erkennt er genau nach a). Vorausgesetzt
      ist, dass Keycloak Rollennamen, `clientId` und Gruppenpfade selbst genau vergleicht; ob seine Datenbank dabei die
      Schreibweise unterscheidet, entscheidet ihre Sortierung. Unterscheidet sie sie nicht, führt das Ziel je Name nur
      eine Schreibweise: Eine Zuordnung, die in anderer Schreibweise verlangt wird, endet mit
@@ -12719,7 +12765,7 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      oder eine weitere ist dabei, gleich ob unmittelbar, aus einer Gruppe oder aus einer zusammengesetzten Rolle,
      scheitert der Aufruf dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf am Ziel: ein Auftrag geht nach
      `QUARANTINED`, eine Bestandsaufnahme ist `FAILED` mit `INVENTORY_FAILED`, und kein Konto gilt als verschwunden
-     (SPEC-450 Nr. 2 g)). Scheitert einer dieser lesenden Aufrufe selbst, gilt SPEC-135.
+     (SPEC-450 Nr. 2 g)). Scheitert einer dieser lesenden Aufrufe selbst, gilt SPEC-135 nach g).
    - b) Eine zusätzliche Rolle wie `view-realm` zählt auch dann als Abweichung, wenn die Abfrage mit ihr eine leere
      Liste liefert (`KC-E2E-007` (g)).
    - c) Der Realm `master` ist kein Ziel (Nr. 1 a)).
@@ -12728,6 +12774,44 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    - e) Grenze: Ob `query-groups` und `query-users` unmittelbar zugewiesen sind oder die Abfrage sie allein aufgrund von
      `view-users` nennt, unterscheidet er nicht. Rollen außerhalb des Clients `realm-management`, die Berechtigungen
      nach SPEC-212 und die geschützte Gruppe prüft er nicht.
+   - f) **Aufrufe:** Der Selbsttest besteht aus drei lesenden Aufrufen der Admin API in dieser Reihenfolge; jeder folgt
+     allein, wenn der vorige gefunden hat. Die Rechte dafür gibt die Pflichteinrichtung (SPEC-212): `query-clients` mit
+     der Sicht auf `realm-management`, `query-users` und `view-users`; ein weiteres Recht braucht er nicht.
+     - (1) **Client:** die Suche nach Nr. 10 b) mit der `clientId` `realm-management`. Gefunden ist er, wenn die
+       Antwort genau einen Eintrag mit genau dieser `clientId` führt (Nr. 6 b)).
+     - (2) **Eigener Service-Account:** die exakte Suche nach Nr. 2 (`exact=true`) nach `service-account-` und der
+       `clientId` der Zugangsdaten, mit denen er das Token dieses Aufrufs erhielt. Gefunden ist er, wenn genau ein
+       Eintrag diesen `username` trägt, ohne Groß-/Kleinschreibung verglichen (Nr. 8 a)). Seine Kennung nimmt er aus
+       diesem Eintrag, nicht aus dem Token; den Abruf des Service-Accounts eines Clients nutzt er nie (Nr. 2).
+     - (3) **Effektive Rollen:** `GET /users/{id}/role-mappings/clients/{client}/composite` mit der Kennung aus (2)
+       und der des Clients aus (1), in einem Abruf ohne Seiten. Die Menge sind die Werte von `name` der Einträge, genau
+       verglichen; ein doppelter Name zählt einmal. Die Abfrage nennt auch Rollen aus Gruppen und aus
+       zusammengesetzten Rollen (Nr. 10 e)).
+
+     Kennungen aus den Antworten setzt er wie jede `id` als prozentkodiertes Pfadsegment (SEC-16), die `clientId` der
+     Zugangsdaten prozentkodiert als Wert des Parameters `username`. Vorausgesetztes Verhalten, belegt in der
+     Integrationseinheit des Connectors (SPEC-542): Mit der Pflichteinrichtung findet er Client und Service-Account und
+     liest genau die vier Rollen; mit einer weiteren Rolle, auch aus einer Gruppe, weicht die Menge ab.
+   - g) **Ausgänge:** Nicht gefunden in (1) oder (2) und eine abweichende Menge in (3) enden nach a). Ebenso enden ein
+     404 auf einen der drei Aufrufe und eine Antwort mit 2xx, aus der er die Einträge oder in ihnen `clientId`,
+     `username`, `id` bzw. `name` nicht als Text liest. Jede andere Antwort gilt nach SPEC-135 und SPEC-141 Nr. 5 wie
+     bei einem lesenden Aufruf: 429, 5xx, Zeitüberschreitung und Verbindungsabbruch `RETRYABLE`; 401 einmal mit neuem
+     Token wiederholt, danach `CREDENTIALS_INVALID`; 403 `INSUFFICIENT_RIGHTS`; übrige 4xx `OPERATION_REJECTED`.
+     Allein das Bestehen lässt einen weiteren Aufruf am Ziel zu. Der Selbsttest gilt für die `clientId`, mit der er
+     lief: Liefern die Zugangsdaten bei einer Erneuerung des Tokens im selben Aufruf eine andere, endet der Aufruf
+     dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne das neue Token zu verwenden.
+   - h) **Stellung im Aufruf:** Was der Connector allein aus Auftrag, Abbildung und Zugangsdaten entscheidet und diese
+     Spezifikation vor dem Aufruf oder vor jedem Aufruf am Ziel enden lässt (etwa Nr. 1 a) bis c), der Löschauftrag
+     ohne `allowDelete` nach Nr. 5, Nr. 8 e) und f)), entscheidet er vor dem Token. Den eigenen Service-Account nach
+     Nr. 8 f) erkennt er dabei am Abgleichswert, der ohne Groß-/Kleinschreibung `service-account-` und die `clientId`
+     der Zugangsdaten dieses Aufrufs ist; ein `apply` darauf endet mit `PRIVILEGE_EXCEEDED` ohne Token. Die
+     Anforderung des Tokens ist kein Lesen im Ziel nach Satz 1 und geht dem Selbsttest voraus; dieser geht jedem
+     anderen Aufruf voraus: in `readState` der Suche nach dem Benutzer und nach den genannten Clients
+     (Nr. 10 b)), in `apply` auch dem Deaktivieren (Nr. 5), den Entzügen, der Anlage und `recordCreation`, in
+     `listAccounts` dem ersten Lesen des Bestands. Je Aufruf läuft er genau einmal, auch wenn das Token erneuert wird;
+     sein Ergebnis hält der Connector über den Aufruf hinaus nicht, auch nicht befristet. Scheitert er, gelten Nr. 5 a)
+     und b) und Nr. 10 b) nicht: `apply` sendet kein Deaktivieren und keinen Entzug, ruft `recordCreation` nicht auf
+     und liefert `FAILED` mit dem Fehler, ohne `rejectedRevocations`; `readState` liefert keinen Treffer und den Fehler.
 10. **Lesen und Sichtbarkeit der Zuordnungen:** Rollenzuordnungen liest der Connector allein über die unmittelbaren
     Abrufe `/users/{id}/role-mappings/realm` und, je Client, den die Positivliste nennt,
     `/users/{id}/role-mappings/clients/{client}`, Gruppen über `/users/{id}/groups`. Die Gesamtansicht
@@ -17582,7 +17666,7 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
 | THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung über einen Port, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
-| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte in der Software, Geltungsbereich (SPEC-146), ausgeschlossene Felder der Abbildung (SPEC-452 Nr. 2 l)); die Pflichtkonfiguration (SPEC-212) begrenzt im Ziel allein, was SPEC-212 je Ziel nennt; im Übrigen ist die technische Identität wie ein Administrator ihres Bereichs zu schützen. Nicht verhindert: Ein Eskalationsversuch, den das Ziel verweigert, erscheint als `INSUFFICIENT_RIGHTS`, wo die Antwort ihn nicht vom fehlenden Recht unterscheidet (SPEC-146 Nr. 2); eine Definition, die der Betreiber durch eine gleichnamige ersetzt, gilt mit ihrem neuen Inhalt (SPEC-146 Nr. 1); ein Mitglied ohne Benutzer bleibt in einer SCIM-Gruppe stehen, und vergibt der Dienst die `id` eines gelöschten Benutzers erneut, erhält der neue Benutzer die Mitgliedschaft (SPEC-142 Nr. 2) | SEC-15, CLOUD-E2E-006, SCIM-E2E-011, KC-E2E-007, CLOUD-E2E-014, LDAP-E2E-010, JDBC-E2E-013, SCIM-E2E-009 |
+| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies, bei Keycloak Wirkung im Verwaltungs-Realm über einen Namen, den die Kollation der Datenbank von Keycloak als `master` liest, bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte in der Software, Geltungsbereich (SPEC-146), bei Keycloak kein Name des Realms mit der Vergleichsform `master` (SPEC-220 Nr. 1 c) (1)), ausgeschlossene Felder der Abbildung (SPEC-452 Nr. 2 l)); die Pflichtkonfiguration (SPEC-212) begrenzt im Ziel allein, was SPEC-212 je Ziel nennt; im Übrigen ist die technische Identität wie ein Administrator ihres Bereichs zu schützen. Nicht verhindert: Ein Eskalationsversuch, den das Ziel verweigert, erscheint als `INSUFFICIENT_RIGHTS`, wo die Antwort ihn nicht vom fehlenden Recht unterscheidet (SPEC-146 Nr. 2); eine Definition, die der Betreiber durch eine gleichnamige ersetzt, gilt mit ihrem neuen Inhalt (SPEC-146 Nr. 1); ein Mitglied ohne Benutzer bleibt in einer SCIM-Gruppe stehen, und vergibt der Dienst die `id` eines gelöschten Benutzers erneut, erhält der neue Benutzer die Mitgliedschaft (SPEC-142 Nr. 2); eine Gleichsetzung mit `master` durch die Kollation über die Vergleichsform hinaus erkennt der Keycloak-Connector nicht; dann hält erst der Selbsttest den Aufruf ohne Schreiben auf, und auch nur, wenn seine Zugangsdaten im Verwaltungs-Realm gelten (SPEC-220 Nr. 1 c) (2), Nr. 9 a)) | SEC-15, CLOUD-E2E-006, SCIM-E2E-011, KC-E2E-007, CLOUD-E2E-014, LDAP-E2E-010, JDBC-E2E-013, SCIM-E2E-009 |
 | THR-021 | T | Injection über Attributwerte in Anweisungen und Filtern des Ziels (SQL bei JDBC, Suchfilter und Distinguished Name bei LDAP, Filter bei SCIM) bei DF-07/DF-11; A-01 | Beide | Hoch | Parametrisierte Anweisungen, Bezeichner nur aus der Abbildung, Maskierung nach Standard (SPEC-148, SPEC-144, SPEC-142) | SEC-16 |
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141) | SEC-17 |
 | THR-023 | E | Nicht berechtigte Wiederaufnahme oder Verwerfen eines quarantänierten Auftrags bei DF-01/02; A-04 | Beide | Hoch | Deny-by-default für die manuelle Entscheidung, Audit auch der Ablehnung (SPEC-119 Nr. 3, SPEC-123), kein Entscheiden über Aufträge der eigenen Person | SEC-18, SEC-76 |
@@ -27458,6 +27542,13 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Standard-Rolle unter jeder Kleinschreibung des Realms, ohne Sprache sowie nach den Regeln von Unicode für Türkisch, Aserbaidschanisch und Litauisch, an jeder Stelle wie die Standard-Rolle, auch in `readState` und `listAccounts` nicht geliefert; vorausgesetzte Bildung des Namens in der Sprachumgebung des Servers und Grenze (SPEC-220 Nr. 6 a) und b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms festgelegt, jeder Name, den Keycloak beim Anlegen zulässt, außer `.`, `..` und `master`, als prozentkodiertes Pfadsegment; ein anderer Name wie `master` als Verstoß am Feld `scope` bzw. mit `MAPPING_VIOLATION` ohne Verbindung (SPEC-220 Nr. 1 c)); Kleinschreibungen der Standard-Rolle mit `SpecialCasing.txt` als maßgeblicher Regel, Fälle in Klammern als Beispiele (SPEC-220 Nr. 6 a)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Name des Realms ohne Leerraum am Anfang und Ende und ohne einzelnes Surrogat; `master` nach einer Vergleichsform gegen Gleichsetzungen der Kollation, mit Grenze; vorausgesetztes Verhalten auf das belegte Dekodieren und die Antwort auf den längsten Namen beschränkt, übrige Grenzen als gelesener Stand (SPEC-220 Nr. 1 c)); Bedrohung des Verwaltungs-Realms über die Kollation (THR-020); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Vergleichsform des Realms `master` mit lateinischen Buchstaben außerhalb von ASCII als Platzhalter (`maßter`); Grenze auf den Rest beschränkt, mit dem Selbsttest als begrenzender Wirkung, auch bei THR-020; Nr. 1 a) und Nr. 6 b) verweisen auf die Vergleichsform (SPEC-220 Nr. 1 a), c) und Nr. 6 b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Fall `ARCH-NEG-40`: Keine Hauptquelle unter `blf/` außer Testkit und Workern gibt Arbeit an eine Coroutine oder einen anderen Thread ab, damit ein Ladevertrag und die Auswertung seiner Abweisung im selben Thread laufen (SPEC-082, SPEC-041 i)); `execute` führt `work` im Thread seines Aufrufers aus (SPEC-441 Nr. 2 a)); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
+| 2026-12-18 | Fall `ARCH-NEG-40` geschärft: auch `Thread.ofVirtual`, `Thread.ofPlatform` und `Thread.startVirtualThread`, Kommentar und Zeichenkette ohne Befund, Zonen ohne Befund mit Grund einschließlich des Fristwächters nach SPEC-382 Nr. 3, Grenze; Begründung über die Prüfung beim Laden statt „Ladevertrag“ (SPEC-082); Vertragsfall `PERS-CT-27` zum Thread von `work`, `Transaction` gültig im Thread des Aufrufers (SPEC-441 Nr. 2 a), b) und Nr. 9); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| 2026-12-18 | Fall `ARCH-NEG-40`: Zone ohne Befund des Fristwächters nach SPEC-382 Nr. 3 ist das Paket `frist` von `blf-security` statt einer Datei, Beispiel innerhalb und außerhalb des Pakets (SPEC-082); `PERS-CT-27` in beiden Geltungsräumen (SPEC-441 Nr. 9); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| 2026-12-18 | Keycloak-Anbindung: Selbsttest mit drei lesenden Aufrufen (Client `realm-management`, eigener Service-Account über die exakte Suche, effektive Rollen), Rechte allein aus der Pflichteinrichtung, Ausgänge je Antwort mit 404 und unlesbarer Antwort als nicht bestanden, Bindung an die `clientId` des Tokens, Stellung nach dem Token und vor jedem anderen Aufruf, ohne Deaktivieren und Entzüge bei Scheitern (SPEC-220 Nr. 2, Nr. 9 a), f) bis h), SPEC-135); Segment des Realms: kein Aufruf verlässt es, den Realm darunter wählt die Kollation (SPEC-220 Nr. 1 c)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Selbsttest nach dem Spec-Review: der Abbruch eines `apply` auf den eigenen Service-Account mit `PRIVILEGE_EXCEEDED` vor dem Token, erkannt am Abgleichswert aus `service-account-` und der `clientId` der Zugangsdaten; aus Nr. 5 allein der Löschauftrag ohne `allowDelete` vor dem Token (SPEC-220 Nr. 9 h)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Kandidatenauswertung: `StepInputs` behält seine Felder; was sie über `result` hinaus liefert, steht allein in `CandidateStepInputs` (SPEC-457 Nr. 5 c)) |
 | 2026-12-18 | Befehle eines Prozesses: Die Vorbereitung unter der Standwahl nimmt die Sperren von `execute` in derselben Reihenfolge vor ihren Prüfungen, die `assignmentRevision` ohne Erhöhung, `apply` erhöht sie vor dem Schreiben (SPEC-401 Nr. 3 b)); Operation `lock` des Vertrags `AssignmentRevision` (SPEC-341 Nr. 1 e) und Nr. 11 c)) |
 | 2026-12-18 | Befehle eines Prozesses: `lock` des Vertrags `AssignmentRevision` sperrt den Schlüssel auch ohne Datensatz und legt keinen Zähler an; Aufruf vor den Prüfungen bei der Standwahl (SPEC-341 Nr. 11 b) und c)) |

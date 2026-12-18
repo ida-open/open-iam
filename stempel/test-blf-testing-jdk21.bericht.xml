@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="407" failures="0" errors="0">
+<testsuite name="contract-test" tests="408" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
+  <testcase classname="memory.unit-of-work" name="PERS-CT-27"/>
   <testcase classname="memory.object-store" name="PERS-CT-01"/>
   <testcase classname="memory.object-store" name="PERS-CT-04 (Teil)"/>
   <testcase classname="memory.object-store" name="PERS-CT-18"/>

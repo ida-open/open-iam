@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
@@ -46,6 +47,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Duration
@@ -54,7 +56,9 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Ereignisgrundlage der Instanz (SPEC-124) und Instanzsperre der Übernahme (SPEC-454 Nr. 11) am Prozesskern mit
@@ -81,7 +85,10 @@ class ProcessKernelGrundlageTest {
      */
     private val instanceLocks = mutableListOf<LockMode>()
     private val appended = mutableListOf<AuditEventDraft>()
-    private var evaluationFailure: BlfException? = null
+    private var evaluationFailure: RuntimeException? = null
+
+    /** Ist es wahr, wirft die Auswertung eine Ladeabweisung aus einem vermerkenden Ladevertrag (`RuleStands`). */
+    private var evaluationNoted = true
 
     private val read = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "timer", "awaits"],
@@ -213,7 +220,10 @@ class ProcessKernelGrundlageTest {
                 RuleStandContent(stand, read.canonical)
         },
         evaluation = StepEvaluation { _, _, _, _, _, _ ->
-            evaluationFailure?.let { throw it }
+            evaluationFailure?.let { failure ->
+                if (evaluationNoted && failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure }
+                throw failure
+            }
             StepInputs(true, UUID.randomUUID(), emptyMap())
         },
         handlers = emptyList(),
@@ -633,6 +643,44 @@ class ProcessKernelGrundlageTest {
         assertNull(fields["trigger_causes"])
         assertNull(fields["trigger_object_version"])
         assertEquals(TypedValue.Text("""["ordinary","rolle","${entry.eventId}"]"""), fields["start_key"])
+    }
+
+    /**
+     * C4: Am Ende des Versuchsbudgets mit abgelaufener Lease wirft die Leseprobe eine Ausnahme eines anderen Vertrags
+     * (in der Auswertung etwa `ObjectStoreReads`), auch vom Typ einer Ladeabweisung. Sie trägt keinen Stand: Die
+     * Übernahme scheitert mit `PERSISTENCE_UNAVAILABLE` ohne Ereignis, die Instanz bleibt `RUNNING`. Eine Ausnahme
+     * ohne Code erreicht den Aufrufer unverändert.
+     *
+     * @spec SPEC-041 i) Ladeabweisung allein aus dem Laden
+     * @spec SPEC-441 Nr. 2 a) Fehler unverändert weitergegeben
+     */
+    @Test
+    fun `eine Ausnahme eines anderen Vertrags in der Leseprobe der Uebernahme traegt keinen Stand`() {
+        val stand = RejectedStand("p", "1", read.digest)
+        val failures = listOf(
+            RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            RejectedModelLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            IllegalArgumentException("fremd"),
+        )
+        for (failure in failures) {
+            rows.clear()
+            appended.clear()
+            val id = expiredInstance(UUID.randomUUID().toString())
+            evaluationFailure = failure
+            evaluationNoted = false
+            val cell = "${failure::class.simpleName}"
+
+            val thrown = assertThrows<RuntimeException> { kernel.claim(tenant) }
+
+            if (failure is BlfException) {
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (thrown as BlfException).code, cell)
+            } else {
+                assertSame(failure, thrown, cell)
+            }
+            assertEquals(emptyList<AuditEventDraft>(), appended, cell)
+            assertEquals(TypedValue.Text("RUNNING"), rows.getValue(id).fields["status"], cell)
+        }
     }
 
     private fun exhaustedInstance(correlation: String): String {

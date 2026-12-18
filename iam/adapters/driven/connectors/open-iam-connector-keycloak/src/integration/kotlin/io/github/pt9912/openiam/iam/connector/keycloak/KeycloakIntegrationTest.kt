@@ -40,8 +40,9 @@ import org.junit.jupiter.api.TestInstance
  * Integrationsfälle des Keycloak-Connectors gegen Keycloak ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b), SPEC-220):
  * die Vertragsfälle von `provisioning-target` mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
  * (SPEC-450 Nr. 10), deren Bericht der Lauf gegen den Fake-Lauf vergleicht; dazu die Rechtegrenze des Service-Accounts
- * (SPEC-212), Fehlerantworten des Ziels (SPEC-135) und der abgewiesene Realm `master`. Der Connector spricht allein mit
- * dem Proxy aus [KeycloakZiel]; Aufbau und Kontrolle lesen Keycloak unmittelbar.
+ * (SPEC-212), Fehlerantworten des Ziels (SPEC-135), der abgewiesene Realm `master` und ein Realm, dessen Name im Pfad
+ * kodiert werden muss. Der Connector spricht allein mit dem Proxy aus [KeycloakZiel]; Aufbau und Kontrolle lesen
+ * Keycloak unmittelbar.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KeycloakIntegrationTest {
@@ -201,5 +202,58 @@ class KeycloakIntegrationTest {
         assertEquals(List(3) { ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION") }, states.map { it.failure })
         assertEquals(List(3) { ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION") }, applied.map { it.failure })
         assertEquals(before, ziel.requests.get())
+    }
+
+    /**
+     * Realm [KeycloakTestumgebung.KODIERT] (`İzmir Ì 100%2F`): `apply` legt `m-1` an, Keycloak gibt ihm dabei seine
+     * Standard-Rolle; `readState` findet ihn über die externe Kennung und über den Abgleichswert und liefert die
+     * Standard-Rolle nicht. Admin API und Token-Endpunkt antworten also unter dem Segment
+     * `%C4%B0zmir%20%C3%8C%20100%252F`, Keycloak dekodiert es einmal. Unter dem Namen `İzmir Ì 100%252F`, den Keycloak
+     * nicht führt und den ein zweites Dekodieren in den Namen des Realms verwandelte, endet `readState` beim Token mit
+     * `TARGET_DEFINITION_MISSING`.
+     *
+     * @spec SPEC-220 Nr. 1 c) · ein Name mit Zeichen außerhalb von ASCII, Leerzeichen und % geht als prozentkodiertes Pfadsegment an Admin API und Token-Endpunkt, und Keycloak dekodiert es vor der Suche nach dem Realm genau einmal; ein angenommener Name, den das Ziel nicht führt, endet beim ersten Aufruf mit TARGET_DEFINITION_MISSING
+     * @spec SPEC-220 Nr. 6 a) · die Standard-Rolle, die Keycloak einem neuen Benutzer des Realms mit İ gibt, liefert readState nicht
+     */
+    @Test
+    fun `ein Realm, dessen Name kodiert werden muss, wird ueber Admin API und Token-Endpunkt erreicht`() {
+        val realm = KeycloakTestumgebung.KODIERT
+        val target = ref(realm = realm, positive = emptyList())
+
+        val created = connector().apply(ProvisioningCommand("cmd", "corr", target, vorgabe(null, emptyList())), session)
+        val id = checkNotNull(created.externalId) { "keine Anlage: ${created.failure}" }
+        val held = umgebung.adminList("/users/$id/role-mappings/realm", realm = realm).map { it["name"] as String }
+        val byId = connector().readState(target, vorgabe(id, emptyList()))
+        val byName = connector().readState(target, vorgabe(null, emptyList()))
+        val missing = connector().readState(ref(realm = "\u0130zmir \u00CC 100%252F"), vorgabe(null, null))
+
+        assertEquals(ProvisioningResult.Outcome.ACCEPTED, created.outcome)
+        assertEquals(1, held.count { it.startsWith("default-roles-") }, "Keycloak gibt die Standard-Rolle: $held")
+        assertEquals(null to null, byId.failure to byName.failure)
+        assertEquals(listOf(id), byId.matches.map { it.externalId })
+        assertEquals(listOf(id), byName.matches.map { it.externalId })
+        assertEquals(emptyList<TargetGrant>(), byId.matches.single().assignments)
+        assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING"), missing.failure)
+    }
+
+    /**
+     * Ein Name aus 255 × `U+1D538`, den Keycloak nicht führt: Der Connector nimmt ihn an, das Segment hat 3060 Zeichen.
+     * Keycloak antwortet am Token-Endpunkt mit 404, und `readState` endet mit `TARGET_DEFINITION_MISSING`; eine
+     * Abweisung der Anfragezeile ergäbe 400 (`CREDENTIALS_INVALID`) oder 414 (`OPERATION_REJECTED`), eine Abweisung im
+     * Connector `MAPPING_VIOLATION` ohne Anfrage. Der Proxy zählt die Anfrage.
+     *
+     * @spec SPEC-220 Nr. 1 c) (3) ein angenommener, nicht geführter Name aus 255 Codepunkten mit je vier Bytes in UTF-8 (kodiert 3060 Zeichen) endet am Token-Endpunkt mit 404, beim ersten Aufruf TARGET_DEFINITION_MISSING
+     */
+    @Test
+    fun `ein nicht gefuehrter Realm aus 255 Codepunkten ausserhalb der BMP endet mit TARGET_DEFINITION_MISSING`() {
+        val realm = String(Character.toChars(0x1D538)).repeat(255)
+        val before = ziel.requests.get()
+
+        val state = connector().readState(ref(realm = realm), vorgabe(null, null))
+
+        assertEquals(255, realm.codePointCount(0, realm.length))
+        assertEquals(3060, realm.toByteArray(Charsets.UTF_8).size * 3)
+        assertEquals(ConnectorFailure(ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING"), state.failure)
+        assertEquals(before + 1, ziel.requests.get())
     }
 }

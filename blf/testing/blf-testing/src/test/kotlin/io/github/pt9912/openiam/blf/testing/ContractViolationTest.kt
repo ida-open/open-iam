@@ -36,6 +36,8 @@ class ContractViolationTest {
         v("unit-of-work", Defect.COMMIT_APPLIED_ON_UNAVAILABLE, "PERS-CT-03"),
         v("unit-of-work", Defect.COMMIT_WRONG_KIND, "PERS-CT-03"),
         v("unit-of-work", Defect.LOCK_NOT_HELD, "ISO-07"),
+        v("unit-of-work", Defect.WORK_IN_OTHER_THREAD, "PERS-CT-27"),
+        v("unit-of-work", Defect.TENANT_WORK_IN_OTHER_THREAD, "PERS-CT-27"),
         v("unit-of-work", Defect.LOCK_IGNORES_TENANT, "ISO-07"),
         v("unit-of-work", Defect.LOCK_NO_PRIORITY, "ISO-07"),
         v("unit-of-work", Defect.REGISTRY_READS_BEFORE_LOCK, "ISO-07"),

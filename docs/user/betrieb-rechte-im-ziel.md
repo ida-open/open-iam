@@ -172,8 +172,21 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - eine unterstützte Keycloak-Version, an der sich die Einrichtung unten herstellen lässt; die geprüfte Version nennt
   der Release-Nachweis. Eine Version, an der die Einrichtung nicht gelingt, ist nicht unterstützt; weitere Rollen
   ersetzen die Berechtigungen nicht. Die Schritte nutzen die Admin-API,
-- ein anderer Realm als `master`: Das Framework nimmt `master` nicht als Ziel an
-  (`CONNECTOR_CONFIGURATION_INVALID`),
+- ein anderer Realm als `master`, dessen Name das Framework annimmt: kein Name, der sich als `master` lesen lässt (nach
+  Zerlegung mit NFKD, ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und lateinischen Buchstaben, `A`–`Z`
+  kleingeschrieben, genau sechs Zeichen, jedes der Buchstabe von `master` an seiner Stelle oder ein lateinischer
+  Buchstabe außerhalb von ASCII; auch nicht `maſter`, `mästér`, `maßter`, `mæster` oder `mas-ter`), nicht leer, ohne
+  Leerraum am Anfang oder Ende, ohne einzelnes Surrogat, ohne die Zeichen
+  `:` `/` `?` `#` `@` `!` `$` `&` `(` `)` `*` `+` `,` `;` `=` `[` `]` `\`, weder `.` noch `..` und höchstens 255
+  Zeichen (Unicode-Codepunkte); Zeichen außerhalb von ASCII sind zulässig. Eine Abbildung mit einem anderen Namen
+  weist das Framework beim Vorlegen und Freigeben ab (`CONNECTOR_CONFIGURATION_INVALID`); ein Auftrag mit ihr endet
+  dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak
+  ([Schema der Abbildung](ziele-und-quellen.md#nachschlagen-schema-der-abbildung)),
+- eine Kollation der Datenbank von Keycloak, die `master` aus keinem Namen liest, den die Regel oben nicht als
+  `master` erkennt (etwa über einen Buchstaben einer anderen Schrift oder einen Buchstaben, den sie als zwei liest);
+  das Framework erkennt eine solche Gleichsetzung nicht, und Zugangsdaten des Connectors im Realm `master` gibt es
+  nicht: Mit ihnen erhielte ein solcher Auftrag ein Token, und die Prüfung der eigenen Rechte, die ihn dann aufhalten
+  soll, führt der Keycloak-Connector nicht,
 - Administratorzugang zum Realm des Ziels,
 - die Rollen, Gruppen und Clients der Positivliste,
 - **keine Verwalterkonten im Realm:** kein Benutzer und kein Service-Account mit Rechten aus `realm-management`, außer
@@ -193,7 +206,9 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 3. Geben Sie seinem Service-Account aus dem Client `realm-management` genau diese vier Rollen:
    `query-users`, `query-clients`, `query-groups`, `view-users`
    (`POST /{realm}/users/{benutzer}/role-mappings/clients/{realm-management}`). **Keine weitere**, auch nicht über eine
-   Gruppe oder zusammengesetzte Rolle: Mit jeder weiteren Rolle aus `realm-management` verweigert der Connector.
+   Gruppe oder zusammengesetzte Rolle: Jede weitere Rolle aus `realm-management` gibt dem Client Verwaltungsrechte, die
+   er nicht braucht. Der Keycloak-Connector arbeitet mit ihr weiter; die Prüfung, mit der er dann verweigern soll
+   (Selbsttest, unten), führt er noch nicht.
 4. Legen Sie am Client `admin-permissions` eine Richtlinie an, die genau diesen Benutzer
    (`service-account-<Client-ID>`) nennt: `POST /{realm}/clients/{admin-permissions}/authz/resource-server/policy/user`
    mit `name`, `users` und `logic` = `POSITIVE`.
@@ -219,21 +234,23 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - wird das Zuweisen einer Rolle oder Gruppe außerhalb der Berechtigungen mit 403 verweigert
   ([Begrenzung prüfen](#die-begrenzung-prüfen)).
 
-Das Framework prüft den ersten Punkt selbst, **vor jeder Arbeit im Ziel** (Selbsttest): Nennt die Antwort nicht genau
-die vier Rollen, also ist sie leer, fehlt eine oder ist eine weitere dabei, verweigert der Connector.
+Vorgesehen ist, dass der Connector den ersten Punkt selbst prüft, **vor jeder Arbeit im Ziel** (Selbsttest): Nennt
+die Antwort nicht genau die vier Rollen, also ist sie leer, fehlt eine oder ist eine weitere dabei, verweigert er.
 `query-users` und `query-groups` nennt Keycloak auch allein aufgrund von `view-users`; ob Sie sie unmittelbar
 zugewiesen haben, prüft der Selbsttest deshalb nicht.
 
-> **Eine versehentlich vergebene Rolle legt den Connector still,** auch Sicherheitssperren und Austritte. Vergeben Sie
-> dem Client nichts nebenbei, und prüfen Sie auch Rollen, die er über Gruppen, zusammengesetzte Rollen oder
-> Voreinstellungen des Realms erhält.
+> **Der Keycloak-Connector führt den Selbsttest noch nicht.** Eine fehlende Rolle zeigt sich erst, wenn Keycloak einen
+> Aufruf verweigert; eine weitere Rolle hält ihn nicht auf. Prüfen Sie den ersten Punkt deshalb selbst, nach der
+> Einrichtung und nach jeder Änderung am Client, auch an Rollen, die er über Gruppen, zusammengesetzte Rollen oder
+> Voreinstellungen des Realms erhält. Sobald der Connector den Selbsttest führt, legt eine versehentlich vergebene
+> Rolle ihn still, auch Sicherheitssperren und Austritte: Vergeben Sie dem Client nichts nebenbei.
 
 **Wenn es scheitert:**
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
 | Aufträge mit `CREDENTIALS_INVALID` | Der Client-Scope `kc-admin-api` fehlt oder ist nur optional (Schritt 2); die Admin API weist den Aufruf dann mit 401 ab |
-| **Alle** Aufträge mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahmen mit `INVENTORY_FAILED` | Selbsttest: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5) |
+| **Alle** Aufträge mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahmen mit `INVENTORY_FAILED` | Erst mit dem Selbsttest, den der Keycloak-Connector noch nicht führt; bis dahin gilt die Zeile darunter. Selbsttest: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5) |
 | Ein Auftrag mit `INSUFFICIENT_RIGHTS` | Keycloak verweigert den Aufruf: eine Berechtigung fehlt (Schritt 5), oder das Konto steht in der [geschützten Gruppe](#keycloak-verwalterkonten-schützen) |
 | Ein Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner Berechtigung (Schritt 5), oder die Client-Rolle enthält Verwaltungsrechte: Keycloak führt sie dann nicht als zuweisbar |
 | **Alle** Aufträge mit Zuordnungen mit `TARGET_DEFINITION_MISSING`, Bestandsaufnahmen scheitern | Ein Client, den die Positivliste nennt, wird nicht gefunden: Er fehlt oder steht nicht in der Berechtigung auf `Clients` (Schritt 5). Deaktivieren und die Entzüge ohne diesen Client sind trotzdem ausgeführt |
@@ -311,9 +328,10 @@ enthält; sich selbst kann er `manage-users` nicht geben. Er kann weder Clients 
 - **Client-Geheimnisse:** Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für diesen Client
   lesbar, und er kann sich als sie anmelden. Nehmen Sie keine Rollen eines Clients in die Positivliste, dessen
   Geheimnis er nicht kennen darf.
-- **Selbsttest:** Er erkennt weder fehlende oder zu weite Berechtigungen noch Rollen außerhalb von `realm-management`
-  noch die geschützte Gruppe. **Solange er scheitert, wirken auch Sicherheitssperre und Austritt in diesem Ziel
-  nicht;** sperren Sie dann mit den Mitteln von Keycloak.
+- **Selbsttest:** Der Keycloak-Connector führt ihn noch nicht; weder eine fehlende noch eine weitere Rolle aus
+  `realm-management` hält ihn heute vor der Arbeit im Ziel auf. Auch geführt erkennt er weder fehlende oder zu weite
+  Berechtigungen noch Rollen außerhalb von `realm-management` noch die geschützte Gruppe. **Solange er scheitert,
+  wirken auch Sicherheitssperre und Austritt in diesem Ziel nicht;** sperren Sie dann mit den Mitteln von Keycloak.
 - **Verwaltungsrechte über die Positivliste:** Prüfen Sie, bevor Sie eine Rolle oder Gruppe in die Positivliste
   aufnehmen, ob sie Verwaltungsrechte vermittelt, und nehmen Sie sie dann nicht auf. Wer so Verwaltungsrechte erhält,
   ist ein Verwalterkonto: [Schützen Sie es](#keycloak-verwalterkonten-schützen). Erhält der Client selbst solche Rechte,
