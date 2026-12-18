@@ -7,8 +7,6 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
-import io.github.pt9912.openiam.blf.model.NumericExpressions
-import io.github.pt9912.openiam.blf.model.TextExpressions
 
 /** Typisierte Restbedingung der Vorher-/Nachher-Prüfung (SPEC-386 Nr. 4 a)). */
 internal sealed interface MutationCondition {
@@ -27,7 +25,8 @@ internal sealed interface MutationCondition {
  * Knoten zählt einen Schritt (SPEC-460 Nr. 10 b)). Sind alle Argumente bestimmt, rechnet [ExpressionValues] wie die
  * Entscheidung. Mit einem offenen Teil macht in `and` und `or` ein fehlender oder unbestimmter Wert das Ergebnis
  * unbekannt, vor der Absorption nach den drei Werten (SPEC-385 Nr. 4); in jeder anderen Funktion bleibt der Aufruf als
- * Restausdruck stehen, außer ein Argument ist unbestimmt oder fehlt außerhalb von `exists`, `isNull` und `coalesce`.
+ * Restausdruck stehen, außer ein Argument ist unbestimmt oder pseudonymisiert oder fehlt außerhalb von `exists`,
+ * `isNull` und `coalesce`; dann ist das Ergebnis unbestimmt bzw. nach [ExpressionValues.YIELDS_MISSING] fehlend.
  */
 internal class MutationConditionReader(
     private val values: (String) -> ObjectValue?,
@@ -48,10 +47,10 @@ internal class MutationConditionReader(
         }
     }
 
+    /** Ein pseudonymisierter Wert bleibt als Form stehen; was er in einer Funktion ergibt, sagt [ExpressionValues]. */
     private fun readAttribute(name: String): MutationCondition {
         if (isUnbound(name)) return MutationCondition.Open(name)
-        val value = values(name).let { if (it is PseudonymizedValue) UndeterminedValue else it }
-        return MutationCondition.Fixed(expressions.checked(value))
+        return MutationCondition.Fixed(expressions.checked(values(name)))
     }
 
     private fun evaluate(op: String, args: List<MutationCondition>): MutationCondition {
@@ -61,11 +60,11 @@ internal class MutationConditionReader(
         }
         if (op == "and" || op == "or") return logical(op, args)
         val known = args.filterIsInstance<MutationCondition.Fixed>().map { it.value }
-        if (UndeterminedValue in known) return MutationCondition.Fixed(UndeterminedValue)
+        if (known.any { it == UndeterminedValue || it is PseudonymizedValue }) {
+            return MutationCondition.Fixed(UndeterminedValue)
+        }
         if (null in known && op !in DETERMINING) {
-            return MutationCondition.Fixed(
-                if (op in NumericExpressions.arithmetic || op in TextExpressions.operations) null else UndeterminedValue,
-            )
+            return MutationCondition.Fixed(if (op in ExpressionValues.YIELDS_MISSING) null else UndeterminedValue)
         }
         return MutationCondition.Call(op, args)
     }

@@ -1,0 +1,251 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelCheckReport
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.decide
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.objectResource
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.request
+import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.STATE
+import io.github.pt9912.openiam.blf.policy.ModelFixture.TICKET
+import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.bool
+import io.github.pt9912.openiam.blf.policy.ModelFixture.case
+import io.github.pt9912.openiam.blf.policy.ModelFixture.check
+import io.github.pt9912.openiam.blf.policy.ModelFixture.decimal
+import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
+import io.github.pt9912.openiam.blf.policy.ModelFixture.model
+import io.github.pt9912.openiam.blf.policy.ModelFixture.obj
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
+import io.github.pt9912.openiam.blf.policy.ModelFixture.rejected
+import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
+import io.github.pt9912.openiam.blf.policy.ModelFixture.state
+import io.github.pt9912.openiam.blf.policy.ModelFixture.text
+import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
+import io.github.pt9912.openiam.blf.policy.ModelFixture.uuid
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Auswertung von `if`, `UUID`, `DATE`, `ENUM`, `LIST<TEXT>`, `containsItem` über Zahlen und pseudonymisierten Werten
+ * in Prüffall und Entscheidung (SPEC-384 Nr. 4, SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 10, SPEC-186 Nr. 5) und die
+ * Textform ihrer Werte im Prüffall (SPEC-460 Nr. 4). [LH-FA-50] Boundary (Verbot und fehlender Wert) und Negative
+ * (nicht auswertbar), [LH-FA-33] Boundary (Regeln).
+ *
+ * Grenze: `eq` und `ne` zweier pseudonymisierter Werte sind unbekannt, auch bei gleicher Form; einen Vergleich über
+ * Gleichheitsformen belegt die Klasse nicht.
+ *
+ * @spec SPEC-384 Nr. 4
+ * @spec SPEC-385 Nr. 4 und 6
+ * @spec SPEC-460 Nr. 4 und 10
+ * @spec SPEC-186 Nr. 5
+ */
+class ModelExpressionValuesTest {
+    private val flag = attr("resource", "flag")
+    private val label = attr("resource", "label")
+    private val secret = attr("resource", "secret")
+    private val someId = "00000000-0000-4000-8000-0000000000aa"
+    private val otherId = "00000000-0000-4000-8000-0000000000bb"
+    private val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+
+    private fun ticketRule(condition: Map<String, Any>) =
+        rule("ticket_if", "object.read", resource = typed("ticket")) + ("condition" to condition)
+
+    /** Prüffall [id] über das Lesen des Tickets mit den Werten [values], ohne Rolle. */
+    private fun ticketCase(id: String, expected: String, values: Map<String, Any>) = case(
+        id, expected, state(objects = listOf(obj("ticket", TICKET, values)), roles = emptyList()),
+        ModelFixture.request(resource = ModelFixture.objectResource("ticket", TICKET)),
+    )
+
+    /** Ausgang einer Erlaubnis allein mit [condition] am Ticket mit den Werten [values] der Sicht. */
+    private fun decided(condition: Map<String, Any>, vararg values: Pair<String, ObjectValue>): PolicyDecision {
+        val view = DecisionFixture.state().put("ticket", TICKET, *values).view()
+        val request = request(resource = objectResource("ticket", TICKET))
+        return decide(DecisionFixture.model(ticketRule(condition)), request, view).copy(model = null)
+    }
+
+    private fun outcome(condition: Map<String, Any>, vararg values: Pair<String, ObjectValue>) =
+        decided(condition, *values).outcome
+
+    /**
+     * A1: Je Familie besteht ein Prüffall mit `ALLOW` und einer mit `DENY` über `checkCandidate`; `containsItem` über
+     * Zahlen vergleicht den Zahlenwert, nicht die Darstellung.
+     *
+     * @spec SPEC-384 Nr. 4
+     * @spec SPEC-460 Nr. 5, 6 und 8
+     * @spec SPEC-186 Nr. 2
+     */
+    @Test
+    fun `je Familie ein Pruefall mit ALLOW und DENY`() {
+        val families = mapOf(
+            "if" to Triple(
+                op("eq", op("if", flag, label, text("b")), text("a")),
+                mapOf("flag" to true, "label" to "a"), mapOf("flag" to false, "label" to "a"),
+            ),
+            "UUID" to Triple(
+                op("eq", attr("resource", "ref"), uuid(someId)), mapOf("ref" to someId), mapOf("ref" to otherId),
+            ),
+            "DATE" to Triple(
+                op("lt", attr("resource", "day"), attr("resource", "due")),
+                mapOf("day" to "2026-02-28", "due" to "2026-03-01"),
+                mapOf("day" to "2026-03-01", "due" to "2026-03-01"),
+            ),
+            "ENUM" to Triple(
+                op("eq", op("toText", attr("resource", "state")), text("OPEN")),
+                mapOf("state" to "OPEN"), mapOf("state" to "CLOSED"),
+            ),
+            "LIST<TEXT>" to Triple(
+                op("containsItem", attr("resource", "tags"), text("a")), mapOf("tags" to listOf("b", "a")),
+                mapOf("tags" to listOf("b")),
+            ),
+            "LIST<INTEGER> mit DECIMAL" to Triple(
+                op("containsItem", attr("resource", "codes"), decimal("2.0")), mapOf("codes" to listOf("3", "2")),
+                mapOf("codes" to listOf("3")),
+            ),
+            "LIST<DECIMAL> mit INTEGER" to Triple(
+                op("containsItem", attr("resource", "rates"), integer("2")), mapOf("rates" to listOf("2.50", "2.00")),
+                mapOf("rates" to listOf("2.5")),
+            ),
+        )
+        for ((name, family) in families) {
+            val (condition, allowed, denied) = family
+            val cases = listOf(ticketCase("allow", "ALLOW", allowed), ticketCase("deny", "DENY", denied))
+            runCatching { check(model(rules = listOf(ticketRule(condition)), cases = cases)).accepted() }
+                .onFailure { throw AssertionError(name, it) }
+        }
+    }
+
+    /**
+     * A2: Ein unbestimmter Wert macht `if` unbekannt, auch im nicht gewählten Zweig; die Erlaubnis gilt dann nicht.
+     * Ein fehlender Zweig macht `if` fehlend, sodass `isNull` wahr ist.
+     *
+     * @spec SPEC-460 Nr. 10 a) und b)
+     * @spec SPEC-385 Nr. 4
+     */
+    @Test
+    fun `if ist mit unbestimmtem Argument unbekannt und mit fehlendem fehlend`() {
+        val chosen = op("eq", op("if", flag, text("a"), label), text("a"))
+        val yes = "flag" to TypedValue.Bool(true)
+        assertEquals(Outcome.ALLOW, outcome(chosen, yes, "label" to TypedValue.Text("b")))
+        assertEquals(Outcome.DENY, outcome(chosen, yes, "label" to UndeterminedValue))
+        val missing = op("isNull", op("if", flag, text("a"), label))
+        assertEquals(Outcome.ALLOW, outcome(missing, yes))
+        assertEquals(Outcome.DENY, outcome(missing, yes, "label" to TypedValue.Text("b")))
+    }
+
+    /**
+     * A3: Ein pseudonymisierter Wert der Sicht ist unter `exists` vorhanden und unter `isNull` nicht fehlend; `eq` und
+     * `ne` zweier solcher Werte sind unbekannt, sodass weder die Bedingung noch ihre Verneinung erlaubt.
+     *
+     * @spec SPEC-186 Nr. 5
+     * @spec SPEC-385 Nr. 4
+     */
+    @Test
+    fun `pseudonymisierter Wert ist vorhanden und sein Vergleich unbekannt`() {
+        val form = "secret" to PseudonymizedValue("form-1")
+        assertEquals(Outcome.ALLOW, outcome(op("exists", secret), form))
+        assertEquals(Outcome.DENY, outcome(op("exists", secret)))
+        assertEquals(Outcome.DENY, outcome(op("isNull", secret), form))
+        assertEquals(Outcome.ALLOW, outcome(op("isNull", secret)))
+        val same = op("eq", secret, secret)
+        for (condition in listOf(same, op("not", same), op("ne", secret, secret))) {
+            assertEquals(Outcome.DENY, outcome(condition, form), "$condition")
+        }
+    }
+
+    /**
+     * A4: `eq` und `ne` über Text und Zahl der Sicht und `containsItem` über eine Liste aus `TEXT` mit einer Zahl der
+     * Sicht sind Typfehler: `FAILED` mit `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-460 Nr. 6
+     */
+    @Test
+    fun `Werte der Sicht ausserhalb der Signatur sind ein Typfehler`() {
+        val five = "label" to TypedValue.Integer(5)
+        for (name in listOf("eq", "ne")) {
+            val condition = op(name, label, text("x"))
+            assertEquals(Outcome.ALLOW, outcome(condition, "label" to TypedValue.Text(if (name == "eq") "x" else "y")))
+            assertEquals(failed, decided(condition, five), name)
+        }
+        val contains = op("containsItem", attr("resource", "tags"), label)
+        val tags = "tags" to ObjectValue.TextList(listOf("a"))
+        assertEquals(Outcome.ALLOW, outcome(contains, tags, "label" to TypedValue.Text("a")))
+        assertEquals(failed, decided(contains, tags, five))
+    }
+
+    private val values = "$STATE.objects[1].attributes"
+
+    /** Prüfung mit dem Dokument und dem Ticket mit den Werten [values]; der Standardfall liest das Dokument. */
+    private fun withTicket(values: Map<String, Any>): ModelCheckReport {
+        val objects = listOf(obj("document", DOCUMENT, mapOf("name" to "offen")), obj("ticket", TICKET, values))
+        return check(model(cases = listOf(case(state = state(objects = objects)))))
+    }
+
+    /** Jeder Wert in [invalid] ist genau ein Verstoß an seinem Feld unter `attributes` des Tickets. */
+    private fun allRejected(invalid: List<Triple<String, Any, String>>) {
+        for ((key, value, field) in invalid) {
+            runCatching { withTicket(mapOf(key to value)).rejected("$values.$field") }
+                .onFailure { throw AssertionError("$key = $value", it) }
+        }
+    }
+
+    /**
+     * W1 bis W5: Im Prüffall steht `BOOLEAN` als JSON-Wahrheitswert, `UUID` klein geschrieben in der Form 8-4-4-4-12,
+     * `DATE` als `JJJJ-MM-TT` ab dem Jahr 0001 mit gültigem Tag, `ENUM` als Konstante der Werteliste und `LIST<TEXT>`
+     * als Liste aus Zeichenketten innerhalb von `@Size`; jede andere Form ist ein Wert falschen Typs am Feld bzw. am
+     * Element.
+     *
+     * @spec SPEC-460 Nr. 4
+     * @spec SPEC-384 Nr. 4 a), d) und e) (4)
+     */
+    @Test
+    fun `Werte im Pruefall in der Textform ihres Typs`() {
+        withTicket(
+            mapOf(
+                "flag" to true, "ref" to someId, "day" to "2026-02-28", "state" to "CLOSED",
+                "tags" to listOf("a", "b"), "secret" to "form-1",
+            ),
+        ).accepted()
+        withTicket(mapOf("flag" to false, "tags" to emptyList<String>())).accepted()
+        allRejected(
+            listOf(
+                Triple("flag", "true", "flag"),
+                Triple("ref", someId.uppercase(), "ref"),
+                Triple("ref", "nope", "ref"),
+                Triple("day", "0000-01-01", "day"),
+                Triple("day", "2026-02-30", "day"),
+                Triple("day", "2026-2-1", "day"),
+                Triple("state", "DONE", "state"),
+                Triple("tags", listOf("a", 1), "tags[1]"),
+                Triple("tags", listOf("a", "b", "c"), "tags"),
+                Triple("tags", "a", "tags"),
+            ),
+        )
+    }
+
+    /**
+     * W1 im Ausgang: `true` und `false` als JSON-Wert ergeben den gelesenen Wahrheitswert, in beiden Richtungen.
+     *
+     * @spec SPEC-460 Nr. 4 BOOLEAN
+     * @spec SPEC-384 Nr. 4 a)
+     */
+    @Test
+    fun `BOOLEAN im Pruefall traegt seinen Wert`() {
+        val cases = listOf(
+            ticketCase("wahr", "ALLOW", mapOf("flag" to true)), ticketCase("falsch", "DENY", mapOf("flag" to false)),
+        )
+        check(model(rules = listOf(ticketRule(op("eq", flag, bool(true)))), cases = cases)).accepted()
+        val negated = listOf(
+            ticketCase("wahr", "DENY", mapOf("flag" to true)), ticketCase("falsch", "ALLOW", mapOf("flag" to false)),
+        )
+        check(model(rules = listOf(ticketRule(op("not", flag))), cases = negated)).accepted()
+    }
+}

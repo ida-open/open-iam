@@ -138,7 +138,7 @@ object RulePackageReader {
     )
 
     private val POLICY_OPERATIONS =
-        OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull") } +
+        OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull", "if") } +
             ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
 
     private val TOP_LEVEL =

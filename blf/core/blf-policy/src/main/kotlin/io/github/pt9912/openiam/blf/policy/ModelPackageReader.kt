@@ -1,16 +1,11 @@
 package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
-import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Expr
-import io.github.pt9912.openiam.blf.model.NumericExpressions
-import io.github.pt9912.openiam.blf.model.TextExpressions
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
@@ -20,6 +15,7 @@ internal class ModelPackageReader(
     private val snapshot: (String) -> SchemaSnapshot?, snapshots: Collection<SchemaSnapshot>,
 ) {
     private val relations = ModelRelations(snapshots)
+    private val types = ModelExpressionTypes(snapshot)
 
     /**
      * Regeln und, mit [includeCases], Prüffälle des Modells; jeder Verstoß geht an [violations] (SPEC-387 Nr. 9 b)
@@ -97,7 +93,7 @@ internal class ModelPackageReader(
         val resource = field.field("resource", ::ruleResource)
         val actions = field.field("actions") { actions(it, resource) }
         val attributes = field.held("attributes") { attributes(it, actions, resource) }
-        val condition = field.held("condition") { condition(it, Sources(resource)) }
+        val condition = field.held("condition") { condition(it, ExpressionSources(resource?.let { known -> Held(known.type) })) }
         val effect = field.field("effect") { effect ->
             when (effect.text()) {
                 "PROHIBITION" -> true
@@ -164,26 +160,22 @@ internal class ModelPackageReader(
         else -> true
     }
 
-    /** Quellen eines Ausdrucks: `null` heißt ohne Wert (SPEC-387 Nr. 9 b) (4)). */
-    private class Sources(
-        val resource: RuleResource?, val targetKnown: Boolean = true, val target: SchemaSnapshot? = null,
-    )
-
     /**
-     * Bedingung; entfällt ihre Typprüfung, weil eine Quelle keinen Wert hat, hat sie keinen Wert. Mit einem Verstoß der
-     * Form läuft die Typprüfung in den Teilbäumen weiter, die keinen tragen, und die Bedingung hat keinen Wert.
+     * Bedingung; entfällt ihre Typprüfung, weil eine Quelle keinen Wert hat (SPEC-387 Nr. 9 b) (4)), hat sie keinen
+     * Wert. Mit einem Verstoß der Form läuft die Typprüfung in den Teilbäumen weiter, die keinen tragen, und die
+     * Bedingung hat keinen Wert.
      */
-    private fun condition(field: ModelField, sources: Sources): Expr? {
+    private fun condition(field: ModelField, sources: ExpressionSources): Expr? {
         val violations = field.violations
         val parts = RulePackageReader.readPolicyExpressionParts(field.value, field.path) {
             violations.add(REJECTED, it.path, it.operation)
         }
         val expression = parts.singleOrNull()?.takeIf { it.path == field.path }?.expr
         if (expression == null) {
-            parts.forEach { expressionType(it.expr, sources, it.path, violations) }
+            parts.forEach { types.type(it.expr, sources, it.path, violations) }
             return null
         }
-        val type = expressionType(expression, sources, field.path, violations)
+        val type = types.type(expression, sources, field.path, violations)
         if (type != null && type != ExpressionType.BOOLEAN) malformed(field.path, "Bedingung ist nicht boolesch")
         return expression.takeIf { type != null }
     }
@@ -238,7 +230,10 @@ internal class ModelPackageReader(
         }
         val conditionField = field.optional("condition")
         val condition = conditionField?.checked {
-            condition(it, Sources(resource, candidates != null, candidates?.singleOrNull()?.let(snapshot)))
+            condition(it, ExpressionSources(
+                resource?.let { known -> Held(known.type) }, candidates != null,
+                candidates?.singleOrNull()?.let(snapshot),
+            ))
         }
         val bare = typeField == null && conditionField == null
         val empty = resource?.let { checkEmpty(field, bare, pathField, prohibited) }
@@ -303,138 +298,14 @@ internal class ModelPackageReader(
         }.toSet().takeIf { resource != null && actions != null }
     }
 
-    /** Typ des Ausdrucks [expr]; `null`, wenn ein Verstoß darin liegt oder eine gelesene Quelle keinen Wert hat. */
-    private fun expressionType(
-        expr: Expr, sources: Sources, path: String, violations: ModelViolations,
-    ): ExpressionType? = when (expr) {
-        is Expr.Literal -> violations.attempt {
-            when (expr.type) {
-                AttributeType.TEXT -> ExpressionType.TEXT
-                AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
-                AttributeType.INTEGER -> ExpressionType.INTEGER
-                else -> malformed(path, "Literaltyp im Profil unzulässig")
-            }
-        }
-        is Expr.DecimalLiteral -> ExpressionType.DECIMAL
-        is Expr.DateTimeLiteral -> ExpressionType.DATETIME
-        is Expr.Attr -> sourceType(expr, sources, path, violations)
-        is Expr.Call -> {
-            val args = expr.args.mapIndexed { i, arg -> expressionType(arg, sources, "$path.args[$i]", violations) }
-            if (args.any { it == null }) null else callType(expr, args.filterNotNull(), path, violations)
-        }
-    }
-
-    private fun sourceType(
-        expr: Expr.Attr, sources: Sources, path: String, violations: ModelViolations,
-    ): ExpressionType? {
-        when (expr.name) {
-            "call.permissions", "principal.systemRoles" -> return ExpressionType.TEXT_LIST
-            "call.time" -> return ExpressionType.DATETIME
-            "principal.issuer", "principal.principalId", "principal.principalType" ->
-                return ExpressionType.TEXT
-        }
-        val source = when {
-            expr.name.startsWith("subject.") -> snapshot("identity")
-            expr.name.startsWith("target.") -> if (sources.targetKnown) sources.target else return null
-            '.' !in expr.name -> (sources.resource ?: return null).type
-            else -> null
-        }
-        return violations.attempt {
-            val type = source ?: malformed(path, "unbekannte oder nicht eindeutige Attributquelle")
-            attributeType(property(type, expr.name.substringAfter('.'), path), path)
-        }
-    }
-
-    private fun attributeType(property: PropertyDefinition, path: String): ExpressionType {
-        if (property.pseudonymization != Pseudonymization.NONE) malformed(path, "geschützter Wert im Ausdruck")
-        return ExpressionType.entries.firstOrNull {
-            it.dataType == property.dataType && it.elementType == property.elementType && it != ExpressionType.TEXT_LIST
-        } ?: malformed(path, "Attributtyp im Profil unzulässig")
-    }
-
-    private fun callType(
-        expr: Expr.Call, args: List<ExpressionType>, path: String, violations: ModelViolations,
-    ): ExpressionType? {
-        if (expr.op in NumericExpressions.arithmetic) return arithmeticType(expr, args, path, violations)
-        return violations.attempt {
-            when (expr.op) {
-                in TextExpressions.operations -> {
-                    val result = TextExpressions.resultType(expr.op, args.map { it.dataType }) { suffix, reason ->
-                        malformed(path + suffix, reason)
-                    }
-                    ExpressionType.valueOf(result.name)
-                }
-                "coalesce" -> {
-                    if (args.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
-                    args.first()
-                }
-                else -> {
-                    if (!predicateArguments(expr, args)) malformed(path, "Argumenttyp passt nicht zur Funktion")
-                    ExpressionType.BOOLEAN
-                }
-            }
-        }
-    }
-
-    /**
-     * Ergebnistyp einer Rechenfunktion; jedes Argument, dessen Typ nicht passt, ist ein eigener Verstoß an diesem
-     * Argument (SPEC-387 Nr. 9 b) (1) und (4)). Ein gemeldetes Argument zählt für die weitere Prüfung als `INTEGER`.
-     */
-    private fun arithmeticType(
-        expr: Expr.Call, args: List<ExpressionType>, path: String, violations: ModelViolations,
-    ): ExpressionType? {
-        val types = args.map { it.dataType }.toMutableList()
-        val reported = mutableSetOf<String>()
-        while (true) {
-            val mismatch = try {
-                val result = NumericExpressions.resultType(expr, types, args.singleOrNull()?.elementType) { suffix, _ ->
-                    throw ArgumentMismatch(suffix)
-                }
-                return if (reported.isEmpty()) ExpressionType.valueOf(result.name) else null
-            } catch (failure: ArgumentMismatch) {
-                failure.suffix
-            }
-            if (!reported.add(mismatch)) return null
-            violations.add(REJECTED, path + mismatch)
-            val index = ARGUMENT.matchEntire(mismatch)?.groupValues?.get(1)?.toInt() ?: return null
-            types[index] = DataType.INTEGER
-        }
-    }
-
-    private class ArgumentMismatch(val suffix: String) : RuntimeException(suffix)
-
-    private fun predicateArguments(expr: Expr.Call, args: List<ExpressionType>): Boolean = when (expr.op) {
-        "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
-        "exists" -> expr.args.single() is Expr.Attr
-        "isNull" -> true
-        "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
-        "eq", "ne" -> comparable(args, ordered = false)
-        in NumericExpressions.ordering -> comparable(args, ordered = true)
-        else -> false
-    }
-
-    private fun comparable(args: List<ExpressionType>, ordered: Boolean): Boolean {
-        if (args.all { NumericExpressions.isNumber(it.dataType) }) return true
-        if (args[0] != args[1]) return false
-        return if (ordered) args[0] in ORDERED_TYPES else args[0].dataType != DataType.LIST
-    }
-
     private fun type(id: String, path: String): SchemaSnapshot =
         snapshot(id) ?: malformed(path, "unbekannter Typ")
 
-    private enum class ExpressionType(val dataType: DataType, val elementType: DataType? = null) {
-        TEXT(DataType.TEXT), BOOLEAN(DataType.BOOLEAN), DATETIME(DataType.DATETIME),
-        INTEGER(DataType.INTEGER), DECIMAL(DataType.DECIMAL), TEXT_LIST(DataType.LIST, DataType.TEXT),
-        INTEGER_LIST(DataType.LIST, DataType.INTEGER), DECIMAL_LIST(DataType.LIST, DataType.DECIMAL),
-    }
-
     companion object {
         private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
-        private val ARGUMENT = Regex("""\.args\[(\d+)]""")
         internal val ATTRIBUTE_ACTIONS = setOf("attribute.read", "attribute.write")
         internal val RELATION_ACTIONS = setOf("relation.create", "relation.delete")
         private val PROCESS_ACTIONS = RELATION_ACTIONS + "attribute.write"
-        private val ORDERED_TYPES = setOf(ExpressionType.TEXT, ExpressionType.DATETIME)
         internal val OBJECT_ACTIONS =
             ATTRIBUTE_ACTIONS + RELATION_ACTIONS +
                 setOf("object.read", "object.create", "object.update", "object.delete")

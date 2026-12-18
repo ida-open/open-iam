@@ -13,6 +13,8 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -24,6 +26,8 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 internal data class ModelCase(
@@ -436,12 +440,22 @@ internal class ModelCaseReader(
         return CaseEdge(UUID(0, index + 1L), type.first, source, target, dormant?.value ?: false)
     }
 
-    /** Werte je Attribut; jeder Wert und jeder Listeneintrag ist eine eigene Prüfung. */
+    /**
+     * Werte je Attribut; jeder Wert und jeder Listeneintrag ist eine eigene Prüfung. Der Wert eines pseudonymisierten
+     * Attributs steht als Form, wie die Lesesicht ihn liefert (SPEC-384 Nr. 4: dieselbe Auswertung).
+     */
     private fun attributes(field: ModelField, type: SchemaSnapshot): Map<String, ObjectValue> =
         field.children().mapNotNull { (id, value) ->
-            value.checked { value(it, property(type, id, it.path)) }?.let { id to it }
+            value.checked {
+                val property = property(type, id, it.path)
+                val parsed = value(it, property)
+                if (property.pseudonymization != Pseudonymization.NONE && parsed is TypedValue.Text) {
+                    PseudonymizedValue(parsed.value)
+                } else parsed
+            }?.let { id to it }
         }.toMap()
 
+    /** Wert in der Textform seines Typs (SPEC-460 Nr. 4); jede andere ist ein Wert falschen Typs (SPEC-384 Nr. 4 d)). */
     private fun value(value: ModelField, property: PropertyDefinition): ObjectValue {
         val parsed = when (property.dataType) {
             DataType.TEXT -> TypedValue.Text(value.text())
@@ -449,12 +463,14 @@ internal class ModelCaseReader(
             DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
             DataType.LIST -> listValue(value, property)
             DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
-            DataType.BOOLEAN -> when (value.text()) {
-                "true" -> TypedValue.Bool(true)
-                "false" -> TypedValue.Bool(false)
-                else -> malformed(value.path, "kein BOOLEAN")
-            }
-            else -> malformed(value.path, "Werttyp im Profil unzulässig")
+            DataType.BOOLEAN -> TypedValue.Bool(value.boolean())
+            DataType.DATE -> ObjectValue.Date(date(value))
+            DataType.UUID -> TypedValue.Text(value.text().also {
+                if (!UUID_FORM.matches(it)) malformed(value.path, "keine UUID in Kleinschreibung")
+            })
+            DataType.ENUM -> TypedValue.Text(value.text().also {
+                if (it !in property.enumValues.orEmpty()) malformed(value.path, "keine Konstante der Werteliste")
+            })
         }
         if (value.violations.clean(value.path) && !property.acceptsNumericConstraints(parsed)) {
             malformed(value.path, "Attributgrenze im Prüffall verletzt")
@@ -462,11 +478,29 @@ internal class ModelCaseReader(
         return parsed
     }
 
+    /** `JJJJ-MM-TT` mit den Jahren 0001 bis 9999 (SPEC-460 Nr. 4). */
+    private fun date(value: ModelField): LocalDate {
+        val text = value.text()
+        if (!DATE_FORM.matches(text) || text.startsWith("0000")) malformed(value.path, "kein Datum JJJJ-MM-TT")
+        return try {
+            LocalDate.parse(text)
+        } catch (_: DateTimeParseException) {
+            malformed(value.path, "ungültiges Datum")
+        }
+    }
+
     /**
      * Liste mit Elementen vom Elementtyp von [property]; jeder Eintrag ist eine eigene Prüfung, bei `DECIMAL` auch
-     * gegen `@Decimal` des Attributs.
+     * gegen `@Decimal` des Attributs; bei `TEXT` hält die Zahl der Elemente `@Size`, wenn kein Element einen Verstoß hat
+     * (SPEC-384 Nr. 4 e) (4)).
      */
     private fun listValue(value: ModelField, property: PropertyDefinition): ObjectValue = when (property.elementType) {
+        DataType.TEXT -> ObjectValue.TextList(value.list().mapNotNull { item -> item.checked { it.text() } }).also {
+            val size = property.size
+            if (value.violations.clean(value.path) && size != null &&
+                it.values.size !in (size.min ?: 0)..(size.max ?: Int.MAX_VALUE)
+            ) malformed(value.path, "Attributgrenze im Prüffall verletzt")
+        }
         DataType.INTEGER -> ObjectValue.IntegerList(value.list().mapNotNull { item ->
             item.checked { NumericExpressions.integerLiteral(it.text(), it.path).value }
         })
@@ -511,5 +545,7 @@ internal class ModelCaseReader(
     private companion object {
         /** Felder, die ein Doppel zweier Beziehungen vergleicht (SPEC-387 Nr. 9 b) (4)). */
         val ENDS = listOf("relationTypeId", "sourceId", "targetId")
+        val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+        val DATE_FORM = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     }
 }
