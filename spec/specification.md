@@ -12773,10 +12773,13 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      Allein das Bestehen lässt einen weiteren Aufruf am Ziel zu. Der Selbsttest gilt für die `clientId`, mit der er
      lief: Liefern die Zugangsdaten bei einer Erneuerung des Tokens im selben Aufruf eine andere, endet der Aufruf
      dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne das neue Token zu verwenden.
-   - h) **Stellung im Aufruf:** Was der Connector allein aus Auftrag und Abbildung entscheidet und diese Spezifikation
-     vor dem Aufruf oder vor jedem Aufruf am Ziel enden lässt (etwa Nr. 1 a) bis c), Nr. 5, Nr. 8 e)), entscheidet er
-     vor dem Token. Die Anforderung des Tokens ist kein Lesen im Ziel nach Satz 1 und geht dem Selbsttest voraus; dieser
-     geht jedem anderen Aufruf voraus: in `readState` der Suche nach dem Benutzer und nach den genannten Clients
+   - h) **Stellung im Aufruf:** Was der Connector allein aus Auftrag, Abbildung und Zugangsdaten entscheidet und diese
+     Spezifikation vor dem Aufruf oder vor jedem Aufruf am Ziel enden lässt (etwa Nr. 1 a) bis c), der Löschauftrag
+     ohne `allowDelete` nach Nr. 5, Nr. 8 e) und f)), entscheidet er vor dem Token. Den eigenen Service-Account nach
+     Nr. 8 f) erkennt er dabei am Abgleichswert, der ohne Groß-/Kleinschreibung `service-account-` und die `clientId`
+     der Zugangsdaten dieses Aufrufs ist; ein `apply` darauf endet mit `PRIVILEGE_EXCEEDED` ohne Token. Die
+     Anforderung des Tokens ist kein Lesen im Ziel nach Satz 1 und geht dem Selbsttest voraus; dieser geht jedem
+     anderen Aufruf voraus: in `readState` der Suche nach dem Benutzer und nach den genannten Clients
      (Nr. 10 b)), in `apply` auch dem Deaktivieren (Nr. 5), den Entzügen, der Anlage und `recordCreation`, in
      `listAccounts` dem ersten Lesen des Bestands. Je Aufruf läuft er genau einmal, auch wenn das Token erneuert wird;
      sein Ergebnis hält der Connector über den Aufruf hinaus nicht, auch nicht befristet. Scheitert er, gelten Nr. 5 a)
@@ -27510,3 +27513,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms ohne Leerraum am Anfang und Ende und ohne einzelnes Surrogat; `master` nach einer Vergleichsform gegen Gleichsetzungen der Kollation, mit Grenze; vorausgesetztes Verhalten auf das belegte Dekodieren und die Antwort auf den längsten Namen beschränkt, übrige Grenzen als gelesener Stand (SPEC-220 Nr. 1 c)); Bedrohung des Verwaltungs-Realms über die Kollation (THR-020); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Vergleichsform des Realms `master` mit lateinischen Buchstaben außerhalb von ASCII als Platzhalter (`maßter`); Grenze auf den Rest beschränkt, mit dem Selbsttest als begrenzender Wirkung, auch bei THR-020; Nr. 1 a) und Nr. 6 b) verweisen auf die Vergleichsform (SPEC-220 Nr. 1 a), c) und Nr. 6 b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Selbsttest mit drei lesenden Aufrufen (Client `realm-management`, eigener Service-Account über die exakte Suche, effektive Rollen), Rechte allein aus der Pflichteinrichtung, Ausgänge je Antwort mit 404 und unlesbarer Antwort als nicht bestanden, Bindung an die `clientId` des Tokens, Stellung nach dem Token und vor jedem anderen Aufruf, ohne Deaktivieren und Entzüge bei Scheitern (SPEC-220 Nr. 2, Nr. 9 a), f) bis h), SPEC-135); Segment des Realms: kein Aufruf verlässt es, den Realm darunter wählt die Kollation (SPEC-220 Nr. 1 c)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Selbsttest nach dem Spec-Review: der Abbruch eines `apply` auf den eigenen Service-Account mit `PRIVILEGE_EXCEEDED` vor dem Token, erkannt am Abgleichswert aus `service-account-` und der `clientId` der Zugangsdaten; aus Nr. 5 allein der Löschauftrag ohne `allowDelete` vor dem Token (SPEC-220 Nr. 9 h)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |

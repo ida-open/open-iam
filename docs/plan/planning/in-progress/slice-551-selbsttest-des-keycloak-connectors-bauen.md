@@ -151,8 +151,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Teil A — Ergebnis (Architect, 2026-12-18).** `SPEC-220` Nr. 9 f) bis h) legen Aufrufe, Ausgänge und Stellung des
 Selbsttests fest; Nr. 2 nennt die Suche nach dem eigenen Service-Account, `SPEC-135` den 404 im Selbsttest; Nr. 1 c)
-sagt nach V-10, dass kein Aufruf das Segment verlässt. Die Rechte gibt die Pflichteinrichtung (`SPEC-212` d)); die
-Rückführung nach `open/` aus §4 tritt nicht ein. Lesarten, an denen der Bau hängt:
+sagt nach V-10, dass kein Aufruf das Segment verlässt. Die Rechte gibt die Pflichteinrichtung (`SPEC-212` c), die
+Sicht auf `realm-management` nach d)); die Rückführung nach `open/` aus §4 tritt nicht ein. Lesarten, an denen der
+Bau hängt:
 
 - Die Token-Anforderung ist kein Arbeiten im Ziel
   ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) „Bevor der Connector im
@@ -179,11 +180,17 @@ Rückführung nach `open/` aus §4 tritt nicht ein. Lesarten, an denen der Bau h
   `clientId`/`username`/`id`/`name` → `INSUFFICIENT_RIGHTS`; 429, 5xx, Zeitüberschreitung → `RETRYABLE`; 401 einmal
   → Erneuerung, zweimal → `CREDENTIALS_INVALID`; 403 → `INSUFFICIENT_RIGHTS`; 400 → `OPERATION_REJECTED`; je ohne
   Folgeaufruf am Ziel.
+- Je Ausgang von Nr. 9 g) mindestens eine Zelle: nicht gefunden in (1) und in (2), abweichende Menge, 404, 2xx ohne
+  Liste, Eintrag ohne Feld, zu große Antwort (über der Grenze des Connectors, unlesbar → `INSUFFICIENT_RIGHTS`), 3xx
+  nach `SPEC-141` Nr. 5 (anderer Server `SCOPE_VIOLATION`, ohne `https` `TRANSPORT_NOT_SECURED`, sonst
+  `OPERATION_REJECTED`), TLS-Fehler `TRANSPORT_NOT_SECURED`, 429, 5xx, Zeitüberschreitung, 401 zweimal, 403, 400,
+  andere `clientId` nach Erneuerung.
 - Token: Erneuerung nach 401 mit derselben `clientId` wiederholt den Selbsttest nicht; mit anderer `clientId` endet
   der Aufruf mit `INSUFFICIENT_RIGHTS`, ohne Aufruf mit dem neuen Token.
 - Vorrang ohne Aufruf: `master`, Anlage mit `ownershipMarker` `NONE`, Anlage mit `service-account-` →
-  `MAPPING_VIOLATION` ohne Token und ohne Selbsttest (die übrigen Fälle aus Nr. 5 und Nr. 8 e) trägt der Bau des
-  Löschens, nicht dieser Slice).
+  `MAPPING_VIOLATION`; `apply` auf den eigenen Service-Account (Abgleichswert `service-account-` und `clientId` der
+  Zugangsdaten, auch in anderer Schreibweise) → `PRIVILEGE_EXCEEDED`; je ohne Token und ohne Selbsttest (die übrigen
+  Fälle aus Nr. 5 und Nr. 8 e) trägt der Bau des Löschens, nicht dieser Slice).
 - Scheitern in `apply`: kein Deaktivieren, kein Entzug, kein `recordCreation`, kein `beforeWrite`, `FAILED` ohne
   `rejectedRevocations`; in `readState`: keine Treffer, `failure` gesetzt, keine Suche nach Nr. 10 b).
 - Pfad: Kennungen aus (1) und (2) als prozentkodiertes Segment (Kennung mit `/` bleibt ein Segment, `SEC-16`).
