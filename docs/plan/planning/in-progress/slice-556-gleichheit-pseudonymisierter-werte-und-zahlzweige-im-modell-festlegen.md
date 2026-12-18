@@ -48,17 +48,19 @@ die Zusage, folgt der Code. Ist der Wortlaut falsch oder lückenhaft, wird er ko
   (Verifikation von slice-364). `SPEC-238` Nr. 1 legt den Vergleich über Gleichheitsformen (`SPEC-235` Nr. 7) allein
   für Regeln und berechnete Attribute fest, `SPEC-385` schwieg dazu. Vor diesem Slice lieferte die Lesesicht der
   Policy allein die Form (`PseudonymizedValue`), und `eq` und `ne` zweier solcher Werte waren unbekannt: Ein Verbot traf
-  zu, eine Erlaubnis nicht. Gebaut ist der Vergleich über `equalityForms` nach `SPEC-385` Nr. 4 a). Festzulegen sind der Ausgang je Stand, auf welchem Weg die Gleichheitsformen die Auswertung der
-  Policy erreichen (Port, Sicht oder Vergleich im Adapter) und was `MutationConditionReader` im Änderungsvergleich
-  daraus macht (`SPEC-386` Nr. 4 a)). Hat der Weg Architektur-Wirkung, entsteht eine ADR mit den Stellen in
+  zu, eine Erlaubnis nicht. Gebaut ist der Vergleich über `equalityForms` nach `SPEC-385` Nr. 4 a). Festzulegen sind
+  der Ausgang je Stand, auf welchem Weg die Gleichheitsformen die Auswertung der Policy erreichen (Port, Sicht oder
+  Vergleich im Adapter) und was `MutationConditionReader` im Änderungsvergleich daraus macht (`SPEC-386` Nr. 4 a)).
+  Hat der Weg Architektur-Wirkung, entsteht eine ADR mit den Stellen in
   `Schärft:`. Ändert sie den Port, schärft sie [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) oder löst sie
   ab.
 - **b) Umwandlung `INTEGER` nach `DECIMAL` bei `if` und `coalesce`.** `SPEC-460` Nr. 5 nennt die Umwandlung
   `INTEGER` nach `DECIMAL` als die einzige selbsttätige. Nr. 6 verlangt für `if` die Argumente `BOOLEAN, T, T` und für
   `coalesce` mindestens zwei `T`. Nr. 6 sagte nicht, ob die Umwandlung dort gilt. Vor diesem Slice wiesen
   `ModelExpressionTypes` und `RuleChecker.ifType` bzw. `coalesceType` (`blf-rules`) Zweige `INTEGER` und `DECIMAL` ab
-  (Lesart in slice-364 §3, Fall T2 mit `Grenze`-Satz); gebaut ist die Annahme mit Ergebnis `DECIMAL` (Z1 bis Z4). Festzulegen ist, ob die Umwandlung gilt und welchen Typ das Ergebnis hat.
-  Ebenso, ob der Typ eines Restausdrucks im Änderungsvergleich dann statisch bleibt, wie `SPEC-386` Nr. 4 a)
+  (Lesart in slice-364 §3, Fall T2 mit `Grenze`-Satz); gebaut ist die Annahme mit Ergebnis `DECIMAL` (Z1 bis Z4).
+  Festzulegen ist, ob die Umwandlung gilt und welchen Typ das Ergebnis hat. Ebenso, ob der Typ eines
+  Restausdrucks im Änderungsvergleich dann statisch bleibt, wie `SPEC-386` Nr. 4 a)
   voraussetzt. Gilt die Umwandlung, folgen Regel und Modell.
 
 **Bündelung:** Beide Fragen liegen in der Auswertung von Bedingungen, die Entscheidung und Änderungsvergleich teilen
@@ -370,8 +372,9 @@ dasteht.
   `PolicyQuellenTest`; die Quelle von `BlfModelComposition` hat keinen Fall, weil die Komposition beim Bau die
   Datenhaltung braucht. Aus demselben Grund hat die Übergabe in `Basiskomposition` an `PolicyQuellen` (`pseudonymKeys`,
   Verwendung von `comparison` und `preview`) keinen Unit-Fall (Nachschau N-3 (3)): Ohne
-  `tenantPolicyEnabled`, das die PostgreSQL-Registry verlangt, sind `comparison` und `preview` `null`. `null` statt Provider endet in `POLICY_UNAVAILABLE`, nie in `ALLOW`; dass
-  Vergleich und Vorschau die Quellen aus `PolicyQuellen` erhalten, hält das Review (`SPEC-388` Nr. 7 b)).
+  `tenantPolicyEnabled`, das die PostgreSQL-Registry verlangt, sind `comparison` und `preview` `null`. `null` statt
+  Provider endet in `POLICY_UNAVAILABLE`, nie in `ALLOW`; dass Vergleich und Vorschau die Quellen aus
+  `PolicyQuellen` erhalten, hält das Review (`SPEC-388` Nr. 7 b)).
 - Grenze: Abfrage und Erklärung des Query-Ports haben keinen Fall, weil `PolicyQueryPort` in den Hauptquellen keine
   Umsetzung hat; die Erwartung „Abfrage `POLICY_UNAVAILABLE`“ aus P3v ist hier unerreichbar. Träger:
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), dessen Ziel
