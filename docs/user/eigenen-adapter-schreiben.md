@@ -162,6 +162,14 @@ Lücke und Doppelte. Unbestimmte berechnete Werte stehen als unbestimmt, pseudon
 als fehlend oder Klartext. Eine Beziehung ist als ruhend gekennzeichnet, wenn die übergebene Quelle der ruhenden
 Beziehungen sie so nennt; ohne Quelle ist keine ruhend. Nach einem Commit sieht eine neue Sicht die Änderung.
 
+`equalityForms(typeId, objectId, attributeId)` ist Pflicht: Sie liefert die gespeicherten Gleichheitsformen des
+Werts, aufsteigend nach der Schlüsselkennung, nie Klartext. Leer ist sie für ein unbekanntes oder fremdes Objekt, ein
+Attribut ohne Pseudonymisierung, ein rückführbar pseudonymisiertes Attribut und ein Attribut ohne Wert. Der Adapter
+filtert nicht nach vernichteten Schlüsseln; das tut die Basis vor der Auswertung. Der Vertragsfall `PDS-CT-06` prüft
+diese Randformen. Wer eine vorgesehene Änderung (`PlannedObjectChange`) selbst bildet, nennt in `afterEqualityForms`
+je gesetztem pseudonymisierten Attribut die Formen des neuen Werts; fehlt ein Eintrag, ist ein Vergleich über das
+Attribut nach der Änderung unbekannt.
+
 In `PERS-CT-04` muss der Speicher ein Objekt mit noch vorhandener ein- oder ausgehender Relation mit
 `OBJECT_REFERENCED` stehen lassen. Beim Anlegen einer Relation müssen Quelle und Ziel mit ihrem deklarierten Typ im
 Mandanten bestehen, andernfalls meldet der Relationsspeicher `RELATION_INVALID`.

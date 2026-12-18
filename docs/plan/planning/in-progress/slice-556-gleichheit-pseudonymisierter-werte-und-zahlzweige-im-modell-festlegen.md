@@ -171,6 +171,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest`, `MutationConditionReaderTest`, `MutationConditionMatrixTest` mit leerer Menge), `ModelDecisionTest`, `RuleCheckerTest` (`blf-rules`), `NumberBranchEvaluationTest` und `NumberBranchRecalculationTest` (`blf-engine`, neu), `RecalculationFixture` mit dem Typ `zaehler`, `RuleGraphCalculationPreviewTest` mit `best`, `ProcessStepEvaluationTest` (`blf-testing`) | update, create | Fall je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Satz zum Vergleich pseudonymisierter Werte, `if` und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/PseudonymEquality.kt` | create | Vergleich zweier Werte über ihre Gleichheitsformen nach `SPEC-385` Nr. 4 a), gemeinsam für Entscheidung und Vergleich vorher und nachher; `PseudonymSource` (gespeichert oder nachher ohne Formen) |
+| `ModelRightsChangeGuard` (`blf-policy`) | update | Vorfilter über `subject.*` liest pseudonymisierte Werte ohne Herkunft: unbekannt, wie bisher |
+| `PostgresRegisteredObjectStore` (`blf-persistence-postgresql`) | update | Formen-Tabelle des Typs je `DETERMINISTIC`-Attribut lesen, aufsteigend nach `key_id` |
+| Vertragstypen mit rückführbarem Attribut `token`: `DdlFixtureQuellen` (Test), `PolicyDatenTestTypes` (Referenzanwendung), DDL-Fixture `policydaten` (`make integration-ddl-schreiben-blf-persistence-postgresql`) | update | `PDS-CT-06` braucht einen rückführbar pseudonymisierten Wert im Vertragstyp |
+| Testkit: `PolicyDefect` (`VIEW_FORMS_IGNORE_TENANT`, `VIEW_FORMS_UNSORTED`), `PolicyViolationTest`, `ContractGateTest` | update | Jeder neue Defekt fällt genau in `PDS-CT-06`; die Kennung `policy-data-source` führt sechs Fälle |
+| `DecisionFixture.WithForms`, `GuardWorld.forms`/`formsFailure` (Test, `blf-policy`) | update | Gleichheitsformen und Ausfall der Sicht je Fall |
+| `PseudonymEqualityDecisionTest`, `PseudonymOwnAdvantageTest` (`blf-policy`), `ReadableEqualityFormsTest` (`blf-security`) | create | Fälle zu P1 bis P7w und `SEC-530` |
 
 **Zustandsraum.** „Erlaubnis“ und „Verbot“ meinen eine Regel, deren Bedingung allein der Vergleich ist; „unbekannt“
 heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
@@ -191,6 +198,18 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
 | Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
 | Z4 | Z1 als Restausdruck im Änderungsvergleich: Bedingung offen; Bedingung bestimmt, vorher `INTEGER`-Zweig `1`, nachher `DECIMAL`-Zweig `1.0` | `SPEC-386` Nr. 4 a) | offen: Restausdruck behält `if` mit seinen Argumenten; bestimmt: beide Werte `DECIMAL` 1, gleich, kein Vorteil | Typ des gewählten Zweigs statt des Knotens: `INTEGER` 1 gegen `DECIMAL` 1, Vorteil gemeldet, rot |
+
+**Fälle zu P1 bis P7w:**
+
+| Zelle | Fälle |
+|---|---|
+| P1, P2, P3, P4, P5 | `PseudonymEqualityDecisionTest` je Zelle (Erlaubnis und Verbot mit `eq` und `ne`); `MutationConditionReaderTest` „bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen“ und „pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt“; Prüffall: `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich“ und „Pruefall liest einen pseudonymisierten Wert als Form“ |
+| P3v | `ReadableEqualityFormsTest` (Filter, Ausfall nicht gehalten, Restfrist, Ablauf, ohne Provider); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
+| P6 | `PseudonymEqualityDecisionTest` „P6 vorgeschlagener Wert ist unbekannt“ (`SEC-530` (a)), „P6 Ressource gegen Ziel desselben Attributs“, „P6 gleiches Attribut an verschiedenen Typen wird abgewiesen“ |
+| P7 | `PseudonymOwnAdvantageTest` „P7 eigener Wert neben offenem Teil vergleicht den Restausdruck“ (`SEC-530` (c)); `MutationConditionReaderTest` „pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck“ |
+| P7v | `PseudonymOwnAdvantageTest` „P7v Wert zu eigenen Gunsten mit Formen der Mutation wird abgewiesen“ (`SEC-530` (b)); `MutationReadViewTest` „Nachherbild nennt die Gleichheitsformen der Mutation“ (auch entferntes Attribut) |
+| P7w | `PseudonymOwnAdvantageTest` „P7w fehlende Formen der Mutation machen den Vergleich offen“; `MutationConditionReaderTest` „fehlende Formen nachher machen den Vergleich offen“; `MutationReadViewTest` wie P7v |
+| `PDS-CT-06` | `PolicyDataSourceContract` gegen `MemoryPolicyData` (`make test`) und `PostgresPolicyDataSource` (`make integration-test-blf-persistence-postgresql`) |
 
 **Fälle zu Z1 bis Z4:**
 

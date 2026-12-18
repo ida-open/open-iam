@@ -108,8 +108,10 @@ der Rechte zuteilt, gibt es nicht.
      wird. Ein `ENUM` vergleicht sich nur mit demselben Attribut. Literale gibt es für `TEXT`, `BOOLEAN`, `INTEGER`,
      `DECIMAL`, `DATETIME` und `UUID`. Das Modell weist `in`, `size`, `isEmpty`, `distinct`, `dateAdd` und `dateDiff`
      ab, ebenso Literale für `DATE`, `ENUM` und Listen. Ein pseudonymisiertes Attribut steht nur unter `exists` und
-     `isNull` und in `eq` bzw. `ne` mit demselben Attribut. Ein solcher Vergleich ist unbekannt: Ein Verbot trifft zu,
-     eine Erlaubnis nicht.
+     `isNull` und in `eq` bzw. `ne` mit demselben Attribut. Gleich sind zwei gespeicherte Werte mit demselben Klartext,
+     auch nach einem Wechsel des Schlüssels; unbekannt ist der Vergleich bei einem vorgeschlagenen Wert, nach der
+     Vernichtung des gemeinsamen Schlüssels und bei Werten verschiedener Art. Bei einem unbekannten Vergleich trifft
+     ein Verbot zu, eine Erlaubnis nicht.
    - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
      (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
      führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
