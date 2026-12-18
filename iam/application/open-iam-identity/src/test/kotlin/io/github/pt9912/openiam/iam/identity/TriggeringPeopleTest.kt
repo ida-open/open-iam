@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Test
  * Personen eines auslösenden Urhebers gegen die heutige Person der zugewiesenen Identität über
  * [RecordPrincipalIdentity.belongsTo] mit den gebundenen Doubles ([IdentityWelt]), wie die Zuweisungsschranke ihn ohne
  * Person der Identität beim Auslösen ruft (`previousPersonId` leer). Der Urheber trägt die beim Auslösen festgehaltene
- * Identität und deren Person; seine heutige Zuordnung kann wechseln.
+ * Identität und Person; seine heutige Zuordnung kann wechseln.
  */
 class TriggeringPeopleTest {
     private val welt = IdentityWelt()
@@ -33,7 +35,8 @@ class TriggeringPeopleTest {
      * Principal-Zuordnung (eine Dienstidentität der Person der Identität, eine andere Person, keine Zuordnung, eine
      * Zuordnung in einem anderen Mandanten auf eine Identität mit der Kennung der Identität) gehört die Identität genau
      * dann zur Person des Urhebers, wenn eines der beiden Glieder ihre Person ist. Die Zuordnung im anderen Mandanten
-     * steht in beiden Richtungen: Aufruf in `t-1` mit Zuordnung in `t-2` und umgekehrt.
+     * steht in beiden Richtungen: Aufruf in `t-1` mit Zuordnung in `t-2` und umgekehrt. Der Fall vergleicht die ganze
+     * Tabelle; eine Abweisung steht als `ScopeViolation` bzw. mit ihrem Fehlercode in der Zelle.
      *
      * @spec SPEC-309 Nr. 3 h) weder beim Stand des Auslösens noch heute zur Person eines auslösenden Urhebers
      * @spec SPEC-348 Nr. 5 Personen eines ActorRecord: festgehaltene Person und Person der heutigen Zuordnung
@@ -42,6 +45,8 @@ class TriggeringPeopleTest {
      */
     @Test
     fun `die Identität gehört zum Urheber genau dann, wenn die festgehaltene oder die heutige Person ihre ist`() {
+        val expected = mutableMapOf<String, Any>()
+        val actual = mutableMapOf<String, Any>()
         for (recorded in Recorded.entries) {
             for (today in Today.entries) {
                 val tenantId = if (today == Today.LINK_IN_T1) foreign else home
@@ -62,10 +67,20 @@ class TriggeringPeopleTest {
                 }
                 val actor = ActorRecord(urheber.issuer, urheber.principalId, earlier, earlier)
 
-                val expected = recorded == Recorded.SAME || today == Today.SAME
-                assertEquals(expected, belongs(tenantId, actor, target), "$recorded × $today")
+                val cell = "$recorded × $today"
+                expected[cell] = recorded == Recorded.SAME || today == Today.SAME
+                actual[cell] = cellOf { belongs(tenantId, actor, target) }
             }
         }
+        assertEquals(expected, actual)
+    }
+
+    private fun cellOf(run: () -> Boolean): Any = try {
+        run()
+    } catch (e: ScopeViolation) {
+        e.javaClass.simpleName
+    } catch (e: BlfException) {
+        e.code.name
     }
 
     /**
@@ -94,9 +109,16 @@ class TriggeringPeopleTest {
         welt.detached(detached, target)
         val byFormerLink = ActorRecord(detached.issuer, detached.principalId, other, other)
 
-        assertEquals(true, belongs(home, byPersonId, target), "personId")
-        assertEquals(true, belongs(home, byIdentity, target), "Person von identityId")
-        assertEquals(true, belongs(home, byFormerLink, target), "personId der Zeile ohne Identität")
-        assertEquals(false, belongs(home, ActorRecord(moved.issuer, "kein-glied", movedService, other), target), "keines")
+        val none = ActorRecord(moved.issuer, "kein-glied", movedService, other)
+
+        assertEquals(
+            mapOf("personId" to true, "identityId" to true, "Zeile ohne Identität" to true, "keines" to false),
+            mapOf(
+                "personId" to cellOf { belongs(home, byPersonId, target) },
+                "identityId" to cellOf { belongs(home, byIdentity, target) },
+                "Zeile ohne Identität" to cellOf { belongs(home, byFormerLink, target) },
+                "keines" to cellOf { belongs(home, none, target) },
+            ),
+        )
     }
 }
