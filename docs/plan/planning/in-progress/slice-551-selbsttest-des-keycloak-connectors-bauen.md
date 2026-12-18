@@ -195,6 +195,121 @@ Bau hängt:
   `rejectedRevocations`; in `readState`: keine Treffer, `failure` gesetzt, keine Suche nach Nr. 10 b).
 - Pfad: Kennungen aus (1) und (2) als prozentkodiertes Segment (Kennung mit `/` bleibt ein Segment, `SEC-16`).
 
+### Teil B — Weg (Implementer, 2026-12-18)
+
+Gelesen wurden: `KeycloakTarget` (`readState`, `apply`, `create`, `Call` mit `raw`, `check`, `fetchToken`,
+`transmit`), `Grants.kt` (`UserGrants.clientUuid`, `segment`), alle Fälle unter `src/test/` des Connectors,
+`TargetTestBase`, die Integrationseinheit (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `KeycloakZiel`, beide
+Realm-Dateien), `RealmRechteKopplungTest`, die Realm-Dateien unter `referenzanwendung/keycloak/` (beide tragen am
+Service-Account von `openiam-provisioning` genau die vier Rollen), `SPEC-542` Anm. 10 Nr. 6 und Nr. 7, `SPEC-513`
+Anm. 6 Nr. 3.
+
+- **Stellung:** `readState` und `apply` bauen den Aufruf (`Call`, Nr. 1 c)), dann entscheidet `apply` ohne Aufruf:
+  eigener Service-Account nach Nr. 8 f) und h) (`PRIVILEGE_EXCEEDED`), dann bei Anlage (ohne `externalId`) Abgleichswert
+  ohne Text, `service-account-` und `ownershipMarker` (`MAPPING_VIOLATION`, Nr. 1 b), Nr. 8 c)). Danach läuft der
+  Selbsttest (`Call.selfTest`), dessen erster Aufruf das Token holt. Erst danach folgen Suche, Lesen, `recordCreation`,
+  `beforeWrite` und jedes Schreiben. Jeder andere Aufruf über `Call` setzt den bestandenen Selbsttest voraus.
+- **Eigener Service-Account vor dem Token:** Die Zugangsdaten löst `apply` allein auf, wenn der Abgleichswert ohne
+  Groß-/Kleinschreibung mit `service-account-` beginnt; das erste Token nimmt die so aufgelösten Zugangsdaten, damit
+  Prüfung und Selbsttest dieselbe `clientId` sehen. Lösen sie sich nicht als Client-Zugangsdaten auf, ist das Konto
+  nicht als eigenes erkannt, und der Aufruf endet beim Token mit `CREDENTIALS_INVALID`.
+- **Bindung der `clientId`:** Das Token des Aufrufs bindet die `clientId` der Zugangsdaten, mit denen es geholt wurde.
+  Liefert eine Erneuerung im selben Aufruf eine andere (genauer Vergleich), endet er mit `INSUFFICIENT_RIGHTS`, bevor
+  ein neues Token angefordert ist.
+- **Ausgänge im Selbsttest:** 404 und jede 2xx, deren Rumpf über der Grenze `MAX_BODY` liegt, kein JSON ist, keine
+  Liste ist, deren Einträge keine Objekte sind, oder in der ein Eintrag das Vergleichsfeld (`clientId`, `username`,
+  `name`) oder der gefundene Eintrag `id` nicht als Text führt → `INSUFFICIENT_RIGHTS`; jede andere Antwort nach
+  `Call.check` wie ein lesender Aufruf (3xx nach `SPEC-141` Nr. 5, 429, 5xx, 401 nach Erneuerung, 403, übrige 4xx).
+- **Lesart (Träger: dieser Slice, Satztabelle Zeile f) Pfad):** Eine Kennung aus (1) oder (2), die leer, `.` oder
+  `..` ist, setzt der Connector nicht als Segment (`URI.resolve` löste `.` und `..` auf und verließe das Segment); der
+  Selbsttest endet mit `INSUFFICIENT_RIGHTS` wie bei einer Kennung, die er nicht liest. Jede andere Kennung steht
+  prozentkodiert nach Nr. 1 c) im Pfad; die `clientId` der Zugangsdaten steht so kodiert im Parameter `username`.
+- **Testbasis:** `TargetTestBase` beantwortet die drei Aufrufe des Selbsttests in jedem Realm mit der Pflichtmenge,
+  solange der Fall sie nicht selbst beantwortet, und führt sie in `trace` (alle Aufrufe in Reihenfolge), nicht in
+  `calls`. Die exakten Aufruflisten der bestehenden Fälle nennen damit weiter die Aufrufe nach dem Selbsttest; dass
+  kein Aufruf am Ziel stattfand, belegen sie mit `tokens == 0`. Kein bestehender Fall entfällt oder zieht um.
+- **Integration:** Die Realm-Datei der Einheit erhält zwei Clients mit Service-Account, deren Geheimnis derselbe
+  Platzhalter wie bei `openiam-provisioning` ist (je Lauf gesetzt): `openiam-provisioning-view-realm` mit den vier
+  Rollen und `view-realm`, `openiam-provisioning-gruppe` mit den vier Rollen und Mitglied der Gruppe
+  `realm-zusatz`, die `view-events` aus `realm-management` trägt. Beide nennt die Benutzer-Policy der Berechtigungen
+  wie `openiam-provisioning`, damit (1) und (2) finden und allein (3) abweicht. Der Service-Account von
+  `openiam-provisioning` bleibt unverändert (`RealmRechteKopplungTest`). Der Realm `İzmir Ì 100%2F` erhält die
+  Pflichteinrichtung (vier Rollen, Berechtigungen auf Benutzer und auf `realm-management`) statt `manage-users`, denn
+  sein Fall legt über den Connector an. `KeycloakZiel` führt die Anfragen in Reihenfolge (`log`).
+- **Auslöser nach `SPEC-542` Anm. 10 Nr. 7:** Der Diff berührt nichts unter `referenzanwendung/`, keine Datei des
+  Rahmens nach `SPEC-513` Anm. 6 Nr. 3 und kein Skript eines E2E-Targets; er ist kein Auslöser.
+
+### Zustandsraum (Zelle → Fall)
+
+Fälle in `KeycloakTargetSelbsttestTest` (Unit) und `KeycloakIntegrationTest` (Integration). „Ort“ heißt: dieselbe
+Zelle läuft in `readState`, in `apply` mit Entzug (`editor` gehalten, nicht verlangt), mit Deaktivieren (Vorgabe
+`DISABLED`, Benutzer aktiv) und mit Anlage (ohne `externalId`); geprüft sind je Ort Ausgang, kein Aufruf nach dem
+Selbsttest, kein `beforeWrite`, kein `recordCreation`, in `apply` `FAILED` ohne `rejectedRevocations`, in `readState`
+keine Treffer.
+
+| Zelle | Erwartung | Spec-Stelle | Fall |
+|---|---|---|---|
+| Pflichtmenge, `readState` | Token, (1), (2), (3), dann Suche | Nr. 9 Satz 1, f), h) | „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ |
+| Pflichtmenge, `apply` (Entzug, Deaktivieren, Anlage) | (1) bis (3) vor Lesen, Schreiben und `recordCreation` | h) | „in apply geht der Selbsttest dem Lesen, Deaktivieren, Entzug, der Anlage und recordCreation voraus“ |
+| (1) keiner · nur `Realm-Management` · zwei | `INSUFFICIENT_RIGHTS` je Ort, kein (2) | a), f) (1), Nr. 6 b) | „ohne genau einen Client realm-management endet jeder Ort ohne weiteren Aufruf“ |
+| (2) keiner · Teiltreffer · zwei gleiche | `INSUFFICIENT_RIGHTS` je Ort, kein (3) | a), f) (2) | „ohne genau den eigenen Service-Account endet jeder Ort ohne Rollenabfrage“ |
+| (2) `username` in Großschreibung | besteht | f) (2), Nr. 8 a) | „der eigene Service-Account wird ohne Groß-/Kleinschreibung gefunden“ |
+| (3) leer · je eine der vier fehlt · `view-realm` · `manage-users` · `Query-Users` statt `query-users` | `INSUFFICIENT_RIGHTS` je Ort | a), b), f) (3) | „jede Menge außer genau den vier endet in jedem Ort mit INSUFFICIENT_RIGHTS“ |
+| (3) doppelter Name, andere Reihenfolge | besteht | f) (3) | „ein doppelter Name und die Reihenfolge ändern die Menge nicht“ |
+| 404 auf (1), (2), (3) | `INSUFFICIENT_RIGHTS`, nicht `TARGET_DEFINITION_MISSING` | g), `SPEC-135` | „ein 404 auf einen der drei Aufrufe ist INSUFFICIENT_RIGHTS“ |
+| 2xx: Objekt statt Liste · kein JSON · leer · Eintrag ohne `clientId`/`username`/`name` · Eintrag kein Objekt · Fund ohne `id` · `id` als Zahl · über `MAX_BODY` | `INSUFFICIENT_RIGHTS` | g) | „eine 2xx-Antwort, die er nicht liest, ist INSUFFICIENT_RIGHTS, auch über der Grenze“ |
+| 3xx auf (1): anderer Server · `http` am selben Host · selber Server | `SCOPE_VIOLATION` · `TRANSPORT_NOT_SECURED` · `OPERATION_REJECTED` | g), `SPEC-141` Nr. 5 | „eine Weiterleitung im Selbsttest folgt SPEC-141 Nr. 5“ |
+| 429 · 503 · Zeitüberschreitung · 403 · 400 auf (1) bis (3) | `RETRYABLE` · `RETRYABLE` · `RETRYABLE` · `INSUFFICIENT_RIGHTS` · `OPERATION_REJECTED`, ohne Folgeaufruf | g), `SPEC-135` | „übrige Antworten im Selbsttest gelten wie bei einem lesenden Aufruf“ |
+| 401 einmal auf (2) · zweimal | Erneuerung mit derselben `clientId`, (2) erneut, kein zweiter Selbsttest · `CREDENTIALS_INVALID` | g), `SPEC-135` | „401 im Selbsttest erneuert das Token einmal, danach CREDENTIALS_INVALID“ |
+| Erneuerung nach dem Selbsttest, gleiche `clientId` | Suche erneut, Selbsttest nicht wiederholt | h) „genau einmal“ | „eine Erneuerung des Tokens wiederholt den Selbsttest nicht“ |
+| Erneuerung mit anderer `clientId` (in `readState` und `apply`) | `INSUFFICIENT_RIGHTS`, kein neues Token, kein weiterer Aufruf | g) letzter Satz | „liefern die Zugangsdaten bei der Erneuerung eine andere clientId, endet der Aufruf ohne das neue Token“ |
+| zwei Aufrufe nacheinander, Menge dazwischen geändert | zweiter scheitert; je Aufruf (1) bis (3) | Nr. 9 Satz 1, h) | „ein Ergebnis aus einem früheren Aufruf gilt nicht“ |
+| Kennungen `rm/1`, `sa 1`, `clientId` `c d@x` | Segmente `rm%2F1`, `sa%201`, Parameter `service-account-c%20d%40x` | f) Absatz Kennungen, `SEC-16` | „Kennungen und clientId stehen prozentkodiert im Aufruf“ |
+| Kennung leer · `.` · `..` | `INSUFFICIENT_RIGHTS`, kein (3) | Lesart oben | „eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS“ |
+| `apply` auf `service-account-c`, `Service-Account-C`, mit und ohne `externalId` | `PRIVILEGE_EXCEEDED`, kein Token, kein Aufruf | Nr. 8 f), h) | „apply auf den eigenen Service-Account endet ohne Token mit PRIVILEGE_EXCEEDED“ |
+| `apply` auf `service-account-cx` mit `externalId` | kein eigener: Selbsttest läuft | h) | derselbe Fall |
+| `master`, `NONE`, `service-account-` bei Anlage | `MAPPING_VIOLATION` ohne Token | h), Nr. 1 a) bis c), Nr. 8 c) | bestehende Fälle (`KeycloakTargetTest` „Realm master ist kein Ziel“, `KeycloakTargetOwnershipTest`, `KeycloakTargetVerbotTest`, `KeycloakTargetRealmTest`) mit `tokens == 0` |
+| Testinstanz: Pflichteinrichtung | besteht; Proxy sieht Token, (1), (2), (3), dann die Suche | f) Absatz „Vorausgesetztes Verhalten“ | Integration „mit der Pflichteinrichtung besteht der Selbsttest an der Testinstanz“ |
+| Testinstanz: zusätzlich `view-realm` · Rolle aus einer Gruppe | `INSUFFICIENT_RIGHTS` in `readState` und `apply`; Proxy sieht allein Token und (1) bis (3), Journal leer | a), b), f) | Integration „eine weitere Rolle, auch aus einer Gruppe, legt den Connector an der Testinstanz still“ |
+| TLS-Fehler an einem Aufruf des Selbsttests | `TRANSPORT_NOT_SECURED` | g) | Ausnahme: Der Handshake liegt vor dem Token; einen TLS-Fehler erst an einem späteren Aufruf derselben Verbindung stellt der HTTPS-Server der JDK nicht. Der Selbsttest sendet über denselben `transmit` wie das Token (Fälle `KeycloakTargetTest` zum Transport). |
+
+### Satztabelle `SPEC-220` Nr. 9
+
+| Satz | Ausgang |
+|---|---|
+| Satz 1 (je Aufruf von `readState`, `apply`; vor jedem anderen Lesen oder Schreiben; effektive Rollen am Client `realm-management`; kein früheres Ergebnis) | Zellen „Pflichtmenge“, „zwei Aufrufe nacheinander“; `listAccounts`: Ausnahme, der Connector führt die Operation nicht (Träger [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) |
+| Satz 2 (genau die vier) | Zellen (3) |
+| a) nicht gefunden, abweichende Menge, `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf; Auftrag `QUARANTINED` | Zellen (1), (2), (3); `QUARANTINED` bildet das Framework aus `PERMANENT` (`SPEC-135`), kein Fall des Connectors |
+| a) Bestandsaufnahme `FAILED` mit `INVENTORY_FAILED`, kein Konto verschwunden | Ausnahme: Träger slice-510 |
+| a) letzter Satz (Scheitern eines Aufrufs nach g)) | Zellen 404, 2xx, 3xx, übrige Antworten, 401 |
+| b) `view-realm` zählt als Abweichung | Zelle (3) `view-realm`; Integration `view-realm` |
+| c) `master` kein Ziel | bestehender Fall „Realm master ist kein Ziel“ (Vorrang ohne Token) |
+| d) legt still, auch Sicherheitssperre, Austritt, Prüfung auf Abweichungen | Ort `apply` mit Deaktivieren und Entzug, Ort `readState`; Bestandsaufnahme: slice-510 |
+| e) Grenze | Ausnahme mit Grund: Grenze, kein Verhalten; das KDoc nennt sie |
+| f) drei Aufrufe in Reihenfolge, jeder allein nach Fund | Zellen (1), (2) („kein (2)“, „kein (3)“), Pflichtmenge |
+| f) Rechte aus der Pflichteinrichtung | Integration „Pflichteinrichtung“ |
+| f) (1) genau ein Eintrag mit genau dieser `clientId` | Zelle (1) |
+| f) (2) exakte Suche, ohne Groß-/Kleinschreibung, Kennung aus dem Eintrag | Zellen (2), Großschreibung; Pfad (3) aus der Kennung |
+| f) (3) Abruf `composite`, Menge der `name`, doppelt einmal | Zellen (3), doppelter Name |
+| f) Kennungen prozentkodiert, `clientId` als Parameter | Zelle Kennungen; Lesart leer, `.`, `..` |
+| f) Vorausgesetztes Verhalten an der Testinstanz | Integration (beide Fälle) |
+| g) Ausgänge | Zellen 404, 2xx, 3xx, 429, 5xx, Zeit, 401, 403, 400; TLS als Ausnahme |
+| g) „Allein das Bestehen lässt einen weiteren Aufruf zu“ | jede Scheitern-Zelle prüft das Ende der Aufrufe |
+| g) andere `clientId` bei Erneuerung | Zelle Erneuerung mit anderer `clientId` |
+| h) Vorrang vor dem Token | Zellen eigener Service-Account, `master`, `NONE`, `service-account-`; Löschauftrag ohne `allowDelete` und Nr. 8 e): Ausnahme, der Connector führt das Löschen nicht (Grenze im KDoc) |
+| h) Token vor dem Selbsttest, Selbsttest vor jedem anderen Aufruf | Zellen Pflichtmenge (`readState`, `apply`) |
+| h) genau einmal je Aufruf, kein Halten | Zellen Erneuerung gleicher `clientId`, zwei Aufrufe |
+| h) Scheitern: kein Deaktivieren, kein Entzug, kein `recordCreation`, `FAILED` ohne `rejectedRevocations`; `readState` ohne Treffer | jede Scheitern-Zelle in allen Orten |
+
+### Benannt statt gebaut
+
+- Selbsttest in `listAccounts` und `administrativeRights`: Träger
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- `KC-E2E-007` (g): Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+- Vorrang des Löschauftrags ohne `allowDelete` und Nr. 8 e) vor dem Token: der Connector führt das Löschen nicht
+  (Grenze im KDoc der Klasse).
+- TLS-Fehler an einem späteren Aufruf: Ausnahme oben.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
