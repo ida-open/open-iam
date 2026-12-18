@@ -131,7 +131,7 @@ vergessen wird.
 | [slice-364](open/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) | Ausdrücke und Werte des Modells | SPEC-384, SPEC-186, SPEC-460 |
 | [slice-365](open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen und Datensätze im Modell | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
-| [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
+| [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
 | [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente und gelesene Werte der Modellauswertung | SPEC-385, SPEC-460 |
 | [slice-376](done/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
@@ -142,7 +142,7 @@ vergessen wird.
 | [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) | Auslösende Urhebereinträge nach ihrer Rolle in Handler und Zuweisungsschranke | SPEC-402, SPEC-401 |
 | [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) | Stand und Code fremder Ausnahmen an den Fangstellen außerhalb des Ladens | SPEC-041, SPEC-442, SPEC-382, SPEC-386 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
-| [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
+| [slice-381](in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
 | [slice-411](done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls | SPEC-384 |
@@ -164,7 +164,7 @@ vergessen wird.
 | [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
 | [slice-548](done/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 | [slice-549](done/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
-| [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
+| [slice-550](done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
 | [slice-551](in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
 
 ### Anschlussbedingungen aus der Roadmap
@@ -370,7 +370,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
 - Slice 321 bindet Löschen und Relationsbefehle an den Rechtevergleich aus Slice 291 und geht Slice 073 voraus.
   Slice 322 belegt auf Slice 291 und Slice 321 die übrigen Quellen eigener Vorteile.
-  [slice-370](open/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf Slice 322
+  [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf
+  Slice 322
   und belegt die Person einer Dienstidentität ohne wirksame Verantwortung. Slice 326 folgt auf Slice 291, Slice 323
   auf Slice 291 und Slice 300.
   [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
@@ -400,12 +401,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   auf slice-376 und startet, wenn slice-376 in `done/` liegt und slice-454 nicht in `in-progress/`. Er schließt die
   Klasse „Code einer fremden Ausnahme übernommen“ an den Fangstellen außerhalb des Ladens in Katalog, Engine und
   Autorisierungsschritt, je Stelle mit Fall und Mutation.
-  [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und
+  [slice-550](done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und
   startet,
   wenn slice-531 in `done/` liegt und slice-530 nicht in `in-progress/`; beide ändern `ProcessKernel`. Er öffnet den
   Vorgang der Ladeabweisungen im Prozesspfad, nimmt einer fremden Ladeabweisung aus einem Befehl den Stand und macht
   die Bindung des Vermerks an den Faden prüfbar.
-  [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
+  [slice-381](in-progress/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
 - **Vorrang:** Sobald slice-331 aus `wave-011-testabdeckung` in `done/` liegt, ist
   [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) der nächste zu

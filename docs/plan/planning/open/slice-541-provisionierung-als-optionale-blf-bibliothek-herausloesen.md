@@ -24,7 +24,7 @@ Kompatibilität und Migration der API),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-16](../../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) ·
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), abgelöst in Nr. 1 durch
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) (Proposed),
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
@@ -65,9 +65,12 @@ IAM-Komponente.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Wiederanlaufsperre der IAM-Provisionierung —
-  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md);
-  [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) lässt sie bei
+- Die Umsetzung von `RestoreHold` für die Fachdomäne `iam` in `open-iam-provisioning` und die Wiederanlaufsperre der
+  IAM-Provisionierung (`RestartHold`, `HELD` in `ProvisioningOrderState`, `listHeld`, `releaseHeld`, `kind` eines
+  gemischten Auftrags der Fachdomäne `iam`) —
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), der nach
+  diesem Slice startet und gegen den Vertrag aus `blf-provisioning-api` baut;
+  [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) lässt die Sperre bei
   [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
   [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices;
@@ -94,7 +97,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 Die Festlegungen stehen vor diesem Slice: [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)
-(Proposed, löst [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1 im Ort der Zustandsmaschine
+(Accepted, löst [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1 im Ort der Zustandsmaschine
 ab; Fitness Functions `ARCH-NEG-38` und `ARCH-NEG-39`); Module und Migration `SPEC-674`, Ressourcen und
 Verwaltungsbereiche `SPEC-675`, Sollzustand und Konflikte `SPEC-676`, Auftrag und Schreibsperre `SPEC-677`,
 Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC-680`, Fehlercodes `SPEC-681`, Fälle
@@ -104,14 +107,14 @@ Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC
       Quarantäne und Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
       [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
       Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
-- [ ] **Umzug von `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` von seinem Zwischenort in
-      `open-iam-provisioning` (dort angelegt von
-      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md))
-      nach `blf-provisioning-api`, Aufrufer der Prüfung f) in den Worker von `blf-provisioning`, die Umsetzung bleibt in
-      `open-iam-provisioning` (`SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d) und Nr. 2 f)); `kind` eines gemischten Auftrags
-      der Fachdomäne `iam` nach `SPEC-677` Nr. 1 d). Fälle: gemischter Auftrag nach dem Restore, Entzug gesendet und
-      verifiziert, erlaubender Teil `HELD`, unverändert grün nach dem Umzug; `kind = EXTENDING` für einen gemischten
-      Auftrag der Fachdomäne `iam`; Beispiel-Fachdomäne ohne `RestoreHold` mit getrennten Aufträgen je Art.
+- [ ] **Vertrag `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` in `blf-provisioning-api`
+      anlegen (`SPEC-674` Nr. 3 d)), Aufrufer der Prüfung f) im Worker von `blf-provisioning` (`SPEC-677` Nr. 2 f)):
+      ohne Umsetzung prüft er nach `SPEC-680` Nr. 2, mit Umsetzung teilt er den Versuch; `kind` eines gemischten
+      Auftrags aus `split` (`SPEC-677` Nr. 1 d)). Die Umsetzung für die Fachdomäne `iam` trägt
+      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
+      Fälle: Beispiel-Fachdomäne ohne `RestoreHold` mit getrennten Aufträgen je Art; eine Umsetzung von `RestoreHold`
+      im Test mit gemischtem Auftrag nach dem Restore, Entzug gesendet und verifiziert, erlaubender Teil `HELD`,
+      Compare-and-Set bei beendeter Sperre nach `PENDING`, `kind = EXTENDING` bei nicht leerem `permitting`.
 - [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
       Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
       unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
@@ -162,7 +165,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 |---|---|---|
 | `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
 | `blf/core/blf-provisioning/` | neu | Zustandsmaschine, Sperren, Verifikation (`SPEC-674` Nr. 1) |
-| `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek (`SPEC-674` Nr. 1) |
+| `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -180,6 +183,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam |
 | Zielfähigkeit | Wiederholung sicher · nicht sicher |
 | Initialisierung | mit Restore-Angabe · ohne |
+| `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` |
 | Komposition | ohne IAM · mit IAM |
 
 Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning | grep -c '\.kt$'` und `grep -rn
@@ -189,10 +193,8 @@ Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) liegt in
-`done/`, und die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei liegt flach unter
-`docs/plan/planning/` auf `main`).
+**Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
+liegt flach unter `docs/plan/planning/` auf `main`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -205,26 +207,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
   nicht angenommen.
+- `in-progress` → `open` (blockiert): Die Spezifikation legt den Stand der Fachdomäne `iam` ohne Umsetzung von
+  `RestoreHold` nicht fest (§6), und der Bau widerspräche `SPEC-677` Nr. 1 d) oder `SPEC-680` Nr. 4.
 
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
 beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Liefer-Punkte sind belegt, [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) steht auf
-`Accepted`, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert Spec-Review, Code-Review und
-Verifikation.
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert
+Spec-Review, Code-Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
-- Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` nennen
-  (Connector-Slices,
-  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)), lesen
-  danach andere Pfade. Der Planner zieht deren §3 nach, sobald
-  [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) `Accepted` ist.
+- Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` ändern
+  ([slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), die
+  übrigen Provisionierungs-Slices von `wave-005-iam` nach der [Roadmap](../in-progress/roadmap.md#nächste-wellen),
+  Connector-Slices), starten nach diesem Slice und lesen danach andere Pfade. Der Planner zieht deren §3 vor ihrem
+  Übergang nach `next/` nach.
+- Bis [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) setzt
+  die Fachdomäne `iam` `RestoreHold` nicht um. `SPEC-677` Nr. 1 d) lässt einen gemischten Auftrag nur einer Fachdomäne
+  mit `RestoreHold` zu, die Aufträge von `iam` sind je Paar gemischt (`SPEC-451`), und `SPEC-680` Nr. 4 schließt für
+  `iam` die Sperre nach Nr. 1 bis Nr. 3 aus. Den Stand der Fachdomäne `iam` zwischen beiden Slices (kein
+  `ProvisioningRestoreLock`, `kind` eines gemischten Auftrags ohne `split`) legt der Architect vor dem Start fest;
+  ohne Festlegung gilt die Rückführung `in-progress` → `open` nach §4.
 - [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
   Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
   Paar Konflikt × Schutzmaßnahme.
