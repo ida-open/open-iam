@@ -124,7 +124,7 @@ Verantwortung; `members` prüft im Modul bisher kein Fall von `RecordIdentityDir
 | `DELETED` (`LEFT`, SPEC-224 Nr. 1) | ja, Relation bleibt | nein | `[P]` | `{P, D}` | neuer Fall |
 | `PLANNED` | nein: Benennen und Anlage verlangen `ACTIVE` (SPEC-338 Nr. 2 und Nr. 4), mit `everActive` nie `PLANNED` (SPEC-224 Nr. 1) | — | — | — | kein Fall |
 | gelöscht | nein: Die Relation entfällt (SPEC-338 Nr. 5, SPEC-337 Nr. 7); dann ist `D` ihre eigene Person | — | `[D]` | — | vorhandener Fall „ohne identity_responsible ist die Person die Identität selbst, die Liste nie leer“ |
-| `ACTIVE` nach Rückkehr, `lost` wahr | ja | nein | `[P]` | `{P, D}` | Grenze: Die Ablage führt `responsibility.lost` nicht (KDoc von `RecordIdentityDirectory`); für das Verzeichnis gleicht der Zustand der Vergleichszeile |
+| `ACTIVE` nach Rückkehr, `lost` wahr | ja | nein | `[P]` | `{P, D}` | Grenze: Die Ablage führt `responsibility.lost` nicht (KDoc von `RecordIdentityDirectory`); für das Verzeichnis gleicht der Zustand der Vergleichszeile; Träger von `lost` am Benennen: [slice-462](../open/slice-462-identitaetsanlage-und-verantwortung-anbinden.md) |
 
 Mutationen in einer Wegwerfkopie des committeten Stands, je tragender Stelle: M1 `personIds` liefert das Ziel nur, wenn
 es `ACTIVE` ist; M2 `personIds` liefert es nur bei Wirksamkeit (Zustand und Austritt zur Wanduhr); M3 `members` nimmt

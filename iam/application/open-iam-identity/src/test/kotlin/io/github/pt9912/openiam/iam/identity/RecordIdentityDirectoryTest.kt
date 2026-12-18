@@ -198,7 +198,7 @@ class RecordIdentityDirectoryTest {
      * liefert `P`, und `members(P)` enthält `P` und `D`: wirksam bei `ACTIVE` ohne fälligen Austritt, nicht wirksam bei
      * `SECURITY_HOLD`, `TEMPORARY_ABSENCE`, fälligem Austritt, `DISABLED` mit `LEFT` und `DELETED`. Grenze: Der
      * Datensatz führt `responsibility.lost` nicht; eine nach dem Wegfall zurückgekehrte Verantwortliche gleicht hier
-     * der wirksamen.
+     * der wirksamen (Träger: slice-462, Benennen setzt `lost` zurück).
      *
      * @spec SPEC-348 Nr. 5 Person einer Dienstidentität und ihre Identitäten, auch bei nicht wirksamer Verantwortung
      * @spec SPEC-338 Nr. 3 nicht wirksam bei SECURITY_HOLD, TEMPORARY_ABSENCE, fälligem Austritt, LEFT, DELETED
