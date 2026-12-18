@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
@@ -125,6 +126,37 @@ class PseudonymOwnAdvantageTest {
             ),
         )
         assertEquals(allowed, world(listOf(sameAlias), ownY, otherX).check(removed, OWN))
+    }
+
+    /**
+     * P7t: `alias` ist `TOKENIZED` und hat keine Gleichheitsformen; `afterEqualityForms` nennt ihn nicht. Nachher
+     * vergleicht der Wächter den gesetzten Wert über seine Form in `after`: Setzt die Änderung den `alias` der anderen
+     * Identität auf die `T1`-Form der eigenen, ist die Erlaubnis nachher sicher und vorher nicht,
+     * `OWN_ADVANTAGE_REJECTED`; auf eine andere `T1`-Form ist der Vergleich nachher bestimmt falsch, die Änderung
+     * gelingt.
+     *
+     * @spec SPEC-386 Nr. 4 a) gesetzter `TOKENIZED`-Wert nachher über seine Form bestimmt
+     */
+    @Test
+    fun `P7t gesetzter rueckfuehrbarer Wert ist nachher ueber seine Form bestimmt`() {
+        val snapshots = GuardFixture.snapshots.map { type ->
+            if (type.typeId != "identity") type else type.copy(
+                propertyDefinitions = type.propertyDefinitions.map {
+                    if (it.attributeId == "alias") it.copy(pseudonymization = Pseudonymization.TOKENIZED) else it
+                },
+            )
+        }
+        val own = PseudonymizedValue("T1.own")
+        val other = PseudonymizedValue("T1.other")
+        fun tokenized() = GuardWorld(
+            listOf(sameAlias),
+            DecisionFixture.state().put("identity", IDENTITY, "alias" to own)
+                .put("identity", OTHER_IDENTITY, "alias" to other),
+            snapshots,
+        )
+        assertEquals(reject, tokenized().check(setting(OTHER_IDENTITY, other, own, null), OWN))
+        val third = PseudonymizedValue("T1.third")
+        assertEquals(allowed, tokenized().check(setting(OTHER_IDENTITY, other, third, null), OWN))
     }
 
     /**
