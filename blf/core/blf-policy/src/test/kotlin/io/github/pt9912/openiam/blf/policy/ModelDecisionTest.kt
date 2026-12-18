@@ -47,8 +47,8 @@ import org.junit.jupiter.api.Test
  *
  * Grenze: Beziehungswege, Aufwand, Grenzen und ruhende Beziehungen (SPEC-385 Nr. 5, Nr. 6, Nr. 9) belegt
  * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. Von den Quellen `principal.*` prüft
- * die Klasse `principal.issuer`, die übrigen nimmt der Parser nicht an; ein pseudonymisiertes Attribut in einer
- * Bedingung nimmt der Leser nicht an.
+ * die Klasse `principal.issuer`, die übrigen nimmt der Parser nicht an; pseudonymisierte Attribute und die Familien
+ * `if`, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` belegt [ModelExpressionValuesTest].
  */
 class ModelDecisionTest {
     private val readAll = rule("read_all", "object.read")

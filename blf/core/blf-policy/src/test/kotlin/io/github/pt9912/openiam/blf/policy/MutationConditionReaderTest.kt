@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -138,6 +139,48 @@ class MutationConditionReaderTest {
         values["codes"] = ObjectValue.TextList(listOf("a", "b", "c"))
         assertEquals(fixed(false), reader.read(call("containsItem", Expr.Attr("codes"), literal("x"))))
         assertEquals(6, steps)
+    }
+
+    /**
+     * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 — `if` mit offener Bedingung bleibt als Restausdruck stehen; ein
+     * fehlender Zweig macht `if` fehlend, bestimmt wie mit offener Bedingung, und `isNull` darüber ist wahr. Bestimmt
+     * wählt `if` den Zweig nach der Bedingung.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 10 a)
+     */
+    @Test
+    fun `if bleibt mit offener Bedingung stehen und ist mit fehlendem Zweig fehlend`() {
+        val a = literal("a")
+        val b = literal("b")
+        val residue = MutationCondition.Call(
+            "if",
+            listOf(MutationCondition.Open("call.flag"), MutationCondition.Fixed(TypedValue.Text("a")),
+                MutationCondition.Fixed(TypedValue.Text("b"))),
+        )
+        assertEquals(residue, reader.read(call("if", open, a, b)))
+        assertEquals(MutationCondition.Fixed(TypedValue.Text("b")), reader.read(call("if", no, a, b)))
+        val missing = Expr.Attr("name")
+        assertEquals(MutationCondition.Fixed(null), reader.read(call("if", yes, a, missing)))
+        assertEquals(MutationCondition.Fixed(null), reader.read(call("if", open, a, missing)))
+        assertEquals(fixed(true), reader.read(call("isNull", call("if", no, a, missing))))
+    }
+
+    /**
+     * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 c) — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
+     * `isNull` nicht fehlend; in `eq` ist er unbekannt, auch neben einem offenen Teil.
+     *
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 10 c)
+     */
+    @Test
+    fun `pseudonymisierter Wert ist im Vergleich vorhanden und unbekannt`() {
+        values["secret"] = PseudonymizedValue("form-1")
+        val secret = Expr.Attr("secret")
+        assertEquals(fixed(true), reader.read(call("exists", secret)))
+        assertEquals(fixed(false), reader.read(call("isNull", secret)))
+        assertEquals(unknown, reader.read(call("eq", secret, secret)))
+        assertEquals(unknown, reader.read(call("eq", secret, Expr.Attr("call.secret"))))
     }
 
     private val ownerPath = listOf(step("document_owner"))

@@ -38,6 +38,7 @@ internal object ModelFixture {
     val PARENT: UUID = UUID.fromString("00000000-0000-4000-8000-000000000022")
     val ROLE: UUID = UUID.fromString("00000000-0000-4000-8000-000000000031")
     val MEASURE: UUID = UUID.fromString("00000000-0000-4000-8000-000000000041")
+    val TICKET: UUID = UUID.fromString("00000000-0000-4000-8000-000000000051")
 
     private val tenant = TenantId("t1")
     private val scope = TransactionScope.Tenant(tenant)
@@ -94,6 +95,22 @@ internal object ModelFixture {
         ),
         SchemaSnapshot(
             "account", "", listOf(textAttr("name")), listOf(RelationDefinition("account_of", "identity", 0, 1)),
+        ),
+        SchemaSnapshot(
+            "ticket", "",
+            listOf(
+                PropertyDefinition("ref", DataType.UUID), PropertyDefinition("origin", DataType.UUID),
+                PropertyDefinition("day", DataType.DATE), PropertyDefinition("due", DataType.DATE),
+                PropertyDefinition("state", DataType.ENUM, enumValues = listOf("OPEN", "CLOSED")),
+                PropertyDefinition("phase", DataType.ENUM, enumValues = listOf("OPEN", "CLOSED")),
+                PropertyDefinition("tags", DataType.LIST, DataType.TEXT, size = SizeDefinition(null, 2)),
+                PropertyDefinition("codes", DataType.LIST, DataType.INTEGER),
+                PropertyDefinition("rates", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(10, 6)),
+                PropertyDefinition("flag", DataType.BOOLEAN), PropertyDefinition("label", DataType.TEXT),
+                PropertyDefinition("level", DataType.INTEGER),
+                textAttr("secret", true), textAttr("token", true),
+            ),
+            emptyList(),
         ),
     )
 
@@ -156,6 +173,8 @@ internal object ModelFixture {
     fun bool(value: Boolean) = mapOf("op" to "literal", "type" to "BOOLEAN", "value" to value)
 
     fun time(value: String) = mapOf("op" to "literal", "type" to "DATETIME", "value" to value)
+
+    fun uuid(value: String) = mapOf("op" to "literal", "type" to "UUID", "value" to value)
 
     fun op(name: String, vararg args: Map<String, Any>) = mapOf("op" to name, "args" to args.toList())
 
