@@ -74,7 +74,9 @@ class ProcessStepEvaluation(
         correlationId: String,
     ): CandidateStepInputs {
         if (subject.instance.tenantId != tenantId) {
-            throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant des Kandidaten")
+            throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant des Kandidaten",
+            )
         }
         return inputs(bound(tx, tenantId, step), step, subject.instance) { attributeId ->
             CandidateRead(

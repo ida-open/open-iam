@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash 6f26602eea4876d1760761dbf10035679b6a6004636b664e0cd6a75b6b887e66
+hash f877c40fc841dc3ede4b86650969561dc06e02ece5ec6bf27a2884857db16e56
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000001110101010000000001
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -153,15 +153,15 @@ klasse 715803e4acc27866 io/github/pt9912/openiam/blf/process/ProcessKernel$WhenM
 klasse 28181636de417e97 io/github/pt9912/openiam/blf/process/ProcessKernel$claimDue$lambda$1$0$$inlined$sortedBy$1 11111
 klasse f0c81b2faaa49c36 io/github/pt9912/openiam/blf/process/ProcessKernel$claims$1 1111
 klasse 86f7502a904cb599 io/github/pt9912/openiam/blf/process/ProcessKernel$dispatcher$1$1 1000
-klasse fd13b82a9c73afd3 io/github/pt9912/openiam/blf/process/ProcessStandwahl 11101010011111111111111111111101111111111111111111111111111111111111111011111111101101111011001111111111110001111111110101111111111111111110110011110000111101000111111111111111111111111110011111010111110111110101111111111111010111100111110110111
-klasse f8a7af41b33d40eb io/github/pt9912/openiam/blf/process/ProcessStandwahl$Companion 1111111000111
-klasse a95222c63c00c77b io/github/pt9912/openiam/blf/process/ProcessStandwahl$Folgegrundlage 1111
-klasse f35ecec3a5487212 io/github/pt9912/openiam/blf/process/ProcessStandwahl$Grund 100011
-klasse 16ee6aec3cbbc822 io/github/pt9912/openiam/blf/process/ProcessStandwahl$Kandidat 11111111
-klasse d2b4493701a5933a io/github/pt9912/openiam/blf/process/ProcessStandwahl$ProvenanceMissing 11
-klasse 8a43a823cde29074 io/github/pt9912/openiam/blf/process/ProcessStandwahl$Wahl 111101011
-klasse bb9dd07099dc8bdf io/github/pt9912/openiam/blf/process/ProcessStandwahl$Weg 11111
-klasse 669183ad7fbbae39 io/github/pt9912/openiam/blf/process/ProcessStandwahlKt 100000111
+klasse 5639b3119bbf96e0 io/github/pt9912/openiam/blf/process/ProcessStandwahl 11101010011111111111111111111101111111111111111111111111111111111111111011111111101101111011001111111111110001111111110101111111111111111110110011110000111101000111111111111111111111111110011111010111110111110101111111111111010111100111110110111
+klasse d852ed7c01786a3b io/github/pt9912/openiam/blf/process/ProcessStandwahl$Companion 1111111000111
+klasse 06e90c335755664e io/github/pt9912/openiam/blf/process/ProcessStandwahl$Folgegrundlage 1111
+klasse 47dd00c2156e0ccf io/github/pt9912/openiam/blf/process/ProcessStandwahl$Grund 100011
+klasse 517f857e304e1df2 io/github/pt9912/openiam/blf/process/ProcessStandwahl$Kandidat 11111111
+klasse d2b448ec713be27f io/github/pt9912/openiam/blf/process/ProcessStandwahl$ProvenanceMissing 11
+klasse b2988cbcd8f0db4b io/github/pt9912/openiam/blf/process/ProcessStandwahl$Wahl 111101011
+klasse d3a3349667afdac9 io/github/pt9912/openiam/blf/process/ProcessStandwahl$Weg 11111
+klasse 8442a432eb1cc119 io/github/pt9912/openiam/blf/process/ProcessStandwahlKt 100000111
 klasse 6c51bdfa54d94001 io/github/pt9912/openiam/blf/process/ProcessStepAudit 111111010001100011110110111
 klasse 07c39c0935efb906 io/github/pt9912/openiam/blf/process/ProcessStepAudit$Batch 1101101
 klasse bb2603da7f9bc8a6 io/github/pt9912/openiam/blf/process/ProcessWaitingSteps 111001111111011111111111110111110001101111111011111111111111100001

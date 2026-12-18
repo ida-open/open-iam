@@ -94,7 +94,8 @@ class ProcessStandwahlTest {
 
     private val read = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-        "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+        "rules": [{"ruleId": "r", "typeId": "identity",
+          "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
         "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
         "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
           {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
@@ -505,6 +506,44 @@ class ProcessStandwahlTest {
 
         assertEquals(listOf(causes(p1, p3)), prepared)
         assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+    }
+
+    /**
+     * Enthält allein N den Befehl und geht N den gelaufenen Weg, wirkt N mit den Urhebern der Fremdänderung.
+     *
+     * @spec SPEC-401 Nr. 4 c)
+     */
+    @Test
+    fun `Befehl allein in N wirkt mit N`() {
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p3)
+        val id = started(1, p1)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3)), prepared)
+        assertEquals(1, applied.size)
+        assertEquals(ProcessDecisionBasis.Candidate.N, instance(id).results.single().processBasis?.candidate)
+    }
+
+    /**
+     * Weist nach dem Rückgriff auch die Vorbereitung von O mit `OWN_ADVANTAGE_REJECTED` ab, endet die Instanz ohne
+     * Wiederholung in `FAILED`, ohne Wirkung.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Abweisung von O ist endgueltig`() {
+        version(1, mapOf("dept" to "berichte", "owner" to p1.identityId.toString()), p1)
+        val id = started(1, p1)
+        val owner = p1.identityId.toString()
+        version(2, mapOf("dept" to "berichte", "owner" to owner, "role" to otherRole.toString()), p3)
+
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3), causes(p1)), prepared)
+        assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+        assertEquals(ProcessKernel.FAILED, instance(id).status)
     }
 
     /**

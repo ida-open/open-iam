@@ -15,21 +15,22 @@ import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 
 /**
- * Standwahl eines fälligen `APPLY_COMMAND` (SPEC-401 Nr. 4) für eine Instanz mit Ereignisversion. Sie sperrt das
- * auslösende Objekt `EXCLUSIVE` vor der Versionslesung (SPEC-386 Nr. 6), liest die Versionen von der Ereignisversion bis
- * zur gesperrten und bildet O auf der Ereignisversion und N auf der gesperrten (Nr. 4 a), b)). Jeder Kandidat geht den
- * Regel- und Verzweigungsweg vom ersten Schritt neu; erreicht er den fälligen Schritt, wertet er dessen Felder aus.
+ * Standwahl eines fälligen `APPLY_COMMAND` (SPEC-401 Nr. 4) für eine Instanz mit Ereignisversion. Sie sperrt
+ * das auslösende Objekt `EXCLUSIVE` vor der Versionslesung (SPEC-386 Nr. 6), liest die Versionen von der
+ * Ereignisversion bis zur gesperrten und bildet O auf der Ereignisversion und N auf der gesperrten (Nr. 4 a), b)).
+ * Jeder Kandidat geht den Regel- und Verzweigungsweg vom ersten Schritt neu; erreicht er den fälligen Schritt, wertet
+ * er dessen Felder aus.
  *
- * Die Wahl folgt c): Bei gleichem Weg und gleichen Feldern O; sonst O, wenn ein Befehl von O oder N mit `identityId`,
- * `objectId`, `sourceId`, `targetId` oder `previousTargetId` eine hinzugekommene Identität nennt, sonst N. Hinzugekommen
- * ist eine `identityId` oder `personId` eines Urhebers einer relevanten Fremdänderung, die kein Urheber des
- * Auslöseereignisses trägt. Relevant ist eine Version nach der Ereignisversion, die ein Attribut ändert, das N auf seinem
- * Weg oder in seinen Feldern liest. Die Urheber von O sind die der Instanz, die von N zusätzlich die der relevanten
- * Fremdänderungen.
+ * Die Wahl folgt c): Bei gleichem Weg und gleichen Feldern O; sonst O, wenn ein Befehl von O oder N mit
+ * `identityId`, `objectId`, `sourceId`, `targetId` oder `previousTargetId` eine hinzugekommene Identität nennt, sonst
+ * N. Hinzugekommen ist eine `identityId` oder `personId` eines Urhebers einer relevanten Fremdänderung, die kein
+ * Urheber des Auslöseereignisses trägt. Relevant ist eine Version nach der Ereignisversion, die ein Attribut ändert,
+ * das N auf seinem Weg oder in seinen Feldern liest. Die Urheber von O sind die der Instanz, die von N zusätzlich die
+ * der relevanten Fremdänderungen.
  *
- * Fehlt die Ereignisversion in der Historie, ist das `EVALUATION_ERROR` (g), bisheriger Pfad). [ProvenanceMissing]
- * folgt, wenn die Herkunft der Ereignisversion oder einer relevanten Version fehlt, wenn eine Version zwischen beiden in
- * der Historie fehlt oder wenn eine relevante Version aus dieser Instanz stammt (g)).
+ * Fehlt die Ereignisversion in der Historie, ist das `EVALUATION_ERROR` (g), bisheriger Pfad).
+ * [ProvenanceMissing] folgt, wenn die Herkunft der Ereignisversion oder einer relevanten Version fehlt, wenn eine
+ * Version zwischen beiden in der Historie fehlt oder wenn eine relevante Version aus dieser Instanz stammt (g)).
  *
  * Grenze: Die Zuordnung weiterer Identitäten einer Person nach SPEC-348 liegt in IAM und fehlt hier (slice-061). Eine
  * eigene Version mit Positionsbeleg gehört zu Nr. 4 a) und endet hier ebenfalls mit [ProvenanceMissing] (slice-545).
@@ -67,7 +68,12 @@ internal class ProcessStandwahl(
 
     class ProvenanceMissing(message: String) : RuntimeException(message)
 
-    fun choose(tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, step: Step.ApplyCommand): Wahl {
+    fun choose(
+        tx: Transaction,
+        current: ProcessInstance,
+        definition: ProcessDefinition,
+        step: Step.ApplyCommand,
+    ): Wahl {
         val eventVersion = checkNotNull(current.triggerObjectVersion)
         val subjectId = checkNotNull(current.subjectId)
         val locked = objects.lock(tx, current.tenantId, definition.trigger.typeId, subjectId)
@@ -97,7 +103,8 @@ internal class ProcessStandwahl(
         return Wahl(gewaehlt, o, grund, gelaufen.path, eventVersion, locked.version, folge)
     }
 
-    private fun Kandidat.withCauses(causes: CauseSet) = Kandidat(kind, path, results, values, causes, inputObjectVersion)
+    private fun Kandidat.withCauses(causes: CauseSet) =
+        Kandidat(kind, path, results, values, causes, inputObjectVersion)
 
     private fun candidate(
         tx: Transaction,
@@ -132,7 +139,9 @@ internal class ProcessStandwahl(
 
     private class Weg(val path: List<String>, val results: List<ProcessInstance.StepResult>, val reached: Boolean)
 
-    /** Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das Ergebnis. */
+    /**
+     * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das Ergebnis.
+     */
     private fun walk(
         definition: ProcessDefinition,
         current: ProcessInstance,

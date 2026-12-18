@@ -48,7 +48,8 @@ data class CandidateRead(val typeId: String, val objectId: UUID, val version: Lo
 
 /**
  * Ein vorbereiteter Befehl (SPEC-401 Nr. 3 b)): gebunden an die Transaktion seiner Vorbereitung und die geprüften
- * Eingaben; allein der Handler, der ihn vorbereitet hat, wendet ihn an. [outcome] ist das Ergebnis, das `apply` liefert.
+ * Eingaben; allein der Handler, der ihn vorbereitet hat, wendet ihn an. [outcome] ist das Ergebnis, das `apply`
+ * liefert.
  */
 interface PreparedProcessCommand {
     val outcome: CommandResult.Outcome

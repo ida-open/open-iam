@@ -690,8 +690,8 @@ class ProcessKernel(
     }
 
     /**
-     * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp`; die Sperre der Korrelation hält der
-     * Aufrufer vor der Instanzsperre.
+     * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp`; die Sperre der Korrelation hält
+     * der Aufrufer vor der Instanzsperre.
      */
     private fun insertFollowUp(
         tx: Transaction,
