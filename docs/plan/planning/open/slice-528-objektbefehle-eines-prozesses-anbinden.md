@@ -54,20 +54,20 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Objektbefehle aus einer Activity (`ProcessCommands`) —
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) bindet den Weg der Activity. Die Entscheidung
-  zu b) legt die Übergabeform für Activities mit fest, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird
-  hier allein `APPLY_COMMAND`.
+  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) bindet den Weg der Activity. Die Übergabeform
+  nach b) gilt auch für Activities, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird hier allein
+  `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
-  nach diesem Slice startet. Dieser Slice entscheidet nach d) nur, ob ein Attribut ein eigenes Feld ist, und
-  deklariert `fieldDependencies` danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
+  nach diesem Slice startet. Nach d) ist jedes Attribut ein eigenes Feld; dieser Slice deklariert `fieldDependencies`
+  danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
   die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
   Instanz nach einer eigenen Schreibung am auslösenden Objekt endet bis slice-545 nach SPEC-401 Nr. 4 g).
 - Pseudonymisierte Attribute produktiv schreiben —
-  [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier fällt nur die
-  Entscheidung nach c), wie ein Objektbefehl mit einem pseudonymisierten Attribut endet, und ihr Fall am Port-Double.
+  [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der Fall
+  nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
   [slice-309](slice-309-datums-regelausdruecke-anbinden.md) und
   [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md). Dieser Slice führt die Werttypen nach b) durch
@@ -78,10 +78,10 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md), wie bei den Relationsbefehlen.
 - Formaler Bericht zu E2E-055 im E2E-Katalog —
   [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) schneidet die formalen Nachweise
-  der Prozessfälle zu. Dieser Slice löst nach e) nur den Widerspruch zwischen E2E-055 und SPEC-462 Nr. 4 in der
-  Spezifikation und belegt die Abweisung `OBJECT_NOT_FOUND` in `make test`.
-- Änderungen am Lastenheft — die Entscheidung präzisiert Spezifikation und Architektur; braucht sie eine neue
-  Zusage, geht sie als Change Request nach
+  der Prozessfälle zu. E2E-055 nennt nach e) `title` unter `properties`; dieser Slice belegt die Abweisung
+  `OBJECT_NOT_FOUND` in `make test`.
+- Änderungen am Lastenheft — der Slice baut gegen festgelegte Stellen; braucht der Bau eine neue Zusage, geht sie als
+  Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) und der Slice nach `open/` (§4).
 
 ## 2. Definition of Done
@@ -96,9 +96,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
 
-- a) SPEC-401 Nr. 1 e): Der Handler deklariert in `fields` allein `typeId` und `objectId`; `properties` ist Teil der
-  Form der beiden Befehlsarten. `blf-catalog` prüft es mit `blf-rules` gegen den Snapshot, den die Typprüfung schon
-  liest (kein neuer Schemazugriff, keine ADR); Schemawechsel nach SPEC-463 Nr. 5 (`RULE_SNAPSHOT_UNAVAILABLE`).
+- a) SPEC-401 Nr. 1 e): Der Handler deklariert in `fields` allein `typeId` und, bei `UPDATE_OBJECT`, `objectId`;
+  `properties` ist Teil der Form der beiden Befehlsarten, Pflicht und mit mindestens einem Attribut (sonst
+  `PROCESS_DEFINITION_INVALID` bei der Übergabe). `blf-catalog` prüft es mit `blf-rules` gegen den Snapshot, den die
+  Typprüfung schon liest (kein neuer Schemazugriff, keine ADR); Schemawechsel nach SPEC-463 Nr. 5
+  (`RULE_SNAPSHOT_UNAVAILABLE`).
 - b) Übergabeform: `properties.<attributeId>` als eigenes Feld in `StepInputs.values` und `ProcessCommand.fields`
   (SPEC-401 Nr. 1 e) (4)). Die Werttypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` legt slice-558 nach dem Merge
   von slice-556 fest (dort §6); bis dahin startet dieser Slice nicht (§4).
@@ -117,7 +119,8 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       passt, wird mit `PROCESS_DEFINITION_INVALID` abgewiesen. Die Fälle folgen aus der Matrix in §3: je Befehl
       Wirkung, `NO_EFFECT` nach der Tabelle in SPEC-401 Nr. 1 je Werttyp mit zwei zulässigen Kodierungen desselben
       Werts (`AGENTS.md` §3.9), verwalteter Typ (`MANAGED_TYPE_WRITE_REJECTED`), `objectId` nicht zu `typeId`
-      (`OBJECT_NOT_FOUND`), fehlender Wert (`EVALUATION_ERROR` ohne Wirkung), die Fälle der Entscheidung zu c); dazu
+      (`OBJECT_NOT_FOUND`), fehlender Wert (`EVALUATION_ERROR` ohne Wirkung), fehlendes oder leeres `properties`
+      (`PROCESS_DEFINITION_INVALID`), die Fälle zu c); dazu
       die Prüfung nach SPEC-401 Nr. 2 mit den Urhebern der Instanz: Begünstigter ist die Person eines auslösenden
       Urhebers (`OWN_ADVANTAGE_REJECTED`, Instanz nach `FAILED` ohne Wiederholung, Audit `REJECTED`, kein Objekt
       bzw. keine Änderung) oder eine andere Person (Wirkung, Audit `EXECUTED`).
@@ -129,12 +132,12 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       ohne eigene Datenbank, und §3 nennt seine Dauer mit Stand. Übernommen aus
       [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md): Die Fallback-Probe nach SPEC-401
       Nr. 4 h) letzter Satz mit `UPDATE_OBJECT` zeigt, dass der Commit bei den Tresorreferenzen der alleinigen
-      Ausführung von O entspricht. Schreibt ein Objektbefehl nach der Entscheidung zu c) kein pseudonymisiertes
-      Attribut, nennt §3 diese Entscheidung als Grund, dass kein Prozessbefehl Tresorreferenzen schreibt.
+      Ausführung von O entspricht; die Probe schreibt ein pseudonymisiertes Attribut, das nach SPEC-401 Nr. 1 e) (2)
+      zulässig ist.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit je Befehl und
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit je Befehl und
       je Werttyp den Zustandsraum aus dem Wortlaut der entschiedenen Stellen (Stände je Feld und Attribut, Paare, wo
       die Spezifikation eine Rangfolge setzt) und jeden Satz dieser Stellen mit Fall, Probe mit Träger oder Ausnahme
       mit Grund.
@@ -143,7 +146,7 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
 - [ ] [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) beschreibt
-      `properties` nach der Entscheidung, das Beispiel `UPDATE_OBJECT` dort wird gelesen und aktiviert (Fall in
+      `properties` nach SPEC-401 Nr. 1 e), das Beispiel `UPDATE_OBJECT` dort wird gelesen und aktiviert (Fall in
       `make test`), und `harness/sensors/durchstich.md` §Grenze nennt die Objektbefehle als gebunden.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
@@ -174,11 +177,11 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/…/Process.kt`, `Catalog.kt`, `Objects.kt` | update | Deklaration von `properties` (a)), Werttypen in `FieldDeclaration`, `AttributeType`, `TypedValue` (b)) |
+| `blf/ports/blf-api/…/Process.kt`, `Catalog.kt`, `Objects.kt` | update | `properties` als Teil der Befehlsform ohne Eintrag in `fields` (a)), Werttypen in `FieldDeclaration`, `AttributeType`, `TypedValue` (b)) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`) |
 | `blf/domain/blf-model/…/RulePackage.kt` | update | `commandStep` liest `CREATE_OBJECT` und `UPDATE_OBJECT` |
 | `blf/core/blf-rules/…/RuleChecker.kt` | update | Übergabeprüfung von `properties` gegen Attribute und Typen von `typeId` (SPEC-401 Nr. 1 a)) |
-| `blf/core/blf-catalog/…/RulePackageCatalog.kt` | update | Prüfung bei Aktivierung gegen das Schema nach der Entscheidung zu a) |
+| `blf/core/blf-catalog/…/RulePackageCatalog.kt` | update | Prüfung bei Aktivierung gegen den Snapshot von `typeId` mit `blf-rules` (SPEC-401 Nr. 1 e)) |
 | `blf/core/blf-engine/…/ObjectProcessObjectCommands.kt` | neu | Handler `CREATE_OBJECT` und `UPDATE_OBJECT` mit der Prüfung nach SPEC-401 Nr. 2, Muster `ObjectProcessRelationCommands` |
 | `blf/core/blf-engine/…/ObjectComponent.kt` | update | allein Weitergabe an die neue Klasse (Grenze `LargeClass`, §6) |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | Übergabe der Werte in `StepInputs` nach b), Rechtezähler für den Objektbefehl |
@@ -210,7 +213,7 @@ in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die Dateie
   `TypedValue` oder `AttributeType`, und die Messung aus §3 zeigt erschöpfende Fallunterscheidungen außerhalb von
   `blf-api`, `blf-rules`, `blf-catalog`, `blf-engine` und `blf-process`; dann schneidet der Planner die Werttypen als
   eigenen Slice vor diesem ab.
-- `in-progress` → `open` (blockiert): Die Entscheidung braucht eine Zusage, die das Lastenheft nicht trägt (etwa eine
+- `in-progress` → `open` (blockiert): Der Bau braucht eine Zusage, die das Lastenheft nicht trägt (etwa eine
   neue Abweisung); dann wartet der Slice auf den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 
@@ -236,8 +239,8 @@ dasteht.
   einer eigenen Klasse, `ObjectComponent` erhält nur die Weitergabe; der Implementer misst die Zeilen beim Start und
   nach dem Code. Eine Ausnahme in `tools/repo/solid/ausnahmen.txt` ist kein Ausweg dieses Slice.
 - Neue Werttypen in `blf-api` ändern einen öffentlichen Vertrag und den Signaturstand
-  ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); ihr Umfang ist erst nach
-  der Entscheidung zu b) messbar (Rückführung in §4).
+  ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); ihr Umfang ist erst nach der
+  Festlegung der Werttypen zu b) messbar (Rückführung in §4).
 - Ändert sich das Schema zwischen Aktivierung und Ausführung (a)), kann ein aktiviertes Paket bei der Ausführung auf
   ein fehlendes Attribut treffen; SPEC-463 Nr. 5 legt den Ausgang fest, und die Matrix in §3 führt ihn als Zelle.
 - Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von

@@ -1,4 +1,4 @@
-# Slice slice-434: Reaktionen der Objektpfade der Engine in der Spezifikation festlegen
+# Slice slice-434: Reaktionen der Objektpfade der Engine nach der Spezifikation bauen und belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -53,21 +53,21 @@ Stelle in der Tabelle darunter
 |---|---|---|
 | 1 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau; das Ist (14 statt 10) gilt |
 | 2 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log |
-| 3 | `SPEC-441` Nr. 1 a) | vertragswidrige Antwort: Rollback, `PERSISTENCE_UNAVAILABLE`, bei Entscheidung oder Prüfung auf Vorteile `POLICY_UNAVAILABLE`; kein Programmfehler |
+| 3 | `SPEC-441` Nr. 1 a) | vertragswidrige Antwort: Rollback, `PERSISTENCE_UNAVAILABLE`, bei Entscheidung oder Prüfung auf Vorteile `POLICY_UNAVAILABLE`; kein Programmfehler; eine Zeile eines anderen Mandanten ist keine, sie folgt Nr. 17 |
 | 4 | `SPEC-441` Nr. 6 d) | `removeBlock` mit Compare-and-Set; `false` aus `putBlock` oder `removeBlock` ist `CONFLICT` mit Wiederholung |
-| 5 | `SPEC-441` Nr. 4 c) | `StoreViolation` mit dem Code, wenn `SPEC-440` Nr. 3 ihn für die Operation nennt, sonst nach Nr. 1 a) |
+| 5 | `SPEC-441` Nr. 4 c) | `StoreViolation` mit dem Code, wenn die Operation, an der sie steht, ihn meldet, für jeden Aufrufer (Ports, Prozessbefehle, `ObjectWriter`), sonst nach Nr. 1 a) |
 | 6 | `SPEC-388` Nr. 1 a) | anderer Code im `Reject` wirkt wie `POLICY_UNAVAILABLE`, auch bei der Neuberechnung |
 | 7 | `SPEC-440` Nr. 5 d) | `update` und `delete` sperren ihr Objekt mit `forUpdate` in der Sperrreihenfolge vor g) |
 | 8 | `SPEC-386` Nr. 9 a) (2) | ohne bisherige `causes` prüft allein die Prüfung, die den Vermerk beendet; jede andere nimmt die `causes` aller Vermerke hinzu |
-| 9 | `SPEC-386` Nr. 5 | Eingabe eines berechneten Attributs ohne Prüfung nach Nr. 4 f): `POLICY_UNAVAILABLE`, auditiert |
+| 9 | `SPEC-386` Nr. 5 | Eingabe eines berechneten Attributs ohne Prüfung nach Nr. 4 f) auf einem Befehlsweg mit Handelnden oder einem Lauf: `POLICY_UNAVAILABLE`, auditiert; Zurückschreiben, zeitgesteuerter Übergang und Aktivierung ohne Abweisung und ohne Wiederholung (`ObjectWriteBack` ist dafür Beleg, nicht Maßstab) |
 | 10 | `SPEC-461` Nr. 6 | Fehler eines Pfads wirkt erst beim Lesen, mit eigenem Code; fehlender vorbereiteter Pfad `EVALUATION_ERROR` statt `PORT_NOT_CONFIGURED` |
-| 11 | `SPEC-440` Nr. 6 b) | verletzte Vorbedingung: `IllegalArgumentException` vor Datenzugriff; mehrere Änderungen und Handelnde sind zulässig, das Ist mit genau einer ist eine Lücke |
+| 11 | `SPEC-440` Nr. 6 b) | verletzte Vorbedingung, auch leeres `actors`: `IllegalArgumentException` vor Datenzugriff; mehrere Änderungen und Handelnde sind zulässig, das Ist mit genau einer ist eine Lücke; `actor` des Audits ist der erste Eintrag von `actors` |
 | 12 | `SPEC-240` Nr. 1 | Freigaben nach `attributeId`, dann Token nach UTF-8-Bytefolge |
-| 13 | `SPEC-236` Nr. 8 | Ausnahme der Tresoroperation: `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` nach `SPEC-441` Nr. 2 e), auch am Tresor |
+| 13 | `SPEC-236` Nr. 5, 5 c) und 8 | Ausnahme der Tresoroperation: `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` nach `SPEC-441` Nr. 2 e), auch am Tresor |
 | 14, 15 | offen | legt slice-558 nach dem Merge von slice-556 fest (dort §6); bis dahin kein Fall |
 | 16 | `SPEC-461` Nr. 6; Elementtyp offen | unbekanntes Attribut des Zieltyps `EVALUATION_ERROR`; den Elementtyp der Sammlung legt slice-558 nach dem Merge von slice-556 fest |
-| 17 | `SPEC-300` Nr. 5, `SPEC-441` Nr. 1 a) | fremde Zeile: nicht gefolgt, nicht gelesen, kein Guard, `PERSISTENCE_UNAVAILABLE` |
-| 18 | `SPEC-366` Nr. 1 a) | drei Zustände: gleich (genannt, gespeicherte Form), verschieden (genannt, neue Form), Vergleich fehlt (nicht genannt) |
+| 17 | `SPEC-300` Nr. 5 und 6, `SPEC-441` Nr. 1 a) | fremde Zeile gilt als nicht vorhanden: nicht gefolgt, nicht gelesen, kein Guard; nach Kennung dieselbe Antwort wie für eine unbenutzte Kennung, in Liste und Seite fehlt sie; Log ohne Werte und Kennungen |
+| 18 | `SPEC-366` Nr. 1 a) | drei Zustände: gleich (genannt, gespeicherte Form), verschieden (genannt, neue Form), Vergleich fehlt (nicht genannt); ein geführtes Attribut ohne Pseudonymisierung `ATTRIBUTE_SOURCE_MANAGED` |
 
 1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
    ausgewerteten Ausdrucksknoten; die Engine zählt zusätzlich einen Schritt je gelesenem Zielobjekt (`Evaluator`,
@@ -162,7 +162,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Je festgelegter Stelle aus der Tabelle in §1 folgt der Code ihr; Nr. 14, 15 und 16 (Elementtyp) erst nach ihrer
       Festlegung, sonst nennt §7 sie mit Ausgang.
-- [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation.
+- [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation. Zu Nr. 4 trägt
+      der Testkit-Fall `RecalculationStoreBlockCases.blocksCompareAndSet` die Kennung `PERS-CT-25` im KDoc (heute nennt
+      er `PERS-CT-12`), weil die Zeile `PERS-CT-25` des Katalogs `removeBlock` mit veralteter und passender `version`
+      und ohne Vermerk führt; rot unter einer Mutation, die `removeBlock` ohne Versionsvergleich entfernen lässt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
