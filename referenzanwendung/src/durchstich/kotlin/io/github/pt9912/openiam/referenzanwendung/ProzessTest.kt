@@ -491,14 +491,8 @@ class ProzessTest {
         assertEquals(1, runDue(app, tenant).processed, "allein der offene Schritt")
 
         val done = instances(tenant).single()
-        assertEquals("COMPLETED", done.status, "abgeschlossen nach einem Schritt, ohne erneuten Regelschritt")
-        fun results(text: String) = (JsonReader.read(text) as List<*>).map { it as Map<*, *> }
-        val before = results(evaluated.results)
-        val after = results(done.results)
-        assertEquals(before.map { it["stepId"] to it["matched"] }, after.map { it["stepId"] to it["matched"] },
-            "der Regelschritt läuft nicht neu")
-        assertEquals(listOf(assignments(tenant).single().decisionId), after.map { it["decisionId"] })
-        assertEquals(true, after.single().containsKey("processBasis"), "Grundlage des gewählten Kandidaten")
+        val (before, after) = listOf(evaluated, done).map { (JsonReader.read(it.results) as List<*>).single() as Map<*, *> }
+        assertEquals(listOf("COMPLETED", before["stepId"], before["matched"], assignments(tenant).single().decisionId, true), listOf(done.status, after["stepId"], after["matched"], after["decisionId"], after.containsKey("processBasis")), "ein Schritt ohne erneuten Regelschritt, Regelergebnis der Standwahl")
     }
 
     /** @spec SPEC-309 Nr. 4 Kennzeichenpflicht blockiert unmittelbare Zuweisung des Prozesses
