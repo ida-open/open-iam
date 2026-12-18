@@ -21,9 +21,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 4 f) und g) · `SPEC-255` Nr. 3 · `SPEC-300` Nr. 3 b) · `SPEC-465` Nr. 4 ·
 `SPEC-440` Nr. 6 h) · `SPEC-041` e) und h) · `SPEC-354` · `SPEC-486` Nr. 1 a) · `SPEC-454` Nr. 4 und Nr. 7 ·
-`SPEC-462` Nr. 1 a), Nr. 4 und Nr. 6 e) · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 e). Geschärft (§3): `SPEC-253` Nr. 4
-f) (1) bis (4) · `SPEC-300` Nr. 3 b) · `SPEC-255` Nr. 3 · `SPEC-440` Nr. 6 h) · `SPEC-041` g) (4) · `SPEC-401` Nr. 3 c)
-· `SPEC-462` Nr. 1 a) und Nr. 6 e).
+`SPEC-462` Nr. 1 a), Nr. 4, Nr. 6 e) und Nr. 7 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 e) · `SPEC-445`. Geschärft
+(§3): `SPEC-253` Nr. 4 f) (1) bis (4) · `SPEC-300` Nr. 3 b) · `SPEC-255` Nr. 3 · `SPEC-440` Nr. 6 h) · `SPEC-041` g)
+(4) · `SPEC-401` Nr. 3 c), auch Rückwechsel auf die erhöhende Sperre und Grenze der Wechsel je Ausführung ·
+`SPEC-462` Nr. 1 a) und Nr. 6 e).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-444`
 
@@ -155,7 +156,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Spezifikation die Entscheidung), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein (§3, Spalte *Folge*); je Nummer trägt der
       Fall den Tag nur für den Teil, den die Festlegung nennt, und kein KDoc nennt mehr ein Ist neben der Festlegung.
-      Die Mutation der geänderten Reaktion (Nr. 8) wird in einem eigenen Arbeitsbaum rot gesehen.
+      Die Mutation der geänderten Reaktion (Nr. 8), der Grenze der Sperrwechsel (Nr. 11) und des Abstands des
+      Entfernens (Nr. 10) wird in einem eigenen Arbeitsbaum rot gesehen (§3 *Mutationen*).
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -203,7 +205,7 @@ Fall, KDoc und Hauptcode zieht; „KDoc ohne Ist“ heißt, der Satz „gilt so 
 | 8 | `SPEC-354` | **A.** Die Zeile von `SPEC-354` und die Tabelle der Codes nennen für einen ungültigen Wert `INSTALLATION_CONFIGURATION_INVALID`; B schwächte eine bestehende Festlegung ab. Spezifikation unverändert. | Hauptcode: `PackageApprovals` wirft `InitializationFailed(INSTALLATION_CONFIGURATION_INVALID, parameter = "INSTALLATION_ID")` statt `require` (Muster `BrokerIntakeBinding`). Fall erwartet Code und `parameter`; KDoc ohne Ist; Mutation (`require` zurück) rot. |
 | 9 | `SPEC-486` Nr. 1 a) | **B, ohne Lücke.** Nr. 1 a) (ohne `DELETED`) mit `SPEC-301` Nr. 6 a) (Prozesse ruhen im gesperrten Mandanten) ergibt dieselbe Wirkung wie das Ist; welche Zustände die Umsetzung abfragt, sagt keine Stelle und bleibt frei. Spezifikation unverändert. | Der Fall prüft die Wirkung: Mandanten in `ACTIVE`, `SUSPENDED` und `DELETED` mit je einer fälligen Instanz; `PROCESS_STEP` über `ALL_TENANTS` führt allein die des aktiven aus. Die Abfrage nach `ACTIVE` wird nicht mehr geprüft. Tags `SPEC-486 Nr. 1 a)`, `SPEC-301 Nr. 6 a)`. Wand aus §6 beachten. |
 | 10 | `SPEC-462` Nr. 6 e) | **A.** Neu in e): Führt derselbe Worker auch `PROCESS_STEP` bzw. `PROCESS_WAKE`, hält ein gescheiterter Aufruf der einen Arbeit die andere nicht auf, der Worker endet nicht; das Entfernen nach dem Abstand erneut, die andere Arbeit im nächsten Durchlauf. Trägt [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Wiederanlauf). | Beide Fälle behalten ihre Tags; KDoc ohne Ist. |
-| 11 | `SPEC-386` Nr. 6, `SPEC-401` Nr. 3 c) | **A, zum Teil schon Bestand.** Die Sperre der Aufzeichnung steht in der Sperrreihenfolge von Nr. 6 („Schlüssel der `commandId`“ nach dem Mandantensatz); der Modus je Befehl folgt Nr. 6 (Beenden einer Zuweisung durch einen Prozess erhöht, sonst die vorab bestimmte Sperre, ohne Angabe geteilt). Neu in `SPEC-401` Nr. 3 c): Die Wiederholung sperrt geteilt; nach erhöhender Sperre und gefundener Aufzeichnung Neubeginn mit geteilter, der nicht gegen `TRANSACTION_MAX_ATTEMPTS` zählt; Konflikte davor und danach zählen gemeinsam. Deckt sich mit Entscheidung Nr. 5 von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md). | Erste zwei Fälle: KDoc ohne Ist (die Behauptung „nicht die Sperre der Aufzeichnung“ war falsch). Dritter Fall: Tag `SPEC-401 Nr. 3 c)` dazu, KDoc ohne Ist. Hauptcode unverändert. |
+| 11 | `SPEC-386` Nr. 6, `SPEC-401` Nr. 3 c) | **A, zum Teil schon Bestand.** Die Sperre der Aufzeichnung steht in der Sperrreihenfolge von Nr. 6 („Schlüssel der `commandId`“ nach dem Mandantensatz); der Modus je Befehl folgt Nr. 6 (Beenden einer Zuweisung durch einen Prozess erhöht, sonst die vorab bestimmte Sperre, ohne Angabe geteilt). Neu in `SPEC-401` Nr. 3 c): Die Wiederholung sperrt geteilt; nach erhöhender Sperre und gefundener Aufzeichnung Neubeginn mit geteilter, der nicht gegen `TRANSACTION_MAX_ATTEMPTS` zählt; Konflikte davor und danach zählen gemeinsam. Deckt sich mit Entscheidung Nr. 5 von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md). Nach der Verifikation (F-1) ebenfalls in c): Verlangt ein geteilt sperrender Schritt eine Erhöhung, beginnt er erhöhend neu; höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel je Ausführung des Schritts, gleich welcher Auslöser, danach `CONFLICT` als gescheiterter Versuch nach `retryPolicy` (`SPEC-462` Nr. 7). | Erste zwei Fälle: KDoc ohne Ist (die Behauptung „nicht die Sperre der Aufzeichnung“ war falsch). Dritter Fall: Tag `SPEC-401 Nr. 3 c)` dazu, KDoc ohne Ist. Neuer Fall zur Grenze der Wechsel mit Tag `SPEC-401 Nr. 3 c)`; Mutationen der Grenze rot. Hauptcode unverändert. |
 | 12 | `SPEC-462` Nr. 4, `SPEC-457` Nr. 3 | **A und B in einem Fall.** Der Fall prüft schon mit der Deklaration der Spezifikation (`identityId` `UUID`, Zeile mit `declarations`); die abweichenden Deklarationen sind Gegenproben dafür, dass der Typ aus `ProcessDeclarations` kommt. Spezifikation unverändert. | Tags bleiben; KDoc nennt die abweichenden Deklarationen als Gegenprobe, nicht als Abweichung. |
 | 13 | `SPEC-462` Nr. 1 a) | **A.** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse): Eine Instanz läuft nach dem Stand, mit dem sie begann; Nr. 1 a) setzt aktive betroffene Fassungen bis zur Nachfolgefassung voraus. Neu: Die Prüfung läuft bei Übergabe und Aktivierung, nicht beim Laden und nicht beim Lesen aktiver Stände anderer Pakete (`SPEC-461` Nr. 2 a)). | Tag bleibt; KDoc ohne Ist. Hauptcode unverändert. |
 
@@ -240,7 +242,9 @@ Spec-Reviews für Nr. 13):
 - Nr. 6: `ProcessKernelTest` „eine nicht lesbare Zeile legt keine Instanz an und erreicht den Schreiber“ — `start` ohne
   Messaging-Adapter wirft `UnreadableEvent` in der Transaktion des Schreibers, ohne Instanz.
 - Nr. 10: `ProcessWorkerTest` „ein Fehler der Prozessarbeit hält das Entfernen nicht auf“; die beiden bestehenden Fälle
-  prüfen zusätzlich, dass der Worker nicht endet und das Entfernen nach dem Abstand erneut ruft.
+  prüfen zusätzlich, dass der Worker nicht endet und das Entfernen nach dem Abstand erneut ruft. Alle drei zählen das
+  Entfernen in den ersten zwanzig Durchläufen ohne Wartezeit gegen die Obergrenze der halben Zahl (Review F-1): Ein
+  Worker, der es nach einem Fehler in jedem Durchlauf ruft, wird rot, ohne Wanduhr im Test.
 - Nr. 13: `RulePackageCatalogTest` „ein aktiver Altstand mit Anlage im Rueckkehrbereich bleibt ladbar, seine neue
   Version nicht aktivierbar“ — über den Katalog: Laden (`standContent`) und Lesen des aktiven Stands bei der
   Aktivierung eines anderen Pakets ohne Prüfung der Rückkehrziele, Aktivierung einer neuen Version mit Prüfung. Den
@@ -249,14 +253,33 @@ Spec-Reviews für Nr. 13):
   ungültiger typeId nennt den Klassennamen“ und `f) (3)` an „die Meldung nennt einen Grund und keinen Wert der
   Deklaration“ — beide Fälle prüfen diese Sätze schon.
 - Nr. 9: Der Fall prüft die Wirkung; die Abfrage nach `ACTIVE` prüft nach der Entscheidung keiner mehr.
-- Nr. 11, dritter Fall: Das KDoc nennt Zurückwechseln auf die erhöhende Sperre und die Grenze der Wechsel als Ist ohne
-  Zusage (Review F-4 des Spec-Reviews).
+- Nr. 11: Das KDoc des dritten Falls nennt allein die Festlegung und verweist für die Grenze der Wechsel auf den neuen
+  Fall `ProcessKernelTest` „nach transactionAttempts Wechseln der Sperre endet der Schritt als Konflikt mit gezaehltem
+  Versuch“ (Tags `SPEC-401 Nr. 3 c)`, `SPEC-462 Nr. 7`): Die Sperrwahl verlangt abwechselnd erhöhend und geteilt; nach
+  `TRANSACTION_MAX_ATTEMPTS` Wechseln endet der Schritt mit `RETRY`, ohne Handleraufruf und Rechtestand, mit einem
+  gezählten Versuch.
+
+**Mutationen** (je eine Wegwerfkopie des committeten Stands des Zweigs; rot heißt, der genannte Fall scheitert):
+
+| Nr. | Mutation | Rot |
+|---|---|---|
+| 8 | `PackageApprovals` mit `require` statt `InitializationFailed` | `FreigabenachweisTest` „eine INSTALLATION_ID ausserhalb der Form nimmt die Komposition nicht an“ — im Implementer-Lauf und als M-8 der Verifikation |
+| 10 | ein gescheitertes Entfernen meldet weitere Arbeit, `nextCleanup` rückt nicht vor | beide Fälle „Bereinigungsfehler hält … nicht auf“ |
+| 10 | das Entfernen läuft in jedem Durchlauf, ohne Abstand | alle drei Fälle von `ProcessWorkerTest` mit Fehler |
+| 11 | Grenze `>=` statt `>` | „nach transactionAttempts Wechseln der Sperre endet der Schritt als Konflikt mit gezaehltem Versuch“ |
+| 11 | Grenze verdoppelt | derselbe Fall |
+| 11 | nach der Grenze ruhend statt `CONFLICT` | derselbe Fall |
 
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `ProcessKernelTest` „der Lauf ueber alle Mandanten fragt allein die aktiven“ | `ProcessKernelTest` „der Lauf ueber alle Mandanten fuehrt allein die Instanz des aktiven aus“ | Ziel hält alles |
+
+Die Wirkung des alten Falls hält das Ziel; die Abfrage nach `ACTIVE` prüft nach Entscheidung Nr. 9 keiner mehr. Ein
+Verweis auf diese Entscheidung als Rest hat keine Form: Der Rest nennt eine Testmethode oder einen anderen Plan, der
+eigene ist kein Träger (`traeger-selbst`, [Sensor](../../../../harness/sensors/umzugsbilanz.md#die-tabelle-im-plan)),
+und *Gegenstand entfällt* verlangt eine ADR. Deshalb bleibt „Ziel hält alles“ (Review F-3).
 
 ## 4. Trigger
 
