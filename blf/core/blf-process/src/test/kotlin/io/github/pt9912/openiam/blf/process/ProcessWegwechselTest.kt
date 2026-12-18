@@ -341,6 +341,150 @@ class ProcessWegwechselTest : StandwahlFixture() {
     }
 
     /**
+     * Endet der Weg von N an `route` in `END`, schreibt der Wegwechsel den Abschluss ohne Vorbereitung, Befehl und
+     * Ledger-Eintrag: Die Instanz ist `COMPLETED`, trägt das Regelergebnis von N mit `processBasis` und `pathChanges`
+     * 1; `PROCESS_STEP_SELECTION` nennt N, `FOREIGN_CHANGE` und den Branch.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 e)
+     */
+    @Test
+    fun `Wegwechsel zu N endet ohne Befehl`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "vertrieb"), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        assertEquals(
+            listOf(1L, emptyList<ProcessInstance.BranchReturn>(), ProcessDefinition.END, ProcessKernel.COMPLETED),
+            wege(id),
+        )
+        val result = instance(id).results.single()
+        assertEquals("check" to false, result.stepId to result.matched)
+        assertEquals(ProcessDecisionBasis(ProcessDecisionBasis.Candidate.N, 2, emptyList(), 2), result.processBasis)
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2,
+                branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
+     * Wertet N hinter dem abweichenden Branch eine weitere Regel aus (`o_rule`), trägt der Wegwechsel allein die
+     * Regelergebnisse von N vor dem Branch: Die Instanz steht an `o_rule` mit dem Ergebnis von `check`; das
+     * vorausgewertete Ergebnis von `o_rule` und das gelaufene von `t_rule` fehlen.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 3 a)
+     */
+    @Test
+    fun `Wegwechsel traegt allein die Regelergebnisse vor dem Branch`() {
+        steps = WEGE_REGELN
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals("t_cmd", instance(id).currentStep)
+        version(2, mapOf("dept" to "vertrieb"), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(1L, emptyList<ProcessInstance.BranchReturn>(), "o_rule", ProcessKernel.RUNNING), wege(id))
+        val result = instance(id).results.single()
+        assertEquals("check" to false, result.stepId to result.matched)
+        assertEquals(ProcessDecisionBasis(ProcessDecisionBasis.Candidate.N, 2, emptyList(), 2), result.processBasis)
+    }
+
+    /**
+     * Die Grenze hebt allein eine Fremdänderung an einem Attribut auf, das die Regel des Branch liest. Nach dem
+     * Rückwechsel an `route` ändert P3 `role`, das N hinter dem Branch in `t_rule` liest, nicht aber `check`: O wirkt
+     * an `o_cmd` mit `RETURN_LIMIT`.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Fremdaenderung ausserhalb der Branch-Regel haelt die Grenze`() {
+        steps = WEGE_REGELN
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p2)
+        val id = started(1, p1)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        val returns = listOf(ProcessInstance.BranchReturn("route", "t_rule", 2))
+        assertEquals(listOf(1L, returns, "o_rule", ProcessKernel.RUNNING), wege(id))
+        version(3, mapOf("dept" to "berichte", "role" to otherRole.toString()), p3)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        prepared.clear()
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(listOf(1L, returns, "halt", ProcessKernel.RUNNING), wege(id))
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.RETURN_LIMIT, 3,
+                step = "o_cmd"),
+            observed(),
+        )
+    }
+
+    /**
+     * Nimmt der gelaufene Weg an `route` schon das Ziel, das `branchReturns` als verlassen nennt, sperrt der Eintrag
+     * N nicht: N wirkt an `t_cmd` mit `FOREIGN_CHANGE` ohne Wegwechsel.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     */
+    @Test
+    fun `Grenze greift nicht auf dem Weg, den der Lauf schon nimmt`() {
+        steps = WEGE
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p3)
+        val id = started(1, p1)
+        val returns = listOf(ProcessInstance.BranchReturn("route", "t_cmd", 2))
+        rows[id.toString()] = Record(rows.getValue(id.toString()).fields +
+            ("branch_returns" to ProcessInstances.encodeBranchReturns(returns)))
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3)), prepared)
+        assertEquals(listOf(0L, returns, "halt", ProcessKernel.RUNNING), wege(id))
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2,
+                step = "t_cmd"),
+            observed(),
+        )
+    }
+
+    /**
+     * Die Grenze zählt die Versionen nach der dort gesperrten bis einschließlich der jetzt gesperrten: Nennt der
+     * Rückwechsel Version 1, öffnet die Änderung an `dept` in Version 2 den N-Zweig.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Grenze rechnet die Versionen bis zur gesperrten`() {
+        val id = rueckwechsel()
+        rows[id.toString()] = Record(rows.getValue(id.toString()).fields +
+            ("branch_returns" to ProcessInstances.encodeBranchReturns(
+                listOf(ProcessInstance.BranchReturn("route", "t_cmd", 1)))))
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals("t_cmd", instance(id).currentStep)
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2,
+                step = "o_cmd", branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
      * Aufbau des Rückwechsels mit [WEGE]: P1 setzt `vertrieb` (Ereignis), P2 setzt `berichte`, der Regelschritt läuft
      * danach; der Schritt `t_cmd` wechselt nach O. Mit [failFirst] scheitert der erste Commit am Auswahl-Audit; der
      * Fall prüft dann den Stand dazwischen und lässt den Schritt erneut laufen.

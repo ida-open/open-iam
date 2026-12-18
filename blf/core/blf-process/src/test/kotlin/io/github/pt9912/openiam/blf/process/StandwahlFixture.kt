@@ -80,7 +80,8 @@ import org.junit.jupiter.api.Test
  * [applyFailure], wenn gesetzt; das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit [selectionFailure].
  *
  * Die Definition [WEGE] verzweigt nach `t_cmd` bzw. `o_cmd`, je ein Befehl, danach ein Zeitgeberschritt; `o_cmd` nennt
- * als `identityId` stets [OTHER].
+ * als `identityId` stets [OTHER]. [WEGE_REGELN] setzt vor beide Befehle je einen Regelschritt aus [ZUSATZREGELN]; er
+ * trifft stets zu und liest `role`.
  */
 abstract class StandwahlFixture {
     protected val tenant = TenantId("t1")
@@ -243,6 +244,11 @@ abstract class StandwahlFixture {
                 StepInputs(dept(instance) == "berichte", UUID.randomUUID(), emptyMap()),
                 ruleDependencies = CandidateDependencies(listOf(read("dept"))),
             )
+        } else if (step.stepId in ZUSATZREGELN) {
+            CandidateStepInputs(
+                StepInputs(true, UUID.randomUUID(), emptyMap()),
+                ruleDependencies = CandidateDependencies(listOf(read("role"))),
+            )
         } else {
             CandidateStepInputs(
                 StepInputs(null, null, fieldsOf(instance, step.stepId)),
@@ -286,8 +292,11 @@ abstract class StandwahlFixture {
                 RuleStandContent(stand, read.canonical)
         },
         evaluation = StepEvaluation { _, _, step, _, _, _ ->
-            if (step.stepId == "check") StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
-            else StepInputs(null, null, fieldsOf(latest(), step.stepId))
+            when (step.stepId) {
+                "check" -> StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
+                in ZUSATZREGELN -> StepInputs(true, UUID.randomUUID(), emptyMap())
+                else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
+            }
         },
         handlers = listOf(Handler()),
         audit = ProcessStepAudit(object : AuditWriter {
@@ -435,4 +444,14 @@ internal fun befehlsschritt(stepId: String, next: String? = null) =
 internal val WEGE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
   {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "o_cmd"},
   ${befehlsschritt("t_cmd", "halt")}, ${befehlsschritt("o_cmd", "halt")},
+  {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+/** Regelschritte hinter dem Branch in [WEGE_REGELN]. */
+internal val ZUSATZREGELN = setOf("t_rule", "o_rule")
+
+/** Wie [WEGE], mit je einem Regelschritt aus [ZUSATZREGELN] vor `t_cmd` und `o_cmd`. */
+internal val WEGE_REGELN = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+  {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_rule", "otherwise": "o_rule"},
+  {"stepId": "t_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("t_cmd", "halt")},
+  {"stepId": "o_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
