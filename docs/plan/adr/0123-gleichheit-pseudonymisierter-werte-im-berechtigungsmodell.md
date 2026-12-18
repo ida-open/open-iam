@@ -52,8 +52,11 @@ Wir wählen **eine Leseoperation der Lesesicht, die die gespeicherten Gleichheit
 Vergleich in der ausgelieferten Policy nach derselben Regel wie in den Regeln der Engine**.
 
 1. **Lesesicht.** `PolicyReadView` erhält `equalityForms(typeId, objectId, attributeId)`: die Gleichheitsformen des
-   Werts eines stabil pseudonymisierten Attributs mit ihrem Schlüssel, ohne die eines Schlüssels, dessen Vernichtung
-   erfasst ist. Ein unbekanntes Objekt, ein anderes Attribut und ein Wert ohne solche Formen ergeben die leere Liste.
+   Werts eines stabil pseudonymisierten Attributs mit ihrem Schlüssel. Ein unbekanntes Objekt, ein anderes Attribut
+   und ein Wert ohne solche Formen ergeben die leere Liste. Formen eines vernichteten Schlüssels zählen ab der
+   Vernichtung nicht mehr, mit derselben Bedingung wie in Auswahl und Regeln: Ein Dekorator des Frameworks um die
+   Datenquelle der Sicht liest den Schlüsselbestand des Mandanten und lässt sie weg; der Persistenzadapter nennt die
+   gespeicherten Formen und kennt den Schlüsselbestand nicht.
    Die Sicht führt pseudonymisierte Werte weiter nur als Form, nie als Klartext; das schärft
    [ADR-0044](0044-vertrag-des-policy-ports.md) Nr. 8 und löst es nicht ab.
 2. **Vergleich.** Zwei stabile Formen sind gleich, wenn sie unter einem Schlüssel dieselbe Gleichheitsform haben, und
@@ -84,9 +87,11 @@ Vergleich in der ausgelieferten Policy nach derselben Regel wie in den Regeln de
   Schlüssels; die Entscheidung hängt nicht davon ab, unter welchem Schlüssel ein Wert zuletzt geschrieben wurde.
 - Positiv: Der Persistenzadapter liest eine Tabelle, die er schon führt; die Sicht der Prüffälle vergleicht die
   Textform, ohne Schlüssel.
-- Negativ: Jede Umsetzung von `PolicyReadView` muss die Operation führen. Zwischen der Vernichtung eines Schlüssels
-  und ihrer Erfassung zählen dessen Formen noch; der Vergleich bleibt dabei richtig, denn gleiche Formen unter einem
-  Schlüssel stammen vom selben Klartext.
+- Negativ: Jede Umsetzung von `PolicyReadView` muss die Operation führen, und die Komposition legt den Dekorator um
+  jede Datenquelle, die sie einer Policy oder dem Vergleich vorher und nachher gibt. Eine Komposition ohne ihn ließe
+  Formen eines vernichteten Schlüssels bis zum Lauf, der sie entfernt, zählen.
+- Negativ: Der erste Vergleich zweier stabiler Formen in einer Sicht liest den Schlüsselbestand; scheitert das,
+  scheitert der Abruf.
 - Negativ: Eine eigene Umsetzung des Policy-Ports kann über die Gleichheitsformen Werte verschiedener Objekte
   gleichsetzen, auch unter einem kompromittierten Schlüssel, dessen Formen allein seine Vernichtung schützt.
 - Folgepflicht: Vertragsfall `PDS-CT-06` und Fälle des Vergleichs je Stand in Entscheidung und Vergleich vorher und
@@ -97,6 +102,7 @@ Vergleich in der ausgelieferten Policy nach derselben Regel wie in den Regeln de
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | Port-Contract-Fixtures | `PDS-CT-06` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
+| Tests des Dekorators | Form eines Schlüssels mit `destroyedAt` fehlt ab der Vernichtung, auch ohne Erfassung; Fehler von `keys` wirft ([`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7 b)) | `make test` |
 | Tests von `blf-policy` | Je Stand der Vergleich in Entscheidung und Vergleich vorher und nachher, mit Erlaubnis und Verbot; keine Form in Entscheidung, Erklärung und Fehlermeldung ([`SPEC-385`](../../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) Nr. 4 a), [`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 4 a)) | `make test` |
 
 ## Re-Evaluierungs-Trigger

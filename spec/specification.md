@@ -6012,9 +6012,14 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      folgt SPEC-385 Nr. 10. `end` nennt, ob `nodeId` Quelle oder Ziel der gezählten bzw. gelieferten Beziehungen ist.
    - b) `find` liefert für eine unbekannte oder fremde Kennung nichts. Unbestimmte Werte stehen als `UndeterminedValue`,
      pseudonymisierte als Form (SPEC-001). `equalityForms` nennt die gespeicherten Gleichheitsformen des Werts eines
-     `DETERMINISTIC`-Attributs des Objekts (SPEC-235 Nr. 7), ohne die Formen eines Schlüssels, dessen Vernichtung
-     erfasst ist (SPEC-236 Nr. 4); für eine unbekannte oder fremde Kennung, ein anderes Attribut und einen Wert ohne
-     solche Formen liefert sie die leere Liste. Klartext trägt sie nie.
+     `DETERMINISTIC`-Attributs des Objekts (SPEC-235 Nr. 7); für eine unbekannte oder fremde Kennung, ein anderes
+     Attribut und einen Wert ohne solche Formen liefert sie die leere Liste. Klartext trägt sie nie. Die Sicht, die das
+     Framework einer Policy übergibt, nennt davon allein die Formen unter lesbaren `MAC`-Schlüsseln (SPEC-236 Nr. 3 a)):
+     Beim ersten Abruf von `equalityForms` in der Sicht liest das Framework `keys` des Mandanten (SPEC-236 Nr. 4) und
+     lässt jede Form eines Schlüssels mit `destroyedAt` weg, ab der Vernichtung wie Auswahl und Regeln (SPEC-235 Nr. 7
+     d)), nicht erst ab ihrer Erfassung. Das hält ein Dekorator des Frameworks um jede `PolicyDataSource`, die es einer
+     Policy oder einem Vergleich vorher und nachher übergibt; der Persistenzadapter filtert nicht. Scheitert `keys`,
+     wirft `equalityForms`; eine verkürzte Liste als Erfolg gibt es nicht (SPEC-236 Nr. 1 a)).
    - c) `dormant` ist wahr, wenn `restricted` die Beziehung als ruhend nennt (SPEC-341 Nr. 1 f)), ohne `restricted` ist
      es falsch.
    - d) Eine Sicht mit `scope = INSTALLATION` führt weder Objekte noch Beziehungen.
@@ -6035,7 +6040,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
    | `PDS-CT-03` | Quelle der ruhenden Beziehungen mit einer ruhenden; Sicht ohne Quelle | `dormant` allein an ihr; ohne Quelle überall falsch |
    | `PDS-CT-04` | Unbestimmter berechneter Wert und pseudonymisiertes Attribut | `UndeterminedValue` bzw. Form, nie fehlend und nie Klartext |
    | `PDS-CT-05` | Änderung festschreiben, danach neue Sicht in neuer Transaktion; Sicht mit `INSTALLATION` | Die Änderung ist sichtbar; keine Objekte und Beziehungen |
-   | `PDS-CT-06` | Objekt mit stabil pseudonymisiertem Wert und Gleichheitsformen unter zwei Schlüsseln, die Vernichtung des einen erfasst; Abruf unter einem anderen Mandanten; Objekt mit rückführbar pseudonymisiertem Wert | `equalityForms` nennt allein die Form des anderen Schlüssels mit `keyId`; anderer Mandant und rückführbarer Wert leere Liste; nie Klartext |
+   | `PDS-CT-06` | Objekt mit stabil pseudonymisiertem Wert und Gleichheitsformen unter zwei Schlüsseln; Abruf unter einem anderen Mandanten; Objekt mit rückführbar pseudonymisiertem Wert | `equalityForms` nennt beide Formen mit `keyId`, aufsteigend; anderer Mandant und rückführbarer Wert leere Liste; nie Klartext |
 
 ### SPEC-403 — Bestätigen unbestimmter berechneter Werte
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) und
@@ -23840,10 +23845,10 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
    `DETERMINISTIC`-Formen unter dem Schlüssel sind nicht mehr bestätigbar, auch nicht für einen bekannten
    Kandidatenwert. Die Gleichheitsformen unter einem vernichteten `MAC`-Schlüssel entfallen: Auswahl, Regeln und
-   Eindeutigkeit nutzen sie ab der Vernichtung nicht mehr (SPEC-235 Nr. 7), Bedingungen eines Berechtigungsmodells ab
-   ihrer Erfassung (SPEC-236 Nr. 4, SPEC-388 Nr. 7 b)), und der Lauf `PURGE_KEY_FORMS` (SPEC-241 Nr. 2) entfernt sie.
-   Die Vernichtung wirkt auf alle Pseudonyme des Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt das
-   Löschen ihres Objekts (Nr. 1). Ob die Wirkung eine Anonymisierung im Sinn des Datenschutzrechts
+   Eindeutigkeit und Bedingungen eines Berechtigungsmodells nutzen sie ab der Vernichtung nicht mehr (SPEC-235 Nr. 7,
+   SPEC-388 Nr. 7 b)), und der Lauf `PURGE_KEY_FORMS` (SPEC-241 Nr. 2) entfernt sie. Die Vernichtung wirkt auf alle
+   Pseudonyme des Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt das Löschen ihres Objekts
+   (Nr. 1). Ob die Wirkung eine Anonymisierung im Sinn des Datenschutzrechts
    ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein
    ([LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)). Vor der Vernichtung eines `MAC`- oder
    `VAULT`-Schlüssels, unter dem `TOKENIZED`-Einträge liegen, die erhalten bleiben sollen, schließt der Lauf nach
