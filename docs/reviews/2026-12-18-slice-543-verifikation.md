@@ -277,3 +277,9 @@ diesen Lauf: Der Durchstich der Standwahl lief nie. Der Fall `fehlender Beleg �
 `obj_identity_history` die Ereignisversion mit Spalte `provenance` führt; fehlt die Zeile, endet `check()` rot. Die
 Durchstiche des Entzugs laufen jetzt über `prepare` und `apply` mit `lock` (Risiko 4 aus §6). Der doppelte `prepare`
 beim Rückgriff sperrt an PostgreSQL erstmals `own` und D in derselben Transaktion (Risiko 5).
+
+**Stand nach dem Lauf.** Während der Nachverifikation kam `b1b7fd12a` hinzu. Er ändert `SPEC-401` Nr. 3 b): Eine
+Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl Nr. 4 g), nicht `execute`. Der Code
+von `18ee7fdad` und der zweite Teil von `ProcessCommandStepTest` halten die vorige Fassung, denn der Wächter verlangt
+`triggerObjectVersion`. Die Urteile oben gelten für `18ee7fdad`. Das Urteil zu LP 2 für diesen Satz und der
+Gate-Nachweis gelten nicht für den Stand, an dem der Code dem geänderten Satz folgt; dieser braucht eine eigene Runde.
