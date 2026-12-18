@@ -7392,7 +7392,8 @@ ProcessDeclarations {                               // von ActivationParticipant
      außerdem die Branch-Besuche nach SPEC-401 und SPEC-441 Nr. 4 f).
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
-     SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten.
+     SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
+     Was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -27408,3 +27409,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: Vorbehalt der Freigabe für jedes Paar der eigenen Person mit einem nicht abgeschlossenen Auftrag und Folge zur Freigabe (SPEC-988 Nr. 4, SPEC-989 Nr. 3 und Nr. 5); getypter Ursprung von `sourceExitDue`, Löschfrist eines aufgeschobenen Austritts ab dem Eintrag, `lastRestrictionAt` (SPEC-224 Nr. 1, SPEC-359 Nr. 5 i), SPEC-983 Nr. 2, SPEC-984 Nr. 3 c)); Fälle (SPEC-234, SPEC-057) |
 | 2026-12-17 | Wiederanlaufsperre und Restore-Sperre der Provisionierungsbibliothek zusammengeführt: für die Fachdomäne `iam` gelten allein SPEC-988 und SPEC-989, ohne `ProvisioningRestoreLock` und ohne Freigabe über `ProvisioningRestorePort` (SPEC-680 Nr. 4, SPEC-674 Nr. 3 und Nr. 4); Vertrag der Einschränkungen der IAM-Module als `IamRestrictionLedger` (SPEC-983 Nr. 1); Zuordnungen bei der Freigabe nach dem Anwenden des Protokolls (SPEC-989 Nr. 3 b)); Listen der Audit-Ereignisse, Objektarten, Aktionen und Initialisierung um beide Zielbilder ergänzt (SPEC-123, SPEC-348, SPEC-382, SPEC-383, SPEC-428) |
 | 2026-12-17 | Naht zwischen Provisionierungsbibliothek und Wiederanlaufsperre: Vertrag `RestoreHold` mit Zustand der Sperre und Teilung in Entzüge und erlaubende Operationen, Worker der Bibliothek auch für `iam` über die Arbeit `PROVISIONING_ORDER` (SPEC-531), Restore-Sperre als Teilung des Versuchs statt Abweisung, `kind` eines gemischten Auftrags (SPEC-674 Nr. 2 und Nr. 3 d), SPEC-677 Nr. 1 d) und Nr. 2 f), SPEC-680 Nr. 1 und Nr. 4, SPEC-988); Lesart zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) nach dem Wortlaut von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) (SPEC-989 Nr. 3 b)); SPEC-988 und SPEC-989 in der Zeile zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) (SPEC-280) |
+| 2026-12-18 | Kandidatenauswertung: `StepInputs` behält seine Felder; was sie über `result` hinaus liefert, steht allein in `CandidateStepInputs` (SPEC-457 Nr. 5 c)) |

@@ -35,7 +35,9 @@ bis R-42,
 [Verifikation von `slice-060`](../planning/done/wave-002-ports/archive.zip) V-1 als R-6b,
 [Review von `slice-116`](../planning/done/wave-002-ports/archive.zip) F-8 als R-41b,
 [Review von `slice-083`](../planning/done/wave-002-ports/archive.zip) F-3 als R-34b,
-[Verifikation von `slice-055`](../planning/done/wave-002-ports/archive.zip) V-3 als R-14b.
+[Verifikation von `slice-055`](../planning/done/wave-002-ports/archive.zip) V-3 als R-14b,
+[Plan von `slice-543`](../planning/in-progress/slice-543-standwahl-ohne-eigenaenderungen.md#3-plan-vor-code)
+Liefer-Punkt 1 als R-47.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -72,6 +74,10 @@ Den Laufzeitnachweis der Standwahl unter der Objektsperre (R-23) tragen
 [Slice 543](../planning/in-progress/slice-543-standwahl-ohne-eigenaenderungen.md),
 [Slice 544](../planning/open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
 [Slice 545](../planning/open/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+R-47 hält bis dahin den Schritt an, dessen gewählter Weg vom gelaufenen abweicht. Ein Wegwechsel ohne die
+Rückwechselgrenze nach `SPEC-401` Nr. 4 e) könnte bei gleichem Herkunftsstand denselben Branch wiederholt umschreiben.
+Der Zwischenausgang bewirkt nichts. Die Fremdänderung, die N trägt, ist ein eigenes `ObjectChanged.v2`; trifft der
+Auslöser derselben Definition es, entsteht dafür eine eigene Instanz (`SPEC-462` Nr. 2).
 
 ## Auflösungs-Trigger
 
@@ -103,7 +109,8 @@ Umsetzung in `done/` als aufgelöst. Nach `done/` geht der Carveout, wenn jeder 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
 Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`,
 R-6b und R-36 bis R-42 nach `0b67ce4`, R-34b nach `0a278dac`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`),
-R-41 und R-41b nach `c760f40`, R-45 und R-46 nach `7ff7dea68`.
+R-41 und R-41b nach `c760f40`, R-45 und R-46 nach `7ff7dea68`. R-47 ist vor dem Code festgelegt; den Stand der
+Code-Stelle nennt die Closure von `slice-543`.
 „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
 Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
@@ -158,6 +165,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-44 | Verifikation `slice-071` V-3; `slice-071` §3 | `blf-engine` · `OutboxEventWriter.kt`, `ObjectComponent.kt`; `open-iam-access` · `AssignmentGate.kt` | `SchemaSnapshot.version` durch [Verifikation 145](../planning/done/wave-002-ports/archive.zip) V-1 belegt. `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` noch nicht, `AssignmentGate` setzt `validTo?` von `RoleAssignmentChanged.v1` noch nicht. | `SPEC-465` Nr. 1 und 4 | Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) beim Anbinden des `EventWriter` an `SchemaSnapshot.version`; der erste produktive Gültigkeitsschreiber aus `wave-005-iam` oder bereits aus `wave-004-kern`, wenn dieser die Gültigkeit speichert | nein |
 | R-45 | `slice-408` E7 a); Review `slice-408` F-3 | `referenzanwendung` · `Basiskomposition.kt` `AdoptOperatorBindings(…, sourceProfiles, targetRemoval)` mit `targetRemoval = null` | Die Komposition hat `open-iam-provisioning` und bindet keinen `TargetRemovalParticipant`; eine Übergabe, die ein Ziel entfernen würde, endet mit `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt im Mandanten keine Zielbindung heraus, bis eine Übergabe gelingt | `SPEC-440` Nr. 6 g), `SPEC-357` Nr. 2 und Nr. 4 | Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md); Trigger: Start des Slice, der die Entfernung eines Ziels in `open-iam-provisioning` baut, spätestens Start dieser Welle. Nachweis: Entfernen eines Ziels in der Referenzkomposition ruft `removed` | nein |
 | R-46 | Review `slice-408` F-5 | `blf-engine` · `ObjectTransactions.kt` `init`, `RecalculationRunner.kt` `init` (`transactionAttempts`); `blf-catalog` · `RulePackageCatalog.kt` `init`, `SchemaQuery.kt` `init`; `blf-process` · `ProcessKernel.kt` `init` | Ein Budget unter 1 endet mit `IllegalArgumentException` aus `require`, nicht mit `INSTALLATION_CONFIGURATION_INVALID` | `SPEC-445` | Plan von [`wave-004-kern`](../planning/wave-004-kern.md); ausführender Slice [slice-488](../planning/open/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md); Trigger: Start des nächsten Slice, der eine dieser Klassen ändert, spätestens Closure dieser Welle. Nachweis: je Klasse Budget 0 und −1 mit Code, 1 zulässig | nein |
+| R-47 | Plan von `slice-543` Liefer-Punkt 1 | `blf-process` · `ProcessKernel.kt` · Standwahl des fälligen `APPLY_COMMAND` | Führt der nach `SPEC-401` Nr. 4 c) und d) gewählte Kandidat einen anderen Weg als den gelaufenen, scheitert der Schritt ohne Wirkung mit `EVALUATION_ERROR` ohne Wiederholung, und die Instanz geht im eigenen Commit nach `FAILED`. Es entstehen weder Wegwechsel noch Folgeinstanz, Command-Eintrag oder `processSelection`. Verlangt sind der Wegwechsel nach e) und die Folgeinstanz nach f). | `SPEC-401` Nr. 4 c) bis f), `SPEC-124`, `SPEC-123` | [Slice 544](../planning/open/slice-544-wegwechsel-mit-rueckwechselgrenze.md); aufgelöst mit Slice 544 | ja: KDoc an der Stelle des Zwischenausgangs, gesetzt von `slice-543` |
 
 ## Verifikation (nach Auflösung)
 
@@ -216,3 +224,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-17 | Slice 057 zerlegt: R-15 bleibt bei Slice 057, die übergreifende Sperrfolge zu R-16 geht an Slice 543, R-23 an Slice 543 bis Slice 545 und löst sich mit Slice 545 auf. | [Startabgleich in Slice 057 §3](../planning/done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md#3-plan-vor-code) |
 | 2026-12-17 | Rest der Instanzsperre zu R-15 (Schrittausführung, Aufrufe des Prozess-Adapters) an Slice 543; die Vormerkung des Abbruchs sperrt mit Slice 057. R-15 löst sich mit Slice 057 auf. | [Plan von Slice 057 §3](../planning/done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md#3-plan-vor-code) |
 | 2026-12-17 | R-15 aufgelöst: Slice 057 liest die Instanz in `claimOne` (regulär, erschöpft, Warteschritt), in `finishExpiredLease` und in `enqueueCancellation` unter `EXCLUSIVE` in der Folge nach `SPEC-386` Nr. 6, je Weg mit einem Fall, den das Fehlen der Sperre rot macht (Tabelle „Sperrfolge je Weg“ im Plan §3; die Verifikation bestätigt Liefer-Punkt 3). Der Rest der Instanzsperre bleibt bei Slice 543. | [Verifikation von Slice 057](../../reviews/2026-12-17-slice-057-verifikation.md), [Closure-Notiz von Slice 057](../planning/done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md#7-closure-notiz) |
+| 2026-12-18 | R-47 aufgenommen: Bis zum Wegwechsel endet ein Schritt, dessen gewählter Weg vom gelaufenen abweicht, ohne Wirkung in `FAILED`. Träger der Auflösung ist Slice 544. | [Plan von Slice 543 §3](../planning/in-progress/slice-543-standwahl-ohne-eigenaenderungen.md#3-plan-vor-code) |

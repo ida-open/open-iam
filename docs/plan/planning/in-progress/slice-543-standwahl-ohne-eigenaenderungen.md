@@ -70,7 +70,8 @@ deshalb erst nach der Objektsperre vor der Wahl.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
   Gegenfall K-1 — [slice-544](../open/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg vom
   gelaufenen
-  ab, gilt bis dahin der Zwischenausgang, den Liefer-Punkt 1 festlegt.
+  ab, gilt bis dahin der Zwischenausgang, den Liefer-Punkt 1 festlegt
+  ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47).
 - Eigenänderungen derselben Instanz in O (`SPEC-401` Nr. 4 a)), Positions- und Wegbelege der Prozessschreibung
   (`SPEC-441` Nr. 4 f)), Gegenfall K-2 und gültige Eigenwirkung —
   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne Positionsbeleg
@@ -167,6 +168,49 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt` und neue Testklasse der Standwahl daneben | update / neu | Fälle der Matrix nach `SPEC-401` Nr. 4 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Beispiel aus §1 in beiden Reihenfolgen und Fallback-Probe am produktiven `advance` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+### Entscheidung des Architects (Liefer-Punkt 1)
+
+Stand 2026-12-18. Keine neue ADR: Punkt 1 bestätigt
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), Punkt 2 ist eine befristete Abweichung
+des gebauten Stands und steht im Carveout, Punkt 3 präzisiert eine Vertragsform in der Spezifikation.
+
+1. **Vereinbarkeit mit Nr. 2 der ADR: bestätigt.** O ist dort die Ereignisversion, ergänzt um die wirksamen
+   Eigenänderungen derselben Instanz mit Positionsbeleg. Im gebauten Stand schreibt kein Prozessbefehl eine
+   Attributposition des auslösenden Objekts: `CREATE_OBJECT` und `UPDATE_OBJECT` haben keinen Handler
+   ([slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md)), Relations- und Zuweisungsbefehle
+   schreiben keine Attributposition. Die Menge der Eigenänderungen ist leer, und O allein aus der Ereignisversion ist
+   ihr Spezialfall, keine Abweichung. Folge für die Tabelle: Bei gleichem gebundenem Stand führt O den Weg, den der
+   Schritt nach slice-057 gelaufen ist. Liegt zwischen Ereignisversion und gesperrter Version eine Version mit
+   Herkunft aus dieser Instanz ohne Positionsbeleg, endet der Schritt nach `SPEC-401` Nr. 4 g); das ist der Wortlaut
+   von g), kein Zwischenausgang. Ob ein Handler aus slice-528 den Beleg nach `SPEC-401` Nr. 3 b) schreibt, trägt
+   slice-528; hier belegt eine gestellte Version ohne Positionsbeleg den Ausgang (Risiko in §6).
+2. **Zwischenausgang bei abweichendem Weg: Lesart (a), als
+   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47.** Weil O den gelaufenen Weg führt
+   (Punkt 1), weicht der gewählte Weg genau dann ab, wenn die Wahl nach `SPEC-401` Nr. 4 c) auf N fällt und N einen
+   anderen Weg als O führt. Gleicher Weg mit anderen Befehlsfeldern ist keine Abweichung und wirkt nach c) und d);
+   der Fallback nach d) wählt O und damit nie einen anderen Weg. Bei Abweichung prüft der Schritt N nicht vor
+   (`prepare` entfällt), rollt seine Transaktion zurück und beendet die Instanz im eigenen Commit mit
+   `EVALUATION_ERROR` ohne Wiederholung in `FAILED` (der bestehende endgültige Fehlerweg des Kerns). Es entstehen
+   kein Command-Eintrag, kein Wegwechsel, keine Folgeinstanz und kein `processSelection`: `SPEC-123` kennt
+   `REJECTED` allein für `PROVENANCE_MISSING`, und eine andere Form bliebe nach slice-544 in der Kette stehen. Das Log
+   nennt Code und Schritt ohne Werte. Die Spezifikation bleibt Zielbild und ändert sich nicht. Verworfen: (b) ist
+   Option C der ADR (allein die Ereignisversion), dort verworfen, und ließe die überholte Wirkung aus §1
+   festschreiben. (c) zieht `pathChanges`, `branchReturns` und die Wegwechselzahl in `commandId` nach, also den
+   Gegenstand von slice-544; die Rückführung „zu groß“ aus §4 tritt nicht ein. Für die Tabelle: f) gilt hier allein
+   bei der Wahl von O wegen einer betroffenen hinzugekommenen Identität; die Folgeinstanz beim bloßen Wegwechsel und
+   h) erster Fall (K-1) bleiben bei slice-544. Im Beispiel aus §1 endet eine Instanz, deren Weg am Befehl abweicht,
+   mit diesem Ausgang; „keine Zuweisung an P2“ gilt unverändert.
+3. **Bindung an `StepInputs`: bestätigt, Satz in `SPEC-457` Nr. 5 c).** `StepInputs` behält Felder und
+   Konstruktor; was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`. Damit
+   ändert sich keine Binärsignatur von `StepInputs`
+   ([Review vom 2026-12-09](../../../reviews/2026-12-09-slice-057-code.md) F-1). Prüfform: Der Diff von
+   `make port-signaturen-schreiben` ändert keine Zeile von `StepInputs`; das hält das Review.
+
+Akzeptiertes Negativ: Bis slice-544 bewirkt eine Instanz, deren Weg am Befehl abweicht, nichts mehr, auch keine
+Wirkung, die der N-Weg verlangte. Die Fremdänderung, die N trägt, hat ihr eigenes `ObjectChanged.v2` und damit eine
+eigene Instanz, soweit der Auslöser sie trifft. Der Ausgang steht als `FAILED` an der Instanz und im Log; ein
+Audit-Ereignis schreibt er nicht.
 
 Die Zustands- und Satztabelle folgt nach dem Commit der Entscheidung (§2).
 
