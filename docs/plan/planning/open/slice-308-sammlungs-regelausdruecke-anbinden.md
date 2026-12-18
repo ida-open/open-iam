@@ -46,6 +46,10 @@ Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
   Sammlungsoperatoren und typisierten Literalen.
 - Der interne Ausdruckswert erhält die Elementtypen aus SPEC-460. Registrierte persistierbare
   Attributtypen und deren Abbildung gelten nach SPEC-253.
+- Übernommen aus [slice-556](../in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
+  §1: `SPEC-460` Nr. 5 nennt `in` und `containsItem` in der Menge der Argumente mit gemeinsamem Typ; `INTEGER` und
+  `DECIMAL` mischen sich dort mit der Umwandlung nach `DECIMAL`. Das gilt für `in` und `containsItem` in Regeln und für
+  `in` in der Bedingung eines Berechtigungsmodells.
 
 ## 2. Definition of Done
 
@@ -65,7 +69,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen.
 - [ ] Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und Policy dasselbe
       Ergebnis. Ein PostgreSQL-Fall verwendet eine Mehrfachrelation und prüft das beobachtbare Regelelement
-      bei leerer, mehrfacher und erneut geladener Liste.
+      bei leerer, mehrfacher und erneut geladener Liste. `in` und `containsItem` nehmen `INTEGER` und `DECIMAL`
+      gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5, Übernahme aus slice-556 in §1), mit Fall in Regel
+      und Modell.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne

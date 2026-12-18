@@ -207,7 +207,7 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Zelle | Fälle |
 |---|---|
 | P1, P2, P3, P4, P5 | `PseudonymEqualityDecisionTest` je Zelle (Erlaubnis und Verbot mit `eq` und `ne`); `MutationConditionReaderTest` „bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen“ und „pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt“; Prüffall: `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich“ und „Pruefall liest einen pseudonymisierten Wert als Form“ |
-| P3v | `ReadableEqualityFormsTest` (Filter je Randform der Lesbarkeit: Zweck, `destroyedAt`, nicht in `keys`, lesbar mit `retiredAt`, `revokedAt`, `compromisedFrom`; „Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel“; `keys` wirft, läuft ab, liefert keine Liste; Ausfall nicht gehalten, Restfrist, ohne Provider); `PolicyQuellenTest` je Quelle der Basiskomposition (Autorisierung, Vergleich vorher und nachher, Vorschau); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
+| P3v | `ReadableEqualityFormsTest` (Filter je Randform der Lesbarkeit: Zweck, `destroyedAt`, nicht in `keys`, lesbar mit `retiredAt`, `revokedAt`, `compromisedFrom`; „Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel“; `keys` wirft, läuft ab, liefert keine Liste; Ausfall nicht gehalten, Restfrist, ohne Provider; „Restfrist endet mit der Entscheidung und folgt der kuerzeren Frist“ und „Error aus keys bleibt ein Error“ zu N-3 der Nachschau); `PolicyQuellenTest` je Quelle der Basiskomposition (Autorisierung, Vergleich vorher und nachher, Vorschau); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
 | P3m | `ReadableEqualityFormsTest` „Sicht ohne Mandant nennt keine Gleichheitsformen“ (neu) mit einer Quelle, die unter `INSTALLATION` Formen nennt, mit und ohne Provider |
 | P3r | `ReadableEqualityFormsTest` „Restfrist gilt auch ueber einer Quelle ohne Budget“ (neu) |
 | P7t | `PseudonymOwnAdvantageTest` „P7t gesetzter rueckfuehrbarer Wert ist nachher ueber seine Form bestimmt“ (neu), beide Stände |
@@ -246,6 +246,11 @@ Restausdruck) ist rot („P7n entfernter Wert ist fehlend und nicht offen“).
 **Mutationsproben zu P7t** im Wegwerfbaum aus `git archive` von `b3a3a599a`, Ausgangslauf grün, beide rot in „P7t
 gesetzter rueckfuehrbarer Wert ist nachher ueber seine Form bestimmt“: `D1.`-Glied in `pending` entfernt, Stand (ii)
 abgewiesen; `T1` neben `T1` in `PseudonymEquality` unbekannt statt nach Form verglichen, Stand (i) zugelassen.
+
+**Mutationsproben zu N-3 der Nachschau** im Wegwerfbaum aus `git archive` von `af3688408`, Ausgangslauf grün, je Probe
+`make test`, alle rot in `ReadableEqualityFormsTest`: Frist nach `withinPolicyBudget` nicht zurückgesetzt und
+geschachtelte Frist ohne Minimum („Restfrist endet mit der Entscheidung und folgt der kuerzeren Frist“); `Error` aus
+`keys` als keine Liste (`POLICY_UNAVAILABLE`) behandelt („Error aus keys bleibt ein Error“).
 
 ### Fall → Ziel
 
@@ -363,7 +368,10 @@ dasteht.
   Registrierung des Profils kein pseudonymisiertes Attribut führt und das Modell `eq` darüber dann nicht annimmt.
   Dasselbe gilt für `Basiskomposition` mit `pseudonymKeys` `null`. Die drei Quellen der Basiskomposition hält
   `PolicyQuellenTest`; die Quelle von `BlfModelComposition` hat keinen Fall, weil die Komposition beim Bau die
-  Datenhaltung braucht.
+  Datenhaltung braucht. Aus demselben Grund hat die Übergabe in `Basiskomposition` an `PolicyQuellen` (`pseudonymKeys`,
+  Verwendung von `comparison` und `preview`) keinen Unit-Fall (Nachschau N-3 (3)): Ohne
+  `tenantPolicyEnabled`, das die PostgreSQL-Registry verlangt, sind `comparison` und `preview` `null`. `null` statt Provider endet in `POLICY_UNAVAILABLE`, nie in `ALLOW`; dass
+  Vergleich und Vorschau die Quellen aus `PolicyQuellen` erhalten, hält das Review (`SPEC-388` Nr. 7 b)).
 - Grenze: Abfrage und Erklärung des Query-Ports haben keinen Fall, weil `PolicyQueryPort` in den Hauptquellen keine
   Umsetzung hat; die Erwartung „Abfrage `POLICY_UNAVAILABLE`“ aus P3v ist hier unerreichbar. Träger:
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), dessen Ziel
