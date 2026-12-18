@@ -2502,17 +2502,18 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      gilt je Mandant (SPEC-256 Nr. 11). Wo ein Aufruf eine Kennung vorgibt, wird eine Kennung, die nur ein anderer
      Mandant trägt, wie eine unbenutzte behandelt und verrät nichts.
 5. **Isolation im Persistenzadapter:** Der Persistenzadapter erzwingt `tenantId` in jeder Abfrage und jeder Mutation,
-   auch beim Lesen nach Kennung, bei der Gleichheitsauswahl, beim Löschen, bei der Prüfung der Eindeutigkeit und in
-   den Läufen im Hintergrund; kein Zugriff liest oder ändert eine Zeile eines anderen Mandanten. Liefert ein Speicher
-   oder die Lesesicht dennoch eine, auch ein eigener Adapter, der diese Pflicht verletzt, verwirft der Anwendungsfall
-   sie, bevor er etwas aus ihr bildet, als gäbe es sie nicht: Er folgt ihr nicht, liest sie nicht und fragt keinen
-   Wächter. Nach Kennung gelesen ergibt sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6. Liest er einen
-   Bestand, in einer Liste, einer Seite, einer Zählung, einer Prüfung oder einer Arbeit im Hintergrund, ist sie weder
-   Kandidat noch Treffer: Sie zählt weder gegen `limit` noch gegen eine Höchstzahl geprüfter Kandidaten wie
-   `POLICY_QUERY_SCAN_SIZE` (SPEC-387 Nr. 7 a)) noch in eine Anzahl, sie setzt weder `restrictedToReadable` noch ein
-   anderes Feld der Antwort, und kein `nextCursor` und kein `cursor` nennt sie oder ihre Stelle; die Seite liest weiter,
-   als fehlte sie. Das gilt für jede Antwort mit `restrictedToReadable` (SPEC-387 Nr. 7, SPEC-403 Nr. 2, SPEC-408,
-   SPEC-483, SPEC-489) und jede Seite nach SPEC-441 Nr. 4 a) (2). So gleicht die Antwort der für eine unbenutzte Kennung
+   auch beim Lesen nach Kennung, bei der Gleichheitsauswahl, beim Löschen, bei der Prüfung der Eindeutigkeit und in den
+   Läufen im Hintergrund; kein Zugriff liest oder ändert eine Zeile eines anderen Mandanten. Liefert ein Speicher oder
+   die Lesesicht dennoch eine, auch ein eigener Adapter, der diese Pflicht verletzt, verwirft der Anwendungsfall sie,
+   bevor er etwas aus ihr bildet, als gäbe es sie nicht: Er folgt ihr nicht, liest sie nicht und fragt keinen Wächter.
+   Nach Kennung gelesen ergibt sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6. Liest er einen Bestand, in
+   einer Liste, einer Seite, einer Zählung, einer Prüfung oder einer Arbeit im Hintergrund, ist sie weder Kandidat noch
+   Treffer: Sie zählt weder gegen `limit` noch gegen eine Höchstzahl geprüfter Kandidaten wie `POLICY_QUERY_SCAN_SIZE`
+   (SPEC-387 Nr. 7 a)) noch in eine Anzahl, sie setzt weder `restrictedToReadable` noch ein anderes Feld der Antwort und
+   geht in keinen Prüfwert ein, und kein `nextCursor` und kein `cursor` nennt sie oder ihre Stelle; die Seite liest
+   weiter, als fehlte sie. Das gilt für jede Antwort mit `restrictedToReadable`, darunter SPEC-312 Nr. 7 g) mit
+   `reviewerMissing` und `previewDigest`, SPEC-387 Nr. 7, SPEC-403 Nr. 2, SPEC-408, SPEC-456, SPEC-483 und SPEC-489, und
+   für jede Seite nach SPEC-441 Nr. 4 a) (2). So gleicht die Antwort der für eine unbenutzte Kennung
    ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)). Das Log nennt den Verstoß des
    Adapters ohne Werte und ohne Kennungen; die Antwort an den Aufrufer nennt ihn nicht. **Grenze:** Erkennbar ist dem
    Anwendungsfall allein eine gelieferte Zeile, die die `tenantId` eines anderen Mandanten trägt. Was der Adapter selbst
@@ -4234,8 +4235,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      unbekannter `typeId`, ein Feld außer `typeId`, `objectId` (allein bei `UPDATE_OBJECT`) und
      `properties.<attributeId>`, kein Feld `properties.*`, ein unbekanntes oder berechnetes Attribut, ein Feld
      `properties.<attributeId>` ohne Wert ((1)) und ein Wert, der nicht zum Typ des Attributs passt (SPEC-460), sind
-     `CommandRejected` mit `SCHEMA_VALIDATION_FAILED` (Nr. 3 e)): keine Wirkung, kein `NO_EFFECT` und kein gescheiterter
-     Versuch.
+     `CommandRejected` mit `SCHEMA_VALIDATION_FAILED` (Nr. 3 e)), ohne Wirkung und nie `NO_EFFECT`; Weg und Folge für
+     den Schritt nennt Nr. 3 e) (1) und (3): Wie jede andere Abweisung ist sie ein gescheiterter Versuch nach
+     `retryPolicy`, auch wenn die Activity die Ausnahme fängt.
      - (1) Ein Befehl eines Prozesses entfernt keinen Wert. Ein fehlender Wert eines Ausdrucks ist `EVALUATION_ERROR`
        (SPEC-462 Nr. 4); das Entfernen nach SPEC-440 Nr. 2 c) gibt es hier nicht.
      - (2) Ein pseudonymisiertes Attribut ist zulässig. Es zählt nach SPEC-440 Nr. 2 d) stets als Änderung, sodass
@@ -5233,7 +5235,9 @@ jeder.
    Bestätigen ruhender Beziehungen, das Bestätigen unbestimmter Werte (SPEC-403) und jede Verarbeitung nach SPEC-382
    Nr. 5 f). Für Konten und Zuordnungen in Zielen gilt daneben SPEC-404. Handelnde (`actors`) sind der aufrufende
    Principal, bei einer Rollenänderung, einer Änderung eines Zugriffsangebots, einer Zugriffsanfrage und dem Start
-   einer Kampagne auch die früher an ihr Handelnden, bei einer Verarbeitung ihre Urheber (Nr. 8). Läufe führender
+   einer Kampagne auch die früher an ihr Handelnden. Bei einer Verarbeitung ist der Handelnde der Eintrag nach SPEC-348
+   Nr. 11; ihre Urheber (Nr. 8) stehen in dessen `causes` und gelten für das Bewirkte als Handelnde, soweit sie
+   auslösend sind (SPEC-402 Nr. 9), ohne eigene Einträge in `actors` (SPEC-440 Nr. 6 b)). Läufe führender
    Quellen folgen SPEC-361; zeitgesteuerte Übergänge sind keine Handlung.
 3. **Eigene Person:** `P` sind alle Identitäten der Personen der `actors` (SPEC-348 Nr. 5), vor oder nach der Änderung,
    darunter die von ihnen verantworteten Dienstidentitäten, auch eine in derselben Änderung angelegte; ein Urheber zählt
@@ -27792,3 +27796,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Objektpfade der Engine, nachgeschärft: Eine Zeile eines anderen Mandanten aus Speicher oder Lesesicht gilt als nicht vorhanden und ist kein Ausfall, auch bei einem Adapter, der die Isolation verletzt (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a)); `POLICY_UNAVAILABLE` ohne Prüfung im Befehl allein auf Wegen, für die sie verlangt ist, nicht beim Zurückschreiben, bei zeitgesteuerten Übergängen und der Aktivierung; Aufwand der Prüfung auf Vorteile gezählt wie die Entscheidung (SPEC-386 Nr. 5, SPEC-391, SPEC-392); `StoreViolation` je meldender Operation für jeden Aufrufer (SPEC-441 Nr. 4 c)); erster Eintrag von `actors` stellt den `actor` des Audits, leeres `actors` ist verletzte Vorbedingung (SPEC-440 Nr. 6 b)); geführtes Attribut ohne Pseudonymisierung `ATTRIBUTE_SOURCE_MANAGED` (SPEC-366 Nr. 1 a)); `TransactionFailed` am Tresor kein Ausfall nach Nr. 5 (SPEC-236 Nr. 5 und 5 c)); `removeBlock` im Fallkatalog (`PERS-CT-25`); `objectId` allein bei `UPDATE_OBJECT`, `properties` Pflicht mit mindestens einem Attribut (SPEC-401 Nr. 1 e)); `E2E-055` mit `title` an beiden Objektbefehlen |
 | 2026-12-18 | Objektpfade der Engine, zweite Schärfung: Eine Zeile eines anderen Mandanten wird verworfen, bevor eine Anzahl, ein Feld, `restrictedToReadable`, ein Cursor, `limit` oder `POLICY_QUERY_SCAN_SIZE` sie sieht; Grenze auf gelieferte Zeilen, das Übrige halten die Isolationsfälle (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a) und Nr. 4 a) (2), SPEC-387 Nr. 7); erster Eintrag von `actors` je Weg, Systemakteur im Systemkontext ohne Identität und ohne Prüfung im Befehl, Urheber einer Verarbeitung allein in `causes`, weitere Einträge allein für früher Handelnde und Beteiligte eines Laufs (SPEC-440 Nr. 6 b)); `POLICY_UNAVAILABLE` ohne Prüfung allein bei Befehlen eines Principals oder Prozesses, jeder Lauf einer führenden Quelle hält nach SPEC-361 Nr. 2 zurück, Systemwege ohne Prüfung im Befehl (SPEC-386 Nr. 4 f) und Nr. 5); Vermerk des Verwerfens mit der Prüfung der Berechnung (SPEC-386 Nr. 9 a) (4)); Objektbefehl aus einer Activity bei der Ausführung geprüft, Verstöße `SCHEMA_VALIDATION_FAILED` als Abweisung (SPEC-401 Nr. 1 e)) |
 | 2026-12-18 | Policy, Modell und Provisionierung: Passung einer Aktion zur Ressource, `O` bei jedem Typ (SPEC-383); Datensätze im Prüffall mit `recordKind` und `recordId`, Listen innerhalb eines Eintrags als Mengen (SPEC-384 Nr. 4 d) und e)); Leseregeln für Datensätze, Doppel und den Ansatz eines Schritts mit `direction`, ohne `repeat` (SPEC-387 Nr. 9 b) (4)); eine Identität, die die Umsetzung im Mandanten nicht führt, wird bei jedem `active` verweigert (SPEC-382 Nr. 1 c) und Nr. 8, `POL-CT-24`); gescheiterte Transaktion des Übergangs nach `VERIFIED` nach einem schreibenden Aufruf führt nach `RECONCILING` (SPEC-119 Nr. 3, SPEC-253 Nr. 10 c)); ein Mandant ohne Zeile der Zeitzone erhält bei der Initialisierung die konfigurierte mit Ereignis ohne alte Zone (SPEC-339 Nr. 2, SPEC-341 Nr. 3); Quellbindung ohne Quellprofil ist ungültig, Quellprofil unter der Kennung eines Connectors bleibt zulässig (SPEC-357 Nr. 2); die Markierung teilnehmerpflichtig weist keine Löschung ab (SPEC-440 Nr. 6 i)); eine Vormerkung mit vergangenem Ende trägt in `planned` nicht bei (SPEC-388 Nr. 1 e) (2), `PRS-CT-01`); keine Voreinstellung an Ports und Verträgen von `open-iam-api` (SPEC-341 Nr. 10) |
+| 2026-12-18 | Objektpfade der Engine, dritte Schärfung: Eine Zeile eines anderen Mandanten geht in keinen Prüfwert ein; die Antworten mit `restrictedToReadable` sind ein „darunter“, ergänzt um die Vorschau einer Kampagne und das Ergebnis einer Auswertung (SPEC-300 Nr. 5); Verstoß eines Objektbefehls aus einer Activity folgt Weg und Folge jeder Abweisung, gescheiterter Versuch nach `retryPolicy` (SPEC-401 Nr. 1 e)); bei einer Verarbeitung ist der Handelnde der Eintrag mit den Urhebern in `causes` (SPEC-386 Nr. 2) |
