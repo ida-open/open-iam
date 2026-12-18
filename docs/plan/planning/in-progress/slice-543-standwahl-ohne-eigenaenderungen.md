@@ -180,16 +180,18 @@ des gebauten Stands und steht im Carveout, Punkt 3 präzisiert eine Vertragsform
    Attributposition des auslösenden Objekts: `CREATE_OBJECT` und `UPDATE_OBJECT` haben keinen Handler
    ([slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md)), Relations- und Zuweisungsbefehle
    schreiben keine Attributposition. Die Menge der Eigenänderungen ist leer, und O allein aus der Ereignisversion ist
-   ihr Spezialfall, keine Abweichung. Folge für die Tabelle: Bei gleichem gebundenem Stand führt O den Weg, den der
-   Schritt nach slice-057 gelaufen ist. Liegt zwischen Ereignisversion und gesperrter Version eine Version mit
-   Herkunft aus dieser Instanz ohne Positionsbeleg, endet der Schritt nach `SPEC-401` Nr. 4 g); das ist der Wortlaut
-   von g), kein Zwischenausgang. Ob ein Handler aus slice-528 den Beleg nach `SPEC-401` Nr. 3 b) schreibt, trägt
-   slice-528; hier belegt eine gestellte Version ohne Positionsbeleg den Ausgang (Risiko in §6).
+   ihr Spezialfall, keine Abweichung. Den gelaufenen Weg führt O damit nicht: Er entstand am Stand des
+   Regelschritts (`SPEC-462` Nr. 2 c)), O liest die Ereignisversion. Liegt zwischen Ereignisversion und gesperrter
+   Version eine Version mit Herkunft aus dieser Instanz ohne Positionsbeleg, endet der Schritt nach `SPEC-401` Nr. 4
+   g); das ist der Wortlaut von g), kein Zwischenausgang. Ob ein Handler aus slice-528 den Beleg nach `SPEC-401`
+   Nr. 3 b) schreibt, trägt slice-528; hier belegt eine gestellte Version ohne Positionsbeleg den Ausgang (Risiko
+   in §6).
 2. **Zwischenausgang bei abweichendem Weg: Lesart (a), als
-   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47.** Weil O den gelaufenen Weg führt
-   (Punkt 1), weicht der gewählte Weg genau dann ab, wenn die Wahl nach `SPEC-401` Nr. 4 c) auf N fällt und N einen
-   anderen Weg als O führt. Gleicher Weg mit anderen Befehlsfeldern ist keine Abweichung und wirkt nach c) und d);
-   der Fallback nach d) wählt O und damit nie einen anderen Weg. Bei Abweichung prüft der Schritt N nicht vor
+   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47.** Verglichen wird der Weg des
+   gewählten Kandidaten mit dem gelaufenen, nicht mit O: nach der Wahl nach `SPEC-401` Nr. 4 c) und erneut nach dem
+   Rückgriff auf O nach d). O weicht ab, wenn vor dem Regelschritt eine Fremdänderung lag; `SPEC-401` Nr. 4 d)
+   („Führt O zum Wegwechsel, wirkt e).“) sieht das vor. Gleicher Weg mit anderen Befehlsfeldern ist keine
+   Abweichung und wirkt nach c) und d). Bei Abweichung bereitet der Schritt den gewählten Kandidaten nicht vor
    (`prepare` entfällt), rollt seine Transaktion zurück und beendet die Instanz im eigenen Commit mit
    `EVALUATION_ERROR` ohne Wiederholung in `FAILED` (der bestehende endgültige Fehlerweg des Kerns). Es entstehen
    kein Command-Eintrag, kein Wegwechsel, keine Folgeinstanz und kein `processSelection`: `SPEC-123` kennt
@@ -199,8 +201,10 @@ des gebauten Stands und steht im Carveout, Punkt 3 präzisiert eine Vertragsform
    festschreiben. (c) zieht `pathChanges`, `branchReturns` und die Wegwechselzahl in `commandId` nach, also den
    Gegenstand von slice-544; die Rückführung „zu groß“ aus §4 tritt nicht ein. Für die Tabelle: f) gilt hier allein
    bei der Wahl von O wegen einer betroffenen hinzugekommenen Identität; die Folgeinstanz beim bloßen Wegwechsel und
-   h) erster Fall (K-1) bleiben bei slice-544. Im Beispiel aus §1 endet eine Instanz, deren Weg am Befehl abweicht,
-   mit diesem Ausgang; „keine Zuweisung an P2“ gilt unverändert.
+   h) erster Fall (K-1) bleiben bei slice-544. Im Beispiel aus §1 endet I1 mit diesem Ausgang: Die Wahl fällt
+   wegen der hinzugekommenen Identität P2 auf O, und O führt nicht den auf `berichte` gelaufenen Weg. I2 endet mit
+   `OWN_ADVANTAGE_REJECTED`; „keine Zuweisung an P2“ gilt unverändert. Korrigiert am 2026-12-18 nach dem Befund im
+   Startabgleich; die Lesart des Codes ist bestätigt, Code und Fälle ändern sich nicht.
 3. **Bindung an `StepInputs`: bestätigt, Satz in `SPEC-457` Nr. 5 c).** `StepInputs` behält Felder und
    Konstruktor; was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`. Damit
    ändert sich keine Binärsignatur von `StepInputs`
@@ -208,9 +212,9 @@ des gebauten Stands und steht im Carveout, Punkt 3 präzisiert eine Vertragsform
    `make port-signaturen-schreiben` ändert keine Zeile von `StepInputs`; das hält das Review.
 
 Akzeptiertes Negativ: Bis slice-544 bewirkt eine Instanz, deren Weg am Befehl abweicht, nichts mehr, auch keine
-Wirkung, die der N-Weg verlangte. Die Fremdänderung, die N trägt, hat ihr eigenes `ObjectChanged.v2` und damit eine
-eigene Instanz, soweit der Auslöser sie trifft. Der Ausgang steht als `FAILED` an der Instanz und im Log; ein
-Audit-Ereignis schreibt er nicht.
+Wirkung, die der gewählte Weg verlangte, und keine Folgeinstanz nach f) bei Wahl von O. Die Fremdänderung, die N
+trägt, hat ihr eigenes `ObjectChanged.v2` und damit eine eigene Instanz, soweit der Auslöser sie trifft. Der Ausgang
+steht als `FAILED` an der Instanz und im Log; ein Audit-Ereignis schreibt er nicht.
 
 ### Startabgleich vor dem Code (2026-12-18, Implementer)
 
