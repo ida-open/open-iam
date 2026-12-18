@@ -5,11 +5,14 @@ import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -197,9 +200,9 @@ class RulePackageCatalogTest {
     }
 
     /**
-     * Dass `RuleChecker.check` eine gespeicherte Definition mit erreichbarer Anlage liest und allein
-     * `checkCreationPaths` sie abweist, gilt so im Code; die Spezifikation nennt die Zulassung bei der Paketübergabe
-     * und für bereits aktive Fassungen eine Nachfolgefassung, nicht das Lesen einer gespeicherten Definition.
+     * Eine gespeicherte Definition mit Anlage im Rückkehrbereich bleibt lesbar: `RuleChecker.check`, das auch beim
+     * Laden und Lesen gespeicherter Stände läuft, nimmt sie ohne Befund an; allein `checkCreationPaths`, die Prüfung
+     * bei Übergabe und Aktivierung, weist sie ab.
      *
      * @spec SPEC-462 Nr. 1 a)
      */
@@ -211,6 +214,58 @@ class RulePackageCatalogTest {
         assertEquals("create", saved.processes.single().steps.last().stepId)
         assertEquals(emptyList<Any>(), RuleChecker.check(saved, bound::snapshot, createDeclaration))
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.checkCreationPaths(saved) })
+    }
+
+    /**
+     * Ersetzt in den Datensätzen des Mandanten den Stand [twin] durch [file] mit derselben `packageId` und `version`:
+     * Digest, Inhalt und Unterschriften, wie sie ein Katalog vor der Prüfung der Rückkehrziele entgegengenommen hätte.
+     */
+    private fun replaceStand(twin: RuleStand, file: ByteArray) {
+        val read = PackageEnvelope.read(file)
+        val signatures = fixture.read { tx ->
+            PackageApprovals(CatalogFixture.INSTALLATION, { fixture.allowlist })
+                .receive(tx, tenant, read, fixture.approval(file), null, fixture.now).json()
+        }
+        val old = TypedValue.Text(twin.digest)
+        fun swap(value: RecordValue?) = if (value == old) TypedValue.Text(read.digest) else value
+        records.rows = records.rows.mapValues { (table, rows) ->
+            rows.entries.associate { (key, record) ->
+                val replaced = table.second == RulePackageCatalog.RECEIPT && record.fields["digest"] == old
+                val content = if (!replaced) emptyMap() else
+                    mapOf("content" to TypedValue.Text(read.canonical), "signatures" to TypedValue.Text(signatures))
+                key.map { swap(it)!! } to Record(record.fields.mapValues { (_, value) -> swap(value) } + content)
+            }
+        }
+    }
+
+    /**
+     * Ein aktiver Stand mit Anlage im Rückkehrbereich, entgegengenommen vor der Prüfung der Rückkehrziele: Das Laden
+     * liefert ihn, und die Aktivierung eines anderen Pakets liest ihn für die gemeinsame Prüfung, ohne ihn
+     * abzuweisen. Die Aktivierung einer neuen Version derselben Form prüft die Rückkehrziele und weist sie mit
+     * `PROCESS_DEFINITION_INVALID` ab.
+     *
+     * @spec SPEC-462 Nr. 1 a)
+     */
+    @Test
+    fun `ein aktiver Altstand mit Anlage im Rueckkehrbereich bleibt ladbar, seine neue Version nicht aktivierbar`() {
+        val bound = fixture.catalog(declarations = createDeclaration)
+        val allowed = noteCreationPlan(createNote, checkNote, noteBranch("END"))
+        val returning = noteCreationPlan(checkNote, noteBranch("create"), createNote)
+        fun second(file: ByteArray) = file.decodeToString().replace("\"version\":\"1\"", "\"version\":\"2\"").toByteArray()
+        val old = bound.submit(context(), allowed, fixture.approval(allowed)).stand
+        bound.activate(context(), old.packageId, old.version, old.digest)
+        replaceStand(old, returning)
+        val reloaded = fixture.catalog(declarations = createDeclaration)
+
+        val loaded = fixture.read { tx -> reloaded.standContent(tx, tenant, "notes", "1") }
+        assertEquals(PackageEnvelope.read(returning).canonical, loaded!!.canonical)
+        val other = reloaded.submit(context(), pkg(), fixture.approval(pkg())).stand
+        reloaded.activate(context(), other.packageId, other.version, other.digest)
+        val draft = reloaded.submit(context(), second(allowed), fixture.approval(second(allowed))).stand
+        replaceStand(draft, second(returning))
+        val digest = PackageEnvelope.read(second(returning)).digest
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { reloaded.activate(context(), "notes", "2", digest) })
+        fixture.read { tx -> assertEquals(listOf(other, loaded.stand), reloaded.activeStands(tx, tenant)) }
     }
 
     /** @spec SPEC-462 Nr. 1 a) */
@@ -245,10 +300,8 @@ class RulePackageCatalogTest {
     }
 
     /**
-     * Der Fall prüft `ACCESS_DENIED` ohne Wirkung; im Audit steht allein das Ereignis der Übergabe. Der
-     * Autorisierungsschritt des Falls wirft eine einfache `BlfException` ohne Ereignis; das `REJECTED`-Ereignis einer
-     * Abweisung, das die Spezifikation nennt (SPEC-041 e) und h)), prüft der Fall nicht. Der Code erfasst es über
-     * `AuditedAuthorizationRejection`.
+     * Verweigert die Policy `submit` oder `activate` (`ACCESS_DENIED`), bleibt der Aufruf ohne Wirkung und ohne
+     * Ereignis; im Audit steht allein das Ereignis der gelungenen Übergabe.
      *
      * @spec SPEC-041 g) (4)
      */

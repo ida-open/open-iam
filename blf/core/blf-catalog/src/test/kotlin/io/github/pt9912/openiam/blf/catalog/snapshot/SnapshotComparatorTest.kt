@@ -95,8 +95,8 @@ class SnapshotComparatorTest {
     }
 
     /**
-     * Die zweite Hälfte gilt so im Code: Ohne `version` zählt der Inhalt; die Spezifikation nennt eine leere `version`
-     * nicht.
+     * Zwei Snapshots mit gleicher, nicht leerer `version` sind trotz verschiedenem Inhalt kompatibel mit leerer Liste;
+     * zwei mit leerer `version` vergleicht die Funktion nach ihrem Inhalt.
      */
     @Test
     fun `gleiche version ist kompatibel mit leerer Liste, ohne version zählt der Inhalt`() {

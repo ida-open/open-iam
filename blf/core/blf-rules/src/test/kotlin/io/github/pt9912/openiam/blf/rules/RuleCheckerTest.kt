@@ -342,9 +342,10 @@ class RuleCheckerTest {
     )
 
     /**
-     * Unter der eigenen Deklaration des Falls gilt `identityId` als `TEXT`; die Spezifikation nennt `UUID`. Der Fall
-     * belegt, dass die Typen der Felder aus den `ProcessDeclarations` kommen, und prüft mit der Deklaration der
-     * Spezifikation, dass `identityId` als `UUID` gilt.
+     * Mit der Deklaration der Spezifikation (`identityId` und `roleId` als `UUID`) weist die Prüfung `given_name`
+     * (`TEXT`) für `identityId` ab. Die abweichenden Deklarationen sind Gegenproben dafür, dass der Typ eines Felds aus
+     * den `ProcessDeclarations` kommt: Mit `identityId` als `TEXT` gilt `given_name`, mit `roleId` als `TEXT` gilt das
+     * UUID-Literal nicht.
      *
      * @spec SPEC-457 Nr. 3
      * @spec SPEC-462 Nr. 4

@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
@@ -102,8 +103,8 @@ internal class PackageApprovals(
     private val allowlist: TenantAllowlist? = null,
 ) {
     init {
-        require(INSTALLATION_ID.matches(installationId)) {
-            "INSTALLATION_CONFIGURATION_INVALID: INSTALLATION_ID nach SPEC-354"
+        if (!INSTALLATION_ID.matches(installationId)) {
+            throw InitializationFailed(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "INSTALLATION_ID")
         }
     }
 

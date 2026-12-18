@@ -162,12 +162,11 @@ class SchemaQueryTest {
 
     /**
      * Ein fehlender Mandant ergibt `TENANT_CONTEXT_MISSING`, eine Korrelationskennung falscher Form
-     * `SCHEMA_VALIDATION_FAILED`, jeweils ohne Transaktion. Eine `tenantId` ohne gültige Form (`a b`, leer) ergibt
-     * `TENANT_UNKNOWN` ohne Transaktion; Nr. 3 b) nennt allein den unbekannten Mandanten, dessen Satz in der
-     * Transaktion gelesen wird, und lässt offen, ob dies für eine solche Kennung gilt.
+     * `SCHEMA_VALIDATION_FAILED`, jeweils ohne Transaktion. Eine `tenantId` ohne die Form des Mandantensatzes (`a b`,
+     * leer) ergibt `TENANT_UNKNOWN`, ohne dass eine Transaktion beginnt.
      *
      * @spec SPEC-255 Nr. 5
-     * @spec SPEC-300 Nr. 3
+     * @spec SPEC-300 Nr. 3 a) und b)
      * @spec SPEC-042 h)
      */
     @Test

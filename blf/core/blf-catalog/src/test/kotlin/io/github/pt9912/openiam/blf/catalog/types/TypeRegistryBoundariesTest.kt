@@ -105,9 +105,12 @@ class TypeRegistryBoundariesTest {
     }
 
     /**
-     * Der volle Meldungstext der Fehler gilt so im Code; die Spezifikation nennt Code und Feldpfad, nicht den Text.
+     * Eine Erweiterung und eine Relation, deren Ziel ein Typ mit fehlerhafter Klasse ist, ergeben keinen eigenen
+     * Fehler: Die Meldung beginnt mit dem Feldpfad der Klasse und `: `, obwohl der Feldpfad eines Folgefehlers
+     * (`identity` bzw. `follow_a.to_b`) kleiner wäre. Dass der Grund keinen Wert der Deklaration nennt, prüft
+     * `TypeRegistryInvalidTest` „die Meldung nennt einen Grund und keinen Wert der Deklaration“.
      *
-     * @spec SPEC-253 Nr. 4 f)
+     * @spec SPEC-253 Nr. 4 f) (3) und (4)
      */
     @Test
     fun `der Fehler einer Klasse steht allein, auch wenn eine Erweiterung oder eine Relation auf sie zeigt`() {
@@ -117,24 +120,17 @@ class TypeRegistryBoundariesTest {
                 listOf(FollowSource::class.java, FollowTarget::class.java) to "follow_b.1st",
             ),
         )
-        assertEquals(
-            "identity.GivenName: attributeId nicht [a-z][A-Za-z0-9_]* mit höchstens 40 Zeichen",
-            rejectionOf(IdentityBroken::class.java, DepartmentExtension::class.java)!!.message,
-        )
     }
 
     /**
-     * Die Meldung „kein eindeutiger Konstruktor“ gilt so im Code; die Spezifikation nennt sie nicht.
+     * Zwei Konstruktoren mit gleich vielen Parametern enden mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad
+     * `two_constructors`.
      *
      * @spec SPEC-253 Nr. 4 f)
      */
     @Test
     fun `zwei Konstruktoren mit gleich vielen Parametern sind kein eindeutiger Konstruktor`() {
         assertRejections(listOf(listOf(TwoConstructors::class.java) to "two_constructors"))
-        assertEquals(
-            "two_constructors: kein eindeutiger Konstruktor",
-            rejectionOf(TwoConstructors::class.java)!!.message,
-        )
     }
 
     /** @spec SPEC-253 Nr. 4 g) */
@@ -154,27 +150,27 @@ class TypeRegistryBoundariesTest {
     }
 
     /**
-     * Der Rumpf prüft allein die beiden Meldungstexte, die so im Code gelten; den Code
-     * `TYPE_REGISTRATION_INVALID` der Festlegung prüft er nicht.
+     * Eine Java-Klasse, die kein Record ist, mit zwei Feldern gleichen Typs und eine, deren Felder im Typ nicht zu den
+     * Parametern passen, enden mit `TYPE_REGISTRATION_INVALID` und ihrem Feldpfad `java_ambiguous` bzw.
+     * `java_mismatch`.
      *
      * @spec SPEC-253 Nr. 4 g)
      */
     @Test
     fun `eine Java-Klasse mit vertauschten Parametern gleichen Typs ist nicht eindeutig, bei anderen Typen nicht lesbar`() {
-        assertEquals(
-            "java_ambiguous: Zuordnung der Konstruktorparameter zu den Feldern nicht eindeutig",
-            rejectionOf(JavaClassTypes.Ambiguous::class.java)!!.message,
-        )
-        assertEquals(
-            "java_mismatch: Konstruktorfelder nicht lesbar",
-            rejectionOf(JavaClassTypes.Mismatch::class.java)!!.message,
+        assertRejections(
+            listOf(
+                listOf(JavaClassTypes.Ambiguous::class.java) to "java_ambiguous",
+                listOf(JavaClassTypes.Mismatch::class.java) to "java_mismatch",
+            ),
         )
     }
 
     /**
-     * Der Fehlercode eines nicht ladbaren Providers gilt so im Code; die Spezifikation nennt den Fehler der Deklaration.
+     * Ein Provider, dessen Typklassen sich nicht laden lassen, endet mit `TYPE_REGISTRATION_INVALID` und dem binären
+     * Namen der Providerklasse (`Class.getName`) als Feldpfad.
      *
-     * @spec SPEC-253 Nr. 4 f)
+     * @spec SPEC-253 Nr. 4 f) (1) und (2)
      */
     @Test
     fun `ein Provider, dessen Klassen sich nicht laden lassen, scheitert als Ganzes`() {
@@ -183,7 +179,6 @@ class TypeRegistryBoundariesTest {
         }
         val failure = assertThrows<BlfException> { TypeRegistry.register(listOf(broken)) }
         assertEquals(ErrorCode.TYPE_REGISTRATION_INVALID, failure.code)
-        assertTrue(failure.message!!.endsWith(": die Typklassen des Providers sind nicht ladbar"), failure.message)
-        assertTrue(!failure.message!!.contains("fehlt"), failure.message)
+        assertTrue(failure.message!!.startsWith("${broken.javaClass.name}: "), failure.message)
     }
 }

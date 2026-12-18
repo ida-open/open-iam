@@ -38,6 +38,16 @@ Tokens oder Secrets (`SPEC-123` e), `SPEC-442` Nr. 3). Heute schreibt der Weg ke
 Befund: `slice-039` §7, Liste Nr. 12; Verifikation von `slice-039` V-2. Nicht gebaut und ohne Abweichung, deshalb ohne
 Carveout.
 
+Zum Weg gehören die Ablehnungen von `DefaultAuthorizationStep` (`blf-security`), die kein Ereignis erzeugen und am Stand
+kein Log schreiben: `ACCESS_DENIED` für den Systemaussteller in `resolve`, `TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN`
+und `TENANT_SUSPENDED` in `resolve`, `ACCESS_DENIED` für eine reservierte Aktion ohne Security Officer, `ACCESS_DENIED`
+bei `DENY` der Policy (auch für `submit` und `activate` des Katalogs, `SPEC-041` g) (4)), `POLICY_UNAVAILABLE` ohne
+Lesesicht und bei `HIDE` außerhalb des Lesens von Attributen, und der Code einer gescheiterten Entscheidung ohne
+abgewiesenen Stand. Ein Eintrag schon heute schreibt `AuthorizationLog` allein für den Ausfall des Providers, den
+Abbruch und die inaktive Identität; die Ablehnungen mit `AuditedAuthorizationRejection` erzeugen ein Ereignis und
+gehören nicht dazu. Der Fall zu `DENY` prüft zugleich, dass keine `AuditedAuthorizationRejection` entsteht (`SPEC-041`
+g) (4)); `SecurityTest` prüft am Stand allein `BlfException`. Eingang: Review von slice-444 (Spec F-1, Code F-4, F-5).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Spans, Metriken und der OTLP-Export (`SPEC-455` übrige Operationen) — `wave-006-adapter` mit `blf-observability-otel`.
@@ -77,6 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-engine` (`ObjectComponent`) | update | Logeintrag je Ablehnung |
+| `blf-security` (`DefaultAuthorizationStep`, `AuthorizationLog`) | update | Logeintrag je Ablehnung aus §1 ohne Ereignis |
 | Basiskomposition der Referenzanwendung | update | Umsetzung von `ObservabilityPort`, die Logeinträge ausgibt |
 | Tests | neu / update | je Ablehnung ein Fall |
 
