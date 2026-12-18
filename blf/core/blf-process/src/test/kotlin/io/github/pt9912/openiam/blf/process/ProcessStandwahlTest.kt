@@ -59,6 +59,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
@@ -73,7 +74,8 @@ import org.junit.jupiter.api.Test
  * im Speicher. Die Definition prüft die Abteilung (`dept` gleich `berichte`), verzweigt und weist dann zu; die
  * Auswertung der Kandidaten liest `dept` für die Regel, `owner` für `identityId` (ohne `owner` die Kennung des Objekts)
  * und `role` für `roleId`. Der Handler weist mit `OWN_ADVANTAGE_REJECTED` ab, wenn ein Urheber die Identität des
- * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt. Die Auswertung
+ * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt, eine
+ * `RejectedRulePackageLoad` aus einem Ladevertrag, der sie im Vorgang vermerkt. Die Auswertung
  * der Kandidaten wirft [chooseFailure], die Anwendung [applyFailure], wenn gesetzt.
  *
  * @spec SPEC-401 Nr. 4
@@ -203,7 +205,9 @@ class ProcessStandwahlTest {
             if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
                 throw CommandRejected("OWN_ADVANTAGE_REJECTED")
             }
-            prepareFailure?.let { throw it }
+            prepareFailure?.let { failure ->
+                if (failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure } else throw failure
+            }
             return object : PreparedProcessCommand {
                 override val outcome = CommandResult.Outcome.APPLIED
                 val values = fields
