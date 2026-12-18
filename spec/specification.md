@@ -2193,7 +2193,7 @@ Pakets wird nicht ausgewertet.
     SPEC-384 Nr. 6; Pakete der Installation sind allein ihr Modell und werden im Verwaltungskontext (SPEC-301 Nr. 3)
     übergeben. Bei einem Modell gelten zusätzlich Inhaltsprüfung und Prüffälle (SPEC-384 Nr. 3 bis Nr. 5). Verweigert
     die Policy `submit` oder `activate` eines Regelpakets (`ACCESS_DENIED`), ist das keine Abweisung nach e): Es
-    entsteht kein Ereignis nach h), das Log nennt die Abweisung (SPEC-123 e)).
+    entsteht kein Ereignis nach h).
   - (5) Entgegennahmen und Zähler stehen im Grundschema von `blf-catalog` (`blf_rule_package_receipt` je Mandant,
     `blf_installation_package_receipt` der Installation, SPEC-446 Nr. 5).
 - h) **Audit:** `submit` und `activate` erzeugen `RULE_PACKAGE_CHANGE` (SPEC-123, bei der Installation SPEC-352) mit
@@ -24381,9 +24381,10 @@ Gegenstand der Abschnitte dieses Kapitels:
      Ganzes, ohne Teilzustand.
      - (1) **Provider:** Ein Provider (Nr. 4 a)), der sich nicht laden lässt oder dessen Liste der Typklassen sich
        nicht lesen oder nicht laden lässt, ist ein Fehler der Deklaration seines Typmoduls.
-     - (2) **Feldpfad ohne `typeId`:** Fehlt eine gültige `typeId`, steht an ihrer Stelle der voll qualifizierte
-       Name der Klasse (der Typklasse bzw. des Providers); bei einem Provider, den der `ServiceLoader` nicht laden
-       kann, steht dort `TypeModuleProvider`.
+     - (2) **Feldpfad ohne `typeId`:** Fehlt eine gültige `typeId`, steht an ihrer Stelle der binäre Name der Klasse
+       (der Typklasse bzw. des Providers), wie ihn `Class.getName` liefert, bei einer verschachtelten Klasse also
+       `a.b.Aussen$Innen`; bei einem Provider, den der `ServiceLoader` nicht laden kann, steht dort
+       `TypeModuleProvider`.
      - (3) **Meldung:** Die Meldung des Fehlers beginnt mit dem Feldpfad und `: `. Der Grund danach nennt keinen
        Wert der Deklaration; sein Wortlaut ist nicht festgelegt.
      - (4) **Mehrere Fehler:** Gemeldet wird der Fehler mit dem kleinsten Feldpfad (Vergleich der Zeichen nach ihrem
@@ -27582,3 +27583,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: `execute` allein außerhalb der Standwahl, Kern ohne Standwahl ohne Bindung unter Nr. 4, Schritt ohne Bindung auf dem `EVALUATION_ERROR`-Pfad (SPEC-401 Nr. 3 b)) |
 | 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |
 | 2026-12-18 | Reaktionen an den Rändern von Typregistrierung, Mandantenprüfung, Snapshot-Vergleich und Prozesskern: Provider als Deklaration seines Typmoduls, Feldpfad ohne `typeId`, Form der Meldung, kleinster Feldpfad bei mehreren Fehlern ohne Folgefehler (SPEC-253 Nr. 4 f)); `tenantId` ohne Form ist `TENANT_UNKNOWN` ohne Transaktion (SPEC-300 Nr. 3 b)); leere `version` im Vergleich (SPEC-255 Nr. 3); nicht lesbare Zeile an `ProcessStarter` (SPEC-440 Nr. 6 h)); verweigertes `submit` und `activate` eines Regelpakets ohne Ereignis (SPEC-041 g) (4)); Wiederholung eines Prozessbefehls mit geteilter Sperre und Neubeginn ohne Versuch (SPEC-401 Nr. 3 c)); Prüfung der Rückkehrziele allein bei Übergabe und Aktivierung (SPEC-462 Nr. 1 a)); gescheiterte Arbeit des Prozess-Workers hält die andere nicht auf (SPEC-462 Nr. 6 e)); betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| 2026-12-18 | Feldpfad ohne `typeId` nennt den binären Namen der Klasse (SPEC-253 Nr. 4 f) (2)); eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets sagt nichts mehr über das Log (SPEC-041 g) (4)) |
