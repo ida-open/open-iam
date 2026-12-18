@@ -185,7 +185,7 @@ Vermerk ändert keinen Typ und keinen Weg außerhalb der Fangstellen.
   `POLICY_UNAVAILABLE`, Ereignis `LOADED` mit dem Stand und dem Code der Abweisung; `RuleStands` mit falschem Digest →
   Code der Abweisung, Ereignis `LOADED`; `SPEC-041` i), `SPEC-442` Nr. 1. Kontrolle Regeln:
   `RecalculationLoadAuditTest` „falscher Digest verwirft die Mutation …“; Modell: neuer Fall.
-- O2 `ObjectTransactions.executePrepared`, fremd: `ObjectStore.delete` wirft einen der vier Typen → die Operation
+- O2 `ObjectTransactions.executePrepared`, fremd: `ObjectStore.update` wirft einen der vier Typen → die Operation
   scheitert mit dem Code der Ausnahme ohne Stand, keine Wirkung, kein Ereignis `RULE_PACKAGE_CHANGE`; eine
   `IllegalArgumentException` erreicht den Aufrufer unverändert. Für eine fremde Ausnahme verlangt kein Abschnitt ein
   Ereignis, `SPEC-442` gilt nicht (Satz 2 dort).
@@ -247,22 +247,22 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
 - `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
   Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt.
 
-**Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, mit dem engen
-Testlauf des Moduls; jede ist rot. Die Mutation macht die Stelle so, wie sie vor dem Slice war, oder weitet einen engen
-Fang auf die Operation.
+**Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, die Zeilen
+zu K2, O1, O2, O3 und C1 auf `52135102a` (Fälle in eigenen Klassen), mit dem engen Testlauf des Moduls; jede ist rot.
+Die Mutation macht die Stelle so, wie sie vor dem Slice war, oder weitet einen engen Fang auf die Operation.
 
 | Stelle (Zelle) | Mutation | rot wird |
 |---|---|---|
-| `Rejection.unless` (K2, K3) | `noted` nicht gefragt: jede Ladeabweisung trägt den Stand | `FreigabenachweisTest` „Ausnahme eines anderen Vertrags in der Pruefung der Aktivierung ist kein Ladevorgang“, `ModellKatalogTest` „eine Ladeabweisung aus der Pruefung bei der Entgegennahme ist kein Ladevorgang“ |
+| `Rejection.unless` (K2, K3) | `noted` nicht gefragt: jede Ladeabweisung trägt den Stand | `FremderVertragInDerAktivierungTest` „Ausnahme eines anderen Vertrags in der Pruefung der Aktivierung ist kein Ladevorgang“, `ModellKatalogTest` „eine Ladeabweisung aus der Pruefung bei der Entgegennahme ist kein Ladevorgang“ |
 | `modelCandidate` (K4) | jede `BlfException` des Blocks wird `RejectedModelLoad` | `ModellKatalogTest` „ein Lesefehler beim Laden des Modellstands fuer den Compiler ist kein Ladevorgang“ |
 | `checkedLoad` vermerkt (K1) | ohne `LoadRejections.rules` | `FreigabenachweisTest` „Aktivierung mit beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang“ |
-| `executePrepared` (O2, O3) | ohne `withoutStand` für nicht vermerkte | `ObjectMutationCommandRightsTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
-| Modellquelle vermerkt (O1) | `models.active` ohne `LoadRejections.model` | `ObjectMutationCommandRightsTest` „eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit“ |
+| `executePrepared` (O2, O3) | ohne `withoutStand` für nicht vermerkte | `FremderVertragInDerObjektoperationTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
+| Modellquelle vermerkt (O1) | `models.active` ohne `LoadRejections.model` | `FremderVertragInDerObjektoperationTest` „eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit“ |
 | `RuleStands` vermerkt (O1, R1, R3) | `active` und `of` ohne `LoadRejections.rules` | `RecalculationLoadAuditTest` „falscher Digest verwirft die Mutation …“, „Neuberechnung mit falschem Digest …“, „abgelaufene letzte Lease holt das Ladeaudit …“ |
 | `processJob` (R2) | Stand nach dem Typ | `RecalculationLoadAuditTest` „Ausnahme eines anderen Vertrags im Versuch zaehlt ohne Ladeaudit“ |
 | `expireFailure` (R4) | Stand nach dem Typ | `RecalculationLoadAuditTest` „Ausnahme eines anderen Vertrags in der Pruefung der letzten Lease traegt keinen Stand“ |
 | `verifiedStand` (A2) | Fang um `materialize` | `RuleActivationWorkTest` „Ladeabweisung eines anderen Vertrags im Lauf ist kein Ladevorgang“ |
-| `ObjectComponent.checkActiveModel` (C1, O3) | Fang des Modells um das Löschen der Zeile | `ObjectMutationCommandRightsTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
+| `ObjectComponent.checkActiveModel` (C1, O3) | Fang des Modells um die ganze Operation ohne gebundene Prüfung | `FremderVertragInDerObjektoperationTest` „Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang“ |
 | `ObjectProcessRelationCommands.checkActiveModel` (P2) | Fang des Modells um den ganzen Befehl | `ObjectProcessRelationCommandsTest` „ohne gebundene Pruefung traegt allein das Laden des Modells den Stand“ |
 | `DefaultAuthorizationStep` (S2) | Lesesicht ohne Fang der `RejectedModelLoad` | `SecurityTest` „eine Ladeabweisung traegt den Stand allein aus der Policy, nicht aus der Lesesicht“ |
 
