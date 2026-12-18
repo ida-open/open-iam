@@ -140,7 +140,7 @@ vergessen wird.
 | [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) | Objektbefehle eines Prozesses | SPEC-401, SPEC-457, SPEC-460, SPEC-462 |
 | [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) | Auslösende Urhebereinträge nach ihrer Rolle in Handler und Zuweisungsschranke | SPEC-402, SPEC-401 |
-| [slice-531](in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) | Stand und Code fremder Ausnahmen an den Fangstellen außerhalb des Ladens | SPEC-041, SPEC-442, SPEC-382, SPEC-386 |
+| [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) | Stand und Code fremder Ausnahmen an den Fangstellen außerhalb des Ladens | SPEC-041, SPEC-442, SPEC-382, SPEC-386 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
 | [slice-391](done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) | Auswertung der Bedingungen im Änderungsvergleich | SPEC-385, SPEC-386, SPEC-460 |
@@ -162,7 +162,9 @@ vergessen wird.
 | [slice-543](in-progress/slice-543-standwahl-ohne-eigenaenderungen.md) | Standwahl ohne Eigenänderungen | SPEC-401, SPEC-457, SPEC-386, `CO-008` R-16 |
 | [slice-544](open/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | Wegwechsel mit Rückwechselgrenze | SPEC-401, SPEC-124 |
 | [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
-| [slice-548](in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
+| [slice-548](done/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
+| [slice-549](in-progress/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
+| [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -393,10 +395,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   die auslösenden Einträge in Handler und Zuweisungsschranke nach ihrer Rolle und übernimmt dabei Liefer-Punkte 2
   und 3 von
   [slice-356](open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md).
-  [slice-531](in-progress/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) folgt
+  [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) folgt
   auf slice-376 und startet, wenn slice-376 in `done/` liegt und slice-454 nicht in `in-progress/`. Er schließt die
   Klasse „Code einer fremden Ausnahme übernommen“ an den Fangstellen außerhalb des Ladens in Katalog, Engine und
   Autorisierungsschritt, je Stelle mit Fall und Mutation.
+  [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und
+  startet,
+  wenn slice-531 in `done/` liegt und slice-530 nicht in `in-progress/`; beide ändern `ProcessKernel`. Er öffnet den
+  Vorgang der Ladeabweisungen im Prozesspfad, nimmt einer fremden Ladeabweisung aus einem Befehl den Stand und macht
+  die Bindung des Vermerks an den Faden prüfbar.
   [slice-381](open/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) folgt auf
   Slice 323 und belegt die Personen des auslösenden Urhebers an der Zuweisungsschranke aus Slice 300.
 - **Vorrang:** Sobald slice-331 aus `wave-011-testabdeckung` in `done/` liegt, ist

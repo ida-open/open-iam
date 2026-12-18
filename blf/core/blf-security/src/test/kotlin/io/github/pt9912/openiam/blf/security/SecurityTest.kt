@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.security
 
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -13,9 +14,13 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
@@ -163,6 +168,34 @@ class SecurityTest {
             Instant.EPOCH
         }
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { broken.authorize(tx, caller, question) }.code)
+    }
+
+    /**
+     * Wirft `PolicyPort.decide` eine `RejectedModelLoad`, ist das die Prüfung beim Laden: Die Abweisung trägt
+     * `POLICY_UNAVAILABLE` und ein Ereignis `REJECTED` mit dem Code der Prüfung und dem Stand im Übergang `LOADED`.
+     * Wirft das Bilden der Lesesicht dieselbe Ausnahme, ist das ein Ausfall der Sicht: `POLICY_UNAVAILABLE` ohne Stand
+     * und ohne Ereignis, und die Policy wird nicht gefragt.
+     *
+     * @spec SPEC-382 Nr. 1 b) Ausfall beim Bilden der Lesesicht
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     */
+    @Test
+    fun `eine Ladeabweisung traegt den Stand allein aus der Policy, nicht aus der Lesesicht`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val stand = RejectedStand("policy", "1", "sha256:" + "0".repeat(64))
+        val rejected = RejectedModelLoad(stand, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+        val loaded = assertThrows<AuditedAuthorizationRejection> {
+            step(policy { throw rejected }).authorize(tx, caller, question)
+        }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, loaded.code)
+        assertEquals("REJECTED" to ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, loaded.event.outcome to loaded.event.reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "1", stand.digest), loaded.event.ruleApproval)
+
+        val view = DefaultAuthorizationStep(registry, policy { throw AssertionError("Policy darf nicht laufen") },
+            { _, _, _ -> throw rejected }) { Instant.EPOCH }
+        val failure = assertThrows<BlfException> { view.authorize(tx, caller, question) }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        assertEquals(BlfException::class, failure::class)
     }
 
     private fun failingSteps(failure: Throwable) = listOf(

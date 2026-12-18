@@ -8,8 +8,10 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -24,6 +26,7 @@ import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -40,8 +43,9 @@ internal class RuleActivationWorkTest {
         initialized: Boolean = true,
         groupSize: Int = 2,
         load: (Transaction, TenantId, String, Long) -> RuleStand? = ::readStand,
+        objects: ObjectStoreReads = world.objects,
     ) = RuleActivationWork(
-        world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, load, fixture.clock, world.counters,
+        world.memoryUnitOfWork, world.tenants, world.jobs, objects, load, fixture.clock, world.counters,
         { initialized }, world.audit, groupSize,
     )
 
@@ -199,6 +203,33 @@ internal class RuleActivationWorkTest {
         assertEquals("REJECTED", event.outcome)
         assertEquals("RULE_PACKAGE_INTEGRITY_FAILED", event.reasonCode)
         assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest), event.ruleApproval)
+    }
+
+    /**
+     * Wirft das Lesen der Objektgruppe nach dem geprüften Stand eine Abweisung beim Laden, die nicht das Laden des
+     * Aktivierungsstands geworfen hat, verlässt sie den Lauf unverändert: kein Ladeaudit, der Aktivierungsauftrag und
+     * die Objektaufträge bleiben.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     */
+    @Test
+    fun `Ladeabweisung eines anderen Vertrags im Lauf ist kein Ladevorgang`() {
+        fixture.storeObject(tenant, 1)
+        val (_, activation) = activate()
+        val foreign = RejectedRulePackageLoad(
+            RejectedStand("fremd", "9", "sha256:" + "1".repeat(64)), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+        )
+        val failingReads = object : ObjectStoreReads by world.objects {
+            override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
+                throw foreign
+        }
+
+        assertSame(foreign, assertThrows<RejectedRulePackageLoad> {
+            worker(objects = failingReads).runDue(BackgroundWork.RULE_ACTIVATION, scope)
+        })
+        assertEquals(listOf(activation), open())
+        assertTrue(fixture.jobs(tenant).isEmpty())
+        assertTrue(world.state.audit.isEmpty())
     }
 
     /**

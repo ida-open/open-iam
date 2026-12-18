@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.testing.MutationRightsWorld.Companion.OTHER_AUTHOR
@@ -15,7 +20,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Rückschreiben der Neuberechnung unter der Rechteprüfung: Urheber der gelesenen offenen Eingaben und die
- * Erstbestimmung aus der Anlage.
+ * Erstbestimmung aus der Anlage; eine Ladeabweisung beim Öffnen ihrer Rechteprüfung.
  */
 internal class RecalculationAuthorsTest {
     private val test = MutationRightsWorld()
@@ -59,5 +64,31 @@ internal class RecalculationAuthorsTest {
         assertTrue(READ_END_AUTHOR in authors)
         assertFalse(OTHER_AUTHOR in authors)
         assertFalse(OTHER_END_AUTHOR in authors)
+    }
+
+    /**
+     * Wirft das Öffnen der Rechteprüfung des Rückschreibens eine `RejectedModelLoad`, ist das die Prüfung beim Laden:
+     * Der Versuch zählt nicht, `summary` bleibt ungeschrieben, und das Audit trägt das Ereignis `RULE_PACKAGE_CHANGE`
+     * mit dem Code der Prüfung und dem Stand im Übergang `LOADED`.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-004 j) Ladeabweisung des Modells ohne gezählten Versuch
+     */
+    @Test
+    fun `eine abgewiesene Rechtepruefung des Rueckschreibens steht als Ladevorgang im Audit`() {
+        test.component.update(test.context, test.update())
+        test.runnerOpenFailure = RejectedModelLoad(
+            RejectedStand("mutation-policy", "2", "sha256:" + "2".repeat(64)), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+        )
+        test.calculate()
+        test.runnerOpenFailure = null
+        val job = test.world.state.jobs.values.single()
+        assertEquals(0, job.attempts)
+        assertNull(test.summary(test.resource).first)
+        val loaded = test.world.state.audit.single { it.action == "RULE_PACKAGE_CHANGE" }
+        assertEquals("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", loaded.outcome to loaded.reasonCode)
+        assertEquals(
+            RuleApprovalChange(RuleApprovalTransition.LOADED, "2", "sha256:" + "2".repeat(64)), loaded.ruleApproval,
+        )
     }
 }

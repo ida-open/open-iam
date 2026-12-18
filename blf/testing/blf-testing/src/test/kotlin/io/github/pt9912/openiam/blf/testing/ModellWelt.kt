@@ -18,6 +18,8 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -51,7 +53,9 @@ import java.util.UUID
  * Policy; einen Kontext mit Identität weist [OhneIdentitaet] ohne Audit mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit
  * Vertragsfällen kommen aus den Test-Fixtures; ein Anhängen an die Kette, das [scheitertAuditBei] trifft, scheitert
  * mit dessen Fehler. Jeder Fall bekommt mit [tenant] einen eigenen aktiven Mandanten. Der Katalog fragt den Compiler
- * über einen Vertreter, dessen `check` mit [inhaltsfehlerBeiCheck] andere `contentErrors` nennt.
+ * über einen Vertreter, dessen `check` mit [inhaltsfehlerBeiCheck] andere `contentErrors` nennt und dessen
+ * `checkCandidate` mit [scheitertCheckCandidate] scheitert; sein `get` auf einer Tabelle scheitert mit
+ * [scheitertLesenBei].
  */
 internal class ModellWelt {
     val now: Instant = Instant.parse("2099-01-01T00:00:00Z")
@@ -84,9 +88,23 @@ internal class ModellWelt {
             policy.check(tx, scope, packageRef)?.let { report ->
                 inhaltsfehlerBeiCheck?.let { report.copy(contentErrors = it) } ?: report
             }
+
+        override fun checkCandidate(
+            tx: Transaction, scope: TransactionScope, packageRef: PackageRef, canonicalContent: String,
+        ) = scheitertCheckCandidate?.let { throw it } ?: policy.checkCandidate(tx, scope, packageRef, canonicalContent)
+    }
+
+    /** Ist es gesetzt, wirft `checkCandidate` an den Katalog diese Ausnahme. */
+    var scheitertCheckCandidate: RuntimeException? = null
+
+    /** Ausnahme, die `get` des Katalogs auf der genannten Tabelle wirft; `null` liest. */
+    var scheitertLesenBei: (String) -> RuntimeException? = { null }
+    private val catalogRecords = object : RecordStore by welt.records {
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
+            scheitertLesenBei(table)?.let { throw it } ?: welt.records.get(tx, tenantId, table, key, lock)
     }
     val catalog: RulePackageCatalog = RulePackageCatalog(
-        unit, welt.records, authorization, audit, REGISTRY.snapshots, null, clock, KatalogWelt.INSTALLATION,
+        unit, catalogRecords, authorization, audit, REGISTRY.snapshots, null, clock, KatalogWelt.INSTALLATION,
         allowlist, welt.counters, modelCompiler = compiler, registry = REGISTRY,
     )
     val schemaQueries = SchemaQuery(unit, authorization, { REGISTRY }, audit, welt.counters)
@@ -163,6 +181,7 @@ internal class ModellWelt {
         const val DOCUMENT = "policy_document"
         const val DOCUMENT_LINK = "document_unit"
         const val RECEIPT = "blf_rule_package_receipt"
+        const val LIFECYCLE = "blf_rule_package_lifecycle"
         private const val STATE = "blf_rule_package_state"
         private const val MODEL_STATE = "tenant-policy-model"
         val OBJECT_ID: UUID = UUID.fromString("00000000-0000-0000-0000-000000000123")

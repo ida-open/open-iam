@@ -20,8 +20,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -292,6 +294,71 @@ internal class RecalculationLoadAuditTest : RecalculationFixture() {
         assertEquals(JobOutcome.DISCARDED, worker.process(taken))
         assertEquals(1L, stored(created).version)
         assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+    }
+
+    /**
+     * Wirft das Lesen des Objekts in der Vorbereitung eines Versuchs eine Abweisung beim Laden, die kein Ladevertrag
+     * geworfen hat, eine `BlfException` oder eine `IllegalArgumentException`, ist das ein gescheiterter Versuch nach dem
+     * Code: Er zählt, der Auftrag geht nach `PENDING` zurück, und kein Ereignis `RULE_PACKAGE_CHANGE` entsteht.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-004 j) gezählter Versuch ohne Prüfung beim Laden
+     */
+    @Test
+    fun `Ausnahme eines anderen Vertrags im Versuch zaehlt ohne Ladeaudit`() {
+        catalog.activate(a, anzeige)
+        val worker = runner(claimSize = 1)
+        for ((index, failure) in foreignFailures().withIndex()) {
+            create(commandId = "fremd-$index")
+            val job = requireNotNull(worker.claim(a)).single()
+            objectFindFailure = failure
+            assertEquals(JobOutcome.RETRY, worker.process(job), "${failure::class.simpleName}")
+            objectFindFailure = null
+            val after = jobsOf(a).single { it.jobId == job.jobId }
+            assertEquals(RecalculationStatus.PENDING to 1, after.status to after.attempts, "${failure::class.simpleName}")
+        }
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+    }
+
+    /**
+     * Wirft das Lesen des Objekts in der Prüfung einer abgelaufenen letzten Lease eine Abweisung beim Laden, die kein
+     * Ladevertrag geworfen hat, scheitert die Übernahme mit ihrem Code ohne Stand; eine `IllegalArgumentException`
+     * erreicht den Aufrufer unverändert. Die Lease bleibt, kein Ereignis `RULE_PACKAGE_CHANGE` entsteht.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-004 j) Prüfung des letzten Versuchs
+     */
+    @Test
+    fun `Ausnahme eines anderen Vertrags in der Pruefung der letzten Lease traegt keinen Stand`() {
+        catalog.activate(a, anzeige)
+        create()
+        val worker = runner(maxAttempts = 1)
+        val taken = requireNotNull(worker.claim(a)).single()
+        now = now.plusSeconds(31)
+        val recovery = runner(maxAttempts = 1)
+        for (failure in foreignFailures().filterIsInstance<BlfException>()) {
+            objectFindFailure = failure
+            val thrown = assertThrows<BlfException> { recovery.claim(a) }
+            objectFindFailure = null
+            assertEquals(failure.code to BlfException::class, thrown.code to thrown::class, "${failure::class.simpleName}")
+            assertEquals(taken, jobsOf(a).single())
+        }
+        val unreadable = IllegalArgumentException("Objekt unlesbar")
+        objectFindFailure = unreadable
+        assertSame(unreadable, assertThrows<IllegalArgumentException> { recovery.claim(a) })
+        objectFindFailure = null
+        assertEquals(taken, jobsOf(a).single())
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+    }
+
+    private fun foreignFailures(): List<RuntimeException> {
+        val foreign = RejectedStand("fremd", "9", "sha256:" + "1".repeat(64))
+        return listOf(
+            RejectedRulePackageLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            RejectedModelLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            IllegalArgumentException("Objekt unlesbar"),
+        )
     }
 
     private fun damageCanonical() {

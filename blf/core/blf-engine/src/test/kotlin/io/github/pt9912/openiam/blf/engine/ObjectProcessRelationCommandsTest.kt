@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -30,6 +31,8 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
@@ -40,6 +43,8 @@ import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -48,11 +53,13 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -77,11 +84,15 @@ internal class ObjectProcessRelationCommandsTest {
     private val person = SchemaSnapshot("person", "", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
     private val stub = StubCatalog(listOf(note, person))
     private var activeModel: RuleStandContent? = null
+
+    /** Ist es gesetzt, wirft `activeModel` des Katalogs diese Ausnahme. */
+    private var activeModelFailure: RuntimeException? = null
     private val catalog = object : CatalogView by stub {
         override fun relation(relationTypeId: String) =
             listOf(link, owner).singleOrNull { it.definition.relationId == relationTypeId }
 
-        override fun activeModel(tx: Transaction, scope: TransactionScope) = activeModel
+        override fun activeModel(tx: Transaction, scope: TransactionScope) =
+            activeModelFailure?.let { throw it } ?: activeModel
     }
 
     private var model: ObjectMutationModel? = ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), setOf(LINK))
@@ -145,9 +156,13 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     private val memory = InMemoryObjects(state)
+
+    /** Ist es gesetzt, wirft `typeOf` des Objektspeichers diese Ausnahme. */
+    private var typeOfFailure: RuntimeException? = null
     private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
             requireOwnTenant(tx, tenantId)
+            typeOfFailure?.let { throw it }
             return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
         }
     }
@@ -561,6 +576,44 @@ internal class ObjectProcessRelationCommandsTest {
 
         activeModel = null
         assertEquals(CommandResult.Outcome.APPLIED, run(CREATE, fields(LINK, n.id, p.id), unbound).outcome)
+    }
+
+    /**
+     * Ohne gebundene Prüfung ist eine `RejectedModelLoad` aus dem Laden des aktiven Modells die Prüfung beim Laden: Der
+     * Befehl endet mit `POLICY_UNAVAILABLE` und einem Ereignis `REJECTED` mit dem Code der Prüfung und dem Stand im
+     * Übergang `LOADED`. Wirft das Lesen der Quelle dieselbe Ausnahme, eine `RejectedRulePackageLoad` oder eine
+     * `BlfException`, verlässt sie den Befehl mit ihrem Code, ohne Abweisung mit Ereignis; eine
+     * `IllegalArgumentException` unverändert. Keine Relation entsteht.
+     *
+     * @spec SPEC-386 Nr. 5 nicht auswertbares Modell
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     */
+    @Test
+    fun `ohne gebundene Pruefung traegt allein das Laden des Modells den Stand`() {
+        val unbound = component(bound = null)
+        val stand = RejectedStand("policy", "1", "sha256:0")
+        activeModelFailure = RejectedModelLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val loaded = rejected(CREATE, fields(LINK, n.id, p.id), unbound)
+        activeModelFailure = null
+        assertEquals("POLICY_UNAVAILABLE", loaded.reasonCode)
+        val event = checkNotNull(loaded.event)
+        assertEquals("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", event.outcome to event.reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "1", "sha256:0"), event.ruleApproval)
+
+        val foreign = RejectedStand("fremd", "9", "sha256:" + "1".repeat(64))
+        for (failure in listOf(
+            RejectedModelLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            RejectedRulePackageLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            IllegalArgumentException("Quelle unlesbar"),
+        )) {
+            typeOfFailure = failure
+            val thrown = assertThrows<RuntimeException> { run(CREATE, fields(LINK, n.id, p.id), unbound) }
+            typeOfFailure = null
+            assertSame(failure, thrown, "${failure::class.simpleName}")
+        }
+        assertEquals(emptyMap<UUID, RelationInstance>(), relationRows)
+        assertTrue(state.audit.isEmpty())
     }
 
     /**

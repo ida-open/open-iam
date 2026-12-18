@@ -36,7 +36,10 @@ import java.util.UUID
  * `attribute.read`, bei jeder anderen Aktion wie `FAILED` mit `POLICY_UNAVAILABLE`; `FAILED` mit einem anderen Code als
  * `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` ebenso (SPEC-382 Nr. 1 b)).
  *
- * Die Lesesicht bildet `policyData` in der Transaktion des Aufrufs für den Mandanten des Aufrufers.
+ * Die Lesesicht bildet `policyData` in der Transaktion des Aufrufs für den Mandanten des Aufrufers. Eine
+ * `RejectedModelLoad`, eine andere `Exception` außer `TransactionFailed` und `ScopeViolation` oder kein Ergebnis weist
+ * dabei mit `POLICY_UNAVAILABLE` ohne Stand ab; den Stand trägt allein die Prüfung beim Laden, die `PolicyPort.decide`
+ * meldet (SPEC-382 Nr. 1 b)). `TransactionFailed`, `ScopeViolation` und ein `Error` erreichen den Aufrufer unverändert.
  *
  * Die gebundene Systemrolle wird je Entscheidung bestimmt. Die Zuordnung der Identität und der Katalogrollen
  * erfolgen außerhalb dieses Schritts.
@@ -77,8 +80,12 @@ class DefaultAuthorizationStep(
         }
         if (questions.isEmpty()) return emptyList()
         val requests = questions.map { request(caller, it) }
-        val view = policyAttempt(caller, requests.first().action) {
-            policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+        val view = try {
+            policyAttempt(caller, requests.first().action) {
+                policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+            }
+        } catch (_: RejectedModelLoad) {
+            null
         } ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         return requests.map { request ->
             val decision = try {

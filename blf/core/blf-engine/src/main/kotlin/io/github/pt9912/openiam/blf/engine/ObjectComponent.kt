@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
@@ -388,7 +389,8 @@ class ObjectComponent(
             caller.tenantId, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor)), listOf(actor),
             caller.call.correlationId, WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
-        val guard = if (prepared == null) null else checkNotNull(rightsMutation).guard.open(tx, tenantId)
+        val guard = if (prepared == null) null
+            else LoadRejections.model { checkNotNull(rightsMutation).guard.open(tx, tenantId) }
         return CommandAccess(caller, key, write, guard)
     }
 
