@@ -351,15 +351,15 @@ Verifikation F-1, F-2; die eigene Mutation (Ende ohne gezählten Versuch) ist ro
 Spec-Review hat das Code-Review gelesen. Validator: entfällt, der Slice ändert Festlegungen und Fälle, keinen
 Nutzwert, den ein realer Bedarf prüfen könnte.
 
-**Gates und Stempel.** `main` ist in `2c13693b6` und nach der Closure von slice-544 in `f90ea2ba9` zusammengeführt;
-der zweite Merge hatte allein in der Matrix einen Konflikt, `spec/specification.md` und `ProcessKernelFixture` liefen
-ohne Konflikt zusammen (slice-544 ändert die Spezifikation nicht; `SPEC-401` Nr. 3 c) steht in der Fassung dieses
-Slice, der Fall „Wechsel der Sperrmodi endet an der Grenze der Versuche“ von slice-544 prüft dieselbe Grenze für den
-Auslöser „Ergebnis des Schritts“). `make gates` ist auf dem Merge-Stand grün (Exit 0), die Stempel des Laufs sind in
-`e6b87284c` committet. `make stempel-check` darin meldet „Selbstprobe und Stempel gueltig“ und nennt keine Integrations-
-oder Generator-Einheit ohne gültigen Stempel
+**Gates und Stempel.** `main` ist in `2c13693b6`, nach der Closure von slice-544 in `f90ea2ba9` und nach der von
+slice-364 in `2c127c238` zusammengeführt; die beiden letzten Merges hatten allein in der Matrix einen Konflikt,
+`spec/specification.md` und `ProcessKernelFixture` liefen ohne Konflikt zusammen (slice-544 und slice-364 ändern die
+Spezifikation nicht; `SPEC-401` Nr. 3 c) steht in der Fassung dieses Slice, der Fall „Wechsel der Sperrmodi endet an
+der Grenze der Versuche“ von slice-544 prüft dieselbe Grenze für den Auslöser „Ergebnis des Schritts“). `make gates`
+ist auf `f90ea2ba9` und auf dem Stand nach `2c127c238` grün (Exit 0); die Stempel jedes Laufs und die Matrix aus
+`make spec-abdeckung` (Exit 0, 0 Befunde) sind in den Commits danach committet. `make stempel-check` darin meldet
+„Selbstprobe und Stempel gueltig“ und nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
 ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` war nicht nötig.
-`make spec-abdeckung` endet mit Exit 0 und 0 Befunden, die Matrix ist in `e907e41d1` committet.
 
 **E2E.** Kein Lauf. Der Diff gegen `main` nach dem letzten Merge berührt nichts unter `referenzanwendung/`, nichts
 vom Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines E2E-Targets; nach `SPEC-542` Anm. 10 Nr. 7 löst er
