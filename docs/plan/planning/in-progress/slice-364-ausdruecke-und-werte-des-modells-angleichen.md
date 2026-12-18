@@ -143,11 +143,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelEvaluation`, `ModelCaseReader`) | update | Typprüfung, Auswertung, Werte |
+| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelEvaluation`, `ModelCaseReader`) | update | Typprüfung, Auswertung, Werte; `ModelCaseReader` führt den Wert eines pseudonymisierten Attributs als Form |
+| `blf/core/blf-policy/src/main/kotlin/…/policy/ModelExpressionTypes.kt` | create | Typprüfung der Bedingung als eigene Klasse aus `ModelPackageReader`; der Typ trägt die Attributbindung für `ENUM` und pseudonymisierte Werte |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/ExpressionValues.kt` | update | gemeinsame Auswertung (slice-391 Frage 1): `if`, `containsItem` über Zahlenlisten, Ordnung von `DATE`, Typfehler, pseudonymisierte Werte unter `exists` und `isNull` |
 | `blf/core/blf-policy/src/main/kotlin/…/policy/MutationCondition.kt` | update | `if` mit fehlendem Argument wie die Rechenfunktionen; pseudonymisierte Werte über `ExpressionValues` |
 | `blf/domain/blf-model/src/main/kotlin/…/model/RulePackage.kt` | update | `if` in den Operationen der Policy (`POLICY_OPERATIONS`); der Leser nimmt es für Regeln schon an |
-| `blf/core/blf-policy/src/test/` | update | Fälle je Familie |
+| `blf/core/blf-policy/src/test/` (`ModelExpressionTypesTest`, `ModelExpressionValuesTest` neu; `MutationConditionReaderTest`, `ModelFixture` mit Typ `ticket`, KDoc von `ModelDecisionTest`) | update | Fälle je Zelle der Matrix |
 | `docs/user/autorisierung-einrichten.md` | update | Ausdrücke einer Bedingung und Grenze (öffentlicher Vertrag) |
 | `docs/plan/planning/open/slice-308-…`, `open/slice-309-…` | update | übernommener Satz aus §1 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -209,6 +210,16 @@ das Entscheidung und Änderungsvergleich teilen):
 | W4 | `ENUM`: Konstante der Liste; fremde Konstante | gelesen; Verstoß | `SPEC-460` Nr. 4, `SPEC-384` Nr. 4 d) |
 | W5 | `LIST<TEXT>`: Liste aus Zeichenketten; Element keine Zeichenkette; Zahl außerhalb von `@Size` | gelesen; Verstoß am Element; Verstoß am Attribut | `SPEC-460` Nr. 4, `SPEC-384` Nr. 4 e) (4) |
 
+**Fälle je Zelle** (T: `ModelExpressionTypesTest`, V: `ModelExpressionValuesTest`, R: `MutationConditionReaderTest`):
+T1, T2 „if verlangt boolesche Bedingung …“; T3, T4 „UUID und DATE …“; T5 „ENUM …“; T6, T7 „containsItem verlangt …“;
+T8 „pseudonymisiertes Attribut unter exists …“; T9 „… an anderer Stelle ist ein Verstoss am Argument“ — alle in T.
+A1 V „je Familie ein Pruefall …“ (`ENUM` über `toText`, weil es kein Literal `ENUM` gibt); A2 V „if ist mit
+unbestimmtem Argument …“; A3 V „pseudonymisierter Wert ist vorhanden …“ und „Pruefall liest einen pseudonymisierten
+Wert als Form“; A4 V „Werte der Sicht ausserhalb der Signatur …“; A5 R „if bleibt mit offener Bedingung stehen …“ und
+„pseudonymisierter Wert ist im Vergleich …“; W1 bis W5 V „Werte im Pruefall in der Textform ihres Typs“, W1 zusätzlich
+„BOOLEAN im Pruefall traegt seinen Wert“. W3 nimmt `-0001-01-01` hinzu: Ohne die Form `JJJJ-MM-TT` läse
+`LocalDate.parse` ein Jahr mit Vorzeichen.
+
 **Mutationen** (in einer Wegwerfkopie des committeten Stands, je eine rot gesehen): `if` aus `POLICY_OPERATIONS`
 (T1); Typprüfung von `if` ohne Bedingung bzw. ohne Zweiggleichheit (T2); Literal `UUID` abgewiesen (T3); `DATE` aus
 den geordneten Typen (T4, A1); `ENUM` ohne Attributgleichheit (T5); `LIST<TEXT>` abgewiesen (T6); `containsItem`
@@ -217,6 +228,48 @@ ohne Zahlen (T7, A1); pseudonymisiert unter `exists` abgewiesen bzw. gegen ander
 A5); pseudonymisiert unter `exists` unbestimmt (A3); Typfehler in `eq` entfernt (A4); Zahl in `containsItem` nach
 Darstellung statt Wert (A1); `BOOLEAN` als Zeichenkette (W1, C87 bis C89); je Form eines Werts die Prüfung entfernt
 (W2 bis W5).
+
+**Mutationsproben (gelaufen 2026-12-18, Wegwerf-Arbeitsbaum, je Probe `:blf-policy:test` auf JDK 21).** Lauf auf
+`57d48295d`; M16, W5b und A3c liefen nach `2ae347e4b` neu, dazwischen ändert sich allein `ModelExpressionValuesTest`
+(Zahlen 20 gegen 20.0, Listenelement `true`). Der unveränderte Stand lief beide Male grün. T: `ModelExpressionTypesTest`,
+V: `ModelExpressionValuesTest`, R: `MutationConditionReaderTest`, P: `ModelPackageReadTest`.
+
+| Probe | Stelle | Mutation | roter Fall |
+|---|---|---|---|
+| M1 | `RulePackage.POLICY_OPERATIONS` | ohne `if` | T „if verlangt …“, T „… Verstoss am Argument“, V „if ist mit …“, V „je Familie …“ |
+| M2 | `ModelExpressionTypes.callType` | Bedingung von `if` ungeprüft | T „if verlangt …“ |
+| M3 | ebenda | Zweige von `if` ungeprüft | T „if verlangt …“ |
+| M4 | `ModelExpressionTypes.type` | Literal `UUID` als `TEXT` | T „UUID und DATE …“, V „je Familie …“ |
+| M5 | `ORDERED_TYPES` | ohne `DATE` | T „UUID und DATE …“, V „je Familie …“ |
+| M6 | `attributeType` | `ENUM` ohne Attributbindung | T „ENUM vergleicht sich …“ |
+| M7 | `LIST_ELEMENTS` | ohne `TEXT` | T „containsItem verlangt …“, V „je Familie …“, V „Werte der Sicht …“ |
+| M8 | `contains` | Listen aus Zahlen abgewiesen | T „containsItem verlangt …“, V „je Familie …“ |
+| M9a | `protectedOutside` | pseudonymisiert unter `exists` abgewiesen | T „… unter exists isNull …“, V „Pruefall liest …“, V „pseudonymisierter Wert …“ |
+| M9b | ebenda | anderes pseudonymisiertes Attribut gleichen Typs angenommen | T „… Verstoss am Argument“, P „Ausdruck ausserhalb der Signaturen …“ |
+| M10 | `callType` | Verstoß am Argument nicht gemeldet | T „… Verstoss am Argument“, P „Ausdruck ausserhalb der Signaturen …“ |
+| M11 | `ExpressionValues.operation` | `if` wählt den anderen Zweig | V „if ist mit …“, V „je Familie …“, R „if bleibt …“ |
+| M12 | ebenda | unbestimmtes Argument von `if` übergangen | V „if ist mit …“ |
+| M13 | `YIELDS_MISSING` | ohne `if` | V „if ist mit …“, R „if bleibt …“ |
+| M14 | `operation` | pseudonymisiert vor `exists` unbestimmt | V „Pruefall liest …“, V „pseudonymisierter Wert …“, R „pseudonymisierter Wert …“ |
+| M15 | `equal` | ungleiche Art ungleich statt Typfehler | V „Werte der Sicht …“ |
+| M16 | `numberIn` | `equals` statt Zahlenwert | V „je Familie …“ |
+| M17 | `compare` | `DATE` stets gleich | V „je Familie …“ |
+| W1 | `ModelCaseReader.value` | `BOOLEAN` als Zeichenkette `"true"` | V „BOOLEAN im Pruefall …“, V „je Familie …“, V „Werte im Pruefall …“ |
+| C87 | ebenda | `BOOLEAN` stets falsch | V „BOOLEAN im Pruefall …“, V „je Familie …“, V „Werte im Pruefall …“ |
+| C88 | ebenda | `BOOLEAN` stets wahr | V „BOOLEAN im Pruefall …“, V „je Familie …“, V „Werte im Pruefall …“ |
+| C89 | ebenda | Nicht-Wahrheitswert als wahr | V „Werte im Pruefall …“ |
+| W2 | ebenda | Form der `UUID` ungeprüft | V „Werte im Pruefall …“ |
+| W3a | `date` | Jahr 0000 angenommen | V „Werte im Pruefall …“ |
+| W3b | ebenda | Form `JJJJ-MM-TT` ungeprüft | V „Werte im Pruefall …“ |
+| W3c | ebenda | ungültiger Tag als 1970-01-01 | V „Werte im Pruefall …“ |
+| W4 | `constant` | fremde Konstante angenommen | V „Werte im Pruefall …“ |
+| W5a | `listValue` | `@Size` ungeprüft | V „Werte im Pruefall …“ |
+| W5b | ebenda | Element außerhalb von `TEXT` als leerer Text | V „Werte im Pruefall …“ |
+| A3c | `attributes` | pseudonymisierter Wert als Klartext | V „Pruefall liest …“ |
+| A3e | `ModelEvaluation.readAttribute` | pseudonymisierter Wert unbestimmt | V „Pruefall liest …“, V „pseudonymisierter Wert …“ |
+| A5a | `MutationConditionReader.evaluate` | pseudonymisiert neben offenem Teil als Rest | R „pseudonymisierter Wert …“ |
+| A5b | ebenda | fehlendes Argument stets unbestimmt | R „if bleibt …“, `MutationConditionMatrixTest` „offener Teil neben …“ |
+| A5c | `readAttribute` | pseudonymisierter Wert unbestimmt | R „pseudonymisierter Wert …“ |
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
