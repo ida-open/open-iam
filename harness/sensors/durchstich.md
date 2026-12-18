@@ -167,8 +167,10 @@ eingetragene Wartezeit des Weckauftrags und den Schrittlauf je Mandant prüft `m
 Doubles des Testkits. Die Prozessrechteprobe läuft mit aktivem
 Modell und zugeordnetem Principal. Die Verarbeitung weist die Rolle einer Identität zu, die nicht dem Auslöser
 gehört, der Identität des Auslösers nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein Verbot gegen
-die auslösende Person aufhebt. Beide Abweisungen
-enden ohne Wiederholung in `FAILED`. Eine Erlaubnis mit einem Berechtigungsnamen der Rolle hindert das Beenden nicht.
+die auslösende Person aufhebt. Sie weist auch keine Rolle zu, wenn der Principal des Auslösers zwischen Auslösen und
+Schritt der Identität zugeordnet wird; der Fall ändert die Zuordnung direkt im Speicher, ohne Anforderung und
+Zustimmung. Die Abweisungen enden ohne Wiederholung in `FAILED`. Eine Erlaubnis mit einem Berechtigungsnamen der Rolle
+hindert das Beenden nicht.
 Die Fälle zu Zuweisen und Beenden prüfen Zuweisung, Relation, Ereignis, Audit und `assignmentRevision`, der Fall zur
 Erlaubnis das Ergebnis der Prüfung. Dazu kommen ein erneuter Lauf desselben Schritts mit
 derselben `commandId` ohne zweite Wirkung und der Rollback beim Scheitern des Sollzustands. Dass im Kontext
