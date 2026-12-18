@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash d41a2d58de7c8ad3f2e6f6095bb2dddca12d6ae627da12751b22ee06af44e805
+hash 5e92506f68b55378147d93f4931104c410c68b99bb0d1fc5554c73b31fc25a98
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000001110101010000000001
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -31,7 +31,7 @@ klasse 477ce1bb11cbfcd7 io/github/pt9912/openiam/blf/api/CauseSetCodec$Reader 11
 klasse fb184a75434e0352 io/github/pt9912/openiam/blf/api/CauseSetCodec$json$$inlined$sortedBy$1 11111
 klasse 1bfefe1304559bba io/github/pt9912/openiam/blf/api/CommandCaller$Process 11000000010001
 klasse 221c4b6fa65af7aa io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000001010110100000000
-klasse b860f3e878d50b48 io/github/pt9912/openiam/blf/api/CommandKey 11110000000000000000010000001
+klasse b860f3e878d50b48 io/github/pt9912/openiam/blf/api/CommandKey 11110100000000000000010000001
 klasse 3f2e8497a0608ada io/github/pt9912/openiam/blf/api/CommandLedger 0011
 klasse 5a733a35d70a3fb6 io/github/pt9912/openiam/blf/api/CommandRejected 1101111
 klasse 0e608a65585d67ab io/github/pt9912/openiam/blf/api/CommandReplay 1100000000000000001
@@ -138,8 +138,8 @@ klasse 0b4e6a3171ce167e io/github/pt9912/openiam/blf/process/ProcessAwaiting$Com
 klasse a99391ac8001ad03 io/github/pt9912/openiam/blf/process/ProcessClaimPlan 1111111111111110000000000000000000000000
 klasse f1d99b8406fcd078 io/github/pt9912/openiam/blf/process/ProcessClaimPlanner 1111001111111111011111111010111011110110000011
 klasse ef1bb3ce992287cf io/github/pt9912/openiam/blf/process/ProcessClaimPlanner$Companion 101
-klasse ac2b57f57c620f16 io/github/pt9912/openiam/blf/process/ProcessCommandStep 111111110100111101100011111111111111111111111111100011111111111111111111001111111111111111111111111111010110101101101111111111111111111101110011111111111111111111011
-klasse 6184b26e3b6e543d io/github/pt9912/openiam/blf/process/ProcessCommandStep$Companion 101
+klasse 8435b84d19bfd6bd io/github/pt9912/openiam/blf/process/ProcessCommandStep 11111111111111101111101111111111111111111111111111111100011111111111111111111001111111111111111111111111111010110101101101111111111111111111101110011111111111111111111011
+klasse ae50af2fc12c4a3a io/github/pt9912/openiam/blf/process/ProcessCommandStep$Companion 101
 klasse c8f34baea2444f03 io/github/pt9912/openiam/blf/process/ProcessCommandStepKt 1111111
 klasse 18ef4172c95a08ec io/github/pt9912/openiam/blf/process/ProcessDecisionBasis 11111100000000000000000000001
 klasse 02e06769328dccac io/github/pt9912/openiam/blf/process/ProcessDecisionBasis$Candidate 111011
@@ -149,7 +149,7 @@ klasse df91942904d11c1e io/github/pt9912/openiam/blf/process/ProcessDispatch 111
 klasse b0052c97d280a708 io/github/pt9912/openiam/blf/process/ProcessDispatch$Companion 11111111
 klasse e221e5dbb3b5b36a io/github/pt9912/openiam/blf/process/ProcessDispatch$Pending 11110111111110000010101011010100000000001
 klasse 9eb44e0624b7a0f7 io/github/pt9912/openiam/blf/process/ProcessDispatch$Pending$Companion 1111111111
-klasse ab08250a8f7b9141 io/github/pt9912/openiam/blf/process/ProcessInstance 110000000000000000000000000001111111111111111111111111111111110000000000000000000000000101010101010101010101010110101001100101010101010101100000000000000000000000000000010001000000001
+klasse ab08250a8f7b9141 io/github/pt9912/openiam/blf/process/ProcessInstance 110110101010110111001010110111111111111111111111111111111111110000000000000000000000000101110101010101010101010111111101110101011101010101100000000000000000000000000000010001000000001
 klasse 1747fdaaa095fcad io/github/pt9912/openiam/blf/process/ProcessInstance$BranchReturn 111110000000000000000001
 klasse ac1ae77c26cee93c io/github/pt9912/openiam/blf/process/ProcessInstance$FollowUpOf 1111000000000000001
 klasse cac71371ecc3d2ec io/github/pt9912/openiam/blf/process/ProcessInstance$StepResult 110111111111101110110111011001010110110000111010111100000000001
