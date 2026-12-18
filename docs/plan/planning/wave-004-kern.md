@@ -399,7 +399,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   auf slice-376 und startet, wenn slice-376 in `done/` liegt und slice-454 nicht in `in-progress/`. Er schließt die
   Klasse „Code einer fremden Ausnahme übernommen“ an den Fangstellen außerhalb des Ladens in Katalog, Engine und
   Autorisierungsschritt, je Stelle mit Fall und Mutation.
-  [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und startet,
+  [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und
+  startet,
   wenn slice-531 in `done/` liegt und slice-530 nicht in `in-progress/`; beide ändern `ProcessKernel`. Er öffnet den
   Vorgang der Ladeabweisungen im Prozesspfad, nimmt einer fremden Ladeabweisung aus einem Befehl den Stand und macht
   die Bindung des Vermerks an den Faden prüfbar.

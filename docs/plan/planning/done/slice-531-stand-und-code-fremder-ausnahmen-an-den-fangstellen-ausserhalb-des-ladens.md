@@ -256,7 +256,8 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
   von `LoadRejections.within`. Die Markierungen dort (`guard.open` und die Quellen in `prepareRelation`) vermerken
   daher nichts, und ihr Entfernen bleibt grün. Ausnahme mit Grund: Den Ausgang einer Ladeabweisung im Befehl trägt
   `ProcessKernel` (§1); ein Vorgang dort macht die Markierungen wirksam, ohne sie zu ändern. Träger
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a), mit Fall und Mutation an
+  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a), mit Fall und Mutation
+  an
   `guard.open`.
 
 **Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, die Zeilen
@@ -447,7 +448,8 @@ auf, gilt das nicht mehr.
 **Befunde ohne Nacharbeit, mit Ausgang.**
 
 - N-1 (Träger der Ausnahme im Prozesspfad): *weiter offen*, Träger
-  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a) und b), mit dieser Closure
+  [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a) und b), mit dieser
+  Closure
   angelegt und in [wave-004-kern](../wave-004-kern.md) §4 und §5 eingetragen. slice-530 trägt den Gegenstand nicht:
   Sein §1 schließt die Rolle der Urhebereinträge und `FINAL_CODES`, er hat drei Liefer-Punkte und einen Start-Trigger
   am ersten Schreiber von `onlyBy`. §2 „Stellen“ und §3 „Grenzen des Wegs“ nennen jetzt slice-550.
@@ -492,7 +494,8 @@ Es gibt keine neue Klasse. Mit diesem Slice erreicht allein
 einen Code, den der Code nicht vergibt; behoben), V-4 (Ausgang außerhalb der zugelassenen Formen; behoben), V-5, V-6
 (Zweig hinter `main`; mit dem Merge behoben), F-3 und F-4, je oben mit Ausgang; keiner führt eine Klasse des Registers.
 
-**Folge-Slice:** [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md), eingetragen in
+**Folge-Slice:** [slice-550](../in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md),
+eingetragen in
 [wave-004-kern](../wave-004-kern.md) §4 und §5.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
