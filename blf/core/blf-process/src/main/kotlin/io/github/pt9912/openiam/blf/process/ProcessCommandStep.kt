@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -21,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepInputs
@@ -306,8 +306,11 @@ internal class ProcessCommandStep(
     )
 
     /**
-     * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp`; die Sperre der Korrelation nimmt
-     * [candidate] vor der Instanzsperre. Liefert die Kennung der hier angelegten Instanz; besteht sie schon, `null`.
+     * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp` aus der Elterninstanz und der
+     * Ereigniskennung der gesperrten Version; die Sperre der Korrelation nimmt [candidate] vor der Instanzsperre.
+     * Ob sie besteht, liest `find` am eindeutigen Index über `start_key` ohne Sperre (SPEC-454 Nr. 11); die Kennung
+     * einer neuen Instanz leitet sich aus Mandant und Schlüssel ab. Liefert die Kennung der hier angelegten Instanz;
+     * besteht eine mit diesem Schlüssel, `null`.
      */
     private fun insertFollowUp(
         tx: Transaction,
@@ -317,12 +320,13 @@ internal class ProcessCommandStep(
         folge: ProcessStandwahl.Folgegrundlage,
     ): UUID? {
         val event = checkNotNull(folge.locked.provenance?.objectEvent)
-        val startKey = StartKey.followUp(parent.instanceId, step.stepId)
+        val startKey = StartKey.followUp(parent.instanceId, event.eventId)
+        val existing = records.find(
+            tx, parent.tenantId, ProcessKernel.TABLE,
+            RecordQuery(ProcessKernel.START_INDEX, listOf(TypedValue.Text(startKey)), limit = 1),
+        )
+        if (existing.records.isNotEmpty()) return null
         val instanceId = UUID.nameUUIDFromBytes("${parent.tenantId}|$startKey".toByteArray())
-        val table = ProcessKernel.TABLE
-        if (records.get(tx, parent.tenantId, table, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null) {
-            return null
-        }
         val locked = folge.locked.instance
         val trigger = EventTrigger(
             event.eventId, EventTrigger.OBJECT_CHANGED, locked.typeId, null, locked.id, event.occurredAt,

@@ -346,6 +346,12 @@ wahlfreies Feld.
   Befehl entfällt, die Instanz setzt am anderen Ziel dieses `BRANCH` fort, und dieser Schritt läuft erst beim nächsten
   Aufruf. Schon ausgeführte Befehle bleiben wirksam. Endet der andere Weg ohne Befehl, endet die Instanz; betraf der
   entfallene Befehl eine Identität, die das Objekt seit dem Ereignis geändert hat, entsteht auch hier die Folgeinstanz.
+- Je Instanz und Änderung, die zur Folgeinstanz führt, entsteht höchstens eine: Ein weiterer Befehl derselben Instanz,
+  der wegen derselben Änderung den Stand des Ereignisses wählt, legt keine zweite an. Ein Befehl, der das wegen einer
+  neueren Änderung tut, auch ein nach einem Wegwechsel erneut erreichter, legt die Folgeinstanz zu dieser Änderung an.
+  Folgeinstanzen aus einem früheren Stand der Anwendung bindet das
+  [Upgrade](../referenzanwendung/registry-text-upgrade.md#folgeschlüssel-der-folgeinstanzen); läuft die Anwendung vor
+  ihm, kann zu einer solchen Folgeinstanz eine zweite entstehen.
 - Wechselt die Instanz an einem `BRANCH` vom aktuellen Stand zurück auf den des Ereignisses, wählt sie dort den
   aktuellen Stand erst wieder nach einer weiteren Änderung des Objekts durch andere an einem Attribut, das die Regel
   dieses `BRANCH` liest.

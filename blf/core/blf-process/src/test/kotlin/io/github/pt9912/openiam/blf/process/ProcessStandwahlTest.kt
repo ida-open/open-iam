@@ -59,6 +59,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -419,8 +420,9 @@ class ProcessStandwahlTest : StandwahlFixture() {
         assertEquals(lockedEvent, followUp.triggerEventId)
         assertEquals(2L, followUp.triggerObjectVersion)
         assertEquals(causes(p3), followUp.triggerCauses)
-        assertEquals(StartKey.followUp(id, "assign"),
-            (rows.getValue(followUp.instanceId.toString()).fields["start_key"] as TypedValue.Text).value)
+        val key = CanonicalJson.write(listOf("followUp", id.toString(), lockedEvent.toString()))
+        assertEquals(TypedValue.Text(key), rows.getValue(followUp.instanceId.toString()).fields["start_key"])
+        assertEquals(UUID.nameUUIDFromBytes("$tenant|$key".toByteArray()), followUp.instanceId)
         assertEquals(
             executedSelection(
                 id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
@@ -431,31 +433,77 @@ class ProcessStandwahlTest : StandwahlFixture() {
     }
 
     /**
-     * Die Folgeinstanz ist je Elterninstanz und Schritt eindeutig: Liegt sie unter ihrer Kennung schon vor, legt der
-     * Schritt keine zweite an und lässt die vorhandene unverändert; `PROCESS_STEP_SELECTION` nennt dann keine
-     * Folgeinstanz.
+     * Ob die Folgeinstanz besteht, entscheidet ihr Anlageschlüssel, nicht ihre Kennung: Eine übernommene
+     * Bestandszeile (`COMPLETED`) mit der Kennung aus ihrem alten Schlüssel `["followUp", id, "assign"]` trägt nach dem
+     * Upgrade den Folgeschlüssel zum Ereignis der gesperrten Version. Der Schritt legt keine zweite an, lässt die
+     * vorhandene unverändert und schreibt sein Ergebnis fest; `PROCESS_STEP_SELECTION` nennt keine Folgeinstanz.
      *
      * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-124
      * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-454 Nr. 11
      */
     @Test
     fun `Folgeinstanz bleibt eindeutig`() {
         version(1, mapOf("dept" to "berichte"), p1)
         val id = started(1, p1)
-        version(2, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p3)
-        val key = StartKey.followUp(id, "assign")
-        val followUpId = UUID.nameUUIDFromBytes("$tenant|$key".toByteArray())
+        val lockedEvent = version(2, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p3)
+        val oldKey = CanonicalJson.write(listOf("followUp", id.toString(), "assign"))
+        val oldId = UUID.nameUUIDFromBytes("$tenant|$oldKey".toByteArray())
         val present = Record(rows.getValue(id.toString()).fields + mapOf(
-            "instance_id" to RecordValue.Uuid(followUpId), "start_key" to TypedValue.Text(key),
+            "instance_id" to RecordValue.Uuid(oldId),
+            "start_key" to TypedValue.Text(StartKey.followUp(id, lockedEvent)),
             "status" to TypedValue.Text(ProcessKernel.COMPLETED),
         ))
-        rows[followUpId.toString()] = present
+        rows[oldId.toString()] = present
 
         assertEquals(StepOutcome.STEPPED, stepAssign(id))
 
-        assertTrue(present === rows.getValue(followUpId.toString()))
+        assertEquals(setOf(id.toString(), oldId.toString()), rows.keys)
+        assertTrue(present === rows.getValue(oldId.toString()))
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertEquals(1, applied.size)
         assertEquals(
             executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2),
+            observed(),
+        )
+    }
+
+    /**
+     * Zwei Befehlsschritte derselben Elterninstanz wählen bei derselben gesperrten Version O wegen derselben
+     * hinzugekommenen Identität: Der erste legt die Folgeinstanz an, `followUpOf` nennt ihn, und sein
+     * `PROCESS_STEP_SELECTION` nennt ihre Kennung. Der zweite findet sie über ihren Anlageschlüssel, legt keine zweite
+     * an, lässt ihre Herkunft, ihren Schlüssel und ihre Ereignisgrundlage unverändert, schreibt sein Ergebnis fest und
+     * nennt keine Folgeinstanz. Die Elterninstanz endet.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-124
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `zweiter Befehlsschritt bei derselben gesperrten Version legt keine zweite Folgeinstanz an`() {
+        steps = ZWEI_BEFEHLE
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        val lockedEvent = version(2, mapOf("dept" to "berichte", "owner" to p3.identityId.toString()), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        val followUp = followUps(id).single()
+        val before = anlage(followUp.instanceId)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(followUp.instanceId), followUps(id).map { it.instanceId })
+        assertEquals(before, anlage(followUp.instanceId))
+        assertEquals(ProcessInstance.FollowUpOf(id, "first_cmd"), followUps(id).single().followUpOf)
+        assertEquals(lockedEvent, followUp.triggerEventId)
+        assertEquals(2, applied.size)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                followUp.instanceId, step = "first_cmd") +
+                executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                    step = "second_cmd"),
             observed(),
         )
     }

@@ -59,6 +59,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -278,6 +279,86 @@ class ProcessWegwechselTest : StandwahlFixture() {
         assertEquals(
             executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 4,
                 step = "o_cmd", branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
+     * Ein nach dem Wegwechsel erneut erreichter Schritt legt bei einer neueren gesperrten Version eine zweite
+     * Folgeinstanz zu deren Ereignis an. Nach dem Rückwechsel (Folgeinstanz zum Ereignis von Version 2 an `t_cmd`)
+     * öffnet eine relevante Fremdänderung (Versionen 3 und 4) den N-Zweig zurück nach `t_cmd`. Dort beträfe der
+     * N-Befehl die hinzugekommene P2 weiter; O wirkt und wechselt nach `o_cmd`, und derselbe Commit legt die
+     * Folgeinstanz zum Ereignis von Version 4 an, mit `followUpOf` an `t_cmd`. Herkunft, Schlüssel und
+     * Ereignisgrundlage der ersten bleiben unverändert.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `erneut erreichter Schritt legt bei neuerer Version eine zweite Folgeinstanz an`() {
+        val id = rueckwechsel()
+        val first = followUps(id).single()
+        val firstBefore = anlage(first.instanceId)
+        version(3, mapOf("dept" to "vertrieb"), p3)
+        val v4 = version(4, mapOf("dept" to "berichte"), p3)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals("t_cmd", instance(id).currentStep)
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(2, followUps(id).size)
+        val second = followUps(id).single { it.instanceId != first.instanceId }
+        assertEquals(firstBefore, anlage(first.instanceId))
+        assertEquals(v4, second.triggerEventId)
+        assertEquals(4L, second.triggerObjectVersion)
+        assertEquals(ProcessInstance.FollowUpOf(id, "t_cmd"), second.followUpOf)
+        assertEquals(TypedValue.Text(CanonicalJson.write(listOf("followUp", id.toString(), v4.toString()))),
+            rows.getValue(second.instanceId.toString()).fields["start_key"])
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 4,
+                second.instanceId, step = "t_cmd", branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
+     * Wie der Schritt `revoke` des Referenzpakets: P1 setzt `vertrieb` (Ereignis), P2 setzt `berichte`. An `t_cmd`
+     * beträfe der N-Befehl die hinzugekommene P2; O wirkt, wechselt nach `r_cmd` und legt die Folgeinstanz zum Ereignis
+     * von Version 2 an. Auch `r_cmd` nennt P2 und wirkt mit O bei derselben gesperrten Version: Er findet die
+     * Folgeinstanz über ihren Anlageschlüssel, legt keine zweite an, und sein `PROCESS_STEP_SELECTION` nennt keine.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `Befehl nach dem Wegwechsel legt bei derselben Version keine zweite Folgeinstanz an`() {
+        steps = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+          {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "r_cmd"},
+          ${befehlsschritt("t_cmd", "halt")}, ${befehlsschritt("r_cmd", "halt")},
+          {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p2)
+        val id = started(1, p1)
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        val followUp = followUps(id).single()
+        val before = anlage(followUp.instanceId)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(followUp.instanceId), followUps(id).map { it.instanceId })
+        assertEquals(before, anlage(followUp.instanceId))
+        assertEquals(ProcessInstance.FollowUpOf(id, "t_cmd"), followUp.followUpOf)
+        assertEquals(listOf(1L, "halt"), wege(id).let { listOf(it[0], it[2]) })
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                followUp.instanceId, step = "t_cmd", branch = "route") +
+                executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                    step = "r_cmd"),
             observed(),
         )
     }

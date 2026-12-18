@@ -150,7 +150,10 @@ abstract class ProcessKernelFixture {
     )
     protected val stand = RuleStand("p", "1", read.digest, 1)
 
-    /** Instanzen und erwartete Ereignisse der Testtransaktion. */
+    /**
+     * Instanzen und erwartete Ereignisse der Testtransaktion; ein eigener Fake, kein gebundenes Double. `find` kennt
+     * die Indizes der Korrelation, der erwarteten Ereignisse und `blf_process_instance_start`, sonst die Fälligkeit.
+     */
     protected val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
             if (table == ProcessKernel.TABLE) rows[(key.single() as RecordValue.Uuid).value.toString()] else null
@@ -193,6 +196,7 @@ abstract class ProcessKernelFixture {
                 "blf_expected_event_correlation" -> expectedEvents.values.filter {
                     listOf(it.fields["correlation_id"]) == query.equals
                 }
+                ProcessKernel.START_INDEX -> rows.values.filter { listOf(it.fields["start_key"]) == query.equals }
                 else -> rows.values.filter {
                     it.fields["status"] == query.equals.single() &&
                         (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
