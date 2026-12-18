@@ -1385,6 +1385,11 @@ grant { kind, name, qualifier? }
   Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit
   `TARGET_DEFINITION_MISSING`. Eine gehaltene Zuordnung in anderer Schreibweise liegt außerhalb der Positivliste und
   wird nicht entzogen. Den Benutzernamen vergleicht das Framework ohne Groß- und Kleinschreibung.
+- Bei Keycloak nennen Sie die Standard-Rolle des Realms unter keinem ihrer Namen in der `positiveList`
+  (`CONNECTOR_CONFIGURATION_INVALID`): `default-roles-` mit dem Realm-Namen in Kleinschreibung ohne Sprache, nach
+  Türkisch bzw. Aserbaidschanisch oder nach Litauisch ([Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak)).
+  Ein Auftrag, der einen dieser Namen verlangt, endet nach den Entzügen dauerhaft mit `MAPPING_VIOLATION`, wenn die
+  Positivliste ihn nennt, sonst mit `PRIVILEGE_EXCEEDED`; zugeordnet wird er nie.
 - `attributes`, Abgleichsmerkmal und Kennzeichen nennen kein
   [gesperrtes Feld](#nachschlagen-gesperrte-felder-je-ziel), ein freischaltbares ausgenommen mit Eintrag in
   `releasedFields`.
