@@ -40,6 +40,8 @@ class KeycloakTargetOwnershipTest : TargetTestBase() {
         assertTrue(Regex("[0-9a-f]{32}").matches(proof.marker), proof.marker)
         assertEquals(listOf("recordCreation", "beforeWrite"), session.order.take(2), "der Nachweis steht fest, bevor der Aufruf geht")
         assertEquals(listOf(proof.marker), attributes(bodies.first())["openiam_owner"])
+        assertEquals(setOf("username", "enabled", "attributes"), (JsonReader.read(bodies.first()) as Map<*, *>).keys)
+        assertEquals(setOf("openiam_owner"), attributes(bodies.first()).keys, "kein weiteres Attribut der Abbildung")
     }
 
     /**
