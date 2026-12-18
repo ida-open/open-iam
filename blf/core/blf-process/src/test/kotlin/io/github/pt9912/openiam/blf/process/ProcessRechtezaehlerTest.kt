@@ -56,7 +56,8 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
 
     /**
      * Wechselt das Ergebnis mit dem Modus (unter `ADVANCE` `NO_EFFECT`, unter `SHARED` beendend), endet der Schritt
-     * nach `transactionAttempts` Wechseln mit `CONFLICT` als Versuch: Der Rechtezähler bleibt, die Instanz am Schritt.
+     * nach `transactionAttempts` Wechseln mit `CONFLICT` als gezähltem Versuch: Der Rechtezähler bleibt, die Instanz
+     * steht am Schritt, `step_attempts` ist 1.
      *
      * @spec SPEC-386 Nr. 6
      * @spec SPEC-441 Nr. 2 e)
@@ -79,6 +80,7 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
         )
         assertEquals(0L, revision)
         assertEquals(TypedValue.Text("apply"), rows.getValue(first.instanceId.toString()).fields["current_step"])
+        assertEquals(TypedValue.Integer(1), rows.getValue(first.instanceId.toString()).fields["step_attempts"])
     }
 
     /** Startet `act` (`END_ASSIGNMENT` an `apply`) und übernimmt die Instanz; [lockOrder] ist danach leer. */
