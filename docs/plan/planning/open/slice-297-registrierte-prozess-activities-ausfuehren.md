@@ -116,7 +116,9 @@ Activity `CREATE_OBJECT` oder `UPDATE_OBJECT`, nennt `ProcessCommand.fields` jed
 `slice-556` fest (dort §6), und ein Objektbefehl aus einer Activity wartet auf sie. Ohne Übergabe prüft die
 Objektkomponente `ProcessCommand.fields` bei der Ausführung: kein Feld `properties.*`, ein unbekanntes oder berechnetes
 Attribut, ein Feld ohne Wert, ein fremdes Feld oder ein unpassender Typ sind `CommandRejected` mit
-`SCHEMA_VALIDATION_FAILED` (`SPEC-401` Nr. 1 e)); dieser Slice belegt je Verstoß einen Fall ohne Wirkung. Der
+`SCHEMA_VALIDATION_FAILED` (`SPEC-401` Nr. 1 e)), mit Weg und Folge nach `SPEC-401` Nr. 3 e) (1) und (3), also ein
+gescheiterter Versuch nach `retryPolicy`, auch wenn die Activity die Ausnahme fängt; dieser Slice belegt je Verstoß
+einen Fall ohne Wirkung. Der
 Aufruf erfolgt im Prozess, der den `advance`- bzw. lokalen Worker bindet. Die Befehlsfähigkeit wird allein
 aus dem laufenden Schritt erteilt. Sie verwendet die bestehenden Handler und die `CommandLedger`-Semantik.
 Der gesperrte Paketstand, die aktuelle Lease und die zeitliche Schrittgrenze schützen den Commit. Start,

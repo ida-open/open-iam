@@ -273,7 +273,7 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 
 | Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Verworfen, mit Grund | Ausgang |
 |---|---|---|---|---|---|
-| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 8, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2 | Schritt vereinigt für jeden Auslöser die Urheber jedes über einen Pfad gelesenen Werts (Version, in der der Wert entstand) und jeder durchlaufenen Kantenmenge (vereinigt über alle ihre Änderungen); `unknown` endet allein mit einer echten Änderung des Attributs oder der Übernahme des Bestands durch zwei Personen | Beispiel aus `slice-061` §1 und Fall „U ändert `a`, V danach `b`“ enden mit `OWN_ADVANTAGE_REJECTED`; gleiches Schreiben lässt `unknown` stehen | A und C: P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (Lesart, §6); Urheber nur der letzten Änderung: fail-open; Neuschreiben gleicher Werte: erzeugt weder Version noch Änderung | ADR Proposed |
+| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 8, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2 | Schritt vereinigt für jeden Auslöser die Urheber jedes über einen Pfad gelesenen Werts (Versionen bis zur letzten nachweislichen Änderung, nach Wert verglichen, pseudonymisiert nach dem Vergleich beim Schreiben) und jeder durchlaufenen Kantenmenge (ab dem Objekt, vereinigt über alle ihre Änderungen); neue Objekte nie `unknown`; Bestand ohne Urheber nach der Operator-Wahl in §6 | Beispiel aus `slice-061` §1, Fälle „U ändert `a`, V danach `b`“ und „V schreibt denselben Wert, auch pseudonymisiert“ enden mit `OWN_ADVANTAGE_REJECTED`; Kantenmenge eines neuen Objekts mit den Urhebern der Anlage | A und C: P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (Lesart, §6); Urheber nur der letzten Änderung: fail-open; Vergleich der gespeicherten Form: gleiches Schreiben verdrängte die Urheber; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | ADR Proposed |
 | F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
 | F03 | `SPEC-486` nach Antwort | — | — | — | Operator |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
@@ -296,7 +296,7 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 | F21 | `SPEC-366` Nr. 1 a) | `change` nennt Vorher/Nachher, Relationen und verglichene Pseudonyme; gleich, verschieden, Vergleich fehlt; ein geändertes geführtes Attribut ohne Pseudonymisierung ist `ATTRIBUTE_SOURCE_MANAGED` | Fall je Zustand am Wächter der Identitäten, dazu ein nicht pseudonymisiertes geführtes Attribut | nur Kennungen ohne Zustand: der Wächter könnte gleich und fehlend nicht trennen | festgelegt |
 | F22 | `SPEC-336` Nr. 4 | Lesart B: jeder Aufruf liest den Stand in eigener Transaktion; Zahl offen | Fälle prüfen Ergebnis, nicht Zahl | Lesart A: Zahl ist keine Zusage | festgelegt |
 | F23 | `SPEC-236` Nr. 5 | ungebundener Tresor, wo gebraucht, ist fehlgeschlagener Aufruf | Fall trägt den Tag | Lesart B: Löschen ohne Freigabe der Token | festgelegt |
-| F24 | `SPEC-401` Nr. 1 e) | `fields` nur `typeId`, `objectId`; `properties` Teil der Form, geprüft gegen den Snapshot, den die Typprüfung schon liest; Schemawechsel nach `SPEC-463` Nr. 5; ein Objektbefehl aus einer Activity wird bei der Ausführung geprüft: kein `properties.*`, unbekanntes oder berechnetes Attribut, Feld ohne Wert, fremdes Feld oder unpassender Typ sind `CommandRejected` mit `SCHEMA_VALIDATION_FAILED` | Handler und Prüfung in `blf-rules`; `slice-297` belegt je Verstoß einen Fall ohne Wirkung | `properties` als Feldtyp in `FieldDeclaration`: neuer öffentlicher Typ ohne Nutzen; keine ADR, weil `RuleChecker` die Snapshots schon liest; für die Activity `PROCESS_DEFINITION_INVALID`: Code der Übergabe, die sie nicht durchläuft; gescheiterter Versuch: wiederholte einen Fehler, der jedes Mal gleich ausgeht | festgelegt |
+| F24 | `SPEC-401` Nr. 1 e) | `fields` nur `typeId`, `objectId`; `properties` Teil der Form, geprüft gegen den Snapshot, den die Typprüfung schon liest; Schemawechsel nach `SPEC-463` Nr. 5; ein Objektbefehl aus einer Activity wird bei der Ausführung geprüft: kein `properties.*`, unbekanntes oder berechnetes Attribut, Feld ohne Wert, fremdes Feld oder unpassender Typ sind `CommandRejected` mit `SCHEMA_VALIDATION_FAILED`, Weg und Folge nach Nr. 3 e) (1) und (3), also ein gescheiterter Versuch nach `retryPolicy` | Handler und Prüfung in `blf-rules`; `slice-297` belegt je Verstoß einen Fall ohne Wirkung mit gezähltem Versuch, auch wenn die Activity die Ausnahme fängt | `properties` als Feldtyp in `FieldDeclaration`: neuer öffentlicher Typ ohne Nutzen; keine ADR, weil `RuleChecker` die Snapshots schon liest; für die Activity `PROCESS_DEFINITION_INVALID`: Code der Übergabe, die sie nicht durchläuft; kein Versuch: eine eigene Folge neben Nr. 3 e) (3), die jede andere Abweisung als Versuch zählt | festgelegt |
 | F25 | `SPEC-401` Nr. 1 e) (4) (Übergabeform); Werttypen offen | jedes Attribut als Feld `properties.<attributeId>` in `StepInputs.values` und `ProcessCommand.fields` | `slice-297` und `slice-528` nutzen die Form | — | festgelegt (Form), zurückgestellt (Werttypen) |
 | F26 | `SPEC-401` Nr. 1 e) (1) bis (3) | kein Entfernen; berechnet abgewiesen; pseudonymisiert nie `NO_EFFECT`; Versionen; Wertgleichheit | Fälle je Punkt mit zwei Kodierungen | Entfernen per fehlendem Wert: ein fehlender Pfad löschte still | festgelegt |
 | F27 | `SPEC-401` Nr. 1 e) (4) | jedes Attribut eigenes Feld, auch in `fieldDependencies` | Eingang von `slice-545` | ganzes `properties` als ein Feld: Positionsbelege verlören die Attributgrenze | festgelegt |
@@ -334,6 +334,17 @@ Quelle hält nach `SPEC-361` Nr. 2 zurück, `SPEC-386` Nr. 4 f) nimmt ihn von de
 (b) `SPEC-386` Nr. 9 a) (4) nennt die Prüfung der Berechnung. N-7 → §6 F03 je Arbeit. N-8 → F20, Grenze in
 `SPEC-300` Nr. 5; die Fälle halten `ISO-01` bis `ISO-06`, ein neuer Fall entsteht nicht.
 
+**Planänderung 2026-12-18** (Architect, nach der Prüfung der Korrekturen
+`docs/reviews/2026-12-18-slice-558-prozesskern-pruefung.md`): P-1 und P-3 →
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 2 und 3: Versionen
+bis zur letzten nachweislichen Änderung, nach Wert verglichen, pseudonymisiert nach dem Vergleich beim Schreiben;
+Kantenmenge mit Anfangsstand ab dem Objekt, `causes` der Anlage bei neuen, `unknown` bei bestehenden Objekten; F01.
+P-2 → Übernahme aus der Entscheidung gestrichen (Option G), Operator-Wahl (i)/(ii) in §6 F01/F02 mit Empfehlung (i).
+P-4 → `SPEC-401` Nr. 1 e) verweist auf Nr. 3 e) (1) und (3): gescheiterter Versuch nach `retryPolicy`; F24. P-5 →
+`SPEC-300` Nr. 5 nennt `SPEC-312` Nr. 7 g) und `SPEC-456`, die Aufzählung ist ein „darunter“, und die fremde Zeile
+geht in keinen Prüfwert ein. P-6 → `SPEC-386` Nr. 2 nennt bei einer Verarbeitung den Eintrag nach `SPEC-348` Nr. 11.
+P-7 → §6 F03 verweist für `AUDIT_CHECKPOINT` auf `SPEC-222` Nr. 3.
+
 Die Sicht ändert sich durch keine dieser Festlegungen: Keine Komponente und keine Kante kommt hinzu; die Kanten für
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
 [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) zieht der Architect mit ihren Sätzen nach
@@ -368,17 +379,18 @@ steht nicht in der Tabelle. Ausgang: Herkunfts-Slice, der den Satz als Fall baut
 | `SPEC-336` Nr. 4 | jeder ladende oder aktivierende Aufruf liest den Stand in eigener Transaktion | F22 | `slice-446` Nr. 3 |
 | `SPEC-336` Nr. 4 | wie oft ein Aufruf liest, legt die Spezifikation nicht fest | F22 | Ausnahme: Abgrenzung, die nichts zusagt; ein Fall zählte nur das Ist |
 | `SPEC-300` Nr. 5 | fremde Zeile verworfen: nicht gefolgt, nicht gelesen, kein Wächter; nach Kennung die Antwort für eine nicht vorhandene Kennung | F20 | `slice-434` Nr. 17 |
-| `SPEC-300` Nr. 5 | in jedem Bestand weder Kandidat noch Treffer: kein `limit`, kein `POLICY_QUERY_SCAN_SIZE`, keine Anzahl, kein `restrictedToReadable`, kein Cursor | F20 | `slice-434` Nr. 17 |
+| `SPEC-300` Nr. 5 | in jedem Bestand weder Kandidat noch Treffer: kein `limit`, kein `POLICY_QUERY_SCAN_SIZE`, keine Anzahl, kein `restrictedToReadable`, kein Prüfwert, kein Cursor; gilt für jede Antwort mit `restrictedToReadable`, darunter `SPEC-312` Nr. 7 g) und `SPEC-456` | F20 | `slice-434` Nr. 17 |
 | `SPEC-300` Nr. 5 | Log nennt den Verstoß ohne Werte und Kennungen, die Antwort nicht | F20 | `slice-434` Nr. 17 |
 | `SPEC-300` Nr. 5 | Grenze: Anzahl, Eindeutigkeit und `insert` des Adapters sieht der Anwendungsfall nicht | F20 | Ausnahme: Grenze; die Fälle sind die bestehenden `ISO-01` bis `ISO-06` (`SPEC-304` Nr. 1) |
 | `SPEC-387` Nr. 7 | eine fremde Zeile ist kein Kandidat einer Liste | F20 | `slice-434` Nr. 17 |
 | `SPEC-401` Nr. 1 e) | `properties` als Form, `fields` allein `typeId` und bei `UPDATE_OBJECT` `objectId`, `typeId` ein Literal | F24 | `slice-528` a) |
 | `SPEC-401` Nr. 1 e) | `properties` Pflicht mit mindestens einem Attribut, sonst `PROCESS_DEFINITION_INVALID` | F28 | `slice-528` e) |
 | `SPEC-401` Nr. 1 e) | Prüfung gegen den Snapshot bei Übergabe und Aktivierung, Schemawechsel nach `SPEC-463` Nr. 5 | F24 | `slice-528` a) |
-| `SPEC-401` Nr. 1 e) | Objektbefehl einer Activity bei der Ausführung geprüft, Verstöße `CommandRejected` mit `SCHEMA_VALIDATION_FAILED` | F24 | `slice-297` |
+| `SPEC-401` Nr. 1 e) | Objektbefehl einer Activity bei der Ausführung geprüft, Verstöße `CommandRejected` mit `SCHEMA_VALIDATION_FAILED`, Folge nach Nr. 3 e) (1) und (3) | F24 | `slice-297` |
 | `SPEC-401` Nr. 1 e) (1) bis (3) | kein Entfernen, fehlender Wert `EVALUATION_ERROR`; pseudonymisiert nie `NO_EFFECT`; Versionen; Wertgleichheit | F26 | `slice-528` c) |
 | `SPEC-401` Nr. 1 e) (4) | jedes Attribut ein eigenes Feld `properties.<attributeId>` | F25, F27 | `slice-528` b) und d); `slice-297` und `slice-545` nehmen die Form als Eingang |
 | `SPEC-401` Nr. 3 e) | allein `CommandRejected` ist Abweisung; der Code einer Abweisung in anderer Ausnahme ist gescheiterter Versuch | F76 | `slice-530` c) |
+| `SPEC-386` Nr. 2 | bei einer Verarbeitung ist der Handelnde der Eintrag nach `SPEC-348` Nr. 11, die Urheber stehen in dessen `causes`, ohne eigene Einträge in `actors` | F14 | Ausnahme: gleicht den Namen an `SPEC-440` Nr. 6 b) an, deren Fälle `slice-434` Nr. 11 baut |
 | `SPEC-386` Nr. 4 f) | Aktivierung und zeitgesteuerte Übergänge außer dem Lauf einer führenden Quelle prüft erst die Berechnung | F12 | `slice-434` Nr. 9 |
 | `SPEC-386` Nr. 5 | Aufwand der Prüfung gezählt wie `POLICY_MAX_EFFORT` | F04 | `slice-434` Nr. 1 |
 | `SPEC-386` Nr. 5 | ohne gelaufene Prüfung im Befehl eines Principals oder Prozesses `POLICY_UNAVAILABLE` | F12 | `slice-434` Nr. 9 |
@@ -397,7 +409,7 @@ steht nicht in der Tabelle. Ausgang: Herkunfts-Slice, der den Satz als Fall baut
 | `SPEC-236` Nr. 5 | ungebundener Tresor, wo gebraucht, ist fehlgeschlagener Aufruf; `TransactionFailed` folgt Nr. 8 | F23, F16 | `slice-446` Nr. 5, `slice-434` Nr. 13 |
 | `SPEC-236` Nr. 5 c) und Nr. 8 | `TransactionFailed` am Tresor ist kein Ausfall der Operation, er folgt `SPEC-441` Nr. 2 e) | F16 | `slice-434` Nr. 13 |
 | `SPEC-240` Nr. 1 | Aufrufe nach `attributeId`, dann nach der Bytefolge des Tokens | F15 | `slice-434` Nr. 12 |
-| Historie | vier Zeilen vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
+| Historie | fünf Zeilen vom 2026-12-18 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
 
 **Festlegungen Policy/Modell/IAM** (Architect, 2026-12-18). Ausgänge wie bei den Festlegungen Prozesskern. Die
 Spalte „Rote Mutation“ nennt die Änderung am Bau, die der Fall rot zeigen muss.
@@ -527,7 +539,7 @@ Prozesskern (Architect, 2026-12-18):
   | `SOURCE_RUN` | mittelbar über `JOB_RETRY_POLICY` (`SPEC-359` Nr. 3 und 8, `SPEC-213`) | Lauf endet nach der Wiederholungsgrenze | nein, wenn der Satz den Ablauf als Versuch nennt |
   | `INVENTORY_RUN` | nein, weder Lease noch Versuche (`SPEC-363` Nr. 2) | jeder neue Faden stirbt am selben Lauf, ohne Ende | ja |
   | `EVENT_PROCESSING`, `EVENT_DELIVERY` | nein, „ohne Höchstzahl“ (`SPEC-492` Nr. 3 d)) | dasselbe Ereignis beendet jeden neuen Faden, die Zustellung dahinter steht | ja |
-  | `AUDIT_CHECKPOINT` | nein, ohne Höchstzahl (`SPEC-222` Nr. 5) | ohne Ende | ja |
+  | `AUDIT_CHECKPOINT` | nein, Wiederholung „bis sie gelingt“ ohne Höchstzahl (`SPEC-222` Nr. 3) | ohne Ende | ja |
   | `RULE_ACTIVATION`, `ROLE_RECALCULATION`, `TENANT_ERASURE`, `REQUEST_EXECUTION` | nicht genannt (`SPEC-308` Nr. 5 b), `SPEC-301` Nr. 5, `SPEC-310` Nr. 6) | Fortsetzen nach Abbruch ohne Zähler, ohne Ende | ja |
   | übrige Arbeiten (`SPEC-226`, `SPEC-315`, `SPEC-346`, `SPEC-364`, `SPEC-424`) | keine Lease genannt | nicht geprüft; ohne Lease nimmt der neue Faden die Einheit sofort wieder | ja |
 
@@ -554,23 +566,42 @@ Prozesskern (Architect, 2026-12-18):
   geprüft, und Frage an den Operator: Jede Einbettung hat eine Überwachung, die neu startet; sonst bleibt die Arbeit
   nach einem `VirtualMachineError` bzw. eine angehaltene Arbeit bis zum Neustart von Hand liegen.
 - **F01/F02** (`slice-061`), Annahme von
-  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und Wahl der Lesart.
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt nicht, ob eine Änderung, die ein
-  Schritt allein liest, die Verarbeitung auslöst. Drei Lesarten: (A) allein der Auslöser und seine Kette lösen aus;
-  der Ausgang wäre *akzeptiert*, und P2 gewinnt die Rolle durch eine eigene, nicht geprüfte Änderung. (C) Gelesene
-  Änderungen nach dem Auslöser lösen aus; P2 gewinnt die Rolle, wenn er vor dem Auslöser geändert hat, und C braucht
-  dieselben Träger wie B und dazu eine Commit-Ordnung. (B) Jede gelesene Änderung löst aus. Empfehlung: B, weil der
-  Halbsatz „einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann nicht“ voraussetzt, dass eine
-  frühere, nicht geprüfte eigene Änderung nicht begünstigt; die Ausnahme davor lässt allein den Zeitpunkt der
-  Abweisung offen. Der Satz zur Zeitunabhängigkeit entscheidet zwischen den dreien nicht: Die Grenze bei C betrifft
-  den Zeitpunkt der Änderung, nicht den der Verarbeitung. Wählt der Operator A oder C, ersetzt eine andere Entscheidung
-  die vorgeschlagene, ohne CR; hält er keine der drei, ist das CR-Bedarf nach
-  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md). Mit B nimmt er zweierlei an: Ein
-  Begünstigter, der einen gelesenen Wert oder eine Kantenmenge früher selbst geändert hat, wird abgewiesen. Und
-  Bestand ohne Urheber: Instanzen, die über einen Pfad in Versionen ohne `provenance` oder Kantenmengen ohne Träger
-  lesen, führen allein entziehende Befehle aus und enden sonst mit `CAUSES_MISSING`, bis das gelesene Attribut echt
-  geändert oder der Bestand von zwei Personen übernommen ist (Nr. 4 der ADR). Preis: ein Träger je Kantenmenge, die
-  Suche der Version je gelesenem Attribut und ein Port für die Übernahme.
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), zwei Fragen.
+  **Frage 1, Lesart.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt nicht, ob
+  eine Änderung, die ein Schritt allein liest, die Verarbeitung auslöst. Drei Lesarten: (A) allein der Auslöser und
+  seine Kette lösen aus; der Ausgang wäre *akzeptiert*, und P2 gewinnt die Rolle durch eine eigene, nicht geprüfte
+  Änderung. (C) Gelesene Änderungen nach dem Auslöser lösen aus; P2 gewinnt die Rolle, wenn er vor dem Auslöser
+  geändert hat, und C braucht dieselben Träger wie B und dazu eine Commit-Ordnung. (B) Jede gelesene Änderung löst
+  aus. Empfehlung: B, weil der Halbsatz „einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann
+  nicht“ voraussetzt, dass eine frühere, nicht geprüfte eigene Änderung nicht begünstigt; die Ausnahme davor lässt
+  allein den Zeitpunkt der Abweisung offen. Der Satz zur Zeitunabhängigkeit entscheidet zwischen den dreien nicht:
+  Die Grenze bei C betrifft den Zeitpunkt der Änderung, nicht den der Verarbeitung. Wählt der Operator A oder C,
+  ersetzt eine andere Entscheidung die vorgeschlagene, ohne CR; hält er keine der drei, ist das CR-Bedarf nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
+  **Frage 2, Bestand ohne Urheber.** Unter B sind `unknown`: Versionen ohne Herkunft und die Kantenmengen jedes
+  Objekts, das bei der Einrichtung des Trägers besteht. Eine Instanz, die über einen Pfad in solchen Bestand liest,
+  führt allein `END_ASSIGNMENT` und `DELETE_RELATION` aus; jeder andere Befehl und jede Activity enden mit
+  `CAUSES_MISSING` in `FAILED` (`SPEC-402` Nr. 8). Neue Objekte trifft das nicht.
+  - (i) **Ohne Übernahme.** Ein Wert des Bestands wird mit seiner ersten nachweislichen Änderung wieder wirksam;
+    gleiches Schreiben, auch pseudonymisiert, hilft nicht. Eine Kantenmenge des Bestands bleibt `unknown`, solange
+    das Objekt besteht. Konkret: Ein Prozess, der über `x_abteilung` eines bestehenden Objekts liest und Rollen
+    zuweist, anlegt oder ändert, wirkt für dieses Objekt nie mehr; er entzieht noch. Abhilfe ist allein ein neues
+    Objekt an seiner Stelle, mit den Folgen eines Löschens. Kein Lastenheft-Satz ändert sich.
+  - (ii) **Übernahme per CR** nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md):
+    Eine neue Ausnahme zu g) erlaubt zwei Personen, `unknown` für einen Bestand durch sich selbst als Urheber zu
+    ersetzen. Preis: Der unbekannte frühere Urheber gewinnt danach den Vorteil, den g) heute ausschließt, und es
+    entsteht ein Port mit Berechtigung und Audit.
+  **Gibt es Bestand ohne Herkunft vor dem ersten Release?** Das Repo hat keinen Release-Tag, und die Versionen in der
+  Nutzerdoku sind Platzhalter (`docs/user/komposition.md`). Bestand ohne Herkunft entsteht allein in einer
+  Installation, die vor dem Bau der Versionsherkunft lief: Das Upgrade der Versionsherkunft
+  (`docs/referenzanwendung/registry-text-upgrade.md` §Upgrade der Versionsherkunft) ergänzt die Spalte und lässt alte
+  Versionen mit SQL-NULL, also ohne Urheber (`SPEC-441` Nr. 4 f) (4)). Das ist schon die fail-closed-Form von (i);
+  Urheber kann es nicht nachtragen, ohne sie zu erfinden (Option H der ADR, fail-open). Für die Kantenmengen braucht
+  es ein Upgrade derselben Form, das den Träger einrichtet und `unknown` für die bestehenden Objekte festhält.
+  **Empfehlung: (i).** Vor dem ersten Release trifft der Bestand ohne Urheber allein Installationen aus der
+  Entwicklung, die sich neu aufsetzen lassen; ein CR für eine neue Ausnahme lohnt dafür nicht. Annahme, nicht geprüft:
+  Es gibt keine produktive Installation vor dem ersten Release. Hält sie nicht, gilt (i) dort mit der Folge oben, oder
+  der Operator wählt (ii).
 - **F29/F30** (`slice-530`), Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
   „Boundary (Aktivierung eines Regelpakets)“ wörtlich: Wer aktiviert, ist für die Bedingung gleich. Kein CR-Bedarf.
