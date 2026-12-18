@@ -1,0 +1,394 @@
+# Slice slice-558: Spezifikation der offenen Slices von wave-004 festlegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
+
+**Berührte Spec-Stellen:** Die Spalte „Spec-Stelle“ der Fragentabelle in §3, je Frage. Schwerpunkte: `SPEC-401`,
+`SPEC-402`, `SPEC-457`, `SPEC-460`, `SPEC-462`, `SPEC-465` (Prozess) · `SPEC-172`, `SPEC-235`, `SPEC-236`,
+`SPEC-386`, `SPEC-388`, `SPEC-440`, `SPEC-441` (Objektpfade der Engine) · `SPEC-382` bis `SPEC-385`, `SPEC-387`
+(Policy und Modell) · `SPEC-137`, `SPEC-253`, `SPEC-339`, `SPEC-357`, `SPEC-366` (IAM) · `SPEC-087`, `SPEC-123`,
+`SPEC-128`, `SPEC-256`, `SPEC-299`, `SPEC-441` Nr. 2, 4, 6 und 9, `SPEC-446`, `SPEC-454` Nr. 12, `SPEC-455`
+(Persistenz, API, Testkit) · `spec/architecture.md`, wo eine Antwort eine Komponente oder Schnittstelle ändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-18.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Bevor ein weiterer Bau-Slice von `wave-004-kern` startet, beantworten `spec/specification.md` und, wo
+nötig, `spec/architecture.md` jede Frage, die die offenen Slices der Welle noch an die Spezifikation stellen, als
+Zielbild. Danach trägt kein offener Slice der Welle mehr einen Architect-Teil, und jeder baut gegen festgelegte Stellen.
+
+**Rolle:** Architect, der die Stellen festlegt und die Pläne der Herkunfts-Slices nachzieht; danach ein Spec-Review
+nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) mit höchstens einer Nachschau. Der Slice
+schreibt keinen Code.
+
+**Anlass:** Entscheidung des Operators vom 2026-12-18: Die Spezifikation ist Zielbild, der Code folgt ihr. Die offenen
+Slices der Welle tragen 75 Fragen an die Spezifikation (Tabelle in §3): Lesarten A/B oder 1 bis 3, Stellen, zu denen
+die Spezifikation schweigt, Abweichungen zwischen Spezifikation und Code, Architect-Teile vor dem Code und
+Startbedingungen der Form „der Architect hat die Lesart genannt“. Bisher fiel jede Antwort erst im Bau-Slice; ein
+Durchgang legt sie jetzt vor dem Bau fest.
+
+**Gegenstand:** Gelesen sind die 36 offenen Slices der Welle in `open/` und
+`slice-557` auf dem Zweig `slice-555` (Messbefehl in §3). 17 von ihnen tragen mindestens eine Frage, 20 keine (Liste
+in §3). Die Entscheidungs-Slices `slice-375`, `slice-378`, `slice-415`, `slice-434`, `slice-435`, `slice-436`,
+`slice-446`, `slice-448` und `slice-452` verlieren ihren Festlegungs-Teil an diesen Slice; was sie danach bauen
+(Fälle, Tags, Code), bleibt ihr Gegenstand. Sie bleiben in `open/`.
+
+**Bündelung:** Die Fragen liegen in fünf Gebieten (Zählung in §3). Nach der Regel „Ein Slice mit
+Entscheidungsgegenstand bleibt getrennt“ trägt der Slice höchstens drei Liefer-Punkte, und der Operator will einen
+Slice, keine Zerlegung. Deshalb drei Bündel:
+
+- **Prozesskern** (Engine, Prozess, Regelpaket-Katalog) allein: das größte Gebiet, und seine Fragen hängen
+  aneinander (`slice-528` d) ist Eingang von `slice-545`, `slice-528` b) legt die Übergabe für `slice-297` fest,
+  `slice-446` Nr. 5 fällt mit `slice-434` Nr. 2 und Nr. 13 zusammen).
+- **Policy und Modell** mit **Provisionierung und IAM**: Beide fragen, was die Lesesicht und die Berechtigungen einem
+  Vorgang erlauben (`SPEC-382` bis `SPEC-388`, `SPEC-137`, `SPEC-253`, `SPEC-339`); die IAM-Fragen sind wenige und
+  berühren keine Stelle des Prozesskerns oder der Persistenzverträge.
+- **Persistenz, API und Archiv** mit **Sonstiges** (Testkit und Vertragsbericht): Die Fragen von „Sonstiges“ betreffen
+  Doubles und Vertragsfälle der Ports (`SPEC-087`, `SPEC-299`, `SPEC-454` Nr. 12, `SPEC-455`). Sie stellen dieselbe
+  Frage wie die Persistenzfälle: Was sagt ein Vertragsfall zu, und was ist nur Ist des Doubles oder Adapters?
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Code, keine Fälle, keine Tags, kein Bau — den tragen die Herkunfts-Slices nach der Festlegung; ein Slice, der
+  festlegt und baut, prüfte seine Festlegung am eigenen Code.
+- `slice-555` und `slice-556` — ihre Spezifikation ist schon geschärft; sie laufen weiter und sind vom Halt in §4
+  ausgenommen.
+- Keine Änderung am Lastenheft — eine Frage, die es berührt, sammelt §6 als Operator-Frage oder als CR-Bedarf nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md); der Slice entscheidet sie nicht.
+- Keine Annahme einer ADR — eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor; annehmen kann
+  allein der Operator.
+- Keine Fragen außerhalb von `wave-004-kern` — die zweite Frage von
+  [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Reaktivierung des Mandanten) bleibt dort;
+  nur seine erste Frage fällt mit `slice-446` Nr. 2 zusammen und bekommt einen Verweis auf die Stelle.
+- Kein Wechsel des Lifecycle-Zustands eines Herkunfts-Slice — sie bleiben in `open/`; der Slice ändert allein ihren
+  Inhalt.
+- Keine Prüfung der Risiken in §6 der Bau-Slices als Spec-Frage — sie sind Risiken der Lieferung
+  (Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken). Findet der Architect beim Durchgang dennoch
+  eine Stelle ohne Antwort, nimmt §3 sie als weitere Zeile auf (Planänderung mit Datum).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+Für jeden Liefer-Punkt gilt dieselbe Form. Jede Frage seines Gebiets aus der Tabelle in §3 ist in
+`spec/specification.md` entschieden, und wo die Antwort eine Komponente oder Schnittstelle ändert, auch in
+`spec/architecture.md`. Jede Festlegung hat eine Zeile in der Historie. Je Frage nennt §3 die festgelegte Stelle und
+die verworfene Lesart mit Grund. Das Lastenheft sticht. Kein Spec-Satz nennt eine ADR, einen Slice oder eine Welle,
+auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets verliert danach seinen Architect-Teil:
+§1 und §2 verweisen auf die festgelegten Stellen, §3 nennt sie in der Datei-Tabelle, und eine Startbedingung der Form
+„der Architect hat …“ entfällt.
+
+### Liefer-Punkte
+
+- [ ] **Prozesskern** (30 Fragen): entschieden, Herkunfts-Slices `slice-061`, `slice-290`, `slice-434`, `slice-528`,
+      `slice-530` und `slice-446` (Nr. 3 und 5) nachgezogen. `slice-297` und `slice-545` verweisen auf die Antworten
+      zu `slice-528` b) und d), die sie als Eingang nehmen.
+- [ ] **Policy, Modell, Provisionierung und IAM** (19 Fragen): entschieden, Herkunfts-Slices `slice-365`, `slice-375`,
+      `slice-377`, `slice-378`, `slice-415`, `slice-452`, `slice-435`, `slice-436`, `slice-529`, `slice-446` (Nr. 2,
+      6 und 9) und `slice-448` (Nr. 18) nachgezogen. `slice-412` verweist bei seiner ersten Frage auf die Stelle zu
+      `slice-446` Nr. 2.
+- [ ] **Persistenz, API, Archiv und Testkit** (26 Fragen): entschieden, Herkunfts-Slices `slice-448` (alle Nummern
+      außer 18) und `slice-446` (Nr. 1, 4, 7, 8 und 10) nachgezogen. Die Festlegung zu `slice-557` steht in
+      `SPEC-441` Nr. 9; seinen Plan zieht der Architect nach, sobald `slice-555` auf `main` liegt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Satztabelle: §3 nennt nach dem letzten Spec-Commit jeden neuen oder geänderten Satz der Spezifikation und der
+      Sicht mit seinem Ausgang: Frage der Tabelle und Herkunfts-Slice, der ihn als Fall baut, oder Ausnahme mit Grund
+      (etwa ein Satz, der allein klarstellt und keinen Fall verlangt).
+- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` nicht. Eine Frage, deren Antwort eine neue Zusage bräuchte, den
+      Wortlaut des Lastenhefts einschränkte oder ihm widerspräche, steht in §6 als Operator-Frage oder CR-Bedarf nach
+      [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md), mit Herkunfts-Slice. Ihre
+      Festlegung folgt erst der Antwort des Operators.
+- [ ] ADR: Eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor, mit den Stellen in `Schärft:` und
+      einer Zeile im [ADR-Index](../../adr/README.md). Beispiele sind neue Felder in `blf-api`, ein Zugriff von
+      `blf-catalog` auf das Schema, Übergänge der Zustandsmaschine des Auftrags oder eine Ziel-Schnittstelle mit
+      Feldern. Der Spec-Satz entsteht nach der Annahme durch den Operator. Ein Herkunfts-Slice baut nie gegen eine
+      `Proposed`-ADR.
+- [ ] Spec-Review: Nach dem letzten Spec-Commit prüft ein unabhängiger Reviewer die geänderten Stellen nach
+      [MR-005](../../../../harness/conventions/MR-005-spec-review.md) (`.harness/skills/reviewer.md`); der Report liegt
+      unter `docs/reviews/`. Es gibt höchstens eine Nachschau. Ein Befund, der danach bleibt, steht als benannte Frage
+      mit Träger in §7. Kein Self-Review (Modul 8).
+- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+      nennt es eine, fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Ändert der Diff einen Auslöser nach
+      `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die bestehenden E2E-Targets nach Nr. 1 dort
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); nach §3 ändert er keinen.
+- [ ] Halt aufgehoben: Der Closure-Commit nimmt die Anschlussbedingung „Halt der Bau-Claims“ aus
+      [wave-004-kern](../wave-004-kern.md) §4 zurück.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update | Festlegung je Frage der Tabelle unten, Zeile in der Historie |
+| `spec/architecture.md` | update, wo nötig | Komponente oder Schnittstelle, die eine Antwort ändert |
+| `docs/plan/adr/` | neu, je Frage mit Architekturwirkung | ADR mit Status `Proposed`, Stellen in `Schärft:` |
+| `docs/plan/adr/README.md` | update | Zeile je neuer ADR |
+| Pläne der 17 Herkunfts-Slices in `docs/plan/planning/open/` | update | Architect-Teil entfällt, Verweis auf die Stellen |
+| `slice-297`, `slice-545` in `docs/plan/planning/open/` | update | Verweis auf die Antworten zu `slice-528` b) und d) |
+| `slice-412` in `docs/plan/planning/open/` | update | erste Frage verweist auf die Stelle zu `slice-446` Nr. 2 |
+| Plan von `slice-557` | update nach dem Merge von `slice-555` | Verweis auf `SPEC-441` Nr. 9 |
+| `docs/plan/planning/wave-004-kern.md` | update | Halt der Bau-Claims zurücknehmen (Closure) |
+| `docs/reviews/` | neu | Report des Spec-Reviews und der Nachschau |
+
+Kein Pfad unter `referenzanwendung/`, kein Code, kein Test: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10
+Nr. 7.
+
+**Messung des Bestands (2026-12-18, `main` auf `9471ccd59`):** Die Liste der offenen Slices liefert
+`grep -l '^\*\*Welle:\*\*.*wave-004-kern' docs/plan/planning/open/*.md` (36 Dateien), dazu
+`git show slice-555:docs/plan/planning/open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md`.
+Gelesen sind §1, §2, §4 und §6 jedes Plans. Als Frage zählt eine Stelle, die der Plan selbst als offen,
+als Lesart, als Abweichung zwischen Spezifikation und Code oder als Teil des Architects vor dem Code nennt. Ein
+Risiko der Lieferung in §6 zählt nicht. Eine nummerierte Liste zählt je Nummer, Teile a) bis e) zählen je Teil.
+
+**Gebiete:** PK Prozesskern (Engine, Prozess, Regelpaket-Katalog) · PM Policy und Modell · PI Provisionierung und
+IAM · PAA Persistenz/API/Archiv · SO Sonstiges (Testkit und Vertragsbericht).
+
+| Nr. | Frage | Herkunft | Spec-Stelle | Gebiet |
+|---|---|---|---|---|
+| F01 | Urheber gelesener Objekte und Beziehungen über Relationspfade, für jede Art von Auslöser | slice-061 | `SPEC-402`, `SPEC-462` | PK |
+| F02 | Liest die Instanz bei `RelationChanged.v2` die Quelle der Relation, und als was | slice-061 | `SPEC-465` Nr. 4 | PK |
+| F03 | Ende, Neustart und Lease eines Workers nach weitergereichtem `java.lang.Error` | slice-290 §6 | `SPEC-382` Nr. 1 b), `SPEC-486`, `SPEC-531` | PK |
+| F04 | Aufwand der Vorschau: ein Schritt je gelesenem Zielobjekt | slice-434 Nr. 1 | `SPEC-388` Nr. 1 d), `SPEC-172` | PK |
+| F05 | Reaktion auf eine ungültige Form im Tresorverweis beim Löschen | slice-434 Nr. 2 | `SPEC-235` Nr. 3 | PK |
+| F06 | Reaktion auf vertragswidrige Eingaben der Lesesicht | slice-434 Nr. 3 | `SPEC-388` Nr. 1, `SPEC-441` Nr. 4 e) | PK |
+| F07 | Verlorenes Compare-and-Set eines Vermerks, Ergebnis von `removeBlock` | slice-434 Nr. 4 | `SPEC-441` Nr. 6 d) | PK |
+| F08 | Weitere `StoreViolation`-Codes beim Schreiben und Löschen eines Objekts | slice-434 Nr. 5 | `SPEC-441` Nr. 4 c) | PK |
+| F09 | Andere Ablehnungscodes der Rechteprüfung der Neuberechnung | slice-434 Nr. 6 | `SPEC-386` Nr. 9 a) (3) | PK |
+| F10 | Sperre des Objekts beim Aktualisieren (`forUpdate`) | slice-434 Nr. 7 | `SPEC-440` Nr. 5 g), `SPEC-441` Nr. 4 b), `SPEC-386` Nr. 6 | PK |
+| F11 | Urheber bei einem bestehenden Vermerk (`causes`) | slice-434 Nr. 8 | `SPEC-386` Nr. 9 a) (2) | PK |
+| F12 | Eingabe eines berechneten Attributs ohne Rechteprüfung des Aufrufers | slice-434 Nr. 9 | `SPEC-386` | PK |
+| F13 | Fehler eines aufgelösten Relationspfads im `Evaluator`, fehlender vorbereiteter Pfad | slice-434 Nr. 10 | `SPEC-461` | PK |
+| F14 | Reaktion auf verletzte Vorbedingungen des Schreibpfads | slice-434 Nr. 11 | `SPEC-440` | PK |
+| F15 | Reihenfolge der Freigaben beim Löschen | slice-434 Nr. 12 | `SPEC-240` Nr. 1 | PK |
+| F16 | Code bei Ausfall des Tresors, Lesart 1 bis 3 | slice-434 Nr. 13 | `SPEC-236` Nr. 5 und 8, `SPEC-441` Nr. 2 e) | PK |
+| F17 | Reihenfolge der Fragen und Zählungen je Attribut | slice-434 Nr. 14 | `SPEC-385` Nr. 7, `SPEC-440` Nr. 4 a), `SPEC-236` Nr. 2 | PK |
+| F18 | Ganzzahliges Ergebnis für ein berechnetes `DECIMAL`-Attribut | slice-434 Nr. 15 | `SPEC-460`, `SPEC-440` | PK |
+| F19 | Sammlung mit anderem Elementtyp; unbekanntes Attribut des Zieltyps | slice-434 Nr. 16 | `SPEC-460` Nr. 3 c) | PK |
+| F20 | Form der Reaktion auf eine Zeile eines anderen Mandanten aus dem Speicher | slice-434 Nr. 17 | `SPEC-300` Nr. 5 und 6, `SPEC-388` Nr. 1 | PK |
+| F21 | Inhalt der Vergleichsinformation am `MutationGuard` | slice-434 Nr. 18 | `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7 | PK |
+| F22 | Zahl der Lesungen der Schlüsselhistorie, Lesart A/B | slice-446 Nr. 3 | `SPEC-336` Nr. 4 | PK |
+| F23 | Ungebundener Tresor beim Löschen, mit F05 und F16 | slice-446 Nr. 5 | `SPEC-236` Nr. 5, `SPEC-120`, `SPEC-235` Nr. 4 | PK |
+| F24 | Deklaration von `properties`; Attribute und Typen bei Übergabe; Schemawechsel | slice-528 a) | `SPEC-457` Nr. 3, `SPEC-253` | PK |
+| F25 | Werttypen in Deklaration und Übergabe, auch für Activities (`slice-297`) | slice-528 b) | `SPEC-460`, `SPEC-401` Nr. 1 | PK |
+| F26 | Abgleich mit `SPEC-440` Nr. 2: `null`, berechnet, pseudonymisiert, `NO_EFFECT` | slice-528 c) | `SPEC-440` Nr. 2, `SPEC-401` Nr. 1 | PK |
+| F27 | Attribut von `properties` als eigenes Feld, Eingang von `slice-545` | slice-528 d) | `SPEC-401` Nr. 4, `SPEC-457` Nr. 5 | PK |
+| F28 | Widerspruch zwischen `E2E-055` und `SPEC-462` Nr. 4 (`title`) | slice-528 e) | `SPEC-462` Nr. 4 | PK |
+| F29 | Quelle der Rolle eines Eintrags zum Bezug von `onlyBy`; eine Auswahl für beide Pfade | slice-530 a), b) | `SPEC-402` Nr. 9 | PK |
+| F30 | Lesart gespeicherter Ursachen ohne Rolle | slice-530 §6 | `SPEC-402` Nr. 9 | PK |
+| F31 | Felder der Ressource `RECORD` eines Prüffalls | slice-365 | `SPEC-384` Nr. 4 e) (2) | PM |
+| F32 | Aktion, die zur Ressource `RECORD` passt (`R(art)`) | slice-365 | `SPEC-384` Nr. 4 e) (3), `SPEC-383` | PM |
+| F33 | Passt eine Aktion mit Objekt-Ressource allein an einem Typ ihrer Art | slice-365 | `SPEC-383`, `SPEC-384` Nr. 4 e) (3) | PM |
+| F34 | Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ | slice-375 | `SPEC-385` Nr. 4, `SPEC-460` Nr. 10 a), c) | PM |
+| F35 | Gilt die Grenze von 38 Stellen für einen gelesenen `DECIMAL`, mit welchem Ergebnis | slice-375 | `SPEC-460` Nr. 7 a) | PM |
+| F36 | Aufwand einer ruhenden Beziehung im Durchlauf ohne die ruhenden | slice-377 | `SPEC-385` Nr. 6 und 9 | PM |
+| F37 | Aufwand einer vorgeschlagenen Beziehung, die nicht Anfang der Kette ist | slice-377 | `SPEC-385` Nr. 6 und 8 c) | PM |
+| F38 | `active` wahr für eine Identität, die die Sicht nicht kennt | slice-378 | `SPEC-382` Nr. 1 c), `SPEC-385` Nr. 3 | PM |
+| F39 | `explicit` an einer Frage außerhalb von `attribute.*` und `relation.*` | slice-378 | `SPEC-385` Nr. 7 | PM |
+| F40 | Relationsfrage ohne oder mit unbekanntem Ziel: `DENY` oder `FAILED`, Kennung | slice-378 | `SPEC-385` | PM |
+| F41 | Doppel innerhalb eines Eintrags eines Prüffalls, je Liste der fünf | slice-415 | `SPEC-384` Nr. 4 e) | PM |
+| F42 | Ansatz eines Schritts: welche Felder des eigenen Schritts, Lesart A bis C | slice-452 | `SPEC-387` Nr. 9 b) (4) | PM |
+| F43 | Zustand nach gescheitertem Schreiben des Kontos, Lesart 1 bis 3 | slice-435 | `SPEC-253` Nr. 10 c) | PI |
+| F44 | Grenze „Feld ohne Felder“ beim ausstehenden Entzug, Lesart 1 bis 3 | slice-436 | `SPEC-137` Nr. 11 c), f), `SPEC-450` Nr. 2 h) | PI |
+| F45 | Mandant ohne Zeile der Zeitzone bei der Initialisierung | slice-529 | `SPEC-339` Nr. 2, `SPEC-428` Nr. 3 e) | PI |
+| F46 | Quellprofil mit unbekanntem `adapterType`, mit `slice-412` Q1 | slice-446 Nr. 2 | `SPEC-357` Nr. 2 | PI |
+| F47 | Folge von `participantRequired` für die Löschung | slice-446 Nr. 6 | `SPEC-440` Nr. 6 i), `SPEC-253` Nr. 12 d) | PI |
+| F48 | Ende einer Vormerkung in `planned` | slice-446 Nr. 9 | `SPEC-388` Nr. 1 e) (2), `SPEC-424` Nr. 4 | PI |
+| F49 | Schließt „nach `SPEC-341` Nr. 10“ den Satz zur Voreinstellung ein | slice-448 Nr. 18 | `SPEC-349` Nr. 7, `SPEC-366` Nr. 10 | PI |
+| F50 | Mandant des Entwurfs aus `seal` | slice-448 Nr. 1 | `SPEC-441` Nr. 2 g) | PAA |
+| F51 | `typeId` je Art bei `TENANT` und `RECORD`, Abweisung im API-Typ | slice-448 Nr. 2 | `SPEC-382` Nr. 1, `SPEC-383` | PAA |
+| F52 | Rollback-Fehler und Ausnahme der Prüfung beim Verleihen | slice-448 Nr. 3 | `SPEC-441` Nr. 2 h) (2) | PAA |
+| F53 | Textform der Typen des Einlesens als Weg ins Log | slice-448 Nr. 4 | `SPEC-403` Nr. 3, `SPEC-128` | PAA |
+| F54 | `limit` unter 1 bei `eraseTenant` jedes Speichers | slice-448 Nr. 5 | `SPEC-441` Nr. 4 d), `SPEC-236` g), `SPEC-446` Nr. 3 i) | PAA |
+| F55 | Abweisung unbestimmter und pseudonymisierter Werte beim Binden | slice-448 Nr. 6 | `SPEC-256` Nr. 2, `SPEC-446` Nr. 3 h) | PAA |
+| F56 | Schemaergänzung ohne Tabelle | slice-448 Nr. 7 | `SPEC-470` Nr. 2 | PAA |
+| F57 | Bereichsregeln der Teilspalten der Zeitspalten der Outbox | slice-448 Nr. 8 | `SPEC-256` | PAA |
+| F58 | Art der Abweisung in der Long-Darstellung der Prüfpunkte | slice-448 Nr. 9 | `SPEC-222` Nr. 2 c) | PAA |
+| F59 | I-JSON, Kettengeltungsraum, `before` und `after` des Audits: Typ und Zeitpunkt | slice-448 Nr. 10 | `SPEC-123`, `SPEC-441` Nr. 2 g), `SPEC-314` Nr. 4 b) | PAA |
+| F60 | Feldwerte des Abbruchs im Log | slice-448 Nr. 11 | `SPEC-382` Nr. 1 b), `SPEC-128` | PAA |
+| F61 | Werfender Handler des Loggers | slice-448 Nr. 12 | `SPEC-382` Nr. 2 c), `SPEC-128` | PAA |
+| F62 | JVM-Konstruktoren der Audit-Typen für Java-Aufrufer | slice-448 Nr. 13 | `SPEC-532` Anm. 7 | PAA |
+| F63 | Gleichheit von `CauseSet`, Namensform der Codes, Standardmeldung, Paket der Ursache | slice-448 Nr. 14 | `SPEC-402` Nr. 1, `SPEC-204` Nr. 2, `SPEC-004` i) | PAA |
+| F64 | Ist-Anteile getaggter Audit-Fälle | slice-448 Nr. 15 | `SPEC-239` Nr. 5, `SPEC-501` Nr. 7, `SPEC-366` Nr. 3, `SPEC-483` Nr. 9 d) | PAA |
+| F65 | Einstellungen, Einrichtung und Bindung der Persistenz | slice-448 Nr. 16 | `SPEC-514`, `SPEC-515`, `SPEC-530`, `SPEC-236`, `SPEC-446` Nr. 3 h) | PAA |
+| F66 | Zweige des Vorrats, SQL-Zustände der Transaktion | slice-448 Nr. 17 | `SPEC-441` Nr. 2 und 2 h) | PAA |
+| F67 | Doppelter Relationsschlüssel auf der Altform | slice-448 Nr. 19 | `SPEC-441` Nr. 4 c) | PAA |
+| F68 | `due` in der Zeile `PERS-CT-12` des Katalogs | slice-448 Nr. 20 | `SPEC-441` Nr. 6, Katalog | PAA |
+| F69 | Ende erschöpfter Wiederholungen, Grenze der Wechsel der Sperre | slice-448 Nr. 21 | `SPEC-401` Nr. 3 c), `SPEC-441` Nr. 2 e), `SPEC-445` | PAA |
+| F70 | Altbestand mit `subjects` beim Löschen | slice-446 Nr. 1 | `SPEC-443` Nr. 7 | PAA |
+| F71 | Vertragsfall zur abgefangenen Indexverletzung in `execute` | slice-557 | `SPEC-441` Nr. 9, `SPEC-446` Nr. 3 g) | PAA |
+| F72 | Gewöhnliche Ausnahme des Adapters im Vertragsbericht | slice-446 Nr. 4 | `SPEC-087` | SO |
+| F73 | Aufrufer nach dem vollen Puffer des Doubles | slice-446 Nr. 7 | `SPEC-455` Nr. 7, `SPEC-299` Nr. 2 c) | SO |
+| F74 | Teil-Vermerk des Doubles im Bericht | slice-446 Nr. 8 | `SPEC-299` Nr. 2 c), `SPEC-429` Nr. 11 i) | SO |
+| F75 | Mittel `restart` und `setReachable` des Aufrufers von `ProcessExecution` | slice-446 Nr. 10 | `SPEC-454` Nr. 12 | SO |
+
+**Zählung je Gebiet:** PK 30 · PM 12 · PI 7 · PAA 22 · SO 4, zusammen 75. Liefer-Punkt 1 trägt PK (30), Liefer-Punkt 2
+PM und PI (19), Liefer-Punkt 3 PAA und SO (26).
+
+**Herkunfts-Slices ohne offene Spec-Frage (20):** `slice-073`, `slice-168`, `slice-279`, `slice-280`, `slice-289`,
+`slice-296`, `slice-297`, `slice-302`, `slice-303`, `slice-304`, `slice-305`, `slice-308`, `slice-309`, `slice-312`,
+`slice-315`, `slice-316`, `slice-317`, `slice-366`, `slice-488`, `slice-545`. Ihre Pläne nennen festgelegte Stellen.
+`slice-366` und `slice-488` nennen eine Entscheidung allein als Rückführung, falls der Bau sie verlangt.
+`slice-297` und `slice-545` nehmen die Antworten F25 und F27 als Eingang; eine eigene Frage tragen sie nicht.
+
+**Satztabelle:** entsteht nach dem letzten Spec-Commit (DoD); bis dahin leer.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): sofort, auf Entscheidung des Operators vom 2026-12-18.
+
+**Halt:** Kein weiterer Bau-Slice von `wave-004-kern` geht nach `in-progress/`, bevor dieser Slice in `done/` liegt.
+`slice-555` und `slice-556` laufen weiter. Der Halt steht als Anschlussbedingung in
+[wave-004-kern](../wave-004-kern.md) §4; die Closure dieses Slice nimmt ihn dort zurück.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Durchgang findet weitere Fragen, und die Tabelle in §3
+  wächst über 100 Zeilen. Dann legt der Planner dem Operator eine Teilung nach Gebiet vor; er teilt nicht selbst, weil
+  der Operator einen Slice verlangt.
+- `in-progress` → `open` (blockiert): Eine Operator-Frage, ein CR-Bedarf oder eine `Proposed`-ADR aus §6 ist nach dem
+  Spec-Review unbeantwortet, und ohne die Antwort lässt sich ein Herkunfts-Slice nicht nachziehen. Der Halt bleibt bis
+  zur Antwort.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Jede Frage der Tabelle in §3 hat eine festgelegte Stelle oder eine Antwort des Operators, jede ADR aus diesem Slice ist
+angenommen oder mit neuer Festlegung abgelehnt, und kein Herkunfts-Slice nennt noch einen Architect-Teil (Suche nach
+„Architect“ in §1, §2 und §4 der Pläne der Welle in `open/`). Das Spec-Review liegt mit höchstens einer Nachschau vor,
+`make gates` ist grün, der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist zurückgenommen, und §7 enthält den
+Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- `slice-555` und `slice-556` ändern dieselbe Datei an benachbarten Stellen (`SPEC-385` Nr. 4 und 8 c), `SPEC-460`,
+  `SPEC-401`, `SPEC-454`). Die Festlegungen zu F34, F37, F25 und F75 setzen auf ihrem Stand auf. Der Architect legt
+  diese Fragen nach dem Merge des jeweiligen Slice nach `main` fest. **Ausgang:** bei Closure.
+- Eine Antwort „der Code gilt“ schreibt das Ist als Zielbild fest, ohne es zu begründen
+  (`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`). Deshalb nennt jede Festlegung die verworfene
+  Lesart mit Grund (DoD). **Ausgang:** bei Closure.
+- 75 Fragen in einem Durchgang ergeben viele Review-Befunde, und es gibt höchstens eine Nachschau. Ein Befund, der
+  danach bleibt, darf nicht als neuer Architect-Teil in einen Herkunfts-Slice zurückfallen. Er bekommt einen Träger
+  mit Kennung (§7). **Ausgang:** bei Closure.
+- Der Plan von `slice-557` liegt nur auf dem Zweig `slice-555`, und sein Nachzug wartet auf den Merge.
+  **Ausgang:** bei Closure.
+
+**Operator-Fragen und CR-Bedarf** (Pflicht der DoD; der Architect füllt die Liste beim Durchgang). Kandidaten, die
+die Pläne schon nahelegen:
+
+- F03 (`slice-290`): Ende, Neustart und Wiederaufnahme der Lease eines Workers. Der Plan verlangt die Klärung mit dem
+  Betreiber.
+- F29 (`slice-530`): Die Auswahl muss
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und „Boundary (Aktivierung eines
+  Regelpakets)“ halten. Weicht eine Lesart davon ab, ist das CR-Bedarf, keine Festlegung.
+- F01 und F02 (`slice-061`): Der Ausgang der Bedrohung ist *offen*. Die Festlegung macht ihn zu *gemindert*
+  (Spec-Stelle mit Prüfung) oder zu *akzeptiert* (ADR mit Trigger), nach Baseline-Regelwerk `modul-04-adrs.md`
+  §Bedrohung, Grenze, Ausgang.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`), die einzige deklarierte Sub-Area.
+Der Slice berührt die Spec-Straten und Planungsdokumente, keinen Code.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-18 durchgegangen; Zähler ist die Zahl der Dateien
+unter `evidence/`. Treffer mit Bezug zu Spec-Fragen:
+
+- `BEO-ALL/praezisierung-laesst-lesart-offen` — 3, offen. Dieser Slice antwortet auf genau dieses Muster; die
+  Welle-Closure liest den Eintrag bei 3×.
+- `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` — 3, offen. Wird bei der DoD-Pflicht
+  „Lastenheft“ gelesen: Keine Festlegung schränkt den Wortlaut einer `LH-*` ein.
+- `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation` — 2, offen. Betrifft F75; mit der Festlegung bekommt
+  der Eintrag seinen Ausgang.
+- `BEO-ALL/spec-aussage-ueberlebt-die-lastenheft-entscheidung` — 2, offen. Betrifft die Operator-Fragen in §6.
+- `BEO-ALL/lesart-einer-port-klausel-auf-andere-ports-uebertragen` — 1, offen. Betrifft F49.
+- `BEO-ALL/messaufbau-legt-offene-entscheidung-fest` — 1, offen. Betrifft F22 (Zahl der Lesungen).
+- Verkörpert und hier zu beachten: `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (kein Bau gegen eine
+  `Proposed`-ADR, DoD „ADR“), `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (§6),
+  `BEO-ALL/urheberregeln-oeffnen-ketten` (F01, F02).
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
