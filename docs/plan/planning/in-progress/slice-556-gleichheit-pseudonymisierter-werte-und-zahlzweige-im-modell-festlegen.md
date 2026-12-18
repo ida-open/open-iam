@@ -102,12 +102,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: a) in `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 7 b) mit `PDS-CT-06`, die Menge
+- [x] Festlegung: a) in `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 7 b) mit `PDS-CT-06`, die Menge
       der Nutzer der Gleichheitsformen in `SPEC-235` Nr. 7 b), `SPEC-237` Nr. 4, `SPEC-238` Nr. 1 und `SPEC-240` Nr. 3
       nachgezogen; b) in `SPEC-460` Nr. 5; je eine Zeile der Historie. Architektur-Wirkung von a):
       [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Accepted,
       `Schärft:` mit den Stellen); der Code zu a) beginnt erst, wenn der Operator sie angenommen hat (§4).
-- [ ] Gleichheit im Modell: `PolicyReadView.equalityForms` nach `SPEC-388` Nr. 7 b) in jeder Umsetzung der Lesesicht,
+- [x] Gleichheit im Modell: `PolicyReadView.equalityForms` nach `SPEC-388` Nr. 7 b) in jeder Umsetzung der Lesesicht,
       `PDS-CT-06` im Testkit; `eq` und `ne` zweier pseudonymisierter Werte desselben Attributs ergeben in
       `checkCandidate`, in der Entscheidung und im Änderungsvergleich je Zelle P1 bis P7 die Erwartung aus §3, mit
       `ALLOW`- und `DENY`-Fall zu
@@ -115,33 +115,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Weder Form noch Gleichheitsform erreicht Entscheidung, Erklärung oder Fehlermeldung; im Restausdruck zählt ein
       pseudonymisierter Wert nach `SPEC-386` Nr. 4 a). Jedes Glied der neuen Bedingung ist einzeln mutiert (Spalte
       Mutation in §3), in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Zahlzweige: `if` und `coalesce` nehmen `INTEGER` und `DECIMAL` gemischt an und ergeben `DECIMAL`, in
+- [x] Zahlzweige: `if` und `coalesce` nehmen `INTEGER` und `DECIMAL` gemischt an und ergeben `DECIMAL`, in
       `ModelExpressionTypes`, `RuleChecker` und in der Auswertung (`ExpressionValues`, `Evaluator`), mit Fall je Zelle
       Z1 bis Z4 in Regel und Modell, zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell).
       Der `Grenze`-Satz an T2 in `ModelExpressionTypesTest` entfällt; T2 erwartet die Annahme und nennt `SPEC-460`
       Nr. 5.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
+- [x] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
       bestehenden E2E-Targets nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Den Spec-Commit prüft ein
       unabhängiger Nachreview.
-- [ ] Doku-Update: `docs/user/autorisierung-einrichten.md`, Abschnitt „Bedingung“. Statt „Ein solcher Vergleich ist
+- [x] Doku-Update: `docs/user/autorisierung-einrichten.md`, Abschnitt „Bedingung“. Statt „Ein solcher Vergleich ist
       unbekannt: Ein Verbot trifft zu, eine Erlaubnis nicht.“ steht: Gleich sind zwei gespeicherte Werte mit demselben
       Klartext, auch nach einem Wechsel des Schlüssels; unbekannt ist der Vergleich bei einem vorgeschlagenen Wert, nach
       der Vernichtung des gemeinsamen Schlüssels und bei Werten verschiedener Art. „`if` mit zwei Zweigen desselben
       Typs“ nennt, dass `INTEGER` und `DECIMAL` sich in `if` und `coalesce` mischen und `DECIMAL` ergeben.
-- [ ] Doku-Update: `docs/user/eigenen-adapter-schreiben.md`, Abschnitt „Die Lesesicht der Policy“, nennt
+- [x] Doku-Update: `docs/user/eigenen-adapter-schreiben.md`, Abschnitt „Die Lesesicht der Policy“, nennt
       `equalityForms` als Pflichtoperation mit ihren Randformen und `PDS-CT-06`, und dass der Adapter nicht nach
       vernichteten Schlüsseln filtert; dazu `afterEqualityForms` der vorgesehenen Änderung für eigene Anwendungsfälle
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
-- [ ] Signaturstand: `make port-signaturen-schreiben` nach der Port-Änderung, `make port-signaturen-check` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Signaturstand: `make port-signaturen-schreiben` nach der Port-Änderung, `make port-signaturen-check` grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -399,7 +399,179 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Ergebnis.** a) Zwei pseudonymisierte Werte desselben Attributs vergleicht das Berechtigungsmodell über ihre
+Gleichheitsformen ([ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md),
+Accepted mit `c57d23366` vor dem ersten Code zu a)): `PolicyReadView.equalityForms` mit `PDS-CT-06` in jeder
+Umsetzung der Lesesicht, `PseudonymEquality` für Entscheidung und Vergleich vorher und nachher, der Dekorator
+`ReadableEqualityForms` (`blf-security`) nennt allein Formen lesbarer `MAC`-Schlüssel, ruft `keys` über `frist` mit
+der Restfrist und macht aus Ausfall `POLICY_UNAVAILABLE`; `PlannedObjectChange.afterEqualityForms` trägt die Formen
+der Mutation ins Nachherbild, ein gesetzter `DETERMINISTIC`-Wert ohne Formen hält den Vergleich offen, ein gesetzter
+`TOKENIZED`-Wert ist über seine Form bestimmt. b) `if` und `coalesce` mischen `INTEGER` und `DECIMAL` zum Typ
+`DECIMAL` in Regel und Modell, der gewählte `INTEGER`-Wert wird `DECIMAL`.
+
+**Belege.** [Spec-Review](../../../reviews/2026-12-18-slice-556-spec.md),
+[Spec-Nachschau](../../../reviews/2026-12-18-slice-556-spec-nachschau.md),
+[Code-Review](../../../reviews/2026-12-18-slice-556-code.md),
+[Verifikation](../../../reviews/2026-12-18-slice-556-verifikation.md),
+[Nachschau](../../../reviews/2026-12-18-slice-556-nachschau.md),
+[Nachreview des Spec-Commits](../../../reviews/2026-12-18-slice-556-nachreview-spec.md) (`71d3cc963`, `b3a3a599a`,
+`593af9061`, `228bb066b`). Die Spec-Commits nach dem Review (`856d9c994`, `400755c5a`, `71d3cc963`) hat je ein
+unabhängiger Leser geprüft (Code-Review, Nachschau, Nachreview).
+
+**Nachbesserung an der Closure.** R-1: Der ganze Plan ist nach „heute“, „heutiger Code“, „ändert sich“, „wird
+gebaut“, „weicht ab“, „wie bisher“, „Proposed“ und „falls“ durchsucht; §1 a) und b), die Dateitabelle (ADR-Zeile,
+`ModelRightsChangeGuard`), die Mutationsspalte von P3r, drei Zeilen der Satztabelle (`SPEC-385` Nr. 4 a),
+`SPEC-386` Nr. 4 a), `SPEC-460` Nr. 5) und der Absatz zur Spalte Erwartung nennen den gebauten Stand (`c900a3fa9`).
+R-2: Der Rumpf von P7t setzt `alias` auf `TOKENIZED`, lässt ihn in `afterEqualityForms` weg und erwartet in beiden
+Ständen den Ausgang des Vergleichs über die Form in `after`; das ist der Satz „Ein `TOKENIZED`-Attribut … fehlt in
+`afterEqualityForms` immer; seinen gesetzten Wert vergleicht der Vergleich vorher und nachher bestimmt über die Form in
+`after`“ in `SPEC-388` Nr. 1 b). Der Fall trägt ihn als Tag (`af3688408`). N-3 (1) und (2): zwei Fälle in
+`ReadableEqualityFormsTest` (`af3688408`), drei Mutationen rot (§3, „Mutationsproben zu N-3 der Nachschau“). N-3 (3):
+Grenze in §6. Die Umwandlung nach `SPEC-460` Nr. 5 für `in` und `containsItem`, die §1 an slice-308 gibt, stand dort
+nicht; Ziel und DoD von slice-308 führen sie jetzt (`0c9c685db`).
+
+**DoD.** `main` ist seit `75b2d9eab` im Zweig, `e902eb9a9` ist der letzte Stand von `main` und Vorfahr von `HEAD`;
+`git merge main` hat nichts zu mergen. Auf `b312ef199` `make gates` Exit 0: d-check 0 Befunde, 47 von 49 Einheiten
+übernommen, `contract-test` 561 Fälle PASS, `coverage-check` 0 Module unter der Untergrenze, `make umzugsbilanz` Basis
+`e902eb9a9`, Fälle 3109 → 3154, bilanzpflichtig 2, Befunde 0; die Stempel der Fälle dieser Closure stehen in
+`af3688408`; spätere Läufe änderten keine Messdatei. `make stempel-check` Exit 0, „Selbstprobe und Stempel gueltig“,
+keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` lief nicht.
+`make spec-abdeckung` Exit 0, 2726 Fälle mit Kennung, 0 Befunde, Matrix in `66c902f48`. Mutationen: §3, jede rot außer
+der dort begründet gleichwertigen zu P7n.
+
+**E2E an der Closure** (`SPEC-542` Anm. 10 Nr. 7: `PolicyQuellen.kt`, `Basiskomposition.kt` und weitere Dateien unter
+`referenzanwendung/`; [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)),
+nacheinander auf `cbf778ebb`, dem Stand nach dem letzten Merge von `main`; danach ändern sich nur diese Notiz, die DoD
+und das Register:
+
+| Target | Exit | Fälle | Dauer |
+|---|---|---|---|
+| `make e2e-embedded` | 0 | 181 im Lauf `durchstichTest`, keiner rot oder übersprungen | 330 s |
+| `make keycloak-e2e-embedded` | 0 | 12 im Lauf `keycloak`, 1 im Lauf `ganzer-weg`, keiner rot oder übersprungen | 168 s |
+
+**Befunde und ihr Ausgang.**
+
+- Spec-Review F-1 (Formen der Mutation ohne Träger): geschlossen, `afterEqualityForms` in `SPEC-388` Nr. 1 b)
+  (`27ffb1b32`, `856d9c994`), P7v; der Schreibweg mit Formen ist Pflichtfall in
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD: Formen eines
+  `DETERMINISTIC`-Werts in `afterEqualityForms`).
+- Spec-Review F-2 (Dekorator gegen `ARCH-NEG-11`): geschlossen, `ARC-061`, `ARC-083` und `ARCH-NEG-11` nennen ihn
+  (`27ffb1b32`), bestätigt in der Spec-Nachschau.
+- Spec-Review F-3 (Ausfall und Frist von `keys`): geschlossen, `SPEC-388` Nr. 7 b) mit `POLICY_UNAVAILABLE` und Frist
+  über `frist`; P3v.
+- Spec-Review F-4 (Umsetzungen der Lesesicht, Signaturstand, Doku): geschlossen, Dateitabelle, DoD-Zeilen
+  Signaturstand und `eigenen-adapter-schreiben.md`.
+- Spec-Review F-5 (Wortlaut der ADR): geschlossen vor der Annahme (`27ffb1b32`, Rest N-5 in `856d9c994`).
+- Spec-Review F-6 (§6 gegen den Restausdruck): geschlossen, §6 nennt Entscheidung, Erklärung, Audit-Ereignis und
+  Fehlermeldung.
+- Spec-Review F-7 (`PDS-CT-06` ohne zwei Randformen): geschlossen, unbekannte Kennung und Attribut ohne
+  `DETERMINISTIC` im Vertragsfall.
+- Spec-Review F-8 (Ausschluss ohne Träger): geschlossen, §1 nennt slice-308; an der Closure trägt slice-308 den Satz
+  in Ziel und DoD (oben).
+- Spec-Review F-9 (Budget des Abrufs): geschlossen; die Sicht des Dekorators ist stets `BudgetedPolicyReadView`
+  (`SPEC-388` Nr. 7 e)), P3r.
+- Spec-Review F-10 (`THR-028` ohne Prüfung): geschlossen, `SEC-530` in `THR-028`, `SPEC-057` und RTM; Fälle (a) bis
+  (d) getaggt.
+- Spec-Nachschau N-1 (Erzeuger der Formen): geschlossen in `856d9c994`: Feld ohne Standardwert, jeder Erzeuger nennt
+  es, ohne Formen offen (P7w), Writer mit Pflichtfall in slice-317 (oben).
+- Spec-Nachschau N-2 (Erzeuger in der Dateitabelle): geschlossen, Dateitabelle nennt alle Erzeuger in Haupt- und
+  Testquellen.
+- Spec-Nachschau N-3 (`frist` und `ARCH-NEG-11`): geschlossen, `ARC-061`, `ARCH-NEG-11` und `ARCH-NEG-40` a) nennen den
+  Aufruf über `frist` gleich (Code-Review, Prüfung von `856d9c994`).
+- Spec-Nachschau N-4 (Beginn der Frist im Vergleich): geschlossen, `SPEC-388` Nr. 7 b) „ab dem Aufruf von `keys`“.
+- Spec-Nachschau N-5 (`Schärft:` ohne `SPEC-057`, `SPEC-113`): geschlossen in `856d9c994`.
+- Spec-Nachschau N-6 (RTM [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+  ohne `PDS-CT-06`): geschlossen in `856d9c994`.
+- Spec-Nachschau N-7 (Lesart zum noch nicht gespeicherten Wert): geschlossen,
+  [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) Nr. 4 hält sie fest; der
+  Operator hat die ADR angenommen.
+- Code-Review F-1 bis F-10: geschlossen, je mit Beleg in der Nachschau (Tabelle „Ausgang je Befund“): F-1
+  `PolicyQuellenTest`, F-2 „P3v keys ohne Liste ist POLICY_UNAVAILABLE“, F-3 Doku „offen“, F-4 KDoc zum `Error`, F-5
+  P3m mit Festlegung in `400755c5a`, F-6 und F-7 Grenzen in §6, F-8 Ziel von
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) mit `SPEC-385`
+  Nr. 4 a) und `SEC-530` (a), (d) als Pflichtfällen des Query-Ports, F-9 P3r mit Festlegung, F-10 P7n mit Festlegung.
+- Verifikation V-1 bis V-8: geschlossen, je mit Beleg in der Nachschau: V-1 Lesbarkeit je Randform mit roter Mutation
+  M2, V-2 wie F-2 (M6 rot), V-3 wie F-1, V-4 wie F-3, V-5 Matrix nach dem Merge (`e1df47db8`, `0051c3cfa`; an der
+  Closure erneut, oben), V-6 Kopf, DoD und Geschichte der ADR „Accepted“, V-7 Dateitabelle, V-8 Grenzen in §6.
+- Nachschau N-1 (Reichweite für `TOKENIZED`): geschlossen, `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 1 b) auf
+  `DETERMINISTIC` eingeschränkt (`71d3cc963`), P7t mit zwei roten Mutationen; bestätigt im Nachreview.
+- Nachschau N-2 (Plan nennt den Stand vor dem Bau): geschlossen, an den zitierten Stellen vor dem Nachreview, im ganzen
+  Plan an der Closure (R-1).
+- Nachschau N-3: (1) und (2) geschlossen an der Closure mit Fall und roter Mutation; (3) ohne Unit-Fall, Grenze in §6:
+  Die Übergabe hängt an `tenantPolicyEnabled` mit PostgreSQL-Registry, `null` statt Provider endet in
+  `POLICY_UNAVAILABLE`, die Wahl der Quellen hält das Review.
+- Nachreview R-1: geschlossen an der Closure (oben).
+- Nachreview R-2: geschlossen an der Closure, Tag `SPEC-388` Nr. 1 b) an P7t (oben).
+- Nachreview R-3 (Pseudonymisierung vor der Prüfung für `TOKENIZED`): ohne Aktion. Der Reviewer nennt Code und
+  Spezifikation unter `SPEC-235` Nr. 3 gleichwertig; der Writer liegt mit Pflichtfall in slice-317, dessen DoD sagt:
+  „Der Writer pseudonymisiert vor der Prüfung auf eigene Vorteile“.
+- Nachreview R-4 (Token nach Verlust aller Schlüssel eines Eintrags): ohne Aktion. Vergleich und Policy nach dem Commit
+  nennen dann beide ungleich, kein Vorteil geht durch
+  ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c)).
+
+Kein behebbarer Befund ist offen.
+
+**Risiken aus §6.**
+
+1. Gleichheit gewährt ein Recht: *entfallen*. Jede Zelle P1 bis P6 hat einen `DENY`-Fall neben dem `ALLOW`-Fall
+   (`PseudonymEqualityDecisionTest`, Verifikation „Zellen P1 bis P7 … mit Erlaubnis und Verbot“).
+2. Form oder Klartext in Entscheidung, Erklärung, Audit oder Fehlermeldung: *entfallen*. Die Entscheidung trägt weder
+   `D1.` noch `T1.`, `Pseudonym.toString` trägt keine Form (Code-Review und Verifikation, Negativbefunde).
+3. Kein Schreibweg füllt `afterEqualityForms`: *eingetreten*, Folge-Slice
+   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), DoD mit Pflichtfall; bis dahin
+   hält ein gesetzter Wert ohne Formen den Vergleich offen (P7w), ein Vorteil geht nicht still durch.
+4. `BlfObjectPolicyData.equalityForms` wirft `PORT_NOT_CONFIGURED`: *entfallen* für diesen Slice; die Klasse ist keine
+   Quelle einer Komposition. Wird sie eine, gilt `PDS-CT-06` (§6).
+5. `BlfModelComposition` ohne Schlüssel-Provider und die Übergabe der Basiskomposition: *entfallen*; fail-closed mit
+   `POLICY_UNAVAILABLE`, ohne pseudonymisierte Attribute in der Registrierung unerreichbar (§6).
+6. Abfrage und Erklärung des Query-Ports ohne Fall: *eingetreten*, Folge-Slice
+   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), dessen Ziel
+   `SPEC-385` Nr. 4 a) und `SEC-530` (a), (d) als Pflichtfälle des Query-Ports nennt.
+7. Sicht ohne Mandant und Restfrist ohne Budget: *entfallen*, festgelegt und gebaut (P3m, P3r).
+8. Rückführung `in-progress` → `next`: *entfallen* (§4, §6).
+
+**Lerneintrag.**
+
+- *Geschärfte Regel:* Ein Plan, der den Stand des Codes vor dem Bau nennt („heute“, „Code weicht ab“, „wird gebaut“),
+  schreibt einen Zustand, der mit dem Code-Commit verfällt; die Klasse kehrte in Nachschau (N-2) und Nachreview (R-1)
+  wieder, weil jede Korrektur die gemeldete Stelle schloss. Die Regel zum Nachzug im ganzen Plan galt dem Wortlaut nach
+  für Mengen von Befunden, Fällen und Trägern, nicht für den Stand des Codes.
+  liegt in: `.claude/commands/implement-slice.md §Pre-completion-Checkliste Schritt 17` · seit slice-556
+  (Satz „Nennt der Plan den Stand des Codes vor dem Bau“, `cbf778ebb`).
+
+**Beobachtungs-Register.** `evidence/slice-556.md` angelegt in:
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (Spec-Review F-7; Code-Review F-1, F-2; Verifikation V-1, V-2, V-3; Nachschau
+  N-3), verkörpert;
+- `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (Spec-Nachschau N-1, N-2, N-3, N-5; Nachschau N-2; Nachreview
+  R-1), verkörpert;
+- `BEO-ALL/zugesagte-handlung-ohne-port` (Spec-Review F-1, Spec-Nachschau N-1), verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Spec-Review F-4, Spec-Nachschau N-2, Verifikation V-7), verkörpert;
+- `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (Spec-Review F-6, Verifikation V-6, Nachschau N-2,
+  Nachreview R-1), verkörpert, `state.md` nennt die geschärfte Regel;
+- `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (Code-Review F-3, Verifikation V-4), verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-4), verkörpert;
+- `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (Code-Review F-5), verkörpert;
+- `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` (Verifikation V-5), geplant (slice-495);
+- `BEO-ALL/auslassung-ohne-benennung` (Verifikation V-8; Code-Review F-6, F-7, F-8), verkörpert;
+- `BEO-ALL/praezisierung-laesst-lesart-offen` (Code-Review F-10, Nachschau N-1), offen, mit diesem Slice 4×, die
+  Wellen-Closure von [wave-004-kern](../wave-004-kern.md) liest ihn;
+- `BEO-ALL/frist-deckt-nur-einen-teil-des-weges` (Spec-Review F-3, Spec-Nachschau N-4, Code-Review F-9), offen;
+- `BEO-ALL/korrektur-erzeugt-neue-luecke` (Spec-Review F-5, Spec-Nachschau N-5), verkörpert;
+- `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (Spec-Review F-8, slice-308 an der Closure), verkörpert;
+- `BEO-ALL/festlegung-widerspricht-architekturregel-derselben-spezifikation` (Spec-Review F-2, Spec-Nachschau N-3),
+  neu, offen.
+
+`BEO-ALL/spec-commit-nach-dem-review` (Sichtung in §8) ist nicht aufgetreten: Jeder Spec-Commit nach dem Review hatte
+einen unabhängigen Leser. Kein Eintrag erreicht mit diesem Slice genau 3×.
+
+**Folge-Slices.** Keiner neu. Träger bestehen: slice-317 (Risiko 3, Spec-Review F-1, Nachreview R-3), slice-514
+(Risiko 6, Code-Review F-8), slice-308 (§1, Spec-Review F-8), slice-375 (§1, fehlendes Argument).
+
+**Was ging anders als geplant:** Der Spec-Commit des Architects wurde dreimal nach Reviews geschärft (Formen der
+Mutation, Sicht ohne Mandant und Restfrist, `TOKENIZED` nachher); die Closure schloss R-1, R-2 und N-3 (1), (2) selbst,
+weil sie Plantext, Tag und zwei Fälle betrafen; der Code des Gegenstands blieb unverändert.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
