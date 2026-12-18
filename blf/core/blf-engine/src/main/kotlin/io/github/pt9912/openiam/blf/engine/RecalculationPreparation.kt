@@ -125,7 +125,7 @@ internal class RecalculationPreparation(
                 targets.mapTo(readAttributes) { it.id to read.attributeId }
             }
             effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
-                Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes)
+                Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes, decimalChoices = stand.decimalChoices)
             }
         }.toMap()
     }

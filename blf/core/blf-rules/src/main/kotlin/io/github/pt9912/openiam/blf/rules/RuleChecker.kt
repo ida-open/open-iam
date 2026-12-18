@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
@@ -32,6 +33,9 @@ data class RuleDependency(
     val readPaths: Set<AttributeRead> = reads.map { AttributeRead(it.typeId, it.attributeId, emptyList()) }.toSet(),
 )
 
+/** Geprüftes Paket: `dependencyGraph` und die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` nach [DecimalChoices]. */
+class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Expr>)
+
 /**
  * Typprüfung eines Pakets gegen die Snapshots (SPEC-460 Nr. 5, SPEC-461 Nr. 2, SPEC-463 Nr. 1 b) und Nr. 5) und
  * Prüfung der Abhängigkeiten (SPEC-461 Nr. 2 a) und b)). Ein Verstoß ist [BlfException] mit `RULE_PACKAGE_REJECTED`
@@ -49,6 +53,7 @@ object RuleChecker {
 
     private val text = ValueType(DataType.TEXT)
     private val boolean = ValueType(DataType.BOOLEAN)
+    private val decimal = ValueType(DataType.DECIMAL)
     private val listElements = setOf(DataType.TEXT, DataType.INTEGER, DataType.DECIMAL)
     private val evaluatedTypes = listElements + setOf(DataType.BOOLEAN, DataType.UUID, DataType.LIST)
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
@@ -56,7 +61,15 @@ object RuleChecker {
         pkg: RulePackage,
         snapshots: (String) -> SchemaSnapshot?,
         declarations: ProcessDeclarations?,
-    ): List<RuleDependency> {
+    ): List<RuleDependency> = checkTyped(pkg, snapshots, declarations).graph
+
+    /** Prüft wie [check] und liefert dazu die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`. */
+    fun checkTyped(
+        pkg: RulePackage,
+        snapshots: (String) -> SchemaSnapshot?,
+        declarations: ProcessDeclarations?,
+    ): CheckedPackage {
+        val choices = DecimalChoices.set()
         val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
             if (rule.typeId !in pkg.schemaRefs) reject(pkg, rule.ruleId, "$path.typeId", "fehlt in schemaRefs")
@@ -64,7 +77,7 @@ object RuleChecker {
             when (val effect = rule.effect) {
                 is Effect.Decide -> {
                     rule.condition?.let { condition ->
-                        val type = typeOf(condition, snapshot, snapshots, mutableSetOf()) { exprPath, reason ->
+                        val type = typeOf(condition, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
                             reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
                         }
                         if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
@@ -77,7 +90,7 @@ object RuleChecker {
                         reject(pkg, rule.ruleId, "$path.effect.attributeId", "kein @Calculated-Attribut des Typs")
                     }
                     val reads = mutableSetOf<AttributeRead>()
-                    val type = typeOf(effect.value, snapshot, snapshots, reads) { exprPath, reason ->
+                    val type = typeOf(effect.value, snapshot, snapshots, reads, choices) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
                     if (!assignable(type, ValueType(target.dataType, target.elementType))) {
@@ -94,11 +107,11 @@ object RuleChecker {
             ?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
         if (declarations != null) {
             pkg.processes.forEachIndexed { index, process ->
-                checkProcess(pkg, process, "$.processes[$index]", snapshots, declarations)
+                checkProcess(pkg, process, "$.processes[$index]", snapshots, declarations, choices)
             }
         }
         checkTogether(graph)
-        return graph
+        return CheckedPackage(graph, choices)
     }
 
     /** Sobald ein erreichbarer Branch zurückkehren kann, bleibt seine Fortsetzung frei von CREATE_OBJECT. */
@@ -150,6 +163,7 @@ object RuleChecker {
         path: String,
         snapshots: (String) -> SchemaSnapshot?,
         declarations: ProcessDeclarations,
+        choices: MutableSet<Expr>,
     ) {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
@@ -172,7 +186,7 @@ object RuleChecker {
                     }
                 }
                 is Step.ApplyCommand -> step.fields.forEach { (name, expr) ->
-                    val type = typeOf(expr, snapshot, snapshots, mutableSetOf()) { exprPath, reason ->
+                    val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
                         invalid("$stepPath.fields.$name$exprPath", reason)
                     }
                     val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
@@ -229,18 +243,19 @@ object RuleChecker {
 
     /**
      * Typ eines Ausdrucks nach SPEC-460 Nr. 5 und 6 in der gelesenen Teilmenge; [reads] sammelt die gelesenen
-     * Attribute.
+     * Attribute, [choices] die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`.
      */
     private fun typeOf(
         expr: Expr,
         snapshot: SchemaSnapshot,
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
+        choices: MutableSet<Expr>,
         fail: (String, String) -> Nothing,
     ): ValueType {
         fun args(call: Expr.Call): List<ValueType> =
             call.args.mapIndexed { index, arg ->
-                typeOf(arg, snapshot, snapshots, reads) { p, r -> fail(".args[$index]$p", r) }
+                typeOf(arg, snapshot, snapshots, reads, choices) { p, r -> fail(".args[$index]$p", r) }
             }
 
         return when (expr) {
@@ -248,7 +263,9 @@ object RuleChecker {
             is Expr.DecimalLiteral -> ValueType(DataType.DECIMAL)
             is Expr.DateTimeLiteral -> ValueType(DataType.DATETIME)
             is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
-            is Expr.Call -> callType(expr, { args(expr) }, fail)
+            is Expr.Call -> callType(expr, { args(expr) }, fail).also { type ->
+                if (expr.op in DecimalChoices.OPERATIONS && type == decimal) choices.add(expr)
+            }
         }
     }
 
@@ -333,17 +350,17 @@ object RuleChecker {
         return boolean
     }
 
-    private fun coalesceType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
-        if (types.toSet().size != 1) fail("", "Argumente verschiedenen Typs")
-        return types.first()
-    }
+    private fun coalesceType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType =
+        branchType(types) ?: fail("", "Argumente verschiedenen Typs")
 
     private fun ifType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
-        val (condition, then, otherwise) = types
-        if (condition != boolean) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
-        if (then != otherwise) fail("", "Zweige verschiedenen Typs")
-        return then
+        if (types[0] != boolean) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
+        return branchType(types.drop(1)) ?: fail("", "Zweige verschiedenen Typs")
     }
+
+    /** Typ gleicher Argumente, bei Zahlen beider Typen der nach [DecimalChoices.numberType]; sonst `null`. */
+    private fun branchType(types: List<ValueType>): ValueType? =
+        types.toSet().singleOrNull() ?: DecimalChoices.numberType(types.map { it.type })?.let { ValueType(it) }
 
     private fun reject(pkg: RulePackage, ruleId: String?, path: String, reason: String): Nothing =
         throw BlfException(ErrorCode.RULE_PACKAGE_REJECTED, "${pkg.packageId}/${ruleId ?: "-"} $path: $reason")

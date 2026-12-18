@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
@@ -93,8 +94,9 @@ internal class ModelPackageReader(
         val resource = field.field("resource", ::ruleResource)
         val actions = field.field("actions") { actions(it, resource) }
         val attributes = field.held("attributes") { attributes(it, actions, resource) }
+        val choices = DecimalChoices.set()
         val condition = field.held("condition") {
-            condition(it, ExpressionSources(resource?.let { known -> Held(known.type) }))
+            condition(it, ExpressionSources(resource?.let { known -> Held(known.type) }), choices)
         }
         val effect = field.field("effect") { effect ->
             when (effect.text()) {
@@ -106,13 +108,13 @@ internal class ModelPackageReader(
         val path = field.held("path") { rulePath(it, resource) }
         val permission = field.held("permission", ::permissionName)
         val relationTypes = field.held("relationTypes") { relationTypes(it, actions, resource) }
-        val target = ruleTarget(field, actions, effect, resource, relationTypes)
+        val target = ruleTarget(field, actions, effect, resource, relationTypes, choices)
         val process = field.held("process") {
             processRule(it, ProcessReads(actions, resource, permission, path, condition, target))
         }
         if (!field.violations.clean(field.path) || resource == null || actions == null || effect == null) return null
         return ModelRule(resource.type?.typeId, actions, attributes?.value, effect, condition?.value,
-            permission?.value, path?.value.orEmpty(), relationTypes?.value, target?.value, process?.value)
+            permission?.value, path?.value.orEmpty(), relationTypes?.value, target?.value, process?.value, choices)
     }
 
     /** Weg der Regel; ohne Wert von `resource` hat er keinen Wert. */
@@ -167,24 +169,24 @@ internal class ModelPackageReader(
      * Wert. Mit einem Verstoß der Form läuft die Typprüfung in den Teilbäumen weiter, die keinen tragen, und die
      * Bedingung hat keinen Wert.
      */
-    private fun condition(field: ModelField, sources: ExpressionSources): Expr? {
+    private fun condition(field: ModelField, sources: ExpressionSources, choices: MutableSet<Expr>): Expr? {
         val violations = field.violations
         val parts = RulePackageReader.readPolicyExpressionParts(field.value, field.path) {
             violations.add(REJECTED, it.path, it.operation)
         }
         val expression = parts.singleOrNull()?.takeIf { it.path == field.path }?.expr
         if (expression == null) {
-            parts.forEach { types.type(it.expr, sources, it.path, violations) }
+            parts.forEach { types.type(it.expr, sources, it.path, violations, choices) }
             return null
         }
-        val type = types.type(expression, sources, field.path, violations)
+        val type = types.type(expression, sources, field.path, violations, choices)
         if (type != null && type != ExpressionType.BOOLEAN) malformed(field.path, "Bedingung ist nicht boolesch")
         return expression.takeIf { type != null }
     }
 
     private fun ruleTarget(
         rule: ModelField, actions: Set<String>?, prohibited: Boolean?, resource: RuleResource?,
-        relationTypes: Held<Set<String>?>?,
+        relationTypes: Held<Set<String>?>?, choices: MutableSet<Expr>,
     ): Held<ModelTarget?>? {
         val field = rule.optional("target") ?: return missingTarget(rule, actions, prohibited, resource)
         return rule.violations.value(field.path) {
@@ -195,11 +197,11 @@ internal class ModelPackageReader(
             }
             when {
                 resource == null || actions == null -> {
-                    if (!any) restrictedTarget(field, resource, relationTypes, prohibited)
+                    if (!any) restrictedTarget(field, resource, relationTypes, prohibited, choices)
                     null
                 }
                 any -> Held(null)
-                else -> restrictedTarget(field, resource, relationTypes, prohibited)?.let { Held(it) }
+                else -> restrictedTarget(field, resource, relationTypes, prohibited, choices)?.let { Held(it) }
             }
         }
     }
@@ -221,6 +223,7 @@ internal class ModelPackageReader(
      */
     private fun restrictedTarget(
         field: ModelField, resource: RuleResource?, relationTypes: Held<Set<String>?>?, prohibited: Boolean?,
+        choices: MutableSet<Expr>,
     ): ModelTarget? {
         val possible = resource?.let { known -> relationTypes?.let { relations.targets(known.type?.typeId, it.value) } }
         val typeField = field.optional("typeId")
@@ -235,7 +238,7 @@ internal class ModelPackageReader(
             condition(it, ExpressionSources(
                 resource?.let { known -> Held(known.type) }, candidates != null,
                 candidates?.singleOrNull()?.let(snapshot),
-            ))
+            ), choices)
         }
         val bare = typeField == null && conditionField == null
         val empty = resource?.let { checkEmpty(field, bare, pathField, prohibited) }

@@ -117,6 +117,45 @@ class ModelExpressionValuesTest {
         }
     }
 
+    /** Ausgang einer Erlaubnis allein mit [condition] am Dokument mit den Werten [values] der Sicht. */
+    private fun documentOutcome(condition: Map<String, Any>, vararg values: Pair<String, ObjectValue>): Outcome {
+        val view = DecisionFixture.state().put("document", DOCUMENT, *values).view()
+        val rule = rule("document_number", "object.read", resource = typed("document")) + ("condition" to condition)
+        return decide(DecisionFixture.model(rule), request(resource = objectResource()), view).outcome
+    }
+
+    /**
+     * A1b (Z1 bis Z3): Der gewählte `INTEGER`-Wert von `if` mit einem Zweig `DECIMAL` und von `coalesce` mit einem
+     * Argument `DECIMAL` ist ein `DECIMAL` desselben Zahlenwerts, auch wenn das Argument `DECIMAL` fehlt. Beobachtet an
+     * `add` mit dem größten `INTEGER`: Die Summe liegt über 64 Bit, ist ein `DECIMAL`, und die Erlaubnis gilt. `eq`
+     * vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet; je ein Fall mit `ALLOW` und `DENY`.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if und coalesce
+     * @spec SPEC-460 Nr. 6 if, coalesce, add
+     * @spec SPEC-460 Nr. 10 c)
+     */
+    @Test
+    fun `gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL`() {
+        val largest = TypedValue.Integer(Long.MAX_VALUE)
+        val level = attr("resource", "level")
+        val yes = "flag" to TypedValue.Bool(true)
+        val no = "flag" to TypedValue.Bool(false)
+        val beyond = { value: Map<String, Any> -> op("gt", op("add", value, integer("1")), integer("0")) }
+        assertEquals(Outcome.ALLOW, outcome(beyond(op("if", flag, level, decimal("1.5"))), yes, "level" to largest))
+        assertEquals(Outcome.ALLOW, outcome(beyond(op("if", flag, decimal("1.5"), level)), no, "level" to largest))
+        val rank = attr("resource", "rank")
+        val amount = attr("resource", "amount")
+        val rankValue = "rank" to largest
+        assertEquals(Outcome.ALLOW, documentOutcome(beyond(op("coalesce", rank, amount)), rankValue))
+        assertEquals(Outcome.ALLOW, documentOutcome(beyond(op("coalesce", amount, rank, rank)), rankValue))
+        assertEquals(Outcome.DENY, documentOutcome(op("lt", op("coalesce", rank, amount), integer("0")), rankValue))
+        val one = "level" to TypedValue.Integer(1)
+        assertEquals(Outcome.ALLOW, outcome(op("eq", op("if", flag, level, decimal("1.5")), decimal("1.0")), yes, one))
+        assertEquals(Outcome.DENY, outcome(op("eq", op("if", flag, level, decimal("1.5")), decimal("1.0")), no, one))
+        assertEquals(Outcome.ALLOW, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("2")), no, one))
+        assertEquals(Outcome.DENY, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("1")), no, one))
+    }
+
     /**
      * A2: Ein unbestimmter Wert macht `if` unbekannt, auch im nicht gewählten Zweig; die Erlaubnis gilt dann nicht.
      * Ein fehlender Zweig macht `if` fehlend, sodass `isNull` wahr ist.

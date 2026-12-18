@@ -83,7 +83,7 @@ class RuleGraphCalculationPreview(
             stand.rules.mapNotNull { rule ->
                 val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
                 val output = CalculatedAttributeRef(rule.typeId, effect.attributeId)
-                output to PreviewRule(byRule.getValue(rule.ruleId), effect.value)
+                output to PreviewRule(byRule.getValue(rule.ruleId), effect.value, stand.decimalChoices)
             }
         }
         check(rules.map { it.first }.distinct().size == rules.size)
@@ -225,7 +225,7 @@ class RuleGraphCalculationPreview(
             }
             val result = try {
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
-                    ExpressionBudget(onStep = budget::step))
+                    ExpressionBudget(onStep = budget::step), rule.decimalChoices)
             } catch (failure: BlfException) {
                 val evaluation = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)
                 if (failure.code !in evaluation) throw failure
@@ -250,7 +250,7 @@ class RuleGraphCalculationPreview(
     }
 }
 
-internal data class PreviewRule(val dependency: RuleDependency, val expr: Expr)
+internal data class PreviewRule(val dependency: RuleDependency, val expr: Expr, val decimalChoices: Set<Expr>)
 
 internal fun CalculatedObjectAttributeRef.attribute() = CalculatedAttributeRef(typeId, attributeId)
 

@@ -26,11 +26,13 @@ internal sealed interface MutationCondition {
  * Entscheidung. Mit einem offenen Teil macht in `and` und `or` ein fehlender oder unbestimmter Wert das Ergebnis
  * unbekannt, vor der Absorption nach den drei Werten (SPEC-385 Nr. 4); in jeder anderen Funktion bleibt der Aufruf als
  * Restausdruck stehen, außer ein Argument ist unbestimmt oder pseudonymisiert oder fehlt außerhalb von `exists`,
- * `isNull` und `coalesce`; dann ist das Ergebnis unbestimmt bzw. nach [ExpressionValues.YIELDS_MISSING] fehlend.
+ * `isNull` und `coalesce`; dann ist das Ergebnis unbestimmt bzw. nach [ExpressionValues.YIELDS_MISSING] fehlend. Ein
+ * bestimmter Aufruf aus [decimalChoices] trägt den Typ seines Knotens (SPEC-460 Nr. 5).
  */
 internal class MutationConditionReader(
     private val values: (String) -> ObjectValue?,
     private val isUnbound: (String) -> Boolean,
+    private val decimalChoices: Set<Expr>,
     private val step: () -> Unit,
 ) {
     private val expressions = ExpressionValues { count -> repeat(count) { step() } }
@@ -40,7 +42,7 @@ internal class MutationConditionReader(
         return when (expression) {
             null -> fixed(true)
             is Expr.Attr -> readAttribute(expression.name)
-            is Expr.Call -> evaluate(expression.op, expression.args.map(::read))
+            is Expr.Call -> evaluate(expression, expression.args.map(::read))
             is Expr.Literal -> MutationCondition.Fixed(expressions.checked(expression.value))
             is Expr.DateTimeLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
             is Expr.DecimalLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
@@ -53,9 +55,11 @@ internal class MutationConditionReader(
         return MutationCondition.Fixed(expressions.checked(values(name)))
     }
 
-    private fun evaluate(op: String, args: List<MutationCondition>): MutationCondition {
+    private fun evaluate(call: Expr.Call, args: List<MutationCondition>): MutationCondition {
+        val op = call.op
         if (args.all { it is MutationCondition.Fixed }) {
-            val value = expressions.operation(op, args.map { (it as MutationCondition.Fixed).value })
+            val values = args.map { (it as MutationCondition.Fixed).value }
+            val value = expressions.operation(op, values, call in decimalChoices)
             return MutationCondition.Fixed(expressions.checked(value))
         }
         if (op == "and" || op == "or") return logical(op, args)

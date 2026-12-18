@@ -22,7 +22,7 @@ import org.junit.jupiter.api.assertThrows
 class MutationConditionMatrixTest {
     private var steps = 0
     private val values = mutableMapOf<String, ObjectValue>("u" to UndeterminedValue)
-    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }) { steps++ }
+    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }, emptySet()) { steps++ }
 
     private val states = mapOf(
         "W" to Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true)),

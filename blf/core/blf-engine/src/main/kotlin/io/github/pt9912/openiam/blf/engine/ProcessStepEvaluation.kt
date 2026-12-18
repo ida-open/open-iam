@@ -88,7 +88,7 @@ class ProcessStepEvaluation(
         }
     }
 
-    private class Bound(val rules: List<Rule>, val definition: ProcessDefinition)
+    private class Bound(val rules: List<Rule>, val definition: ProcessDefinition, val decimalChoices: Set<Expr>)
 
     private fun bound(tx: Transaction, tenantId: TenantId, step: StepRef): Bound {
         val stand = stands.of(tx, tenantId, RuleVersion(step.packageId, step.version))
@@ -103,7 +103,7 @@ class ProcessStepEvaluation(
                 ErrorCode.EVALUATION_ERROR,
                 "${step.packageId}/${step.definitionId}: Definition fehlt",
             )
-        return Bound(stand.rules, definition)
+        return Bound(stand.rules, definition, stand.decimalChoices)
     }
 
     private fun inputs(
@@ -113,14 +113,15 @@ class ProcessStepEvaluation(
         read: ((String) -> CandidateRead)? = null,
     ): CandidateStepInputs {
         val uuidAttributes = stands.uuidAttributes(subject.typeId)
+        val evaluate = { expr: Expr ->
+            Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes, decimalChoices = bound.decimalChoices)
+        }
         val dependencies = { expr: Expr? -> read?.let { CandidateDependencies(attributes(expr).map(it)) } }
         return when (val current = bound.definition.step(step.stepId)) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val result = rule.condition?.let {
-                    Evaluator.evaluate(it, subject, emptyMap(), uuidAttributes)
-                }
+                val result = rule.condition?.let(evaluate)
                 if (result == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
                 CandidateStepInputs(
                     StepInputs(result == TypedValue.Bool(true), ids(), emptyMap()),
@@ -132,7 +133,7 @@ class ProcessStepEvaluation(
                     matched = null,
                     decisionId = null,
                     values = current.fields.mapValues { (name, expr) ->
-                        (Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes) as? TypedValue)
+                        (evaluate(expr) as? TypedValue)
                             ?: throw BlfException(
                                 ErrorCode.EVALUATION_ERROR,
                                 "${step.definitionId}/${step.stepId}: Feld $name fehlt",

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
 import io.github.pt9912.openiam.blf.policy.GuardFixture.document
@@ -36,7 +37,7 @@ import org.junit.jupiter.api.Test
 class MutationConditionReaderTest {
     private var steps = 0
     private val values = mutableMapOf<String, ObjectValue>()
-    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }) { steps++ }
+    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }, emptySet()) { steps++ }
 
     private val open = Expr.Attr("call.flag")
     private val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
@@ -164,6 +165,54 @@ class MutationConditionReaderTest {
         assertEquals(MutationCondition.Fixed(null), reader.read(call("if", yes, a, missing)))
         assertEquals(MutationCondition.Fixed(null), reader.read(call("if", open, a, missing)))
         assertEquals(fixed(true), reader.read(call("isNull", call("if", no, a, missing))))
+    }
+
+    /**
+     * Z4 im Leser: Ein bestimmter Aufruf `if` aus `decimalChoices` ergibt den gewählten `INTEGER`-Zweig als `DECIMAL`
+     * desselben Zahlenwerts. Mit offener Bedingung bleibt `if` mit seinen Argumenten stehen, jedes mit dem Typ seines
+     * eigenen Ausdrucks.
+     *
+     * @spec SPEC-386 Nr. 4 a) Typ eines Zahlenwerts im Restausdruck
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
+     */
+    @Test
+    fun `bestimmtes if vom Typ DECIMAL liefert DECIMAL und offenes behaelt seine Zweige`() {
+        val chosen = call("if", yes, literal(1), decimal("1.5"))
+        val residue = call("if", open, literal(1), decimal("1.5"))
+        val typed = MutationConditionReader(values::get, { it.startsWith("call.") }, DecimalChoices.set().apply {
+            add(chosen)
+            add(residue)
+        }) { steps++ }
+        assertEquals(MutationCondition.Fixed(ObjectValue.Decimal(BigDecimal.ONE)), typed.read(chosen))
+        val branches = listOf(
+            MutationCondition.Open("call.flag"), MutationCondition.Fixed(TypedValue.Integer(1)),
+            MutationCondition.Fixed(ObjectValue.Decimal(BigDecimal("1.5"))),
+        )
+        assertEquals(MutationCondition.Call("if", branches), typed.read(residue))
+    }
+
+    /**
+     * Z4 im Vergleich: Ein Verbot hält einen Zahlenwert neben einem offenen Teil im Restausdruck. Er stammt aus `if`
+     * mit den Zweigen `1` und `1.0`; die Änderung des Namens wählt vorher den Zweig `INTEGER` und nachher den Zweig
+     * `DECIMAL`. Beide Werte tragen den Typ des Knotens, `DECIMAL` 1, der Restausdruck ist gleich, und die Änderung ist
+     * kein Vorteil. Mit den Zweigen `1` und `2` ändert sich der Wert, und das Verbot ist nachher nicht mehr sicher.
+     *
+     * @spec SPEC-386 Nr. 4 a) Typ eines Zahlenwerts im Restausdruck
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
+     */
+    @Test
+    fun `gewaehlter Zweig traegt im Restausdruck den Typ des Knotens`() {
+        val permitted = op("containsItem", attr("call", "permissions"), text("x"))
+        val prohibition = { other: Map<String, Any> ->
+            val chosen = op("if", op("eq", attr("resource", "name"), text("b")), integer("1"), other)
+            rule("deny_number", "object.read", effect = "PROHIBITION") + mapOf(
+                "path" to ownerPath,
+                "condition" to op("eq", op("if", permitted, chosen, integer("2")), integer("1")),
+            )
+        }
+        val renamed = renaming("b", "c")
+        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(prohibition(ModelFixture.decimal("1.0"))).check(renamed, OWN))
+        assertEquals(reject, ownedWorld(prohibition(integer("2"))).check(renamed, OWN))
     }
 
     /**

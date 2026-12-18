@@ -22,6 +22,7 @@ import java.util.UUID
  */
 internal class PolicyLimitExceeded : BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
 
+/** Regel eines Modells; [decimalChoices] sind die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` ihrer Bedingungen. */
 internal data class ModelRule(
     val typeId: String?,
     val actions: Set<String>,
@@ -33,6 +34,7 @@ internal data class ModelRule(
     val relationTypes: Set<String>?,
     val target: ModelTarget?,
     val process: PolicyProcess?,
+    val decimalChoices: Set<Expr> = emptySet(),
 )
 
 internal data class ModelTarget(val typeId: String?, val path: List<ModelPathStep>, val condition: Expr?)
@@ -95,8 +97,8 @@ internal data class ModelRules(
             rule.permission in it.permissions
         })
         val path = evaluation.path(rule.path, inputs.identity, rule.prohibited)
-        val condition = evaluation.matches(rule.condition, rule.prohibited)
-        val target = evaluation.target(rule.target, inputs.targetType, inputs.identity, rule.prohibited)
+        val condition = evaluation.matches(rule.condition, rule.prohibited, rule.decimalChoices)
+        val target = evaluation.target(rule, inputs.targetType, inputs.identity)
         return permission && path && condition && target
     }
 
@@ -156,17 +158,17 @@ private class ModelEvaluation(
         }
     }
 
-    fun target(target: ModelTarget?, actualType: String?, identity: UUID?, prohibited: Boolean): Boolean {
-        if (target == null) return true
+    fun target(rule: ModelRule, actualType: String?, identity: UUID?): Boolean {
+        val target = rule.target ?: return true
         val typeMatches = target.typeId == null || target.typeId == actualType
         val node = actualType?.let { type -> request.resource.targetId?.let { PathNode(type, it) } }
         val pathMatches = target.path.isEmpty() ||
             (node != null && identity != null && graph.matches(node, identity, target.path))
-        val condition = matches(target.condition, prohibited)
+        val condition = matches(target.condition, rule.prohibited, rule.decimalChoices)
         return typeMatches && pathMatches && condition
     }
 
-    fun matches(expression: Expr?, prohibited: Boolean): Boolean {
+    fun matches(expression: Expr?, prohibited: Boolean, decimalChoices: Set<Expr>): Boolean {
         if (expression == null) return true
         val names = attributes(expression)
         if (names.any { '.' !in it }) {
@@ -177,7 +179,7 @@ private class ModelEvaluation(
             }
         }
         if (names.any(::missingSource)) return prohibited
-        val value = evaluate(expression)
+        val value = evaluate(expression, decimalChoices)
         return if (value is TypedValue.Bool) value.value else prohibited
     }
 
@@ -196,14 +198,14 @@ private class ModelEvaluation(
         else -> false
     }
 
-    private fun evaluate(expr: Expr): ObjectValue? {
+    private fun evaluate(expr: Expr, decimalChoices: Set<Expr>): ObjectValue? {
         step()
         val value = when (expr) {
             is Expr.Literal -> expr.value
             is Expr.DecimalLiteral -> expr.value
             is Expr.DateTimeLiteral -> expr.value
             is Expr.Attr -> read(expr.name)
-            is Expr.Call -> operation(expr)
+            is Expr.Call -> operation(expr, decimalChoices)
         }
         return expressions.checked(value)
     }
@@ -226,14 +228,14 @@ private class ModelEvaluation(
         else -> values.resource[name]
     }
 
-    private fun operation(expr: Expr.Call): ObjectValue? {
-        val args = expr.args.map(::evaluate)
+    private fun operation(expr: Expr.Call, decimalChoices: Set<Expr>): ObjectValue? {
+        val args = expr.args.map { evaluate(it, decimalChoices) }
         val attr = expr.args.singleOrNull() as? Expr.Attr
         if (attr != null && attr.name in request.resource.proposedProtected.orEmpty()) {
             if (expr.op == "exists") return TypedValue.Bool(true)
             if (expr.op == "isNull") return TypedValue.Bool(false)
         }
-        return expressions.operation(expr.op, args)
+        return expressions.operation(expr.op, args, expr in decimalChoices)
     }
 
     private fun step(count: Int = 1) {

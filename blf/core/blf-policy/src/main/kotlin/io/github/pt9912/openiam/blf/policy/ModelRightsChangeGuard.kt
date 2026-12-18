@@ -209,6 +209,7 @@ class ModelRightsChangeGuard(
         val reader = MutationConditionReader(
             { name -> subject[name.substringAfter('.')] },
             { name -> !name.startsWith("subject.") || name.substringAfter('.') in calculated },
+            rule.decimalChoices,
         ) { budget.step() }
         val falseValue = MutationCondition.Fixed(TypedValue.Bool(false))
         return reader.read(rule.condition) != falseValue && reader.read(rule.target?.condition) != falseValue

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.TextExpressions
 import java.math.BigDecimal
@@ -17,25 +18,28 @@ import java.math.BigDecimal
  * fehlend; in jeder anderen Funktion macht er den Knoten unbestimmt, auch in `eq` und `ne` zweier solcher Werte, deren
  * Gleichheitsformen die Sicht nicht liefert (SPEC-186 Nr. 5, SPEC-238 Nr. 1). Die Funktionen in [YIELDS_MISSING]
  * ergeben aus einem fehlenden Wert einen fehlenden Wert, die übrigen einen unbestimmten. [step] zählt je Element von
- * `containsItem` einen Schritt. Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft eine
- * `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
+ * `containsItem` einen Schritt. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL`
+ * desselben Zahlenwerts zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer
+ * zwei Zahlen, wirft eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
  */
 internal class ExpressionValues(private val step: (Int) -> Unit) {
-    fun operation(op: String, args: List<ObjectValue?>): ObjectValue? {
+    fun operation(op: String, args: List<ObjectValue?>, decimal: Boolean): ObjectValue? {
         if (args.any { it == UndeterminedValue }) return UndeterminedValue
         if (op == "exists") return TypedValue.Bool(hasValue(args.single()))
         if (op == "isNull") return TypedValue.Bool(args.single() == null)
         if (args.any { it is PseudonymizedValue }) return UndeterminedValue
-        if (op == "coalesce") return args.firstOrNull { it != null }
+        if (op == "coalesce") return chosen(args.firstOrNull { it != null }, decimal)
         if (op in YIELDS_MISSING && args.any { it == null }) return null
         if (op in NumericExpressions.arithmetic) return NumericExpressions.evaluate(op, args.filterNotNull())
         if (op in TextExpressions.operations) {
             return TextExpressions.evaluate(op, args.filterNotNull(), ::checkValueBytes)
         }
-        if (op == "if") return if (bool(args[0])) args[1] else args[2]
+        if (op == "if") return chosen(if (bool(args[0])) args[1] else args[2], decimal)
         if (args.any { it == null }) return UndeterminedValue
         return apply(op, args.filterNotNull())
     }
+
+    private fun chosen(value: ObjectValue?, decimal: Boolean) = if (decimal) DecimalChoices.widened(value) else value
 
     /** Grenze der Wertgröße (SPEC-385 Nr. 6) und der Stellen (SPEC-460 Nr. 7 a)) je ausgewertetem Knoten. */
     fun checked(value: ObjectValue?): ObjectValue? {

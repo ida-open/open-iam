@@ -199,6 +199,7 @@ internal class MutationModelComparison(
             val reader = MutationConditionReader(
                 { name -> attribute(name, subject, resource, target) },
                 { name -> unbound(name, resource, target) },
+                rule.decimalChoices,
             ) { budget.step() }
             val condition = reader.read(rule.condition)
             val targetCondition = reader.read(rule.target?.condition)
