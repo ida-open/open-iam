@@ -109,7 +109,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 `ProcessDeclarations` ergänzt die Activity-Signaturen beim Prozess-Teilnehmer. `StepEvaluation`, `StepRef`
-und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem lesenden `blf-engine`. Der
+und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem lesenden `blf-engine`. Ruft eine
+Activity `CREATE_OBJECT` oder `UPDATE_OBJECT`, nennt `ProcessCommand.fields` jedes Attribut als eigenes Feld
+`properties.<attributeId>` (`SPEC-401` Nr. 1 e) (4)); die Werttypen dieser Übergabe legt
+[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) nach dem Merge von
+`slice-556` fest (dort §6), und ein Objektbefehl aus einer Activity wartet auf sie. Der
 Aufruf erfolgt im Prozess, der den `advance`- bzw. lokalen Worker bindet. Die Befehlsfähigkeit wird allein
 aus dem laufenden Schritt erteilt. Sie verwendet die bestehenden Handler und die `CommandLedger`-Semantik.
 Der gesperrte Paketstand, die aktuelle Lease und die zeitliche Schrittgrenze schützen den Commit. Start,

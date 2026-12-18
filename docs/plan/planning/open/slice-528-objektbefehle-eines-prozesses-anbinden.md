@@ -38,8 +38,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Prozess führt `CREATE_OBJECT` und `UPDATE_OBJECT` aus SPEC-401 Nr. 1 über die Objektkomponente aus,
-nachdem der Architect festgelegt hat, wie `properties` deklariert, typisiert, übergeben und ausgewertet wird.
+**Ziel:** Ein Prozess führt `CREATE_OBJECT` und `UPDATE_OBJECT` aus SPEC-401 Nr. 1 über die Objektkomponente aus, mit
+`properties` nach SPEC-401 Nr. 1 e).
 SPEC-401 Nr. 3 b) sagt, die Objektkomponente stelle „die Objekt- und Relationsbefehle“; nach
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) sind die
 Relationsbefehle gebunden, die Objektbefehle nicht, und ein Regelpaket mit ihnen weist schon das Lesen ab
@@ -91,25 +91,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
+**Festgelegt vor dem Code**
+([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18; die
+verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
+[slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
+
+- a) SPEC-401 Nr. 1 e): Der Handler deklariert in `fields` allein `typeId` und `objectId`; `properties` ist Teil der
+  Form der beiden Befehlsarten. `blf-catalog` prüft es mit `blf-rules` gegen den Snapshot, den die Typprüfung schon
+  liest (kein neuer Schemazugriff, keine ADR); Schemawechsel nach SPEC-463 Nr. 5 (`RULE_SNAPSHOT_UNAVAILABLE`).
+- b) Übergabeform: `properties.<attributeId>` als eigenes Feld in `StepInputs.values` und `ProcessCommand.fields`
+  (SPEC-401 Nr. 1 e) (4)). Die Werttypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` legt slice-558 nach dem Merge
+  von slice-556 fest (dort §6); bis dahin startet dieser Slice nicht (§4).
+- c) SPEC-401 Nr. 1 e) (1) bis (3): kein Entfernen, fehlender Wert `EVALUATION_ERROR`; berechnetes Attribut
+  `PROCESS_DEFINITION_INVALID`; pseudonymisiert zulässig und nie `NO_EFFECT`; `expectedVersion` unter der
+  Objektsperre, `schemaVersion` des Snapshots; Wertgleichheit des Typs.
+- d) SPEC-401 Nr. 1 e) (4): jedes Attribut ein eigenes Feld, auch in `fieldDependencies`.
+- e) E2E-055 nennt `title` unter `properties`; SPEC-462 Nr. 4 bleibt.
+
 ### Liefer-Punkte
 
-- [ ] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation; eine ADR mit `Schärft:` dort, wo
-      die Antwort Architektur-Wirkung hat (etwa ein Zugriff von `blf-catalog` auf das Schema oder neue Varianten des
-      öffentlichen `TypedValue`). Beantwortet ist jede der fünf Fragen aus §6 von
-      [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
-      a) wie ein Handler das typabhängige `properties` in `ProcessDeclarations` und `ProcessCommandHandler.fields`
-      deklariert, woher `blf-catalog` bei Übergabe und Aktivierung Attribute und Typen von `typeId` nimmt
-      (SPEC-457 Nr. 3, SPEC-253), und was gilt, wenn sich das Schema zwischen Aktivierung und Ausführung ändert;
-      b) die Werttypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` in `FieldDeclaration`, `AttributeType` und
-      `TypedValue` (SPEC-460) und die Übergabeform in `StepInputs.values` und in `ProcessCommand.fields` einer
-      Activity; c) der Abgleich mit SPEC-440 Nr. 2: Entfernen eines Werts mit `null` (c)), berechnete Attribute in
-      `properties` (g)), pseudonymisierte Attribute und `NO_EFFECT` (d)), `expectedVersion` und `schemaVersion` in der
-      Tabelle von SPEC-401 Nr. 1, die Wertsemantik je Typ für `NO_EFFECT` (`AGENTS.md` §3.9); d) ob ein Attribut von
-      `properties` ein eigenes Feld nach SPEC-401 Nr. 4 und in `fieldDependencies` (SPEC-457 Nr. 5) ist; e) der
-      Widerspruch zwischen E2E-055 (`title` neben `typeId`) und SPEC-462 Nr. 4 (`title` unter `properties`), aufgelöst
-      an der Stelle, die nach der Entscheidung falsch ist. Je Frage nennt die Entscheidung die verworfene Alternative
-      mit Grund. Die Stellen SPEC-401 Nr. 1, 3 und 4, SPEC-457 Nr. 1, 3 und 5, SPEC-460, SPEC-462 Nr. 4, SPEC-440
-      Nr. 2, SPEC-253 und E2E-055 widersprechen einander danach nicht mehr.
 - [ ] **Handler und Fälle in `make test`.** Die Objektkomponente stellt Handler für `CREATE_OBJECT` und `UPDATE_OBJECT`
       (SPEC-401 Nr. 1, Nr. 3 b)) in einer eigenen Klasse neben `ObjectProcessRelationCommands`; `ObjectComponent` gibt
       nur weiter (§6, Grenze `LargeClass`). Die Referenzkomposition bindet sie, ein Regelpaket mit beiden Befehlen
@@ -169,14 +169,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Reihenfolge: erst die Entscheidung (Liefer-Punkt 1) als eigener Commit, dann Matrix und Satztabelle hier, dann Code.
-Die Tabelle nennt die Dateien nach dem Stand der Frage; die Entscheidung kann Zeilen streichen oder ergänzen, und das
-ist eine Planänderung vor dem Code.
+Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Entscheidung zu a) bis e) an SPEC-401, SPEC-457, SPEC-460, SPEC-462, SPEC-440, SPEC-253 und E2E-055 in SPEC-085; Historie-Zeile |
-| `docs/plan/adr/` | neu, falls nötig | ADR mit `Schärft:` für den Weg mit Architektur-Wirkung (a) Schemazugriff, b) öffentliche Werttypen) |
+| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht |
 | `blf/ports/blf-api/…/Process.kt`, `Catalog.kt`, `Objects.kt` | update | Deklaration von `properties` (a)), Werttypen in `FieldDeclaration`, `AttributeType`, `TypedValue` (b)) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`) |
 | `blf/domain/blf-model/…/RulePackage.kt` | update | `commandStep` liest `CREATE_OBJECT` und `UPDATE_OBJECT` |
@@ -203,12 +200,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in `done/` (er
 liefert `ObjectProcessRelationCommands`, die Bindung in `Basiskomposition` und den Aufbau des Durchstichs, auf denen
-dieser Slice aufsetzt), und kein Slice in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die
-Dateien von `blf-api` aus §3.
+dieser Slice aufsetzt), die Werttypen nach b) sind in der Spezifikation festgelegt
+([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6), und kein Slice
+in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die Dateien von `blf-api` aus §3.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Entscheidung zu b) verlangt neue Varianten von
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegung zu b) verlangt neue Varianten von
   `TypedValue` oder `AttributeType`, und die Messung aus §3 zeigt erschöpfende Fallunterscheidungen außerhalb von
   `blf-api`, `blf-rules`, `blf-catalog`, `blf-engine` und `blf-process`; dann schneidet der Planner die Werttypen als
   eigenen Slice vor diesem ab.
@@ -241,7 +239,7 @@ dasteht.
   ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); ihr Umfang ist erst nach
   der Entscheidung zu b) messbar (Rückführung in §4).
 - Ändert sich das Schema zwischen Aktivierung und Ausführung (a)), kann ein aktiviertes Paket bei der Ausführung auf
-  ein fehlendes Attribut treffen; die Entscheidung legt den Ausgang fest, und die Matrix in §3 führt ihn als Zelle.
+  ein fehlendes Attribut treffen; SPEC-463 Nr. 5 legt den Ausgang fest, und die Matrix in §3 führt ihn als Zelle.
 - Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). §3 nennt die Dauer des Falls mit Stand.
