@@ -4218,8 +4218,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      nach der Ordnungszahl ihrer Befehle. Eine Wiederholung liefert das erste `CommandResult` ohne Inhaltsvergleich
      (SPEC-443 Nr. 6). Sie ändert nichts Rechterelevantes und sperrt den Rechtezähler deshalb geteilt (SPEC-386
      Nr. 6): Hat der Schritt ihn vorab erhöhend gesperrt und findet er danach die Aufzeichnung der `commandId`,
-     beginnt er nach dem Rollback mit geteilter Sperre neu. Die Ausführung bis zu diesem Neubeginn zählt nicht gegen
-     `TRANSACTION_MAX_ATTEMPTS` (SPEC-441 Nr. 2 e)); Konflikte vor und nach ihm zählen gemeinsam.
+     beginnt er nach dem Rollback mit geteilter Sperre neu. Verlangt umgekehrt der Schritt eine Erhöhung, während er
+     geteilt sperrt, beginnt er mit erhöhender Sperre neu, weil keine Transaktion den Rechtezähler nach einer
+     späteren Sperre nimmt (SPEC-386 Nr. 6). Die Ausführung bis zu einem solchen Neubeginn zählt nicht gegen
+     `TRANSACTION_MAX_ATTEMPTS` (SPEC-441 Nr. 2 e)); Konflikte vor und nach ihm zählen gemeinsam. Die Wechsel der
+     Sperre zählen je Ausführung des Schritts, gleich ob eine Wiederholung oder das Ergebnis des Schritts sie
+     auslöst: Höchstens `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) Wechsel beginnen neu. Verlangt der Schritt danach einen
+     weiteren, endet die Ausführung ohne Wirkung mit `CONFLICT` und ist ein gescheiterter Versuch nach `retryPolicy`
+     (SPEC-462 Nr. 7).
    - d) **Kein eigener Principal:** Während eine Activity läuft, weist jeder Driving Port des Frameworks einen ändernden
      Aufruf aus ihrem Ausführungskontext mit `ACCESS_DENIED` ab; der Kontext gilt für ihren Thread bzw. ihre Coroutine
      und für alle, die sie daraus startet. Außerdem importiert kein Modul einer Activity einen Driving Port
@@ -27584,3 +27590,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |
 | 2026-12-18 | Reaktionen an den Rändern von Typregistrierung, Mandantenprüfung, Snapshot-Vergleich und Prozesskern: Provider als Deklaration seines Typmoduls, Feldpfad ohne `typeId`, Form der Meldung, kleinster Feldpfad bei mehreren Fehlern ohne Folgefehler (SPEC-253 Nr. 4 f)); `tenantId` ohne Form ist `TENANT_UNKNOWN` ohne Transaktion (SPEC-300 Nr. 3 b)); leere `version` im Vergleich (SPEC-255 Nr. 3); nicht lesbare Zeile an `ProcessStarter` (SPEC-440 Nr. 6 h)); verweigertes `submit` und `activate` eines Regelpakets ohne Ereignis (SPEC-041 g) (4)); Wiederholung eines Prozessbefehls mit geteilter Sperre und Neubeginn ohne Versuch (SPEC-401 Nr. 3 c)); Prüfung der Rückkehrziele allein bei Übergabe und Aktivierung (SPEC-462 Nr. 1 a)); gescheiterte Arbeit des Prozess-Workers hält die andere nicht auf (SPEC-462 Nr. 6 e)); betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | 2026-12-18 | Feldpfad ohne `typeId` nennt den binären Namen der Klasse (SPEC-253 Nr. 4 f) (2)); eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets sagt nichts mehr über das Log (SPEC-041 g) (4)) |
+| 2026-12-18 | Befehle eines Prozesses: Ein Schritt, der geteilt sperrt und eine Erhöhung verlangt, beginnt mit erhöhender Sperre neu; höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel der Sperre je Ausführung des Schritts, danach `CONFLICT` als gescheiterter Versuch (SPEC-401 Nr. 3 c)) |
