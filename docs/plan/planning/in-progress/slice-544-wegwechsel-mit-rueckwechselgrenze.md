@@ -194,6 +194,29 @@ entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR 
 | 16 | Belege bleiben lesbar (e) Satz 4) | — | Ausnahme: Der Wegwechsel schreibt und bereinigt keine Versionsherkunft; Träger `SPEC-441` Nr. 4 f) unverändert | — |
 | 17 | K-1 (h) erster Fall) | N-Schritt bleibt wirksam, O ohne `n_cmd`, Folgeinstanz genau einmal im Commit des Wechsels, beide Reihenfolgen ohne Ys Rolle, kein Wiederanlauf legt eine zweite an | D „K-1 wechselt nach dem Warteereignis ohne Befehl und legt die Folgeinstanz einmal an“ | Folgeanlage im Wegwechsel entfernt |
 
+**Mutationen, gesehen rot** (Wegwerfkopie des Stands `fef72641c`, je Mutation `:blf-process:test --tests
+ProcessStandwahlTest`; Zeile 17 und 4 im engen Lauf von `ProzessStandwahlPostgresTest` gegen PostgreSQL aus Compose):
+
+| Zeile | Mutation | rot |
+|---|---|---|
+| 1 | Wegwechsel auch bei gleichem Weg | „verschiedene Felder wirken mit N“, „Abweisung von N faellt auf O zurueck“ und weitere |
+| 2 | Zahl nicht erhöht · Ziel = gelaufener Schritt | „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“ und weitere |
+| 3 | `commandId` fest `:0` | „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“, „Replay nach Rueckwechsel bleibt bei O“ |
+| 4, 17 | Folgeanlage im Wegwechsel entfernt | U „das Beispiel wechselt …“, „Rueckwechsel sperrt …“, „zurueckgerollter Wegwechsel …“; D „das Beispiel wechselt … an P2“, „K-1 wechselt …“ |
+| 5 | Rückgriff mit abweichendem Weg wirft | „Fallback mit abweichendem Weg wechselt den Weg“ |
+| 6 | `FOREIGN_CHANGE` statt `BRANCH_CHANGE` | „Wegwechsel ohne Kandidatenabweichung nennt BRANCH_CHANGE“ |
+| 7 | Vorgabe beim Decodieren 1 | „Instanz ohne Wegwechselzahl spielt den Befehl unter 0 ab“ |
+| 9 | `branch_returns` nicht geschrieben | „Rueckwechsel sperrt …“ und weitere |
+| 10 | Grenze nie wirksam · Folgeanlage auch bei `RETURN_LIMIT` | „Rueckwechsel sperrt den N-Zweig bei unveraenderter Grundlage“ (beide) |
+| 11 | jede Version hebt die Grenze auf | „irrelevante Fremdaenderung hebt die Grenze nicht auf“ |
+| 12 | Grenze ohne Blick auf Versionen | „neue relevante Fremdaenderung oeffnet den N-Zweig“ |
+| 13 | Branch- bzw. Zielvergleich entfernt | „Grenze gilt je Branch und Ziel“ (beide) |
+| 14 | `commandId` mit Zahl + 1 | „Replay nach Rueckwechsel bleibt bei O“, „Instanz ohne Wegwechselzahl …“ |
+
+**Beobachtet im engen Lauf:** Im Beispiel des Referenzpakets wählt I1 nach dem Wechsel auch an `revoke` O wegen
+derselben hinzugekommenen Identität; nach f) (Eindeutigkeit je Elterninstanz und Schritt) entsteht dort eine zweite
+Folgeinstanz zum selben Ereignis. Der Fall hält das fest; die Frage steht in §6.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
@@ -237,6 +260,13 @@ dasteht.
   **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Die Eindeutigkeit der Folgeinstanz gilt nach `SPEC-401` Nr. 4 f) je Elterninstanz und Schritt. Wählt eine Instanz
+  nach dem Wegwechsel an einem weiteren Befehlsschritt O wegen derselben hinzugekommenen Identität, entsteht eine zweite
+  Folgeinstanz zum selben Ereignis; im Beispiel des Referenzpakets (`revoke` nach dem Wechsel) enden beide mit
+  `OWN_ADVANTAGE_REJECTED`. Ob eine Folgeinstanz je Elterninstanz und Auslöseversion genügen soll, ist eine
+  Spec-Frage (Vorschlag an den Architect) — **Ausgang:** bei Closure.
+- Ein Befehlsschritt `END_ASSIGNMENT`, der im Wegwechsel ohne Befehl endet, hat den Rechtezähler mit `ADVANCE`
+  gehalten und rückt ihn vor (Lesart in §3) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
