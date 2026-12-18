@@ -45,8 +45,9 @@ connected through OIDC), and a user interface. Scope and limits are defined in t
 
 There are two library families:
 
-- **BLF (`blf-*`):** a generic Kotlin/JVM core, independent of IAM, for the object and rule model, calculation,
-  processes, catalogue and security context.
+- **BLF (`blf-*`):** a generic Kotlin/JVM core, independent of business domain and application framework, for the
+  object and rule model, calculation, processes, catalogue and security context. An access decision and a provisioning
+  library that work without the IAM libraries are planned as well.
 - **Open IAM (`open-iam-*`):** the IAM/IGA libraries built on the ports of the BLF. The dependency points from Open IAM
   to the BLF only, never back.
 
@@ -73,9 +74,12 @@ Module-specific targets are listed in the [JDK configuration](gradle/jvm-targets
 - The requirements specification is a draft and has not been accepted.
 - The [ADR index](docs/plan/adr/README.md) lists the status of each architecture decision.
 - The [ports milestone](docs/plan/planning/done/wave-002-ports-results.md) established the port signature baseline and
-  contract tests. PostgreSQL tests cover object and relation storage, tenant isolation and audit.
-- `make gates` checks documentation, tools, modules, port contracts, port signatures, architecture and design rules.
-  The release API compatibility gate is planned for the first release.
+  contract tests.
+- Testing has three levels: unit tests without a test environment, integration tests against PostgreSQL and Keycloak,
+  and end-to-end runs of the reference application.
+- `make gates` checks documentation, tools, modules, port contracts, port signatures, architecture and design rules,
+  test coverage per module, removed or moved test cases and the stamps of the test units. The release API
+  compatibility gate is planned for the first release.
 - The order of work is described in the [roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Guides
@@ -125,8 +129,9 @@ make docs-check
 make gates          # runs without network
 ```
 
-Run `make keycloak-e2e-embedded` to exercise identity creation, rule evaluation, role assignment, provisioning and
-revocation against PostgreSQL and Keycloak. The first run may download the pinned container images.
+Run `make e2e-embedded` to exercise the reference application against PostgreSQL, and `make keycloak-e2e-embedded` to
+exercise identity creation, rule evaluation, role assignment, provisioning and revocation against PostgreSQL and
+Keycloak. The first run may download the pinned container images.
 
 How the build is set up and tested: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md)
 (German).
