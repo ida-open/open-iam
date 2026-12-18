@@ -12604,26 +12604,39 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    der Zustand (`enabled`), die Rollen- und Gruppenzuordnungen der Abbildung (SPEC-138 Nr. 7); Attribute außerhalb der
    Abbildung werden weder verglichen noch geändert. Verglichen werden die unmittelbaren Zuordnungen, nicht die
    effektiven.
-   - a) **Standard-Rolle:** Die Standard-Rolle ist die Realm-Rolle, deren Name genau `default-roles-` und der Realm aus
-     `scope` in Kleinschreibung ist (Realm `Kunden`: `default-roles-kunden`); so bildet Keycloak ihn. Der Vergleich
-     unterscheidet die Schreibweise. Sie liefert der Connector weder in `readState` noch in `listAccounts`, und er
-     ordnet sie nie zu und entzieht sie nie. `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß
-     (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Verlangt der Sollzustand sie und nennt die Positivliste
-     (SPEC-452 Nr. 2 e)) sie nicht, endet der Auftrag mit `PRIVILEGE_EXCEEDED` (SPEC-137 Nr. 8); die Zielvorgabe führt
-     sie dann nicht (SPEC-450 Nr. 2 c)). Nennt die Positivliste sie, gilt Nr. 5 b) wie für eine Zuordnung, deren Art das
-     Ziel nicht kennt: Sie wird nie zugeordnet, und der Auftrag endet nach den Entzügen dauerhaft mit
-     `MAPPING_VIOLATION`. So antwortet der Connector auf jede Zielvorgabe, die sie in `assignments` nennt, gleich ob die
-     Positivliste sie nennt. Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei den unmittelbaren Realm-Rollen
-     führt (`KC-E2E-007` (a)). Rechte, die sie vermittelt, meldet das System nicht. Eine Realm-Rolle, deren Name sich
-     davon allein in der Schreibweise unterscheidet (`Default-Roles-kunden`), ist keine Standard-Rolle: Der Connector
-     liefert sie in `readState` und `listAccounts`, und außerhalb der Positivliste ist sie Fremdbestand (Nr. 10 c)).
+   - a) **Standard-Rolle:** Die Standard-Rolle ist jede Realm-Rolle, deren Name genau `default-roles-` und eine
+     Kleinschreibung des Realms aus `scope` ist. Kleinschreibungen sind die ohne Sprache (`lowercase()`; Realm
+     `Kunden`: `default-roles-kunden`) und die nach den sprachabhängigen Regeln von Unicode (`SpecialCasing.txt`) für
+     Türkisch, gleich Aserbaidschanisch (`I` → `ı`, `İ` → `i`; Realm `KUNDEI`: `default-roles-kundeı` neben
+     `default-roles-kundei`), und für Litauisch (`I`, `J` und `Į` vor einem Akzent darüber sowie `Ì`, `Í` und `Ĩ`
+     behalten den Punkt `U+0307`). Je Realm sind das höchstens drei Namen. Der Vergleich mit jedem von ihnen
+     unterscheidet die Schreibweise. Jeder dieser Namen gilt als die Standard-Rolle, wo immer diese Spezifikation sie
+     nennt, auch in der Positivliste, in `assignments` und bei den gehaltenen Zuordnungen. Sie liefert der Connector
+     weder in `readState` noch in `listAccounts`, und er ordnet sie nie zu und entzieht sie nie.
+     `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450
+     Nr. 3). Verlangt der Sollzustand sie und nennt die Positivliste (SPEC-452 Nr. 2 e)) sie nicht, endet der Auftrag
+     mit `PRIVILEGE_EXCEEDED` (SPEC-137 Nr. 8); die Zielvorgabe führt sie dann nicht (SPEC-450 Nr. 2 c)). Nennt die
+     Positivliste sie, gilt Nr. 5 b) wie für eine Zuordnung, deren Art das Ziel nicht kennt: Sie wird nie zugeordnet,
+     und der Auftrag endet nach den Entzügen dauerhaft mit `MAPPING_VIOLATION`. So antwortet der Connector auf jede
+     Zielvorgabe, die sie in `assignments` nennt, gleich ob die Positivliste sie nennt. Rechte, die sie vermittelt,
+     meldet das System nicht. Eine Realm-Rolle, deren Name sich von jedem dieser Namen allein in der Schreibweise
+     unterscheidet (`Default-Roles-kunden`), ist keine Standard-Rolle: Der Connector liefert sie in `readState` und
+     `listAccounts`, und außerhalb der Positivliste ist sie Fremdbestand (Nr. 10 c)).
+     - (1) **Vorausgesetztes Verhalten:** Keycloak bildet den Namen bei der Anlage des Realms mit `toLowerCase()` in
+       der Sprachumgebung der JVM seines Servers; diese weicht von der Kleinschreibung ohne Sprache allein unter
+       Türkisch, Aserbaidschanisch und Litauisch ab. Keycloak führt die Standard-Rolle unter diesem Namen bei den
+       unmittelbaren Realm-Rollen (`KC-E2E-007` (a), unter der Sprachumgebung der Testinstanz). Die Sprachumgebung
+       des Servers ermittelt der Connector nicht.
+     - (2) **Grenze:** Führt der Realm eine andere Realm-Rolle unter einem dieser Namen, gilt sie als Standard-Rolle:
+       Der Connector liefert sie nicht, ordnet sie nie zu und entzieht sie nie, und die Positivliste kann sie nicht
+       nennen. Führt der Realm seine Standard-Rolle unter einem anderen Namen, gilt sie als Realm-Rolle nach Nr. 10 c).
    - b) **Schreibweise:** Rollennamen beider Arten, die `clientId` als `qualifier` einer Client-Rolle und der Pfad einer
      Gruppe gelten genau, mit Groß-/Kleinschreibung: in `sameGrant`, in den Differenzen und beim Auflösen einer Rolle
      aus den Zuordnungen und den zuweisbaren Rollen (Nr. 2). Eine Zuordnung, die sich von einer der Positivliste allein
      in der Schreibweise unterscheidet, liegt außerhalb der Positivliste (Nr. 10 c)). Unter den Namen im Ziel vergleicht
      der Connector ohne Groß-/Kleinschreibung allein den Benutzernamen (Nr. 3), den Realm `master` (Nr. 1 a)) und den
-     Namensanfang `service-account-` (Nr. 8 a)); die Standard-Rolle erkennt er am genauen Namen (a)). Vorausgesetzt ist,
-     dass Keycloak Rollennamen, `clientId` und Gruppenpfade selbst genau vergleicht; ob seine Datenbank dabei die
+     Namensanfang `service-account-` (Nr. 8 a)); die Standard-Rolle erkennt er genau nach a). Vorausgesetzt
+     ist, dass Keycloak Rollennamen, `clientId` und Gruppenpfade selbst genau vergleicht; ob seine Datenbank dabei die
      Schreibweise unterscheidet, entscheidet ihre Sortierung. Unterscheidet sie sie nicht, führt das Ziel je Name nur
      eine Schreibweise: Eine Zuordnung, die in anderer Schreibweise verlangt wird, endet mit
      `TARGET_DEFINITION_MISSING`, und eine gehaltene Zuordnung in anderer Schreibweise meldet der Connector als
@@ -27408,3 +27421,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-17 | Lastenheft 0.109.1, Nachschärfung: Vorbehalt der Freigabe für jedes Paar der eigenen Person mit einem nicht abgeschlossenen Auftrag und Folge zur Freigabe (SPEC-988 Nr. 4, SPEC-989 Nr. 3 und Nr. 5); getypter Ursprung von `sourceExitDue`, Löschfrist eines aufgeschobenen Austritts ab dem Eintrag, `lastRestrictionAt` (SPEC-224 Nr. 1, SPEC-359 Nr. 5 i), SPEC-983 Nr. 2, SPEC-984 Nr. 3 c)); Fälle (SPEC-234, SPEC-057) |
 | 2026-12-17 | Wiederanlaufsperre und Restore-Sperre der Provisionierungsbibliothek zusammengeführt: für die Fachdomäne `iam` gelten allein SPEC-988 und SPEC-989, ohne `ProvisioningRestoreLock` und ohne Freigabe über `ProvisioningRestorePort` (SPEC-680 Nr. 4, SPEC-674 Nr. 3 und Nr. 4); Vertrag der Einschränkungen der IAM-Module als `IamRestrictionLedger` (SPEC-983 Nr. 1); Zuordnungen bei der Freigabe nach dem Anwenden des Protokolls (SPEC-989 Nr. 3 b)); Listen der Audit-Ereignisse, Objektarten, Aktionen und Initialisierung um beide Zielbilder ergänzt (SPEC-123, SPEC-348, SPEC-382, SPEC-383, SPEC-428) |
 | 2026-12-17 | Naht zwischen Provisionierungsbibliothek und Wiederanlaufsperre: Vertrag `RestoreHold` mit Zustand der Sperre und Teilung in Entzüge und erlaubende Operationen, Worker der Bibliothek auch für `iam` über die Arbeit `PROVISIONING_ORDER` (SPEC-531), Restore-Sperre als Teilung des Versuchs statt Abweisung, `kind` eines gemischten Auftrags (SPEC-674 Nr. 2 und Nr. 3 d), SPEC-677 Nr. 1 d) und Nr. 2 f), SPEC-680 Nr. 1 und Nr. 4, SPEC-988); Lesart zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) nach dem Wortlaut von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) (SPEC-989 Nr. 3 b)); SPEC-988 und SPEC-989 in der Zeile zu [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) (SPEC-280) |
+| 2026-12-18 | Keycloak-Anbindung: Standard-Rolle unter jeder Kleinschreibung des Realms, ohne Sprache sowie nach den Regeln von Unicode für Türkisch, Aserbaidschanisch und Litauisch, an jeder Stelle wie die Standard-Rolle, auch in `readState` und `listAccounts` nicht geliefert; vorausgesetzte Bildung des Namens in der Sprachumgebung des Servers und Grenze (SPEC-220 Nr. 6 a) und b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
