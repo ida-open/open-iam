@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -253,12 +252,15 @@ internal class ProzessRechteFixture(
         }
     }
 
-    /** Löscht [identity] über den Objektbefehl; [context] ist der auslösende Principal. */
-    fun remove(context: SecurityContext, identity: UUID, command: String) {
-        val version = app.unitOfWork.execute(scope) { tx ->
-            checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
+    /**
+     * Löscht [identity] in ihrem Speicher samt Versionen. Grenze: Die Basiskomposition führt keinen Löschbefehl für
+     * Identitäten; der Objektbefehl weist den Typ mit Pflichtteilnehmer mit `POLICY_UNAVAILABLE` ab.
+     */
+    fun remove(identity: UUID) {
+        app.unitOfWork.execute(scope) { tx ->
+            val version = checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = true)).version
+            check(objects.delete(tx, tenant, "identity", identity, version)) { "$identity nicht gelöscht" }
         }
-        app.commands.delete(context, ObjectDeletion(command, "identity", identity, version))
     }
 
     /** Markiert jeden Eintrag der Outbox des Mandanten als gesendet und entfernt ihn mit `purgeSent`. */

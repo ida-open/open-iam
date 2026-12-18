@@ -111,9 +111,9 @@ class ProzessStandwahlPostgresTest {
      * `berichte`; ihre Instanz steht vor dem Schritt.
      * - Ist der vorhandene Herkunftsbeleg der Ereignisversion per SQL entfernt, endet die Instanz in `FAILED` mit einem
      *   `PROCESS_STEP_SELECTION`, das `PROVENANCE_MISSING` nennt.
-     * - Ist die Identität regulär gelöscht, nachdem die Instanz auf `assign` steht, findet die Standwahl das auslösende
-     *   Objekt nicht und der Schritt scheitert mit `EVALUATION_ERROR`: Die Instanz läuft nach einem gezählten Versuch
-     *   weiter, ohne Auswahl.
+     * - Ist die Identität samt Versionen im Speicher gelöscht, nachdem die Instanz auf `assign` steht, findet die
+     *   Standwahl das auslösende Objekt nicht und der Schritt scheitert mit `EVALUATION_ERROR`: Die Instanz läuft nach
+     *   einem gezählten Versuch weiter, ohne Auswahl.
      * - Ist der Eintrag der Outbox über `purgeSent` entfernt und der Beleg vorhanden, läuft der Schritt und weist der
      *   Identität die Rolle zu.
      * Keiner der beiden ersten Ausgänge schreibt eine Zuweisung an die Identität.
@@ -144,7 +144,7 @@ class ProzessStandwahlPostgresTest {
         ProzessRechteFixture(url, "prozess-standwahl-geloescht", archive.archive()).use { test ->
             val (subject, instance) = prepared("geloescht", test)
             test.stepUntil(instance, "assign")
-            test.remove(test.operatorContext, subject, "geloescht-entfernen")
+            test.remove(subject)
             test.drain()
             val state = test.state()
             assertEquals(
