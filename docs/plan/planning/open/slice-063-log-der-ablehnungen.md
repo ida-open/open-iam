@@ -45,7 +45,8 @@ bei `DENY` der Policy (auch für `submit` und `activate` des Katalogs, `SPEC-041
 Lesesicht und bei `HIDE` außerhalb des Lesens von Attributen, und der Code einer gescheiterten Entscheidung ohne
 abgewiesenen Stand. Ein Eintrag schon heute schreibt `AuthorizationLog` allein für den Ausfall des Providers, den
 Abbruch und die inaktive Identität; die Ablehnungen mit `AuditedAuthorizationRejection` erzeugen ein Ereignis und
-gehören nicht dazu. Eingang: Review von slice-444 (Spec F-1, Code F-4).
+gehören nicht dazu. Der Fall zu `DENY` prüft zugleich, dass keine `AuditedAuthorizationRejection` entsteht (`SPEC-041`
+g) (4)); `SecurityTest` prüft am Stand allein `BlfException`. Eingang: Review von slice-444 (Spec F-1, Code F-4, F-5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
