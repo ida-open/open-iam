@@ -69,7 +69,7 @@ deshalb erst nach der Objektsperre vor der Wahl.
   [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) legt diese Grundlage vorher;
   dieser Slice schreibt in die Felder, er legt sie nicht an.
 - Wegwechsel nach `SPEC-401` Nr. 4 e), Rückwechselgrenze, Fortschreiben von `pathChanges` und `branchReturns` und der
-  Gegenfall K-1 — [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg
+  Gegenfall K-1 — [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Weicht der gewählte Weg
   vom
   gelaufenen
   ab, gilt bis dahin der Zwischenausgang, den Liefer-Punkt 1 festlegt

@@ -59,7 +59,7 @@ an ihnen die Belege.
   nicht.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
-  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass
+  [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass
   eine
   Eigenänderung die Rückwechselgrenze nicht aufhebt.
 - Ablage und Lesen der Versionsherkunft —
@@ -99,7 +99,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zurück: Replay, Eigenänderung und eine für den Branch irrelevante Fremdänderung lassen den N-Zweig gesperrt
       (Fitness Function „Rückwechsel“ in
       [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md); übernommen aus dem Code-Review von
-      [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md), F-3).
+      [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md), F-3).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -157,7 +157,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+**Start** (`next` → `in-progress`): [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
 [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md) liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
