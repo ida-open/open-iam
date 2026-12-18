@@ -40,9 +40,9 @@ import org.junit.jupiter.api.TestInstance
  * Integrationsfälle des Keycloak-Connectors gegen Keycloak ohne Komposition (SPEC-542 Anm. 10 Nr. 1 b), SPEC-220):
  * die Vertragsfälle von `provisioning-target` mit den Fähigkeiten `uniqueMatchKey` und `targetDerivedReasonCode`
  * (SPEC-450 Nr. 10), deren Bericht der Lauf gegen den Fake-Lauf vergleicht; dazu die Rechtegrenze des Service-Accounts
- * (SPEC-212), Fehlerantworten des Ziels (SPEC-135), der abgewiesene Realm `master` und ein Realm, dessen Name im Pfad
- * kodiert werden muss. Der Connector spricht allein mit dem Proxy aus [KeycloakZiel]; Aufbau und Kontrolle lesen
- * Keycloak unmittelbar.
+ * (SPEC-212), Fehlerantworten des Ziels (SPEC-135), der abgewiesene Realm `master`, ein Realm, dessen Name im Pfad
+ * kodiert werden muss, und der Selbsttest (SPEC-220 Nr. 9) mit der Pflichteinrichtung und mit einer weiteren Rolle.
+ * Der Connector spricht allein mit dem Proxy aus [KeycloakZiel]; Aufbau und Kontrolle lesen Keycloak unmittelbar.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KeycloakIntegrationTest {
@@ -66,10 +66,76 @@ class KeycloakIntegrationTest {
         if (::umgebung.isInitialized) umgebung.close()
     }
 
-    private fun connector(secret: String = umgebung.provisioningSecret) = KeycloakTarget(
-        SecretProvider { SecretValue.ClientCredentials("openiam-provisioning", secret) },
-        ziel.anchors,
-    )
+    private fun connector(secret: String = umgebung.provisioningSecret, clientId: String = "openiam-provisioning") =
+        KeycloakTarget(SecretProvider { SecretValue.ClientCredentials(clientId, secret) }, ziel.anchors)
+
+    /** Token und die drei Aufrufe des Selbsttests (SPEC-220 Nr. 9 f)) für [clientId], wie der Proxy sie sieht. */
+    private fun selbsttest(clientId: String): List<String> {
+        val admin = "GET /admin/realms/${KeycloakTestumgebung.REALM}"
+        val management = umgebung.adminList("/clients?clientId=realm-management").single()["id"]
+        val account = umgebung.adminList("/users?username=service-account-$clientId&exact=true").single()["id"]
+        return listOf(
+            "POST /realms/${KeycloakTestumgebung.REALM}/protocol/openid-connect/token",
+            "$admin/clients?clientId=realm-management&first=0&max=100",
+            "$admin/users?username=service-account-$clientId&exact=true&first=0&max=100",
+            "$admin/users/$account/role-mappings/clients/$management/composite",
+        )
+    }
+
+    /**
+     * Mit der Pflichteinrichtung findet der Selbsttest Client und Service-Account und liest genau die vier Rollen: Der
+     * Proxy sieht nach dem Token die drei Aufrufe in dieser Reihenfolge, danach die Suche nach `m-1`, und `readState`
+     * liefert den Benutzer ohne Fehler.
+     *
+     * @spec SPEC-220 Nr. 9 f) mit der Pflichteinrichtung findet er Client und Service-Account und liest genau die vier Rollen
+     * @spec SPEC-220 Nr. 9 h) Token vor dem Selbsttest, Selbsttest vor der Suche nach dem Benutzer
+     */
+    @Test
+    fun `mit der Pflichteinrichtung besteht der Selbsttest an der Testinstanz`() {
+        ziel.seed(listOf(TargetObjectSeed("ext-1", TypedValue.Text("m-1"))))
+        ziel.log.clear()
+
+        val state = connector().readState(ref(), vorgabe(null, null))
+
+        assertEquals(null, state.failure)
+        assertEquals(listOf("ext-1"), state.matches.map { it.externalId })
+        val log = ziel.log.toList()
+        assertEquals(selbsttest("openiam-provisioning"), log.take(4))
+        assertEquals("GET /admin/realms/${KeycloakTestumgebung.REALM}/users?username=m-1&exact=true&first=0&max=100",
+            log[4])
+    }
+
+    /**
+     * Zwei Service-Accounts mit der Pflichteinrichtung und einer weiteren Rolle aus `realm-management`: unmittelbar
+     * `view-realm` (`openiam-provisioning-view-realm`) und `view-events` aus der Gruppe `realm-zusatz`
+     * (`openiam-provisioning-gruppe`); beide sieht die Berechtigung auf `realm-management`. `readState` und ein `apply`,
+     * das `/g-a` entziehen würde, enden je mit `INSUFFICIENT_RIGHTS`; der Proxy sieht je allein Token und die drei
+     * Aufrufe des Selbsttests, kein Schreiben, und `m-1` behält `/g-a`.
+     *
+     * @spec SPEC-220 Nr. 9 a) eine weitere Rolle, unmittelbar oder aus einer Gruppe, INSUFFICIENT_RIGHTS ohne weiteren Aufruf am Ziel
+     * @spec SPEC-220 Nr. 9 b) eine zusätzliche Rolle wie view-realm zählt als Abweichung
+     * @spec SPEC-220 Nr. 9 f) mit einer weiteren Rolle, auch aus einer Gruppe, weicht die Menge ab
+     * @spec LH-FA-25 e) eine versehentlich vergebene Rolle aus realm-management legt den Connector still
+     */
+    @Test
+    fun `eine weitere Rolle, auch aus einer Gruppe, legt den Connector an der Testinstanz still`() {
+        val insufficient = ConnectorFailure(ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS")
+        listOf("openiam-provisioning-view-realm", "openiam-provisioning-gruppe").forEach { clientId ->
+            ziel.seed(listOf(TargetObjectSeed("ext-1", TypedValue.Text("m-1"), assignments = setOf(grantA))))
+            val erwartet = selbsttest(clientId)
+            ziel.log.clear()
+
+            val state = connector(clientId = clientId).readState(ref(), vorgabe(null, null))
+            val result = connector(clientId = clientId)
+                .apply(ProvisioningCommand("cmd", "corr", ref(), vorgabe("ext-1", emptyList())), session)
+
+            assertEquals(insufficient to emptyList<Any>(), state.failure to state.matches, clientId)
+            assertEquals(ProvisioningResult.Outcome.FAILED to insufficient, result.outcome to result.failure, clientId)
+            assertEquals(erwartet + erwartet, ziel.log.toList(), clientId)
+            assertEquals(emptyList<TargetWrite>(), ziel.writes(), clientId)
+            assertEquals(setOf(grantA), ziel.objects().single().assignments, clientId)
+        }
+    }
 
     private fun ref(
         realm: String = KeycloakTestumgebung.REALM,

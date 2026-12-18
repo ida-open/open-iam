@@ -41,6 +41,15 @@
     {
       "name": "g-foreign",
       "id": "5e1f0001-0000-4000-8000-0000000000c5"
+    },
+    {
+      "name": "realm-zusatz",
+      "id": "5e1f0001-0000-4000-8000-0000000000c6",
+      "clientRoles": {
+        "realm-management": [
+          "view-events"
+        ]
+      }
     }
   ],
   "clients": [
@@ -74,6 +83,38 @@
       "optionalClientScopes": []
     },
     {
+      "clientId": "openiam-provisioning-view-realm",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OPENIAM_KEYCLOAK_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "openiam-provisioning-gruppe",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OPENIAM_KEYCLOAK_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    },
+    {
       "clientId": "admin-permissions",
       "enabled": true,
       "serviceAccountsEnabled": true,
@@ -88,7 +129,7 @@
             "logic": "POSITIVE",
             "decisionStrategy": "UNANIMOUS",
             "config": {
-              "users": "[\"service-account-openiam-provisioning\"]"
+              "users": "[\"service-account-openiam-provisioning\", \"service-account-openiam-provisioning-view-realm\", \"service-account-openiam-provisioning-gruppe\"]"
             }
           },
           {
@@ -172,6 +213,36 @@
           "view-users"
         ]
       }
+    },
+    {
+      "username": "service-account-openiam-provisioning-view-realm",
+      "enabled": true,
+      "serviceAccountClientId": "openiam-provisioning-view-realm",
+      "clientRoles": {
+        "realm-management": [
+          "query-users",
+          "query-clients",
+          "query-groups",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    },
+    {
+      "username": "service-account-openiam-provisioning-gruppe",
+      "enabled": true,
+      "serviceAccountClientId": "openiam-provisioning-gruppe",
+      "clientRoles": {
+        "realm-management": [
+          "query-users",
+          "query-clients",
+          "query-groups",
+          "view-users"
+        ]
+      },
+      "groups": [
+        "/realm-zusatz"
+      ]
     },
     {
       "username": "service-account-openiam-fixture",

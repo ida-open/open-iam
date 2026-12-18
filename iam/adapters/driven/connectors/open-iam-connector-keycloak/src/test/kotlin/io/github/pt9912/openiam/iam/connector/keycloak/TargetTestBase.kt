@@ -36,9 +36,16 @@ import java.util.concurrent.Executors
  * Nr. 3 und SPEC-267 Nr. 7, gegen einen lokalen HTTPS-Server, der die Admin-API nachstellt. Seine Zertifikate erzeugt
  * `keytool` der Test-JDK je Lauf; der Connector erhält allein das für `127.0.0.1` als Vertrauensanker. Jede Antwort legt
  * der Fall fest; der Server zeichnet die Aufrufe auf.
+ * Die drei Aufrufe des Selbsttests (SPEC-220 Nr. 9 f)) beantwortet der Server in jedem Realm mit der Pflichtmenge für
+ * den Service-Account `service-account-c`, solange der Fall sie nicht selbst beantwortet; er führt sie allein in
+ * [trace], nicht in [calls].
  */
 abstract class TargetTestBase {
+    /** Die Aufrufe der Admin-API außer denen des Selbsttests, in Reihenfolge. */
     protected val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** Jeder Aufruf der Admin-API und des Token-Endpunkts (`TOKEN`), in Reihenfolge. */
+    protected val trace: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected val bodies: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected val answers = ConcurrentHashMap<String, ArrayDeque<Pair<Int, String>>>()
     /** Der Ort (`Location`), den die Antwort auf den Schlüssel einer Weiterleitung trägt. */
@@ -104,17 +111,45 @@ abstract class TargetTestBase {
     private fun tokenReply(path: String): Triple<Int, String, String?> {
         tokens++
         tokenPaths += path
+        trace += TOKEN
         val location = tokenRedirect
         return if (location != null) Triple(302, "", location) else Triple(200, """{"access_token":"t$tokens"}""", null)
     }
 
-    /** Zeichnet den Aufruf auf und antwortet, wie der Fall es festgelegt hat. */
+    /**
+     * Zeichnet den Aufruf auf und antwortet, wie der Fall es festgelegt hat; einen Aufruf des Selbsttests ohne
+     * festgelegte Antwort mit der Pflichtmenge.
+     */
     private fun recordedReply(key: String, path: String, request: String): Triple<Int, String, String?> {
-        calls += key
-        bodies += request
-        val (status, body) = answers[key]?.removeFirstOrNull() ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
+        trace += key
+        val selfTest = selfTestAnswer(key)
+        if (selfTest == null) {
+            calls += key
+            bodies += request
+        }
+        val (status, body) = answers[key]?.removeFirstOrNull()
+            ?: selfTest
+            ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
         return Triple(status, body, locations[key])
     }
+
+    /** Die Antwort der Pflichteinrichtung auf einen Aufruf des Selbsttests in einem beliebigen Realm, sonst `null`. */
+    protected fun selfTestAnswer(key: String): Pair<Int, String>? {
+        val rest = SELF_TEST_KEY.matchEntire(key)?.groupValues?.get(1) ?: return null
+        return when (rest) {
+            CLIENT_SEARCH -> 200 to """[{"id":"rm-1","clientId":"realm-management"}]"""
+            ACCOUNT_SEARCH -> 200 to """[{"id":"sa-c","username":"service-account-c"}]"""
+            ROLES -> 200 to REQUIRED
+            else -> null
+        }
+    }
+
+    /** Die drei Aufrufe des Selbsttests mit der Pflichteinrichtung im Realm `ziel`. */
+    protected val selfTest = listOf(
+        "GET /admin/realms/ziel$CLIENT_SEARCH",
+        "GET /admin/realms/ziel$ACCOUNT_SEARCH",
+        "GET /admin/realms/ziel$ROLES",
+    )
 
     /**
      * Der Server hält die Verbindung offen und antwortet auf [key] erst am Ende des Tests mit Erfolg (204). Allein die
@@ -163,6 +198,18 @@ abstract class TargetTestBase {
 }
 
 private const val HANG = -1
+
+/** Eintrag des Token-Endpunkts in [TargetTestBase.trace]. */
+internal const val TOKEN = "TOKEN"
+internal const val CLIENT_SEARCH = "/clients?clientId=realm-management&first=0&max=100"
+internal const val ACCOUNT_SEARCH = "/users?username=service-account-c&exact=true&first=0&max=100"
+internal const val ROLES = "/users/sa-c/role-mappings/clients/rm-1/composite"
+
+/** Die Pflichtmenge als Antwort auf die Rollenabfrage des Selbsttests. */
+internal const val REQUIRED =
+    """[{"id":"r1","name":"query-clients"},{"id":"r2","name":"query-groups"},""" +
+        """{"id":"r3","name":"query-users"},{"id":"r4","name":"view-users"}]"""
+private val SELF_TEST_KEY = Regex("GET /admin/realms/[^/?]+(/.*)")
 
 internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
     var writes = 0

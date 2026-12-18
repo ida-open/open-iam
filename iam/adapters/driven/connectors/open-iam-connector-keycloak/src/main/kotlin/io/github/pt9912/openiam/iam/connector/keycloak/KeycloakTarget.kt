@@ -88,14 +88,31 @@ import javax.net.ssl.SSLParameters
  * Grenze: [readsAsMaster].
  * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
+ * Ist der Abgleichswert ohne Groß-/Kleinschreibung `service-account-` und die `clientId` der Zugangsdaten dieses
+ * Aufrufs, endet `apply` mit `PRIVILEGE_EXCEEDED`, ohne Token und ohne Aufruf (Nr. 8 f), Nr. 9 h)).
+ * Selbsttest (SPEC-220 Nr. 9): In jedem Aufruf von `readState` und `apply` liest er nach dem Token und vor jedem
+ * anderen Aufruf am Ziel, vor `beforeWrite` und `recordCreation` ([Call.selfTest]): (1) den Client `realm-management`
+ * über die Suche nach `clientId`, (2) seinen Service-Account über die exakte Suche nach `service-account-` und der
+ * `clientId`, mit der er das Token erhielt, (3) dessen effektive Rollen an diesem Client. Besteht er nicht — Client
+ * oder Benutzer nicht genau einmal gefunden, Menge der Rollennamen nicht genau `query-clients`, `query-groups`,
+ * `query-users`, `view-users`, ein 404 oder eine 2xx, die er nicht liest —, endet der Aufruf dauerhaft mit
+ * `INSUFFICIENT_RIGHTS` ohne weiteren Aufruf: `readState` ohne Treffer, `apply` `FAILED` ohne Deaktivieren, Entzug
+ * und Anlage. Jede andere Antwort gilt wie bei einem lesenden Aufruf. Das Ergebnis gilt allein für diesen Aufruf und
+ * die `clientId` seines ersten Tokens; liefert eine Erneuerung eine andere, endet er mit `INSUFFICIENT_RIGHTS`, ohne
+ * ein neues Token anzufordern.
+ * Grenze: Dass der gefundene Service-Account der Inhaber des Tokens ist, prüft er nicht; er folgt der Benennung durch
+ * Keycloak (Nr. 8 a)). Ob `query-groups` und `query-users` unmittelbar zugewiesen sind oder allein aus `view-users`
+ * folgen, Rollen außerhalb von `realm-management`, Berechtigungen nach SPEC-212 und die geschützte Gruppe prüft er
+ * nicht (Nr. 9 e)).
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
  * `recordCreation`, schreibt es als Benutzerattribut in das Feld `ownershipMarker` der Abbildung und liest es in
  * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht). Fehlt `ownershipMarker`
  * oder ist es `NONE`, legt `apply` nichts an und endet dauerhaft mit `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und
  * ohne `recordCreation` (SPEC-220 Nr. 1 b)).
  * Mehrere Treffer der Suche liefert `readState` alle, ohne `failure` (SPEC-220 Nr. 4).
- * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und
- * Seiten der Suche über die erste hinaus führt er nicht.
+ * Grenze: Attribute der Abbildung, Löschen (auch den Vorrang des Löschauftrags vor dem Token, Nr. 5 und Nr. 8 e)),
+ * Konten von Programmen über das Verbot der Anlage und den eigenen Service-Account hinaus und Seiten der Suche über die
+ * erste hinaus führt er nicht.
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
@@ -122,6 +139,7 @@ class KeycloakTarget(
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
         val call = Call(target)
+        call.selfTest()
         TargetState(find(call, obj).map { observe(call, target, obj, it) })
     } catch (failure: Failed) {
         TargetState(emptyList(), failure.failure)
@@ -132,8 +150,13 @@ class KeycloakTarget(
         return try {
             val call = Call(command.target)
             val obj = command.obj
+            if (call.isOwnAccount(obj.matchValue)) throw Failed(permanent("PRIVILEGE_EXCEEDED"))
+            val existing = obj.externalId
+            val planned = if (existing == null) planCreation(command.target, obj) else null
+            call.selfTest()
+            val created = planned?.let { create(call, it, obj, session) } ?: Created.Id(checkNotNull(existing))
             val externalId =
-                when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
+                when (created) {
                     is Created.Id -> created.id
                     Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
                     Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
@@ -229,14 +252,28 @@ class KeycloakTarget(
         data object Stopped : Created
     }
 
+    /** Abgleichswert und Feld des Kennzeichens einer Anlage, entschieden ohne Aufruf am Ziel. */
+    private class Planned(val username: String, val field: String)
+
+    /**
+     * Die Anlage, wie Auftrag und Abbildung sie zulassen, vor dem Token (SPEC-220 Nr. 9 h)): Ein Abgleichswert ohne
+     * Text, einer mit `service-account-` (Nr. 8 c)) und eine Abbildung ohne Kennzeichen (Nr. 1 b)) enden mit
+     * `MAPPING_VIOLATION`.
+     */
+    private fun planCreation(target: TargetRef, obj: TargetObject): Planned {
+        val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        if (username.startsWith(SERVICE_ACCOUNT_PREFIX, ignoreCase = true)) throw Failed(permanent("MAPPING_VIOLATION"))
+        val field = markerField(target) ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        return Planned(username, field)
+    }
+
     /**
      * Legt den Benutzer an; 409 heißt, ein Benutzer mit diesem Abgleichsmerkmal besteht schon (SPEC-450 Nr. 6 a)). Das
      * Kennzeichen ist das des Nachweises, den das Framework aus einem früheren Versuch zurückgibt, sonst ein neues.
      */
-    private fun create(call: Call, target: TargetRef, obj: TargetObject, session: ApplySession): Created {
-        val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
-        if (username.startsWith(SERVICE_ACCOUNT_PREFIX, ignoreCase = true)) throw Failed(permanent("MAPPING_VIOLATION"))
-        val field = markerField(target) ?: throw Failed(permanent("MAPPING_VIOLATION"))
+    private fun create(call: Call, planned: Planned, obj: TargetObject, session: ApplySession): Created {
+        val username = planned.username
+        val field = planned.field
         val marker = obj.creation.firstOrNull()?.marker
             ?: newMarker().also { session.recordCreation(CreationProof(it)) }
         if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
@@ -338,9 +375,10 @@ class KeycloakTarget(
     private data class Found(val user: Map<*, *>, val by: FoundBy)
 
     /**
-     * Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. Den Realm nimmt er nach
-     * [realmName] an, sonst endet der Bau mit `MAPPING_VIOLATION` vor jeder Verbindung (SPEC-220 Nr. 1 c)); in den
-     * Adressen steht er als [pathSegment].
+     * Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm, das Token dieses Aufrufs, die `clientId`, an die es
+     * gebunden ist, und ob der Selbsttest dieses Aufrufs bestanden ist. Den Realm nimmt er nach [realmName] an, sonst
+     * endet der Bau mit `MAPPING_VIOLATION` vor jeder Verbindung (SPEC-220 Nr. 1 c)); in den Adressen steht er als
+     * [pathSegment].
      */
     private inner class Call(target: TargetRef) : Admin {
         override val realm: String =
@@ -352,6 +390,76 @@ class KeycloakTarget(
         private val base = URI("https://${endpoint.host}:${endpoint.port}")
         private val secretRef = target.access.secretRefs.singleOrNull() ?: throw Failed(permanent("MAPPING_VIOLATION"))
         private var token: String? = null
+
+        /** Die Zugangsdaten für das erste Token, einmal aufgelöst. */
+        private var initial: SecretValue.ClientCredentials? = null
+
+        /** Die `clientId`, mit der das erste Token dieses Aufrufs geholt wurde (SPEC-220 Nr. 9 g)). */
+        private var boundClientId: String? = null
+        private var passed = false
+
+        private fun initialCredentials(): SecretValue.ClientCredentials? =
+            initial ?: (secrets.resolve(secretRef) as? SecretValue.ClientCredentials)?.also { initial = it }
+
+        /**
+         * Ob [matchValue] ohne Groß-/Kleinschreibung `service-account-` und die `clientId` der Zugangsdaten dieses
+         * Aufrufs ist (SPEC-220 Nr. 8 f), Nr. 9 h)); die Zugangsdaten löst er allein bei diesem Namensanfang auf.
+         */
+        fun isOwnAccount(matchValue: TypedValue?): Boolean {
+            val value = (matchValue as? TypedValue.Text)?.value ?: return false
+            if (!value.startsWith(SERVICE_ACCOUNT_PREFIX, ignoreCase = true)) return false
+            val clientId = initialCredentials()?.clientId ?: return false
+            return value.equals(SERVICE_ACCOUNT_PREFIX + clientId, ignoreCase = true)
+        }
+
+        /**
+         * Der Selbsttest nach SPEC-220 Nr. 9 f) und g), einmal je Aufruf: (1) Client `realm-management`, (2) eigener
+         * Service-Account, (3) dessen effektive Rollen an diesem Client, je allein nach dem Fund im vorigen. Er endet
+         * mit `INSUFFICIENT_RIGHTS`, wenn (1) oder (2) nicht genau einen Eintrag findet, die Menge aus (3) nicht
+         * [REQUIRED_ROLES] ist, ein Aufruf 404 liefert oder eine 2xx, die er nicht liest; jede andere Antwort nach
+         * [check].
+         */
+        fun selfTest() {
+            if (passed) return
+            val client = single(selfRead(CLIENT_SEARCH), "clientId") { it == REALM_MANAGEMENT }
+            val account = SERVICE_ACCOUNT_PREFIX + checkNotNull(boundClientId)
+            val query = "username=${pathSegment(account)}&exact=true&first=0&max=$PAGE_SIZE"
+            val user = single(selfRead("/users?$query"), "username") { it.equals(account, ignoreCase = true) }
+            val roles = "/users/${idSegment(user)}/role-mappings/clients/${idSegment(client)}/composite"
+            val names = entries(selfRead(roles)).map { text(it, "name") }.toSet()
+            if (names != REQUIRED_ROLES) throw insufficient()
+            passed = true
+        }
+
+        /** Ein lesender Aufruf des Selbsttests als JSON; 404 und eine 2xx, die er nicht liest, sind abgewiesen. */
+        private fun selfRead(path: String): Any? {
+            val response = request("GET", path, null, write = false, selfTest = true)
+            if (response.status == NOT_FOUND || response.status in OK_RANGE && response.oversize) throw insufficient()
+            check(response, write = false)
+            return try {
+                JsonReader.read(response.body)
+            } catch (failure: IllegalArgumentException) {
+                throw insufficient()
+            }
+        }
+
+        private fun entries(json: Any?): List<Map<*, *>> =
+            (json as? List<*>)?.map { it as? Map<*, *> ?: throw insufficient() } ?: throw insufficient()
+
+        private fun text(entry: Map<*, *>, field: String): String = entry[field] as? String ?: throw insufficient()
+
+        /** Der eine Eintrag, dessen [field] [matches]; jeder Eintrag führt [field] als Text. */
+        private fun single(json: Any?, field: String, matches: (String) -> Boolean): Map<*, *> =
+            entries(json).filter { matches(text(it, field)) }.singleOrNull() ?: throw insufficient()
+
+        /** Die Kennung eines Eintrags als ein Pfadsegment (SEC-16); leer, `.` und `..` sind keines. */
+        private fun idSegment(entry: Map<*, *>): String {
+            val id = text(entry, "id")
+            if (id.isEmpty() || id == "." || id == "..") throw insufficient()
+            return pathSegment(id)
+        }
+
+        private fun insufficient() = Failed(permanent(INSUFFICIENT_RIGHTS))
 
         /** Ruft auf und liest die Antwort als JSON; `missingIsNull` liefert bei 404 `null`. */
         override fun send(method: String, path: String, write: Boolean, body: String?, missingIsNull: Boolean): Any? {
@@ -415,14 +523,29 @@ class KeycloakTarget(
                 (!secure || port == endpoint.port)
         }
 
-        /** Ein Aufruf der Admin API; bei 401 einmal mit neuem Token wiederholt (SPEC-135). */
+        /**
+         * Ein Aufruf der Admin API nach bestandenem Selbsttest; bei 401 einmal mit neuem Token wiederholt (SPEC-135).
+         * Eine Antwort über [MAX_BODY] ist `OPERATION_REJECTED`.
+         */
         fun raw(method: String, path: String, body: String?, write: Boolean): Response {
-            val first = exchange(method, path, body, write, token ?: fetchToken())
-            if (first.status != UNAUTHORIZED) return first
-            return exchange(method, path, body, write, fetchToken())
+            selfTest()
+            return request(method, path, body, write, selfTest = false)
         }
 
-        private fun exchange(method: String, path: String, body: String?, write: Boolean, bearer: String): Response {
+        private fun request(method: String, path: String, body: String?, write: Boolean, selfTest: Boolean): Response {
+            val first = exchange(method, path, body, write, token ?: fetchToken(), selfTest)
+            if (first.status != UNAUTHORIZED) return first
+            return exchange(method, path, body, write, fetchToken(), selfTest)
+        }
+
+        private fun exchange(
+            method: String,
+            path: String,
+            body: String?,
+            write: Boolean,
+            bearer: String,
+            selfTest: Boolean,
+        ): Response {
             val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realmPath$path"))
                 .timeout(timeouts.request)
                 .header("Authorization", "Bearer $bearer")
@@ -436,12 +559,22 @@ class KeycloakTarget(
                     }
                 }
                 .build()
-            return transmit(request, write)
+            val response = transmit(request, write)
+            if (response.oversize && !selfTest) throw Failed(permanent("OPERATION_REJECTED"))
+            return response
         }
 
+        /**
+         * Ein Token für die Zugangsdaten dieses Aufrufs. Das erste nimmt die einmal aufgelösten ([initialCredentials])
+         * und bindet ihre `clientId`; eine Erneuerung löst neu auf und endet bei einer anderen `clientId` mit
+         * `INSUFFICIENT_RIGHTS`, bevor sie ein Token anfordert (SPEC-220 Nr. 9 g)).
+         */
         private fun fetchToken(): String {
-            val credentials = secrets.resolve(secretRef) as? SecretValue.ClientCredentials
-                ?: throw Failed(permanent("CREDENTIALS_INVALID"))
+            val bound = boundClientId
+            val credentials = (if (bound == null) initialCredentials() else secrets.resolve(secretRef))
+                as? SecretValue.ClientCredentials ?: throw Failed(permanent("CREDENTIALS_INVALID"))
+            if (bound != null && credentials.clientId != bound) throw insufficient()
+            boundClientId = credentials.clientId
             val form = "grant_type=client_credentials" +
                 "&client_id=${URLEncoder.encode(credentials.clientId, Charsets.UTF_8)}" +
                 "&client_secret=${URLEncoder.encode(credentials.clientSecret, Charsets.UTF_8)}"
@@ -451,6 +584,7 @@ class KeycloakTarget(
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()
             val response = transmit(request, write = false)
+            if (response.oversize) throw Failed(permanent("OPERATION_REJECTED"))
             if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST)
                 throw Failed(permanent("CREDENTIALS_INVALID"))
             check(response, write = false)
@@ -466,13 +600,14 @@ class KeycloakTarget(
         private fun transmit(request: HttpRequest, write: Boolean): Response = try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
             val bytes = response.body().use { it.readNBytes(MAX_BODY + 1) }
-            if (bytes.size > MAX_BODY) throw Failed(permanent("OPERATION_REJECTED"))
+            val oversize = bytes.size > MAX_BODY
             Response(
                 response.statusCode(),
-                String(bytes, Charsets.UTF_8),
+                if (oversize) "" else String(bytes, Charsets.UTF_8),
                 response.headers().firstValue("Location").orElse(null),
                 response.headers().firstValue("Retry-After").orElse(null)
                     ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
+                oversize,
             )
         } catch (failure: SSLException) {
             throw Failed(permanent("TRANSPORT_NOT_SECURED"))
@@ -490,8 +625,14 @@ class KeycloakTarget(
         throw Failed(permanent("OPERATION_REJECTED"))
     }
 
-    /** Antwort des Ziels mit höchstens [MAX_BODY] Bytes Text. */
-    private class Response(val status: Int, val body: String, val location: String?, val retryAfter: Duration?)
+    /** Antwort des Ziels mit höchstens [MAX_BODY] Bytes Text; [oversize] ist eine längere, ihr Text ist leer. */
+    private class Response(
+        val status: Int,
+        val body: String,
+        val location: String?,
+        val retryAfter: Duration?,
+        val oversize: Boolean,
+    )
 
     companion object {
         const val REALM_ROLE = "REALM_ROLE"
@@ -528,6 +669,16 @@ class KeycloakTarget(
 
         /** Namensanfang eines Service-Accounts (SPEC-220 Nr. 8 a)). */
         private const val SERVICE_ACCOUNT_PREFIX = "service-account-"
+
+        /** Der Client, an dem der Selbsttest die Rollen liest (SPEC-220 Nr. 9). */
+        private const val REALM_MANAGEMENT = "realm-management"
+
+        /** Aufruf (1) des Selbsttests: die Suche nach Nr. 10 b) mit der `clientId` `realm-management`. */
+        private const val CLIENT_SEARCH = "/clients?clientId=$REALM_MANAGEMENT&first=0&max=$PAGE_SIZE"
+
+        /** Die Menge der Rollennamen, die der Selbsttest verlangt (SPEC-220 Nr. 9). */
+        private val REQUIRED_ROLES = setOf("query-clients", "query-groups", "query-users", "view-users")
+        private val OK_RANGE = 200..299
         private const val TOO_MANY_REQUESTS = 429
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
 
@@ -585,8 +736,9 @@ class KeycloakTarget(
          * Grenze (Nr. 1 c) (2)): Liest die Kollation der Datenbank von Keycloak `master` aus einem Namen, dessen
          * Vergleichsform sich nicht so lesen lässt (ein Buchstabe einer anderen Schrift, ein lateinischer Buchstabe als
          * zwei von `master`), erkennt der Connector das nicht. Ein Token erhält der Aufruf dann nur, wenn die
-         * Zugangsdaten im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`; den Selbsttest, der ihn
-         * danach nach Nr. 9 a) mit `INSUFFICIENT_RIGHTS` aufhält, führt der Connector nicht (Grenze der Klasse).
+         * Zugangsdaten im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`; erhält er eines, findet
+         * der Selbsttest dort den Client `realm-management` nicht, und der Aufruf endet nach Nr. 9 a) mit
+         * `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf.
          */
         internal fun readsAsMaster(form: List<Int>): Boolean =
             form.size == MASTER.length &&
