@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Herkunft: [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) löst die Eindeutigkeit der
 Folgeinstanz aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 6 ab und nennt
 unter *Konsequenzen* drei Folgepflichten (Spezifikation, Kern, Fälle); dieser Slice trägt alle drei. Anlass ist der
-Befund aus [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md): Am Schritt `revoke` des
+Befund aus [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md): Am Schritt `revoke` des
 Referenzpakets entstehen zwei Folgeinstanzen zum selben Ereignis, und ein nach einem Wegwechsel erneut erreichter
 Schritt legt für eine neuere Version keine an.
 
@@ -234,7 +234,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) steht auf `Accepted` (der
   Statuskopf der ADR);
-- [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) liegt in `done/` und ist auf `main`
+- [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) liegt in `done/` und ist auf `main`
   gemergt — er ändert dieselben Dateien und schreibt den Referenzpaket-Fall, den dieser Slice kippt;
 - kein Slice in `in-progress/` ändert
   `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` (seine

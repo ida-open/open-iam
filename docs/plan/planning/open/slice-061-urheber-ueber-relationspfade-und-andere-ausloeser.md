@@ -54,7 +54,7 @@ mit `RelationChanged.v2` prüft es (Eingang: slice-444 §1).
 
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
   Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
-  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+  [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 

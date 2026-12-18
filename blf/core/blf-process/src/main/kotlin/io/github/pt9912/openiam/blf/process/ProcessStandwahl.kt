@@ -23,11 +23,16 @@ import java.util.UUID
  * er dessen Felder aus.
  *
  * Die Wahl folgt c): Bei gleichem Weg und gleichen Feldern O; sonst O, wenn ein Befehl von O oder N mit
- * `identityId`, `objectId`, `sourceId`, `targetId` oder `previousTargetId` eine hinzugekommene Identität nennt, sonst
- * N. Hinzugekommen ist eine `identityId` oder `personId` eines Urhebers einer relevanten Fremdänderung, die kein
+ * `identityId`, `objectId`, `sourceId`, `targetId` oder `previousTargetId` eine hinzugekommene Identität nennt
+ * ([Grund.ADDED_IDENTITY]), sonst O, wenn der N-Zweig nach e) gesperrt ist ([Grund.RETURN_LIMIT]), sonst N.
+ * Hinzugekommen ist eine `identityId` oder `personId` eines Urhebers einer relevanten Fremdänderung, die kein
  * Urheber des Auslöseereignisses trägt. Relevant ist eine Version nach der Ereignisversion, die ein Attribut ändert,
  * das N auf seinem Weg oder in seinen Feldern liest. Die Urheber von O sind die der Instanz, die von N zusätzlich die
  * der relevanten Fremdänderungen.
+ *
+ * Gesperrt ist der N-Zweig, wenn N an einem `BRANCH` das Ziel nimmt, das `branchReturns` der Instanz für diesen
+ * Branch als verlassen nennt, und keine Version nach der dort genannten gesperrten Version ein Attribut ändert, das
+ * die Regel dieses Branch für N liest (e)).
  *
  * Fehlt die Ereignisversion in der Historie, ist das `EVALUATION_ERROR` (g), bisheriger Pfad).
  * [ProvenanceMissing] folgt, wenn die Herkunft der Ereignisversion oder einer relevanten Version fehlt, wenn eine
@@ -41,27 +46,49 @@ internal class ProcessStandwahl(
     private val versions: ObjectVersionProvenanceStore,
     private val evaluation: ProcessCandidateEvaluation,
 ) {
-    enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY }
+    enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT }
 
-    /** Ein Kandidat: Weg bis zum fälligen Schritt oder bis `END`, Regelergebnisse, Felder und Urheber. */
+    /**
+     * Ein Kandidat: Weg bis zum fälligen Schritt oder bis `END`, die dabei genommenen Branches, Regelergebnisse,
+     * Felder und Urheber.
+     */
     class Kandidat(
         val kind: ProcessDecisionBasis.Candidate,
-        val path: List<String>,
-        val results: List<ProcessInstance.StepResult>,
+        val weg: Weg,
         val values: Map<String, TypedValue>?,
         val causes: CauseSet,
         val inputObjectVersion: Long,
-    )
+    ) {
+        val path: List<String> get() = weg.path
+        val results: List<ProcessInstance.StepResult> get() = weg.results
+    }
 
     /** Ausgang der Wahl; [grund] fehlt, wenn O wegen gleichem Weg und gleichen Feldern wirkt. */
     class Wahl(
         val gewaehlt: Kandidat,
         val o: Kandidat,
         val grund: Grund?,
-        val gelaufen: List<String>,
+        val gelaufen: Weg,
         val eventVersion: Long,
         val lockedVersion: Long,
         val folge: Folgegrundlage?,
+    )
+
+    /**
+     * Ein am Branch [branchId] genommenes Ziel [target]; [position] ist die Zahl der Schritte des Wegs davor.
+     */
+    class Abzweig(val branchId: String, val target: String, val position: Int)
+
+    /**
+     * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`: Schritte ohne `BRANCH`, Regelergebnisse, die
+     * genommenen Branches und je Regelschritt die Attribute, die seine Auswertung liest.
+     */
+    class Weg(
+        val path: List<String>,
+        val results: List<ProcessInstance.StepResult>,
+        val reached: Boolean,
+        val abzweige: List<Abzweig>,
+        val ruleReads: Map<String, Set<String>> = emptyMap(),
     )
 
     /** Auslöser einer Folgeinstanz nach f): Ereignis der gesperrten Version und Urheber der Versionen danach. */
@@ -87,7 +114,9 @@ internal class ProcessStandwahl(
         if (event.provenance == null) {
             throw ProvenanceMissing("${step.stepId}: Herkunft der Ereignisversion", locked.version)
         }
-        val gelaufen = walk(definition, current) { rule -> current.results.firstOrNull { it.stepId == rule.stepId } }
+        val gelaufen = walk(definition, current) { rule ->
+            current.results.firstOrNull { it.stepId == rule.stepId } to emptySet()
+        }
         val o = candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, event.instance, current.causes)
         val reads = mutableSetOf<String>()
         val nWithoutForeign = candidate(
@@ -100,15 +129,39 @@ internal class ProcessStandwahl(
         val grund = when {
             sameWay -> null
             affects(o.values, added) || affects(n.values, added) -> Grund.ADDED_IDENTITY
+            returnLimited(current, definition, gelaufen, n, history, locked.version) -> Grund.RETURN_LIMIT
             else -> Grund.FOREIGN_CHANGE
         }
         val folge = if (grund == Grund.ADDED_IDENTITY) followUp(history, eventVersion, locked.version) else null
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
-        return Wahl(gewaehlt, o, grund, gelaufen.path, eventVersion, locked.version, folge)
+        return Wahl(gewaehlt, o, grund, gelaufen, eventVersion, locked.version, folge)
     }
 
-    private fun Kandidat.withCauses(causes: CauseSet) =
-        Kandidat(kind, path, results, values, causes, inputObjectVersion)
+    private fun Kandidat.withCauses(causes: CauseSet) = Kandidat(kind, weg, values, causes, inputObjectVersion)
+
+    /**
+     * Der N-Zweig ist nach e) gesperrt: N nimmt an einem Branch das in `branchReturns` verlassene Ziel, der
+     * [gelaufen]e Weg dort ein anderes, und keine Version nach der dort gesperrten bis [lockedVersion] ändert ein
+     * Attribut, das die Regel des Branch für N liest.
+     */
+    private fun returnLimited(
+        current: ProcessInstance,
+        definition: ProcessDefinition,
+        gelaufen: Weg,
+        n: Kandidat,
+        history: Map<Long, ObjectVersionWithProvenance>,
+        lockedVersion: Long,
+    ): Boolean = n.weg.abzweige.any { abzweig ->
+        val limit = current.branchReturns.firstOrNull { it.branchId == abzweig.branchId }
+            ?: return@any false
+        if (limit.fromTarget != abzweig.target) return@any false
+        if (gelaufen.abzweige.none { it.branchId == abzweig.branchId && it.target != abzweig.target }) return@any false
+        val rule = (definition.step(abzweig.branchId) as Step.Branch).on
+        val branchReads = n.weg.ruleReads[rule].orEmpty()
+        (limit.throughObjectVersion + 1..lockedVersion).none { version ->
+            changed(history[version - 1], history[version]).any { it in branchReads }
+        }
+    }
 
     private fun candidate(
         tx: Transaction,
@@ -125,10 +178,11 @@ internal class ProcessStandwahl(
             val inputs = evaluation.evaluate(
                 tx, current.tenantId, current.stepRef(rule.stepId), subject, matched.toMap(), current.correlationId,
             )
-            inputs.ruleDependencies?.reads?.forEach { reads += it.attributeId }
+            val ruleReads = inputs.ruleDependencies?.reads.orEmpty().map { it.attributeId }.toSet()
+            reads += ruleReads
             val matchedNow = inputs.result.matched == true
             matched[rule.stepId] = matchedNow
-            ProcessInstance.StepResult(rule.stepId, matchedNow, checkNotNull(inputs.result.decisionId))
+            ProcessInstance.StepResult(rule.stepId, matchedNow, checkNotNull(inputs.result.decisionId)) to ruleReads
         }
         val values = if (!weg.reached) null else {
             val inputs = evaluation.evaluate(
@@ -138,35 +192,46 @@ internal class ProcessStandwahl(
             inputs.fieldDependencies.values.flatMap { it.reads }.forEach { reads += it.attributeId }
             inputs.result.values
         }
-        return Kandidat(kind, weg.path, weg.results, values, causes, instance.version)
+        return Kandidat(kind, weg, values, causes, instance.version)
     }
 
-    private class Weg(val path: List<String>, val results: List<ProcessInstance.StepResult>, val reached: Boolean)
-
     /**
-     * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das Ergebnis.
+     * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das Ergebnis
+     * und die gelesenen Attribute.
      */
     private fun walk(
         definition: ProcessDefinition,
         current: ProcessInstance,
-        decide: (Step.EvaluateRule) -> ProcessInstance.StepResult?,
+        decide: (Step.EvaluateRule) -> Pair<ProcessInstance.StepResult?, Set<String>>,
     ): Weg {
         val path = mutableListOf<String>()
         val results = mutableListOf<ProcessInstance.StepResult>()
         val matched = mutableMapOf<String, Boolean>()
-        var id = settleBranches(definition, definition.steps.first().stepId, matched)
+        val abzweige = mutableListOf<Abzweig>()
+        val ruleReads = mutableMapOf<String, Set<String>>()
+        fun settle(from: String): String {
+            var id = from
+            while (id != ProcessDefinition.END) {
+                val branch = definition.step(id) as? Step.Branch ?: return id
+                id = if (matched[branch.on] == true) branch.then else branch.otherwise
+                abzweige += Abzweig(branch.stepId, id, path.size)
+            }
+            return id
+        }
+        var id = settle(definition.steps.first().stepId)
         while (id != ProcessDefinition.END && id != current.currentStep && id !in path) {
             path += id
             val step = definition.step(id)
             if (step is Step.EvaluateRule) {
-                val result = decide(step)
+                val (result, read) = decide(step)
                 matched[step.stepId] = result?.matched == true
                 result?.let { results += it }
+                ruleReads[step.stepId] = read
             }
-            id = settleBranches(definition, next(step) ?: definition.following(step), matched)
+            id = settle(next(step) ?: definition.following(step))
         }
         val reached = id == current.currentStep
-        return Weg(if (reached) path + id else path, results, reached)
+        return Weg(if (reached) path + id else path, results, reached, abzweige, ruleReads)
     }
 
     /** Urheber der relevanten Fremdänderungen zwischen Ereignisversion und gesperrter Version. */
@@ -182,9 +247,7 @@ internal class ProcessStandwahl(
         if (before == null || after == null) {
             throw ProvenanceMissing("Version $version fehlt in der Historie", lockedVersion)
         }
-        val changed = (before.instance.properties.keys + after.instance.properties.keys)
-            .filter { before.instance.properties[it] != after.instance.properties[it] }
-        if (changed.none { it in reads }) return@mapNotNull null
+        if (changed(before, after).none { it in reads }) return@mapNotNull null
         val provenance = after.provenance ?: throw ProvenanceMissing("Herkunft der Version $version", lockedVersion)
         if (provenance.processWrite?.instanceId == current.instanceId) {
             throw ProvenanceMissing("eigene Schreibung in Version $version ohne Positionsbeleg", lockedVersion)
@@ -216,6 +279,13 @@ internal class ProcessStandwahl(
             val text = (values[name] as? TypedValue.Text)?.value ?: return@any false
             runCatching { UUID.fromString(text) }.getOrNull() in added
         }
+
+    /** Attribute, deren Wert sich von [before] zu [after] unterscheidet; fehlt eine der Versionen, keine. */
+    private fun changed(before: ObjectVersionWithProvenance?, after: ObjectVersionWithProvenance?): List<String> {
+        if (before == null || after == null) return emptyList()
+        return (before.instance.properties.keys + after.instance.properties.keys)
+            .filter { before.instance.properties[it] != after.instance.properties[it] }
+    }
 
     companion object {
         private val SUBJECT_FIELDS = listOf("identityId", "objectId", "sourceId", "targetId", "previousTargetId")
