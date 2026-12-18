@@ -61,7 +61,6 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
-import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -771,25 +770,6 @@ class ProcessKernel(
     }
 
     private fun text(value: String) = TypedValue.Text(value)
-
-    /**
-     * Ausnahme aus Definition, Auswertung oder Befehl des Schritts (SPEC-041 i), SPEC-401 Nr. 3 e)); allein sie trägt
-     * eine Ladeabweisung oder einen Code in [finishStepFailure].
-     */
-    private class StepSourceFailure(val failure: RuntimeException) : RuntimeException(failure)
-
-    /** Eine Ladeabweisung, die kein Ladevertrag im Vorgang vermerkt hat, verliert ihren Stand und behält ihren Code. */
-    private fun <T> stepSource(block: () -> T): T = try {
-        block()
-    } catch (failure: RejectedRulePackageLoad) {
-        throw StepSourceFailure(if (LoadRejections.noted(failure)) failure else withoutStand(failure))
-    } catch (failure: RejectedModelLoad) {
-        throw StepSourceFailure(if (LoadRejections.noted(failure)) failure else withoutStand(failure))
-    } catch (failure: BlfException) {
-        throw StepSourceFailure(failure)
-    } catch (failure: CommandRejected) {
-        throw StepSourceFailure(failure)
-    }
 
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 
