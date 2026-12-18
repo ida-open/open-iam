@@ -328,12 +328,12 @@ der Betreiber prüft die vier Rollen bis dahin selbst. Die Doku nennt keine Kenn
 - V-7: Den Selbsttest nach `SPEC-220` Nr. 9 führt der Keycloak-Connector nicht; die Grenze (2) und `THR-020` stützen
   die Begrenzung der Wirkung auf ihn, am Code trägt heute allein, dass die Zugangsdaten des Connectors im
   Verwaltungs-Realm nicht gelten. Träger
-  [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Bedrohung in §1, Fälle je Zelle,
+  [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Bedrohung in §1, Fälle je Zelle,
   Integrationsfall). Für `listAccounts` nennt
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) den Selbsttest, für
   `KC-E2E-007` (g) [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - V-10 (an den Architect): Der Satz „so adressiert jeder Aufruf allein diesen Realm“ in Nr. 1 c) ist unter einer
-  Kollation nach (1) zu eng. Träger [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md)
+  Kollation nach (1) zu eng. Träger [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md)
   Teil A
   Nr. 1.
 - Klasse „Betreiber-Doku beschreibt Verhalten eines offenen Trägers“ (V-5, V-8): `checkMapping` (Vorlegen und
@@ -343,7 +343,7 @@ der Betreiber prüft die vier Rollen bis dahin selbst. Die Doku nennt keine Kenn
   [slice-517](../open/slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md). Für Attribute der
   Abbildung, Löschen und Konten von Programmen über das Verbot der Anlage hinaus fand diese Closure keinen Träger in
   `open/` oder `next/`; das Lesen beider Dokumente gegen diese Teile der Grenze trägt
-  [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (DoD, Doku-Update).
+  [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (DoD, Doku-Update).
 
 **Ohne Handlung.** Spec-Review F-4 und F-5 (INFO): Frage (1) ohne Weg aus dem Segment, Lesarten L1 bis L3 getragen.
 Code-Review I-2 (INFO): E2E-Auslöser, oben. V-6 (INFO): `SEC-16` trägt seit der Nacharbeit ein Fall
@@ -363,7 +363,7 @@ Code-Review I-2 (INFO): E2E-Auslöser, oben. V-6 (INFO): `SEC-16` trägt seit de
     [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) zusagt und auf den
     `SPEC-220` Nr. 1 c) (2) und `THR-020` die Begrenzung einer Wirkung im Verwaltungs-Realm stützen, ist nicht gebaut,
     und die Betreiber-Doku beschrieb ihn als vorhanden. Träger
-    [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md); Register
+    [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md); Register
     `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
   - *Gezählt, an die Wellen-Closure:* `BEO-ALL/folgestelle-der-zusage-nicht-benannt` erreicht mit diesem Slice 3×
     (slice-129, slice-328, slice-549): Eine Festlegung erweitert eine Regel, und Nachbarstellen, die dasselbe sagen,
@@ -379,7 +379,7 @@ Code-Review I-2 (INFO): E2E-Auslöser, oben. V-6 (INFO): `SEC-16` trägt seit de
   39×) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-1, F-2, V-1; 43×). Kein neues Verzeichnis:
   Jede Klasse dieses Slice hat eine vorhandene Kennung. Mit diesem Slice genau 3×:
   `BEO-ALL/folgestelle-der-zusage-nicht-benannt`. Ohne Eintrag: Spec-Review F-4, F-5, Code-Review I-2, V-6, V-10.
-- **Folge-Slices:** [slice-551](../in-progress/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Selbsttest des
+- **Folge-Slices:** [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) (Selbsttest des
   Keycloak-Connectors bauen) — ist eine Datei in `open/`, eingetragen in [wave-004-kern](../wave-004-kern.md) mit
   Abhängigkeit. Getragen von bestehenden Slices, je mit dem Satz im Plan:
   [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md) (`checkMapping`),
