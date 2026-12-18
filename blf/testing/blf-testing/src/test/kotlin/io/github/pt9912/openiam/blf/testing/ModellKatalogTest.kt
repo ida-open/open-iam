@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
@@ -264,6 +265,70 @@ class ModellKatalogTest {
         welt.inhaltsfehlerBeiCheck = null
         welt.catalog.activate(context, stand.packageId, stand.version, stand.digest)
         assertEquals(stand, welt.active(scope))
+    }
+
+    /**
+     * Scheitert beim Laden des entgegengenommenen Modellstands für den Compiler das Lesen
+     * seines Lebenszyklus mit `PERSISTENCE_UNAVAILABLE`, ist das keine Prüfung beim Laden. Die Aktivierung weist mit
+     * diesem Code ab, das Ereignis `REJECTED` nennt den Aufrufer und diesen Code, kein Audit `LOADED` entsteht, und das
+     * aktive Modell bleibt. Kontrolle: Ein ersetzter Inhalt des Stands ist die Prüfung beim Laden und steht als
+     * `LOADED` mit dem Akteur `system`/`catalog` im Audit.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-041 h)
+     */
+    @Test
+    fun `ein Lesefehler beim Laden des Modellstands fuer den Compiler ist kein Ladevorgang`() {
+        val active = welt.install(scope, keys, packageBytes("vorher"))
+        val stand = welt.submit(scope, keys, packageBytes("nachher"))
+        val caller = context.copy(correlationId = UUID.randomUUID().toString())
+        welt.scheitertLesenBei = { table ->
+            BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).takeIf { table == ModellWelt.LIFECYCLE }
+        }
+        rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            welt.catalog.activate(caller, stand.packageId, stand.version, stand.digest)
+        }
+        welt.scheitertLesenBei = { null }
+        assertNull(welt.events(scope).firstOrNull { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+        val event = welt.events(scope).single { it.correlationId == caller.correlationId }
+        assertEquals("REJECTED" to ErrorCode.PERSISTENCE_UNAVAILABLE.name, event.outcome to event.reasonCode)
+        assertEquals(Actor(caller.issuer, caller.principalId), event.actor)
+        assertEquals(active, welt.active(scope))
+
+        welt.changeReceipt(scope, stand, "content") { "{}" }
+        val control = context.copy(correlationId = UUID.randomUUID().toString())
+        rejected(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
+            welt.catalog.activate(control, stand.packageId, stand.version, stand.digest)
+        }
+        val loaded = welt.events(scope).single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        assertEquals(control.correlationId to Actor("system", "catalog"), loaded.correlationId to loaded.actor)
+        assertEquals(stand.digest, loaded.ruleApproval?.digest)
+        assertEquals(active, welt.active(scope))
+    }
+
+    /**
+     * Wirft `checkCandidate` bei der Entgegennahme eines Modellstands eine
+     * `RejectedModelLoad`, lädt der Katalog keinen gespeicherten Stand. Die Entgegennahme weist mit deren Code ab, das
+     * Ereignis `REJECTED` nennt den Aufrufer und den Übergang `RECEIVED`, kein Audit `LOADED` entsteht.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-041 e) Abweisung mit Ereignis REJECTED
+     */
+    @Test
+    fun `eine Ladeabweisung aus der Pruefung bei der Entgegennahme ist kein Ladevorgang`() {
+        val bytes = packageBytes("entgegennahme")
+        val foreign = RejectedStand("fremd", "9", "sha256:" + "1".repeat(64))
+        welt.scheitertCheckCandidate = RejectedModelLoad(foreign, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+        val caller = context.copy(correlationId = UUID.randomUUID().toString())
+        val thrown = assertThrows<BlfException> { welt.catalog.submit(caller, bytes, keys.nachweis(scope.tenantId, bytes)) }
+        welt.scheitertCheckCandidate = null
+        assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, thrown.code)
+        assertTrue(thrown !is RejectedModelLoad)
+        assertNull(welt.events(scope).firstOrNull { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+        val event = welt.events(scope).single { it.correlationId == caller.correlationId }
+        assertEquals("REJECTED" to ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, event.outcome to event.reasonCode)
+        assertEquals(Actor(caller.issuer, caller.principalId), event.actor)
+        assertEquals(RuleApprovalTransition.RECEIVED, event.ruleApproval?.transition)
     }
 
     private fun checkCandidate(bytes: ByteArray) = welt.unit.execute(scope) {

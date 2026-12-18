@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -11,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Duration
 import java.time.Instant
@@ -24,6 +26,13 @@ internal abstract class RecalculationFixture {
     protected val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
     protected val unitOfWork = InMemoryUnitOfWork(state)
     protected val objects = InMemoryObjects(state)
+
+    /** Ist es gesetzt, wirft `find` des Objektspeichers des Läufers diese Ausnahme. */
+    protected var objectFindFailure: RuntimeException? = null
+    private val runnerObjects = object : ObjectStore by objects {
+        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+            objectFindFailure?.let { throw it } ?: objects.find(tx, tenantId, typeId, objectId, forUpdate)
+    }
     protected val audit = InMemoryAudit(state)
     protected val catalog = StubCatalog(
         listOf(
@@ -63,7 +72,8 @@ internal abstract class RecalculationFixture {
         jobStore: RecalculationStore = jobs,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobStore, objects, ruleStands, component, clock, counter, rights,
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobStore, runnerObjects, ruleStands, component, clock, counter,
+        rights,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7), claimSize = claimSize,
     )
 

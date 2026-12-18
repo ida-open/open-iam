@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
@@ -32,13 +33,16 @@ class LoadedStand(
  * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5). Die Prüfung beim Laden
  * ([PackageLoad], SPEC-041 d)) weist mit `RULE_PACKAGE_INTEGRITY_FAILED` und dem Stand für das Audit ab (SPEC-041 i));
  * jede andere Abweisung des Inhalts und Regeln, die gegen die Snapshots nicht typprüfbar sind, sind
- * `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand. Ein geprüfter Stand bleibt je Mandant und Stand im Speicher.
+ * `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand. Ein geprüfter Stand bleibt je Mandant und Stand im Speicher. Das Laden eines
+ * Stands ist ein Ladevertrag: seine `RejectedRulePackageLoad` ist in [LoadRejections] vermerkt.
  */
 class RuleStands(private val catalog: CatalogView, private val declarations: ProcessDeclarations) {
     private val loaded = ConcurrentHashMap<String, LoadedStand>()
 
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
-        catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
+        catalog.activeStands(tx, tenantId).map { stand ->
+            loaded[key(tenantId, stand)] ?: LoadRejections.rules { load(tx, tenantId, stand) }
+        }
 
     internal fun snapshot(typeId: String) = catalog.snapshot(typeId)
 
@@ -54,11 +58,11 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
      * Den entgegengenommenen Stand `ruleVersion`, auch einen nicht mehr aktiven; `null`, wenn der Katalog ihn nicht
      * führt.
      */
-    fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? {
+    fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? = LoadRejections.rules {
         val content = messmarke(EngineMarke.RULE_LOAD, detail = "REFERENCE", ergebnis = { if (it == null) "MISSING" else "OK" }) {
             catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version)
-        } ?: return null
-        return loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
+        } ?: return@rules null
+        loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
     }
 
     private fun load(tx: Transaction, tenantId: TenantId, stand: RuleStand): LoadedStand {

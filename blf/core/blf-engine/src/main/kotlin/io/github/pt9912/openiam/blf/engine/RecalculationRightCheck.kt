@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -35,7 +36,8 @@ internal class RecalculationRightCheck(
 
     internal data class Decision(val causes: CauseSet, val changed: ObjectInstance?, val reason: ErrorCode?)
 
-    fun open(tx: Transaction, job: RecalculationJob): RightsChangeHandle = guard.open(tx, job.tenantId)
+    fun open(tx: Transaction, job: RecalculationJob): RightsChangeHandle =
+        LoadRejections.model { guard.open(tx, job.tenantId) }
 
     fun check(
         tx: Transaction, job: RecalculationJob, handle: RightsChangeHandle, before: ObjectInstance,

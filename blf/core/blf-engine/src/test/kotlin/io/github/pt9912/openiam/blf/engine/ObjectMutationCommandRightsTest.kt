@@ -77,10 +77,12 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -122,6 +124,9 @@ internal class ObjectMutationCommandRightsTest {
     }
 
     private var model: ObjectMutationModel? = modelOf()
+
+    /** Ist es gesetzt, wirft die Quelle des aktiven Modells diese Ausnahme. */
+    private var modelFailure: RuntimeException? = null
     private val dormant = mutableSetOf<String>()
     private var advantage = false
     private var checkedChange: RightsChange? = null
@@ -142,7 +147,7 @@ internal class ObjectMutationCommandRightsTest {
     }
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { tx, tenant -> requireOwnTenant(tx, tenant); model },
+        { tx, tenant -> requireOwnTenant(tx, tenant); modelFailure?.let { throw it } ?: model },
         { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
         rightsGuard,
     ) { tx, tenant, relations ->
@@ -617,6 +622,68 @@ internal class ObjectMutationCommandRightsTest {
         deleteFailure = StoreViolation(StoreViolationCode.OBJECT_REFERENCED, "note")
         assertEquals(ErrorCode.OBJECT_REFERENCED, assertThrows<BlfException> { deleteNote() }.code)
         assertTrue(Triple(tenant, "note", n.id) in state.objects)
+    }
+
+    /**
+     * Wirft die Quelle des aktiven Modells der gebundenen Prüfung eine `RejectedModelLoad`, ist das die Prüfung beim
+     * Laden: Das Löschen weist mit `POLICY_UNAVAILABLE` ab, ohne zu schreiben, und das Audit trägt `REJECTED` mit dem
+     * Code der Prüfung und dem Stand im Übergang `LOADED`, mit der Korrelationskennung des Aufrufs.
+     *
+     * @spec SPEC-041 i)
+     * @spec SPEC-442 Nr. 1 Abweisung, Rücksetzen, Ereignis, dann Code
+     */
+    @Test
+    fun `eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit`() {
+        modelFailure = RejectedModelLoad(RejectedStand("policy", "2", "sha256:2"), ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+        val objectsBefore = state.objects.toMap()
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { deleteNote() }.code)
+        modelFailure = null
+        assertEquals(objectsBefore, state.objects)
+        val event = state.audit.last()
+        assertEquals("REJECTED" to "RULE_PACKAGE_SCOPE_MISMATCH", event.outcome to event.reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "2", "sha256:2"), event.ruleApproval)
+        assertEquals(caller.correlationId, event.correlationId)
+    }
+
+    /**
+     * Wirft das Löschen der Objektzeile eine Abweisung beim Laden, die kein Ladevertrag geworfen hat, oder eine
+     * `BlfException`, scheitert die Operation mit deren Code ohne Stand und ohne Ereignis `RULE_PACKAGE_CHANGE`; eine
+     * `IllegalArgumentException` erreicht den Aufrufer unverändert. Das Objekt bleibt. Das gilt mit gebundener Prüfung
+     * und an einer Objektkomponente ohne sie.
+     *
+     * @spec SPEC-041 i) Stand allein aus der Prüfung beim Laden
+     * @spec SPEC-442 Ereignis allein, wo ein Abschnitt es verlangt
+     */
+    @Test
+    fun `Ausnahme eines anderen Vertrags in der Operation ist kein Ladevorgang`() {
+        val neutral = ObjectComponent(
+            unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
+            catalog, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
+            guards = listOf(guard), relations = relationStore,
+        )
+        val foreign = RejectedStand("fremd", "9", "sha256:" + "1".repeat(64))
+        val failures = listOf(
+            RejectedRulePackageLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            RejectedModelLoad(foreign, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+            BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED),
+        )
+        val deletes = listOf<() -> Any>({ deleteNote() }, { neutral.delete(caller, ObjectDeletion("d", "note", n.id, 1)) })
+        for ((index, delete) in deletes.withIndex()) {
+            if (index == 0) prepared()
+            for (failure in failures) {
+                deleteFailure = failure
+                val thrown = assertThrows<BlfException> { delete() }
+                deleteFailure = null
+                val label = "$index ${failure::class.simpleName}"
+                assertEquals(failure.code to BlfException::class, thrown.code to thrown::class, label)
+                assertTrue(Triple(tenant, "note", n.id) in state.objects, label)
+            }
+            val unreadable = IllegalArgumentException("Zeile unlesbar")
+            deleteFailure = unreadable
+            assertSame(unreadable, assertThrows<IllegalArgumentException> { delete() })
+            deleteFailure = null
+        }
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
     }
 
     @Test

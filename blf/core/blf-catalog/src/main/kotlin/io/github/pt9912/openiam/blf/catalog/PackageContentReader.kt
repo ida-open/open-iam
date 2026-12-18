@@ -73,7 +73,7 @@ internal class PackageContentReader(
 
 /**
  * Abweisung durch die Prüfung beim Laden selbst (SPEC-041 d)): Digest, Bindung, Unterschriften, lesbarer Nachweis,
- * vorhandener Inhalt und [PackageLoad]. Allein sie trägt in `RulePackageCatalog.checkedLoad` den Stand; eine Ausnahme
- * eines anderen Vertrags im selben Block erreicht den Aufrufer ohne ihn.
+ * vorhandener Inhalt und [PackageLoad]. Allein sie trägt in `RulePackageCatalog.checkedLoad`, `activeModel` und
+ * `modelCandidate` den Stand; eine Ausnahme eines anderen Vertrags im selben Block erreicht den Aufrufer ohne ihn.
  */
 internal class LoadCheckFailed(code: ErrorCode, message: String) : BlfException(code, message)

@@ -58,6 +58,7 @@ import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
@@ -222,7 +223,7 @@ class RulePackageCatalog private constructor(
     ) {
         val compiler = modelCompiler ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         val scope = TransactionScope.Tenant(tenantId)
-        val report = if (candidate == null) compiler.check(tx, scope, ref)
+        val report = if (candidate == null) LoadRejections.model { compiler.check(tx, scope, ref) }
             ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         else compiler.checkCandidate(tx, scope, ref, candidate)
         report.contentErrors.firstOrNull()?.let { error ->
@@ -561,7 +562,10 @@ class RulePackageCatalog private constructor(
         }
     }
 
-    /** Exakte kanonische Bytes eines entgegengenommenen Modellstands für den Compiler. */
+    /**
+     * Exakte kanonische Bytes eines entgegengenommenen Modellstands für den Compiler. Den Stand trägt wie in
+     * [checked] allein eine Abweisung der Prüfung beim Laden.
+     */
     fun modelCandidate(tx: Transaction, scope: TransactionScope, ref: PackageRef): String? {
         if (tx.scope != scope) throw ScopeViolation()
         val tenantId = (scope as? TransactionScope.Tenant)?.tenantId ?: return null
@@ -569,12 +573,12 @@ class RulePackageCatalog private constructor(
         val receipt = modelReceipt(tx, tenantId, ref) ?: return null
         val stand = RuleStand(ref.packageId, ref.version, ref.digest, long(receipt, "sequence"))
         val key = listOf(text(ref.packageId), text(ref.version), text(ref.digest))
-        return try {
+        return checked({ RejectedModelLoad(RejectedStand(ref.packageId, ref.version, ref.digest), it) }) {
             val state = records.get(tx, tenantId, LIFECYCLE, key, LockMode.NONE)
-                ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+                ?: throw LoadCheckFailed(
+                    ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${ref.packageId}: Lebenszyklus fehlt",
+                )
             content.canonical(tx, tenantId, stand, receipt, requireApprover = text(state, "status") != DRAFT)
-        } catch (failure: BlfException) {
-            throw RejectedModelLoad(RejectedStand(ref.packageId, ref.version, ref.digest), failure.code)
         }
     }
 
@@ -603,8 +607,9 @@ class RulePackageCatalog private constructor(
         return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 
+    /** Ladevertrag eines Regelpakets: seine Abweisung mit Stand ist in [LoadRejections] vermerkt. */
     private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T =
-        checked({ RejectedRulePackageLoad(stand, it) }, load)
+        LoadRejections.rules { checked({ RejectedRulePackageLoad(stand, it) }, load) }
 
     /**
      * Allein eine Abweisung der Prüfung beim Laden ([LoadCheckFailed]) bekommt den Stand für das Audit über [rejected]
@@ -696,17 +701,27 @@ class RulePackageCatalog private constructor(
                 event(caller, packageId, version, "REJECTED", code).copy(ruleApproval = ruleApproval),
             )
 
-        /** [work], eine [BlfException] daraus als Abweisung mit ihrem Code. */
-        fun <T> unless(work: () -> T): T = try {
-            work()
-        } catch (failure: RejectedRulePackageLoad) {
-            throw AuditedRejection(
-                failure, failure.rejectedStand.loadRejection(caller, failure.code, clock.now(), ids()),
-            )
-        } catch (failure: RejectedModelLoad) {
-            throw AuditedRejection(failure, failure.stand.loadRejection(caller, failure.code, clock.now(), ids()))
-        } catch (failure: BlfException) {
-            throw of(failure.code, failure.message)
+        /**
+         * [work], eine [BlfException] daraus als Abweisung mit ihrem Code. Eine Abweisung, die ein Ladevertrag in
+         * [work] vermerkt hat ([LoadRejections]), ist der Ladevorgang ihres Stands (SPEC-041 i)); dieselben Typen aus
+         * einem anderen Vertrag sind eine Abweisung mit ihrem Code ohne Stand (SPEC-041 e), h)).
+         */
+        fun <T> unless(work: () -> T): T = LoadRejections.within {
+            try {
+                work()
+            } catch (failure: BlfException) {
+                throw loaded(failure) ?: of(failure.code, failure.message)
+            }
+        }
+
+        private fun loaded(failure: BlfException): AuditedRejection? {
+            if (!LoadRejections.noted(failure)) return null
+            val stand = when (failure) {
+                is RejectedRulePackageLoad -> failure.rejectedStand
+                is RejectedModelLoad -> failure.stand
+                else -> return null
+            }
+            return AuditedRejection(failure, stand.loadRejection(caller, failure.code, clock.now(), ids()))
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ModelStand
@@ -89,8 +90,8 @@ class ObjectMutationRights(
     private fun prepare(
         tx: Transaction, tenantId: TenantId, typeId: String?, relationTypes: Set<String>, changes: (String) -> Boolean,
     ): Prepared {
-        val model = models.active(tx, tenantId)
-        val mappings = targets.current(tx, tenantId).targets
+        val model = LoadRejections.model { models.active(tx, tenantId) }
+        val mappings = LoadRejections.model { targets.current(tx, tenantId) }.targets
         val active = stands.active(tx, tenantId).sortedBy { it.stand.packageId }
         val starting = model?.attributes.orEmpty().mapTo(mutableSetOf()) { AttributeRef(it.typeId, it.attributeId) }
         for (target in mappings.values) {
@@ -121,9 +122,10 @@ class ObjectMutationRights(
     /** Der Abgleich läuft nach der Rechtezählersperre und vor allen Objektzugriffen. */
     internal fun verify(tx: Transaction, tenantId: TenantId, prepared: Prepared) {
         val current = Versions(
-            models.active(tx, tenantId)?.stand,
+            LoadRejections.model { models.active(tx, tenantId) }?.stand,
             stands.activeVersions(tx, tenantId),
-            targets.current(tx, tenantId).targets.mapValues { (_, mapping) -> mapping.mappingVersion },
+            LoadRejections.model { targets.current(tx, tenantId) }.targets
+                .mapValues { (_, mapping) -> mapping.mappingVersion },
         )
         if (current != prepared.versions) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }

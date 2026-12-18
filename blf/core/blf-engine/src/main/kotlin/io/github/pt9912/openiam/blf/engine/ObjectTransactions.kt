@@ -20,7 +20,9 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.model.withoutStand
 import java.util.UUID
 
 /** Transaktionsgrenze, Wiederholung und Abweisungs-Audit der Objekt- und Relationsports. */
@@ -41,6 +43,10 @@ internal class ObjectTransactions(
      * Führt [work] aus. Eine Abweisung, die ein Audit verlangt, rollt die Transaktion zurück; danach schreibt eine neue
      * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
      * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
+     *
+     * Ein Ladeereignis mit Stand (SPEC-041 i)) entsteht allein aus einer Abweisung, die ein Ladevertrag im Vorgang
+     * vermerkt hat ([LoadRejections]); beim Modell ist der Code dann `POLICY_UNAVAILABLE`. Dieselben Typen aus einem
+     * anderen Vertrag erreichen den Aufrufer als `BlfException` mit ihrem Code, ohne Stand und ohne Ereignis.
      */
     fun <T> execute(
         tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
@@ -49,18 +55,22 @@ internal class ObjectTransactions(
     fun <P, T> executePrepared(
         tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork,
         prepare: () -> P, work: (Transaction, P) -> T,
-    ): T = try {
-        attempts(tenantId, source, prepare, work)
-    } catch (failure: RejectedRulePackageLoad) {
-        reject(tenantId, failure.code,
-            failure.rejectedStand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
-    } catch (failure: RejectedModelLoad) {
-        reject(tenantId, ErrorCode.POLICY_UNAVAILABLE,
-            failure.stand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
-    } catch (rejection: AuditedAuthorizationRejection) {
-        reject(tenantId, rejection.code, rejection.event)
-    } catch (rejection: AuditedRejection) {
-        reject(tenantId, rejection.code, rejection.event)
+    ): T = LoadRejections.within {
+        try {
+            attempts(tenantId, source, prepare, work)
+        } catch (failure: RejectedRulePackageLoad) {
+            if (!LoadRejections.noted(failure)) throw withoutStand(failure)
+            reject(tenantId, failure.code,
+                failure.rejectedStand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
+        } catch (failure: RejectedModelLoad) {
+            if (!LoadRejections.noted(failure)) throw withoutStand(failure)
+            reject(tenantId, ErrorCode.POLICY_UNAVAILABLE,
+                failure.stand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
+        } catch (rejection: AuditedAuthorizationRejection) {
+            reject(tenantId, rejection.code, rejection.event)
+        } catch (rejection: AuditedRejection) {
+            reject(tenantId, rejection.code, rejection.event)
+        }
     }
 
     private fun reject(tenantId: TenantId, code: ErrorCode, event: AuditEventDraft): Nothing {

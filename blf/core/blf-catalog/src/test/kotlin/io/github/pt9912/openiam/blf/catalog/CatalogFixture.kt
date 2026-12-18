@@ -60,10 +60,13 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
 
     var rows = mapOf<Pair<TenantId, String>, Map<List<RecordValue>, Record>>()
 
+    /** Ausnahme, die `get` bzw. `find` auf einer Tabelle wirft, als `"get"` bzw. `"find"` mit dem Tabellennamen. */
+    var failure: (operation: String, table: String) -> RuntimeException? = { _, _ -> null }
+
     private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
 
     override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
-        rows[requireNotNull(tenantId) to table]?.get(key)
+        failure("get", table)?.let { throw it } ?: rows[requireNotNull(tenantId) to table]?.get(key)
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
         val current = rows[requireNotNull(tenantId) to table].orEmpty()
@@ -104,6 +107,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
      * die Tabelle der Allowlist ihn führt; einen anderen Schlüssel ordnet diese Abfrage nicht.
      */
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+        failure("find", table)?.let { throw it }
         check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }
         val matching = rows[requireNotNull(tenantId) to table].orEmpty()
             .filterKeys { it.take(query.equals.size) == query.equals }

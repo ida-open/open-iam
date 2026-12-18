@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -52,7 +53,7 @@ internal class RecalculationPreparation(
         val versions = active.map { it.stand }
         val attributes = priority.eligible(tx, job, active, stand)
         if (attributes.isEmpty()) return Prepared(Inputs(versions, null), stored.version, null, CounterMode.SHARED)
-        val rights = rights.current(tx, job.tenantId).snapshot()
+        val rights = LoadRejections.model { rights.current(tx, job.tenantId) }.snapshot()
         val inputs = Inputs(versions, rights)
         val related = RelationExpressionReads(tx, stands, objects, relations)
         val readAttributes = mutableSetOf<Pair<UUID, String>>()
@@ -88,7 +89,9 @@ internal class RecalculationPreparation(
         val stand = stands.of(tx, job.tenantId, job.ruleVersion) ?: return
         if (objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = false) == null) return
         val active = activeStands(tx, job.tenantId)
-        if (priority.eligible(tx, job, active, stand).isNotEmpty()) rights.current(tx, job.tenantId)
+        if (priority.eligible(tx, job, active, stand).isNotEmpty()) {
+            LoadRejections.model { rights.current(tx, job.tenantId) }
+        }
     }
 
     private fun activeStands(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
@@ -128,7 +131,10 @@ internal class RecalculationPreparation(
     }
 
     fun current(tx: Transaction, tenantId: TenantId, verifyRights: Boolean): Inputs =
-        Inputs(stands.activeVersions(tx, tenantId), if (verifyRights) rights.current(tx, tenantId).snapshot() else null)
+        Inputs(
+            stands.activeVersions(tx, tenantId),
+            if (verifyRights) LoadRejections.model { rights.current(tx, tenantId) }.snapshot() else null,
+        )
 
     /** Rückwärts über die Schreibkante schließt jeder Pfad auch die Eingaben seiner Berechnung ein. */
     private fun relevantAttributes(rights: RecalculationRights, graph: List<RuleDependency>): Set<AttributeRef> {
