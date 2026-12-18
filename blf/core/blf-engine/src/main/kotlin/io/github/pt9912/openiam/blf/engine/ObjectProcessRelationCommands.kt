@@ -18,8 +18,11 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RelationAddition
@@ -43,6 +46,10 @@ import java.util.UUID
  * `MutationGuard` und die Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz
  * oder gar nicht. Handelnder des Audits ist [PROCESS_ACTOR] (SPEC-348 Nr. 11); die Ereignisse tragen die `causes` der
  * Instanz. Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8).
+ *
+ * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
+ * schreibt nichts; `apply` schreibt Relationen, Ereignisse und Audit des vorbereiteten Befehls oder gibt das
+ * vorbereitete `NO_EFFECT` zurück. `execute` ist `apply` nach `prepare` in derselben Transaktion.
  *
  * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)); ein Ereignis `REJECTED` tragen die Abweisungen nach
  * SPEC-123 e) und `CAUSES_MISSING`, `RELATION_INVALID` und eine Kennung außerhalb der Form keines.
@@ -83,16 +90,21 @@ class ObjectProcessRelationCommands internal constructor(
 
     private inner class Handler(
         declaration: CommandDeclaration, private val persons: ActorPersons?,
-    ) : ProcessCommandHandler {
+    ) : ProcessCandidateCommandHandler {
         override val commandType = declaration.commandType
         override val fields = declaration.fields
 
         override fun execute(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
-        ): CommandResult {
+        ): CommandResult = apply(tx, prepare(tx, context, fields, emptyList()))
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
             val command = RelationCommand.of(commandType, fields)
             return try {
-                execute(tx, context, command, persons)
+                prepare(tx, context, command, persons)
             } catch (rejection: AuditedRejection) {
                 val event = mutations.rejectionEvent(tx, context.tenantId, rejection.event)
                 throw CommandRejected(rejection.code.name, event)
@@ -101,11 +113,31 @@ class ObjectProcessRelationCommands internal constructor(
                 throw CommandRejected(failure.code.name)
             }
         }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            require(prepared is Prepared && prepared.owner === this@ObjectProcessRelationCommands) {
+                "fremder vorbereiteter Befehl"
+            }
+            return prepared.noEffect ?: write(tx, prepared)
+        }
     }
 
-    private fun execute(
+    /** Ein vorbereiteter Relationsbefehl; [noEffect] ist das Ergebnis ohne Wirkung, sonst schreibt [write]. */
+    private inner class Prepared(
+        val context: ProcessCommandContext,
+        val stored: UUID,
+        val plan: RelationPlan,
+        val write: WriteContext,
+        val checked: ObjectMutationRights.Checked?,
+        val noEffect: CommandResult?,
+    ) : PreparedProcessCommand {
+        val owner = this@ObjectProcessRelationCommands
+        override val outcome = noEffect?.outcome ?: CommandResult.Outcome.APPLIED
+    }
+
+    private fun prepare(
         tx: Transaction, context: ProcessCommandContext, command: RelationCommand, persons: ActorPersons?,
-    ): CommandResult {
+    ): Prepared {
         val tenantId = context.tenantId
         val relationTypeId = command.relationTypeId
         if (!IDENTIFIER.matches(relationTypeId)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -134,11 +166,22 @@ class ObjectProcessRelationCommands internal constructor(
         )
         mutations.rejection(tx, write) { plan.mutation(stored.id) }?.let { throw rejection.of(it) }
         if (!plan.changes) {
-            return CommandResult(CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId)
+            val result = CommandResult(
+                CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId,
+            )
+            return Prepared(context, stored.id, plan, write, null, result)
         }
         val checked = checkRights(tx, context, prepared, handle, write, plan, stored.id, rejection)
+        return Prepared(context, stored.id, plan, write, checked, null)
+    }
+
+    /** Schreibt den vorbereiteten Befehl: Relationen, Teilnehmer, Ereignisse und Audit. */
+    private fun write(tx: Transaction, prepared: Prepared): CommandResult {
+        val (context, write, checked) = Triple(prepared.context, prepared.write, prepared.checked)
+        val tenantId = context.tenantId
+        val plan = prepared.plan
         val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, null) }
-        val applied = relationWriter.apply(tx, tenantId, stored.id, plan)
+        val applied = relationWriter.apply(tx, tenantId, prepared.stored, plan)
         mutations.applied(tx, tenantId, applied.mutation())
         val effects = writer.effects
         val events = applied.removed.map { effects.relation(tx, it, write, deletions.getValue(it), PROCESS_ACTOR) } +
@@ -301,10 +344,11 @@ class ObjectProcessRelationCommands internal constructor(
 
         /** Die Befehle mit ihren Feldern nach der Tabelle in SPEC-401 Nr. 1. */
         val DECLARATIONS = listOf(
-            CommandDeclaration(CREATE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID)),
-            CommandDeclaration(DELETE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID)),
+            CommandDeclaration(CREATE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID), candidate = true),
+            CommandDeclaration(DELETE_RELATION, ENDS + field(TARGET_ID, AttributeType.UUID), candidate = true),
             CommandDeclaration(REPLACE_RELATION,
-                ENDS + field(PREVIOUS_TARGET_ID, AttributeType.UUID) + field(TARGET_ID, AttributeType.UUID)),
+                ENDS + field(PREVIOUS_TARGET_ID, AttributeType.UUID) + field(TARGET_ID, AttributeType.UUID),
+                candidate = true),
         )
 
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */

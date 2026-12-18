@@ -334,6 +334,28 @@ wahlfreies Feld.
 - Für Befehle gelten die übrigen Bedingungen wie für Principals, darunter Funktionstrennung und die Prüfung auf eigene
   Vorteile; eine Abweisung ist auditiert.
 
+**Stand eines Befehls bei `ObjectChanged.v2`:** Hat sich das auslösende Objekt seit dem Ereignis geändert, bildet
+`APPLY_COMMAND` den Befehl zweimal, auf dem Stand des Ereignisses und auf dem aktuellen, je mit Weg und Feldern:
+
+- Gleicher Weg und gleiche Felder: Der Befehl wirkt mit den Urhebern des Ereignisses.
+- Nennt einer der beiden Befehle eine Identität, die das Objekt seit dem Ereignis geändert hat, wirkt der Stand des
+  Ereignisses. Für die spätere Änderung entsteht eine Folgeinstanz derselben Definition.
+- Sonst wirkt der aktuelle Stand, geprüft auch gegen die Urheber der späteren Änderungen. Weist die Prüfung auf eigene
+  Vorteile ihn ab, wirkt der Stand des Ereignisses.
+- Führt der gewählte Stand einen anderen Weg als den gelaufenen, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR`
+  in `FAILED`.
+- Fehlt die Herkunft einer Version des Objekts, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR` in `FAILED`.
+  Ebenso endet eine Instanz ohne festgehaltene Version des Ereignisses an einem noch nicht ausgeführten Befehl.
+
+Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposition. Lesen und Aktivierung eines Pakets
+weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab. In der
+Referenzkomposition haben alle Befehle der Tabelle mit Handler einen.
+
+Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff oder entsteht eine Folgeinstanz, schreibt das Audit
+`PROCESS_STEP_SELECTION` mit `EXECUTED` und dem Feld `processSelection`. Fehlt die Herkunft, schreibt es
+`PROCESS_STEP_SELECTION` mit `REJECTED`. Werte, die eine Regel über Relationen liest, und andere Auslöser wertet der
+Schritt auf dem aktuellen Stand aus.
+
 Beispiel eines Schritts:
 
 ```json

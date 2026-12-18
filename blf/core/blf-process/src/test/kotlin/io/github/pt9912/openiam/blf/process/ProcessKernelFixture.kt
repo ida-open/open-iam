@@ -16,11 +16,20 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -135,8 +144,9 @@ abstract class ProcessKernelFixture {
                    "change": "UPDATED", "timeoutSeconds": "5"}]},
         ${assignmentProcess("act", "group", "END_ASSIGNMENT")},
         ${assignmentProcess("assign", "role", "ASSIGN_ROLE")}]}""".toByteArray(),
-        ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList()),
-            CommandDeclaration("END_ASSIGNMENT", assignmentFields), CommandDeclaration("ASSIGN_ROLE", assignmentFields))),
+        ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList(), candidate = true),
+            CommandDeclaration("END_ASSIGNMENT", assignmentFields, candidate = true),
+            CommandDeclaration("ASSIGN_ROLE", assignmentFields, candidate = true))),
     )
     protected val stand = RuleStand("p", "1", read.digest, 1)
 
@@ -199,7 +209,11 @@ abstract class ProcessKernelFixture {
     protected val handlerInputs = mutableListOf<Pair<String, Map<String, TypedValue>>>()
     protected var roleId = UUID(0, 2)
 
-    protected fun handler(type: String, declaration: List<FieldDeclaration>) = object : ProcessCommandHandler {
+    /**
+     * Handler einer Befehlsart. Unter der Standwahl zählt und prüft `prepare` wie `execute`, `apply` liefert dessen
+     * Ergebnis; beide Wege tragen dieselben Beobachtungen in [handlerCalls] und [handlerInputs].
+     */
+    protected fun handler(type: String, declaration: List<FieldDeclaration>) = object : ProcessCandidateCommandHandler {
         override val commandType = type
         override val fields = declaration
 
@@ -213,6 +227,57 @@ abstract class ProcessKernelFixture {
             thrown?.let(::raise)
             return CommandResult(CommandResult.Outcome.APPLIED, UUID(0, 5))
         }
+
+        override fun prepare(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
+            val result = execute(tx, context, fields)
+            return Prepared(result.outcome, result)
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult =
+            (prepared as Prepared).result
+    }
+
+    private class Prepared(override val outcome: CommandResult.Outcome, val result: CommandResult) :
+        PreparedProcessCommand
+
+    /**
+     * Ports der Standwahl über ein unverändertes auslösendes Objekt: Die gesperrte Version ist die Ereignisversion 1,
+     * ihre Herkunft liegt vor, beide Kandidaten werten wie [StepEvaluation] aus und ergeben denselben Weg.
+     */
+    protected val standwahl = StandwahlPorts(
+        { _, tenantId, typeId, objectId -> ObjectInstance(tenantId, objectId, typeId, "1", 1, emptyMap()) },
+        object : ObjectVersionProvenanceStore {
+            override fun read(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
+                throughVersion: Long,
+            ) = (fromVersion..throughVersion).map { version ->
+                ObjectVersionWithProvenance(
+                    ObjectInstance(tenantId, objectId, typeId, "1", version, emptyMap()),
+                    ObjectVersionProvenance(Events.CAUSES),
+                )
+            }
+
+            override fun record(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+                provenance: ObjectVersionProvenance,
+            ) = error("nicht erwartet")
+        },
+        { _, _, ref, _, _, correlationId -> CandidateStepInputs(inputs(ref.stepId, correlationId)) },
+    )
+
+    /** Auswertung eines Schritts; [evaluations] und [correlations] halten jeden Aufruf. */
+    protected fun inputs(stepId: String, correlationId: String): StepInputs {
+        evaluations++
+        evaluationFailure?.let(::raise)
+        correlations += correlationId
+        val values = if (stepId == "apply") mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
+            "roleId" to TypedValue.Text(roleId.toString())) else emptyMap()
+        return StepInputs(true, UUID.randomUUID(), values)
     }
 
     protected val unitOfWork = object : UnitOfWork {
@@ -242,6 +307,13 @@ abstract class ProcessKernelFixture {
         loaded: RuleStand = stand,
         stored: String = read.canonical,
         modes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+        ports: StandwahlPorts? = standwahl,
+        events: List<EventTypeDeclaration> = emptyList(),
+        bound: List<ProcessCommandHandler> = listOf(
+            handler("TEST_CMD", emptyList()),
+            handler("END_ASSIGNMENT", assignmentFields),
+            handler("ASSIGN_ROLE", assignmentFields),
+        ),
     ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -270,19 +342,8 @@ abstract class ProcessKernelFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(loaded, stored)
         },
-        evaluation = StepEvaluation { _, _, ref, _, _, correlationId ->
-            evaluations++
-            evaluationFailure?.let(::raise)
-            correlations += correlationId
-            val values = if (ref.stepId == "apply") mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
-                "roleId" to TypedValue.Text(roleId.toString())) else emptyMap()
-            StepInputs(true, UUID.randomUUID(), values)
-        },
-        handlers = listOf(
-            handler("TEST_CMD", emptyList()),
-            handler("END_ASSIGNMENT", assignmentFields),
-            handler("ASSIGN_ROLE", assignmentFields),
-        ),
+        evaluation = StepEvaluation { _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) },
+        handlers = bound,
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 appended += events
@@ -293,6 +354,8 @@ abstract class ProcessKernelFixture {
         counters = counters,
         transactionAttempts = attempts,
         commandModes = modes,
+        standwahl = ports,
+        eventTypes = events,
     )
 
 

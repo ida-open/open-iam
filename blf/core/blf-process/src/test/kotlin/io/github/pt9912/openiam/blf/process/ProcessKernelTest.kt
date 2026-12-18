@@ -1,25 +1,44 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -125,6 +144,132 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val failure = assertThrows<BlfException> { startWith(loaded, stored) }
         assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
         assertEquals(false, failure is RejectedRulePackageLoad)
+    }
+
+    /**
+     * Der Konstruktor der Form ohne Standwahl liegt mit seiner Parameterliste und dem synthetischen Konstruktor mit
+     * Standardwerten vor. Ein Kern daraus führt keine Befehlsart als `candidate`.
+     *
+     * Kein Satz der Spezifikation nennt die JVM-Signatur des Kerns.
+     */
+    @Test
+    fun `der Kern behaelt den Konstruktor der Form ohne Standwahl`() {
+        fun <T> port(type: Class<T>): T = type.cast(
+            java.lang.reflect.Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, _, _ ->
+                error("nicht erwartet")
+            },
+        )
+        val types = arrayOf<Class<*>>(
+            UnitOfWork::class.java, TenantRegistry::class.java, RecordStore::class.java, CatalogView::class.java,
+            StepEvaluation::class.java, List::class.java, ProcessStepAudit::class.java, Clock::class.java,
+            Int::class.javaPrimitiveType!!, kotlin.random.Random::class.java, Int::class.javaPrimitiveType!!,
+            CommandLedger::class.java, CounterStore::class.java, List::class.java, ProcessExecution::class.java,
+            Duration::class.java, ProcessCommandModes::class.java,
+        )
+        val handlers = listOf(handler("ASSIGN_ROLE", assignmentFields))
+        val values = arrayOf<Any?>(
+            unitOfWork, port(TenantRegistry::class.java), records, port(CatalogView::class.java),
+            port(StepEvaluation::class.java), handlers, ProcessStepAudit(port(AuditWriter::class.java)), Clock { now },
+            1, kotlin.random.Random.Default, 1, ledger, counters, emptyList<EventTypeDeclaration>(), null,
+            Duration.ofDays(1), ProcessCommandModes { _, _, _, _ -> null },
+        )
+        val type = ProcessKernel::class.java
+        val previous = type.getConstructor(*types)
+        assertEquals(true, previous.isSynthetic, "verborgen für neuen Quelltext, bindbar für bestehende Aufrufer")
+        val built = previous.newInstance(*values)
+        assertEquals(false, built.declarations.command("ASSIGN_ROLE")?.candidate)
+
+        val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
+        val defaults = type.getConstructor(*types, Int::class.javaPrimitiveType!!, marker)
+        assertEquals(true, defaults.isSynthetic)
+        val defaulted = listOf(8, 9, 10, 14, 15, 16)
+        val withDefaults = values.copyOf()
+        defaulted.forEach { withDefaults[it] = if (it == 8 || it == 10) 0 else null }
+        val mask = defaulted.fold(0) { bits, index -> bits or (1 shl index) }
+        val fromDefaults = defaults.newInstance(*withDefaults, mask, null)
+        assertEquals(false, fromDefaults.declarations.command("ASSIGN_ROLE")?.candidate)
+    }
+
+    /** Ein Paket mit einer Definition unter [trigger], deren einziger Schritt `ASSIGN_ROLE` anwendet. */
+    private fun assigning(trigger: String): Pair<RuleStand, String> {
+        val envelope = PackageEnvelope.read("""{"formatVersion": "1", "packageId": "p", "version": "1",
+            "schemaRefs": ["identity"], "rules": [], "processes": [{"id": "a", "trigger": $trigger,
+            "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+              "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
+              "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
+            .toByteArray())
+        return RuleStand("p", "1", envelope.digest, 1) to envelope.canonical
+    }
+
+    /** `ASSIGN_ROLE` allein mit `execute`, ohne Vorbereitung und Anwendung. */
+    private val plainAssign = object : ProcessCommandHandler {
+        override val commandType = "ASSIGN_ROLE"
+        override val fields = assignmentFields
+
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
+            CommandResult {
+            handlerInputs += commandType to fields
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+    }
+
+    /**
+     * Unter `ObjectChanged.v2` lädt der Kern eine Definition mit `APPLY_COMMAND` allein mit Standwahl und
+     * Kandidaten-Handler. Mit einem Handler allein für `execute` oder ohne Standwahl ist die Befehlsart nicht
+     * `candidate`, das Lesen weist die Definition mit `processDefinition` ab, und der Stand ist nicht ladbar; es entsteht
+     * keine Instanz, und kein Handler läuft. Mit beidem entsteht die Instanz.
+     *
+     * @spec SPEC-401 Nr. 3 b) fehlende Bindung des Kandidaten-Handlers ist PROCESS_DEFINITION_INVALID
+     * @spec SPEC-041 d) übrige Prüfung des Inhalts ist nicht ladbar ohne Stand
+     */
+    @Test
+    fun `unter ObjectChanged laedt der Kern einen Befehl allein mit Standwahl und Kandidaten-Handler`() {
+        val (loaded, stored) = assigning("""{"eventType": "ObjectChanged.v2", "typeId": "identity"}""")
+        val simple = kernel(loaded = loaded, stored = stored, bound = listOf(plainAssign))
+        val without = kernel(loaded = loaded, stored = stored, ports = null)
+        for (bound in listOf(simple, without)) {
+            assertEquals(false, bound.declarations.command("ASSIGN_ROLE")?.candidate)
+            val read = assertThrows<PackageFormatException> {
+                RulePackageReader.read(stored.toByteArray(), bound.declarations)
+            }
+            assertEquals("$.processes[0].steps[0].commandType" to true, read.path to read.processDefinition)
+            val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+            val failure = assertThrows<BlfException> {
+                unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> bound.start(tx, tenant, event) }
+            }
+            assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+        }
+        assertEquals(emptyMap<String, Record>(), rows)
+
+        val candidate = kernel(loaded = loaded, stored = stored)
+        assertEquals(true, candidate.declarations.command("ASSIGN_ROLE")?.candidate)
+        val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> candidate.start(tx, tenant, event) }
+        assertEquals(1, rows.size)
+        assertEquals(emptyList<Pair<String, Map<String, TypedValue>>>(), handlerInputs)
+    }
+
+    /**
+     * Unter einem anderen Auslöser lädt der Kern ohne Standwahl dieselbe Definition mit einem Handler allein für
+     * `execute`, und der Schritt ruft `execute`.
+     *
+     * @spec SPEC-401 Nr. 4 Regeln anderer Auslöser gelten weiter
+     */
+    @Test
+    fun `unter einem anderen Ausloeser laedt und fuehrt der Kern einen Befehl ohne Standwahl mit execute aus`() {
+        val roleEvent = EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)
+        val (loaded, stored) = assigning("""{"eventType": "RoleAssignmentChanged.v1"}""")
+        val bound = kernel(loaded = loaded, stored = stored, ports = null, bound = listOf(plainAssign),
+            events = listOf(roleEvent))
+        val entry = Events.entry(
+            "RoleAssignmentChanged.v1", UUID.randomUUID(), mapOf("identityId" to UUID(0, 9).toString()), "c", now,
+        )
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> bound.start(tx, tenant, entry) }
+
+        assertEquals(StepOutcome.STEPPED, bound.step(bound.claim(tenant).single()))
+        val effect = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
+            "roleId" to TypedValue.Text(UUID(0, 2).toString()))
+        assertEquals(listOf("ASSIGN_ROLE" to effect), handlerInputs)
     }
 
     /**
@@ -403,7 +548,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         assertEquals(replayLocks, lockOrder)
         assertEquals(expectedRevision, revision, "die Wiederholung schreibt keinen weiteren Rechtestand")
         assertEquals(listOf(effect), handlerInputs)
-        assertEquals(1, evaluations)
+        assertEquals(2, evaluations, "O und N je einmal im ersten Lauf, die Wiederholung wertet nicht aus")
         assertEquals(mapOf(command to expected), commands)
 
         thrown = null

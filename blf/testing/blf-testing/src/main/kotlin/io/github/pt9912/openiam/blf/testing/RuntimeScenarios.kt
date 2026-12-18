@@ -143,6 +143,7 @@ object RuntimeScenarios {
         oracle(trace.correlationId == CORRELATION && !trace.persisted) {
             "der Trace nennt correlationId ${trace.correlationId} oder persisted ${trace.persisted}"
         }
+        oracle(trace.processBasis == null) { "die Antwort von evaluate nennt processBasis ${trace.processBasis}" }
         oracle(trace.matchedRuleIds == listOf("d1", "a1")) {
             "matchedRuleIds nennt ${trace.matchedRuleIds} statt [d1, a1] in Paketfolge"
         }

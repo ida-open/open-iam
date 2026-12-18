@@ -11,9 +11,12 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AssignmentRevision
 import java.util.UUID
 
-/** Versionszähler von Identitäten in der Transaktion des Schreibers (SPEC-341 Nr. 9 und Nr. 11 b)). */
+/**
+ * Versionszähler von Identitäten in der Transaktion des Schreibers (SPEC-341 Nr. 9 und Nr. 11 b) und c)). [lock] sperrt
+ * je Schlüssel mit `get` und `EXCLUSIVE`, das den Schlüssel auch ohne Datensatz sperrt (SPEC-446 Nr. 3 d)).
+ */
 class RecordAssignmentRevision(private val records: RecordStore) : AssignmentRevision {
-    internal fun lock(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>) {
+    override fun lock(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>) {
         requireIdentityScope(tx, tenantId)
         ordered(identityIds).forEach { id ->
             records.get(tx, tenantId, TABLE, key(id), LockMode.EXCLUSIVE)

@@ -149,6 +149,7 @@ data class AuditEventDraft(
     val targetChange: AuditTargetChange? = null,
     val bindingChange: AuditBindingChange? = null,
     val accountRelease: AuditAccountRelease? = null,
+    val processSelection: AuditProcessSelection? = null,
 ) {
     init {
         require((tenantId == null) != (installationId == null)) {
@@ -167,6 +168,7 @@ data class AuditEventDraft(
             "policyChange gehört zu SECURITY_POLICY_RELAXED"
         }
         checkTenantChange()
+        checkProcessSelection()
         checkCoreChanges()
         checkIdentityChanges()
         checkSourceAndTargetChanges()
@@ -297,6 +299,113 @@ data class AuditEventDraft(
         tenantChange, evaluations, decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange,
         chainMaintenance, rejectionSummary, confirmation, organisation, zoneChange, principalLink, principalOpening,
         reidentification, pseudonymizationRun, rightsChange, referenceRemoval, source = null,
+    )
+
+    /** JVM-Konstruktor der Form bis [accountRelease] samt Standardwerten. */
+    @Deprecated("Frühere Audit-Feldform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        tenantId: TenantId?,
+        auditId: UUID,
+        actor: Actor,
+        action: String,
+        objectRef: ObjectRef,
+        occurredAt: Instant,
+        correlationId: String,
+        outcome: String,
+        reasonCode: String? = null,
+        rulePackageId: String? = null,
+        rulePackageVersion: String? = null,
+        governance: Governance? = null,
+        drift: Drift? = null,
+        installationId: String? = null,
+        lifecycle: LifecycleChange? = null,
+        policyChange: PolicyChange? = null,
+        tenantChange: TenantChange? = null,
+        evaluations: List<AuditEvaluation>? = null,
+        decisionId: UUID? = null,
+        allowlistChange: AllowlistChange? = null,
+        ruleApproval: RuleApprovalChange? = null,
+        archiveChange: AuditDecisionJustification? = null,
+        messagingChange: AuditDecisionJustification? = null,
+        chainMaintenance: AuditChainMaintenance? = null,
+        rejectionSummary: IssuerRejectionSummary? = null,
+        confirmation: CalculationConfirmation? = null,
+        organisation: AuditOrganisationChange? = null,
+        zoneChange: AuditZoneChange? = null,
+        principalLink: AuditPrincipalLink? = null,
+        principalOpening: AuditPrincipalOpening? = null,
+        reidentification: AuditReidentification? = null,
+        pseudonymizationRun: AuditPseudonymizationRun? = null,
+        rightsChange: AuditRightsChange? = null,
+        referenceRemoval: AuditReferenceRemoval? = null,
+        source: AuditSourceChange? = null,
+        sourceRun: AuditSourceRun? = null,
+        inventory: AuditInventory? = null,
+        targetSetting: AuditTargetSetting? = null,
+        targetChange: AuditTargetChange? = null,
+        bindingChange: AuditBindingChange? = null,
+        accountRelease: AuditAccountRelease? = null,
+    ) : this(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId,
+        rulePackageVersion, governance, drift, installationId, lifecycle, policyChange, tenantChange, evaluations,
+        decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange, chainMaintenance,
+        rejectionSummary, confirmation, organisation, zoneChange, principalLink, principalOpening,
+        reidentification, pseudonymizationRun, rightsChange, referenceRemoval, source, sourceRun, inventory,
+        targetSetting, targetChange, bindingChange, accountRelease, processSelection = null,
+    )
+
+    /** `copy` und `copy$default` der Form bis [accountRelease]; [processSelection] bleibt. */
+    @Deprecated("Frühere Audit-Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyBisAccountRelease(
+        tenantId: TenantId? = this.tenantId,
+        auditId: UUID = this.auditId,
+        actor: Actor = this.actor,
+        action: String = this.action,
+        objectRef: ObjectRef = this.objectRef,
+        occurredAt: Instant = this.occurredAt,
+        correlationId: String = this.correlationId,
+        outcome: String = this.outcome,
+        reasonCode: String? = this.reasonCode,
+        rulePackageId: String? = this.rulePackageId,
+        rulePackageVersion: String? = this.rulePackageVersion,
+        governance: Governance? = this.governance,
+        drift: Drift? = this.drift,
+        installationId: String? = this.installationId,
+        lifecycle: LifecycleChange? = this.lifecycle,
+        policyChange: PolicyChange? = this.policyChange,
+        tenantChange: TenantChange? = this.tenantChange,
+        evaluations: List<AuditEvaluation>? = this.evaluations,
+        decisionId: UUID? = this.decisionId,
+        allowlistChange: AllowlistChange? = this.allowlistChange,
+        ruleApproval: RuleApprovalChange? = this.ruleApproval,
+        archiveChange: AuditDecisionJustification? = this.archiveChange,
+        messagingChange: AuditDecisionJustification? = this.messagingChange,
+        chainMaintenance: AuditChainMaintenance? = this.chainMaintenance,
+        rejectionSummary: IssuerRejectionSummary? = this.rejectionSummary,
+        confirmation: CalculationConfirmation? = this.confirmation,
+        organisation: AuditOrganisationChange? = this.organisation,
+        zoneChange: AuditZoneChange? = this.zoneChange,
+        principalLink: AuditPrincipalLink? = this.principalLink,
+        principalOpening: AuditPrincipalOpening? = this.principalOpening,
+        reidentification: AuditReidentification? = this.reidentification,
+        pseudonymizationRun: AuditPseudonymizationRun? = this.pseudonymizationRun,
+        rightsChange: AuditRightsChange? = this.rightsChange,
+        referenceRemoval: AuditReferenceRemoval? = this.referenceRemoval,
+        source: AuditSourceChange? = this.source,
+        sourceRun: AuditSourceRun? = this.sourceRun,
+        inventory: AuditInventory? = this.inventory,
+        targetSetting: AuditTargetSetting? = this.targetSetting,
+        targetChange: AuditTargetChange? = this.targetChange,
+        bindingChange: AuditBindingChange? = this.bindingChange,
+        accountRelease: AuditAccountRelease? = this.accountRelease,
+    ): AuditEventDraft = AuditEventDraft(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId,
+        rulePackageVersion, governance, drift, installationId, lifecycle, policyChange, tenantChange, evaluations,
+        decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange, chainMaintenance,
+        rejectionSummary, confirmation, organisation, zoneChange, principalLink, principalOpening,
+        reidentification, pseudonymizationRun, rightsChange, referenceRemoval, source, sourceRun, inventory,
+        targetSetting, targetChange, bindingChange, accountRelease, processSelection,
     )
 
     private fun checkCoreChanges() {

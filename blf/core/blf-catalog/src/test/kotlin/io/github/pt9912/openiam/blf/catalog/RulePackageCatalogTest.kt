@@ -153,7 +153,7 @@ class RulePackageCatalogTest {
     }
 
     private val createDeclaration = ProcessDeclarations(listOf(CommandDeclaration(
-        "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)),
+        "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)), candidate = true,
     )))
 
     private val createNote = """{"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",

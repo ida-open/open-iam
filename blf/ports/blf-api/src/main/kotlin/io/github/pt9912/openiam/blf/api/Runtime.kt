@@ -64,7 +64,11 @@ data class Effect(
     val action: String? = null,
 )
 
-/** Entscheidungsspur (SPEC-029, SPEC-456 Nr. 5): [persisted] ist in jeder Antwort von `evaluate` falsch. */
+/**
+ * Entscheidungsspur (SPEC-029, SPEC-456 Nr. 5): [persisted] ist in jeder Antwort von `evaluate` falsch. [processBasis]
+ * steht allein im Trace einer Entscheidung der Kandidatenwahl (SPEC-456 Nr. 5 a)); die Antwort von `evaluate` hat
+ * keines.
+ */
 data class DecisionTrace(
     val decisionId: UUID,
     val packageId: String,
@@ -74,7 +78,40 @@ data class DecisionTrace(
     val effects: List<Effect>,
     val correlationId: String,
     val persisted: Boolean,
-)
+    val processBasis: ProcessDecisionBasis? = null,
+) {
+    /** JVM-Konstruktor der bisherigen Form ohne [processBasis]. */
+    constructor(
+        decisionId: UUID,
+        packageId: String,
+        rulePackageVersion: String,
+        inputObjectVersion: Long,
+        matchedRuleIds: List<String>,
+        effects: List<Effect>,
+        correlationId: String,
+        persisted: Boolean,
+    ) : this(
+        decisionId, packageId, rulePackageVersion, inputObjectVersion, matchedRuleIds, effects, correlationId,
+        persisted, processBasis = null,
+    )
+
+    /** `copy` und `copy$default` der bisherigen Form ohne [processBasis]; [processBasis] bleibt. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyOhneProcessBasis(
+        decisionId: UUID = this.decisionId,
+        packageId: String = this.packageId,
+        rulePackageVersion: String = this.rulePackageVersion,
+        inputObjectVersion: Long = this.inputObjectVersion,
+        matchedRuleIds: List<String> = this.matchedRuleIds,
+        effects: List<Effect> = this.effects,
+        correlationId: String = this.correlationId,
+        persisted: Boolean = this.persisted,
+    ): DecisionTrace = DecisionTrace(
+        decisionId, packageId, rulePackageVersion, inputObjectVersion, matchedRuleIds, effects, correlationId,
+        persisted, processBasis,
+    )
+}
 
 /** Änderung, mit der eine Simulation den Stand auswertet (SPEC-456); die Textform nennt keinen Wert (SPEC-128). */
 data class ProposedChange(

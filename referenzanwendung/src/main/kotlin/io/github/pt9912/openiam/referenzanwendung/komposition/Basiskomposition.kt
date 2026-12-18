@@ -98,6 +98,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
@@ -385,18 +386,23 @@ class Basiskomposition(
 
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
-     * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)); er entsteht beim ersten Zugriff, weil die
-     * Objektkomponente nach ihm steht.
+     * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
+     * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
+        val evaluation = ProcessStepEvaluation(stands, objectStore)
         ProcessKernel(
-            unitOfWork, tenants, processRecords, catalog, ProcessStepEvaluation(stands, objectStore),
+            unitOfWork, tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) +
                 objects.processRelations.handlers(identity?.let { ActorPersons(it.principals::samePerson) }),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
             commandModes = ProcessCommandModes(objects.processRelations::mode),
+            standwahl = StandwahlPorts(
+                { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
+                objectPersistence.versionProvenance, evaluation,
+            ),
         )
     }
 

@@ -36,7 +36,7 @@ class RuleActivationRejectionTest {
     private val welt = KatalogWelt()
     private val keys = Freigabe()
     private val commands = ProcessDeclarations(listOf(CommandDeclaration(
-        "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)),
+        "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)), candidate = true,
     )))
     private val instanz = welt.Instanz(legacyKeys = keys.eintraege, declarations = commands, snapshots = SNAPSHOTS)
     private val scope = welt.tenant().also { instanz.allowlist.apply(it, keys.eintraege) }

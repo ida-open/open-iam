@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.iam.access.AssignmentGate
@@ -313,12 +314,18 @@ class ProzessLadeauditDurchstichTest {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? =
                 throw failure()
         }
+        val objects = PostgresObjectStore()
+        val evaluation = ProcessStepEvaluation(RuleStands(unavailable, AssignmentGate.DECLARATIONS), objects)
         return ProcessKernel(
             app.unitOfWork, app.tenants, PostgresRecordStore(), if (rejectBeforeClaim) unavailable else catalog,
-            ProcessStepEvaluation(RuleStands(unavailable, AssignmentGate.DECLARATIONS), PostgresObjectStore()),
+            evaluation,
             listOf(app.access.assign, app.access.end), ProcessStepAudit(audit), clock,
             ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = PostgresCounterStore(),
             eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+            standwahl = StandwahlPorts(
+                { tx, tenantId, typeId, objectId -> objects.find(tx, tenantId, typeId, objectId, forUpdate = true) },
+                objects, evaluation,
+            ),
         )
     }
 

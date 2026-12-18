@@ -55,6 +55,7 @@ class DrivingViolationTest {
         runtime(DrivingDefect.RT_EFFECT_FIELDS_DROPPED, "BLR-SC-03", "BLR-SC-04"),
         runtime(DrivingDefect.RT_TRACE_VERSION_FIRST, "BLR-SC-03", "BLR-SC-04"),
         runtime(DrivingDefect.RT_TRACE_INPUT_VERSION_ZERO, "BLR-SC-03", "BLR-SC-08"),
+        runtime(DrivingDefect.RT_TRACE_PROCESS_BASIS, "BLR-SC-03"),
         runtime(DrivingDefect.RT_TRACE_CORRELATION_DROPPED, "BLR-SC-03"),
         runtime(DrivingDefect.RT_TRACE_PERSISTED, "BLR-SC-03", "BLR-SC-06"),
         runtime(DrivingDefect.RT_STAND_IGNORES_VERSION, "BLR-SC-04"),

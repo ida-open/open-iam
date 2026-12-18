@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.iam.api.AssignmentRevision
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.DirectoryAssignee
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
@@ -293,7 +294,15 @@ class AssignmentGateTest {
             override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant) =
                 assignee.also { log += "assignee" }
         },
-        revision = { _, _, identityIds -> log += "revision $identityIds" },
+        revision = object : AssignmentRevision {
+            override fun advance(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>) {
+                log += "revision $identityIds"
+            }
+
+            override fun lock(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>) {
+                log += "revision lock $identityIds"
+            }
+        },
         people = object : AssignmentPeople {
             override fun lock(tx: Transaction, tenantId: TenantId) {
                 log += "lock"
@@ -581,6 +590,61 @@ class AssignmentGateTest {
         assertEquals("OWN_ADVANTAGE_REJECTED", rejection(by(activation, ActorRecord("test", "p", checked = true))))
     }
 
+    /**
+     * Die Vorbereitung nimmt die Sperren von `execute` in dessen Reihenfolge vor den Prüfungen: Zähler der Zuordnungen,
+     * dann `lock` auf die `assignmentRevision` von Dienstidentität und Person, dann die Lesungen. Sie schreibt nichts,
+     * auch keine `assignmentRevision`; erst `apply` erhöht sie für dieselben Identitäten und schreibt die Zuweisung.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `Vorbereiten schreibt nichts, Anwenden erhoeht assignmentRevision und weist zu`() {
+        val person = UUID.fromString("00000000-0000-0000-0000-0000000000c1")
+        persons[identity] = person
+        assignee = assignee(kind = IdentityKind.SERVICE, responsible = true)
+        identityKinds = listOf("SERVICE")
+        val prepared = gate.assign.prepare(tx, context, fields, emptyList())
+
+        assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+        assertEquals(emptyList<EventDraft>(), drafts())
+        val locked = listOf("lock", "revision lock ${listOf(identity, person)}", "assignee", "identity", "live")
+        assertEquals(locked, log)
+
+        assertEquals(CommandResult.Outcome.APPLIED, gate.assign.apply(tx, prepared).outcome)
+        assertEquals(locked + "revision ${listOf(identity, person)}", log)
+        assertEquals(1, assignments.size)
+    }
+
+    /**
+     * Eine Vorbereitung mit auslösendem Urheber der Identität weist mit `OWN_ADVANTAGE_REJECTED` ab und schreibt weder
+     * Zuweisung noch `assignmentRevision`; eine bestehende Zuweisung ergibt ein vorbereitetes `NO_EFFECT`, das `apply`
+     * ohne Schreiben liefert.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `abgewiesene Vorbereitung schreibt nichts, vorbereitetes NO_EFFECT bleibt ohne Wirkung`() {
+        triggering += "p"
+        val rejected = assertThrows(CommandRejected::class.java) {
+            gate.assign.prepare(tx, context, fields, emptyList())
+        }
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
+        assertTrue(log.none { it.startsWith("revision [") })
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+
+        triggering.clear()
+        gate.assign.execute(tx, context, fields)
+        log.clear()
+        val existing = gate.assign.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, existing.outcome)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.assign.apply(tx, existing).outcome)
+        assertTrue(log.none { it.startsWith("revision [") })
+        assertEquals(1, assignments.size)
+    }
+
     @Test
     fun `ein CauseSet mit unknown ist CAUSES_MISSING vor jeder Sperre`() {
         val unknown = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), emptySet(), unknown = true))
@@ -656,6 +720,52 @@ class AssignmentGateTest {
         gate.assign.execute(tx, context, fields)
         gate.end.execute(tx, by(activation, plain, target, own), fields)
         assertEquals(setOf(plain, own), checked.single().second.toSet(), "ohne onlyBy und OWN_ASSIGNMENT bleiben")
+    }
+
+    /**
+     * Die Vorbereitung von `END_ASSIGNMENT` öffnet die Prüfung, sperrt die `assignmentRevision` mit `lock`, liest die
+     * Zuweisung gesperrt und prüft das Beenden, ohne `assignmentRevision`, Zuweisung, Relation oder Ereignis zu
+     * schreiben; erst `apply` erhöht die `assignmentRevision` und beendet. Eine abgewiesene Vorbereitung schreibt
+     * nichts, ohne Zuweisung des Pakets ist die Vorbereitung ein `NO_EFFECT`, das `apply` ohne Schreiben liefert.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `Vorbereiten des Beendens schreibt nichts, Anwenden erhoeht assignmentRevision und beendet`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        val before = assignments.map { it.toMap() }
+        val writes = relationWrites.toList()
+        val eventCount = drafts().size
+        log.clear()
+
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val rejected = assertThrows(CommandRejected::class.java) { gate.end.prepare(tx, context, fields, emptyList()) }
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
+        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "live"), log)
+
+        verdict = RightsCheck.Allow(setOf(0))
+        log.clear()
+        val prepared = gate.end.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
+        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "live"), log)
+        assertEquals(before, assignments.map { it.toMap() })
+        assertEquals(writes, relationWrites)
+        assertEquals(eventCount, drafts().size)
+
+        assertEquals(CommandResult.Outcome.APPLIED, gate.end.apply(tx, prepared).outcome)
+        val ended = listOf("open", "revision lock ${listOf(identity)}", "live")
+        assertEquals(ended + "revision ${listOf(identity)}", log)
+        assertEquals(listOf("CREATE", "END"), transitions())
+
+        log.clear()
+        val none = gate.end.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, none.outcome)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.end.apply(tx, none).outcome)
+        assertTrue(log.none { it.startsWith("revision [") })
+        assertEquals(listOf("CREATE", "END"), transitions())
     }
 
     /**

@@ -453,6 +453,7 @@ class JavaCallersTest {
         Set<String> calls = new HashSet<>();
         AssignmentRevision revision = recording(AssignmentRevision.class, calls);
         revision.advance(TX, TENANT, List.of(ID));
+        revision.lock(TX, TENANT, List.of(ID));
         assertEquals(declared(AssignmentRevision.class), calls);
     }
 

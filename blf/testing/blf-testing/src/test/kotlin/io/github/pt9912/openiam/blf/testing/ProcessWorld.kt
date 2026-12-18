@@ -12,7 +12,14 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
-import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -34,6 +41,7 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import java.time.Duration
@@ -42,8 +50,9 @@ import java.util.UUID
 
 /**
  * Prozesskern über den Doubles des Testkits: Satzspeicher mit den Tabellen der Schemaressource von `blf-process`,
- * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, aufgezeichnetes Audit und
- * der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus [offset].
+ * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, Ports der Standwahl,
+ * aufgezeichnetes Audit und der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus
+ * [offset].
  */
 internal class ProcessWorld {
     val satz = SatzWelt()
@@ -54,7 +63,7 @@ internal class ProcessWorld {
 
     /** Mandant und Kennung jedes Befehls `ASSIGN_ROLE`, den ein Schritt ausführt. */
     val assigned = mutableListOf<Pair<TenantId, UUID>>()
-    private val assign = object : ProcessCommandHandler {
+    private val assign = object : ProcessCandidateCommandHandler {
         override val commandType = "ASSIGN_ROLE"
         override val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true))
 
@@ -63,6 +72,24 @@ internal class ProcessWorld {
             assigned += context.tenantId to UUID.fromString((fields.getValue("identityId") as TypedValue.Text).value)
             return CommandResult(CommandResult.Outcome.APPLIED)
         }
+
+        override fun prepare(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand = Prepared(context.tenantId, fields)
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            val ready = prepared as Prepared
+            assigned += ready.tenantId to
+                UUID.fromString((ready.fields.getValue("identityId") as TypedValue.Text).value)
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+    }
+
+    private class Prepared(val tenantId: TenantId, val fields: Map<String, TypedValue>) : PreparedProcessCommand {
+        override val outcome = CommandResult.Outcome.APPLIED
     }
     private val declarations = ProcessDeclarations.of(listOf(assign))
     private val catalog = object : CatalogView {
@@ -81,13 +108,39 @@ internal class ProcessWorld {
      * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
      * scheitert die Auswertung.
      */
-    private val evaluation = StepEvaluation { _, _, step, subjectId, _, _ ->
+    private val evaluation = StepEvaluation { _, _, step, subjectId, _, _ -> inputs(step.stepId, subjectId) }
+
+    private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
-        when (step.stepId) {
+        return when (stepId) {
             "check" -> StepInputs(true, UUID(0, 1), emptyMap())
             else -> StepInputs(null, null, mapOf("identityId" to TypedValue.Text(checkNotNull(subjectId).toString())))
         }
     }
+
+    /**
+     * Ports der Standwahl über ein unverändertes auslösendes Objekt: Die gesperrte Version ist die Ereignisversion 1
+     * mit Herkunft, beide Kandidaten werten wie die Schrittauswertung aus und ergeben denselben Weg.
+     */
+    private val standwahl = StandwahlPorts(
+        { _, tenantId, typeId, objectId -> ObjectInstance(tenantId, objectId, typeId, "1", 1, emptyMap()) },
+        object : ObjectVersionProvenanceStore {
+            override fun read(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
+                throughVersion: Long,
+            ) = (fromVersion..throughVersion).map { version ->
+                ObjectVersionWithProvenance(
+                    ObjectInstance(tenantId, objectId, typeId, "1", version, emptyMap()), ObjectVersionProvenance(CAUSES),
+                )
+            }
+
+            override fun record(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+                provenance: ObjectVersionProvenance,
+            ) = error("nicht erwartet")
+        },
+        { _, _, step, subject, _, _ -> CandidateStepInputs(inputs(step.stepId, subject.instance.id)) },
+    )
     /** Jedes Auditereignis, das der Kern in einer Transaktion übergibt, auch einer später zurückgerollten. */
     val audited = mutableListOf<AuditEventDraft>()
     private val audit = object : AuditWriter {
@@ -104,7 +157,7 @@ internal class ProcessWorld {
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign), ProcessStepAudit(audit), clock,
         claimSize = claimSize, ledger = DefaultCommandLedger(commands, clock, 30), counters = satz.counters,
-        execution = execution,
+        execution = execution, standwahl = standwahl,
     )
 
     /** Ein aktiver Mandant mit dem Paket [packageFile] als aktivem Stand. */
