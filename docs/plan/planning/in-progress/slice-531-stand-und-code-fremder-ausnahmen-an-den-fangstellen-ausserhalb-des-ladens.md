@@ -80,32 +80,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Matrix: §3 trägt vor dem ersten Fall je Stelle die Zellen des Zustandsraums aus §1 mit Erwartung und
+- [x] Matrix: §3 trägt vor dem ersten Fall je Stelle die Zellen des Zustandsraums aus §1 mit Erwartung und
       Spec-Stelle, dazu die Satztabelle der zitierten Spec-Stellen. Jeder Satz hat einen Ausgang: Zelle mit Fall, Probe
       mit Träger oder Ausnahme mit Grund. Nennt die Spec-Stelle einer Fangstelle den Ausgang einer fremden Ausnahme
       nicht, entscheidet der Architect vor dem Code, mit Zeile in der Historie.
-- [ ] Stellen: Je Stelle aus §1 ein Fall zu
+- [x] Stellen: Je Stelle aus §1 ein Fall zu
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
       [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit). Ein Vertrag im
       Block wirft die Typen der Matrix, und der Fall zeigt den Ausgang nach Spec ohne Stand und ohne Ereignis eines
       Ladevorgangs; ausgenommen ist P2, wo `ProcessKernel` die fremde Ausnahme nach der Fangstelle als Ladeabweisung
-      wertet (§3 „Grenzen des Wegs, benannt statt gebaut“, Träger slice-530). Die eigene Prüfung bleibt mit Stand und
-      Ereignis die Kontrolle. Der Code folgt.
-- [ ] Mutation: Je Stelle eine Mutation, die der fremden Ausnahme wieder Stand oder Code gibt, in einer Wegwerfkopie
+      wertet (§3 „Grenzen des Wegs, benannt statt gebaut“, Träger
+      [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md); die Closure hat den
+      Träger von slice-530 umgehängt, §7). Die eigene Prüfung bleibt mit Stand und Ereignis die Kontrolle. Der Code
+      folgt.
+- [x] Mutation: Je Stelle eine Mutation, die der fremden Ausnahme wieder Stand oder Code gibt, in einer Wegwerfkopie
       (`AGENTS.md` §6). Jede ist rot und steht mit Commit in §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt seine Kennungen als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt seine Kennungen als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). E2E nach `SPEC-542` Anm. 10 Nr. 6 b),
       wenn der Diff einen Auslöser nach Nr. 7 ändert.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -248,11 +250,14 @@ Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es ni
 - `PolicyModelCompiler.check` zählt als Ganzes als Ladevertrag; eine `RejectedModelLoad` aus den Sichten seiner
   Prüffälle trüge den Stand. Im Bestand werfen die Sichten keine.
 - `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
-  Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt.
+  Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt; Träger
+  [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) b).
 - Im Prozesspfad öffnet keine Fangstelle einen Vorgang: `ProcessKernel` ruft `ObjectProcessRelationCommands` außerhalb
   von `LoadRejections.within`. Die Markierungen dort (`guard.open` und die Quellen in `prepareRelation`) vermerken
   daher nichts, und ihr Entfernen bleibt grün. Ausnahme mit Grund: Den Ausgang einer Ladeabweisung im Befehl trägt
-  `ProcessKernel` (§1, slice-530); ein Vorgang dort macht die Markierungen wirksam, ohne sie zu ändern.
+  `ProcessKernel` (§1); ein Vorgang dort macht die Markierungen wirksam, ohne sie zu ändern. Träger
+  [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a), mit Fall und Mutation an
+  `guard.open`.
 
 **Mutationen** (Implementer, 2026-12-18): je eine in einem Wegwerf-Arbeitsbaum auf Commit `037502643`, die Zeilen
 zu K2, O1, O2, O3 und C1 auf `52135102a` (Fälle in eigenen Klassen), mit dem engen Testlauf des Moduls; jede ist rot.
@@ -356,7 +361,9 @@ Punkte sind Lesart, kein Verstoß:
   von
   [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
   bricht. Heute ruft keine Hauptquelle unter `blf/` eine `suspend`-Funktion oder Coroutine. Das Review
-  eines Slice, der das einführt, prüft diesen Vermerk.
+  eines Slice, der das einführt, prüft diesen Vermerk. Träger der Folgepflicht:
+  [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) c), eine Prüfung, die beim
+  Eintritt der Bedingung rot wird.
 
 ## 4. Trigger
 
@@ -391,10 +398,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Fall braucht an manchen Stellen einen Vertrag im Block, der eine Ladeabweisung wirft. Gibt das Testdouble des
-  Moduls diese Stelle nicht her, wächst der Prüfaufbau. **Ausgang:** offen bis zur Closure.
+  Moduls diese Stelle nicht her, wächst der Prüfaufbau. **Ausgang:** *entfallen* — jede Stelle aus §1 hat ihren Fall
+  im Slice (Verifikation, DoD „Stellen“); der Aufbau für Aktivierung und Objektoperation liegt in zwei eigenen
+  Testklassen (`52135102a`).
 - `RecalculationRunner.expireFailure` unterscheidet `RULE_SNAPSHOT_UNAVAILABLE` und `POLICY_*` nach dem Code einer
-  `BlfException`, gleich aus welchem Vertrag. Ob das zur Klasse gehört, entscheidet die Matrix. **Ausgang:** offen bis
-  zur Closure.
+  `BlfException`, gleich aus welchem Vertrag. Ob das zur Klasse gehört, entscheidet die Matrix. **Ausgang:**
+  *entfallen* — §3 „Risiko 2 aus §6, entschieden durch die Matrix“: `SPEC-004` j) knüpft den Ausgang an das Ende der
+  Prüfung des letzten Versuchs, nicht an den Vertrag; die Unterscheidung nach dem Code gehört nicht zur Klasse.
 
 ## 7. Closure-Notiz
 
@@ -411,6 +421,79 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-18-slice-531-code.md) in `5bcf22786` (F-1 MEDIUM
+merge-blockierend, F-2 LOW, F-3 und F-4 INFO). Verifikation:
+[Bericht](../../../reviews/2026-12-18-slice-531-verifikation.md) in `a3a593e7c` (V-1 MEDIUM merge-blockierend,
+V-2 bis V-7 nicht), Nachschau in `2ee6acc64` an `0aec53dda`: V-1 bis V-4, V-6, V-7, F-1 und F-2 behoben, V-5
+bleibt INFO, neu N-1 LOW. Die Nacharbeit liegt in `807d73e72` (Fälle für Vorgang und Markierungen, KDoc der
+Lesesicht) und `8f91b9b81` (Plan). Entscheidung des Architects in §3 (`f1488acf0`): Die
+Ableitung zu O2, R2, R4, P2 und A2 trägt, die Spezifikation bleibt unverändert.
+
+**DoD.** Die Haken „Matrix“, „Stellen“, „Mutation“ und „Tags“ stützen sich auf die Verifikation samt Nachschau. Die
+Entscheidung des Architects kam nach dem Code (V-5); sie ändert weder Spezifikation noch Fälle. `make gates` endete auf
+`0aec53dda` mit Exit 0; die Nachschau bestätigt den Gate-Nachweis per Hash in einer Wegwerfkopie dieses Commits.
+`make integration-test` lief mit `PASS`, die Stempel stehen in `0aec53dda`; `make stempel-check` nennt dort keine
+Integrations- oder Generator-Einheit ohne gültigen Stempel (Exit 0, Nachschau). Doku-Update: kein öffentlicher Vertrag
+geändert; `LoadRejections` ist neu und öffentlich in `blf-model`, Ort und Sichtbarkeit hat der Architect angenommen
+(F-4). Offen bleibt allein die Prüfung der Paarungen durch die Wellen-Closure.
+
+**E2E.** Der Diff gegen `main` (`6a611c1e1`) ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, nichts am Rahmen nach `SPEC-513` Anm. 6 Satz 3 und keines der Skripte der E2E-Targets. Geändert
+sind Haupt- und Testquellen unter `blf/` sowie Dateien unter `docs/` und `stempel/` (Verifier bestätigt in der
+Nachschau). Nach Nr. 6 b) fährt ein Diff ohne Auslöser keines. Nimmt der Zweig bis zum Merge nach `main` einen Auslöser
+auf, gilt das nicht mehr.
+
+**Befunde ohne Nacharbeit, mit Ausgang.**
+
+- N-1 (Träger der Ausnahme im Prozesspfad): *weiter offen*, Träger
+  [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) a) und b), mit dieser Closure
+  angelegt und in [wave-004-kern](../wave-004-kern.md) §4 und §5 eingetragen. slice-530 trägt den Gegenstand nicht:
+  Sein §1 schließt die Rolle der Urhebereinträge und `FINAL_CODES`, er hat drei Liefer-Punkte und einen Start-Trigger
+  am ersten Schreiber von `onlyBy`. §2 „Stellen“ und §3 „Grenzen des Wegs“ nennen jetzt slice-550.
+- Bindung des Vermerks an den Faden (`SPEC-441` Nr. 2 b), Entscheidung des Architects in §3): *weiter offen*,
+  Träger slice-550 c): Eine Prüfung wird rot, sobald eine Hauptquelle unter `blf/` eine `suspend`-Funktion oder
+  `kotlinx.coroutines` nutzt. Gewählt, weil die Folgepflicht dieselbe Mechanik betrifft und ohne eigene Zusage ist;
+  ein eigener Slice nur mit Trigger wäre schwerer und machte den Eintritt nicht beobachtbar.
+- F-3 (Ursache beim Umverpacken verworfen) und das zweite akzeptierte Negativ des Architects: *hingenommen mit Grund*,
+  keine Spec-Stelle verlangt die Ursache, der Code bleibt gleich.
+- F-4 (Ablaufmechanik im Domänenmodul): *hingenommen mit Grund*, vom Architect in §3 angenommen; kommt ein zweiter
+  solcher Mechanismus dazu, braucht er eine ADR.
+- V-5 (Entscheidung nach dem Code): *hingenommen*, nicht nachholbar und ohne Folge im Ergebnis.
+
+**Ausgang der Risiken aus §6:** beide *entfallen*, Begründung je Risiko in §6.
+
+**Lerneintrag.**
+
+- *Wiederkehr, gezählt, 3×:* Die Klasse „Code einer fremden Ausnahme übernommen“ kehrte an einer Ladestelle wieder,
+  die slice-376 nicht führte (`modelCandidate`), gefunden in der Messung vor dem Code. Gezählt in
+  `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`; der Eintrag erreicht damit 3× (slice-137, slice-376,
+  slice-531) und geht an die Steering-Loop-Einträge der Closure von [wave-004-kern](../wave-004-kern.md).
+- *Neuer Sensor, geplant:* Ein Weg, dessen Zusage an einem fadengebundenen Vermerk hängt, bekommt eine Prüfung, die
+  den Wechsel des Fadens sichtbar macht, statt eine Pflicht an das Review eines künftigen Slice zu hängen. Träger
+  slice-550 c); verkörpert ist damit nichts.
+- *Geschärfte Lesart, gezählt:* Ein Mechanismus, der die Zusage von der Fangstelle an jeden Aufruf eines Ladevertrags
+  verlegt, macht jede Markierung zur tragenden Stelle; die Matrix führte allein die Fangstellen, Review (F-1) und
+  Verifikation (V-1) fanden die Markierungen. Gezählt in `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert, Prosa-Form
+  ausgeschöpft); kein neuer Träger.
+
+**Beobachtungs-Register.** `evidence/slice-531.md` angelegt in:
+
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (`modelCandidate`, P2), damit 3×;
+- `BEO-ALL/tragende-stelle-ohne-fall` (F-1, V-1), verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2), verkörpert;
+- `BEO-ALL/dod-sagt-ungebautes-zu` (V-3), verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (V-7, Tabelle), verkörpert;
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-7, Kopf), verkörpert;
+- `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (N-1), verkörpert.
+
+Es gibt keine neue Klasse. Mit diesem Slice erreicht allein
+`BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` 3×. Ohne eigenen Eintrag bleiben V-2 (Plan nannte für R2
+einen Code, den der Code nicht vergibt; behoben), V-4 (Ausgang außerhalb der zugelassenen Formen; behoben), V-5, V-6
+(Zweig hinter `main`; mit dem Merge behoben), F-3 und F-4, je oben mit Ausgang; keiner führt eine Klasse des Registers.
+
+**Folge-Slice:** [slice-550](../open/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md), eingetragen in
+[wave-004-kern](../wave-004-kern.md) §4 und §5.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
