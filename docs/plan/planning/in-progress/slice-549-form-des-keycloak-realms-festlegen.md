@@ -82,8 +82,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Festlegung (Teil A): Die Spezifikation nennt Nr. 1 bis 4 aus §1, ohne ADR und Slice im Text, mit Zeile in der
       Historie; ein Spec-Review unter `docs/reviews/` liegt vor, bevor der erste Fall entsteht.
 - [ ] Fall und Code (Teil B): Zustandsraum und Satztabelle stehen in §3 vor dem ersten Fall. Zustandsraum aus dem
-      Wortlaut von Teil A: Realm (in der Form ohne `I` · in der Form mit `I` · mit `İ` · mit litauischem Sonderfall ·
-      außerhalb der Form sonst, etwa `Müller` · `master` in anderer Schreibweise) gegen Ort (`readState` · `apply`).
+      Wortlaut von `SPEC-220` Nr. 1 c) (§3 „Zustandsraum“): Name des Realms (leer · nur Leerraum der JVM · Leerraum
+      allein außerhalb der JVM-Grenze · je reserviertes Zeichen · `.` · `..` · 255 und 256 Codepunkte, auch außerhalb
+      der BMP · `master` in jeder Schreibweise, auch `maſter` · `%` im Namen · `Müller` · `İzmir` · litauischer
+      Sonderfall · Zeichen, die unkodiert bleiben · kein oder mehr als ein Name) gegen Ort (`readState` · `apply`, je
+      Admin API und Token-Endpunkt). Ein Integrationsfall in `make integration-test-open-iam-connector-keycloak` belegt
+      an einem Realm, dessen Name kodiert werden muss, das vorausgesetzte Verhalten über Admin API und Token-Endpunkt.
       Jeder neue Fall trägt das Tag der festgelegten Stelle und wird unter einer je Fall benannten Mutation rot;
       `make spec-abdeckung` endet ohne Befund, die Matrix liegt mit Commit vor.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
@@ -109,11 +113,46 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2, `SPEC-220` Nr. 6 a), Historie) | update | Teil A: Form des Realms, Reaktion je Ort, Nennung für den Betreiber; Klammern in Nr. 6 a) als Beispiele |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`: `Call.realm`, `REALM`, KDoc) | update | Teil B: Annahme des Realms nach Teil A Nr. 1; die Grenze im KDoc wird Zusage oder entfällt |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Tag der Stelle aus Teil A |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetRealmTest` neu, `TargetTestBase`, `KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Tag der Stelle aus Teil A; die Basis zeichnet die Pfade des Token-Endpunkts auf; im KDoc des Falls zur Menge der Namen entfällt der Satz über die Form |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/` (`KeycloakIntegrationTest`, `KeycloakTestumgebung`, `compose.yaml`, neuer Realm-Import) | update | Spec-Review F-2: zweiter Realm, dessen Name kodiert werden muss, über Admin API und Token-Endpunkt |
+| `harness/README.md` (Zeile `make integration-test-open-iam-connector-keycloak`), `harness/sensors/integration-test.md` | update | Die Einheit fährt einen neuen Fall (`AGENTS.md` §4) |
 | `docs/user/ziele-und-quellen.md`, `docs/user/betrieb-rechte-im-ziel.md` | update | Form und Reaktion für den Betreiber |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
 | `stempel/` | update | Stempel aus `make gates` und `make integration-test-open-iam-connector-keycloak` (`AGENTS.md` §3.8) |
 | `docs/plan/planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md` | update | Reaktion von `checkMapping` nach Teil A Nr. 2 im Träger nachziehen |
+
+### Zustandsraum (Teil B, vor dem ersten Fall)
+
+Stelle aller Zeilen: `SPEC-220` Nr. 1 c), für `master` mit Nr. 1 a), für die Namen der Standard-Rolle Nr. 6 a).
+„Abgewiesen“ heißt: `readState` liefert `failure` = dauerhaft `MAPPING_VIOLATION`, `apply` endet `FAILED` mit
+demselben, beide ohne Aufruf am Ziel und ohne Token. „Angenommen“ heißt: Der Aufruf von `readState` und von `apply`
+geht an `/admin/realms/<Segment>/…`, das Token an `/realms/<Segment>/protocol/openid-connect/token`, beide mit dem
+Segment der Spalte.
+
+| Zelle | Name des Realms | Erwartung | Segment |
+|---|---|---|---|
+| Z1 | `""` | abgewiesen (leer) | — |
+| Z2 | `" "`, `"\t\n"`, `U+2003` | abgewiesen (`isBlank()` der JVM) | — |
+| Z3 | `U+00A0` allein | angenommen: kein Leerraum nach `Character.isWhitespace`, auch wenn Kotlin `isBlank()` ihn so nennt | `%C2%A0` |
+| Z4 | je eines der 18 Zeichen `: / ? # @ ! $ & ( ) * + , ; = [ ] \` in `a<Zeichen>b` (die ganze Klasse) | abgewiesen | — |
+| Z5 | `.`, `..` | abgewiesen | — |
+| Z6 | `...`, `.a` | angenommen (allein `.` und `..` sind ausgeschlossen) | `...`, `.a` |
+| Z7 | 255 × `a`; 255 × `U+1D538` (510 UTF-16-Einheiten); 254 × `a` + `U+1D538` | angenommen (genau die Grenze, in Codepunkten) | UTF-8 je Codepunkt |
+| Z8 | 256 × `a`; 256 × `U+1D538` | abgewiesen (eins darüber) | — |
+| Z9 | `master`, `Master`, `MASTER`, `maſter`, `MAſTER` | abgewiesen (Nr. 1 a), Zeichen für Zeichen ohne Groß-/Kleinschreibung) | — |
+| Z10 | `masters`, `xmaster` | angenommen (allein `master`) | unverändert |
+| Z11 | `a%2Fb` | angenommen, `%` kodiert | `a%252Fb` |
+| Z12 | `Müller` | angenommen | `M%C3%BCller` |
+| Z13 | `İzmir` | angenommen; Standard-Rolle unter `default-roles-i̇zmir` und `default-roles-izmir` über `readState` und `apply` nie geliefert, nie zugeordnet, nie entzogen (Nr. 6 a)) | `%C4%B0zmir` |
+| Z14 | `KÌ` (Litauisch allein: `ki̇̀`) | angenommen; die Rolle unter dem Namen nach Litauisch wie Z13 | `K%C3%8C` |
+| Z15 | `Az09-._~` | angenommen, unkodiert | `Az09-._~` |
+| Z16 | `a b`, `a'b` | angenommen, Leerzeichen als `%20` (nicht `+`), `'` als `%27` | `a%20b`, `a%27b` |
+| Z17 | kein Eintrag `realm`, leere Liste, `["a", "b"]` | abgewiesen (kein oder mehr als ein Name) | — |
+| Z18 | Integrationsfall: Realm `İzmir Ì 100%2F` in Keycloak | `readState` und `apply` über Admin API und Token-Endpunkt gelingen; Keycloak dekodiert das Segment genau einmal (zweimal dekodiert wäre `%2F` ein `/`) | `%C4%B0zmir%20%C3%8C%20100%252F` |
+
+Nicht im Zustandsraum: `checkMapping` (Träger slice-247) und `listAccounts` (der Connector führt die Operation nicht).
+Grenze: Ein Name mit einem einzelnen Surrogat hat keine UTF-8-Form; `SPEC-220` Nr. 1 c) nennt ihn nicht, der Connector
+kodiert ihn mit dem Ersatzzeichen der JVM.
 
 ## 4. Trigger
 
