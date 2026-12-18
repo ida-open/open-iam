@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Herkunft: Zerlegung von [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) nach dessen
 Startabgleich in §3 (Rückführung „blockiert“: der Positionsbeleg der Eigenwirkung entsteht erst mit dem Objektbefehl);
 dieser Slice trägt dort Teil d). Die Bedrohung steht im Wortlaut in
-[slice-543](../next/slice-543-standwahl-ohne-eigenaenderungen.md); dieser Slice schließt den Weg über eine eigene Feldkopie
+[slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md); dieser Slice schließt den Weg über eine eigene Feldkopie
 eines fremd geänderten Werts.
 
 **Ziel:** Eine Prozessschreibung am auslösenden Objekt hinterlässt je geänderter Attributposition einen Positions- und
@@ -57,7 +57,7 @@ an ihnen die Belege.
   [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md); dieser Slice übernimmt die Antwort, er gibt sie
   nicht.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
-  [slice-543](../next/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
+  [slice-543](../in-progress/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
   [slice-544](slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass eine
   Eigenänderung die Rückwechselgrenze nicht aufhebt.
 - Ablage und Lesen der Versionsherkunft —
