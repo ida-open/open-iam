@@ -135,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Wegwechsel statt Zwischenausgang, auch nach dem Rückgriff auf O; Folgeinstanz und `PROCESS_STEP_SELECTION` mit Branch im selben Commit; ein `END_ASSIGNMENT` ohne Beenden (Wegwechsel, `NO_EFFECT` aus `prepare` bzw. `execute`) verlangt `SHARED`, ein Beenden unter `SHARED` verlangt `ADVANCE` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt` | neu | Ziel des ersten abweichenden `BRANCH`, Regelergebnisse davor, `path_changes` und `branch_returns` |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt` | update, neu | Fälle der Tabelle unten; drei Fälle des Zwischenausgangs werden zu Wegwechsel-Fällen (Fall → Ziel). Der Kern im Speicher zieht in `StandwahlFixture`, die Wegwechsel-Fälle in eine eigene Klasse (Schwelle `MAX_LINES_PER_CLASS` je Klasse) |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStepTest.kt` | update | Helfer `run` an den Rückgabetyp `Gewaehlt` angepasst |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStepTest.kt` | update | Helfer `run` an den Rückgabetyp `Gewaehlt` angepasst; Handler je Befehlsart mit steuerbarem Ergebnis für den Fall zum Rechtezähler ohne Standwahl (Zeilen 25 und 26) |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessRechtezaehlerTest.kt`, `ProcessKernelFixture.kt` | neu, update | Fälle zum Rechtezähler (Zeilen 24 bis 27); die Fixture steuert das Ergebnis des Handlers. Zeile 23 steht in `ProcessWegwechselTest`; `StandwahlFixture` bindet dafür einen Handler `END_ASSIGNMENT` und hält die Sperrmodi des Zählers fest |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessRechteFixture.kt` | update | Helfer `ref`, `wege` und `followUps` für K-1 und das Beispiel |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Beispiel der Bedrohung mit Wegwechsel statt Zwischenausgang; K-1 in beiden Aufrufreihenfolgen am produktiven `advance` |
@@ -219,8 +219,8 @@ entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR 
 | 22 | Wegwechsel von N nach `END` | Abschluss ohne Befehl, Zahl 1, Audit mit Branch (e)) | U „Wegwechsel zu N endet ohne Befehl“ | Ziel `END` durch den laufenden Schritt ersetzt |
 | 23 | `END_ASSIGNMENT` im Wegwechsel | Commit unter `SHARED`, Zähler unverändert (`SPEC-386` Nr. 6) | U „Wegwechsel an END_ASSIGNMENT erhoeht den Rechtezaehler nicht“ | Prüfung beim Wegwechsel entfernt |
 | 24 | `END_ASSIGNMENT` mit `NO_EFFECT` unter der Standwahl | Commit unter `SHARED`, Zähler unverändert (`SPEC-386` Nr. 6) | U „NO_EFFECT unter der Standwahl erhoeht den Rechtezaehler nicht“ | Prüfung nach `prepare` entfernt |
-| 25 | `END_ASSIGNMENT` mit `NO_EFFECT` ohne Standwahl | wie 24 | U „NO_EFFECT ohne Standwahl erhoeht den Rechtezaehler nicht“ | Prüfung nach `execute` entfernt |
-| 26 | `END_ASSIGNMENT` beendet | erhöht; unter `SHARED` ohne Aufzeichnung verlangt er `ADVANCE` (`SPEC-386` Nr. 6) | U „END_ASSIGNMENT wiederholt unter SHARED …“ (bestehend); U „Beenden nach geteiltem Neubeginn erhoeht den Rechtezaehler“ | Prüfung unter `SHARED` entfernt |
+| 25 | `END_ASSIGNMENT` mit `NO_EFFECT` ohne Standwahl | wie 24 | U „END_ASSIGNMENT ohne Standwahl sperrt nach seinem Ergebnis“ (`ProcessCommandStepTest`) | Prüfung nach `execute` entfernt |
+| 26 | `END_ASSIGNMENT` beendet | erhöht; unter `SHARED` ohne Aufzeichnung verlangt er `ADVANCE` (`SPEC-386` Nr. 6) | U „END_ASSIGNMENT wiederholt unter SHARED …“ (bestehend); U „Beenden nach geteiltem Neubeginn erhoeht den Rechtezaehler“; U „END_ASSIGNMENT ohne Standwahl sperrt nach seinem Ergebnis“ | Prüfung unter `SHARED` entfernt; Erzwingen von `ADVANCE` ohne Aufzeichnung im Kern wieder eingesetzt |
 | 27 | Hin und Her der Modi | endet nach `transactionAttempts` Wechseln mit `CONFLICT` als Versuch, Zähler unverändert | U „Wechsel der Sperrmodi endet an der Grenze der Versuche“ | Zählung der Wechsel entfernt |
 
 **Mutationen, gesehen rot** (Wegwerfkopie des Stands `fef72641c`, je Mutation `:blf-process:test --tests
@@ -241,6 +241,31 @@ ProcessStandwahlTest`; Zeile 17 und 4 im engen Lauf von `ProzessStandwahlPostgre
 | 12 | Grenze ohne Blick auf Versionen | „neue relevante Fremdaenderung oeffnet den N-Zweig“ |
 | 13 | Branch- bzw. Zielvergleich entfernt | „Grenze gilt je Branch und Ziel“ (beide) |
 | 14 | `commandId` mit Zahl + 1 | „Replay nach Rueckwechsel bleibt bei O“, „Instanz ohne Wegwechselzahl …“ |
+
+**Mutationen der Nachschau, gesehen rot** (Wegwerfkopien der Stände `3a29e4649` und `5ea99e831`, je Mutation
+`:blf-process:test`):
+
+| Zeile | Mutation | rot |
+|---|---|---|
+| 18 | Grenze mit der gesamten Lesemenge von N | „Fremdaenderung ausserhalb der Branch-Regel haelt die Grenze“ |
+| 19 | Vergleich mit dem gelaufenen Weg entfernt | „Grenze greift nicht auf dem Weg, den der Lauf schon nimmt“ |
+| 20 | gesperrte Version ausgenommen | „Grenze rechnet die Versionen bis zur gesperrten“ |
+| 20 | festgehaltene Version eingeschlossen | „Rueckwechsel sperrt …“, „irrelevante Fremdaenderung …“, „Replay nach Rueckwechsel …“, „Fremdaenderung ausserhalb …“ |
+| 21 | Filter vor dem Branch entfernt | „Wegwechsel traegt allein die Regelergebnisse vor dem Branch“ |
+| 22 | Ziel `END` durch den laufenden Schritt ersetzt | „Wegwechsel zu N endet ohne Befehl“, „das Beispiel wechselt …“, „Fallback mit abweichendem Weg …“ |
+| 23 | Prüfung beim Wegwechsel entfernt | „Wegwechsel an END_ASSIGNMENT erhoeht den Rechtezaehler nicht“ |
+| 24 | Prüfung nach `prepare` entfernt | „NO_EFFECT unter der Standwahl …“, „Beenden nach geteiltem Neubeginn …“, „Wechsel der Sperrmodi …“ |
+| 25 | Prüfung nach `execute` entfernt | „END_ASSIGNMENT ohne Standwahl sperrt nach seinem Ergebnis“ |
+| 26 | Beenden unter `SHARED` ohne Wechsel | „Beenden nach geteiltem Neubeginn …“, „Wechsel der Sperrmodi …“, „END_ASSIGNMENT ohne Standwahl …“ |
+| 26 | `ADVANCE` ohne Aufzeichnung im Kern erzwungen | „NO_EFFECT unter der Standwahl …“, „Wegwechsel an END_ASSIGNMENT …“ |
+| 27 | Grenze der Wechsel verdoppelt | „Wechsel der Sperrmodi endet an der Grenze der Versuche“ |
+
+Die Mutation „Ziel `END` fällt auf den Folgeschritt zurück“ blieb grün; sie ist gleichwertig, weil `assign` der letzte
+Schritt ist und sein Folgeschritt `END`. Die Begrenzung der Moduswechsel ist der Zähler `changes` in
+`applyWithRights` gegen `transactionAttempts`. Im engen Lauf gegen PostgreSQL aus Compose (Stand `5ea99e831`) laufen
+`ProzessStandwahlPostgresTest` und `ProzessTest` grün, darunter „END_ASSIGNMENT beendet allein eine Zuweisung RULE
+desselben Pakets“ mit `NO_EFFECT`. Den Rechtezähler nach dem Lauf liest unter `durchstich/` allein der Rückgriff-Fall
+von `ProzessStandwahlPostgresTest` mit `ASSIGN_ROLE`; er bleibt unverändert.
 
 **Beobachtet im engen Lauf:** Im Beispiel des Referenzpakets wählt I1 nach dem Wechsel auch an `revoke` O wegen
 derselben hinzugekommenen Identität; nach f) (Eindeutigkeit je Elterninstanz und Schritt) entsteht dort eine zweite
