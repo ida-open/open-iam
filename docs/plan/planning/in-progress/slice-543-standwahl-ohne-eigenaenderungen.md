@@ -289,10 +289,10 @@ Nachtrag nach der Nacharbeit (Stand `e8de2c012`):
    Fall.** Katalog, Regelstände, Broker und Freigabe lesen mit einer festen Deklaration, in der jede Befehlsart
    `candidate` ist; der Kern entsteht später. In der Basiskomposition stimmt das, denn sie bindet die Standwahl und
    allein Kandidaten-Handler. Eine Abweichung endet beim Laden im Kern mit `RULE_SNAPSHOT_UNAVAILABLE`, zur Laufzeit
-   statt bei der Aktivierung. Damit sie nicht entsteht, hält ein Fall in `BasiskompositionTest` (`make test`) die Befehle von
-   `PROZESS_DEKLARATIONEN` gleich denen von `processes.declarations`, `candidate` eingeschlossen. Verworfen: die
-   Deklarationen aus dem Kern lesen; der Kern entsteht nach dem Katalog, und die Umstellung der Reihenfolge wäre
-   ein eigener Umbau der Komposition.
+   statt bei der Aktivierung. Damit sie nicht entsteht, hält ein Fall in `BasiskompositionTest` (`make test`) die
+   Befehle von `PROZESS_DEKLARATIONEN` gleich denen von `processes.declarations`, `candidate` eingeschlossen.
+   Verworfen: die Deklarationen aus dem Kern lesen; der Kern entsteht nach dem Katalog, und die Umstellung der
+   Reihenfolge wäre ein eigener Umbau der Komposition.
 
 ### Startabgleich vor dem Code (2026-12-18, Implementer)
 
