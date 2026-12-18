@@ -168,13 +168,13 @@ vergessen wird.
 | [slice-551](done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
 | [slice-555](done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
 | [slice-556](in-progress/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
-| [slice-558](open/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
+| [slice-558](next/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
 | [slice-557](open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) | Abbruchzustand nach RecordViolation im gebundenen Double | SPEC-446 Nr. 3 g), SPEC-441 Nr. 9 |
 
 ### Anschlussbedingungen aus der Roadmap
 
 - **Halt der Bau-Claims:** Kein weiterer Bau-Slice dieser Welle geht nach `in-progress/`, bevor
-  [slice-558](open/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/` liegt; er legt
+  [slice-558](next/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/` liegt; er legt
   die Spezifikation für alle offenen Slices der Welle fest (Entscheidung des Operators vom 2026-12-18: Die
   Spezifikation ist Zielbild, der Code folgt ihr). `slice-555` und `slice-556` laufen weiter. Die Closure von
   slice-558 nimmt diese Bedingung zurück.
