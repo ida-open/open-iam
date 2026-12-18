@@ -53,6 +53,11 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
   Slice baut die Wiederanwendung von Löschprotokoll und Vermerken so, dass slice-534 einen weiteren Schritt vor
   `READY` anfügen kann; slice-534 startet erst nach diesem Slice.
+- Beim Anwenden einer Löschung aus dem Löschprotokoll läuft `MutationParticipant.removing` nicht (`SPEC-440` Nr. 6
+  i)); Umfang und Folgen stehen in `SPEC-125` g) (1) bis (6). Über welchen Vertrag `open-iam-access`,
+  `open-iam-governance` und `open-iam-provisioning` dort g) (2), (3) und (5) ausführen, legt die Spezifikation noch
+  nicht fest; `InitializationParticipant` hat dafür keine Operation. Die Festlegung geht vor dem Code an den
+  Architect.
 
 ## 2. Definition of Done
 

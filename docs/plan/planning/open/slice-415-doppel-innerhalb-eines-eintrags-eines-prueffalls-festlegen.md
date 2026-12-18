@@ -41,8 +41,11 @@ Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zus
 die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
 Rolle trägt schon `SPEC-308` Nr. 1 a).
 
-**Festgelegt** (slice-558 §3, F41, 2026-12-18) in `SPEC-384` Nr. 4 e) (5) und `SPEC-387` Nr. 9 b) (4): Jede Liste
-innerhalb eines Eintrags ist eine Menge, auch `reviewers` eines Datensatzes; ein zweites gleiches Element ist ein
+**Festgelegt** (slice-558 §3, F41, 2026-12-18) in `SPEC-384` Nr. 4 e) (5) und `SPEC-387` Nr. 9 b) (4): Die dort
+genannten Listen innerhalb eines Eintrags sind Mengen: `assignedTo`, `permissions` und `owners` einer Rolle,
+`systemRoles` eines Principals, `reviewers` eines Datensatzes, `permissions` von `call` und `proposedRelations` der
+Ressource. Der Wert eines `LIST`-Attributs in `attributes` oder `proposed` ist keine dieser Listen; gleiche Elemente
+sind dort zulässig, und ein Fall belegt das. In den genannten Listen ist ein zweites gleiches Element ein
 Verstoß mit dem Feldpfad des späteren (`owners` gleich nach `issuer` und `principalId`, `proposedRelations` nach
 `relationTypeId` und `targetId`). Der Leser legt nicht mehr zusammen und nimmt kein Doppel an; Leser und Fälle folgen
 dem Satz.

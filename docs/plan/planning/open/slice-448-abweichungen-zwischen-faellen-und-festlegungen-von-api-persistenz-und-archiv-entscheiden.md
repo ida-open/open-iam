@@ -253,7 +253,8 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     `SPEC-441` Nr. 10 und `SPEC-181`, was für B spricht (vgl. slice-440 Nr. 7).
     **Festgelegt** (slice-558 §3, F49, 2026-12-18): Lesart A mit `SPEC-341` Nr. 10. Keine Operation der Ports und
     Verträge in `open-iam-api` trägt eine Voreinstellung, auch wo ihre Signaturen allein Typen und Kennungen nach
-    dieser Nummer nennen; die Schleife prüft alle Ports von `PORTS`. Lesart B ist verworfen: Kotlin- und
+    dieser Nummer nennen; die Prüfung erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, und `PORTS`
+    führt sie alle. Lesart B ist verworfen: Kotlin- und
     Java-Aufrufer sähen verschiedene Verträge.
 
 19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter

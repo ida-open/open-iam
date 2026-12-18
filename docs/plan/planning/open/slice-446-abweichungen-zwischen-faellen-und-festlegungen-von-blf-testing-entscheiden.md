@@ -128,7 +128,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    **Festgelegt** (slice-558 §3, F47, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 i). Die Markierung weist keine
    Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus, über
    `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)) nach dem angenommenen
-   [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md);
+   [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md).
+   Handelnde, Audit und Rückfluss in die Prüfung auf eigene Vorteile legt die vorgeschlagene
+   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) fest; bis zu ihrer
+   Annahme entsteht für `removing` kein Code;
    beim Anwenden des Löschprotokolls läuft `removing` nicht (`SPEC-125` g) (1)). Der Fall mit Ziel F47 entfällt in
    der Umzugsbilanz, und der Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
@@ -160,8 +163,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
    prüft allein den Zustand und entscheidet das nicht.
    **Festgelegt** (slice-558 §3, F48, 2026-12-18): Lesart A mit `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`
-   (`RightsChange.at` bei der Prüfung auf eigene Vorteile, sonst der Zeitpunkt der Entscheidung); ein vorgemerkter
-   Zugriff mit `validTo` ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`;
+   (`RightsChange.at`); allein die Prüfung auf eigene Vorteile ruft `planned`, eine Entscheidung liest keinen
+   vorgemerkten Zugriff ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein
+   vorgemerkter Zugriff mit `validTo` ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`;
    `RecordPlannedAccess` und der Fall der Quelle folgen.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und

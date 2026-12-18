@@ -1083,7 +1083,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Object-Komponente zusammen mit dem Modul, das den Typ führt; über `MutationParticipant.removing` (Nr. 5 g))
      führt es vor der Prüfung der eingehenden Referenzen (Nr. 5 h)) die Folgen nach SPEC-125 h) und i) aus, und dass
      es gebunden ist, sichert die Initialisierung (SPEC-341 Nr. 1). Beim Anwenden einer Löschung aus dem
-     Löschprotokoll (SPEC-125 g)) läuft `removing` nicht; dort gilt der Umfang nach SPEC-125 g) (1) bis (5).
+     Löschprotokoll (SPEC-125 g)) läuft `removing` nicht; dort gelten Umfang und Folgen nach SPEC-125 g) (1) bis (6).
      Die Deklarationssicht gilt installationsweit. Die Löschung liest Relationsinstanzen im Mandanten der Änderung
      nach SPEC-125 b) und Nr. 5 h). Eine leere `incoming`-Liste bezeichnet einen registrierten Typ ohne eingehende
      Deklarationen. Für einen unbekannten Typ oder bei fehlender vollständiger Sicht liefert die Abfrage `null`.
@@ -6154,9 +6154,10 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
 
      (2) `planned` liefert je fachlichem Tripel einmal die Beziehungen aus vorgemerkten Zugriffen und offenen
      Anfragen `ASSIGN` auf einen Zugriff (SPEC-386 Nr. 4 c), SPEC-404 Nr. 3 a)). Ein vorgemerkter Zugriff mit
-     `validTo` ≤ `at` trägt nicht bei (SPEC-424 Nr. 4); `at` ist bei der Prüfung auf eigene Vorteile (SPEC-386 Nr. 4
-     c), SPEC-404 Nr. 3 a)) `RightsChange.at`, bei der Auswertung des ausgelieferten Modells (SPEC-385) der Zeitpunkt
-     der Entscheidung. Ein übergebenes
+     `validTo` ≤ `at` trägt nicht bei (SPEC-424 Nr. 4); `at` ist `RightsChange.at` der Prüfung auf eigene Vorteile.
+     Allein diese Prüfung ruft `planned` (SPEC-386 Nr. 4 c), SPEC-404 Nr. 3 a)); eine Entscheidung nach SPEC-382 bis
+     SPEC-385 liest keinen vorgemerkten Zugriff, weil aus ihm kein Recht entsteht
+     ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein übergebenes
      `excludedRequestId` entfernt allein diese Anfrage aus dem Vorhervergleich nach SPEC-425 Nr. 3 d), vor der
      Vereinigung gleicher Tripel. Ruhende bestehende Beziehungen bleiben Gegenstand der Lesesicht nach Nr. 7
      und SPEC-340 Nr. 3.
@@ -20880,8 +20881,8 @@ Technische Ausführung von [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-ei
    (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort.
    Fehlt die Zeile des Mandanten in `iam_tenant_time_zone` oder nennt diese Zeile eine Zeitzone, die die Laufzeit
    nicht kennt, endet die Operation, die sie liest, mit `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt
-   nicht an ihre Stelle. Ausgenommen ist die Initialisierung bei einem Mandanten ohne Zeile: Sie schreibt die Zeile
-   (unten).
+   nicht an ihre Stelle. Ausgenommen ist die Initialisierung bei einem Mandanten ohne Zeile, der nicht `DELETED` ist:
+   Sie schreibt die Zeile (unten). Einen `DELETED` Mandanten ohne Zeile lässt sie, wie er ist.
    Weicht bei der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab,
    schreibt das Framework je Mandant, der nicht
    `DELETED` ist, auch einem gesperrten, in einer Transaktion dieses Mandanten `LIFECYCLE_TIME_ZONE_CHANGE` mit alter
@@ -21160,7 +21161,8 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      Zeile neu anzulegen ist. Bei einer gewöhnlichen Änderung einer bestehenden Identität hält der Teilnehmer
      den Zuordnungs- und den Quellenzähler geteilt, bevor er die Schutzvorgaben der Quelle liest. Eine Anlage
      ohne beteiligte Zuordnung liest keine bestehende Quellenbindung und braucht diese Sperren nicht.
-     Der Teilnehmer weist keine Änderung ab. Mehrere Implementierungen werden alle gerufen, darunter
+     Der Teilnehmer weist keine Änderung ab; ausgenommen ist `removing`, dessen `BlfException` die Löschung abbricht
+     (oben). Mehrere Implementierungen werden alle gerufen, darunter
      `open-iam-access` für Zugriffe (SPEC-424) und
      `open-iam-governance` für Anfragen zu gelöschten Zielobjekten (SPEC-425), und `open-iam-provisioning` für die
      Aufträge (SPEC-451 Nr. 6). Der generische Kern kennt die IAM-Module nicht (SPEC-061);
@@ -27929,3 +27931,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Objektpfade der Engine, dritte Schärfung: Eine Zeile eines anderen Mandanten geht in keinen Prüfwert ein; die Antworten mit `restrictedToReadable` sind ein „darunter“, ergänzt um die Vorschau einer Kampagne und das Ergebnis einer Auswertung (SPEC-300 Nr. 5); Verstoß eines Objektbefehls aus einer Activity folgt Weg und Folge jeder Abweisung, gescheiterter Versuch nach `retryPolicy` (SPEC-401 Nr. 1 e)); bei einer Verarbeitung ist der Handelnde der Eintrag mit den Urhebern in `causes` (SPEC-386 Nr. 2) |
 | 2026-12-18 | Policy, Modell und Provisionierung, nachgeschärft: Mengen im Prüffall ohne den Wert eines `LIST`-Attributs, Felder und Verweise von `fields` und `links` eines Datensatzes (SPEC-384 Nr. 4 b), d), e) (5), SPEC-387 Nr. 9 b) (4)); Verweigerung an „im Mandanten nicht vorhanden“ gebunden, `POL-CT-24` mit aktiver Identität eines anderen Mandanten (SPEC-382 Nr. 1 c) und Nr. 8); `MutationParticipant.removing` beim Löschen teilnehmerpflichtiger Typen über den Objektport, nicht beim Anwenden des Löschprotokolls (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 g) und Nr. 6 i), SPEC-125 c) und g) (1)); einschränkende Felder als neues Recht beim Rücknehmen der Werte (SPEC-137 Nr. 11 f)); `at` von `planned` je Aufrufer, Grenzfall `validTo` gleich `at` (SPEC-388 Nr. 1 e) (2), `PRS-CT-01`); Ausnahmen an den allgemeinen Regeln (SPEC-339 Nr. 2, SPEC-119 Nr. 3) |
 | 2026-12-18 | Persistenz, API, Archiv und Testkit: Mandant des Ereignisses aus `seal` nach `seal` geprüft, `ScopeViolation` (SPEC-441 Nr. 2 g) (2), Nr. 7, `PERS-CT-18`); Mandant und I-JSON-Werte jedes Ereignisses vor dem ersten Anfügen (SPEC-440 Nr. 6 d)), Werte von `before` und `after` (SPEC-314 Nr. 4 c)); Form der `Resource` je Art (SPEC-382 Nr. 1 h)); Felder des Abbruchs im Log und werfender Logger (SPEC-382 Nr. 1 b), Nr. 2 f)); Textform der Eingaben der Laufzeit und der Vorschau (SPEC-128); `limit` größer als 0 bei den entfernenden Operationen (SPEC-441 Nr. 4 d)); unbestimmte Werte und Formen in `pageByValue` (Nr. 4 a) (3)); doppelte `relationId` (Nr. 4 c)); Zeitpunkte der Outbox auf die Nanosekunde (Nr. 5, `PERS-CT-13`); Fälligkeit und Sperre bei `due` (Nr. 6, `PERS-CT-12`); Rückkehr von `work` nach einer `RecordViolation` (Nr. 2 a), SPEC-446 Nr. 3 g), `PERS-CT-28`); Grenze der Wechsel der Sperre (Nr. 2 e), SPEC-445); Einstellungen, Rückgabe, Randformen und Einstufung des Vorrats (Nr. 2 h)); Schemaergänzung und Anlage des Tresors (SPEC-256 Nr. 1 a), Nr. 7); Abweisung bei der Erzeugung eines Prüfpunkts (SPEC-222 Nr. 2 c)); keine Zusage früherer Signaturen vor dem ersten Release (SPEC-532 Anm. 7 Nr. 1); Gleichheit von `CauseSet`, `ErrorCode` und Meldung, Paket eines Auftrags aus einer Aktivierung (SPEC-402 Nr. 1, SPEC-204 Nr. 2, SPEC-004 i)); `grantId`, `actor` und Ausgänge in Ereignissen (SPEC-239 Nr. 5, SPEC-501 Nr. 7, SPEC-366 Nr. 3 c) und e), SPEC-483 Nr. 9 d)); Entzug des Digests nach `subjects` (SPEC-443 Nr. 7); Ausnahme des Adapters im Vertragsbericht, `teil`, Blockade und Mittel der Fälle (SPEC-087, SPEC-299 Nr. 2 c), SPEC-455 Nr. 7, SPEC-454 Nr. 12 f)) |
+| 2026-12-18 | Policy, Modell und Provisionierung, Nachschau: `DELETED` Mandant ohne Zeile der Zeitzone von der Ausnahme der Initialisierung ausgenommen (SPEC-339 Nr. 2); `planned` allein in der Prüfung auf eigene Vorteile mit `RightsChange.at`, keine Entscheidung liest vorgemerkte Zugriffe (SPEC-388 Nr. 1 e) (2)); Ausnahme von `removing` an der Regel, dass der Teilnehmer keine Änderung abweist (SPEC-341 Nr. 1 c)); Löschprotokoll mit Umfang und Folgen nach SPEC-125 g) (1) bis (6) (SPEC-440 Nr. 6 i)) |

@@ -44,9 +44,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   Wiederholungen in der Quarantäne“.
 
 Der Slice zieht die Entscheidung nach. **Festgelegt** (slice-558 §3, F43, 2026-12-18): Lesart 1 in `SPEC-119` Nr. 3
-und `SPEC-253` Nr. 10 c). Scheitert die Transaktion des Übergangs nach `VERIFIED`, bleibt der Auftrag in
-`RECONCILING`; aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf dorthin, ohne ihn nach `RETRYABLE`. Jedes
-zählt gegen `PROVISIONING_MAX_READ_RETRIES`, danach `QUARANTINED` mit `RETRIES_EXHAUSTED`. Lesart 2 ist verworfen, weil
+und `SPEC-253` Nr. 10 c). Scheitert die Transaktion des Übergangs nach `VERIFIED`, bleibt ein Auftrag aus
+`RECONCILING` dort; aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf nach `RECONCILING`, ohne ihn nach
+`RETRYABLE`. Jede dieser Wiederholungen zählt gegen `PROVISIONING_MAX_READ_RETRIES`, danach `QUARANTINED` mit
+`RETRIES_EXHAUSTED`. Lesart 2 ist verworfen, weil
 der Versuch Zielwirkung hatte, Lesart 3, weil weder Zustand noch Kante neu ist. Die Lesarten bei Aufnahme:
 
 1. **Spezifikation gilt:** Code und die fünf Fälle ändern sich auf `RECONCILING` (oder den Zustand, den der Architect
