@@ -437,9 +437,10 @@ class ProcessStandwahlTest : StandwahlFixture() {
 
     /**
      * Ob die Folgeinstanz besteht, entscheidet ihr Anlageschlüssel, nicht ihre Kennung: Eine übernommene
-     * Bestandszeile (`COMPLETED`) mit der Kennung aus ihrem alten Schlüssel `["followUp", id, "assign"]` trägt nach dem
-     * Upgrade den Folgeschlüssel zum Ereignis der gesperrten Version. Der Schritt legt keine zweite an, lässt die
-     * vorhandene unverändert und schreibt sein Ergebnis fest; `PROCESS_STEP_SELECTION` nennt keine Folgeinstanz.
+     * Bestandsfolgezeile (`COMPLETED`, `followUpOf` an `assign`, Auslöser das Ereignis der gesperrten Version 2) mit
+     * der Kennung aus ihrem alten Schlüssel `["followUp", id, "assign"]` trägt nach dem Upgrade ihren Folgeschlüssel.
+     * Der Schritt legt keine zweite an, lässt die vorhandene unverändert und schreibt sein Ergebnis fest;
+     * `PROCESS_STEP_SELECTION` nennt keine Folgeinstanz.
      *
      * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-124
@@ -457,8 +458,12 @@ class ProcessStandwahlTest : StandwahlFixture() {
             "instance_id" to RecordValue.Uuid(oldId),
             "start_key" to TypedValue.Text(StartKey.followUp(id, lockedEvent)),
             "status" to TypedValue.Text(ProcessKernel.COMPLETED),
+            "follow_up_of" to ProcessInstances.encodeFollowUpOf(ProcessInstance.FollowUpOf(id, "assign")),
+            "trigger_event_id" to RecordValue.Uuid(lockedEvent),
+            "trigger_object_version" to TypedValue.Integer(2),
         ))
         rows[oldId.toString()] = present
+        assertEquals(listOf(oldId), followUps(id).map { it.instanceId })
 
         assertEquals(StepOutcome.STEPPED, stepAssign(id))
 

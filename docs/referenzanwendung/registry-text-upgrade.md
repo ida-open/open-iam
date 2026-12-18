@@ -187,8 +187,9 @@ Elterninstanz und Schritt. Der
 [Nachschritt der Folgeschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-follow-up-key.sql)
 bindet sie ohne Schemaänderung an den neuen Schlüssel:
 
-- Er betrifft jede Zeile mit `follow_up_of` in jedem Status, deren `start_key` nicht der Schlüssel aus
-  `follow_up_of.instanceId` und `trigger_event_id` ist. Zeilen ohne `follow_up_of` bleiben unberührt.
+- Er betrifft jede Zeile mit `follow_up_of.instanceId` in jedem Status, deren `start_key` nicht der Schlüssel aus
+  dieser Kennung und `trigger_event_id` ist. Zeilen ohne `follow_up_of` oder ohne diese Kennung darin bleiben
+  unberührt.
 - Ergeben mehrere Zeilen eines Mandanten denselben Schlüssel, erhält ihn die mit der kleinsten `instance_id`, verglichen
   als `uuid` Byte für Byte. Trägt schon eine Zeile den Schlüssel, erhält ihn keine weitere.
 - Die übrigen Zeilen behalten Schlüssel, Kennung und Status und laufen zu Ende. Der Nachschritt löscht und beendet keine

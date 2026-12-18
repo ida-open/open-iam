@@ -212,7 +212,9 @@ class NeutralesUpgradeIntegrationTest {
      * Der Nachschritt `postgresql-process-follow-up-key.sql` bindet je eine Folgezeile in `RUNNING`, `COMPLETED` und
      * `FAILED` an ihren Folgeschlüssel aus `follow_up_of.instanceId` und `trigger_event_id`, Kennung und Status
      * bleiben. Der Text gleicht buchstabengenau dem aus `CanonicalJson` (SPEC-446 Nr. 3 j)); danach scheitert die
-     * Einfügung einer Folgeanlage mit diesem Schlüssel am eindeutigen Index. Eine gewöhnliche Zeile bleibt unberührt.
+     * Einfügung einer Folgeanlage mit diesem Schlüssel am eindeutigen Index. Eine gewöhnliche Zeile bleibt unberührt,
+     * ebenso je eine Zeile, deren `follow_up_of` keine `instanceId` oder sie als JSON-`null` trägt (eine Form, die der
+     * Kern nicht schreibt).
      *
      * @spec SPEC-454 Nr. 11
      */
@@ -227,7 +229,13 @@ class NeutralesUpgradeIntegrationTest {
         val ordinaryKey = CanonicalJson.write(listOf("ordinary", "d", UUID.randomUUID().toString()))
         val ordinary = Record(folgezeile(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "s", ordinaryKey)
             .fields + ("follow_up_of" to null))
-        unit.execute(scope) { tx -> (rows + ordinary).forEach { prozess.insert(tx, tenant, PROCESS, it) } }
+        val ohneElter = listOf("""{"stepId":"s"}""", """{"instanceId":null,"stepId":"s"}""").map { herkunft ->
+            Record(folgezeile(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "s", "alt-$herkunft").fields +
+                ("follow_up_of" to RecordValue.Json(herkunft)))
+        }
+        unit.execute(scope) { tx ->
+            (rows + ordinary + ohneElter).forEach { prozess.insert(tx, tenant, PROCESS, it) }
+        }
         val before = stand(url)
 
         upgrade(url, nachschritt = PROCESS_FOLLOW_UP_KEY)
@@ -304,6 +312,40 @@ class NeutralesUpgradeIntegrationTest {
         upgrade(url, nachschritt = PROCESS_FOLLOW_UP_KEY)
 
         assertEquals(before, stand(url))
+    }
+
+    /**
+     * Die Regel gilt je Mandant. In den Mandanten A und B ergeben Zeilen mit gleicher Elterninstanz und gleichem
+     * Ereignis denselben Folgeschlüssel. Ohne Träger erhält ihn in jedem Mandanten seine Zeile; trägt ihn in A schon
+     * eine Zeile, behält die Bestandszeile in A ihren alten Schlüssel, die in B erhält ihn.
+     *
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `Nachschritt vergibt den Folgeschluessel je Mandant`() {
+        val url = umgebung.datenbank(REFERENZSCHEMA)
+        val unit = unit(url)
+        val other = ContractTenants.B
+        val (frei, belegt) = List(2) { UUID.randomUUID() to UUID.randomUUID() }
+        val freiA = folgezeile(UUID.randomUUID(), frei.first, frei.second, "s", altschluessel(frei.first, "s"))
+        val freiB = folgezeile(UUID.randomUUID(), frei.first, frei.second, "s", altschluessel(frei.first, "s"))
+        val traegerA = folgezeile(UUID.randomUUID(), belegt.first, belegt.second, "s",
+            folgeschluessel(belegt.first, belegt.second))
+        val altA = folgezeile(UUID.randomUUID(), belegt.first, belegt.second, "s", altschluessel(belegt.first, "s"))
+        val altB = folgezeile(UUID.randomUUID(), belegt.first, belegt.second, "s", altschluessel(belegt.first, "s"))
+        unit.execute(scope) { tx -> listOf(freiA, traegerA, altA).forEach { prozess.insert(tx, tenant, PROCESS, it) } }
+        unit.execute(TransactionScope.Tenant(other)) { tx ->
+            listOf(freiB, altB).forEach { prozess.insert(tx, other, PROCESS, it) }
+        }
+        val before = stand(url)
+
+        upgrade(url, nachschritt = PROCESS_FOLLOW_UP_KEY)
+
+        val gebunden = listOf(freiA, freiB, altB).associate { row ->
+            val id = (row.fields.getValue("instance_id") as RecordValue.Uuid).value
+            id to (folgeschluessel(elter(row), ausloeser(row)) to before.getValue(id).second)
+        }
+        assertEquals(before + gebunden, stand(url))
     }
 
     private val prozess by lazy { PostgresRecordStore(nachher, listOf("blf-process")) }
