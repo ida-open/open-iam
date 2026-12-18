@@ -211,6 +211,13 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | P7w | `PseudonymOwnAdvantageTest` „P7w fehlende Formen der Mutation machen den Vergleich offen“; `MutationConditionReaderTest` „fehlende Formen nachher machen den Vergleich offen“; `MutationReadViewTest` wie P7v |
 | `PDS-CT-06` | `PolicyDataSourceContract` gegen `MemoryPolicyData` (`make test`) und `PostgresPolicyDataSource` (`make integration-test-blf-persistence-postgresql`) |
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und sein Vergleich unbekannt“ | `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich“ | `PseudonymEqualityDecisionTest` „P3 ohne gemeinsamen Schluessel und ohne Form ist unbekannt“ |
+| `MutationConditionReaderTest` „pseudonymisierter Wert ist im Vergleich vorhanden und unbekannt“ | `MutationConditionReaderTest` „pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt“ | `MutationConditionReaderTest` „fehlende Formen nachher machen den Vergleich offen“ · `MutationConditionReaderTest` „pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck“ |
+
 **Fälle zu Z1 bis Z4:**
 
 | Zelle | Regel | Modell |

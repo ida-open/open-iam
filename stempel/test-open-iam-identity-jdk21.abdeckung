@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash c9746bc3546aa8f2a3be617a72c41c2be338190318251716adfeb925c60785cd
+hash 7f699ee375ca8f1cc79dab9beb3acc7e6dc5e43eed225873c79d0a92e045728e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000000000000000000000001
@@ -56,7 +56,7 @@ klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 1111100000000
 klasse 056ef1fe47dfbdb3 io/github/pt9912/openiam/blf/api/ObjectStoreWrites 0011100000
 klasse 79f3e2c4249efb83 io/github/pt9912/openiam/blf/api/ObjectWriteResult 1111000000000000000000000000000000
 klasse 5348fb883c9e26a5 io/github/pt9912/openiam/blf/api/OrganisationOperation 1111111111111100110101011101010100000000000000000000000
-klasse 313526837c0c9598 io/github/pt9912/openiam/blf/api/PlannedObjectChange 1111100000010000000000
+klasse c039adb22b28f5c7 io/github/pt9912/openiam/blf/api/PlannedObjectChange 1111011000000000100000000000
 klasse 82644aa1d2daad9c io/github/pt9912/openiam/blf/api/PrincipalIdentityChange 1111100000000000000000000000
 klasse 35066282ccaea7f5 io/github/pt9912/openiam/blf/api/PseudonymizedValue 11000000001110
 klasse 3a79af38752431e7 io/github/pt9912/openiam/blf/api/Record 11100000000000
@@ -71,7 +71,7 @@ klasse e5f736478895f7dd io/github/pt9912/openiam/blf/api/RegisteredRelation 1101
 klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1101000000000000000000000000000
 klasse 89b64037c0f40a40 io/github/pt9912/openiam/blf/api/RelationInstance 111111100000001011001010101100000000000
 klasse b858ef99b7bf1b88 io/github/pt9912/openiam/blf/api/RelationPortAccess 1100101110000000000000000000000
-klasse 9d5e9feb45ae32b7 io/github/pt9912/openiam/blf/api/RelationRef 111110000000000010000000
+klasse 38eec88803a4e300 io/github/pt9912/openiam/blf/api/RelationRef 111110000000000010000000
 klasse d94857c6133b5ded io/github/pt9912/openiam/blf/api/ScopeViolation 1
 klasse 3065b62ea33ce2e9 io/github/pt9912/openiam/blf/api/SecurityContext 11000000000000000000000000000000000000000010000000000
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001101111110011
