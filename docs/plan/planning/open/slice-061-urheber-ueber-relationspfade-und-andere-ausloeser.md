@@ -45,7 +45,7 @@ Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den 
 
 **Ziel:** Die Urheber, die eine Instanz bei ihrer Wirkung trägt, umfassen auch die Urheber der Objekte und Beziehungen,
 die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, schlägt
-[ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) vor (Status `Proposed`,
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) vor (Status `Proposed`,
 Ausgang *gemindert*: Urheber der gelesenen Objektversion und jeder durchlaufenen Kantenmenge); bis zu ihrer Annahme
 ist der Ausgang dieser Bedrohung *offen*. Dazu gehört der Auslöser `RelationChanged.v2`: Die Instanz liest die Quelle
 der Relation als auslösendes Objekt, mit dem Typ aus `relationTypeId`, im Stand beim Schritt (`SPEC-465` Nr. 4,
@@ -97,8 +97,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2, `SPEC-465` Nr. 4) | read | Constraint; die Sätze nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) entstehen nach ihrer Annahme, nicht in diesem Slice |
-| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3; ob er ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
+| `spec/specification.md` (`SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2, `SPEC-465` Nr. 4) | read | Constraint; die Sätze nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) entstehen nach ihrer Annahme, nicht in diesem Slice |
+| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3; ob er ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
 | `blf-process` | update | Vereinigung der Urheber vor dem Schritt |
 | Durchstich-Tests | neu | Fälle aus §2 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -116,7 +116,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`,
-[ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist angenommen, und ihre Sätze
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist angenommen, und ihre Sätze
 stehen in der Spezifikation. Die Entscheidung erweitert die Standwahl am auslösenden Objekt samt Eigenänderungen und
 Positionsbelegen; erst mit slice-545 ist sie vollständig.
 
@@ -125,7 +125,7 @@ Positionsbelegen; erst mit slice-545 ist sie vollständig.
 - `in-progress` → `next` (zu groß): Die Urheber gelesener Objekte verlangen eine Änderung an einem Port in `blf-api`;
   die gehört dann in einen eigenen Slice davor.
 - `in-progress` → `open` (blockiert):
-  [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wird abgelehnt; dann folgt
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wird abgelehnt; dann folgt
   eine neue Festlegung vor dem Bau.
 
 ## 5. Closure-Trigger

@@ -273,8 +273,8 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 
 | Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Verworfen, mit Grund | Ausgang |
 |---|---|---|---|---|---|
-| F01 | [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4 | Schritt vereinigt die `causes` jeder über einen Pfad gelesenen Objektversion und jeder durchlaufenen Kantenmenge, für jeden Auslöser | Beispiel aus `slice-061` §1 endet mit `OWN_ADVANTAGE_REJECTED` | *akzeptiert*: widerspricht [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“; nur Änderungen nach dem Auslöser: zeitabhängig | ADR Proposed |
-| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
+| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4 | Schritt vereinigt die `causes` jeder über einen Pfad gelesenen Objektversion und jeder durchlaufenen Kantenmenge, für jeden Auslöser | Beispiel aus `slice-061` §1 endet mit `OWN_ADVANTAGE_REJECTED` | *akzeptiert*: widerspricht [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“; nur Änderungen nach dem Auslöser: zeitabhängig | ADR Proposed |
+| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
 | F03 | `SPEC-486` nach Antwort | — | — | — | Operator |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
 | F05 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log | Fall Löschen mit ungültiger Form | überspringen: verwaister Tresoreintrag hielte Klartext versiegelt | festgelegt |
@@ -306,7 +306,7 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 | F76 | `SPEC-401` Nr. 3 e) (3) | allein `CommandRejected` ist Abweisung; andere Ausnahme mit dem Code ist gescheiterter Versuch | `FINAL_CODES` im Kern folgt; Fall | Code der Ausnahme übernehmen: zwei Wege für dieselbe Abweisung | festgelegt |
 
 Die Sicht ändert sich durch keine dieser Festlegungen: Keine Komponente und keine Kante kommt hinzu; die Kanten für
-[ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
 [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) zieht der Architect mit ihren Sätzen nach
 der Annahme nach.
 
@@ -384,7 +384,7 @@ Prozesskern (Architect, 2026-12-18):
   `SPEC-486`. Annahme, nicht geprüft: Jede Einbettung hat eine Überwachung, die den Prozess neu startet; hält sie nicht,
   bleibt die Arbeit bis zum Neustart von Hand liegen.
 - **F01/F02** (`slice-061`), Annahme von
-  [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md). Empfehlung: annehmen,
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md). Empfehlung: annehmen,
   Ausgang *gemindert*. *Akzeptiert* widerspräche
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und wäre CR-Bedarf nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md). Preis: Ein Begünstigter, der ein
