@@ -127,7 +127,7 @@
 | [0122](0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) | Folgeinstanz je Elterninstanz und Auslöseereignis | Accepted | [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse); Supersedes teils [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) |
 | [0124](0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit | Proposed | [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [ADR-0046](0046-urheber-und-prozessbefehle.md) |
 | [0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) | Urheber gelesener Objekte und Kanten eines Prozessschritts | Proposed | [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [ADR-0046](0046-urheber-und-prozessbefehle.md), [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) |
-| [0126](0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md) | Löschung teilnehmerpflichtiger Typen über den Modulteilnehmer | Proposed | [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) |
+| [0126](0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md) | Löschung teilnehmerpflichtiger Typen über den Modulteilnehmer | Accepted | [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) |
 
 ## Konventionen
 
