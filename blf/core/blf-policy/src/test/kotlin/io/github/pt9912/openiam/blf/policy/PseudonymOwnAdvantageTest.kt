@@ -136,6 +136,7 @@ class PseudonymOwnAdvantageTest {
      * gelingt.
      *
      * @spec SPEC-386 Nr. 4 a) gesetzter `TOKENIZED`-Wert nachher über seine Form bestimmt
+     * @spec SPEC-388 Nr. 1 b) `TOKENIZED`-Attribut fehlt in `afterEqualityForms`, Vergleich über die Form in `after`
      */
     @Test
     fun `P7t gesetzter rueckfuehrbarer Wert ist nachher ueber seine Form bestimmt`() {

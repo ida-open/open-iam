@@ -224,6 +224,44 @@ class ReadableEqualityFormsTest {
     }
 
     /**
+     * Die Restfrist gilt allein, solange `withinPolicyBudget` läuft: Eine spätere Entscheidung über dieselbe Sicht
+     * erhält ihre eigene Restfrist, nicht den Rest der früheren. In einer geschachtelten Entscheidung gilt die kürzere
+     * der beiden Fristen.
+     *
+     * @spec SPEC-388 Nr. 7 b) Frist ist die Restfrist der Entscheidung
+     */
+    @Test
+    fun `Restfrist endet mit der Entscheidung und folgt der kuerzeren Frist`() {
+        val later = decorated(Source(tenant, stored)) as BudgetedPolicyReadView
+        later.withinPolicyBudget(50) { clock += 40_000_000 }
+        assertEquals(readable, later.withinPolicyBudget(50) { clock += 45_000_000; later.forms() })
+        assertEquals(1, keys.calls)
+        clock = 0
+        val nested = decorated(Source(tenant, stored)) as BudgetedPolicyReadView
+        unavailable {
+            nested.withinPolicyBudget(50) { nested.withinPolicyBudget(1_000) { clock += 60_000_000; nested.forms() } }
+        }
+        assertEquals(1, keys.calls)
+    }
+
+    /**
+     * Wirft `keys` einen Laufzeitfehler (`java.lang.Error`), wirft `equalityForms` denselben Fehler weiter, nicht
+     * `POLICY_UNAVAILABLE`; so erreicht er den Aufrufer der Entscheidung unverändert.
+     *
+     * @spec SPEC-388 Nr. 7 b) wirft `keys`, wirft `equalityForms`
+     * @spec SPEC-382 Nr. 1 b) Laufzeitfehler erreicht den Aufrufer unverändert
+     */
+    @Test
+    fun `Error aus keys bleibt ein Error`() {
+        val thrown = KeysError()
+        keys.failure = { thrown }
+        val view = decorated(Source(tenant, stored))
+        assertTrue(thrown === assertThrows<KeysError> { view.forms() })
+    }
+
+    private class KeysError : Error("Verwahrung im Zustand eines Fehlers der Laufzeit")
+
+    /**
      * Ein `keys`, das über die Frist blockiert, ergibt `POLICY_UNAVAILABLE`, in der Entscheidung nach der Restfrist,
      * außerhalb nach `POLICY_MAX_DURATION` ab dem Aufruf.
      *
