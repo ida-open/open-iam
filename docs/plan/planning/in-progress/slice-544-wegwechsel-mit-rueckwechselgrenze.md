@@ -125,14 +125,83 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Wegwechsel, Rückwechselgrenze, Befehlskennung mit Wegwechselzahl (`commandId` setzt sie heute fest auf 0) |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt` | update | `pathChanges` und `branchReturns` schreiben |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessAwaiting.kt`, `ProcessWaitingSteps.kt` | update | konsumiertes Warteereignis als Grundlage von K-1 |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStepAudit.kt` | update | `processSelection` zum Wegwechsel (`SPEC-123`) |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/` (Testklasse der Standwahl aus slice-543) | update | Fälle der Matrix zu Wegwechsel und Rückwechselgrenze |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | K-1 in beiden Aufrufreihenfolgen am produktiven `advance` |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Ziel und Zustandsfelder des Wegwechsels in den Commit des Schritts; `commandId` mit Wegwechselzahl (heute fest 0); KDoc ohne den Zwischenausgang |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | update | Weg mit genommenen Branches und Lesemenge je Regelschritt; Rückwechselgrenze als Grund `RETURN_LIMIT` der Wahl |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Wegwechsel statt Zwischenausgang, auch nach dem Rückgriff auf O; Folgeinstanz und `PROCESS_STEP_SELECTION` mit Branch im selben Commit |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt` | neu | Ziel des ersten abweichenden `BRANCH`, Regelergebnisse davor, `path_changes` und `branch_returns` |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt` | update | Fälle der Tabelle unten; drei Fälle des Zwischenausgangs werden zu Wegwechsel-Fällen (Fall → Ziel) |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Beispiel der Bedrohung mit Wegwechsel statt Zwischenausgang; K-1 in beiden Aufrufreihenfolgen am produktiven `advance` |
+| `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-47 aufgelöst |
 | `docs/user/regelpakete.md` | update | Wegwechsel aus Sicht des Regelpakets |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+`ProcessInstances.kt`, `ProcessAwaiting.kt`, `ProcessWaitingSteps.kt` und `ProcessStepAudit.kt` bleiben unverändert:
+Decodieren und Schreiben von `path_changes`/`branch_returns` (fehlend = 0 bzw. leer), der Ereignisverbrauch mit
+Zusammenführung der Urheber und das Feld `branchStepId` im Audit liegen schon vor.
+
+**Startabgleich.** Der Plan trägt; zwei Rückführungen aus §4 greifen nicht: Die Befehlskennung braucht kein Upgrade
+abgelegter Einträge, weil `SPEC-401` Nr. 3 c) mit der Zahl 0 den alten Schlüssel erhält. Instanzen, die der
+Zwischenausgang von slice-543 nach `FAILED` führte, sind endgültig und werden nicht wieder aufgenommen; ein Wegwechsel
+entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR und Spezifikation sind unverändert.
+
+**Lesarten.**
+
+- *Erster abweichender `BRANCH`:* Der Weg eines Kandidaten führt die genommenen Branches in Reihenfolge. Abweichend
+  ist der erste, an dem der gewählte Kandidat ein anderes Ziel nimmt als der gelaufene Weg; das Ziel löst der Kern wie
+  jeden Schrittwechsel über folgende Branches auf. Passende Regelresultate sind die des gewählten Kandidaten vor diesem
+  Branch, mit `processBasis`; Ergebnisse des verlassenen Zweigs entfallen.
+- *Rückwechsel:* Jeder Wegwechsel mit gewähltem O hält für den abweichenden Branch das verlassene Ziel und die
+  gesperrte Version fest und ersetzt einen früheren Eintrag desselben Branch. Gesperrt ist der N-Zweig, wenn N am Branch
+  das festgehaltene Ziel nimmt, der gelaufene Weg dort ein anderes, und keine Version nach der festgehaltenen bis zur
+  gesperrten ein Attribut ändert, das die Regel des Branch für N liest. Die Hinzugekommene-Identität-Prüfung geht der
+  Grenze vor (`ADDED_IDENTITY` vor `RETURN_LIMIT`); nur `RETURN_LIMIT` allein legt keine Folgeinstanz an (c)).
+- *`basisReason` beim Wegwechsel ohne Kandidatenabweichung:* Haben O und N gleichen Weg und gleiche Felder und weicht
+  der gelaufene Weg ab (Regelschritt lief auf einer Zwischenversion), wirkt O mit dem Wegwechsel und
+  `PROCESS_STEP_SELECTION` nennt `BRANCH_CHANGE` (`SPEC-123`: ein Ereignis je Commit mit Wegwechsel, der Grund ist
+  Pflicht, `BRANCH_CHANGE` ist der einzige passende Wert).
+- *Rechtezähler:* Ein Befehlsschritt `END_ASSIGNMENT` hält den Rechtezähler wie bisher vor der Wahl mit `ADVANCE`;
+  endet er im Wegwechsel ohne Befehl, rückt der Zähler dennoch vor. Das ist eine überzählige Invalidierung, keine
+  Rechtewirkung (§6).
+- *K-1-Aufbau (h) erster Fall):* Paket mit `in_berichte`, der Anlage-Regel des Referenzpakets und dem Prozess
+  `k1`: `check` → `route` (then `n_first`, otherwise `END`) → `n_first` (`END_ASSIGNMENT` an `x_delegate`) →
+  `warten` (`WAIT_FOR_EVENT`) → `n_cmd` (`ASSIGN_ROLE` an `$id`). Y trägt die Rolle aus der Anlage. P1 (ohne Identität)
+  setzt `x_delegate` von X auf Y (I1, X in `vertrieb`), P2 (Identität X) setzt X auf `berichte` (I2). I1 wählt an
+  `n_first` N (Y ist keine hinzugekommene Identität) und beendet Ys Rolle; nach dem verbrauchten Ereignis von P1 beträfe
+  `n_cmd` X, also wirkt O: Wegwechsel an `route` nach `END` ohne Befehl, Folgeinstanz genau einmal. Der O-Zweig führt
+  keinen Befehl; ein Befehl dort würde nach f) (Eindeutigkeit je Elterninstanz und Schritt) eine zweite Folgeinstanz
+  am zweiten Schritt anlegen.
+
+**Zustands- und Satztabelle** (`SPEC-401` Nr. 4 c) bis h), Nr. 3 c), `SPEC-124`, `SPEC-123`). Fälle in
+`ProcessStandwahlTest` (U) bzw. `ProzessStandwahlPostgresTest` (D); Mutation je Zelle in einer Wegwerfkopie.
+
+| # | Zustand / Satz | Erwartung (Spec-Stelle) | Fall | Mutation |
+|---|---|---|---|---|
+| 1 | Weg gleich | Befehl wie bisher, kein Wegwechsel, `pathChanges` bleibt 0 (e)) | U „verschiedene Felder wirken mit N“, „Abweisung von N faellt auf O zurueck“ (prüft Zahl und Grenze) | Wegwechsel bei gleichem Weg ausgelöst |
+| 2 | Weg abweichend, N gewählt, Ziel Befehl | Ziel des ersten abweichenden Branch, Regelresultate mit `decisionId`, Zahl +1, kein Befehl, Ledger leer, Audit mit Branch (e), `SPEC-123`) | U „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“ | Zahl nicht erhöht; Ziel = gelaufenes Ziel |
+| 3 | Zielschritt beim nächsten Aufruf, Befehlskennung | Zielbefehl erst im nächsten Aufruf mit `commandId` `…:1` (e), Nr. 3 c)) | U dieselbe, zweiter Aufruf | `commandId` fest `:0` |
+| 4 | Weg abweichend, O wegen hinzugekommener Identität, O ohne Befehl | Wegwechsel nach `END`, Folgeinstanz im selben Commit, Rückwechsel festgehalten (e), f)) | U „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung“; D „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2“ | Folgeanlage im Wegwechsel entfernt |
+| 5 | Rückgriff auf O, O-Weg abweichend | Wegwechsel mit `OWN_ADVANTAGE_FALLBACK` (d), e)) | U „Fallback mit abweichendem Weg wechselt den Weg“ | Rückgriff mit abweichendem Weg wirft |
+| 6 | Kandidaten gleich, gelaufener Weg abweichend | Wegwechsel O mit `BRANCH_CHANGE` (Lesart) | U „Wegwechsel ohne Kandidatenabweichung nennt BRANCH_CHANGE“ | Grund `FOREIGN_CHANGE` statt `BRANCH_CHANGE` |
+| 7 | `pathChanges` fehlt | gilt als 0, Replay mit `…:0` (`SPEC-124`, Nr. 3 c)) | U „Instanz ohne Wegwechselzahl spielt den Befehl unter 0 ab“ | Vorgabe beim Decodieren 1 |
+| 8 | Rollback des Wechsels | keine Zahl, keine Folgeinstanz; Wiederholung legt sie genau einmal an (e), f)) | U „zurueckgerollter Wegwechsel verbraucht keine Zahl“ | Ausnahme: Ein Commit ist strukturell; keine Codeänderung trennt Zahl und Folgeanlage ohne andere Fälle zu brechen — die Probe hält den Ablauf fest |
+| 9 | Rückwechsel N→O | `branchReturns` mit verlassenem Ziel und gesperrter Version, zusammen mit der Zahl (e), `SPEC-124`) | U „Rueckwechsel sperrt den N-Zweig bei unveraenderter Grundlage“ | `branch_returns` nicht geschrieben |
+| 10 | Grenze, Grundlage unverändert | O mit `RETURN_LIMIT`, auch ohne betroffene hinzugekommene Identität; keine Folgeanlage (c), e), h)) | U dieselbe, zweiter Aufruf | Grenze nie wirksam; Folgeanlage auch bei `RETURN_LIMIT` |
+| 11 | Grenze, irrelevante Fremdänderung | bleibt gesperrt (e), h)) | U „irrelevante Fremdaenderung hebt die Grenze nicht auf“ | jede Version hebt die Grenze auf |
+| 12 | Grenze, neue relevante Fremdänderung | N wirkt mit `FOREIGN_CHANGE` (e), h)) | U „neue relevante Fremdaenderung oeffnet den N-Zweig“ | Grenze ohne Blick auf Versionen |
+| 13 | Grenze an anderem Branch oder anderem Ziel | sperrt diesen Zweig nicht (e), h)) | U „Grenze gilt je Branch und Ziel“ | Vergleich von Branch bzw. Ziel entfernt |
+| 14 | Replay nach Rückwechsel | spielt ab, Grenze und Zahl unverändert (e), h)) | U „Replay nach Rueckwechsel bleibt bei O“ | `commandId` mit Zahl + 1 |
+| 15 | Eigenänderung hebt die Grenze nicht auf (e), h)) | — | Ausnahme: slice-545 (§1) | — |
+| 16 | Belege bleiben lesbar (e) Satz 4) | — | Ausnahme: Der Wegwechsel schreibt und bereinigt keine Versionsherkunft; Träger `SPEC-441` Nr. 4 f) unverändert | — |
+| 17 | K-1 (h) erster Fall) | N-Schritt bleibt wirksam, O ohne `n_cmd`, Folgeinstanz genau einmal im Commit des Wechsels, beide Reihenfolgen ohne Ys Rolle, kein Wiederanlauf legt eine zweite an | D „K-1 wechselt nach dem Warteereignis ohne Befehl und legt die Folgeinstanz einmal an“ | Folgeanlage im Wegwechsel entfernt |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessStandwahlTest` „abweichender Weg endet ohne Wirkung“ | `ProcessStandwahlTest` „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“ | Ziel hält alles |
+| `ProcessStandwahlTest` „das Beispiel endet in beiden Reihenfolgen ohne Zuweisung“ | `ProcessStandwahlTest` „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung“ | Ziel hält alles |
+| `ProcessStandwahlTest` „Fallback mit abweichendem Weg endet ohne Wirkung“ | `ProcessStandwahlTest` „Fallback mit abweichendem Weg wechselt den Weg“ | Ziel hält alles |
+| `ProzessStandwahlPostgresTest` „das Beispiel endet in beiden Reihenfolgen ohne Zuweisung an P2“ | `ProzessStandwahlPostgresTest` „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2“ | Ziel hält alles |
 
 ## 4. Trigger
 
