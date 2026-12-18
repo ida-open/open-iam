@@ -457,6 +457,16 @@ Mutationen der Spalte „Mutation“, je einmal in einem Wegwerf-Arbeitsbaum ges
 | `stepSource` um Wahl oder Anwendung entfernt (je einzeln) | „Code aus Wahl und Anwendung entscheidet den Schritt“ |
 | Deklarationen der Komposition ohne `candidate`, Kern ohne Standwahl, Befehl nicht gebunden (je einzeln) | „die Paketdeklarationen der Komposition sind die des Prozesskerns“ |
 
+Mutationen der Durchstich-Fälle, je in einer Wegwerfkopie von 708db75f5 gesehen, engster Lauf beider Klassen mit
+`--tests` gegen PostgreSQL aus Compose:
+
+| Mutation | roter Fall |
+|---|---|
+| Fehler der Wahl schließt den Schritt ohne Wirkung ab (`ProcessCommandStep.candidate`) | „fehlender Beleg, geloeschte Quellversion und entfernte Outbox …“ (Zweig `geloescht`) |
+| fehlendes auslösendes Objekt mit endgültigem Code (`ProcessStandwahl.choose`, `CAUSES_MISSING`) | „fehlender Beleg, geloeschte Quellversion und entfernte Outbox …“ (Zweig `geloescht`) |
+| Regelergebnis behält die alte `decisionId` (`ProcessCommandStep.candidate`, Ergebnisse der Instanz statt des Kandidaten) | „nach einem Abbruch setzt die Instanz am offenen Schritt fort“, „Anlage einer zutreffenden Identitaet …“ |
+| Fortsetzung beginnt nach einem Abbruch beim ersten Schritt (`ProcessKernel`, Schritt aus `stepAttempts`) | „nach einem Abbruch setzt die Instanz am offenen Schritt fort“ und zwei Fälle zu Versuchen |
+
 `EngineObjectWriter.kt` blieb unverändert: Die Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
 `ProcessInstances.kt` ändert allein die JVM-Form von `StepResult` (Zeile oben); die Instanzfelder bestehen seit
 slice-057.
