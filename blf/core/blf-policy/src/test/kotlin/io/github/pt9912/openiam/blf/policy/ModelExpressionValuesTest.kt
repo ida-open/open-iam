@@ -106,11 +106,11 @@ class ModelExpressionValuesTest {
                 mapOf("tags" to listOf("b")),
             ),
             "LIST<INTEGER> mit DECIMAL" to Triple(
-                op("containsItem", attr("resource", "codes"), decimal("2.0")), mapOf("codes" to listOf("3", "2")),
+                op("containsItem", attr("resource", "codes"), decimal("20.0")), mapOf("codes" to listOf("3", "20")),
                 mapOf("codes" to listOf("3")),
             ),
             "LIST<DECIMAL> mit INTEGER" to Triple(
-                op("containsItem", attr("resource", "rates"), integer("2")), mapOf("rates" to listOf("2.50", "2.00")),
+                op("containsItem", attr("resource", "rates"), integer("20")), mapOf("rates" to listOf("2.50", "20.00")),
                 mapOf("rates" to listOf("2.5")),
             ),
         )
@@ -242,7 +242,7 @@ class ModelExpressionValuesTest {
                 Triple("day", "2026-2-1", "day"),
                 Triple("day", "-0001-01-01", "day"),
                 Triple("state", "DONE", "state"),
-                Triple("tags", listOf("a", 1), "tags[1]"),
+                Triple("tags", listOf("a", true), "tags[1]"),
                 Triple("tags", listOf("a", "b", "c"), "tags"),
                 Triple("tags", "a", "tags"),
             ),
