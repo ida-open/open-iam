@@ -154,18 +154,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       wo die Spezifikation die Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-253`, `SPEC-255`,
       `SPEC-300`, `SPEC-440`, `SPEC-041`, `SPEC-401`, `SPEC-462`; für Nr. 8, 9 und 12 trägt der Bestand der
       Spezifikation die Entscheidung), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein (§3, Spalte *Folge*); je Nummer trägt der
+- [x] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein (§3, Spalte *Folge*); je Nummer trägt der
       Fall den Tag nur für den Teil, den die Festlegung nennt, und kein KDoc nennt mehr ein Ist neben der Festlegung.
       Die Mutation der geänderten Reaktion (Nr. 8), der Grenze der Sperrwechsel (Nr. 11) und des Abstands des
       Entfernens (Nr. 10) wird in einem eigenen Arbeitsbaum rot gesehen (§3 *Mutationen*).
-- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -340,6 +340,104 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+**Belege.** Spec-Review: [Report](../../../reviews/2026-12-18-slice-444-spec.md) in `6b34358a4` an `fb9a94ffd` (drei
+MEDIUM, ein INFO). Code-Review: [Report](../../../reviews/2026-12-18-slice-444-code.md) in `6318df5fa` an `29ee51f39`
+(zwei MEDIUM, vier INFO). Verifikation: [Bericht](../../../reviews/2026-12-18-slice-444-verifikation.md) in
+`3ad57d854` an `29ee51f39`, blockierend allein wegen F-1; M-4, M-5 und M-8 selbst gefahren und rot. Nachschau:
+[Report](../../../reviews/2026-12-18-slice-444-nachschau.md) in `dd5b9f28c` an `5172f4e8d`, nicht blockierend, vier
+INFO; sie prüft den Spec-Commit nach dem Review `928f588fe` (`SPEC-401` Nr. 3 c)) und schließt Code F-1, F-2 und
+Verifikation F-1, F-2; die eigene Mutation (Ende ohne gezählten Versuch) ist rot. Den Spec-Commit `3c195bfd6` nach dem
+Spec-Review hat das Code-Review gelesen. Validator: entfällt, der Slice ändert Festlegungen und Fälle, keinen
+Nutzwert, den ein realer Bedarf prüfen könnte.
+
+**Gates und Stempel.** `main` ist in `2c13693b6` und nach der Closure von slice-544 in `f90ea2ba9` zusammengeführt;
+der zweite Merge hatte allein in der Matrix einen Konflikt, `spec/specification.md` und `ProcessKernelFixture` liefen
+ohne Konflikt zusammen (slice-544 ändert die Spezifikation nicht; `SPEC-401` Nr. 3 c) steht in der Fassung dieses
+Slice, der Fall „Wechsel der Sperrmodi endet an der Grenze der Versuche“ von slice-544 prüft dieselbe Grenze für den
+Auslöser „Ergebnis des Schritts“). `make gates` ist auf dem Merge-Stand grün (Exit 0), die Stempel des Laufs sind in
+`e6b87284c` committet. `make stempel-check` darin meldet „Selbstprobe und Stempel gueltig“ und nennt keine Integrations-
+oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` war nicht nötig.
+`make spec-abdeckung` endet mit Exit 0 und 0 Befunden, die Matrix ist in `e907e41d1` committet.
+
+**E2E.** Kein Lauf. Der Diff gegen `main` nach dem letzten Merge berührt nichts unter `referenzanwendung/`, nichts
+vom Rahmen nach `SPEC-513` Anm. 6 Satz 3 und kein Skript eines E2E-Targets; nach `SPEC-542` Anm. 10 Nr. 7 löst er
+kein E2E aus ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Code-Review und Verifikation
+kamen zum selben Ergebnis.
+
+**Ausgang je Befund:**
+
+- Spec-Review F-1 (Log-Halbsatz in `SPEC-041` g) (4) ohne Träger): geschlossen in `3c195bfd6`, der Halbsatz entfällt.
+  Die Zusage selbst steht in `SPEC-123` e); Träger
+  [slice-063](../open/slice-063-log-der-ablehnungen.md), dessen §1 seit `3cdafa91f` die ganze Menge der Ablehnungen
+  von `DefaultAuthorizationStep` ohne Ereignis und ohne Log nennt (Systemaussteller, `TENANT_CONTEXT_MISSING`,
+  `TENANT_UNKNOWN`, `TENANT_SUSPENDED`, reservierte Aktion, `DENY`, `POLICY_UNAVAILABLE` ohne Lesesicht und bei `HIDE`,
+  Code einer gescheiterten Entscheidung ohne Stand) und §3 die Zeile für `blf-security`.
+- Spec-Review F-2 (Nr. 13 nur auf Einheitsebene): geschlossen, Fall über den Katalog („Umsetzung je Nummer“ Nr. 13).
+- Spec-Review F-3 (zwei Lesarten von „voll qualifiziert“): geschlossen in `3c195bfd6` (`Class.getName`).
+- Spec-Review F-4 und Code-Review F-2 und Verifikation F-1 (Rückwechsel und Grenze der Sperrwechsel als Ist im KDoc):
+  geschlossen in `928f588fe` und `9b14a748f` (Satz in `SPEC-401` Nr. 3 c), neuer Fall, Mutationen der Grenze rot).
+- Code-Review F-1 (Abstand des Entfernens ungeprüft): geschlossen in `9b14a748f`, Obergrenze in zwanzig Durchläufen,
+  beide Mutationen rot (Nachschau).
+- Code-Review F-3 (Rest ohne Form): beantwortet in §3 „Fall → Ziel“.
+- Code-Review F-4 (Log-Zusage ohne Code): Träger slice-063 wie bei Spec-Review F-1.
+- Code-Review F-5 („kein Ereignis“ bei `DENY` nur am Testdouble): Träger slice-063, §1 seit `4373dacb2`: Der Fall zu
+  `DENY` prüft zugleich, dass keine `AuditedAuthorizationRejection` entsteht.
+- Code-Review F-6 (`InitializationFailed` beim Aufbau): ohne Handlung, das Muster besteht in `Basiskomposition` und
+  `BrokerIntakeBinding`.
+- Verifikation F-2 (Mutation Nr. 8 ohne Beleg): geschlossen mit M-8 der Verifikation, die Tabelle „Mutationen“ nennt
+  beide Läufe.
+- Verifikation F-3 (`AuditChainVerification` fehlt in der Menge Nr. 8): ohne Handlung, ein Betreiberwerkzeug mit
+  eigenem Ausgang, keine Initialisierung der Komposition; die Menge in §3 gilt der Komposition.
+- Nachschau F-1 (`CONFLICT` neben `PERSISTENCE_UNAVAILABLE` aus `SPEC-441` Nr. 2 e)) und F-2 (Zeile von `SPEC-445`
+  ohne die Grenze der Wechsel): Spec-Schärfung, Träger
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  Nr. 21 (`3cdafa91f`), mit beiden Lesarten; der Slice entscheidet schon `SPEC-441` und liegt in derselben Welle.
+- Nachschau F-3 (Auslöser „gefundene Aufzeichnung“ der Grenze ohne Fall): geschlossen ohne neuen Fall. Den Auslöser
+  „Ergebnis des Schritts“ prüft seit dem Merge `f90ea2ba9` der Fall von slice-544 oben; beide Auslöser laufen durch
+  dieselbe Stelle in `applyWithRights`, eine Mutation trennt sie nicht.
+- Nachschau F-4 (KDoc „nach dem Abstand“): geschlossen in `2696b9783`, die KDocs nennen die geprüfte Obergrenze.
+- Nebenbefund aus §1 (`RelationChanged.v2` ohne auslösendes Objekt in `EventTrigger`, `SPEC-465` Nr. 4 nennt
+  `sourceId`): Träger [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md), Ziel seit
+  `3cdafa91f` mit diesem Satz.
+
+**Risiken aus §6:**
+
+- Risiko 1 (Stempel von `blf-catalog` ändern sich): eingetreten, erledigt im Slice; die geänderten Stempel sind mit
+  den Läufen committet (`AGENTS.md` §3.8), kein Folge-Slice nötig.
+- Risiko 2 (Tag am Fall schmaler als der Klassen-Tag): entfallen; die Tags stehen je Fall, `make spec-abdeckung`
+  endet ohne Befund.
+- Risiko 3 (Wand von `ProcessKernelTest`): entfallen; der neue Fall passt unter `MAX_LINES_PER_CLASS`,
+  `make solid-check` ist in `make gates` grün, kein Umzug.
+
+- **Was hat funktioniert:** Die Entscheidung je Nummer vor dem Code, mit Lesarten und geschlossenen Mengen: Zwölf der
+  dreizehn Nummern gingen ohne Rücklauf durch Review und Verifikation, und das Spec-Review fand vor dem Code die
+  einzige Zusage ohne Träger (Log in `SPEC-041` g) (4)).
+- **Was ging anders als geplant:** Nr. 11 brauchte zwei Runden. Der Plan sagte für denselben Fall „KDoc ohne Ist“ und
+  ließ in „Umsetzung je Nummer“ das Ist stehen; erst die Verifikation blockierte. Die Spezifikation ist das Zielbild:
+  Die Grenze der Wechsel kam als Satz in `SPEC-401` Nr. 3 c) dazu, der Code entsprach ihm schon, und ein Fall prüft
+  sie. Der Satz verwendet `TRANSACTION_MAX_ATTEMPTS` ein zweites Mal, ohne dass die Zeile der Konstante oder das Ende
+  in `SPEC-441` Nr. 2 e) folgte (Nachschau F-1, F-2).
+- **Steering-Loop-Eintrag:**
+  - *Benannte Spec-Lücke mit Träger:* Das Ende einer Ausführung über der Grenze der Sperrwechsel heißt in `SPEC-401`
+    Nr. 3 c) `CONFLICT`, das Ende erschöpfter Wiederholungen in `SPEC-441` Nr. 2 e) `PERSISTENCE_UNAVAILABLE`, und die
+    Zeile von `SPEC-445` nennt die zweite Verwendung der Konstante nicht. Träger: slice-448 Nr. 21.
+  - *Register erreicht 3×:* `BEO-ALL/praezisierung-laesst-lesart-offen` steht mit diesem Slice bei drei
+    Evidence-Dateien (slice-363, slice-380, slice-444); die Closure von [wave-004-kern](../wave-004-kern.md) liest den
+    Eintrag in ihren Steering-Loop-Einträgen.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-444.md` angelegt in
+  `BEO-ALL/praezisierung-laesst-lesart-offen` (Spec-Review F-3; jetzt 3×),
+  `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger` (Spec-Review F-1, Code-Review F-4),
+  `BEO-ALL/tragende-stelle-ohne-fall` (Spec-Review F-2, Code-Review F-5, Nachschau F-3),
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (Code-Review F-2, Verifikation F-1),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-1, Nachschau F-4),
+  `BEO-ALL/abschliessende-liste-unvollstaendig` (Verifikation F-3) und
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (Verifikation F-2). Keine neue Klasse. Ohne Eintrag: Code-Review F-3
+  und F-6 (ohne Handlung) und Nachschau F-1 und F-2 (Spec-Schärfung mit Träger slice-448, oben).
+- **Folge-Slices:** keiner neu. Getragen von bestehenden Slices, je mit dem Satz im Plan: slice-063 (§1, §3),
+  slice-061 (Ziel), slice-448 (Nr. 21).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
