@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Die Bedrohung zu `SEC-53` und `THR-046` an der Grenze `ARC-004` mit `ARC-087` steht im Wortlaut in
 [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), der sie mit
-[slice-544](../next/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
+[slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
 [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) mindert. Dieser Slice legt die Grundlage, auf
 der die Wahl entscheidet; er mindert die Bedrohung nicht selbst.
 
@@ -52,7 +52,7 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
   und das Beispiel mit `OWN_ADVANTAGE_REJECTED` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md).
   Dieser Slice führt `followUpOf` und `processBasis` als Felder; befüllt werden sie erst mit der Standwahl.
-- Wegwechsel mit Rückwechselgrenze und K-1 — [slice-544](../next/slice-544-wegwechsel-mit-rueckwechselgrenze.md).
+- Wegwechsel mit Rückwechselgrenze und K-1 — [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md).
   Dieser Slice führt `pathChanges` und `branchReturns`; fortgeschrieben werden sie erst mit dem Wegwechsel.
 - Eigenänderungen mit Positionsbelegen, K-2 und Eigenwirkung —
   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), nach dem Objektbefehl aus
@@ -344,7 +344,7 @@ Die DoD bleibt bis zur Entscheidung des Planners unverändert; kein Liefer-Punkt
 - **Planänderung 2026-12-17** (Planner): Zerlegung nach dem Startabgleich, Rückführung „zu groß“. Dieser Slice behält
   Teil a) und bleibt in `in-progress/`; §1, §2, §3 (Tabelle oben), §4, §5 und §6 sind darauf zurückgezogen. Teil b)
   trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
-  [slice-544](../next/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
+  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), alle in `open/`. Die Kandidatenauswertung,
   der Vertrag nach `SPEC-457` Nr. 5 und die JVM-kompatible Bindung an `StepInputs` gehen an slice-543. Audit und Trace
   (`processSelection`, `processBasis`) entstehen in slice-543 und werden in slice-544 (Wegwechsel) und slice-545
@@ -440,7 +440,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **Umfang.** Der Slice umfasst nach der Planänderung vom 2026-12-17 allein Teil a) (Instanzgrundlage); kein Teil bleibt
 offen. Teil b) trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
-[slice-544](../next/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
+[slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
 [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), je mit eigenem Ziel und eigener DoD in
 `open/`.
 

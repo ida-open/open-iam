@@ -161,7 +161,7 @@ Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandante
 aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, liegt
 [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) mit dem Kandidatenweg in `done/`; führt das
 Profil über
-einen `BRANCH`, auch [slice-544](../next/slice-544-wegwechsel-mit-rueckwechselgrenze.md), und schreibt es mit einem
+einen `BRANCH`, auch [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md), und schreibt es mit einem
 Objektbefehl am auslösenden Objekt, auch [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
