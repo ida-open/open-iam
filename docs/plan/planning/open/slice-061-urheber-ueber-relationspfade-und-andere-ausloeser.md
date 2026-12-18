@@ -45,7 +45,10 @@ Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den 
 
 **Ziel:** Die Urheber, die eine Instanz bei ihrer Wirkung trägt, umfassen auch die Urheber der Objekte und Beziehungen,
 die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, entscheidet eine Folge-Entscheidung zur
-Entscheidung über das auslösende Objekt; bis dahin ist der Ausgang dieser Bedrohung *offen*.
+Entscheidung über das auslösende Objekt; bis dahin ist der Ausgang dieser Bedrohung *offen*. Dazu gehört der Auslöser
+`RelationChanged.v2`: `EventTrigger` liest dort kein auslösendes Objekt, die Tabelle von `SPEC-465` Nr. 4 nennt
+`sourceId`; die Entscheidung legt fest, ob und als was die Instanz die Quelle der Relation liest, und der Fall der DoD
+mit `RelationChanged.v2` prüft es (Eingang: slice-444 §1).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

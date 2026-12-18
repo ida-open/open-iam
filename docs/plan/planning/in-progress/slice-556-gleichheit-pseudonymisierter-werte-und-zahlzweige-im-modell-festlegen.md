@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 4 und 8 c) · `SPEC-238` Nr. 1 · `SPEC-235` Nr. 7 b) · `SPEC-186` Nr. 5 ·
 `SPEC-460` Nr. 5 und 6 · `SPEC-386` Nr. 4 a).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-556`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-18.
 
@@ -62,18 +62,20 @@ die Zusage, folgt der Code. Ist der Wortlaut falsch oder lückenhaft, wird er ko
 **Bündelung:** Beide Fragen liegen in der Auswertung von Bedingungen, die Entscheidung und Änderungsvergleich teilen
 (`ExpressionValues`). Beide entscheidet der Architect vor dem Code. Die dritte Frage aus slice-364 §6 betrifft das
 fehlende Argument unter Vergleich, Logik und `containsItem` (`SPEC-460` Nr. 10 a) gegen `SPEC-385` Nr. 4). Sie trägt
-[slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der dieselbe Lesart
+[slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der dieselbe
+Lesart
 schon festlegt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein fehlendes Argument unter Vergleich, Logik, `containsItem`, `isNull` und `coalesce` —
-  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) legt die Lesart von
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) legt die Lesart
+  von
   `SPEC-385` Nr. 4 fest.
 - Keine Gleichheitsauswahl über pseudonymisierte Attribute (`SPEC-238` Nr. 3) —
-  [slice-305](slice-305-typisierte-gleichheitsauswahl-anbinden.md).
+  [slice-305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
 - Kein Schreiben der Gleichheitsformen (`SPEC-235` Nr. 7 a)) —
-  [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
 - Keine weitere Verwendung pseudonymisierter Werte im Modell über `SPEC-186` Nr. 5 hinaus — die Menge ist geschlossen.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
   Zusage als [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
@@ -158,7 +160,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): slice-364 liegt in `done/` und ist nach `main` gemergt. Kein Slice in
 `in-progress/` ändert `ExpressionValues.kt`, vor allem nicht
-[slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md). Für den Code-Teil
+[slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md). Für den
+Code-Teil
 gilt dazu: Die Festlegung in §2 steht mit Spec-Commit im Zweig, und die Spalte der Erwartung in §3 ist gefüllt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

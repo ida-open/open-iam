@@ -65,11 +65,22 @@ class EventTriggerTest {
         assertNull(EventTrigger.of(entry).subjectId)
     }
 
+    /**
+     * Fehlt einer Outbox-Zeile `RoleAssignmentChanged.v1` das Pflichtfeld `payload.identityId`, ist sie nicht lesbar:
+     * `EventTrigger.of`, das Lesen der Zeile ohne Messaging-Adapter, wirft `UnreadableEvent`, eine Ausnahme ohne
+     * Fehlercode. Dass dabei keine Instanz entsteht und die Ausnahme den Schreiber in seiner Transaktion erreicht,
+     * prüft `ProcessKernelTest` „eine nicht lesbare Zeile legt keine Instanz an und erreicht den Schreiber“; den
+     * Brokerweg prüft `ProcessBrokerIntakeTest` in `blf-testing`.
+     *
+     * @spec SPEC-440 Nr. 6 h)
+     * @spec SPEC-465 Nr. 4
+     */
     @Test
     fun `ein Inhalt ohne payload des Typs ist ein Fehler des Schreibers`() {
         val entry = Events.entry("RoleAssignmentChanged.v1", assignmentId, mapOf("state" to "ACTIVE"), "corr", at)
 
-        assertThrows<UnreadableEvent> { EventTrigger.of(entry) }
+        val failure = assertThrows<UnreadableEvent> { EventTrigger.of(entry) }
+        assertEquals("identityId", failure.field)
     }
 
     /**

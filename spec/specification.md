@@ -1042,9 +1042,13 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Messaging-Adapter in derselben Transaktion `ProcessStarter` mit der Zeile, wie sie in der Outbox steht; ist kein
      Prozesskern gebunden, hängt er allein an. `ProcessStarter` bestimmt das auslösende Objekt, `typeId`,
      `relationTypeId` und `change` selbst aus Umschlag und Inhalt nach SPEC-465 Nr. 4 und legt die Instanzen nach
-     SPEC-462 Nr. 2 an; der Schreiber übergibt das Objekt nicht. Mit Messaging-Adapter ruft `ProcessStarter` allein die
-     Verarbeitung der Rolle `process` (SPEC-429 Nr. 5 d)), über dieselben Bytes und dieselbe Ableitung. Ein Schreiber
-     kennt den Prozesskern nicht.
+     SPEC-462 Nr. 2 an; der Schreiber übergibt das Objekt nicht. Fehlt ein Feld, das `ProcessStarter` dafür liest,
+     oder verletzt es die Form nach SPEC-465 Nr. 1 und Nr. 4, ist die Zeile nicht lesbar: Ohne Messaging-Adapter legt
+     `ProcessStarter` keine Instanz an und wirft eine Ausnahme ohne Fehlercode, die den Schreiber in seiner
+     Transaktion erreicht (Programmfehler des Schreibers); über den Broker empfangen, ist sie eine nicht lesbare
+     Nachricht (SPEC-429 Nr. 6). Mit Messaging-Adapter ruft `ProcessStarter` allein die Verarbeitung der Rolle
+     `process` (SPEC-429 Nr. 5 d)), über dieselben Bytes und dieselbe Ableitung. Ein Schreiber kennt den Prozesskern
+     nicht.
    - i) `CatalogView.deletionDeclarations` liefert für einen registrierten Zieltyp alle auf ihn gerichteten
      Relationsdeklarationen aus derselben Typregistrierung wie `snapshot` und `relation`, jede Relationsart einmal,
      einschließlich verwalteter Relationsarten und solcher mit gleichem Quell- und Zieltyp. `participantRequired` ist
@@ -2187,7 +2191,9 @@ Pakets wird nicht ausgewertet.
   - (4) **Berechtigung:** `submit` verlangt `rulepackage.submit`, `activate` `rulepackage.activate` aus der Policy des
     Mandanten (Deny-by-default, SPEC-126), geprüft vor den Inhalten. Für das Berechtigungsmodell gilt stattdessen
     SPEC-384 Nr. 6; Pakete der Installation sind allein ihr Modell und werden im Verwaltungskontext (SPEC-301 Nr. 3)
-    übergeben. Bei einem Modell gelten zusätzlich Inhaltsprüfung und Prüffälle (SPEC-384 Nr. 3 bis Nr. 5).
+    übergeben. Bei einem Modell gelten zusätzlich Inhaltsprüfung und Prüffälle (SPEC-384 Nr. 3 bis Nr. 5). Verweigert
+    die Policy `submit` oder `activate` eines Regelpakets (`ACCESS_DENIED`), ist das keine Abweisung nach e): Es
+    entsteht kein Ereignis nach h).
   - (5) Entgegennahmen und Zähler stehen im Grundschema von `blf-catalog` (`blf_rule_package_receipt` je Mandant,
     `blf_installation_package_receipt` der Installation, SPEC-446 Nr. 5).
 - h) **Audit:** `submit` und `activate` erzeugen `RULE_PACKAGE_CHANGE` (SPEC-123, bei der Installation SPEC-352) mit
@@ -2395,7 +2401,9 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      `TENANT_CONTEXT_AMBIGUOUS`.
    - b) Der Mandant ist bekannt und aktiv: Der Mandantensatz (SPEC-301 Nr. 1) wird in der Transaktion des Aufrufs
      gelesen. Ein unbekannter oder gelöschter Mandant ergibt `TENANT_UNKNOWN`, ein gesperrter (`SUSPENDED`,
-     `DELETION_PENDING`) `TENANT_SUSPENDED`.
+     `DELETION_PENDING`) `TENANT_SUSPENDED`. Eine `tenantId` ohne die Form nach SPEC-301 Nr. 1 a) führt der
+     Mandantensatz nie (dort `TENANT_ID_INVALID`): Sie ergibt `TENANT_UNKNOWN`, bevor der Aufruf eine Transaktion
+     beginnt, ohne den Satz zu lesen.
    - c) Die Identität des Principals (SPEC-346 Nr. 3) und ihr Zustand, dann die Berechtigung im Mandanten des Aufrufs
      (SPEC-382 Nr. 2, SPEC-126); danach gilt die Prüfreihenfolge der jeweiligen Operation (SPEC-126, SPEC-235 Nr. 4).
    - d) Die Fehler nach a) und b) haben keine Wirkung: keine Mutation, kein Ereignis, kein Auftrag, kein Zielaufruf. Die
@@ -4212,7 +4220,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Schritt entspricht dieselbe Kennung. Ein nach bestätigtem Wegwechsel erneut erreichter Schritt erhält eine
      neue. Ein Rollback verbraucht keine Zahl. Activities behalten die Kennungen nach SPEC-462 Nr. 5 und
      nach der Ordnungszahl ihrer Befehle. Eine Wiederholung liefert das erste `CommandResult` ohne Inhaltsvergleich
-     (SPEC-443 Nr. 6).
+     (SPEC-443 Nr. 6). Sie ändert nichts Rechterelevantes und sperrt den Rechtezähler deshalb geteilt (SPEC-386
+     Nr. 6): Hat der Schritt ihn vorab erhöhend gesperrt und findet er danach die Aufzeichnung der `commandId`,
+     beginnt er nach dem Rollback mit geteilter Sperre neu. Verlangt umgekehrt der Schritt eine Erhöhung, während er
+     geteilt sperrt, beginnt er mit erhöhender Sperre neu, weil keine Transaktion den Rechtezähler nach einer
+     späteren Sperre nimmt (SPEC-386 Nr. 6). Die Ausführung bis zu einem solchen Neubeginn zählt nicht gegen
+     `TRANSACTION_MAX_ATTEMPTS` (SPEC-441 Nr. 2 e)); Konflikte vor und nach ihm zählen gemeinsam. Die Wechsel der
+     Sperre zählen je Ausführung des Schritts, gleich ob eine Wiederholung oder das Ergebnis des Schritts sie
+     auslöst: Höchstens `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) Wechsel beginnen neu. Verlangt der Schritt danach einen
+     weiteren, endet die Ausführung ohne Wirkung mit `CONFLICT` und ist ein gescheiterter Versuch nach `retryPolicy`
+     (SPEC-462 Nr. 7).
    - d) **Kein eigener Principal:** Während eine Activity läuft, weist jeder Driving Port des Frameworks einen ändernden
      Aufruf aus ihrem Ausführungskontext mit `ACCESS_DENIED` ab; der Kontext gilt für ihren Thread bzw. ihre Coroutine
      und für alle, die sie daraus startet. Außerdem importiert kein Modul einer Activity einen Driving Port
@@ -7265,7 +7282,9 @@ timeoutPolicy     { stepTimeoutSeconds }
      Wirkpfads eine zulässige Nachfolgefassung oder eine vom Betreiber bestätigte Behandlung offener Instanzen.
      Die Gegenfälle prüfen `CREATE_OBJECT` am Ziel, darüber hinaus bei expliziter und impliziter Fortsetzung
      sowie hinter einem verschachtelten Branch. Eine Anlage vor dem Rückkehrbereich bleibt zulässig und wirkt
-     einmal.
+     einmal. Die Prüfung läuft bei der Übergabe und bei der Aktivierung eines Stands; beim Laden eines gespeicherten
+     Stands (SPEC-041 d)) und beim Lesen der aktiven Stände anderer Pakete für die gemeinsame Prüfung (SPEC-461
+     Nr. 2 a)) läuft sie nicht, sodass eine bereits aktive betroffene Fassung lesbar bleibt.
 2. **Auslöser und auslösendes Objekt:** Welches Objekt ein Ereignis auslöst, nennt SPEC-465.
    - a) `typeId` filtert bei `ObjectChanged.v2` und bei deklarierten Ereignissen nach `payload.typeId`; bei einem
      Ereignis mit festem Typ des Objekts ist es entbehrlich und sonst gleich. `relationTypeId` steht allein bei
@@ -7340,7 +7359,10 @@ timeoutPolicy     { stepTimeoutSeconds }
    - e) **Entfernen:** Ein Worker (`blf-process`, `adapter.driving`) entfernt abgelaufene Einträge über
      `PROCESS_CLEANUP` (SPEC-486), nach der Initialisierung und im Abstand `EVENT_CAUSES_CLEANUP_INTERVAL` (SPEC-419),
      je Mandant in Gruppen von höchstens `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420) je Transaktion, idempotent, auch
-     in gesperrten und zur Löschung vorgemerkten Mandanten (Ausnahme zu SPEC-301 Nr. 6 a)).
+     in gesperrten und zur Löschung vorgemerkten Mandanten (Ausnahme zu SPEC-301 Nr. 6 a)). Führt derselbe Worker
+     daneben `PROCESS_STEP` bzw. `PROCESS_WAKE` (SPEC-454 Nr. 4 und Nr. 7), hält ein gescheiterter Aufruf der einen
+     Arbeit die andere nicht auf, und der Worker endet nicht: Das Entfernen ruft er nach dem Abstand erneut, die andere
+     Arbeit im nächsten Durchlauf.
    - f) Ein Eintrag trägt keinen Inhalt über die Felder hinaus. Das gilt mit und ohne Messaging- und
      Prozess-Adapter. Nachweis: SEC-91 und SEC-92 (SPEC-057).
 7. **Fristen:** `timeoutSeconds` und `durationSeconds` liegen zwischen 1 und 315360000, `maxAttempts` zwischen 1 und
@@ -24391,6 +24413,17 @@ Gegenstand der Abschnitte dieses Kapitels:
    - f) Ein Fehler der Deklaration, auch eine fehlende Annotation und ein nicht unterstützter Typ, endet mit
      `TYPE_REGISTRATION_INVALID` und dem Feldpfad `typeId.attributeId` ohne Wert; die Registrierung scheitert als
      Ganzes, ohne Teilzustand.
+     - (1) **Provider:** Ein Provider (Nr. 4 a)), der sich nicht laden lässt oder dessen Liste der Typklassen sich
+       nicht lesen oder nicht laden lässt, ist ein Fehler der Deklaration seines Typmoduls.
+     - (2) **Feldpfad ohne `typeId`:** Fehlt eine gültige `typeId`, steht an ihrer Stelle der binäre Name der Klasse
+       (der Typklasse bzw. des Providers), wie ihn `Class.getName` liefert, bei einer verschachtelten Klasse also
+       `a.b.Aussen$Innen`; bei einem Provider, den der `ServiceLoader` nicht laden kann, steht dort
+       `TypeModuleProvider`.
+     - (3) **Meldung:** Die Meldung des Fehlers beginnt mit dem Feldpfad und `: `. Der Grund danach nennt keinen
+       Wert der Deklaration; sein Wortlaut ist nicht festgelegt.
+     - (4) **Mehrere Fehler:** Gemeldet wird der Fehler mit dem kleinsten Feldpfad (Vergleich der Zeichen nach ihrem
+       Wert in UTF-16), sodass dieselben Typmodule in jeder Reihenfolge denselben Feldpfad melden (Nr. 4 d)). Eine
+       Relation oder Erweiterung, deren Ziel ein Typ mit fehlerhafter Klasse ist, ergibt keinen eigenen Fehler.
    - g) **Felder ohne `kotlin-reflect`:** Die Typregistratur liest eine Kotlin-Klasse allein mit der Java-Reflection;
      `kotlin-reflect` steht nicht in der Allowlist von `blf-catalog` (SPEC-076). Der Name eines Attributs ist der Name
      des Felds an der Stelle des Konstruktorparameters; die Felder stehen in der Reihenfolge der Deklaration, in der
@@ -24726,9 +24759,10 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    gleichem Zahlenwert ist als Änderung kompatibel.
    `classification` des Ergebnisses ist `INCOMPATIBLE`, wenn eine Änderung es ist. Die Funktion braucht weder
    Initialisierung noch Sicherheitskontext. Sie liest weder Datenbank noch Bestand, ändert nichts und veröffentlicht
-   nichts. Zwei Snapshots mit gleicher `version` sind kompatibel mit leerer Liste. Was eine Anwendung mit dem Ergebnis
-   tut, etwa Bestand migrieren oder die Änderung ablehnen, ist ihre Sache; das Framework migriert nichts und lehnt
-   nichts ab. Die Klassifikation kennt zwei Mengen:
+   nichts. Zwei Snapshots mit gleicher, nicht leerer `version` sind kompatibel mit leerer Liste. Eine leere `version`
+   ist keine Versionskennung nach Nr. 2; ein Snapshot mit leerer `version` wird nach seinem Inhalt verglichen. Was
+   eine Anwendung mit dem Ergebnis tut, etwa Bestand migrieren oder die Änderung ablehnen, ist ihre Sache; das
+   Framework migriert nichts und lehnt nichts ab. Die Klassifikation kennt zwei Mengen:
    - a) *Kompatibel* sind ein neuer Typ, ein neues nullbares Attribut, eine neue Relation mit `min` 0, ein weiterer
      Wertebereich, eine größere Länge oder der Wegfall von `@Size(max)`, eine kleinere oder entfallene Mindestlänge
      `@Size(min)`, eine weitere Kardinalität (`min` nicht größer, `max` nicht kleiner; ein fehlendes `max` ist
@@ -27582,6 +27616,9 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: `lock` des Vertrags `AssignmentRevision` sperrt den Schlüssel auch ohne Datensatz und legt keinen Zähler an; Aufruf vor den Prüfungen bei der Standwahl (SPEC-341 Nr. 11 b) und c)) |
 | 2026-12-18 | Befehle eines Prozesses: `execute` allein außerhalb der Standwahl, Kern ohne Standwahl ohne Bindung unter Nr. 4, Schritt ohne Bindung auf dem `EVALUATION_ERROR`-Pfad (SPEC-401 Nr. 3 b)) |
 | 2026-12-18 | Befehle eines Prozesses: Eine Instanz unter `ObjectChanged.v2` ohne Ereignisgrundlage folgt beim frischen Befehl der fehlenden Herkunft statt `execute` (SPEC-401 Nr. 3 b), SPEC-124) |
+| 2026-12-18 | Reaktionen an den Rändern von Typregistrierung, Mandantenprüfung, Snapshot-Vergleich und Prozesskern: Provider als Deklaration seines Typmoduls, Feldpfad ohne `typeId`, Form der Meldung, kleinster Feldpfad bei mehreren Fehlern ohne Folgefehler (SPEC-253 Nr. 4 f)); `tenantId` ohne Form ist `TENANT_UNKNOWN` ohne Transaktion (SPEC-300 Nr. 3 b)); leere `version` im Vergleich (SPEC-255 Nr. 3); nicht lesbare Zeile an `ProcessStarter` (SPEC-440 Nr. 6 h)); verweigertes `submit` und `activate` eines Regelpakets ohne Ereignis (SPEC-041 g) (4)); Wiederholung eines Prozessbefehls mit geteilter Sperre und Neubeginn ohne Versuch (SPEC-401 Nr. 3 c)); Prüfung der Rückkehrziele allein bei Übergabe und Aktivierung (SPEC-462 Nr. 1 a)); gescheiterte Arbeit des Prozess-Workers hält die andere nicht auf (SPEC-462 Nr. 6 e)); betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| 2026-12-18 | Feldpfad ohne `typeId` nennt den binären Namen der Klasse (SPEC-253 Nr. 4 f) (2)); eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets sagt nichts mehr über das Log (SPEC-041 g) (4)) |
+| 2026-12-18 | Befehle eines Prozesses: Ein Schritt, der geteilt sperrt und eine Erhöhung verlangt, beginnt mit erhöhender Sperre neu; höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel der Sperre je Ausführung des Schritts, danach `CONFLICT` als gescheiterter Versuch (SPEC-401 Nr. 3 c)) |
 | 2026-12-18 | Prozessinstanz, Befehle eines Prozesses und Prozess-Port: Folgeinstanz je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version; `followUpOf` nennt den Schritt der ersten Anlage; Bestehen per Abfrage am Anlageschlüssel; ein Nachschritt bindet bestehende Folgezeilen, bei gleichem Schlüssel die mit der kleinsten Kennung (SPEC-124, SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
 | 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
 | 2026-12-18 | Befehle eines Prozesses und Prozess-Port: keine zweite Folgeinstanz zum selben Ereignis, wenn eine ihren Folgeschlüssel trägt; die weitere Folgeinstanz eines Kerns vor dem Nachschritt entsteht allein bei einer Wahl nach SPEC-401 Nr. 4 f) (SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |

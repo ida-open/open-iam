@@ -15,7 +15,6 @@ import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import java.net.URLClassLoader
 import java.nio.file.Files
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -165,9 +164,10 @@ class TypeRegistryTest {
     }
 
     /**
-     * Der Fehlercode eines nicht ladbaren Providers gilt so im Code; die Spezifikation nennt den Fehler der Deklaration.
+     * Ein Provider, den der `ServiceLoader` nicht laden kann, endet mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad
+     * `TypeModuleProvider`.
      *
-     * @spec SPEC-253 Nr. 4 f)
+     * @spec SPEC-253 Nr. 4 f) (1) und (2)
      */
     @Test
     fun `ein Provider, der sich nicht laden lässt, scheitert wie ein Fehler der Deklaration`() {
@@ -182,10 +182,10 @@ class TypeRegistryTest {
     }
 
     /**
-     * Der Fehlercode eines Providers, dessen Typliste sich nicht lesen lässt, gilt so im Code; die Spezifikation nennt
-     * den Fehler der Deklaration.
+     * Ein Provider, dessen Liste der Typklassen sich nicht lesen lässt, endet neben einem gültigen Typmodul mit
+     * `TYPE_REGISTRATION_INVALID` und dem binären Namen der Providerklasse (`Class.getName`) als Feldpfad.
      *
-     * @spec SPEC-253 Nr. 4 f)
+     * @spec SPEC-253 Nr. 4 f) (1) und (2)
      */
     @Test
     fun `ein Provider, dessen Liste sich nicht lesen lässt, scheitert als Ganzes`() {
@@ -194,6 +194,6 @@ class TypeRegistryTest {
         }
         val failure = assertThrows<BlfException> { TypeRegistry.register(listOf(ScalarsModule(), broken)) }
         assertEquals(ErrorCode.TYPE_REGISTRATION_INVALID, failure.code)
-        assertNotNull(failure.message)
+        assertTrue(failure.message!!.startsWith("${broken.javaClass.name}: "), failure.message)
     }
 }

@@ -44,6 +44,7 @@ class TypeRegistryInvalidTest {
 
     private fun one(type: Class<*>, path: String) = listOf(type) to path
 
+    /** @spec SPEC-253 Nr. 4 f) (2) */
     @Test
     fun `eine Klasse ohne Annotation oder mit ungültiger typeId nennt den Klassennamen`() {
         check(
@@ -148,6 +149,7 @@ class TypeRegistryInvalidTest {
         )
     }
 
+    /** @spec SPEC-253 Nr. 4 f) (3) */
     @Test
     fun `die Meldung nennt einen Grund und keinen Wert der Deklaration`() {
         val message = failure(RangeBadText::class.java).message!!
@@ -156,7 +158,10 @@ class TypeRegistryInvalidTest {
     }
 
     /**
-     * Welcher Fehler bei mehreren gemeldet wird, der kleinste Feldpfad, gilt so im Code; die Spezifikation nennt es nicht.
+     * Von drei Fehlern verschiedener Klassen wird der mit dem kleinsten Feldpfad gemeldet, in beiden Reihenfolgen der
+     * Klassen mit derselben Meldung.
+     *
+     * @spec SPEC-253 Nr. 4 f) (4)
      */
     @Test
     fun `mehrere Fehler melden den kleinsten Feldpfad, in jeder Reihenfolge der Klassen`() {

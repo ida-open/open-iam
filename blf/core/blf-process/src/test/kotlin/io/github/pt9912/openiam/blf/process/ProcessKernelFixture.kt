@@ -118,7 +118,12 @@ abstract class ProcessKernelFixture {
     /** Ist es wahr, werfen Auswertung, Handler und Sperrwahl ihre Ausnahme aus einem vermerkenden Ladevertrag. */
     protected var loadNoted = false
     protected val correlations = mutableListOf<String>()
-    protected val listed = mutableListOf<TenantState?>()
+
+    /** Zustand je Mandant; ein Mandant ohne Eintrag ist `ACTIVE`. */
+    protected val tenantStates = linkedMapOf(tenant to TenantState.ACTIVE)
+
+    /** Mandant je Instanz aus `insert`; eine Instanz ohne Eintrag gehört [tenant]. */
+    private val rowTenants = mutableMapOf<String, TenantId?>()
 
     protected val assignmentFields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
         FieldDeclaration("roleId", AttributeType.UUID, required = true))
@@ -159,7 +164,9 @@ abstract class ProcessKernelFixture {
             if (table == ProcessKernel.TABLE) rows[(key.single() as RecordValue.Uuid).value.toString()] else null
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
-            rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
+            val id = (record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()
+            rows[id] = record
+            rowTenants[id] = tenantId
         }
 
         override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record): Boolean {
@@ -196,12 +203,15 @@ abstract class ProcessKernelFixture {
                 "blf_expected_event_correlation" -> expectedEvents.values.filter {
                     listOf(it.fields["correlation_id"]) == query.equals
                 }
-                ProcessKernel.START_INDEX -> rows.values.filter { listOf(it.fields["start_key"]) == query.equals }
-                else -> rows.values.filter {
-                    it.fields["status"] == query.equals.single() &&
-                        (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
+                ProcessKernel.START_INDEX -> rows.filter { (id, row) ->
+                    rowTenants.getOrDefault(id, tenant) == tenantId && listOf(row.fields["start_key"]) == query.equals
+                }.values
+                else -> rows.filter { (id, row) ->
+                    rowTenants.getOrDefault(id, tenant) == tenantId &&
+                        row.fields["status"] == query.equals.single() &&
+                        (row.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
                             (query.to!!.value as RecordValue.DateTime).value
-                }
+                }.values
             }
             return RecordPage(matching.take(query.limit))
         }
@@ -326,7 +336,7 @@ abstract class ProcessKernelFixture {
         tenants = object : TenantRegistry {
             override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant {
                 lockOrder += "tenant"
-                return Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH)
+                return Tenant(tenantId, tenantStates[tenantId] ?: TenantState.ACTIVE, 1, Instant.EPOCH)
             }
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
@@ -334,11 +344,9 @@ abstract class ProcessKernelFixture {
             override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
                 error("nicht gebraucht")
 
-            override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
-                listed += state
-                return listOf(Tenant(tenant, TenantState.ACTIVE, 1,
-                    Instant.EPOCH)).filter { state == null || it.state == state }
-            }
+            override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
+                tenantStates.map { (id, current) -> Tenant(id, current, 1, Instant.EPOCH) }
+                    .filter { state == null || it.state == state }
         },
         records = records,
         catalog = object : CatalogView {
