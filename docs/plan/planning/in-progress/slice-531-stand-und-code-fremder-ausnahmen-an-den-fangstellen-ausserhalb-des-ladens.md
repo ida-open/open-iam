@@ -140,8 +140,8 @@ Die Menge der Fänge gegen §1: Außerhalb der Ladestellen fangen `RulePackageCa
 `ObjectTransactions.executePrepared`, `RecalculationRunner.expireFailure` und `processJob`,
 `RuleActivationWork.verifiedStand`, `ObjectComponent.checkActiveModel`, `ObjectProcessRelationCommands.checkActiveModel`
 und `DefaultAuthorizationStep.authorize`. Das sind die Stellen aus §1, keine fehlt und keine kommt hinzu. Die übrigen
-Fänge sind Ladestellen (`TenantModelPolicy`, `PackageApprovals.keys`, `RulePackageCatalog.checked`, `PackageContentReader`)
-oder liegen in `ProcessKernel` und `ProcessClaimPlanner` (§1, slice-376).
+Fänge sind Ladestellen (`TenantModelPolicy`, `PackageApprovals.keys`, `RulePackageCatalog.checked`,
+`PackageContentReader`) oder liegen in `ProcessKernel` und `ProcessClaimPlanner` (§1, slice-376).
 
 Eine Ladestelle derselben Klasse fehlt in der Liste von slice-376: `RulePackageCatalog.modelCandidate` gibt **jeder**
 `BlfException` aus seinem Block den Stand, auch einer aus `RecordStore` beim Lesen des Lebenszyklus. Die Aktivierung
@@ -209,8 +209,8 @@ Vermerk ändert keinen Typ und keinen Weg außerhalb der Fangstellen.
   mit einem Code außerhalb von `RULE_SNAPSHOT_UNAVAILABLE` und `POLICY_*` → die Übernahme scheitert mit dem Code ohne
   Stand, kein Ladeaudit, Auftrag unverändert.
 - A1 `RuleActivationWork.verifiedStand`, eigen: `standAt` wirft `RejectedRulePackageLoad` → Ladeaudit; Kontrolle
-  `RuleActivationWorkTest`. A2: Der Fang umfasst allein `standAt`; die übrigen Verträge des Laufs liegen außerhalb. Fall:
-  `ObjectStoreReads.page` wirft `RejectedRulePackageLoad` → kein Ladeaudit, die Ausnahme verlässt den Lauf.
+  `RuleActivationWorkTest`. A2: Der Fang umfasst allein `standAt`; die übrigen Verträge des Laufs liegen außerhalb.
+  Fall: `ObjectStoreReads.page` wirft `RejectedRulePackageLoad` → kein Ladeaudit, die Ausnahme verlässt den Lauf.
 - S1 `DefaultAuthorizationStep.authorize`, eigen: `PolicyPort.decide` wirft `RejectedModelLoad` →
   `AuditedAuthorizationRejection` mit `POLICY_UNAVAILABLE` und Ereignis `LOADED`. S2 fremd: `PolicyDataSource.view`
   wirft `RejectedModelLoad` → `BlfException(POLICY_UNAVAILABLE)` ohne Stand und ohne Ereignis; `SPEC-382` Nr. 1 b)
@@ -270,9 +270,9 @@ Fang auf die Operation.
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) („beim Laden …
 abgelehnt … und der Vorfall wird auditiert“) halten die Kontrollen je Stelle; jeder fremde Fall wird rot, wenn die
 Fangstelle der fremden Ausnahme Stand oder Ereignis gibt. Punkt n) von
-[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (Audit einer Abweisung, ausgeführt
-in `SPEC-442`) halten O1 und O2. Happy Path und Boundary beider Anforderungen betreffen das Laden nicht; der Slice
-ändert dort nichts.
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (Audit einer Abweisung,
+ausgeführt in `SPEC-442`) halten O1 und O2. Happy Path und Boundary beider Anforderungen betreffen das Laden nicht;
+der Slice ändert dort nichts.
 
 ## 4. Trigger
 
