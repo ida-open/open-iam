@@ -129,7 +129,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | update | Weg mit genommenen Branches und Lesemenge je Regelschritt; Rückwechselgrenze als Grund `RETURN_LIMIT` der Wahl |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Wegwechsel statt Zwischenausgang, auch nach dem Rückgriff auf O; Folgeinstanz und `PROCESS_STEP_SELECTION` mit Branch im selben Commit |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt` | neu | Ziel des ersten abweichenden `BRANCH`, Regelergebnisse davor, `path_changes` und `branch_returns` |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt` | update | Fälle der Tabelle unten; drei Fälle des Zwischenausgangs werden zu Wegwechsel-Fällen (Fall → Ziel) |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt` | update, neu | Fälle der Tabelle unten; drei Fälle des Zwischenausgangs werden zu Wegwechsel-Fällen (Fall → Ziel). Der Kern im Speicher zieht in `StandwahlFixture`, die Wegwechsel-Fälle in eine eigene Klasse (Schwelle `MAX_LINES_PER_CLASS` je Klasse) |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Beispiel der Bedrohung mit Wegwechsel statt Zwischenausgang; K-1 in beiden Aufrufreihenfolgen am produktiven `advance` |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-47 aufgelöst |
 | `docs/user/regelpakete.md` | update | Wegwechsel aus Sicht des Regelpakets |
@@ -172,7 +172,8 @@ entsteht nur an einem fälligen Schritt einer laufenden Instanz. Bedrohung, ADR 
   am zweiten Schritt anlegen.
 
 **Zustands- und Satztabelle** (`SPEC-401` Nr. 4 c) bis h), Nr. 3 c), `SPEC-124`, `SPEC-123`). Fälle in
-`ProcessStandwahlTest` (U) bzw. `ProzessStandwahlPostgresTest` (D); Mutation je Zelle in einer Wegwerfkopie.
+`ProcessStandwahlTest` bzw. `ProcessWegwechselTest` (U) und `ProzessStandwahlPostgresTest` (D); Mutation je Zelle in
+einer Wegwerfkopie.
 
 | # | Zustand / Satz | Erwartung (Spec-Stelle) | Fall | Mutation |
 |---|---|---|---|---|
@@ -221,7 +222,7 @@ Folgeinstanz zum selben Ereignis. Der Fall hält das fest; die Frage steht in §
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `ProcessStandwahlTest` „abweichender Weg endet ohne Wirkung“ | `ProcessStandwahlTest` „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“ | Ziel hält alles |
+| `ProcessStandwahlTest` „abweichender Weg endet ohne Wirkung“ | `ProcessWegwechselTest` „Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest“ | Ziel hält alles |
 | `ProcessStandwahlTest` „das Beispiel endet in beiden Reihenfolgen ohne Zuweisung“ | `ProcessStandwahlTest` „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung“ | Ziel hält alles |
 | `ProcessStandwahlTest` „Fallback mit abweichendem Weg endet ohne Wirkung“ | `ProcessStandwahlTest` „Fallback mit abweichendem Weg wechselt den Weg“ | Ziel hält alles |
 | `ProzessStandwahlPostgresTest` „das Beispiel endet in beiden Reihenfolgen ohne Zuweisung an P2“ | `ProzessStandwahlPostgresTest` „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2“ | Ziel hält alles |
