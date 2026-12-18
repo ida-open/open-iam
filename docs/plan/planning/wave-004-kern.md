@@ -165,6 +165,7 @@ vergessen wird.
 | [slice-548](done/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 | [slice-549](in-progress/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
 | [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
+| [slice-551](open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -413,6 +414,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   dahin hält der Vorrang keinen anderen Slice an. slice-391 geht slice-364, slice-365, slice-366, slice-375 und
   slice-378 voraus, die `ModelEvaluation` ändern und den Gleichlauf mit dem Vergleich nach seiner Frage 1 tragen,
   slice-377, der die Relationsauswertung in `blf-policy` ändert, und slice-073, der den Rollenweg über die Policy führt.
+- [slice-551](open/slice-551-selbsttest-des-keycloak-connectors-bauen.md) startet, wenn
+  [slice-549](in-progress/slice-549-form-des-keycloak-realms-festlegen.md) in `done/` liegt und gemergt ist. Er baut
+  den Selbsttest des Keycloak-Connectors nach `SPEC-220` Nr. 9 für `readState` und `apply`, auf den `SPEC-220`
+  Nr. 1 c) (2) und `THR-020` die Begrenzung der Wirkung stützen; `listAccounts` ruft ihn in
+  [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
 - Slice 295 liefert den Versionsherkunftsvertrag für slice-543 und slice-545. Die K-Fälle aus slice-544 und

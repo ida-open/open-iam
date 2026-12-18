@@ -619,7 +619,7 @@ einer Person geprüft.
 | Auftrag mit `SCOPE_VIOLATION` | Der Benutzer ist nicht zugeordnet, auch ein nach dem Löschen neu entstandener: zuordnen |
 | Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
 | Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
-| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Der Connector verweigert, wenn sein Selbsttest scheitert |
+| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Keycloak verweigert einen Aufruf, weil eine Berechtigung fehlt; den Selbsttest der eigenen Rollen führt der Keycloak-Connector noch nicht |
 | Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt oder weicht in der Schreibweise ab, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
 **Grenzen:**
@@ -1020,7 +1020,8 @@ Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, ve
 neuen Rechte. Das gilt bei jeder Zielart.
 Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Entzüge unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
-Selbsttest oder wenn das Zielsystem ihn abweist.
+Selbsttest eines Connectors, der ihn führt (der Keycloak-Connector führt ihn noch nicht), oder wenn das Zielsystem ihn
+abweist.
 
 **Tresor oder Schlüssel der Pseudonyme nicht verfügbar:** Ein Auftrag führt die Entzüge aus, die keinen Klartext
 brauchen, und schreibt sonst nichts; auch einschränkende Felder ändert und leert er nicht, denn das ist kein Entzug. Ein
@@ -1380,6 +1381,30 @@ grant { kind, name, qualifier? }
 - Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+- Bei Keycloak nennt `scope.realm` genau einen Realm, genau so geschrieben, wie Keycloak ihn führt: mit Groß- und
+  Kleinschreibung, ohne Unicode-Normalisierung. Zeichen außerhalb von ASCII sind zulässig (`Müller`, `İzmir`). Nicht
+  angenommen sind ein leerer Name, ein Name, der mit Leerraum (nach Java, etwa Leerzeichen, Tabulator,
+  Zeilenumbruch) beginnt oder endet, auch einer allein aus Leerraum, ein Name mit einem einzelnen Surrogat (einer
+  Hälfte eines UTF-16-Paares ohne die andere), ein Name mit einem der Zeichen `:` `/` `?` `#` `@` `!` `$` `&` `(`
+  `)` `*` `+` `,` `;` `=` `[` `]` `\`, die Namen `.` und `..`, ein Name über 255 Zeichen (Unicode-Codepunkte), jeder
+  Name, der als `master` gilt, und kein oder mehr als ein Name. Als `master` gilt ein Name, wenn er nach Zerlegung
+  (NFKD), ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und den übrigen lateinischen Buchstaben und mit `A`–`Z`
+  kleingeschrieben genau sechs Zeichen hat, und jedes ist der Buchstabe von `master` an seiner Stelle oder ein
+  lateinischer Buchstabe außerhalb von ASCII: `Master`, `maſter` (langes `ſ`), `mästér`, `ｍａｓｔｅｒ` (Vollbreite),
+  `maßter`, `mæster`, `mas-ter`, auch wenn Keycloak einen Realm `mas-ter` oder `mæster` führt. Angenommen sind etwa
+  `Мастер` (kyrillisch), `masters` und `maßer`. Eine solche Abbildung weist das Framework beim Vorlegen und
+  Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` ab; erreicht sie dennoch einen Auftrag, endet er dauerhaft mit
+  `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak. Führt Keycloak einen angenommenen Namen nicht, endet der erste
+  Auftrag mit `TARGET_DEFINITION_MISSING`. Einen Realm, dessen Name mit Leerraum beginnt oder endet, ein einzelnes
+  Surrogat enthält oder `.` bzw. `..` ist, erreicht das Framework nicht, auch wenn Keycloak ihn führt.
+  Keycloak sucht den Realm nach der Kollation seiner Datenbank; sie kann Groß- und Kleinschreibung, Akzente, Breite,
+  ignorierbare Zeichen und Leerzeichen am Ende übergehen und Buchstaben gleichsetzen (`ß` = `s`). Diese Fälle fängt
+  die Regel oben ab. Liest die Kollation `master` aus einem Namen, den die Regel nicht als `master` erkennt (etwa
+  einen Buchstaben einer anderen Schrift als lateinisch oder einen Buchstaben als zwei), erkennt das Framework das
+  nicht: Die Abbildung wird angenommen. Ein Auftrag erhält dann ein Token nur, wenn die Zugangsdaten des Connectors
+  im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`. Die Prüfung der eigenen Rechte, die ihn
+  danach mit `INSUFFICIENT_RIGHTS` ohne Schreiben aufhalten soll, führt der Keycloak-Connector nicht; geben Sie
+  dem Client des Connectors deshalb keine Zugangsdaten im Realm `master`.
 - Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
   Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
   Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit

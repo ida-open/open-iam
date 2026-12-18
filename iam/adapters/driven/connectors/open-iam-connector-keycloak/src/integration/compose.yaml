@@ -1,6 +1,7 @@
 # Testumgebung der Integrationseinheit des Keycloak-Connectors (SPEC-542 Anm. 10 Nr. 2 und Nr. 3): Keycloak allein,
 # HTTP auf 127.0.0.1; TLS endet am Proxy der Faelle. Die Client-Geheimnisse von openiam-provisioning und
-# openiam-fixture kopieren die Faelle je Lauf mit docker compose cp nach /keycloak-input; der Realm-Import setzt sie ein.
+# openiam-fixture kopieren die Faelle je Lauf mit docker compose cp nach /keycloak-input; der Import beider Realms setzt
+# sie ein.
 # Kopplung: Linie, Release und Digest gleichen referenzanwendung/compose-keycloak.yaml (SPEC-170).
 services:
   keycloak:
@@ -23,6 +24,7 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ./realm-openiam-ziel.json:/opt/keycloak/data/import/realm-openiam-ziel.json:ro
+      - ./realm-kodiert.json:/opt/keycloak/data/import/realm-kodiert.json:ro
     ports:
       - "127.0.0.1::8080"
     healthcheck:

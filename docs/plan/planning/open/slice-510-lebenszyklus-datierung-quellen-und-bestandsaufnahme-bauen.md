@@ -41,6 +41,9 @@ Träger nach
 `SPEC-220` Nr. 1 a) und Nr. 6 a) für `listAccounts` (Realm `master`; Standard-Rolle unter jedem ihrer Namen nicht
 geliefert — Kleinschreibung des Realms ohne Sprache, unter Türkisch und unter Litauisch —, eine Realm-Rolle in anderer
 Schreibweise geliefert) — gelesen, nicht geändert; Träger nach slice-440 und slice-548.
+`SPEC-220` Nr. 9 a) für `listAccounts`: Selbsttest vor dem Lesen; scheitert er, ist die Bestandsaufnahme `FAILED`
+mit `INVENTORY_FAILED`, und kein Konto gilt als verschwunden — gelesen, nicht geändert; den Selbsttest für `readState`
+und `apply` baut [slice-551](slice-551-selbsttest-des-keycloak-connectors-bauen.md), `listAccounts` ruft ihn.
 
 **Verantwortlich:** —
 
