@@ -115,7 +115,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Upgrade, Kollisionsregel, Belegsatz) den Ausgang: Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Die
       Zustandstabelle in §3 ist der Ausgangspunkt; Teil A kann Zellen hinzufügen.
 - [ ] Mutationen: Jede Mutation aus §3 ist in einer Wegwerfkopie des committeten Stands gefahren und rot; Ergebnis
-      je Mutation in §7.
+      je Mutation in §3 (Tabelle „Mutationsproben“).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -258,6 +258,7 @@ Messbefehl für den Bestand der Fälle zur Folgeinstanz (auf dem Stand nach dem 
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/NeutralesUpgradeIntegrationTest.kt` | update | bestehender Fall mit dem Folgeschlüssel aus Elterninstanz und Ereignis; neu: wiederholte Einfügung derselben Folgeanlage aus zweitem Schritt; anderes Ereignis gelingt; Upgrade mit Kollision zu zwei und drei Zeilen, ohne Kollision, gewöhnliche Zeile unberührt, zweiter Lauf |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachschritt, sein Zeitpunkt und die Kollisionsregel für den Betreiber; die Folge eines Kerns, der vor dem Nachschritt läuft (`SPEC-454` Nr. 11) |
 | `harness/sensors/integration-test.md` | update | neue Fälle der Einheit `blf-persistence-postgresql` (AGENTS.md §4) |
+| `harness/README.md` | update | Zeile von `make integration-test-blf-persistence-postgresql` in §Sensors nennt die neuen Fälle (AGENTS.md §4) |
 | `docs/user/regelpakete.md` | update | höchstens eine Folgeinstanz je Elterninstanz und Ereignis |
 | `docs/developer/spec-abdeckung.md`, `stempel/*` | update (erzeugt) | Matrix aus `make spec-abdeckung`, Stempel der Läufe |
 
@@ -286,6 +287,8 @@ U = `make test`, I = `make integration-test-blf-persistence-postgresql`, D = `ma
 | 12 | Upgrade: neuer Schlüssel schon von einer Zeile getragen (vom Kern angelegt, auch wenn der Kern vor dem Nachschritt lief) | keine weitere Zeile erhält ihn, beide laufen zu Ende | I | Bedingung „Schlüssel frei“ entfernt |
 | 13 | Upgrade: beendete Folgezeile (`COMPLETED`/`FAILED`) | erhält den neuen Schlüssel, Status bleibt | I | Filter auf `RUNNING` |
 | 14 | Kern: Bestehen über `find` am Index, Elterninstanz gesperrt | kein Abbruch der Transaktion, Commit des Befehls bleibt | U (Zelle 2 und 4; Ersatz-Speicher nach Teil A Frage 3) | Bestehen über abgefangene Einfügung |
+| 15 | Upgrade: derselbe Folgeschlüssel in den Mandanten A und B, ohne Träger und mit Träger in A | in jedem Mandanten erhält ihn seine Zeile; der Träger in A sperrt ihn allein in A | I | `tenant_id` aus `DISTINCT ON` entfernt; `tenant_id` aus `NOT EXISTS` entfernt |
+| 16 | Upgrade: `follow_up_of` ohne `instanceId` oder mit JSON-`null` (Form, die der Kern nicht schreibt) | Zeile behält ihren Schlüssel | I | Filter `follow_up_of IS NOT NULL` statt `follow_up_of ->> 'instanceId' IS NOT NULL` |
 
 ### Satztabelle (nach Teil A)
 
@@ -321,6 +324,8 @@ U = `blf-process` (`make test`), I = `NeutralesUpgradeIntegrationTest`
 | 3 | U `ProcessWegwechselTest` „erneut erreichter Schritt legt bei neuerer Version eine zweite Folgeinstanz an“ |
 | 4 | U `ProcessStandwahlTest` „Folgeinstanz bleibt eindeutig“ (übernommene Bestandszeile, Kennung aus dem alten Schlüssel) |
 | 5 | U `ProcessWegwechselTest` „zurueckgerollter Wegwechsel verbraucht keine Zahl“ und die Replay-Fälle, unverändert |
+| 15 | I „Nachschritt vergibt den Folgeschluessel je Mandant“ |
+| 16 | I „Nachschritt bindet Folgezeilen jedes Status an ihren Folgeschluessel“ (zwei Zeilen ohne Elterninstanz) |
 | 6, 7 | I „Folgeanlage aus einem zweiten Schritt scheitert, zu einem anderen Ereignis gelingt sie“ |
 | 8, 10, 13 | I „Nachschritt bindet Folgezeilen jedes Status an ihren Folgeschluessel“ |
 | 9, 11 | I „Nachschritt vergibt einen Folgeschluessel an die kleinste Kennung, ein zweiter Lauf aendert nichts“ |
@@ -352,8 +357,12 @@ Jede Mutation einzeln, danach zurückgesetzt.
 | 11, 12 | Bedingung „Schlüssel frei“ (`NOT EXISTS`) entfernt: der zweite Lauf vergibt den Schlüssel erneut | „… kleinste Kennung …“ (zweiter Lauf), „… belegten Folgeschluessel nicht“ |
 | 13 | Filter auf `RUNNING` | „Nachschritt bindet …“ |
 
-Zelle 5 ohne neue Mutation (bestehende Proben aus slice-543 und slice-544). Zelle 7 ist die Gegenprobe zu 6. Die
-Mutation „Kennung ohne Kleinschreibung“ entfällt nach Zelle 8; das `lower` im Nachschritt hält kein Fall.
+Zelle 5 ohne neue Mutation (bestehende Proben aus slice-543 und slice-544). Grenze zu Zelle 5: Kein Fall zählt nach
+einem Replay die Folgeinstanzen; dass ein Replay keine anlegt, trägt allein, dass der Replay-Pfad die Standwahl und
+damit `insertFollowUp` nicht erreicht („Replay ohne Standwahl“, „Replay nach Rueckwechsel bleibt bei O“). Der Zustand
+bestand vor dem Slice. Zelle 7 ist die Gegenprobe zu 6. Die Mutation „Kennung ohne Kleinschreibung“ entfällt nach
+Zelle 8; das `lower` im Nachschritt hält kein Fall. Zelle 16 schließt die Form `follow_up_of` ohne `instanceId` aus dem
+Nachschritt aus; ohne den Ausschluss setzte er `start_key` dieser Zeile auf SQL-NULL.
 
 ## 4. Trigger
 
