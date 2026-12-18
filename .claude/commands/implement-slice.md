@@ -216,6 +216,10 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     jede Stelle des Plans nach, die die alte Menge nennt — DoD, §1, Rückführungen, §6, §7 —; der Lauf sucht dafür den
     alten Wortlaut im ganzen Plan, und ein Beleg zeigt auf die Stelle, die den Satz nach der Änderung trägt.
     · seit wave-012-teststufen — Durchsetzung: Review und Verifikation; permanent.
+    Nennt der Plan den Stand des Codes vor dem Bau („heute“, „Code weicht ab“, „wird gebaut“, „ändert sich“), zieht
+    der Commit, der diesen Code baut, jede solche Stelle im ganzen Plan auf den gebauten Stand nach — Ziel, Dateitabelle,
+    Satztabelle, Spalte Mutation, §6 —, nicht allein die Stelle, die ein Befund nennt. · seit slice-556 —
+    Durchsetzung: Review und Verifikation; permanent.
 18. Die Pre-completion-Checkliste laufen: die DoD Punkt für Punkt **behaupten** und die
     **Sensor-Belege** anhängen — `make gates` **und die Nicht-Gate-Sensoren, die den Slice
     betreffen** (die dein Repo führt — z. B. ein Mutations-Sensor, wenn Wächter neu/geändert sind;
