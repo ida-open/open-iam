@@ -641,9 +641,8 @@ class ProcessKernelTest : ProcessKernelFixture() {
      * Bei höchstens zwei Versuchen: Ein Konflikt unter der erhöhenden Sperre, dann der Neubeginn mit geteilter Sperre
      * nach gefundener Aufzeichnung, der keinen Versuch zählt, dann ein Konflikt unter der geteilten Sperre erschöpfen
      * das Limit gemeinsam: Der Schritt endet mit `RETRY` und bleibt bei `apply`, ohne zweiten Handleraufruf und ohne
-     * weiteren Rechtestand. Der Kern wechselt außerdem von geteilter zurück auf erhöhende Sperre, wenn die Aufzeichnung
-     * fehlt, und begrenzt die Wechsel auf `transactionAttempts`; das ist Ist ohne Zusage der Spezifikation, der Fall
-     * prüft es nicht.
+     * weiteren Rechtestand. Die Grenze der Wechsel je Ausführung prüft der Fall „nach `transactionAttempts` Wechseln
+     * der Sperre endet der Schritt als Konflikt mit gezähltem Versuch“.
      *
      * @spec SPEC-441 Nr. 2 e)
      * @spec SPEC-386 Nr. 6
@@ -667,6 +666,33 @@ class ProcessKernelTest : ProcessKernelFixture() {
         assertEquals(1L, revision)
         assertEquals(1, handlerCalls)
         assertEquals(TypedValue.Text("apply"), rows.getValue(first.instanceId.toString()).fields["current_step"])
+    }
+
+    /**
+     * Die Sperrwahl verlangt abwechselnd `ADVANCE` und `SHARED`, sodass jede Ausführung des Befehls einen Wechsel
+     * verlangt, in beide Richtungen. `TRANSACTION_MAX_ATTEMPTS` Wechsel beginnen neu; den nächsten verlangt die Sperrwahl
+     * beim Aufruf Nr. `TRANSACTION_MAX_ATTEMPTS + 1`, danach fragt der Kern sie nicht mehr. Der Schritt endet ohne
+     * Handleraufruf und ohne Rechtestand mit `RETRY`, bleibt bei `apply` und zählt einen Versuch.
+     *
+     * @spec SPEC-401 Nr. 3 c)
+     * @spec SPEC-462 Nr. 7
+     */
+    @Test
+    fun `nach transactionAttempts Wechseln der Sperre endet der Schritt als Konflikt mit gezaehltem Versuch`() {
+        var asked = 0
+        val switching = kernel(modes = { _, _, _, _ -> if (++asked % 2 == 1) CounterMode.ADVANCE else null })
+        val event = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> switching.start(tx, tenant, event) }
+        val claimed = switching.claim(tenant).single()
+
+        assertEquals(StepOutcome.RETRY, switching.step(claimed))
+
+        assertEquals(ProcessKernel.TRANSACTION_MAX_ATTEMPTS + 1, asked)
+        assertEquals(0, handlerCalls)
+        assertEquals(0L, revision)
+        val row = rows.getValue(claimed.instanceId.toString()).fields
+        assertEquals(TypedValue.Text("apply"), row["current_step"])
+        assertEquals(TypedValue.Integer(1), row["step_attempts"])
     }
 
     /** @spec SPEC-401 Nr. 3 e) */
