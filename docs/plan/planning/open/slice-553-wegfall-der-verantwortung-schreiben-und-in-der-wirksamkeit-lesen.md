@@ -42,7 +42,7 @@ mit `lost` wahr ist ohne wirksame Verantwortliche, auch nach der Rückkehr der V
 benannt ist; der Bericht nach Nr. 7 liefert `effective`, `lostAt` und die Wegfalleinträge.
 
 Herkunft: Code-Review F-1 von
-[slice-370](../in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md). Die Ablage
+[slice-370](../done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md). Die Ablage
 führt `responsibility.lost` nicht (KDoc von `RecordIdentityDirectory`), und kein Slice trug Schreiber oder Leser:
 [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md) trägt die Rücknahme von `lost` beim Benennen
 (`SPEC-338` Nr. 4),
