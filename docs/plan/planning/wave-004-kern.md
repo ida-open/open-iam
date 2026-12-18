@@ -167,7 +167,7 @@ vergessen wird.
 | [slice-550](done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
 | [slice-551](done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
 | [slice-555](in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
-| [slice-556](open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
+| [slice-556](next/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
 
 ### Anschlussbedingungen aus der Roadmap
 
