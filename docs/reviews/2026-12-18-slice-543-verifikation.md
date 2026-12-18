@@ -176,3 +176,104 @@ fährt nach Behebung von V-1 und nach dem letzten Merge von `main` jedes bestehe
 
 **Übergabe:** Findings an Implementer (V-1, V-3, V-4) und Planner (V-2); die Klassen gehen in §7 und von dort ins
 Beobachtungs-Register.
+
+## Nachverifikation
+
+**Gegenstand:** `18ee7fdad` auf Zweig `slice-543` (Diff `096865b4f..18ee7fdad` gegen den Stand der ersten Runde, Plan
+und Kopf gegen `git diff main...slice-543`, Basis `df13171f5`). Der parallel entstehende Report der Code-Nachschau ist
+nicht Gegenstand. **Rolle:** Verifier · **Modell:** Claude (claude-opus-5-5) · **Datum:** 2026-12-18.
+
+### Laufbelege der Nachverifikation
+
+- **Gate-Nachweis.** `gates-passed.head` nennt `29cf4ea84`. `tools/harness/working-tree-hash.sh` in einer Wegwerfkopie
+  von `18ee7fdad` ergibt `419b6fb6…09cd`, gleich `gates-passed.diffsha`: Der Lauf sah den Baum, den `18ee7fdad` mit
+  den Stempeln committet.
+- **`make stempel-check`** ohne Docker unter `MemoryMax=3G`: Exit 0, „Selbstprobe und Stempel gueltig“, 47 von 49
+  Einheiten übernommen, Stichprobe PASS. `stempel.sh integration-hash` ergibt für alle drei Integrationseinheiten den
+  Hash ihres eingecheckten Stempels; keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+  ([ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- **`make umzugsbilanz`** unter `MemoryMax=3G`: Exit 0, Basis `df13171f5`, Fälle 2954 → 3004, bilanzpflichtig 0,
+  Befunde 0.
+- **`make spec-abdeckung`** unter `MemoryMax=3G`: Exit 0, 0 Befunde; die erzeugte Matrix gleicht der eingecheckten.
+- **Mutationen** in einer Wegwerfkopie von `18ee7fdad` außerhalb des Repos (inzwischen entfernt), gepinnte JDKs,
+  `MemoryMax=6G`, kein zweiter schwerer Lauf von mir, mindestens 14 GB verfügbar:
+
+| Lauf | Änderung | Ergebnis |
+|---|---|---|
+| MA (Satztabelle: „Wächter entfernt“) | in `ProcessCommandStep.execute` liefert der Zweig ohne Bindung unter `ObjectChanged.v2` den Handler statt `null` | rot: `ProcessCommandStepTest` „unter ObjectChanged endet ein Befehl ohne Standwahl mit Ereignisversion ohne execute“ |
+| MB (Satztabelle: „`lock` nach der Zeile“) | in `AssignHandler.prepare` und `EndHandler.prepare` steht `revision.lock` nach `checkedAssignment` bzw. `checkEnd` | rot: beide Fälle „Vorbereiten … schreibt nichts, Anwenden erhoeht assignmentRevision …“ in `AssignmentGateTest`, 18 von 20 grün |
+
+Keine E2E gefahren (`SPEC-542` Anm. 10 Nr. 6 b)).
+
+### Nachgerechnet
+
+- **`SPEC-401` Nr. 3 b)** gegen `AssignmentGate`: `prepare` von `ASSIGN_ROLE` nimmt `people.lock`, dann `lock` für
+  Identität und Person (dieselbe Menge wie `serialize`), dann die Prüfungen; `apply` ruft `advance` für dieselbe Menge,
+  das vorbereitete `NO_EFFECT` nicht. `END_ASSIGNMENT`: `openEnd`, `lock`, dann Zuweisung `EXCLUSIVE`; gleiche Folge
+  wie `execute`. Nach dem Rückgriff hebt nichts die Sperren von N auf. `execute` allein außerhalb von Nr. 4: Der
+  Wächter greift unter `ObjectChanged.v2` mit Ereignisversion ohne Standwahl oder Kandidaten-Handler; das Lesen weist
+  unter `ObjectChanged.v2` einen Befehl ohne `candidate` ab, der Kern setzt `candidate` allein mit Standwahl.
+- **`SPEC-341` Nr. 1 e) und Nr. 11 c)** gegen `AccessContracts.kt` und `IdentityRevisions.kt`: `lock` sperrt je
+  Schlüssel mit `get` `EXCLUSIVE` in der Ordnung von b), ohne Erhöhung und ohne Anlage; `AssignmentRevisionTest` hält
+  Ordnung, Operation und das Fehlen neuer Datensätze.
+- **Fallback-Probe (V-1).** `Lauf` trennt `commit` von `selections` und `fallback`; verglichen wird allein `commit`.
+  Je Lauf ein eigener Mandant, also keine Kreuzung der Zählerdatensätze. `revisionRows` führt je Identität (`own`,
+  `delegat`, `subjekt`, übrige als „andere“) die Zählerdatensätze nach dem Schritt, fehlende als `null`. Probelauf: N
+  sperrt `own` mit `lock` und legt nichts an, O sperrt D, `apply` erhöht D; `people.lock` ist `SHARED` ohne Schreiben;
+  der abgewiesene Versuch schreibt kein `ROLE_ASSIGNMENT_CHANGE` (der Kern verwirft `CommandRejected` beim Rückgriff),
+  `state().audits` liest allein `ROLE_ASSIGNMENT_CHANGE`. Vergleichslauf: O = N, D mit {P2}. Beide Commits gleich,
+  `PROCESS_STEP_SELECTION` liegt außerhalb von `commit`. Das Orakel folgt aus `SPEC-401` Nr. 4 h) letzter Satz.
+- **Durchstich „Herkunft“.** Erster Zweig: Die Ereignisversion ist die gesperrte; ohne Beleg endet die Instanz am
+  Befehl mit `PROVENANCE_MISSING` im `payload` des Audits. Dritter Zweig: `purgeSent` entfernt die Outbox, der Beleg in
+  der Historie bleibt; der Schritt wirkt. Zweiter Zweig: siehe V-5.
+
+### DoD Punkt für Punkt (Stand `18ee7fdad`)
+
+| DoD-Punkt | Urteil | Beleg |
+|---|---|---|
+| LP 1: Entscheidung des Architects vor dem Code | erfüllt | wie erste Runde; die Nachträge stehen in §3 „Entscheidungen des Architects nach dem Review“ Nr. 1 bis 7 vor den Code-Commits, die sie umsetzen. |
+| LP 2: Kandidaten, Wahl und Wirkung in `make test` | erfüllt | Abweisung ohne Kandidaten-Handler beim Lesen und im Kern, Laufzeitwächter mit Fall (MA rot), Kopplung der Deklarationen in `BasiskompositionTest`. |
+| LP 3: Sperrfolge und Beispiel am produktiven Weg | erfüllt, soweit vor der Closure prüfbar; Lauf offen | Sperrfolge unter der Standwahl mit `lock` (MB rot). V-1 behoben. V-2 durch Einschränkung behoben: Tresorreferenzen trägt slice-528, dort als Übernahme eingetragen. Beispiel, Fallback-Probe und Herkunft gebaut und nachgerechnet; zweiter Herkunftszweig mit V-5. |
+| Zustands- und Satztabelle vor dem Code | erfüllt, mit V-6 | Zeilen der Nachträge vorhanden; zwei Zellen nennen den Stand vor dem Bau. |
+| Tags und Matrix | erfüllt | V-3 behoben, Matrix gleich der erzeugten. Die Basis ist `df13171f5`; `main` steht inzwischen auf `256db0a1c`. Nach dem Merge von `main` an der Closure wird die Matrix neu erzeugt. |
+| E2E an der Closure | offen, Auslöser liegt vor | siehe Verdikt. |
+| `make stempel-check` | erfüllt | Laufbelege. |
+| `make gates` grün | erfüllt | Gate-Nachweis an `18ee7fdad` nachgerechnet. |
+| Review | offen | Code-Nachschau läuft parallel. |
+| Doku-Update | erfüllt, mit V-7 | KDoc in `blf-api`; `docs/user/regelpakete.md` beschreibt die Standwahl, nicht die neue Abweisung beim Lesen. |
+| Closure-Notiz, Register, Risiken, Paarungen | offen | Closure. |
+
+**Plan-Kopf gegen Diff:** Bezug, Welle, Verantwortlich stimmen. „Berührte Spec-Stellen“ nennt `SPEC-341` nicht,
+obwohl der Diff Nr. 1 e), das Vertragsbild und Nr. 11 b) und c) ändert (V-6). **Datei-Tabelle gegen Diff:** Jede
+geänderte Datei außerhalb von `stempel/` und `docs/` ist unter „Gebauter Stand“ genannt, außer
+`ProcessCommandStepTest.kt` (V-6). V-4: CO-008 R-47 nennt in „Grenze im Code“ beide Dateien; der Satz zu
+`ProcessInstances.kt` beschreibt den Stand, denn die frühere Form von `ProcessDecisionBasis` steht im Paket weiter.
+**DoD gegen „Ausdrücklich NICHT“ und Grenzen:** Keine Zeile sagt mehr zu, was eine Grenze ausschließt.
+
+### Findings der Nachverifikation
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| V-5 | MEDIUM | Der Zweig „geloeschte Quellversion“ löscht die Identität, bevor `check` läuft. `EVALUATE_RULE` liest das Objekt beim Schritt; fehlt es, ist das `EVALUATION_ERROR` (`ProcessStepEvaluation`). Die Instanz erreicht den Befehl und die Standwahl nicht. Die Erwartung (`RUNNING`, ein Versuch, keine Auswahl) gilt deshalb auch, wenn die Standwahl eine gelöschte Ereignisversion als `PROVENANCE_MISSING` behandelt. Am Kern hält „geloeschte Ereignisversion“ in `ProcessStandwahlTest` diese Mutation; der Durchstich unterscheidet sie nicht. | `SPEC-401` Nr. 4 g) „Eine regulär gelöschte Ereignisversion …“; Plan §3 Nach-Review Nr. 4; `AGENTS.md` §3.7 (KDoc nennt, was der Fall belegt) | `ProzessStandwahlPostgresTest.kt` · `fehlender Beleg, geloeschte Quellversion und entfernte Outbox haben je ihren Ausgang`, zweiter Block | ja: vor dem E2E-Lauf im Code lesen; die Instanz muss vor dem Löschen auf `assign` stehen | Fall erreicht die Stelle nicht, die er belegen soll |
+| V-6 | LOW | Plan-Text nach dem Umbau nicht nachgezogen: Nach-Review Nr. 6 und die Satztabelle nennen den Fall des Wächters in `ProcessKernelTest` mit „(zu bauen)“; gebaut ist er in `ProcessCommandStepTest`. Die Zeile „Deklarationen der Referenzanwendung“ trägt „(zu bauen)“ für den gebauten Fall in `BasiskompositionTest`. „Gebauter Stand“ nennt `ProcessCommandStepTest` nicht. Im Kopf fehlt `SPEC-341`. | Plan §3; `AGENTS.md` §3.7 (Zustandsfelder) | slice-543 Kopf „Berührte Spec-Stellen“; §3 Nach-Review Nr. 6; Satztabelle, zwei Zeilen; „Gebauter Stand“, Zeile „Fälle“ | ja: `git diff --name-only df13171f5..18ee7fdad` gegen §3 | Plan- und Carveout-Text nach Umbau nicht nachgezogen (zweite Runde) |
+| V-7 | LOW | `docs/user/regelpakete.md` beschreibt die Standwahl, aber nicht, dass Lesen und Aktivierung unter `ObjectChanged.v2` jeden `APPLY_COMMAND` ohne Kandidaten-Handler abweisen. Für Autoren einer Komposition mit einfachem Handler ist das die neue Abweisung. | DoD „Doku-Update … soweit die Standwahl dort beschrieben ist“; `SPEC-401` Nr. 3 b) | `docs/user/regelpakete.md` · „Stand eines Befehls bei `ObjectChanged.v2`“ | ja: Text | Nutzer-Doku ohne neue Abweisung |
+| V-8 | INFO | `AssignmentRevision` ist kein `fun interface` mehr. Eine Umsetzung als Lambda außerhalb des Repos übersetzt nicht mehr. Der Signaturstand führt die Änderung, und die Spezifikation legt `lock` fest. Die Abwägung zu [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) gehört der Code-Nachschau. | `SPEC-341` Nr. 1 e) | `AccessContracts.kt` | ja: Signaturstand | — |
+
+**Wiederkehrende Klasse:** V-6 gehört zur Klasse „Plan- und Carveout-Text nach Umbau nicht nachgezogen“ aus V-4.
+Verlangt ist die vollständige Abdeckung statt der Einzelkorrektur: ein Durchgang über Kopf, §3 (Datei-Tabelle,
+Nach-Review-Entscheidungen, Satztabelle, „Gebauter Stand“, Mutationstabellen) und CO-008 R-47 gegen `git diff
+--name-only` und die Testklassen des Diffs, mit jeder Zelle, die „zu bauen“ oder einen Ort nennt.
+
+### Verdikt der Nachverifikation
+
+**Merge-blockierend:** nein, wenn V-5 vor dem E2E-Lauf der Closure behoben ist. Sonst belegt der Lauf den zweiten
+Herkunftsausgang nicht. V-1 bis V-4 sind behoben. Die Klasse von V-6 wird vollständig nachgezogen, V-7 im Slice.
+
+**E2E an der Closure: ja.** Der Diff ändert Dateien unter `referenzanwendung/` (`Basiskomposition.kt`,
+`ProzessRechteFixture.kt`, `ProzessStandwahlPostgresTest.kt`, `BasiskompositionTest.kt`): Auslöser nach `SPEC-542`
+Anm. 10 Nr. 7. Nach dem Merge von `main` laufen `make e2e-embedded` und `make keycloak-e2e-embedded` einmal und
+nacheinander ([ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Risiken für
+diesen Lauf: Der Durchstich der Standwahl lief nie. Der Fall `fehlender Beleg …` setzt voraus, dass
+`obj_identity_history` die Ereignisversion mit Spalte `provenance` führt; fehlt die Zeile, endet `check()` rot. Die
+Durchstiche des Entzugs laufen jetzt über `prepare` und `apply` mit `lock` (Risiko 4 aus §6). Der doppelte `prepare`
+beim Rückgriff sperrt an PostgreSQL erstmals `own` und D in derselben Transaktion (Risiko 5).
