@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 3 und Nr. 4 a) bis d), f), g) · `SPEC-457` Nr. 5 · `SPEC-462` Nr. 2 c) ·
-`SPEC-386` Nr. 6 · `SPEC-309` · `SPEC-123` · `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
+`SPEC-386` Nr. 6 · `SPEC-454` Nr. 11 · `SPEC-309` · `SPEC-123` · `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` ·
+`ARC-087`
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-543`
 
@@ -296,6 +297,15 @@ Die Datei-Tabelle oben ist der Plan; gebaut ist dieser Teil:
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update: `ASSIGN_ROLE` mit `prepare` ohne Schreiben und `apply` mit `assignmentRevision` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update: Standwahl an Objektsperre und Versionsherkunft der Persistenz gebunden |
 | `ProcessStandwahlTest`, `ProcessStepEvaluationTest` (`blf-testing`), `AssignmentGateTest` | Fälle der Tabelle oben, soweit gebaut |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/`: `AuditProcessSelection.kt`, `Audit.kt`, `ProcessCandidates.kt`, `Runtime.kt` | neu / update: `processSelection` an `AuditEventDraft` mit Prüfung der Form, `ProcessDecisionBasis` aus `blf-process` nach `blf-api`, `DecisionTrace.processBasis` mit JVM-Konstruktor der bisherigen Form; Signaturstand geschrieben |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditJson.kt`, `AuditStoredDraft.kt` | neu / update: `processSelection` in Kettenergänzung und gespeichertem Ereignis, nur wenn vorhanden |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStandwahl.kt` | update: `PROCESS_STEP_SELECTION` mit `EXECUTED` im Commit der Wirkung (`FOREIGN_CHANGE`, `ADDED_IDENTITY` mit Kennung der hier angelegten Folgeinstanz, `OWN_ADVANTAGE_FALLBACK`), mit `REJECTED` im Commit von `FAILED` bei fehlender Herkunft |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessDispatch.kt` | update: Rechtezähler `SHARED`, dann Instanz `EXCLUSIVE` vor jedem Schreiben (Aufruf, Abschluss, Wiederherstellung) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update: die drei Relationsbefehle mit `prepare` ohne Schreiben und `apply`; `execute` ist `apply` nach `prepare` |
+| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update: `END_ASSIGNMENT` mit `prepare` ohne Schreiben und `apply` mit `assignmentRevision`; `execute` behält Prüfung, `assignmentRevision`, Zuweisung |
+| `blf/testing/blf-testing/`: `RuntimeScenarios.kt` (BLR-SC-03), `DrivingDefect.RT_TRACE_PROCESS_BASIS` | update: die Antwort von `evaluate` nennt kein `processBasis`; der Defekt macht BLR-SC-03 dauerhaft rot |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt` | neu / update: das Beispiel aus §1 in beiden Reihenfolgen am produktiven Schritt; läuft mit `make e2e-embedded` an der Closure |
+| Integrationsvektor `processSelection` in `AuditSupplementVectors.kt` und `supplement-vectors.tsv` | update: läuft mit `make integration-test-blf-persistence-postgresql` |
 
 Den Befehlsschritt trägt `ProcessCommandStep.kt` neben dem Kern; der Kern ruft ihn aus `applyStep`.
 
@@ -324,15 +334,58 @@ Mutationen der Spalte „Mutation“, je einmal in einem Wegwerf-Arbeitsbaum ges
 | Positionsversion übergangen | „Kandidat liest allein seine Grundlage …“ |
 | `assignmentRevision` beim Anwenden entfernt | „Vorbereiten schreibt nichts, Anwenden erhöht assignmentRevision …“ |
 | `assignmentRevision` beim Vorbereiten | „abgewiesene Vorbereitung schreibt nichts …“ |
+| kein `PROCESS_STEP_SELECTION` beim Wirken | „verschiedene Felder wirken mit N“, „Abweisung von N fällt auf O zurück“, „hinzugekommene Identität wählt O und legt die Folgeinstanz an“, „Folgeinstanz bleibt eindeutig“ |
+| Rückgriff ohne Grund `OWN_ADVANTAGE_FALLBACK` | „Abweisung von N fällt auf O zurück“ |
+| Auswahl ohne Kennung der Folgeinstanz | „hinzugekommene Identität wählt O und legt die Folgeinstanz an“ |
+| vorhandene Folgeinstanz als angelegt genannt | „Folgeinstanz bleibt eindeutig“ |
+| fehlende Herkunft ohne Ereignis `REJECTED` | „fehlende Herkunft der Ereignisversion“ |
+| Instanz im Prozess-Adapter ohne Sperre (`NONE`) | „der Adapteraufruf sperrt Rechtezähler, Mandant und Instanz …“, „die Vormerkung beim Start sperrt …“ |
+| Rechtezähler nach der Instanz beim Abschluss | „der Adapteraufruf sperrt Rechtezähler, Mandant und Instanz …“ |
+| `EXECUTED` ohne Kandidat zugelassen | „EXECUTED nennt beide Versionen und den Kandidaten“ (`AuditProcessSelectionTest`) |
+| Ergänzung ohne `followUpInstanceId` | „eine bestätigte Auswahl nennt ihre belegten Felder und liest zurück“ (`AuditProcessSelectionSupplementTest`) |
+| Relationsbefehl schreibt beim Vorbereiten | „Vorbereiten der Relationsbefehle schreibt nichts, Anwenden schreibt“, „CREATE_RELATION wirkt …“ |
+| `assignmentRevision` beim Vorbereiten des Beendens | „Vorbereiten des Beendens schreibt nichts, Anwenden erhöht assignmentRevision und beendet“ |
+| `assignmentRevision` vor der Prüfung beim Beenden (`execute`) | „Beenden mit Rechteprüfung öffnet sie vor assignmentRevision …“, „Beenden ohne Rechteprüfung sperrt die Zuordnungen …“ |
+| `evaluate` nennt `processBasis` (`DrivingDefect.RT_TRACE_PROCESS_BASIS`, dauerhaft) | BLR-SC-03 in `DrivingViolationTest` |
 
 `ProcessInstances.kt` und `EngineObjectWriter.kt` blieben unverändert: Die Instanzfelder bestehen seit slice-057, die
 Versionsherkunft liest der Kern über `ObjectVersionProvenanceStore`.
 
-**Offen im Zweig** (Zeilen der Tabelle ohne gebauten Fall): `processSelection` am Audit-Ereignis (`SPEC-123`),
-`processBasis` im Decision Trace (`SPEC-456` Nr. 5), `prepare` und `apply` der Relationsbefehle, von `END_ASSIGNMENT`
-und `REQUEST_ASSIGNMENT` (sie laufen weiter über `execute` ohne Standwahl), die Sperrzeilen `ProcessDispatch` und
-`AssignmentGate` beim Entzug, die Zeile „Folgeinstanz zweimal“, das Beispiel und die Fallback-Probe im Durchstich und
-die Matrix aus `make spec-abdeckung`.
+Zu den Zeilen der Tabelle, die der erste Teil offen ließ:
+
+- `processSelection` (`SPEC-123`): Die Fälle der Zeilen „Weg gleich, Felder verschieden“, „N-Befehl betrifft
+  hinzugekommene Identität“ mit Folgeinstanz, „Folgeinstanz zweimal“, „Fallback“ und „Herkunft der Ereignisversion
+  fehlt“ prüfen Ausgang, `objectRef`, Grund, Versionen, Kandidat und Kennung der Folgeinstanz; „Weg und Felder gleich“
+  und „abweichender Weg“ prüfen, dass keines entsteht. Die Form prüfen `AuditProcessSelectionTest` (`blf-api`) und
+  `AuditProcessSelectionSupplementTest` (`blf-model-tests`), die Kette `ChainedAuditWriterTest`, die Ablage ein
+  Integrationsvektor.
+- `processBasis` im Decision Trace (`SPEC-456` Nr. 5 a)): Das Feld steht an `DecisionTrace`; die Antwort von
+  `evaluate` nennt keines (BLR-SC-03 mit dauerhaftem Defekt `RT_TRACE_PROCESS_BASIS`). Einen Trace des Prozessschritts
+  baut der Kern nicht: `StepInputs` trägt keinen (`SPEC-457` Nr. 5 c)); `processBasis` steht am Regelergebnis der
+  Instanz (`SPEC-124`).
+- Relationsbefehle und `END_ASSIGNMENT` binden `prepare` und `apply`. `REQUEST_ASSIGNMENT` hat in keiner Komposition
+  einen Handler (Tabelle in `docs/user/regelpakete.md`: „noch nicht verfügbar in der Referenzkomposition“); die
+  Bindung entsteht mit dem Handler.
+- Sperrfolge `ProcessDispatch`: Fälle „der Adapteraufruf sperrt Rechtezähler, Mandant und Instanz vor dem Schreiben“
+  und „die Vormerkung beim Start sperrt Rechtezähler und Instanz vor dem Schreiben“ in `ProcessKernelGrundlageTest`.
+- Sperrfolge `AssignmentGate` beim Entzug: `execute` öffnet die Prüfung (Zuordnungszähler), erhöht die
+  `assignmentRevision` und liest dann die Zuweisung `EXCLUSIVE`; der Fall „Beenden mit Rechteprüfung öffnet sie vor
+  assignmentRevision …“ hält die Folge. Den Rechtezähler davor nimmt der Kern als erste Anweisung des Schritts
+  (`ADVANCE` für `END_ASSIGNMENT`). Unter der Standwahl liest `prepare` die Zuweisung vor der `assignmentRevision`,
+  die erst `apply` erhöht; `SPEC-401` Nr. 4 d) lässt die Sperren nach der Wahl zu, ein Deadlock ist `CONFLICT` mit
+  Wiederholung.
+- Beispiel aus §1 im Durchstich: `ProzessStandwahlPostgresTest` (beide Reihenfolgen, erzwungen über die Frist der
+  zweiten Instanz). Kompiliert; der Lauf ist der E2E-Lauf an der Closure.
+- Die Matrix aus `make spec-abdeckung` liegt mit dem letzten Commit des Zweigs vor.
+
+**Offen, mit Vorschlag zur Rückführung:** die Fallback-Probe am produktiven `advance` (Zeile „Fallback-Probe“). Sie
+braucht O und N mit gleichem Weg und verschiedenen Befehlsfeldern, bei denen N nur an der Prüfung auf eigene Vorteile
+scheitert. Die Prozesse des Referenzpakets bilden `identityId` aus `$id` und `roleId` als Literal; O und N haben dort
+immer dieselben Felder, und c) wählt O ohne Rückgriff. Die Probe verlangt ein eigenes Paket mit einem Befehlsfeld aus
+einem Attribut vom Typ `UUID` und einem Typmodul dafür in der Komposition der Probe, also einen eigenen Gegenstand.
+Am Kern hält der Fall „Abweisung von N fällt auf O zurück“ den Rückgriff samt Ledger und `processSelection`.
+Vorschlag: Rückführung dieses einen Satzes (`SPEC-401` Nr. 4 h) letzter Satz) in einen Folge-Slice der Welle; die
+Entscheidung liegt beim Planner.
 
 ## 4. Trigger
 
@@ -371,6 +424,12 @@ dasteht.
   Attributposition des auslösenden Objekts schreiben, bis dahin mit `PROVENANCE_MISSING` — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Mit `prepare` und `apply` laufen in der Referenzkomposition auch `END_ASSIGNMENT` und die Relationsbefehle über die
+  Standwahl; die Durchstiche des Entzugs (`ProzessRechtePostgresTest`) laufen erst an der Closure — **Ausgang:** bei
+  Closure, mit dem E2E-Lauf.
+- Beim Rückgriff ruft der Kern `prepare` zweimal in derselben Transaktion; die Handler öffnen die Rechteprüfung bzw.
+  sperren die Zuordnungen dann zweimal. Am Kern und an den Handlern belegt, an PostgreSQL nicht (Fallback-Probe
+  oben) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

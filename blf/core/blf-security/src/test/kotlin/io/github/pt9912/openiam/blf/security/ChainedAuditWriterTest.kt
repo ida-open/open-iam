@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.AuditOrganisationChange
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.AuditPrincipalOpening
 import io.github.pt9912.openiam.blf.api.AuditPrincipalOpeningTransition
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditPseudonymizationRun
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditReferenceRemoval
@@ -42,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -275,6 +277,10 @@ class ChainedAuditWriterTest {
                 bindingChange = AuditBindingChange(listOf("binding"), emptyList(), emptyList())),
             existing.copy(action = "ACCOUNT_RELEASE", actor = Actor("issuer", "principal"), objectRef = identity,
                 accountRelease = AuditAccountRelease(listOf("directory"))),
+            existing.copy(action = "PROCESS_STEP_SELECTION", actor = Actor("system", "process"),
+                objectRef = ObjectRef("PROCESS_INSTANCE", null, id.toString(), null),
+                processSelection = AuditProcessSelection("assign", AuditProcessSelection.Reason.FOREIGN_CHANGE, 1, 2,
+                    ProcessDecisionBasis.Candidate.N)),
         )
     }
 
