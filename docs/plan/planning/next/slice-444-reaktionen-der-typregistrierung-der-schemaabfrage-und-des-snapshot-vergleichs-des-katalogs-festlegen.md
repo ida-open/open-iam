@@ -125,7 +125,7 @@ Die Nummern 7 bis 13 stammen aus Review und Verifikation von slice-445 (Abweichu
 - Keine Änderung anderer Fälle der Dateien aus §3 — sie tragen ihre Tags nach slice-418 und slice-445 und stehen nicht
   im Widerspruch zu ihrer Festlegung.
 - Keine Fälle, die ein Ist in `blf-engine`, `blf-persistence-postgresql` oder dem Keycloak-Connector festschreiben —
-  die tragen [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
+  die tragen [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
   [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md).
 - Keine Änderung des Lastenhefts — [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)
   nennt keine dieser Reaktionen; ein Widerspruch dort wäre ein Change Request.
