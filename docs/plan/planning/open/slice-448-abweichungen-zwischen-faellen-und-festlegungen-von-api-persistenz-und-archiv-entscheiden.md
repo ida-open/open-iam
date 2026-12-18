@@ -117,9 +117,12 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    Lesart A: Die Abbildung auf `NULL` bzw. die Form geschieht vor `bind`, und `bind` weist allein ab, was dort nicht
    ankommen darf; der Fall bleibt Ist. Lesart B: `SPEC-446` Nr. 3 h) trägt die Abweisung für den Weg des
    Satzspeichers; der Fall bekommt den Tag.
-   **Festgelegt** (slice-558 §3, F55, 2026-12-18): mit `SPEC-441` Nr. 4 a) (3): Ein unbestimmter Wert in `values` und
-   bei `COLUMN` eine Form für ein Attribut ohne `TOKENIZED` sind ein Programmfehler vor jedem Zugriff; bei `TOKENIZED`
-   vergleicht `COLUMN` die Formen aus `equalityForms` mit dem Text der Form in der Spalte. Der Fall trägt diese Stelle.
+   **Festgelegt** (slice-558 §3, F55, 2026-12-18): Lesart A für die Stelle, Lesart B für den Fall. `SPEC-441` Nr. 4 a)
+   (3) nennt den unbestimmten Wert, die Form bei einem Attribut ohne `TOKENIZED` und einen Klartext bei einem Attribut
+   mit `TOKENIZED` als Programmfehler vor jedem Zugriff; bei `TOKENIZED` vergleicht `COLUMN` die Formen aus
+   `equalityForms`. Die Stelle trägt `PERS-CT-21` über `pageByValue`. `BindTest` prüft das interne `bind`, das jede Form
+   abweist, weil `pageByValue` sie vorher in Text umsetzt; er ruft den Vertrag nicht und bleibt ohne Tag, wie der Fall
+   in Nr. 16.
 7. **Schemaergänzung ohne Tabelle:** `PostgresSchemaTest` „Eine Schemaergänzung braucht mindestens eine Tabelle“ (ohne
    Tag) fordert das für `PostgresSchema.deriveExtension`. `SPEC-470` Nr. 2 trägt „`tables` … mindestens eine“ für die
    Schemadatei; `deriveExtension` und „Schemaergänzung“ nennt die Spezifikation nicht. Lesart A: Die Ergänzung ist eine
@@ -142,7 +145,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    `IllegalArgumentException`; `SPEC-222` Nr. 2 c) nennt „abgewiesen“, nicht die Art. Lesart A: Die Spezifikation nennt
    die Ausnahme. Lesart B: Der Fall prüft nur die Abweisung; die Art bleibt Ist.
    **Festgelegt** (slice-558 §3, F58, 2026-12-18): Lesart A mit `SPEC-222` Nr. 2 c): Bei der Erzeugung ist die Abweisung
-   `IllegalArgumentException` vor `sign`; es entstehen weder Signatur noch Prüfpunkt noch `AUDIT_CHECKPOINT`.
+   `IllegalArgumentException` vor `sign`; es entstehen weder Signatur noch Prüfpunkt noch `AUDIT_CHECKPOINT`. Der Fall
+   ruft allein die kanonische Form (`AuditCheckpointSignatures.bytes`): Der Tag trägt die Long-Darstellung; die
+   Abweisung trägt ein Fall über die Erzeugung (kein Aufruf von `sign`, kein Prüfpunkt, kein Ereignis), bis dahin steht
+   sie im KDoc ohne Tag.
 10. **I-JSON-Werte, Kettengeltungsraum und `before`/`after` des Audits:** `ChainedAuditWriterTest` „Audit prüft alle
     I-JSON-Werte vor dem ersten Append eines Pakets“ (Tag `SPEC-123` Manipulationserkennung a) (1) bis (3)), „der
     übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion“ (`SPEC-441` Nr. 2 g): Ereignis eines
@@ -213,8 +219,9 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Spezifikation nennt jeden Rest; der Tag deckt ihn. Lesart B: Der Rest bleibt Ist; das KDoc nennt die Nummer dieses
     Slice, bis die Entscheidung steht.
     **Festgelegt** (slice-558 §3, F64, 2026-12-18): Lesart A: `SPEC-239` Nr. 5 (`grantId` allein bei `REQUESTED`,
-    `APPROVED`, `REJECTED`, `EXECUTED`), `SPEC-501` Nr. 7 und `SPEC-483` Nr. 9 d) (`actor` nie ein Systemkontext),
-    `SPEC-366` Nr. 3 e) (eigene Kopie der Bytes) und c) (Ausgänge `EXECUTED` oder `REJECTED` für die genannten
+    `APPROVED`, `REJECTED`, `EXECUTED`), `SPEC-501` Nr. 7 a) und `SPEC-483` Nr. 9 d) (`actor` ist der Aufrufer, bei
+    `STARTED`, `COMPLETED` bzw. `EXECUTED` nie ein Systemkontext; die Abweisung eines Systemkontexts trägt ihn als
+    `actor`), `SPEC-366` Nr. 3 e) (eigene Kopie der Bytes) und c) (Ausgänge `EXECUTED` oder `REJECTED` für die genannten
     Ereignisse).
 16. **Einstellungen, Einrichtung und Bindung der Persistenz:** fünf Fälle ohne Tag. `PersistenceSettingsTest` „die
     Meldung nennt den Wert, der ungueltig ist“ und im KDoc des getaggten Falls „die Untergrenzen sind gueltig …“ die
@@ -227,9 +234,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Fälle bleiben Ist ohne Tag.
     **Festgelegt** (slice-558 §3, F65, 2026-12-18): Lesart A für Ausnahme und Bezeichner, Lesart B für die Meldung.
     `SPEC-441` Nr. 2 h) (1): ein ungültiger Wert des Vorrats ist `InitializationFailed` mit
-    `INSTALLATION_CONFIGURATION_INVALID` und dem Namen in `parameter`; der Inhalt der Meldung ist nicht zugesagt.
-    `SPEC-256` Nr. 7: Bezeichner `[a-z][a-z0-9_]{0,62}`, verschiedene Rollen, Quellschema außerhalb des Tresors. Der
-    Fall „Text, Zahl und Wahrheitswert“ bleibt ohne Tag (intern, über `PERS-CT-20` sichtbar).
+    `INSTALLATION_CONFIGURATION_INVALID` und dem Namen in `parameter`; der Inhalt der Meldung ist nicht zugesagt. Die
+    Fälle rufen `PersistenceSettings`, die öffentliche Eingabe der Komposition an den Adapter, und tragen die Stelle für
+    Ausnahme und `parameter`, nicht für die Meldung. `SPEC-256` Nr. 7: Bezeichner `[a-z][a-z0-9_]{0,62}`, verschiedene
+    Rollen, Quellschema außerhalb des Tresors; die drei Fälle rufen den Text der Anlage und tragen die Stelle. Der Fall
+    „Text, Zahl und Wahrheitswert“ bleibt ohne Tag (internes `bind`, über `PERS-CT-20` sichtbar).
 17. **Vorrat und Transaktionsträger der Persistenz:** `PostgresConnectionPoolTest`, acht Fälle ohne Tag (zweites
     `close` derselben Leihe, Rückgabe nach fehlschlagendem `abort`, Leihe nach `close`, Unterbrechung beim Warten,
     Öffnen der Ersatzverbindung scheitert, Öffnen beim Bau scheitert, Rückgabe nach dem Schließen, Ausnahme der
@@ -240,9 +249,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Zustände; die Fälle bekommen den Tag. Lesart B: Die Zweige und Zustände sind Sache des Adapters; die acht Fälle
     bleiben ohne Tag, das KDoc des getaggten nennt den Rest mit der Nummer dieses Slice.
     **Festgelegt** (slice-558 §3, F66, 2026-12-18): Lesart A mit `SPEC-441` Nr. 2 h) (4) Randformen des Vorrats und (5)
-    Einstufung nach SQL-Zustand; die acht Fälle und der getaggte tragen diese Stellen.
+    Einstufung nach SQL-Zustand. Die acht Fälle rufen den Vorrat und tragen (4). Der getaggte Fall trägt (5), wenn er
+    `23505` allein beim Anlegen des Schlüssels eines Zählers, Auftrags oder einer `commandId` als `CONFLICT` erwartet
+    und einen anderen `23505` als `UNAVAILABLE`.
 
-18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (Frage an den Architect):**
+18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (festgelegt, F49):**
     `JavaCallersTest` `keineOperationTraegtEineVoreinstellung` (`open-iam-api`) prüft vierzehn Ports, für die ein Satz
     „ohne Voreinstellung“ im Wortlaut steht (`SPEC-301` Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10). `SPEC-349` Nr. 7
     und `SPEC-366` Nr. 10 verlangen für `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` samt drei Teilen,
@@ -267,8 +278,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
     [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
     §7 und Verifikation A-2.
-    **Festgelegt** (slice-558 §3, F67, 2026-12-18): Lesart A mit `SPEC-441` Nr. 4 c): Eine zweite Relation mit derselben
-    `relationId` ist `UNIQUENESS_VIOLATED` mit `relationTypeId` bei jeder Bindung, auch ohne registrierte Typen.
+    **Festgelegt** (slice-558 §3, F67, 2026-12-18): Lesart B mit `SPEC-441` Nr. 4 c): Eine zweite Relation mit derselben
+    `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` mit `relationTypeId`; die Zusage gilt am registrierten Pfad,
+    eine Bindung ohne registrierte Typen ist keine Bindung nach `SPEC-256` Nr. 3. Der Fall auf der Altform bleibt ohne
+    Tag; ein Fall über den registrierten Pfad trägt die Stelle, mit derselben `relationId` in einem zweiten Mandanten
+    als Gegenfall.
 
 20. **Zeile `PERS-CT-12` des Pflichtfall-Katalogs ohne `due`:** Die Zeile `PERS-CT-12` in `SPEC-441` nennt
     `RecalculationStore` mit offenen Einträgen, `unattachedCauses`, `list`, `countQuarantined` und den
@@ -354,7 +368,6 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update (bedingt) | Nr. 20, Kennung der Fälle zu `due` und ihre Tags nach der Entscheidung |
-| `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: Die Festlegungen F49 bis F69 in slice-558 §3 sind je Nummer die Erwartung; die roten Mutationen dort

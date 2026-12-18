@@ -1126,10 +1126,16 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
 
    `PolicyReadView` steht in SPEC-388 Nr. 7.
 
-   - a) Kehrt `work` zurück, wird festgeschrieben, außer nach einer `RecordViolation` in der Transaktion (SPEC-446
-     Nr. 3 g)); wirft es, wird alles zurückgerollt und der Fehler unverändert weitergegeben. `execute` führt
-     `work` im Thread seines Aufrufers aus (`PERS-CT-27`) und kehrt erst nach
-     bestätigtem Commit zurück.
+   - a) Kehrt `work` zurück, wird festgeschrieben, außer in einer abgebrochenen Transaktion; wirft es, wird alles
+     zurückgerollt und der Fehler unverändert weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus
+     (`PERS-CT-27`) und kehrt erst nach bestätigtem Commit zurück. **Abgebrochen** ist eine Transaktion, bei jeder
+     Bindung, nach einer `RecordViolation` (SPEC-446 Nr. 3 g)) oder einer `StoreViolation` eines Speichers dieses
+     Abschnitts (Nr. 4 c)); nach einer `StoreViolation` des Tresors (SPEC-236 Nr. 8 c) und f)) bleibt sie
+     fortsetzbar, weil SPEC-237 Nr. 4 in ihr ein neues Token zieht. In einer abgebrochenen Transaktion wirft jede
+     weitere Operation eines Speichers, ohne die Datenhaltung zu erreichen, und eine normale Rückkehr von `work`
+     eine Ausnahme ohne Fehlercode (Programmfehler nach SPEC-446 Nr. 3 h)), weder `TransactionFailed` noch
+     `BlfException`; nichts wird festgeschrieben, auch kein Schreiben vor der Verletzung, und nichts wiederholt
+     (`PERS-CT-28`).
    - b) `Transaction` ist undurchsichtig, allein in `work` und im Thread des Aufrufers von `execute` gültig.
      Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
      des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr. 1 und
@@ -1157,7 +1163,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Sinn von SPEC-446 Nr. 3 h): eine Ausnahme ohne Fehlercode, kein Eintrag der Fehlercodes (SPEC-120), kein
        `TransactionFailed` (nichts wird wiederholt), keine `StoreViolation` und keine `BlfException`. Sie heißt
        `ScopeViolation` und liegt in `blf-api`, damit ein Vertragsfall sie von jeder anderen Ausnahme unterscheidet;
-       sie gilt für jeden Speicher dieses Abschnitts und den `RecordStore` (SPEC-446 Nr. 3 a)).
+       sie gilt für jeden Speicher dieses Abschnitts, den `RecordStore` (SPEC-446 Nr. 3 a)) und jede andere
+       Operation, die ihren Geltungsraum nach diesem Punkt prüft, etwa den Tresor (SPEC-236 Nr. 8 b)), die Verträge
+       in der Transaktion des Aufrufers (b)) und `AuditWriter.append` (SPEC-440 Nr. 6 d)).
      - (2) Die Prüfung geschieht vor jedem Zugriff auf die Datenhaltung, sie liest und schreibt nichts. Meldung und
        Ausnahme nennen keine Kennung eines Mandanten und nichts über dessen Daten (SPEC-300 Nr. 6). `work` wirft sie
        nach a) weiter, und die Transaktion wird zurückgerollt. Ausnahme: Den Mandanten des Ereignisses, das `seal`
@@ -1202,10 +1210,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        wartende Faden unterbrochen, endet die Leihe mit `UNAVAILABLE`, und die Unterbrechung des Fadens bleibt
        gesetzt. Scheitert der Abbruch einer Sitzung, schließt die Rückgabe die Verbindung dennoch.
      - (5) **Einstufung:** Ein Fehler der Datenhaltung erreicht die Einstufung nach d) unverändert, mit seinem
-       SQL-Zustand. `40001` (Serialisierung), `40P01` (Deadlock), `55P03` (Sperrzeitgrenze) und ein `23505`, den
-       kein Speicher in eine Verletzung nach Nr. 4 c) oder SPEC-446 Nr. 3 g) übersetzt (gleichzeitiges Anlegen
-       desselben Schlüssels nach d)), sind `CONFLICT`. Jeder andere Fehler der Verbindung oder der Datenhaltung ist
-       `UNAVAILABLE`, nach dem Senden des Commits `OUTCOME_UNKNOWN` (d)).
+       SQL-Zustand. `40001` (Serialisierung), `40P01` (Deadlock), `55P03` (Sperrzeitgrenze) und ein `23505` beim
+       Anlegen des Schlüssels eines Zählers, eines Auftrags oder einer `commandId` (d)) sind `CONFLICT`. Jeder
+       andere Fehler der Verbindung oder der Datenhaltung ist `UNAVAILABLE`, auch ein anderer `23505`, den
+       kein Speicher in eine Verletzung nach Nr. 4 c) oder SPEC-446 Nr. 3 g) übersetzt; ein solcher Fehler nach dem
+       Senden des Commits ist `OUTCOME_UNKNOWN` (d)). Eine Operation in einer abgebrochenen Transaktion (a))
+       erreicht die Datenhaltung nicht.
 3. **Mandantensatz, Sperren und Zähler:**
 
    ```text
@@ -1299,8 +1309,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts. Bei einem Attribut mit `TOKENIZED` nimmt
        `COLUMN` die Formen aus `equalityForms` (`PseudonymizedValue`, SPEC-236 Nr. 1) und vergleicht mit dem Text
        der Form in der Spalte (SPEC-238 Nr. 2, SPEC-256 Nr. 4). Ein unbestimmter Wert (SPEC-340 Nr. 7) in
-       `values` und bei `COLUMN` eine Form für ein Attribut ohne `TOKENIZED` sind ein Programmfehler (Ausnahme
-       ohne Fehlercode, SPEC-446 Nr. 3 h)) vor jedem Zugriff auf die Datenhaltung.
+       `values`, bei `COLUMN` eine Form für ein Attribut ohne `TOKENIZED` und ein Wert, der keine Form ist, für ein
+       Attribut mit `TOKENIZED` sind ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446 Nr. 3 h)) vor jedem
+       Zugriff auf die Datenhaltung.
      - (4) **Löschprotokoll:** Es ist über den Port allein durch `pendingDeletions` sichtbar. Ein Eintrag ist durch
        `(tenantId, objectId)` bestimmt, der des Mandanten durch `tenantId` ohne `objectId`; `deletedAt` gehört nicht zur
        Bestimmung. `recordDeletion` eines Eintrags, den das Löschprotokoll führt, ist ohne Wirkung: Der erste
@@ -1315,8 +1326,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      `ObjectStore.delete` meldet `OBJECT_REFERENCED`, solange eine Relation das Objekt als Quelle oder Ziel führt.
      `RelationStore.insert` meldet `RELATION_INVALID`, wenn die Quelle oder das Ziel im Mandanten mit dem in der
      Relation deklarierten Typ fehlt (SPEC-256 Nr. 3), oder bei einer zweiten Relation mit `max` 1. Eine zweite
-     Relation mit derselben `relationId` ist `UNIQUENESS_VIOLATED` mit `relationTypeId`, bei jeder Bindung des
-     Speichers, auch ohne registrierte Typen. Die Meldungen
+     Relation mit derselben `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` mit `relationTypeId`. Die Meldungen
      enthalten keine Werte oder fremden Kennungen. Alle übrigen Bedingungen prüft der Anwendungsfall. Er gibt eine
      `StoreViolation` mit dem gleichnamigen Code weiter, wenn die Operation, an der sie steht, den Code nach diesem
      Punkt meldet: `UNIQUENESS_VIOLATED` an der schreibenden Operation, die die Eindeutigkeit verletzt,
@@ -1688,17 +1698,17 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-15` | `CounterStore`: `RIGHTS` von A, nie erhöht, `ADVANCE` ohne `expected` und `READ` in derselben Transaktion; in einer zweiten `ADVANCE` mit `expected` 1 und `READ`; in einer dritten `ADVANCE` mit `expected` 1; danach `READ` auf `RIGHTS` von A, `PACKAGE(p)` von A und `RIGHTS` von B | `ADVANCE` liefert 1 und `READ` 1; `ADVANCE` liefert 2 und `READ` 2; `CONFLICT` ohne Wirkung; der Stand von A bleibt 2, `PACKAGE(p)` und `RIGHTS` von B stehen auf 0 |
    | `PERS-CT-16` | `AuditChainStore`: Kette von A mit den Ereignissen e1 bis e5, `archive` bis e2; `records` ohne `after` mit `limit` 3, mit `after` e2 und `limit` 2, mit `after` e4 und `limit` 10, mit `after` e5; Prüfpunkte mit `sequence` 10, 2 und 3 in dieser Reihenfolge für A und einer ohne `tenantId` in `INSTALLATION`, dann `checkpoints` für beide; `saveCheckpoint` mit `scope` A und `tenantId` B und mit `scope` `INSTALLATION` und `tenantId` A; `archive` bis e5 zweimal; `remove` bis e3, dann nochmals bis e3 und bis zu einem Ereignis von B; `records` mit `after` e3, einer unbekannten Kennung und der Kennung des Ereignisses von B; `remove` bis e5, `lockHead` und `append` | `[e1, e2, e3]`; `[e3, e4]`; `[e5]`; `[]`; für A `[2, 3, 10]` ohne den der Installation, für die Installation der eine ohne `tenantId`; die beiden `saveCheckpoint` sind `ScopeViolation` ohne Wirkung; `records` führt weiter e1 bis e5; nach `remove` bis e3 `[e4, e5]`, die beiden weiteren `remove` sind eine Ausnahme ohne Fehlercode, die Kette bleibt `[e4, e5]`; die drei nicht in A geführten `after` ergeben `AuditCursorNotFound` ohne Fehlercode und mit derselben Meldung ohne Hinweis auf die Ursache oder eine andere Kette; nach `remove` bis e5 ist `records` leer, `lockHead` liefert `auditId` und `eventHash` von e5, und `seal` des `append` erhält genau diesen Kopf |
    | `PERS-CT-17` | `CommandStore`: in A Aufzeichnungen von `PRINCIPAL` mit `createdAt` 09:59:59.999999 (r0), 10:00:00.000000 (r1) und 10:00:00.000001 (r2), je eine von `PROCESS` und `SOURCE_RUN` um 08:00 und in B eine von `PRINCIPAL` um 08:00; `purge` mit `createdUntil` 10:00:00.000000 und `limit` 10; dann mit `createdUntil` 10:00:00.000001; zwei weitere von `PRINCIPAL` um 09:00 und `purge` mit `createdUntil` 10:00:00.000000 und `limit` 1, dreimal; drei Aufzeichnungen mit `digest`, `macKeyId` und `subjects` [o1, o2], [o2] und [o3], `dropDigests` für o1, nochmals für o1, für o2 und in B für o1 | 1 (r0; r1 und r2 bleiben); 1 (r1; r2 bleibt); 1, 1, 0; die Aufzeichnungen von `PROCESS`, `SOURCE_RUN` und B bleiben; nach `dropDigests` für o1 fehlen `digest` und `macKeyId` der ersten, ihre `questions`, `result` und `subjects` sind unverändert, die beiden anderen unverändert; die Wiederholung wirkt nicht; nach o2 fehlen sie auch an der zweiten, die dritte ist unverändert; in B ändert sich nichts |
-   | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))`; `AuditLog.append` mit `scope` `TENANT(A)`, dessen `seal` ein Ereignis von B bzw. eines der Installation liefert, und mit `scope` `INSTALLATION`, dessen `seal` ein Ereignis von A liefert | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen; die drei `append` mit fremdem Ereignis sind `ScopeViolation` nach `seal`, kein Ereignis ist gespeichert, und der Kopf beider Ketten ist unverändert |
+   | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))`; in `execute(TENANT(A))` `AuditLog.append` mit `scope` `TENANT(A)`, dessen `seal` ein Ereignis von B bzw. eines der Installation liefert, und in `execute(INSTALLATION)` `AuditLog.append` mit `scope` `INSTALLATION`, dessen `seal` ein Ereignis von A liefert | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen; die drei `append` mit fremdem Ereignis rufen `seal` je einmal und sind danach `ScopeViolation`, deren Meldung weder A noch B noch die Installation nennt; kein Ereignis ist gespeichert, und der Kopf beider Ketten ist unverändert |
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
    | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt mit der ersten größeren passenden Kennung; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
-   | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1 | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels |
+   | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED` | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode |
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
-| `PERS-CT-28` | `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; danach in einer neuen Transaktion `get` von d1 | `execute` kehrt nicht zurück, sondern wirft eine Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; `get` liefert `null`, nichts der Transaktion ist festgeschrieben |
+   | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der drei Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -1833,10 +1843,10 @@ Technische Ausführung von
    `now = createdAt + COMMAND_ID_RETENTION` gilt die Aufzeichnung noch (SPEC-441 Nr. 8 a)). Bei einem späteren
    Prüfzeitpunkt gilt die Kennung als neu. Der Worker, der versandte Zeilen entfernt (SPEC-402 Nr. 3 d)), entfernt
    abgelaufene in gleichem Abstand und gleichen Gruppen; mit dem Mandanten entfällt jede (SPEC-301 Nr. 5 b)).
-   Das Löschen eines Objekts entfernt den Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen
-   sind. Maßgeblich ist `subjects` (SPEC-440 Nr. 6 e)): Entzogen wird jede Aufzeichnung des Mandanten, deren
-   `subjects` das Objekt nennen, auch eine aus einem früheren Stand, deren Inhalt keinen Wert des Objekts trägt
-   (`CommandStore.dropDigests`, SPEC-441 Nr. 8 b)). Ihre Wiederholung ist danach `COMMAND_ID_CONFLICT`.
+   Das Löschen eines Objekts entfernt den Digest jeder Aufzeichnung des Mandanten, deren `subjects` das Objekt
+   nennen (`CommandStore.dropDigests`, SPEC-441 Nr. 8 b)); `subjects` nennt die Objekte, deren Werte in den Inhalt
+   eingegangen sind (SPEC-440 Nr. 6 e)). Maßgeblich ist allein `subjects`, nicht, ob sich ein Wert des Objekts im
+   gespeicherten Inhalt erkennen lässt. Ihre Wiederholung ist danach `COMMAND_ID_CONFLICT`.
 8. **Speicher:**
 
    ```text
@@ -1948,9 +1958,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      Primärschlüssel, der Spaltenname für `required`); die Transaktion lässt sich danach allein zurückrollen.
      `insertIfAbsent` liefert statt dessen `false`, wenn der Primärschlüssel belegt ist. Legen zwei Transaktionen
      denselben Schlüssel an, erhält die zweite nach dem Commit der ersten dieses Ergebnis oder `CONFLICT`.
-     Kehrt `work` nach einer `RecordViolation` normal zurück, etwa weil es sie fängt, schreibt `execute` nichts fest,
-     auch kein Schreiben vor der Verletzung, und wirft eine Ausnahme ohne Fehlercode (Programmfehler nach h)), kein
-     `TransactionFailed`; nichts wird wiederholt (`PERS-CT-28`, SPEC-441 Nr. 9).
+     Nach einer `RecordViolation` ist die Transaktion abgebrochen (SPEC-441 Nr. 2 a)): Jede weitere Operation und
+     eine normale Rückkehr von `work` sind ein Programmfehler nach h), nichts wird festgeschrieben (`PERS-CT-28`).
    - h) Eine nicht deklarierte Tabelle, Spalte oder ein nicht deklarierter Index und ein Wert falschen Typs sind ein
      Programmfehler (Ausnahme ohne Fehlercode).
    - i) `eraseTenant` entfernt höchstens `limit` Datensätze des Mandanten aus allen deklarierten Tabellen,
@@ -4743,9 +4752,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      der Fehler während des Lesens auftritt. `ScopeViolation` bleibt der dort festgelegte Programmfehler.
      Ein Laufzeitfehler (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters. Er
      bricht die Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer
-     unverändert. Das Log nennt den Abbruch, soweit die Laufzeit ihn noch schreibt, als Eintrag mit den Feldern
-     nach SPEC-128: `operation`, `correlation_id`, `tenant_id`, `action`, `outcome` und `result` `ABORTED`,
-     `code` ohne Wert. Er nennt weder Typ noch Meldung noch Stapel des Fehlers.
+     unverändert. Das Log nennt den Abbruch, soweit die Laufzeit ihn noch schreibt, als Eintrag einer Entscheidung
+     der Policy nach SPEC-128, mit dessen Feldern und Bedingungen (`tenant_id` allein mit Mandant), mit `outcome`
+     und `result` `ABORTED` und `code` ohne Wert. Er nennt weder Typ noch Meldung noch Stapel des Fehlers.
      Die Grenzen nach SPEC-385
      Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
@@ -6499,7 +6508,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-435` | `ARCHIVE_PAGE_SIZE` | 1000 (mindestens 1) | Höchstzahl der Einträge je Seite beim Lesen der Ablage (SPEC-411 Nr. 5 und Nr. 8); ein kleinerer Wert ist `ARCHIVE_CONFIGURATION_INVALID` |
 | `SPEC-437` | `ACCESS_BUNDLE_MAX_ITEMS` | 20 (ganze Zahl, mindestens 1); je Installation, gilt in jedem Mandanten | Höchstzahl der Posten einer Sammelanfrage (SPEC-436 Nr. 2); ein kleinerer, nicht ganzzahliger oder nicht numerischer Wert ist `GOVERNANCE_CONFIGURATION_INVALID` |
 | `SPEC-444` | `COMMAND_ID_RETENTION` | 7 Tage (ganze Tage, mindestens 1); je Installation, gilt in jedem Mandanten | Aufbewahrung der Aufzeichnung einer `commandId` eines Principals (SPEC-443 Nr. 7); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
-| `SPEC-445` | `TRANSACTION_MAX_ATTEMPTS` | 5 (ganze Zahl, mindestens 1); je Installation | Höchstzahl der Ausführungen eines Transaktionsskripts bei `CONFLICT` (SPEC-441 Nr. 2 e)) und der Wechsel der Sperre je Ausführung eines Prozessschritts (SPEC-401 Nr. 3 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
+| `SPEC-445` | `TRANSACTION_MAX_ATTEMPTS` | 5 (ganze Zahl, mindestens 1); je Installation | Höchstzahl der Ausführungen eines Transaktionsskripts bei `CONFLICT` (SPEC-441 Nr. 2 e)), der Wechsel der Sperre je Ausführung eines Prozessschritts (SPEC-401 Nr. 3 c)), der Auswertungen einer Entscheidung ohne gemeinsamen Lesestand (SPEC-647 Nr. 5) und der Auswertungen unter gehaltenen Sperren (SPEC-653 Nr. 2 f) (3)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-494` | `CORRELATION_ID_TOKEN_MAX_LENGTH` | ohne Default; ganze Zahl von 36 bis 128; je Installation, gilt in jedem Mandanten | Legt bei der Initialisierung ausdrücklich die andere Form der Korrelationskennung und ihre Höchstlänge fest (SPEC-042 h)); ohne Angabe ist die Kennung eine UUID; ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
 | `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) und der Einträge je Seite der Listen der Berechtigungsabfragen (SPEC-387 Nr. 7 a)) und der Listen der Governance-Ports (SPEC-314 Nr. 8 e)); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c), bei den Listen der Berechtigungsabfragen SPEC-387 Nr. 11 f), bei denen der Governance-Ports SPEC-314 Nr. 8 e)) |
@@ -6639,7 +6648,8 @@ Nr. 4). Logeinträge, Spans und
 Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6).
 Die Textform (`toString`) der Eingaben der Laufzeit `ValidationRequest`, `EvaluationRequest` samt `change` und
 `AttributeQuery` (SPEC-025, SPEC-456) und der Vorschau `UndeterminedPreview` (SPEC-403) nennt weder einen
-Attributwert noch `previewDigest`, allein Kennungen.
+Attributwert noch `previewDigest`, allein Kennungen. Das sind die Eingaben, die die Laufzeit von einem Aufrufer
+annimmt und bei einer Abweisung in der Hand hat; für die übrigen Typen der Port-Module gilt allein der Satz davor.
 
 ### SPEC-129 — Transportabbildung der Fehlercodes
 Der Kern liefert den Fehlercode und ist transportfrei. Die folgenden HTTP-Status gelten ausschließlich für den
@@ -8607,11 +8617,11 @@ Festlegungen zu den Fällen:
 - e) **Driving Port:** Szenarien gegen `ProcessStepPort` sind `REG-E2E-018` (SPEC-466) und `SEC-95` (SPEC-057), mit
   Adapter `PRC-E2E-001` (SPEC-307); gegen `ProcessInstanceQueryPort` `E2E-040` und `SEC-93` (SPEC-491 Nr. 5). Sie
   laufen gegen die Umsetzung in `blf-process`; der Ersatz des Testkits aus diesem Absatz ist keine Umsetzung.
-- f) **Mittel des Aufrufers** (SPEC-299 Nr. 2 d)): Die Felder von `ProcessEngineFixture` im Testkit sind bei jedem
-  Adapter Pflicht; fehlt eines, ist jeder Fall, der es braucht, nicht ausführbar und gilt im Bericht nicht als
-  bestanden (SPEC-081). `restart()` startet Engine und Worker neu, und was die Engine dauerhaft angenommen hat,
-  bleibt (`PRC-CT-04`); `setReachable(erreichbar)` macht die Engine für den Adapter erreichbar oder nicht
-  (`PRC-CT-06`).
+- f) **Mittel des Aufrufers** (SPEC-299 Nr. 2 d)): Der Einstieg der Fälle verlangt eine `ProcessEngineFixture` mit
+  beiden Mitteln; ohne sie lässt er sich nicht rufen. `restart()` startet Engine und Worker neu, und was die Engine
+  dauerhaft angenommen hat, bleibt (`PRC-CT-04`); `setReachable(erreichbar)` macht die Engine für den Adapter
+  erreichbar oder nicht (`PRC-CT-06`). Wirft ein Mittel, ist der Fall, der es ruft, nicht ausführbar und gilt im
+  Bericht nicht als bestanden (`ERROR`, SPEC-081).
 
 ### SPEC-455 — Observability-Port
 Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) und
@@ -9116,8 +9126,9 @@ oder Kompatibilität (Nr. 1).
 1. **Grenze:** Der Stand ist keine Kompatibilitätsaussage, kein Beleg einer Freigabe, keine Referenzversion und kein
    Ersatz für `make api-compatibility-check` (SPEC-081); ab dem ersten Release gilt dessen Vergleich, und der Stand
    ersetzt ihn nie. Er hält keine Vor- und Nachbedingung eines Ports; die tragen die Vertragsfälle (SPEC-078).
-   Vor dem ersten Release sagt die Spezifikation keinen früheren Konstruktor, keine frühere Signatur und keine
-   frühere Voreinstellung eines Typs der Port-Module zu, auch nicht für Java-Aufrufer.
+   Vor dem ersten Release gibt es keine Referenzversion (SPEC-079); die Spezifikation sagt deshalb keinen früheren
+   Konstruktor, keine frühere Signatur und keine frühere Voreinstellung eines Typs der Port-Module zu, auch nicht
+   für Java-Aufrufer.
 2. **Umfang:** Port-Module sind `blf-api` (`blf/ports/blf-api`) und `open-iam-api` (`iam/ports/open-iam-api`,
    SPEC-279 Nr. 2 e)); ein weiteres Port-Modul ist eine Änderung dieses Satzes. Hauptquelldatei ist jede Datei mit
    Endung `.kt` unter `src/main/kotlin` des Moduls, auch eine Datei ohne Schnittstelle: Die Typen der Signaturen
@@ -11197,7 +11208,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-26` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-28` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-497](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105), `GOV-E2E-060` (SPEC-317) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -12208,9 +12219,11 @@ Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zus
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
 `ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
 macht den erwarteten Ausfall unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers
-ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Eine `Exception` des
-Adapters, die das Orakel des Falls nicht erwartet und die keine nicht erreichbare Infrastruktur anzeigt, ist `FAIL`;
-das Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung. Diese Einstufung regelt
+ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Nicht erreichbare
+Infrastruktur zeigen allein an: ein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 d)),
+eine Ausnahme aus einem Mittel des Aufrufers (SPEC-299 Nr. 2 d)) und das Ende einer Frist nach dem Absatz davor; sie
+ergeben `ERROR`. Jede andere `Exception` des Adapters, die das Orakel des Falls nicht erwartet, ist `FAIL`; das
+Detail des Berichts nennt den einfachen Klassennamen der Ausnahme und ihre Meldung. Diese Einstufung regelt
 den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
 reproduzierbar und vom Test orchestriert sein.
 
@@ -16367,8 +16380,9 @@ ResumeResult          { items[] { orderId, result: RESUMED | REJECTED, code? }, 
    - d) Wirkung in einer Transaktion: je Ziel eine Freigabe `{ identityId, targetId, basis, removedVersion?,
      confirmedBy, confirmedAt }` und `ACCOUNT_RELEASE` mit `EXECUTED` und den genannten Zielen. `confirmedBy`
      ist der `ActorRecord` des bestätigenden Principals nach SPEC-348 Nr. 4. Jede Abweisung ist `ACCOUNT_RELEASE`
-     mit `REJECTED`. `actor` ist der bestätigende Principal, nie ein Systemkontext; ein Entwurf mit einem
-     Systemakteur lässt sich nicht bilden (`IllegalArgumentException`).
+     mit `REJECTED`. `actor` ist der aufrufende Principal. Bei `EXECUTED` ist er nie ein Systemkontext, weil c)
+     (SPEC-348 Nr. 2) ihn vorher abweist; ein solcher Entwurf mit einem Systemakteur lässt sich nicht bilden
+     (`IllegalArgumentException`). Die Abweisung eines Systemkontexts erfasst dieser Punkt mit ihm als `actor`.
    - e) Eine Freigabe mit `REMOVED` gilt allein, solange ihr Ziel seit ihr ununterbrochen entfernt ist
      (`removedVersion`, SPEC-357 Nr. 4), eine mit `NEVER_MANAGED` allein, solange das Paar belegt nie verwaltet ist.
      Jede entfällt mit dem Löschen der Identität und, über `DesiredStateParticipant` (SPEC-451 Nr. 6), mit jedem
@@ -16975,8 +16989,9 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
      `NAME` (SPEC-364 Nr. 5), je über die Zeichenkette, wie der Aufruf sie nennt; `keyId` nennt den Schlüssel.
      `references` führt je genannter Reference einen Eintrag, in `COMPLETED` mit `outcome`. `attribute` steht allein,
      wenn die Reference einem Fund dieses Aufrufs zeichengleich ist. Das Ereignis trägt weder Namen noch
-     Distinguished Names. `actor` ist der aufrufende Principal, nie ein Systemkontext (Nr. 3); ein Entwurf mit
-     einem Systemakteur lässt sich nicht bilden (`IllegalArgumentException`).
+     Distinguished Names. `actor` ist der aufrufende Principal. Bei `STARTED` und `COMPLETED` ist er nie ein
+     Systemkontext, weil Nr. 3 ihn vorher abweist; ein solcher Entwurf mit einem Systemakteur lässt sich nicht
+     bilden (`IllegalArgumentException`). Die Abweisung eines Systemkontexts erfasst d) mit ihm als `actor`.
    - b) `STARTED` steht vor dem ersten schreibenden Aufruf mit `count` als Zahl der genannten; kann es nicht erfasst
      werden, wird nichts geschrieben. `COMPLETED` nennt in `count` die Zahl der entfernten.
    - c) Die Suchwerte entstehen vor `STARTED`. Ohne eingebundenen `LookupKeyProvider` ist `remove`
@@ -23828,7 +23843,7 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      `IllegalArgumentException` vor Zugriff auf die Datenhaltung. Trifft er `(context, token)` oder einen Suchschlüssel
      `(context, keyId, mac)` eines vorhandenen Eintrags, wirft er `StoreViolation` mit `UNIQUENESS_VIOLATED`
      (SPEC-441 Nr. 4 c)), `typeId` und `attributeId` des Kontexts; nichts wird angelegt, der vorhandene Eintrag bleibt.
-     Das Framework verfährt danach nach SPEC-237 Nr. 4.
+     Die Transaktion bleibt fortsetzbar (SPEC-441 Nr. 2 a)), und das Framework verfährt danach nach SPEC-237 Nr. 4.
    - d) `addRef` und `reseal` für einen Eintrag, den es nicht gibt, sind eine Ausnahme ohne Änderung: Ein stiller
      Erfolg verlöre einen Verweis, und ein Token bliebe ohne Eintrag.
    - e) `release` senkt `refCount` um 1; bei 0 wird der Eintrag entfernt (SPEC-240 Nr. 1). Für einen Eintrag, den es
@@ -25122,8 +25137,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
      SPEC-470 Nr. 2 mit mindestens einer Tabelle. Eine Wahl ohne Tabelle, eine Tabelle, die das Grundschema nicht
      führt, und eine Ressource eines Moduls, die eine Tabelle des Grundschemas deklariert, sind ein Programmfehler
      (`IllegalArgumentException`); es entsteht keine Datei. Jede Tabelle der Ergänzung gleicht der Tabelle
-     desselben Namens in der vollen Datei aus denselben Eingängen samt ihren Constraints, etwa den
-     Bereichsregeln der Zeitspalten der Outbox.
+     desselben Namens in der vollen Datei aus denselben Eingängen, mit allen Spalten und Constraints, die die
+     Ableitung für sie bildet, auch die, deren Form der Adapter wählt (SPEC-441 Nr. 5).
 2. **Tabellen je Typ:** `obj_<typeId>` mit den Spalten `tenant_id` (Nr. 11), `id` (`uuid`), `schema_version` (`text`,
    Pflicht), `version` (`biginteger`, Pflicht) und je Attribut `a_<attributeId>` (der Name der Spalte ist `a_` und
    die `attributeId` in Kleinschreibung,
@@ -27932,3 +27947,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Policy, Modell und Provisionierung, nachgeschärft: Mengen im Prüffall ohne den Wert eines `LIST`-Attributs, Felder und Verweise von `fields` und `links` eines Datensatzes (SPEC-384 Nr. 4 b), d), e) (5), SPEC-387 Nr. 9 b) (4)); Verweigerung an „im Mandanten nicht vorhanden“ gebunden, `POL-CT-24` mit aktiver Identität eines anderen Mandanten (SPEC-382 Nr. 1 c) und Nr. 8); `MutationParticipant.removing` beim Löschen teilnehmerpflichtiger Typen über den Objektport, nicht beim Anwenden des Löschprotokolls (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 g) und Nr. 6 i), SPEC-125 c) und g) (1)); einschränkende Felder als neues Recht beim Rücknehmen der Werte (SPEC-137 Nr. 11 f)); `at` von `planned` je Aufrufer, Grenzfall `validTo` gleich `at` (SPEC-388 Nr. 1 e) (2), `PRS-CT-01`); Ausnahmen an den allgemeinen Regeln (SPEC-339 Nr. 2, SPEC-119 Nr. 3) |
 | 2026-12-18 | Persistenz, API, Archiv und Testkit: Mandant des Ereignisses aus `seal` nach `seal` geprüft, `ScopeViolation` (SPEC-441 Nr. 2 g) (2), Nr. 7, `PERS-CT-18`); Mandant und I-JSON-Werte jedes Ereignisses vor dem ersten Anfügen (SPEC-440 Nr. 6 d)), Werte von `before` und `after` (SPEC-314 Nr. 4 c)); Form der `Resource` je Art (SPEC-382 Nr. 1 h)); Felder des Abbruchs im Log und werfender Logger (SPEC-382 Nr. 1 b), Nr. 2 f)); Textform der Eingaben der Laufzeit und der Vorschau (SPEC-128); `limit` größer als 0 bei den entfernenden Operationen (SPEC-441 Nr. 4 d)); unbestimmte Werte und Formen in `pageByValue` (Nr. 4 a) (3)); doppelte `relationId` (Nr. 4 c)); Zeitpunkte der Outbox auf die Nanosekunde (Nr. 5, `PERS-CT-13`); Fälligkeit und Sperre bei `due` (Nr. 6, `PERS-CT-12`); Rückkehr von `work` nach einer `RecordViolation` (Nr. 2 a), SPEC-446 Nr. 3 g), `PERS-CT-28`); Grenze der Wechsel der Sperre (Nr. 2 e), SPEC-445); Einstellungen, Rückgabe, Randformen und Einstufung des Vorrats (Nr. 2 h)); Schemaergänzung und Anlage des Tresors (SPEC-256 Nr. 1 a), Nr. 7); Abweisung bei der Erzeugung eines Prüfpunkts (SPEC-222 Nr. 2 c)); keine Zusage früherer Signaturen vor dem ersten Release (SPEC-532 Anm. 7 Nr. 1); Gleichheit von `CauseSet`, `ErrorCode` und Meldung, Paket eines Auftrags aus einer Aktivierung (SPEC-402 Nr. 1, SPEC-204 Nr. 2, SPEC-004 i)); `grantId`, `actor` und Ausgänge in Ereignissen (SPEC-239 Nr. 5, SPEC-501 Nr. 7, SPEC-366 Nr. 3 c) und e), SPEC-483 Nr. 9 d)); Entzug des Digests nach `subjects` (SPEC-443 Nr. 7); Ausnahme des Adapters im Vertragsbericht, `teil`, Blockade und Mittel der Fälle (SPEC-087, SPEC-299 Nr. 2 c), SPEC-455 Nr. 7, SPEC-454 Nr. 12 f)) |
 | 2026-12-18 | Policy, Modell und Provisionierung, Nachschau: `DELETED` Mandant ohne Zeile der Zeitzone von der Ausnahme der Initialisierung ausgenommen (SPEC-339 Nr. 2); `planned` allein in der Prüfung auf eigene Vorteile mit `RightsChange.at`, keine Entscheidung liest vorgemerkte Zugriffe (SPEC-388 Nr. 1 e) (2)); Ausnahme von `removing` an der Regel, dass der Teilnehmer keine Änderung abweist (SPEC-341 Nr. 1 c)); Löschprotokoll mit Umfang und Folgen nach SPEC-125 g) (1) bis (6) (SPEC-440 Nr. 6 i)) |
+| 2026-12-18 | Persistenz, API, Archiv und Testkit, nachgeschärft: abgebrochene Transaktion nach `RecordViolation` oder `StoreViolation` bei jeder Bindung, Tresor fortsetzbar (SPEC-441 Nr. 2 a), SPEC-446 Nr. 3 g), SPEC-236 Nr. 8 c), `PERS-CT-28`); Geltung von `ScopeViolation` (SPEC-441 Nr. 2 g) (1)); `23505` als `CONFLICT` allein beim Anlegen nach d) (Nr. 2 h) (5)); Klartext bei `TOKENIZED` (Nr. 4 a) (3), `PERS-CT-21`); doppelte `relationId` im Mandanten (Nr. 4 c)); Geltungsraum je `append` in `PERS-CT-18`; Entzug des Digests allein nach `subjects` (SPEC-443 Nr. 7); Logeintrag des Abbruchs (SPEC-382 Nr. 1 b)); Abgrenzung der Textform (SPEC-128); Mittel der Fälle von `ProcessExecution` (SPEC-454 Nr. 12 f)); Anzeige nicht erreichbarer Infrastruktur (SPEC-087); Constraints der Schemaergänzung (SPEC-256 Nr. 1 a)); `actor` bei Abweisung eines Systemkontexts (SPEC-501 Nr. 7 a), SPEC-483 Nr. 9 d)); Verwendungen von `TRANSACTION_MAX_ATTEMPTS` (SPEC-445); Vertragsfälle der Persistenz in der Rückverfolgbarkeit (SPEC-280); keine Referenzversion vor dem ersten Release (SPEC-532 Anm. 7 Nr. 1) |

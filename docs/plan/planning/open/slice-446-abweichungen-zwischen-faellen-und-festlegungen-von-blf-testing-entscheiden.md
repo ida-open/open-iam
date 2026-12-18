@@ -97,9 +97,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
    Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
    steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
-   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087`: Eine `Exception` des Adapters, die das
-   Orakel nicht erwartet und die keine nicht erreichbare Infrastruktur anzeigt, ist `FAIL`; das Detail nennt einfachen
-   Klassennamen und Meldung.
+   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087`: Nicht erreichbare Infrastruktur zeigen
+   allein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, eine Ausnahme aus einem Mittel des Aufrufers und
+   das Ende einer Frist an (`ERROR`); jede andere `Exception` des Adapters, die das Orakel nicht erwartet, ist `FAIL`,
+   und das Detail nennt einfachen Klassennamen und Meldung.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
    und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
@@ -175,9 +176,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
     Mittel ihrer Fälle. Lesart A: Nr. 12 nennt die beiden Mittel und ihre Wirkung, wie die Nachbarstellen. Lesart B:
     Die Mittel sind Ist des Testkits; Nr. 12 verweist für sie auf die öffentliche Schnittstelle des Testkits.
     Register: `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
-    **Festgelegt** (slice-558 §3, F75, 2026-12-18): Lesart A mit dem neuen `SPEC-454` Nr. 12 f): `restart()` und
-    `setReachable(erreichbar)` von `ProcessEngineFixture` sind Pflicht; fehlt eines, ist der Fall nicht ausführbar und
-    nicht bestanden (`SPEC-081`).
+    **Festgelegt** (slice-558 §3, F75, 2026-12-18): Lesart A mit dem neuen `SPEC-454` Nr. 12 f): Der Einstieg der Fälle
+    verlangt `ProcessEngineFixture` mit `restart()` und `setReachable(erreichbar)`; ohne sie lässt er sich nicht rufen,
+    die Signatur bleibt. Wirft ein Mittel, ist der Fall `ERROR` (nicht ausführbar, `SPEC-081`).
 
 Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
 die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags „seit slice-424“ in

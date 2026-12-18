@@ -39,9 +39,10 @@ jeder normal endenden Arbeit), und kein Vertragsfall von `RecordStore` oder `Uni
 das die Verletzung fängt und weiterarbeitet, besteht `make test` gegen das Double; unter PostgreSQL geht sein Commit
 verloren.
 
-**Ziel:** Ein Vertragsfall der Persistenz-Ports hält `SPEC-446` Nr. 3 g) — Verletzung eines eindeutigen Index in
-`execute` abgefangen, die Arbeit endet normal: `execute` scheitert, kein Schreiben des Laufs ist festgeschrieben —, und
-der PostgreSQL-Adapter und das gebundene Double bestehen ihn.
+**Ziel:** Ein Vertragsfall der Persistenz-Ports hält die abgebrochene Transaktion nach `SPEC-441` Nr. 2 a) — nach
+einer `RecordViolation` oder einer `StoreViolation` eines Speichers ist jede weitere Operation und die normale
+Rückkehr von `work` ein Programmfehler, kein Schreiben des Laufs ist festgeschrieben —, und der PostgreSQL-Adapter und
+das gebundene Double bestehen ihn.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,12 +62,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [x] Spezifikation vor dem Code: Der Fall steht als `PERS-CT-28` in `SPEC-441` Nr. 9 (Kennung, Aufbau, Orakel);
-      `SPEC-446` Nr. 3 g) und `SPEC-441` Nr. 2 a) nennen die Reaktion.
-      **Festgelegt** (slice-558 §3, F71, 2026-12-18): Kehrt `work` nach einer `RecordViolation` normal zurück,
-      schreibt `execute` nichts fest, auch kein Schreiben vor der Verletzung, und wirft eine Ausnahme ohne
-      Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; nichts wird wiederholt. Das gilt für den
-      PostgreSQL-Adapter (er merkt sich die Verletzung, weil der Treiber ein Commit nach einem Abbruch still
-      zurückrollt) und für das gebundene Double.
+      `SPEC-441` Nr. 2 a) nennt die Reaktion, `SPEC-446` Nr. 3 g) und `SPEC-236` Nr. 8 c) verweisen darauf.
+      **Festgelegt** (slice-558 §3, F71, 2026-12-18): Nach einer `RecordViolation` oder einer `StoreViolation` eines
+      Speichers ist die Transaktion bei jeder Bindung abgebrochen. Jede weitere Operation eines Speichers und eine
+      normale Rückkehr von `work` sind eine Ausnahme ohne Fehlercode, weder `TransactionFailed` noch `BlfException`;
+      nichts wird festgeschrieben, auch kein Schreiben vor der Verletzung, und nichts wiederholt. Nach einer
+      `StoreViolation` des Tresors bleibt die Transaktion fortsetzbar (`SPEC-237` Nr. 4). Der PostgreSQL-Adapter merkt
+      sich die Verletzung, weil PostgreSQL ein `COMMIT` nach einem Abbruch still zurückrollt und der Treiber das nicht
+      meldet; das gebundene Double hält denselben Zustand.
 - [ ] Der Vertragsfall läuft in `make contract-test` grün gegen PostgreSQL und das gebundene Double; eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
@@ -94,16 +97,17 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Vertragsfälle des `RecordStore` in `blf/testing/blf-testing/src/main/kotlin/` | update | `PERS-CT-28` über die Probetabellen |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich die `RecordViolation` und wirft bei normaler Rückkehr von `work` statt festzuschreiben |
-| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation` |
-| Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update, falls vorhanden | sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*RecordViolation'` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich `RecordViolation` und `StoreViolation` eines Speichers, wirft bei jeder weiteren Operation und bei normaler Rückkehr von `work` statt festzuschreiben |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation` und nach `StoreViolation` von `ObjectStore` und `RelationStore`, nicht nach der des Tresors |
+| Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update, falls vorhanden | sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): kein Slice in `in-progress/` ändert `MemoryDatabase.kt`.
+**Start** (`next` → `in-progress`): kein Slice in `in-progress/` ändert `MemoryDatabase.kt`, `PostgresUnitOfWork.kt`,
+`PostgresUnitOfWorkTest.kt` oder den Vorrat der Persistenz (`PostgresConnectionPool.kt`, slice-448 Nr. 17).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
