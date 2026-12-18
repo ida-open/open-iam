@@ -159,6 +159,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-18 | Proposed | slice-556 |
+| 2026-12-18 | Accepted | Annahme durch den Operator |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

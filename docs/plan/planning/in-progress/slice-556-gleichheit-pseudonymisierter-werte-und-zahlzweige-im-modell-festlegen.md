@@ -14,9 +14,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
-[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Proposed).
+[ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Accepted).
 
-**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-386` Nr. 4 a) · `SPEC-388` Nr. 7 b) ·
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-386` Nr. 4 a) · `SPEC-388` Nr. 1 b), 7 b) und e) ·
 `SPEC-235` Nr. 7 b) · `SPEC-237` Nr. 4 · `SPEC-238` Nr. 1 · `SPEC-240` Nr. 3 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 5
 und 6 · `THR-028`.
 
@@ -103,7 +103,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Festlegung: a) in `SPEC-385` Nr. 4 a), `SPEC-386` Nr. 4 a) und `SPEC-388` Nr. 7 b) mit `PDS-CT-06`, die Menge
       der Nutzer der Gleichheitsformen in `SPEC-235` Nr. 7 b), `SPEC-237` Nr. 4, `SPEC-238` Nr. 1 und `SPEC-240` Nr. 3
       nachgezogen; b) in `SPEC-460` Nr. 5; je eine Zeile der Historie. Architektur-Wirkung von a):
-      [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Proposed,
+      [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) (Accepted,
       `Schärft:` mit den Stellen); der Code zu a) beginnt erst, wenn der Operator sie angenommen hat (§4).
 - [ ] Gleichheit im Modell: `PolicyReadView.equalityForms` nach `SPEC-388` Nr. 7 b) in jeder Umsetzung der Lesesicht,
       `PDS-CT-06` im Testkit; `eq` und `ne` zweier pseudonymisierter Werte desselben Attributs ergeben in
@@ -197,6 +197,9 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 | Z1 | `if(BOOLEAN, INTEGER, DECIMAL)` und `if(BOOLEAN, DECIMAL, INTEGER)` in Regel und Modell | `SPEC-460` Nr. 5, 6 | angenommen, Typ `DECIMAL`; der gewählte `INTEGER`-Zweig ergibt `DECIMAL` desselben Zahlenwerts. `if(BOOLEAN, INTEGER, TEXT)` bleibt abgewiesen, Pfad am Knoten | Prüfung zurück auf Typgleichheit: Annahme rot; Ergebnistyp des ersten Zweigs: Typ `INTEGER`, Fall rot |
 | Z2 | `coalesce(INTEGER, DECIMAL)`, `coalesce(DECIMAL, INTEGER, INTEGER)` | ebenda | angenommen, Typ `DECIMAL`, geliefert das erste nicht fehlende Argument als `DECIMAL`; `coalesce(INTEGER, TEXT)` abgewiesen | `types.first()` als Ergebnistyp: Typ `INTEGER` beim ersten Fall, rot |
 | Z3 | Ergebnis von Z1 und Z2 unter `eq` mit `INTEGER` und `DECIMAL`, unter `lt`, in `add` | ebenda, Nr. 7 | `eq` vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet, `add` ergibt `DECIMAL` | `add` mit `INTEGER`-Ergebnis: Typ rot |
+| P3m | Sicht mit `scope = INSTALLATION` über einer Quelle, die entgegen `SPEC-388` Nr. 7 d) für ein Objekt Gleichheitsformen nennt; mit und ohne Schlüssel-Provider | `SPEC-388` Nr. 7 b) | `equalityForms` liefert die leere Liste, `keys` wird nicht gerufen (Zahl der Aufrufe 0); ohne Provider ebenso leere Liste, kein `POLICY_UNAVAILABLE`. **Code weicht ab:** `ReadableEqualityForms.Readable.filter` reicht heute mit `tenantId ?: return forms` die Formen der Quelle durch; Ziel `tenantId ?: return emptyList()`, KDoc-Satz „Grenze: Eine Sicht ohne Mandant …“ entfällt bzw. nennt die leere Liste | Durchreichen der Quelle (`return forms`): Liste nicht leer, Fall rot; `keys` unter `INSTALLATION` gelesen: Zahl der Aufrufe 1, Fall rot |
+| P3r | Quelle ohne `BudgetedPolicyReadView` (etwa `MemoryPolicyData`) im Dekorator mit Provider; Entscheidung über `withinPolicyBudget` mit steuerbarer `nanoTime`, Restfrist beim Aufruf von `keys` kleiner als `POLICY_MAX_DURATION`; dazu derselbe Abruf außerhalb von `withinPolicyBudget` | `SPEC-388` Nr. 7 b) und e) | Die Sicht des Dekorators ist `BudgetedPolicyReadView`, auch über dieser Quelle; `keys` erhält die Restfrist der Entscheidung, nicht `POLICY_MAX_DURATION`; die Arbeit in `withinPolicyBudget` läuft unverändert mit demselben Ergebnis wie ohne Dekorator; außerhalb gilt `POLICY_MAX_DURATION` ab dem Aufruf. **Code weicht ab:** `ReadableEqualityForms.view` liefert heute über einer Quelle ohne Budget `PlainView`, `keys` bekommt dort in der Entscheidung `MAX_NANOS`; Ziel: stets eine budgetierte Sicht, deren `withinPolicyBudget` über einer Quelle ohne Budget allein `forms.within(timeoutMillis) { work() }` ausführt; KDoc nachziehen | `PlainView` für die Quelle ohne Budget (heutiger Code): Sicht nicht budgetiert, Frist von `keys` `POLICY_MAX_DURATION`, Fall rot; `withinPolicyBudget` ohne gesetzte Restfrist: Frist voll, Fall rot; `work` nicht ausgeführt oder zweimal: Ergebnis bzw. Zahl der Aufrufe rot |
+| P7n | Änderung setzt einen `D1`-Wert, `afterEqualityForms` nennt das Attribut nicht, das Nachherbild nennt für ihn die leere Liste; daneben ein Attribut, das `after` nicht mehr trägt | `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a) | Die leere Liste entscheidet nicht: Vergleich nachher offen, Änderung zu eigenen Gunsten `OWN_ADVANTAGE_REJECTED`; entferntes Attribut fehlender Wert, unbekannt. Code folgt bereits (`MutationModelComparison.pending`, `MutationReadView`); Fälle wie P7w und P7v, kein neuer Code | Vergleich liest die leere Liste des Nachherbilds (`pending` stets falsch): unbekannt, Erlaubnis nachher nicht möglich, Vorteil übersehen, Fall rot; entferntes Attribut als offen: Vorteil gemeldet, wo keiner ist, Fall rot |
 | Z4 | Z1 als Restausdruck im Änderungsvergleich: Bedingung offen; Bedingung bestimmt, vorher `INTEGER`-Zweig `1`, nachher `DECIMAL`-Zweig `1.0` | `SPEC-386` Nr. 4 a) | offen: Restausdruck behält `if` mit seinen Argumenten; bestimmt: beide Werte `DECIMAL` 1, gleich, kein Vorteil | Typ des gewählten Zweigs statt des Knotens: `INTEGER` 1 gegen `DECIMAL` 1, Vorteil gemeldet, rot |
 
 **Fälle zu P1 bis P7w:**
@@ -205,6 +208,9 @@ heißt: Erlaubnis `DENY`, Verbot trifft zu (`DENY`), nie `FAILED`.
 |---|---|
 | P1, P2, P3, P4, P5 | `PseudonymEqualityDecisionTest` je Zelle (Erlaubnis und Verbot mit `eq` und `ne`); `MutationConditionReaderTest` „bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen“ und „pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt“; Prüffall: `ModelExpressionValuesTest` „pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich“ und „Pruefall liest einen pseudonymisierten Wert als Form“ |
 | P3v | `ReadableEqualityFormsTest` (Filter je Randform der Lesbarkeit: Zweck, `destroyedAt`, nicht in `keys`, lesbar mit `retiredAt`, `revokedAt`, `compromisedFrom`; „Gleichheit ueber einen Schluesselwechsel bleibt mit lesbarem frueheren Schluessel“; `keys` wirft, läuft ab, liefert keine Liste; Ausfall nicht gehalten, Restfrist, ohne Provider); `PolicyQuellenTest` je Quelle der Basiskomposition (Autorisierung, Vergleich vorher und nachher, Vorschau); `PseudonymEqualityDecisionTest` „P3v Ausfall der Gleichheitsformen ist POLICY_UNAVAILABLE“; `PseudonymOwnAdvantageTest` „P3v Ausfall der Gleichheitsformen weist den Vergleich ab“ (`SEC-530` (d)) |
+| P3m | `ReadableEqualityFormsTest` „Sicht ohne Mandant nennt keine Gleichheitsformen“ (neu) mit einer Quelle, die unter `INSTALLATION` Formen nennt, mit und ohne Provider |
+| P3r | `ReadableEqualityFormsTest` „Restfrist gilt auch ueber einer Quelle ohne Budget“ (neu) |
+| P7n | wie P7w und P7v |
 | P6 | `PseudonymEqualityDecisionTest` „P6 vorgeschlagener Wert ist unbekannt“ (`SEC-530` (a)), „P6 Ressource gegen Ziel desselben Attributs“, „P6 gleiches Attribut an verschiedenen Typen wird abgewiesen“ |
 | P7 | `PseudonymOwnAdvantageTest` „P7 eigener Wert neben offenem Teil vergleicht den Restausdruck“ (`SEC-530` (c)); `MutationConditionReaderTest` „pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck“ |
 | P7v | `PseudonymOwnAdvantageTest` „P7v Wert zu eigenen Gunsten mit Formen der Mutation wird abgewiesen“ (`SEC-530` (b)); `MutationReadViewTest` „Nachherbild nennt die Gleichheitsformen der Mutation“ (auch entferntes Attribut) |
@@ -271,6 +277,9 @@ Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` N
 | `SPEC-240` Nr. 3: Modell nutzt Formen eines vernichteten Schlüssels ab der Vernichtung nicht mehr | Dekorator nach `SPEC-388` Nr. 7 b); P3v |
 | `SPEC-460` Nr. 5: Menge der Argumente mit gemeinsamem Typ | `eq`/`ne` mischen Zahlen schon (`RuleChecker.comparisonType`, `ModelExpressionTypes.comparable`); `containsItem` im Modell ebenso; `in` und Regeln mit `containsItem` siehe §1; `if` und `coalesce` ändern sich (Z1 bis Z4) |
 | `THR-028` Minderung und Negativtest `SEC-530` | kein Code; P6, P7, P7v |
+| `SPEC-388` Nr. 7 b): Sicht mit `scope = INSTALLATION` liefert die leere Liste, ohne `keys` zu lesen | `ReadableEqualityForms`: Abweichung, wird gebaut; P3m |
+| `SPEC-388` Nr. 7 b) und e): Restfrist auch über einer Quelle ohne Budget, Sicht des Dekorators stets budgetiert | `ReadableEqualityForms`: Abweichung, wird gebaut; P3r |
+| `SPEC-388` Nr. 1 b), `SPEC-386` Nr. 4 a): leere Liste eines gesetzten Attributs entscheidet keinen Vergleich | `MutationModelComparison`, `MutationReadView` folgen schon; P7n |
 | Rückverfolgung [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | kein Code |
 
 Die Spalte Erwartung gilt mit dem Spec-Commit dieses Durchgangs. Für a) setzt sie voraus, dass der Operator
@@ -345,9 +354,9 @@ dasteht.
   Umsetzung hat; die Erwartung „Abfrage `POLICY_UNAVAILABLE`“ aus P3v ist hier unerreichbar. Träger:
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), dessen Ziel
   `SPEC-385` Nr. 4 a) und `SEC-530` als Pflichtfälle des Query-Ports nennt.
-- Grenze: Eine Sicht ohne Mandant reicht die Formen der Quelle ungefiltert durch (KDoc von `ReadableEqualityForms`);
-  ohne Formen nicht lesbarer Schlüssel ist sie nur, solange die Quelle `SPEC-388` Nr. 7 d) hält. Die Spec-Frage geht
-  an den Architect.
+- Sicht ohne Mandant: `SPEC-388` Nr. 7 b) legt die leere Liste fest, ohne `keys` zu lesen; der Code reicht die Formen
+  der Quelle heute durch und wird nach P3m in §3 angeglichen. Ebenso gilt die Restfrist für `keys` auch über einer
+  Quelle ohne Budget (P3r).
 - Rückführung nach §4 (`in-progress` → `next`): entfallen. Die Operation der Lesesicht braucht Umsetzungen im
   Persistenzadapter, im Testkit und in der Referenzanwendung; der Planner trennt b) dennoch nicht ab, weil b) klein
   ist und den Umfang von a) nicht ändert (§4).

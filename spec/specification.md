@@ -5165,7 +5165,8 @@ jeder.
      Regeln aus wie die Entscheidung (SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 7 und 10). Pseudonymisierte Werte vergleicht
      es nach SPEC-385 Nr. 4 a); nachher trägt ein Wert, den die Änderung setzt, Form und Gleichheitsformen, die die
      Mutation für ihn gebildet hat (SPEC-235 Nr. 4, `afterEqualityForms` nach SPEC-388 Nr. 1 b)), nie die des
-     vorherigen Werts. Fehlen sie dort, ist ein Vergleich nachher mit diesem Wert offen, nicht unbekannt: Eine
+     vorherigen Werts. Fehlen sie dort, ist ein Vergleich nachher mit diesem Wert offen, nicht unbekannt, auch
+     wenn das Nachherbild für ihn die leere Liste nennt (SPEC-388 Nr. 1 b)): Eine
      Erlaubnis bleibt möglich, und eine Änderung zu eigenen Gunsten wird nach Nr. 5 abgewiesen, statt still
      durchzugehen. Steht ein solcher Wert in `eq` oder `ne` neben einem offenen Teil,
      ist der Vergleich offen, und der Wert bleibt im Restausdruck; dort sind zwei pseudonymisierte Werte gleich, wenn
@@ -5836,7 +5837,11 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      setzt, füllt das Feld nach SPEC-235 Nr. 4. Das Nachherbild der Überlagerung nennt in `equalityForms` für ein
      Attribut aus `afterEqualityForms` dessen Formen, für ein gesetztes Attribut, das darin fehlt, und für eines, das
      `after` nicht mehr trägt, die leere Liste und sonst die der Lesesicht; die Formen des vorherigen Werts nennt es
-     nie. Das Vorherbild nennt die der Lesesicht. `RelationRef` bezeichnet das Tripel
+     nie. Die leere Liste eines gesetzten Attributs, das in `afterEqualityForms` fehlt, entscheidet keinen
+     Vergleich: Der Vergleich vorher und nachher erkennt diesen Wert an `after`, `before` und `afterEqualityForms` und
+     hält ihn nach SPEC-386 Nr. 4 a) offen, nicht nach SPEC-385 Nr. 4 a) unbekannt; ein Attribut, das `after` nicht
+     mehr trägt, ist dort ein fehlender Wert nach SPEC-385 Nr. 4. Das Vorherbild nennt
+     die der Lesesicht. `RelationRef` bezeichnet das Tripel
      aus Relationsart, Quelle und Ziel. So sind auch vorgemerkte Beziehungen ohne Instanzkennung und
      Änderungen allein des Ruhens darstellbar. Unveränderte Einträge werden aus der Lesesicht gelesen. Der
      Anwendungsfall liefert den vollständigen Delta-Ausschnitt für die in SPEC-386 Nr. 2 und 4 genannten
@@ -6042,13 +6047,20 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Framework einer Policy übergibt, nennt davon allein die Formen unter lesbaren `MAC`-Schlüsseln (SPEC-236 Nr. 3 a)):
      Beim ersten Abruf von `equalityForms` in der Sicht liest das Framework `keys` des Mandanten (SPEC-236 Nr. 4) und
      lässt jede Form eines Schlüssels mit `destroyedAt` weg, ab der Vernichtung wie Auswahl und Regeln (SPEC-235 Nr. 7
-     d)), nicht erst ab ihrer Erfassung. Das hält ein Dekorator der Pseudonymisierung (`ARC-061`, `blf-security`) um
+     d)), nicht erst ab ihrer Erfassung. Eine Sicht mit `scope = INSTALLATION` hat keinen lesbaren Schlüssel, weil
+     jeder Schlüssel einem Mandanten gehört (SPEC-236 Nr. 1): Ihr `equalityForms` liefert die leere Liste, ohne `keys`
+     zu lesen, auch wenn die Quelle entgegen d) Formen nennt. Das hält ein Dekorator der Pseudonymisierung
+     (`ARC-061`, `blf-security`) um
      jede `PolicyDataSource`, die das Framework einer Policy, dem Vergleich vorher und nachher oder der Vorschau
      übergibt; der Persistenzadapter filtert nicht, und kein anderer Teil des Lesepfads ruft `keys` (`ARCH-NEG-11`).
      Den Aufruf von `keys` führt der Dekorator über das Paket `frist` auf eigenem Thread, wie den des
      `SystemRoleProvider` (SPEC-082 `ARCH-NEG-40` a)): in einer Entscheidung oder Abfrage mit deren Restfrist von
-     `POLICY_MAX_DURATION` (SPEC-393, SPEC-385 Nr. 6), im Vergleich vorher und nachher und in der Vorschau, die keine
-     Dauer begrenzt, mit `POLICY_MAX_DURATION` ab dem Aufruf von `keys`. Wirft `keys`, überschreitet der Aufruf seine
+     `POLICY_MAX_DURATION` (SPEC-393, SPEC-385 Nr. 6), gleich, ob die Quelle `BudgetedPolicyReadView` umsetzt: Die
+     Sicht des Dekorators setzt `BudgetedPolicyReadView` stets um (e)), und über einer Quelle ohne sie begrenzt ihr
+     `withinPolicyBudget`
+     allein den Aufruf von `keys` und führt die Entscheidung sonst unverändert aus. Im Vergleich vorher und nachher und
+     in der Vorschau, die keine Dauer begrenzt, gilt `POLICY_MAX_DURATION` ab dem Aufruf von `keys`.
+     Wirft `keys`, überschreitet der Aufruf seine
      Frist oder liefert er keine Liste, wirft `equalityForms`, und eine verkürzte
      Liste als Erfolg gibt es nicht (SPEC-236 Nr. 1 a)). Das gilt als nicht lesbare Datenhaltung: Entscheidung und
      Abfrage ergeben `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6), der Vergleich vorher und nachher weist die Änderung mit
@@ -6059,7 +6071,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
    - d) Eine Sicht mit `scope = INSTALLATION` führt weder Objekte noch Beziehungen.
    - e) Den aktiven Modellstand liest `blf-policy` mit `scope` und `transaction` über `CatalogView.activeModel`
      (SPEC-440 Nr. 6). Eine Sicht mit blockierenden Zugriffen setzt `BudgetedPolicyReadView` um. Dekoratoren
-     erhalten diese Bindung. `withinPolicyBudget` führt die Entscheidung in derselben Transaktion aus und
+     erhalten diese Bindung; ein Dekorator, der selbst blockierend zugreift, setzt sie auch über einer Sicht ohne sie
+     um (b)). `withinPolicyBudget` führt die Entscheidung in derselben Transaktion aus und
      begrenzt jeden blockierenden Zugriff mit der Restfrist, einschließlich Katalog- und Metadatenabfragen.
      Eine kürzere Frist des Aufrufers gilt weiter. Bei Ablauf liefert der Adapter `POLICY_UNAVAILABLE` und
      stellt den SQL-Zustand sowie befristete Einstellungen für die weitere Transaktionsführung wieder her.
@@ -27688,3 +27701,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Prozessinstanz, Befehle eines Prozesses und Prozess-Port: Folgeinstanz je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version; `followUpOf` nennt den Schritt der ersten Anlage; Bestehen per Abfrage am Anlageschlüssel; ein Nachschritt bindet bestehende Folgezeilen, bei gleichem Schlüssel die mit der kleinsten Kennung (SPEC-124, SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
 | 2026-12-18 | Prozessinstanz und Prozess-Port: weitere Folgeinstanzen zum selben Ereignis über das Merkmal des Schlüssels bestimmt; Folge eines Kerns, der vor dem Nachschritt der Folgezeilen läuft (SPEC-124, SPEC-454 Nr. 11) |
 | 2026-12-18 | Befehle eines Prozesses und Prozess-Port: keine zweite Folgeinstanz zum selben Ereignis, wenn eine ihren Folgeschlüssel trägt; die weitere Folgeinstanz eines Kerns vor dem Nachschritt entsteht allein bei einer Wahl nach SPEC-401 Nr. 4 f) (SPEC-401 Nr. 4 f), SPEC-454 Nr. 11) |
+| 2026-12-18 | Sicht ohne Mandant ohne Gleichheitsformen, Restfrist für `keys` auch über einer Quelle ohne Budget, Dekorator mit blockierendem Zugriff als budgetierte Sicht (SPEC-388 Nr. 7 b), e)); leere Liste des Nachherbilds für einen gesetzten Wert ohne Formen entscheidet keinen Vergleich (SPEC-388 Nr. 1 b), SPEC-386 Nr. 4 a)) |
