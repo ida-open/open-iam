@@ -387,7 +387,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   slice-545 startet zusätzlich erst nach slice-528, dessen Frage d) zu `fieldDependencies` er als Eingang nimmt.
   Landet slice-528 vor slice-545, endet ein späterer Befehl derselben Instanz nach einer eigenen Schreibung am
   auslösenden Objekt bis dahin nach SPEC-401 Nr. 4 g).
-- [slice-555](in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) trägt die Folgepflichten
+- [slice-555](in-progress/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) trägt die
+  Folgepflichten
   von [ADR-0122](../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) und startet, wenn die ADR auf
   `Accepted` steht, slice-544 in `done/` liegt und gemergt ist und kein Slice in `in-progress/`
   `ProcessCommandStep.kt` ändert; der Architect entscheidet zuerst die Kollisionsregel des Upgrades.
