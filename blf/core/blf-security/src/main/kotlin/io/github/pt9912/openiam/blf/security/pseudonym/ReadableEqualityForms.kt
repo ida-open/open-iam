@@ -20,15 +20,14 @@ import java.util.concurrent.TimeUnit
  * Lesesicht der Policy mit den Gleichheitsformen allein lesbarer `MAC`-Schlüssel (SPEC-388 Nr. 7 b), SPEC-236 Nr. 3
  * a)). Beim ersten Abruf von `equalityForms` in einer Sicht liest der Dekorator `keys` des Mandanten über
  * [KeysWithinDeadline] und lässt jede Form eines Schlüssels weg, der kein `MAC`-Schlüssel ist, `destroyedAt` trägt oder
- * in `keys` fehlt. Frist: innerhalb von `withinPolicyBudget` die Restfrist, sonst `POLICY_MAX_DURATION` ab dem Aufruf.
+ * in `keys` fehlt. Eine Sicht ohne Mandant (Bereich `INSTALLATION`) nennt keine Gleichheitsformen und liest `keys`
+ * nicht. Frist: innerhalb von `withinPolicyBudget` die Restfrist, sonst `POLICY_MAX_DURATION` ab dem Aufruf.
  * Wirft `keys` eine `Exception`, läuft es über die Frist, liefert es keine Liste oder fehlt der Provider ([keys]
  * `null`), wirft `equalityForms` `POLICY_UNAVAILABLE`; der Ausfall wird nicht gehalten, der nächste Abruf liest neu.
- * Einen `Error` aus `keys` wirft `equalityForms` unverändert weiter. Eine Sicht mit [BudgetedPolicyReadView] bleibt
- * eine solche (Nr. 7 e)). Die übrigen Lesezugriffe reicht er unverändert durch.
- *
- * Grenze: Eine Sicht ohne Mandant (Bereich `INSTALLATION`) liest `keys` nicht und reicht die Formen der Quelle
- * ungefiltert durch. Ohne Formen nicht lesbarer Schlüssel ist sie nur, solange die Quelle dort keine Objekte führt
- * (SPEC-388 Nr. 7 d)).
+ * Einen `Error` aus `keys` wirft `equalityForms` unverändert weiter. Die Sicht des Dekorators ist stets eine
+ * [BudgetedPolicyReadView] (Nr. 7 e)): Ist die Sicht der Quelle eine, führt `withinPolicyBudget` die Arbeit in deren
+ * Budget aus; sonst begrenzt die Restfrist allein den Aufruf von `keys`, und die Arbeit läuft einmal unverändert. Die
+ * übrigen Lesezugriffe reicht er unverändert durch.
  */
 class ReadableEqualityForms(
     private val source: PolicyDataSource,
@@ -40,7 +39,7 @@ class ReadableEqualityForms(
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView {
         val view = source.view(tx, scope, restricted)
         val forms = Readable((view.scope as? TransactionScope.Tenant)?.tenantId)
-        return if (view is BudgetedPolicyReadView) BudgetedView(view, forms) else PlainView(view, forms)
+        return BudgetedView(view, forms)
     }
 
     private inner class Readable(private val tenantId: TenantId?) {
@@ -49,7 +48,7 @@ class ReadableEqualityForms(
         private var readable: Set<String>? = null
 
         fun filter(forms: List<EqualityForm>): List<EqualityForm> {
-            val tenant = tenantId ?: return forms
+            val tenant = tenantId ?: return emptyList()
             val keyIds = readable ?: load(tenant).also { readable = it }
             return forms.filter { it.keyId in keyIds }
         }
@@ -74,20 +73,17 @@ class ReadableEqualityForms(
         }
     }
 
-    private class PlainView(private val view: PolicyReadView, private val forms: Readable) : PolicyReadView by view {
-        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
-            forms.filter(view.equalityForms(typeId, objectId, attributeId))
-    }
-
     private class BudgetedView(
-        private val view: BudgetedPolicyReadView,
+        private val view: PolicyReadView,
         private val forms: Readable,
-    ) : BudgetedPolicyReadView by view {
+    ) : BudgetedPolicyReadView, PolicyReadView by view {
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
             forms.filter(view.equalityForms(typeId, objectId, attributeId))
 
         override fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T =
-            forms.within(timeoutMillis) { view.withinPolicyBudget(timeoutMillis, work) }
+            forms.within(timeoutMillis) {
+                if (view is BudgetedPolicyReadView) view.withinPolicyBudget(timeoutMillis, work) else work()
+            }
     }
 
     private companion object {

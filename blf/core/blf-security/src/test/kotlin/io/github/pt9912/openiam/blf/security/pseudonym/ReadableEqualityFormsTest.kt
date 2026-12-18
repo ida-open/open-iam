@@ -22,6 +22,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -204,7 +205,7 @@ class ReadableEqualityFormsTest {
     }
 
     /**
-     * Frist in einer Entscheidung: Die Sicht bleibt eine [BudgetedPolicyReadView] und reicht das Budget weiter. Ist
+     * Frist in einer Entscheidung über einer budgetierten Quelle: Die Sicht reicht das Budget weiter. Ist
      * die Restfrist beim ersten Abruf verbraucht, ist `equalityForms` `POLICY_UNAVAILABLE`, ohne `keys` zu rufen;
      * innerhalb der Restfrist liefert sie die lesbaren Formen.
      *
@@ -220,7 +221,6 @@ class ReadableEqualityFormsTest {
         clock = 0
         assertEquals(readable, view.withinPolicyBudget(50) { clock += 49_000_000; view.forms() })
         assertEquals(listOf(50L, 50L), inner.budgets)
-        assertTrue(decorated(Source(tenant, stored)) !is BudgetedPolicyReadView)
     }
 
     /**
@@ -240,5 +240,45 @@ class ReadableEqualityFormsTest {
         } finally {
             gate.countDown()
         }
+    }
+
+    /**
+     * P3r: Auch über einer Quelle ohne [BudgetedPolicyReadView] ist die Sicht des Dekorators budgetiert. Ist die
+     * Restfrist beim ersten Abruf verbraucht, ist `equalityForms` `POLICY_UNAVAILABLE`, ohne `keys` zu rufen;
+     * innerhalb der Restfrist liefert sie die lesbaren Formen. Die Arbeit in `withinPolicyBudget` läuft je Aufruf
+     * genau einmal und gibt ihr Ergebnis unverändert zurück, auch `null`. Außerhalb von `withinPolicyBudget` gilt
+     * `POLICY_MAX_DURATION` ab dem Aufruf.
+     *
+     * @spec SPEC-388 Nr. 7 b) Restfrist auch über einer Quelle ohne Budget
+     * @spec SPEC-388 Nr. 7 e) Dekorator mit blockierendem Zugriff ist budgetiert
+     */
+    @Test
+    fun `Restfrist gilt auch ueber einer Quelle ohne Budget`() {
+        val view = decorated(Source(tenant, stored))
+        assertTrue(view is BudgetedPolicyReadView, "$view")
+        val budgeted = view as BudgetedPolicyReadView
+        var runs = 0
+        unavailable { budgeted.withinPolicyBudget(50) { runs++; clock += 50_000_000; budgeted.forms() } }
+        assertEquals(0, keys.calls)
+        clock = 0
+        assertEquals(readable, budgeted.withinPolicyBudget(50) { runs++; clock += 49_000_000; budgeted.forms() })
+        assertNull(budgeted.withinPolicyBudget<String?>(50) { runs++; null })
+        assertEquals(3, runs)
+        clock += 10_000_000_000
+        assertEquals(readable, decorated(Source(tenant, stored)).forms())
+    }
+
+    /**
+     * P3m: Eine Sicht ohne Mandant (Bereich `INSTALLATION`) nennt keine Gleichheitsformen, auch wenn die Quelle
+     * entgegen `SPEC-388` Nr. 7 d) welche nennt, und liest `keys` nicht; ohne Schlüssel-Provider ebenso, ohne
+     * `POLICY_UNAVAILABLE`.
+     *
+     * @spec SPEC-388 Nr. 7 b) Sicht ohne Mandant liefert die leere Liste, ohne `keys` zu lesen
+     */
+    @Test
+    fun `Sicht ohne Mandant nennt keine Gleichheitsformen`() {
+        assertEquals(emptyList<EqualityForm>(), decorated(Source(null, stored)).forms())
+        assertEquals(0, keys.calls)
+        assertEquals(emptyList<EqualityForm>(), decorated(Source(null, stored), provider = null).forms())
     }
 }

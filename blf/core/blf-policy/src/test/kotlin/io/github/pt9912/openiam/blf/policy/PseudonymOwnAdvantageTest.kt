@@ -107,6 +107,27 @@ class PseudonymOwnAdvantageTest {
     }
 
     /**
+     * P7n: Entfernt die Änderung den `alias` der anderen Identität, fehlt der Wert nachher; der Vergleich ist
+     * unbekannt, nicht offen, und eine Erlaubnis nachher nicht möglich. Die Änderung gelingt. Die leere Liste des
+     * Nachherbilds entscheidet für einen gesetzten Wert ohne Formen keinen Vergleich (P7w), für einen entfernten
+     * Wert ist er fehlend.
+     *
+     * @spec SPEC-388 Nr. 1 b) leere Liste des Nachherbilds entscheidet keinen Vergleich
+     * @spec SPEC-386 Nr. 4 a)
+     */
+    @Test
+    fun `P7n entfernter Wert ist fehlend und nicht offen`() {
+        val removed = change(
+            listOf(
+                PlannedObjectChange(
+                    identity("alias" to otherX.first, id = OTHER_IDENTITY), identity(id = OTHER_IDENTITY), emptyMap(),
+                ),
+            ),
+        )
+        assertEquals(allowed, world(listOf(sameAlias), ownY, otherX).check(removed, OWN))
+    }
+
+    /**
      * P7 (ii) und `SEC-530` (c): Der Handelnde ändert seinen eigenen `alias`; `resource.*` ist dann offen, und der
      * Vergleich steht mit dem Wert im Restausdruck. Ein anderer Klartext nachher ist ein anderer Restausdruck:
      * `OWN_ADVANTAGE_REJECTED`. P7 (iii): Derselbe Klartext unter einem neuen Schlüssel mit gemeinsamer
