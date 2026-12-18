@@ -366,7 +366,8 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     Reviewer nicht sieht (DoD-Verletzung).
     **Befunde von Review, Nachschau und Verifikation gehen an den Implementer zurück, nicht in einen Folge-Slice,
     solange der Slice sie mit seinen Mitteln schließen kann:** ein fehlender Fall, eine Mutation ohne roten Fall, ein
-    falscher Tag oder eine falsche Stellennummer. Der Implementer schließt sie vor der Closure; die Nachschau bleibt
+    falscher Tag, eine falsche Stellennummer oder Code, der von einer Stelle der Spezifikation abweicht. Der
+    Implementer schließt sie vor der Closure; die Nachschau bleibt
     auf eine begrenzt. Als Folge-Slice gehen nur Entscheidungen über die Spezifikation (Architect) und Gegenstand
     weiter, den der Plan in §1 ausschließt; die Closure legt dafür wenige Träger an, nicht einen je Befund.
     · seit wave-011-testabdeckung — Durchsetzung: Review; permanent.
@@ -394,6 +395,10 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     Spec-Lücke, eine fällige Folgepflicht einer ADR —, nennt seinen Träger als Kennung: Slice, Welle, Carveout oder ADR.
     Fehlt einer, legt die Closure den Slice in `open/` an; „übergeben an“ eine Rolle oder eine Closure ohne Kennung
     ist kein Ausgang. · seit wave-001-geruest-und-gates
+    Ein Befund, den Schritt 22 an den Implementer zurückgibt, hat an der Closure keinen Ausgang „weiter offen“; findet
+    die Closure einen, geht der Slice an den Implementer zurück, bevor sie schließt. Dazu gehört Code, der von einer
+    Stelle der Spezifikation abweicht: Er folgt der Spezifikation im selben Slice, außer der Architect erklärt die
+    Stelle für falsch und korrigiert sie. · seit wave-004-kern — Durchsetzung: Review; permanent.
     **Die Nachricht eines Move-Commits aus `make slice-mv` wird vor dem Push korrigiert:** das Werkzeug schreibt
     `slice-mv: …` ohne `LH-*`-/`ADR-*`-Kennung und ohne Co-Author-Zeile (`AGENTS.md` §5 Regel 1); der Planner ändert sie
     per `git commit --amend` (der Move bleibt unverändert, Hard Rule 3.3) und nennt die Kennung des Slice und eine
