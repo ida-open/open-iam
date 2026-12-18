@@ -79,6 +79,8 @@ class RecordIdentityDirectoryTest {
 
     private fun personIds(id: UUID) = tx { directory.personIds(it, tenant, id) }
 
+    private fun members(id: UUID) = tx { directory.members(it, tenant, id) }
+
     /**
      * Das Verzeichnis liefert Art, Zustand, `everActive` und die Wirksamkeit der Verantwortlichen.
      *
@@ -189,6 +191,37 @@ class RecordIdentityDirectoryTest {
         responsible(service, responsible)
 
         assertEquals(listOf(responsible.toString()), personIds(service))
+    }
+
+    /**
+     * Je Zustand der Verantwortlichen `P` einer Dienstidentität `D` meldet die Schranke die Wirksamkeit, `personIds(D)`
+     * liefert `P`, und `members(P)` enthält `P` und `D`: wirksam bei `ACTIVE` ohne fälligen Austritt, nicht wirksam bei
+     * `SECURITY_HOLD`, `TEMPORARY_ABSENCE`, fälligem Austritt, `DISABLED` mit `LEFT` und `DELETED`. Grenze: Der
+     * Datensatz führt `responsibility.lost` nicht; eine nach dem Wegfall zurückgekehrte Verantwortliche gleicht hier
+     * der wirksamen.
+     *
+     * @spec SPEC-348 Nr. 5 Person einer Dienstidentität und ihre Identitäten, auch bei nicht wirksamer Verantwortung
+     * @spec SPEC-338 Nr. 3 nicht wirksam bei SECURITY_HOLD, TEMPORARY_ABSENCE, fälligem Austritt, LEFT, DELETED
+     */
+    @Test
+    fun `die Person einer Dienstidentität bleibt die Verantwortliche, auch ohne wirksame Verantwortung`() {
+        val leaving = store(LifecycleState.ACTIVE, null).also(::dueExit)
+        val responsibles = listOf(
+            Triple("ACTIVE", store(LifecycleState.ACTIVE, null), true),
+            Triple("SECURITY_HOLD", store(LifecycleState.DISABLED, LifecycleReason.SECURITY_HOLD), false),
+            Triple("TEMPORARY_ABSENCE", store(LifecycleState.DISABLED, LifecycleReason.TEMPORARY_ABSENCE), false),
+            Triple("Austritt fällig", leaving, false),
+            Triple("LEFT", store(LifecycleState.DISABLED, LifecycleReason.LEFT), false),
+            Triple("DELETED", store(LifecycleState.DELETED, LifecycleReason.LEFT), false),
+        )
+        for ((label, person, effective) in responsibles) {
+            val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+            responsible(service, person)
+
+            assertEquals(effective, assignee(service)?.responsibleEffective, label)
+            assertEquals(listOf(person.toString()), personIds(service), label)
+            assertEquals(setOf(person, service), members(person), label)
+        }
     }
 
     @Test
