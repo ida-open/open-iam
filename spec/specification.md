@@ -1085,9 +1085,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `PolicyReadView` steht in SPEC-388 Nr. 7.
 
    - a) Kehrt `work` zurück, wird festgeschrieben; wirft es, wird alles zurückgerollt und der Fehler unverändert
-     weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus und kehrt erst nach bestätigtem Commit zurück.
-   - b) `Transaction` ist undurchsichtig, allein in `work` und im ausführenden Thread bzw. in der ausführenden
-     Coroutine gültig. Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
+     weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus (`PERS-CT-27`) und kehrt erst nach
+     bestätigtem Commit zurück.
+   - b) `Transaction` ist undurchsichtig, allein in `work` und im Thread des Aufrufers von `execute` gültig.
+     Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
      des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr. 1 und
      SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen ihn aus.
    - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen. Nach
@@ -1605,6 +1606,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
+   | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, `work` hält den Thread fest, in dem es läuft | Es ist der Thread, der `execute` gerufen hat |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -10368,10 +10370,16 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 
 `ARCH-NEG-40` Eine Hauptquelle unter `blf/` gibt Arbeit an eine Coroutine oder einen anderen Thread ab: Sie
 deklariert eine `suspend`-Funktion oder einen `suspend`-Typ, nennt `kotlin.coroutines` oder `kotlinx.coroutines` oder
-startet Arbeit mit `Thread`, `thread`, einem Executor, `CompletableFuture`, `ForkJoinPool` oder `parallelStream`.
-Ohne Befund bleiben das Testkit (`blf/testing/`) und die Pakete `adapter.driving`; startet ein Worker dort einen
-Thread, dann bevor er einen Driving Port ruft. Regel nach SPEC-041 i): Ein Ladevertrag und die Stelle, die seine
-Abweisung als Abweisung beim Laden auswertet, laufen im selben Thread.
+startet Arbeit mit `Thread`, auch über `Thread.ofVirtual`, `Thread.ofPlatform` oder `Thread.startVirtualThread`, mit
+`thread`, einem Executor, `CompletableFuture`, `ForkJoinPool` oder `parallelStream`. Ein Kommentar oder eine
+Zeichenkette mit einem dieser Namen ergibt keinen Befund. Regel nach SPEC-041 i): Die Prüfung beim Laden nach
+SPEC-041 d) und die Stelle, die ihre Abweisung als Abweisung beim Laden auswertet, laufen im selben Thread.
+- a) **Zonen ohne Befund:** das Testkit (`blf/testing/`), die Pakete `adapter.driving` der Worker und
+  `SystemRolesAtDecision` in `blf-security`, das `SystemRoleProvider` für die Frist nach SPEC-382 Nr. 3 auf einem
+  eigenen Thread ruft. `SystemRoleProvider` erhält keine `Transaction` und erreicht daher keine Prüfung beim Laden.
+  Ein Worker ruft auf seinem Thread Driving Ports, die ihre Transaktion dort öffnen.
+- b) **Grenze:** Ob Code in diesen Zonen auf einem anderen Thread eine Prüfung beim Laden innerhalb eines Vorgangs
+  erreicht, sieht `architecture-check` nicht; das hält das Review.
 
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
@@ -10400,7 +10408,7 @@ Abweisung als Abweisung beim Laden auswertet, laufen im selben Thread.
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
-| `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, und `suspend` in einer Zeichenkette bleiben ohne Befund |
+| `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -27453,3 +27461,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms festgelegt, jeder Name, den Keycloak beim Anlegen zulässt, außer `.`, `..` und `master`, als prozentkodiertes Pfadsegment; ein anderer Name wie `master` als Verstoß am Feld `scope` bzw. mit `MAPPING_VIOLATION` ohne Verbindung (SPEC-220 Nr. 1 c)); Kleinschreibungen der Standard-Rolle mit `SpecialCasing.txt` als maßgeblicher Regel, Fälle in Klammern als Beispiele (SPEC-220 Nr. 6 a)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Fall `ARCH-NEG-40`: Keine Hauptquelle unter `blf/` außer Testkit und Workern gibt Arbeit an eine Coroutine oder einen anderen Thread ab, damit ein Ladevertrag und die Auswertung seiner Abweisung im selben Thread laufen (SPEC-082, SPEC-041 i)); `execute` führt `work` im Thread seines Aufrufers aus (SPEC-441 Nr. 2 a)); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
+| 2026-12-18 | Fall `ARCH-NEG-40` geschärft: auch `Thread.ofVirtual`, `Thread.ofPlatform` und `Thread.startVirtualThread`, Kommentar und Zeichenkette ohne Befund, Zonen ohne Befund mit Grund einschließlich des Fristwächters nach SPEC-382 Nr. 3, Grenze; Begründung über die Prüfung beim Laden statt „Ladevertrag“ (SPEC-082); Vertragsfall `PERS-CT-27` zum Thread von `work`, `Transaction` gültig im Thread des Aufrufers (SPEC-441 Nr. 2 a), b) und Nr. 9); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |

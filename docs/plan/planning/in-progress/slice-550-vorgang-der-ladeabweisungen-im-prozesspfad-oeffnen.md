@@ -147,7 +147,8 @@ Planänderung vor dem Code.
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 |
 | `harness/sensors/architecture-check.md` | update | Grenze der Regel aus c) (`AGENTS.md` §4) |
 | `blf/core/blf-process/src/test/` (`ProcessKernelTest`, `ProcessKernelGrundlageTest`), `blf/testing/blf-testing/src/test/` (neuer Fall, `MutationRightsWorld`) | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
-| `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082` und der Thread von `work` in `SPEC-441` Nr. 2 a) (c)); für a) und b) keine Änderung |
+| `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082`, der Thread von `work` in `SPEC-441` Nr. 2 a) und b) mit `PERS-CT-27` (c)); für a) und b) keine Änderung |
+| `blf/testing/blf-testing/src/main/` (Vertragsfälle der Persistenz-Ports, `portId` `unit-of-work`), Integrationseinheit von `blf-persistence-postgresql` | update | Vertragsfall `PERS-CT-27` (c)) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
 
@@ -201,23 +202,38 @@ Geschlossen über die Menge: Den Vermerk verliert jede Abgabe von Code des Kerns
 nicht allein eine Coroutine. Auch ein Executor, `Thread`, `CompletableFuture`, `ForkJoinPool` und `parallelStream`
 tun das, ebenso eine `UnitOfWork`, die `work` auf einem anderen Thread ausführt. Die Spezifikation trägt das ab dem
 Commit dieser Entscheidung: `ARCH-NEG-40` in `SPEC-082` und in `SPEC-441` Nr. 2 a) „`execute` führt `work` im Thread
-seines Aufrufers aus“.
+seines Aufrufers aus“ mit dem Vertragsfall `PERS-CT-27` (Nr. 9).
+
+Nachtrag nach dem Spec-Review (`docs/reviews/2026-12-18-slice-550-spec.md`, F-1 bis F-6): Der Bestand startet in
+`SystemRolesAtDecision` (`blf-security`) mit `Thread.ofVirtual` einen Thread für die Frist nach `SPEC-382` Nr. 3. Diese
+Stelle ist eine Zone ohne Befund mit Grund in `ARCH-NEG-40` a): `SystemRoleProvider` erhält keine `Transaction` und
+erreicht keine Prüfung beim Laden. Das Muster erfasst `Thread.ofVirtual`, `Thread.ofPlatform` und
+`Thread.startVirtualThread`. `UnitOfWork` bekommt statt des akzeptierten Negativs einen Vertragsfall.
 
 Form für den Implementer:
 
 - `.a-check.yml`, eine Zeile unter `constructs`: `match: regex`, `strings: ignore`, Muster sinngemäß
-  `\bsuspend\b|\bkotlinx?\.coroutines\b|\bThread\s*\(|\bthread\s*[({]|\bExecutors?\b|\bExecutorService\b|`
-  `\bCompletableFuture\b|\bForkJoinPool\b|\bparallelStream\b`. Die Zone (erlaubt) sind `/adapter/driving/`,
-  `blf/testing/` und die Verzeichnisse unter `iam/`. Keine Zone darf einen Pfad unter `blf/` außer diesen treffen;
-  `openiam/` steht in jedem Paketpfad, im Zweifel die IAM-Verzeichnisse einzeln nennen wie die Sperrliste der Typmodule.
-- Der Bestand bleibt grün: Worker in `adapter.driving`, Executors im Testkit, `Thread` allein im KDoc von
-  `Persistence.kt`.
+  `\bsuspend\b|\bkotlinx?\.coroutines\b|\bThread\s*\(|\bThread\.(ofVirtual|ofPlatform|startVirtualThread)\b|`
+  `\bthread\s*[({]|\bExecutors?\b|\bExecutorService\b|\bCompletableFuture\b|\bForkJoinPool\b|\bparallelStream\b`.
+  Die Zone (erlaubt) sind `/adapter/driving/`, `blf/testing/`, die Datei `SystemRolesAtDecision.kt` in `blf-security`
+  mit ihrem ganzen Pfad und die Verzeichnisse unter `iam/`. Keine Zone darf einen Pfad unter `blf/` außer diesen
+  treffen; `openiam/` steht in jedem Paketpfad, im Zweifel die IAM-Verzeichnisse einzeln nennen wie die Sperrliste der
+  Typmodule. a-check prüft Zeilen außerhalb von Kommentaren; mit `strings: ignore` bleiben Zeichenketten ohne Befund.
+- Der Bestand bleibt grün: Worker in `adapter.driving`, Executors im Testkit, `Thread.ofVirtual` allein in
+  `SystemRolesAtDecision`, `Thread` im KDoc von `Persistence.kt` als Kommentar. Den Beleg gibt der erste Lauf von
+  `make architecture-check`.
 - Beispiel `B40` in `blf-engine`: Zeile 3 deklariert eine `suspend`-Funktion (`construct-leak`); ein Bezeichner, der
-  mit `suspend` beginnt, und `"tenant.suspend-own"` bleiben ohne Befund. Dazu `erwartet.txt` und `beispiele_soll`.
+  mit `suspend` beginnt, `"tenant.suspend-own"` und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Dazu
+  `erwartet.txt` und `beispiele_soll`.
+- Vertragsfall `PERS-CT-27` im Testkit der Persistenz-Ports (`portId` `unit-of-work`): `execute` aus einem eigenen
+  Thread des Falls, `work` hält seinen Thread fest, Orakel: der rufende Thread. Er läuft gegen das Double in
+  `make test` und gegen den Persistenzadapter in seiner Integrationseinheit; die Closure fährt sie nach §2.
 - Proben: Zeile aus `.a-check.yml` genommen ergibt `make architecture-fixtures` rot; eine eingefügte `suspend`-Funktion
   in einer Hauptquelle unter `blf/core/` ergibt `make architecture-check` rot (DoD c)), je mit Commit hier.
-- Grenze in `harness/sensors/architecture-check.md`: Eine Abgabe an einen Thread über ein Konstrukt außerhalb des
-  Musters sieht die Regel nicht; das Review hält sie. Das KDoc von `LoadRejections` nennt `ARCH-NEG-40`.
+- Grenze in `harness/sensors/architecture-check.md` nach `ARCH-NEG-40` b): Eine Abgabe an einen Thread über ein
+  Konstrukt außerhalb des Musters sieht die Regel nicht, ebenso nicht, ob Code in den Zonen ohne Befund auf einem
+  anderen Thread eine Prüfung beim Laden in einem Vorgang erreicht; das Review hält beides. Das KDoc von
+  `LoadRejections` nennt `ARCH-NEG-40`.
 - Die Proben ändern `.a-check.yml` und Beispiele; ob das ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 ist, prüft die
   Closure (§6, zweites Risiko).
 
@@ -227,8 +243,6 @@ Form für den Implementer:
   Kerns an einen anderen Thread, sieht die Regel das nicht. Keine Hauptquelle unter `iam/` nutzt Coroutinen oder
   Executoren. Ein Verbot dort sperrte Clients auf Coroutinen, die `tech` den Adaptern erlaubt (`io.ktor`), für einen
   Fall ohne Bestand.
-- Eine `UnitOfWork` außerhalb von `blf/` hält `SPEC-441` Nr. 2 a) als ihren Vertrag; ein Fall `PERS-CT` kommt nicht
-  dazu. Die einzige `UnitOfWork` des Bestands liegt unter `blf/` und hält `ARCH-NEG-40`.
 - Eine Activity ([slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md)) auf eigenem Thread
   ruft `ProcessCommands.execute` außerhalb des Vorgangs des Kerns. `SPEC-401` Nr. 3 e) verlangt dort `CommandRejected`
   und `SPEC-041` i) das Ereignis; der Slice der Activities erfüllt das an `ProcessCommands.execute`, die Spezifikation
