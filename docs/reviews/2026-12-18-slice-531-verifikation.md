@@ -134,3 +134,53 @@ korrigiert der Plan.
 
 **Übergabe:** an den Planner; V-1 an den Implementer im selben Slice. Die Finding-Klassen gehen in §7 und von dort in
 den Zähler. Dieser Report ist ein Lauf-Beleg und ersetzt kein Review.
+
+## Nachschau
+
+**Gegenstand:** `0aec53dda` auf Zweig `slice-531`. Gegenüber `1ff532e7f` kommen hinzu: `807d73e72` (Fälle und KDoc),
+`8f91b9b81` (Plan), zwei Merges von `main` (`395e71cc2`, `4166f53bf`) und `0aec53dda` (Stempel und Matrix). Der letzte
+Merge-Vorfahr ist `6a611c1e1`, zugleich der Kopf von `main` zum Zeitpunkt der Nachschau.
+
+**Laufbelege:**
+
+- **Gate-Nachweis.** `gates-passed.head` nennt `0aec53dda`; `tools/harness/working-tree-hash.sh` in einer Wegwerfkopie
+  dieses Commits ergibt `1b3adfc9…394a`, gleich `gates-passed.diffsha`.
+- **`make stempel-check`** ohne Docker, Exit 0, „Selbstprobe und Stempel gueltig“, 47 von 49 Einheiten übernommen;
+  keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
+- **Mutationen** in der Wegwerfkopie von `0aec53dda` (inzwischen entfernt), `MemoryMax=6G`, höchstens ein fremder
+  schwerer Lauf, 9 GB verfügbar:
+
+| Lauf | Änderung | Tests | Ergebnis |
+|---|---|---|---|
+| N-M1 (vorher M4) | `ObjectMutationRights` ruft `targets.current` an beiden Stellen ohne Markierung | `:blf-engine:test --tests '*FremderVertragInDerObjektoperationTest'` | rot: „eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit“ |
+| N-M2 (vorher M5) | `RecalculationRightCheck.open` ohne Markierung | `:blf-testing:test --tests '*RecalculationAuthorsTest'` | rot: „eine abgewiesene Rechtepruefung des Rueckschreibens steht als Ladevorgang im Audit“ |
+
+**Befunde gegen die Nacharbeit:**
+
+| Befund | Urteil | Beleg |
+|---|---|---|
+| V-1 | behoben, bis auf die benannte Ausnahme (N-1) | Der Fall der Objektoperation wirft je Quelle des Modells (Modell und Abbildungen in Vorbereitung und Abgleich, `guard.open`, Rechte der Befehle in der Planung) und prüft danach, dass die Änderung ohne Abweisung schreibt; `RecalculationAuthorsTest` hält `RecalculationRightCheck.open`. N-M1 und N-M2 rot; die Mutationstabelle in §3 nennt jede Markierung. |
+| V-2 | behoben | Das akzeptierte Negativ nennt jetzt den eigenen Code und den gezählten Versuch; deckt sich mit `countsAttempt` und dem Fall R2. |
+| V-3 | behoben | DoD „Stellen“ nimmt P2 mit Verweis auf „Grenzen des Wegs“ aus. |
+| V-4 | behoben | Ausgang des lesenden Wegs ist „Ausnahme mit Grund“. |
+| V-5 | bleibt INFO | Reihenfolge nicht nachholbar, ohne Folge im Ergebnis. |
+| V-6 | behoben | Zweig enthält `main` bis `6a611c1e1`; Matrix und Stempel in `0aec53dda` nach dem letzten Merge. |
+| V-7 | behoben | Kopf nennt `SPEC-441` Nr. 2 a); Datei-Tabelle nennt `PackageContentReader`, `RuleActivationWork` als unverändert und `blf-model-tests`. |
+| Code-Review F-1 | behoben | `LoadRejectionsTest` prüft Aufräumen (auch nach Ausnahme und außerhalb eines Vorgangs) und Einschluss; gelesen gegen `within`: Ohne `noted.remove()` bleibt `ended` vermerkt, ohne den Einschluss löscht der innere Vorgang die Menge des äußeren. Beide Mutationen stehen mit Commit in §3; nicht selbst gefahren. |
+| Code-Review F-2 | behoben | KDoc von `DefaultAuthorizationStep` nennt `TransactionFailed`, `ScopeViolation` und `Error` als unverändert durchgereicht; stimmt mit `policyAttempt`. |
+
+Tags der neuen Fälle gegen Rümpfe ohne Abweichung (`LoadRejectionsTest` `SPEC-041` i); `RecalculationAuthorsTest`
+`SPEC-041` i) und `SPEC-004` j), der Rumpf prüft `attempts` 0). **E2E:** Der Diff gegen `main` (`6a611c1e1`) ändert
+keine Datei unter `referenzanwendung/`, nichts vom Rahmen nach `SPEC-513` Anm. 6 Nr. 3 und kein Skript unter
+`tools/repo/`; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+**Neuer Befund:**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | §3 „Grenzen des Wegs“ macht slice-530 zum Träger der unwirksamen Markierungen in `ObjectProcessRelationCommands` („ein Vorgang dort macht die Markierungen wirksam“). slice-530 nennt weder `LoadRejections`, noch einen Vorgang in `ProcessKernel`, noch einen Fall dazu; seine Zeile zu `ProcessKernel.kt` betrifft `FINAL_CODES` und SPEC-401 Nr. 3 e) (3). Der benannte Träger trägt die Ausnahme damit nicht. | `v7.0.0` · `regelwerk/modul-11-verification.md`; slice-531 §3 „Grenzen des Wegs“ | slice-530 §3 · „`blf/core/blf-process/…/ProcessKernel.kt` \| update \| `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3)“ | nein — Planinhalt | Ausnahme mit Träger, der sie nicht nennt |
+
+**Urteil der Nachschau:** V-1 bis V-4, V-6, V-7 und Code-Review F-1, F-2 sind behoben; die Gates sind an `0aec53dda`
+grün, die Stempel gültig. Kein Befund blockiert den Merge des Codes. N-1 ist vor der Closure zu schließen: slice-530
+nennt den Vorgang in `ProcessKernel` und den Fall dazu in seinem Plan, oder die Closure-Notiz von slice-531 benennt
+einen anderen Träger. **Merge-bereit** unter dieser Bedingung.
