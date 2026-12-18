@@ -77,8 +77,11 @@ import javax.net.ssl.SSLParameters
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
- * Standard-Rolle `default-roles-<realm>` ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit
- * `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
+ * Standard-Rolle ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne
+ * Entzug schon das Lesen. Standard-Rolle ist jede Realm-Rolle unter `default-roles-` und einer Kleinschreibung des
+ * Realms ohne Sprache, unter Türkisch oder unter Litauisch; gehalten liefert er sie nicht und entzieht sie nie.
+ * Grenze: Einen Realm außerhalb von `[A-Za-z0-9._-]{1,255}` weisen `readState` und `apply` mit `MAPPING_VIOLATION`
+ * ab, ohne Aufruf am Ziel; unter dieser Form weicht allein die türkische Kleinschreibung (`I` → `ı`) ab.
  * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit

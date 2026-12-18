@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import java.net.URLEncoder
+import java.util.Locale
 
 /** Fehler des Ziels als Wert; die Meldung nennt keinen Inhalt der Antwort. */
 internal class Failed(val failure: ConnectorFailure) : RuntimeException(failure.errorClass.name, null, false, false)
@@ -186,11 +187,23 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             Triple(grant.kind, grant.qualifier, grant.name)
 
         /**
-         * Die Standard-Rolle (SPEC-220 Nr. 6 a)): genau `default-roles-` und [realm] in Kleinschreibung ohne
-         * Sprachumgebung; eine andere Schreibweise ist keine.
+         * Die Sprachumgebungen, deren Kleinschreibung die Namen der Standard-Rolle ergibt (SPEC-220 Nr. 6 a)): ohne
+         * Sprache, Türkisch (gleich Aserbaidschanisch) und Litauisch, je nach den Regeln von `SpecialCasing.txt`.
          */
-        private fun standardRole(realm: String, name: String?): Boolean =
-            name == "default-roles-" + realm.lowercase()
+        private val CASINGS = listOf(Locale.ROOT, Locale.forLanguageTag("tr"), Locale.forLanguageTag("lt"))
+
+        /**
+         * Die Namen der Standard-Rolle von [realm] (SPEC-220 Nr. 6 a)): `default-roles-` und je eine Kleinschreibung
+         * des Realms aus [CASINGS], höchstens drei.
+         */
+        internal fun standardRoleNames(realm: String): Set<String> =
+            CASINGS.mapTo(LinkedHashSet()) { "default-roles-" + realm.lowercase(it) }
+
+        /**
+         * Die Standard-Rolle: [name] gleicht genau, mit Groß-/Kleinschreibung, einem Namen aus [standardRoleNames];
+         * eine Realm-Rolle, die sich von jedem allein in der Schreibweise unterscheidet, ist keine.
+         */
+        private fun standardRole(realm: String, name: String?): Boolean = name in standardRoleNames(realm)
 
         private fun standardRole(realm: String, grant: TargetGrant): Boolean =
             grant.kind == KeycloakTarget.REALM_ROLE && grant.qualifier == null && standardRole(realm, grant.name)
