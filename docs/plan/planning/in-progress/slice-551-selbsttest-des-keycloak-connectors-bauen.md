@@ -301,6 +301,44 @@ keine Treffer.
 | h) genau einmal je Aufruf, kein Halten | Zellen Erneuerung gleicher `clientId`, zwei Aufrufe |
 | h) Scheitern: kein Deaktivieren, kein Entzug, kein `recordCreation`, `FAILED` ohne `rejectedRevocations`; `readState` ohne Treffer | jede Scheitern-Zelle in allen Orten |
 
+### Mutationen (Implementer, 2026-12-18)
+
+Je Glied der Kette eine Mutation an `KeycloakTarget.kt` in einer Wegwerfkopie des Stands `37c8456f6` (`git archive`,
+eigener Build-Ordner, `MemoryMax=6G`), danach `:open-iam-connector-keycloak:test`; die mit „I“ zusätzlich
+`:open-iam-connector-keycloak:integrationTest` gegen die Testinstanz. Jede Mutation war rot; genannt ist der Fall,
+der die Zusage trägt (weitere rote Fälle derselben Mutation nicht aufgezählt).
+
+| Glied | Mutation | Rot in |
+|---|---|---|
+| Reihenfolge (1) vor (2) | (2) vor (1), `clientId` aus den Zugangsdaten | „ohne genau einen Client realm-management endet jeder Ort ohne weiteren Aufruf“, „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ und 16 weitere des Selbsttests; I: beide Integrationsfälle |
+| Abbruch nach „nicht gefunden“ | Fehlfund in (1)/(2) liefert einen Ersatzeintrag statt `INSUFFICIENT_RIGHTS` | „ohne genau einen Client realm-management …“, „ohne genau den eigenen Service-Account endet jeder Ort ohne Rollenabfrage“ |
+| (1) genau | `clientId` ohne Groß-/Kleinschreibung | „ohne genau einen Client realm-management …“ |
+| (2) ohne Groß-/Kleinschreibung | `username` genau verglichen | „der eigene Service-Account wird ohne Groß-, Kleinschreibung gefunden“ |
+| genaue Menge | `containsAll` statt Gleichheit | „jede Menge außer genau den vier endet in jedem Ort mit INSUFFICIENT_RIGHTS“, „ein Ergebnis aus einem früheren Aufruf gilt nicht“; I: „eine weitere Rolle, auch aus einer Gruppe, legt den Connector an der Testinstanz still“ |
+| 404 | 404 über `check` (`TARGET_DEFINITION_MISSING`) | „ein 404 auf einen der drei Aufrufe ist INSUFFICIENT_RIGHTS“ |
+| unlesbare 2xx über der Grenze | Übergröße im Selbsttest `OPERATION_REJECTED` | „eine 2xx-Antwort, die er nicht liest, ist INSUFFICIENT_RIGHTS, auch über der Grenze“ |
+| Ausgang je Statusklasse | jede Nicht-2xx `INSUFFICIENT_RIGHTS` statt `check` | „übrige Antworten im Selbsttest gelten wie bei einem lesenden Aufruf“, „eine Weiterleitung im Selbsttest folgt SPEC-141 Nr 5“, „401 im Selbsttest erneuert das Token einmal, danach CREDENTIALS_INVALID“ |
+| kein Halten | `passed` auf Dateiebene statt je `Call` | „ein Ergebnis aus einem früheren Aufruf gilt nicht“ und 17 weitere |
+| genau einmal je Aufruf | `if (passed) return` entfernt | „eine Erneuerung des Tokens wiederholt den Selbsttest nicht“ und 9 weitere |
+| Bindung der `clientId` | Vergleich bei der Erneuerung entfernt | „liefern die Zugangsdaten bei der Erneuerung eine andere clientId, endet der Aufruf ohne das neue Token“ |
+| eigener Service-Account | Prüfung in `apply` entfernt · genau statt ohne Groß-/Kleinschreibung | „apply auf den eigenen Service-Account endet ohne Token mit PRIVILEGE_EXCEEDED“ (beide) |
+| Kennung als Segment | Prüfung auf leer, `.`, `..` entfernt · Kennung roh im Pfad · `clientId` roh im Parameter | „eine Kennung, die kein Segment ist, endet mit INSUFFICIENT_RIGHTS“ · „Kennungen und clientId stehen prozentkodiert im Aufruf“ (beide) |
+| Stellung in `apply` | `call.selfTest()` vor der Anlage entfernt | „in apply geht der Selbsttest dem Lesen, Deaktivieren, Entzug, der Anlage und recordCreation voraus“ und 9 weitere |
+| Stellung in `readState` und `raw` | beide Aufrufe von `selfTest()` entfernt | „die Pflichtmenge besteht, und der Selbsttest geht in readState der Suche voraus“ und 15 weitere |
+
+Der Aufruf von `selfTest()` in `raw` allein ist bei den heutigen Aufrufern gleichwertig: `readState` und `apply` rufen
+ihn vorher selbst, `raw` hält die Zusage für jeden weiteren Weg über `Call`. Die erste Fassung der
+Reihenfolge-Mutation ((2) vor (1) ohne Ersatz der `clientId`) war rot, weil die `clientId` vor dem Token fehlte,
+nicht wegen der Reihenfolge; die Tabelle nennt die zweite.
+
+### Sensoren (Implementer, 2026-12-18)
+
+- `:open-iam-connector-keycloak:test` (engster Sensor) grün; `KeycloakTargetSelbsttestTest` 18 Fälle.
+- `make test` grün; `make contract-test` `PASS`.
+- `make integration-test-open-iam-connector-keycloak` `PASS`, 10 Fälle, darunter die beiden des Selbsttests; Stempel
+  committet.
+- `make spec-abdeckung` ohne Befund, Matrix committet.
+
 ### Benannt statt gebaut
 
 - Selbsttest in `listAccounts` und `administrativeRights`: Träger
