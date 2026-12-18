@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Hintergrundverarbeitung)“ · [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-309 Nr. 3 h) · SPEC-348 Nr. 6 und Nr. 11
+**Berührte Spec-Stellen:** SPEC-309 Nr. 3 h) · SPEC-348 Nr. 5, Nr. 6 und Nr. 7
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-381`
 
@@ -64,30 +64,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Fälle zu `RecordPrincipalIdentity.belongsTo` in `open-iam-identity` (`make test`) über den Zustandsraum der
+- [x] Fälle zu `RecordPrincipalIdentity.belongsTo` in `open-iam-identity` (`make test`) über den Zustandsraum der
       Personen des Urhebers gegen die heutige Person der Identität: festgehaltene Person beim Auslösen {gleich,
       andere} × heutige Person über die Principal-Zuordnung {gleich, andere, keine Zuordnung, Zuordnung in einem
       anderen Mandanten}, alle Paare; die Erwartung ist „gehört dazu“ genau dann, wenn ein Glied gleich ist. Die
       Mutationen G1 und G2 der Verifikation von slice-323 und ein fest gesetzter Mandant machen je einen Fall rot
       (Ergebnis in §3).
-- [ ] Ein Fall im PostgreSQL-Durchstich: Die Principal-Zuordnung des auslösenden Urhebers wechselt zwischen Auslösen und
+- [x] Ein Fall im PostgreSQL-Durchstich: Die Principal-Zuordnung des auslösenden Urhebers wechselt zwischen Auslösen und
       Schritt zur Person der Identität, die beim Auslösen eine andere war; das Zuweisen des Prozesses endet mit
       `OWN_ADVANTAGE_REJECTED`, Instanz `FAILED`, Audit `REJECTED`, keine Zuweisung. Der Fall nutzt den Aufbau einer
       vorhandenen Klasse ohne eigene Datenbank.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -245,7 +245,86 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**Ergebnis.** `TriggeringPeopleTest` hält beide Glieder von `SPEC-309` Nr. 3 h) auf der Seite des auslösenden
+Urhebers: die Matrix festgehaltene Person {gleich, andere} × heutige Zuordnung {gleich, andere, keine, anderer Mandant
+in beiden Richtungen} und je Glied der Personen des Urhebers einen Fall. G1, G2 und ein fest gesetzter Mandant färben
+Fälle rot (§3). Im PostgreSQL-Durchstich endet das Zuweisen nach einem Wechsel der Principal-Zuordnung des Urhebers
+zur Person der Identität mit `OWN_ADVANTAGE_REJECTED`. Hauptcode ist unverändert; `belongsTo` liest h) wie die
+Spezifikation, die Rückführungen aus §4 sind nicht eingetreten.
+
+**Belege.** Code-Review: [Report](../../../reviews/2026-12-18-slice-381-code.md) in `5ebbd3fb0`, nicht
+merge-blockierend (F-1, F-2 INFO). Verifikation: [Bericht](../../../reviews/2026-12-18-slice-381-verifikation.md) in
+`0cccc6ec8`, Liefer-Punkte 1 und 3 erfüllt, 2 erfüllt bis auf den Lauf der Closure (F-1 LOW, F-2, F-3 INFO).
+
+**DoD.** Die Liefer-Punkte stützen sich auf die Verifikation, Liefer-Punkt 2 zusätzlich auf den E2E-Lauf unten. `main`
+ist in `25c829446` und `003867760` in den Zweig gemergt. Danach `make test` Exit 0, `make spec-abdeckung` Exit 0 ohne
+Befund (Matrix unverändert gegen `d6416f158`, kein Commit nötig), `make coverage-check` ohne `fremde-kennung`. `make
+stempel-check` nannte `integration-open-iam-connector-keycloak-jdk21` ohne gültigen Stempel; `make contract-test` und
+`make integration-test` `PASS`, Stempel in `055dc8028`. Danach nennt `make stempel-check` keine Integrations- oder
+Generator-Einheit ohne gültigen Stempel ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+`make gates` Exit 0 auf `003867760` mit den Stempeln aus `055dc8028` und auf dem Stand dieser Notiz.
+
+**E2E an der Closure** (`SPEC-542` Anm. 10 Nr. 6 b) und Nr. 7: der Diff ändert Dateien unter
+`referenzanwendung/src/durchstich/`, damit laufen alle E2E-Targets nach Nr. 1;
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), nacheinander auf `055dc8028`,
+dem Stand nach dem letzten Merge von `main`:
+
+| Target | Exit | Dauer | Fälle |
+|---|---|---|---|
+| `make e2e-embedded` | 0 | 311 s | 180, keiner rot; `durchstichTest` 255 s; `ProzessRechtePostgresTest` 6 Fälle in 14,9 s, der neue Fall 1,0 s |
+| `make keycloak-e2e-embedded` | 0 | 164 s | 12 im Lauf `keycloak`, 1 im Lauf `ganzer-weg`, keiner rot |
+
+Der Laufnachweis von `ganzer-weg` trägt `sauber nein`: Während des Laufs war allein diese Plan-Datei geändert, eine
+Markdown-Datei unter `docs/` (Ausnahme nach Nr. 6). Seit `055dc8028` ändert sich bis zu dieser Notiz keine Datei
+außerhalb der Ausnahme.
+
+**Ausgang je Befund.**
+
+- Code-Review F-1 und Verifikation F-2 (Durchstich-Fall unter G2 nicht beobachtet; das Orakel trennt h) nicht von
+  einer Rechteprüfung nach `SPEC-386` Nr. 3 mit demselben Code): ohne weiteren Lauf geschlossen. Das Review belegt am
+  Code, dass beim Zuweisen allein h) über `triggeredBy` mit diesem Code abweist (`RightsChangeGuard` öffnet die
+  Schranke allein beim Beenden); die Glieder halten die Unit-Fälle mit gesehener G2 (§3, Verifikation). Eine Mutation
+  im Durchstich wäre ein zweiter E2E-Lauf für dieselbe Aussage. Gezählt unten.
+- Code-Review F-2 (Stempel gelöscht statt Stichprobe): ohne Handlung, der committete Stand stammt aus dem Lauf der
+  Einheiten; nach dem zweiten Merge meldet `make coverage-check` keine `fremde-kennung`. Gezählt unten.
+- Verifikation F-1 (Kopf nennt `SPEC-348` Nr. 6 und Nr. 11): behoben, der Kopf nennt Nr. 5, Nr. 6 und Nr. 7; Nr. 11
+  steht unter „Gelesen wurden“.
+- Verifikation F-3 (Merge von `main` nötig): erledigt mit den Merges oben, Stempel und Gates danach.
+
+**Risiken aus §6.**
+
+1. Dauer des Durchstichs: *weiter offen* im Register. Der neue Fall kostet 1,0 s; die beiden Targets brauchen
+   zusammen 475 s gegen 1200 s aus T3 von [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md). Träger
+   bleibt `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+
+**Lerneintrag.**
+
+- *Benannte Lücke im Schnitt eines Durchstich-Falls, Regel-Kandidat:* Ein Fall, dessen erwarteter Fehlercode aus zwei
+  Prüfungen kommen kann, belegt die Prüfung des Plans erst, wenn der Plan nennt, welche ihn trägt und warum die andere
+  am Aufbau nicht greift; sonst bleibt der Fall grün, wenn die gemeinte Prüfung fehlt. Hier trug das Review die
+  Begründung nach. Gezählt in `BEO-ALL/orakel-trennt-abweisungswege-mit-gleichem-code-nicht`, neu, offen.
+- *Beobachtung an `main`:* Der Merge von slice-551 nach `main` (`b0470eeec`) behielt mit dem Merge-Treiber den Stempel
+  von `integration-open-iam-connector-keycloak-jdk21` aus slice-543, der nicht zum Eingang nach slice-551 passt; die
+  nächste Closure fährt die Einheit. `AGENTS.md` §3.8 nennt den Konflikt harmlos, die Kosten trägt der nächste Slice.
+  Gezählt in `BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel`, neu, offen.
+
+**Beobachtungs-Register.** `evidence/slice-381.md` angelegt in:
+
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Verifikation F-1), verkörpert;
+- `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (Risiko 1), offen, 4 Belege;
+- `BEO-ALL/commit-loescht-stempel-seiner-einheiten` (Code-Review F-2), offen, 2 Belege;
+- `BEO-ALL/orakel-trennt-abweisungswege-mit-gleichem-code-nicht` (Code-Review F-1, Verifikation F-2), neu, 1 Beleg;
+- `BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel` (Stempel nach dem Merge), neu, 1 Beleg.
+
+Kein Eintrag erreicht mit diesem Slice genau 3×.
+
+**Folge-Slices.** Keiner. Die Träger aus §1 bestehen: slice-355 (Person der Identität beim Auslösen), der Antragsweg
+in `wave-005-iam`.
+
+**Was ging anders als geplant:** `open-iam-identity` hatte beim Start schon einen Fall zu `belongsTo` (§3, Abgleich);
+die Lücke auf der Seite des Urhebers bestand weiter. Nach dem ersten Merge waren Messdateien zweier Einheiten
+nachzuziehen (§3, Merge von `main`). An der Closure liefen beide E2E-Targets, nicht allein `make e2e-embedded` aus §5,
+weil Nr. 6 b) alle verlangt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
