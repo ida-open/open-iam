@@ -306,7 +306,8 @@ Risiko 1 aus §6 ist entfallen, und die DoD-Zeile zu den Risiken wird gesetzt. N
 `docs/plan/cr/` und Folge-Slice; erst dann gilt ein Ausgang. Bis zur Antwort bleibt die DoD-Zeile zu den Risiken offen.
 
 **Benannte Grenze mit Träger.** Realm-Form `[A-Za-z0-9._-]{1,255}` in `Call.realm` ohne Spec-Stelle (Code-Review F-1,
-Verifikation V-2): Träger [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md) — Architect entscheidet,
+Verifikation V-2): Träger [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md) — Architect
+entscheidet,
 ob die Form Vertrag wird (`SPEC-220` Nr. 1 oder `SPEC-452` Nr. 2) oder weitere Realms angenommen werden; dann Bau,
 Fälle für `İ` und Litauisch über den Connector-Weg, Betreiber-Doku. Ebenda Teil A Nr. 4: der Wortlaut der Klammern
 nach Spec-Review F-2.
@@ -328,7 +329,8 @@ jedem ihrer Namen nennt.
   - *Benannte Spec-Lücke mit Träger:* Die Form des Realms, die der Keycloak-Connector annimmt, steht in keiner
     Spec-Stelle; ein Betreiber mit einem Realm außerhalb von `[A-Za-z0-9._-]{1,255}` erhält dauerhaft
     `MAPPING_VIOLATION`, ohne dass Spezifikation oder Betreiber-Doku es nennen. Träger
-    [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md); Register `BEO-ALL/spec-luecke-ohne-traeger`.
+    [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md); Register
+    `BEO-ALL/spec-luecke-ohne-traeger`.
   - *Gezählt, keine neue Regel:* `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (V-1) steht mit diesem Slice bei
     2×; die Regel aus [`.claude/agents/planner.md`](../../../../.claude/agents/planner.md) zur DoD eines Test-Slice
     (Zustandsraum und Satztabelle) nennt die Rot-Bedingung je Fall nicht. Keine Regel unter 3×.
@@ -339,7 +341,8 @@ jedem ihrer Namen nennt.
   `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (V-1; 2×). Kein neues Verzeichnis: Jede Klasse dieses Slice hat
   eine vorhandene Kennung. Keine Klasse erreicht mit diesem Slice genau drei Evidence-Dateien; die drei über der
   Schwelle sind schon verkörpert. Ohne Eintrag: Spec-Review F-3 und Code-Review F-2 (INFO, oben).
-- **Folge-Slices:** [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md) (Form des Keycloak-Realms
+- **Folge-Slices:** [slice-549](../in-progress/slice-549-form-des-keycloak-realms-festlegen.md) (Form des
+  Keycloak-Realms
   festlegen) — ist eine Datei in `open/`, eingetragen in [wave-004-kern](../wave-004-kern.md). Getragen von bestehenden
   Slices, je mit dem Satz im Plan: [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md)
   (`checkMapping`) und
