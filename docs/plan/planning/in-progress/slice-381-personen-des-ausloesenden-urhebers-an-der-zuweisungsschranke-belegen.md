@@ -153,6 +153,32 @@ Zuordnung; G2 allein aus `personId` und `identityId`; M1 `actor.personId` fällt
 gesetzter Mandant `t-2`; M6 die heutige Person der Identität fällt weg; M7 `previousPersonId` fällt weg (erwartet
 grün im neuen Test, rot in `SamePersonTest`).
 
+**Ergebnis der Mutationen** (Implementer, 2026-12-18; Wegwerfkopie aus `git archive` von `498dfb0ea`, engster Lauf
+`:open-iam-identity:test --tests TriggeringPeopleTest --tests SamePersonTest`, JDK 21, offline, 6 GB): Jede Mutation
+ersetzt den Rumpf von `belongsTo` durch die ausgeschriebene Menge (`setOfNotNull` der Glieder); die Kontrolle M0 mit
+allen Gliedern bleibt in beiden Klassen grün (11 Fälle). Die Spalten nennen die Zellen, die von der Erwartung abwichen.
+
+| Mutation | Matrix (`Zelle`) | Glieder (`Zeile`) | `SamePersonTest` |
+|---|---|---|---|
+| G1 allein heutige Zuordnung | `SAME × OTHER`, `SAME × NONE`, `SAME × LINK_IN_T2`, `SAME × LINK_IN_T1` falsch | `personId`, `identityId` falsch | rot (Zugehörigkeit) |
+| G2 allein festgehalten | `OTHER × SAME` falsch | `Zeile ohne Identität` falsch | rot (Zugehörigkeit) |
+| M1 ohne `actor.personId` | grün | `personId` falsch | rot (Zugehörigkeit) |
+| M2 ohne Person von `actor.identityId` | grün | `identityId` falsch | grün |
+| M3 ohne `formerPersonId` | grün | `Zeile ohne Identität` falsch | grün |
+| M4 Mandant fest `t-1` | `SAME × LINK_IN_T1`, `OTHER × LINK_IN_T1` `ScopeViolation` | grün | grün |
+| M5 Mandant fest `t-2` | jede Zelle außer `LINK_IN_T1` `ScopeViolation` | jede Zeile `ScopeViolation` | rot (`ScopeViolation`) |
+| M6 ohne heutige Person der Identität | jede Zelle `false` | jede Zeile `false` | rot (Zugehörigkeit) |
+| M7 ohne `previousPersonId` | grün | grün | rot (Zugehörigkeit) |
+
+Ein fest gesetzter Mandant färbt die Zellen rot, deren Mandant des Aufrufs ein anderer ist, und zwar mit
+`ScopeViolation` aus der Prüfung des Geltungsraums der Doubles, nicht mit einer falschen Antwort: Die Doubles lassen
+keinen Zugriff außerhalb des Mandanten der Transaktion zu. M7 liegt auf der Seite der Identität (SPEC-348 Nr. 6,
+festgehaltene Person des Betroffenen); die Schranke ruft `belongsTo` ohne sie, ihren Weg trägt
+[slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md). Der Fall im
+Durchstich ist weder gelaufen noch mutiert: E2E-Läufe fährt die Closure. Ob der Fall unter G2 rot wird oder die
+Rechteprüfung nach SPEC-386 den Schritt mit demselben Code abweist, ist nicht beobachtet; den Glied-Wechsel selbst
+halten die Unit-Fälle oben.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
