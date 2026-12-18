@@ -47,6 +47,10 @@ nennt, ohne Stand. Die Stellen sind:
 - `DefaultAuthorizationStep` (`blf-security`, `SPEC-382` Nr. 1 b)): `policyAttempt` reicht eine `RejectedModelLoad`
   auch aus `policyData.view` durch, und der Fang um `policy.decide` macht daraus ein Ereignis mit Stand.
 
+**Planänderung (Implementer, 2026-12-18):** Dazu kommt die Ladestelle `RulePackageCatalog.modelCandidate`
+(`blf-catalog`). Sie gibt jeder `BlfException` ihres Blocks den Stand und bringt ihn über `compiler.check` an
+`Rejection.unless` (§3, Messung vor dem Code).
+
 Herkunft: slice-376 §6, „Rest der Klasse aus der Nachschau N-3“, Klasse „Code einer fremden Ausnahme übernommen“
 (Code-Review F-1, Nachschau N-3, Nachverifikation NV-3 von slice-376). Im Bestand erzeugt kein Adapter die beiden
 Typen. Die Stellen halten also heute, aber kein Fall wird rot, wenn ein Vertrag im Block sie wirft.
@@ -110,16 +114,145 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-catalog/src/main/` (`RulePackageCatalog`, `Rejection.unless`) | update | Stand allein aus der Prüfung beim Laden der Aktivierung |
+| `blf/domain/blf-model/src/main/` (`LoadRejections`) | neu | Vermerk der Abweisungen eines Ladevertrags im laufenden Vorgang (§3, Weg) |
+| `blf/core/blf-catalog/src/main/` (`RulePackageCatalog`, `Rejection.unless`, `modelCandidate`) | update | Stand allein aus der Prüfung beim Laden der Aktivierung; `modelCandidate` nach der Planänderung in §1 |
 | `blf/core/blf-engine/src/main/` (`ObjectTransactions`, `RecalculationRunner`, `RuleActivationWork`, `ObjectComponent`, `ObjectProcessRelationCommands`) | update | Stand und Code allein aus der eigenen Prüfung |
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep`) | update | `RejectedModelLoad` aus `policyData.view` ist ein Ausfall ohne Stand (`SPEC-382` Nr. 1 b)) |
-| `blf/core/blf-catalog/src/test/`, `blf/core/blf-engine/src/test/`, `blf/core/blf-security/src/test/` | update | Fälle je Zelle der Matrix, nach dem Negative der Anforderung zu Regelpaketen und Punkt n) der Anforderung zum Audit (Bezug im Kopf) |
+| `blf/core/blf-engine/src/main/` (`RuleStands`, `ObjectMutationRights`, `RecalculationPreparation`, `RecalculationRightCheck`, `RecalculationScheduler`) | update | Aufrufe der Ladeverträge vermerken ihre Abweisung (§3, Weg) |
+| `blf/core/blf-catalog/src/test/`, `blf/core/blf-engine/src/test/`, `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | update | Fälle je Zelle der Matrix, nach dem Negative der Anforderung zu Regelpaketen und Punkt n) der Anforderung zum Audit (Bezug im Kopf) |
 | `spec/specification.md` | update, nur nach Entscheidung des Architects | Ausgang einer fremden Ausnahme, wo die Stelle ihn nicht nennt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
 
 - Der Implementer liest vor der Matrix je Stelle, welche Verträge im Block liegen, und hält die Menge gegen den
   Bestand (`grep` über `catch (failure: Rejected`), wie die Tabelle zu Review F-1 in slice-376 §3.
+
+### Messung vor dem Code (Implementer, 2026-12-18)
+
+Gelesen wurden: `SPEC-041` d), e), h) und i), `SPEC-442` Nr. 1 bis 6, `SPEC-382` Nr. 1 b), `SPEC-386` Nr. 5,
+`SPEC-004` j) (Absatz „Gelesen und unverändert“), das Negative von
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), §3, §6 und §7 von
+slice-376 und die Fänge im Bestand (`grep` über `catch (failure: Rejected` und `catch (rejection: Rejected` in den
+Hauptquellen unter `blf/`).
+
+Die Menge der Fänge gegen §1: Außerhalb der Ladestellen fangen `RulePackageCatalog.Rejection.unless`,
+`ObjectTransactions.executePrepared`, `RecalculationRunner.expireFailure` und `processJob`,
+`RuleActivationWork.verifiedStand`, `ObjectComponent.checkActiveModel`, `ObjectProcessRelationCommands.checkActiveModel`
+und `DefaultAuthorizationStep.authorize`. Das sind die Stellen aus §1, keine fehlt und keine kommt hinzu. Die übrigen
+Fänge sind Ladestellen (`TenantModelPolicy`, `PackageApprovals.keys`, `RulePackageCatalog.checked`, `PackageContentReader`)
+oder liegen in `ProcessKernel` und `ProcessClaimPlanner` (§1, slice-376).
+
+Eine Ladestelle derselben Klasse fehlt in der Liste von slice-376: `RulePackageCatalog.modelCandidate` gibt **jeder**
+`BlfException` aus seinem Block den Stand, auch einer aus `RecordStore` beim Lesen des Lebenszyklus. Die Aktivierung
+eines Modells erreicht sie über `compiler.check` in `Rejection.unless`. **Planänderung (Implementer, 2026-12-18):** Der
+Slice nimmt sie mit, mit Fall und Mutation. Grund: Sie bringt den Stand einer fremden Ausnahme an die Fangstelle
+`Rejection.unless`, die §1 nennt; der Weg ist derselbe wie an `checkedLoad` und `activeModel`.
+
+**Weg.** Die Quelle einer Ladeabweisung entscheidet am Aufruf des Ladevertrags, nicht am Typ. Ein Ladevertrag ist ein
+Aufruf, dessen Abweisung nach `SPEC-041` i) ein Ereignis verlangt: in `blf-engine` `RuleStands` (Laden eines Stands),
+`ObjectMutationModelSource.active`, `RightsChangeGuard.open` und `RecalculationRightsSource.current`, im Katalog
+`checkedLoad` und `PolicyModelCompiler.check` (lädt den entgegengenommenen Modellstand über `modelCandidate`). Der
+Aufruf vermerkt eine Abweisung seiner Art (`RejectedRulePackageLoad` bzw. `RejectedModelLoad`) im laufenden Vorgang; die
+Fangstelle öffnet den Vorgang und gibt allein einer vermerkten Abweisung Stand und Code. Der Vermerk liegt in
+`blf-model` (`LoadRejections`), weil Katalog und Engine ihn brauchen; er gilt im Faden des Vorgangs und verfällt mit
+ihm.
+
+Ein interner Typ je Modul wie `LoadCheckFailed` trägt hier nicht: Die Ladeabweisungen der Engine verlassen ihre
+Fangstellen auf mehreren Wegen unverändert, etwa aus einem Befehl eines Prozesses an `ProcessKernel`, das eine
+`RejectedRulePackageLoad` des Befehls auditiert (slice-376, `stepSource`). Ein anderer Typ dort änderte diesen Weg. Der
+Vermerk ändert keinen Typ und keinen Weg außerhalb der Fangstellen.
+
+**Matrix der Stände** (Zelle: Quelle und Typ → Erwartung, Spec-Stelle). Die fremden Typen je Stelle sind
+`RejectedRulePackageLoad`, `RejectedModelLoad`, `BlfException` mit `RULE_PACKAGE_INTEGRITY_FAILED` und
+`IllegalArgumentException`. „Eigen“ ist die Kontrolle.
+
+- K1 `Rejection.unless` (Aktivierung), eigen: `checkedLoad` eines aktiven Stands → `REJECTED` mit `ruleApproval`
+  `LOADED` und dem Stand, Code der Prüfung; `SPEC-041` i). Kontrolle: `FreigabenachweisTest` „Aktivierung mit
+  beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang“.
+- K2 `Rejection.unless`, fremd: `RecordStore` beim Lesen der aktiven Stände wirft eine der drei `BlfException` →
+  Aktivierung abgewiesen mit deren Code, ein Ereignis `REJECTED` des Aufrufers mit diesem `reasonCode` ohne `LOADED`,
+  aktiver Stand unverändert; `SPEC-041` e) letzter Satz und h). `IllegalArgumentException` → erreicht den Aufrufer
+  unverändert, kein Ereignis, aktiver Stand unverändert (kein Abschnitt verlangt eines).
+  Gemessen: `AuditWriter` und `TenantAllowlist.ordered` liegen nicht im Block (`ordered` umschließt die Transaktion,
+  `audit.append` steht danach); `PackageApprovals` nimmt Ladeabweisungen der Schlüssel seit slice-376 den Stand.
+- K3 `Rejection.unless`, fremd im Modellpfad: `PolicyModelCompiler.checkCandidate` bei der Entgegennahme wirft
+  `RejectedModelLoad` → wie K2 (kein gespeicherter Stand wird geladen).
+- K4 `modelCandidate` (Planänderung), eigen: Digest des gespeicherten Modellstands passt nicht → Aktivierung mit
+  `LOADED`; Kontrolle `ModellKatalogTest`. Fremd: `RecordStore` beim Lesen des Lebenszyklus wirft
+  `BlfException(PERSISTENCE_UNAVAILABLE)` → Aktivierung abgewiesen mit diesem Code, kein `LOADED`; `SPEC-041` i), h).
+- O1 `ObjectTransactions.executePrepared`, eigen: `ObjectMutationModelSource` wirft `RejectedModelLoad` →
+  `POLICY_UNAVAILABLE`, Ereignis `LOADED` mit dem Stand und dem Code der Abweisung; `RuleStands` mit falschem Digest →
+  Code der Abweisung, Ereignis `LOADED`; `SPEC-041` i), `SPEC-442` Nr. 1. Kontrolle Regeln:
+  `RecalculationLoadAuditTest` „falscher Digest verwirft die Mutation …“; Modell: neuer Fall.
+- O2 `ObjectTransactions.executePrepared`, fremd: `ObjectStore.delete` wirft einen der vier Typen → die Operation
+  scheitert mit dem Code der Ausnahme ohne Stand, keine Wirkung, kein Ereignis `RULE_PACKAGE_CHANGE`; eine
+  `IllegalArgumentException` erreicht den Aufrufer unverändert. Für eine fremde Ausnahme verlangt kein Abschnitt ein
+  Ereignis, `SPEC-442` gilt nicht (Satz 2 dort).
+- O3 wie O2 an einer Objektkomponente ohne gebundene Prüfung (Weg über `ObjectComponent.checkActiveModel`, kein aktives
+  Modell); `SPEC-386` Nr. 5 nennt allein das nicht auswertbare Modell.
+- C1 `ObjectComponent.checkActiveModel`: Der Block umfasst allein den Ladevertrag `catalog.activeModel`; eine fremde
+  Ausnahme kann ihn nicht erreichen. **Ausnahme mit Grund**; die fremden Verträge der Operation hält O3. Kontrolle:
+  `ObjectMutationCommandRightsTest` „ein abgewiesenes Laden des Modells weist die Operation ab und steht im Audit“.
+- P1 `ObjectProcessRelationCommands.checkActiveModel`, eigen: `catalog.activeModel` wirft `RejectedModelLoad` →
+  `CommandRejected` mit `POLICY_UNAVAILABLE` und Ereignis `LOADED` mit Stand; `SPEC-386` Nr. 5, `SPEC-041` i). Neuer
+  Fall (keiner im Bestand).
+- P2 dieselbe Operation, fremd: `ObjectStore.typeOf` wirft einen der drei `BlfException`-Typen → kein
+  `CommandRejected` mit Ereignis, die Ausnahme verlässt den Befehl mit ihrem Code; `IllegalArgumentException`
+  unverändert. Ob `ProcessKernel` sie danach auditiert, ist dessen Weg (§1).
+- R1 `RecalculationRunner.processJob`, eigen: `RuleStands` bzw. `RecalculationRightsSource` → `RETRY` bzw. nach
+  Erschöpfung Ladeaudit; Kontrolle `RecalculationLoadAuditTest`. R2 fremd: `ObjectStoreReads.find` in der Vorbereitung
+  wirft einen der vier Typen → gescheiterter Versuch nach dem Code ohne Ladeaudit (`countsAttempt`), kein Ereignis
+  `RULE_PACKAGE_CHANGE`; `SPEC-004` j) letzter Satz vor dem Absatz, d) und e).
+- R3 `RecalculationRunner.expireFailure`, eigen: Kontrolle `RecalculationLoadAuditTest` „abgelaufene letzte Lease …“
+  (beide). R4 fremd: `ObjectStoreReads.find` in `checkReloads` wirft `RejectedModelLoad` bzw. `RejectedRulePackageLoad`
+  mit einem Code außerhalb von `RULE_SNAPSHOT_UNAVAILABLE` und `POLICY_*` → die Übernahme scheitert mit dem Code ohne
+  Stand, kein Ladeaudit, Auftrag unverändert.
+- A1 `RuleActivationWork.verifiedStand`, eigen: `standAt` wirft `RejectedRulePackageLoad` → Ladeaudit; Kontrolle
+  `RuleActivationWorkTest`. A2: Der Fang umfasst allein `standAt`; die übrigen Verträge des Laufs liegen außerhalb. Fall:
+  `ObjectStoreReads.page` wirft `RejectedRulePackageLoad` → kein Ladeaudit, die Ausnahme verlässt den Lauf.
+- S1 `DefaultAuthorizationStep.authorize`, eigen: `PolicyPort.decide` wirft `RejectedModelLoad` →
+  `AuditedAuthorizationRejection` mit `POLICY_UNAVAILABLE` und Ereignis `LOADED`. S2 fremd: `PolicyDataSource.view`
+  wirft `RejectedModelLoad` → `BlfException(POLICY_UNAVAILABLE)` ohne Stand und ohne Ereignis; `SPEC-382` Nr. 1 b)
+  („Ausfall beim Bilden der Lesesicht“). Die übrigen drei Typen aus der Sicht ergeben schon heute `POLICY_UNAVAILABLE`.
+
+**Satztabelle der zitierten Stellen** (Satz → Ausgang):
+
+| Stelle, Satz | Ausgang |
+|---|---|
+| `SPEC-041` i), Ereignis je abgewiesenem Vorgang mit `LOADED` | Kontrollen K1, K4, O1, P1, R1, R3, A1, S1 |
+| `SPEC-041` i), Weg nach `SPEC-442`, auch lesend | O1 (Abweisung, Rücksetzen, Ereignis, dann Code); lesend: Probe ohne Träger nötig, der Slice ändert den Weg nicht |
+| `SPEC-041` e) letzter Satz, h) (jede Abweisung `REJECTED`) | K2, K3 |
+| `SPEC-442` Satz 2 (gilt, wenn ein Abschnitt ein Ereignis verlangt) | O2, O3 |
+| `SPEC-442` Nr. 1 a) bis d) | O1 (Bestand, unverändert) |
+| `SPEC-442` Nr. 2 bis 6 | Ausnahme: der Slice ändert Transaktionsfolge und Schreibfehler nicht |
+| `SPEC-382` Nr. 1 b), Ausfall beim Bilden der Lesesicht | S2 |
+| `SPEC-382` Nr. 1 b), `rejectedStand` bei Prüfung beim Laden | S1 (Bestand, Weg über `decideForAuthorization`) |
+| `SPEC-382` Nr. 1 b) übrige Sätze (`HIDE`, Codes, `Error`, `TransactionFailed`) | Ausnahme: unverändert, Fälle im Bestand von `SecurityTest` |
+| `SPEC-386` Nr. 5, nicht auswertbares Modell | C1, P1 |
+| `SPEC-386` Nr. 5 übrige Sätze (Vorteil, Aufwand) | Ausnahme: nicht berührt |
+| `SPEC-004` j), Prüfung des letzten Versuchs mit `POLICY_*` | Ausnahme mit Grund, §6 Risiko 2 unten |
+
+**Risiko 2 aus §6, entschieden durch die Matrix:** `expireFailure` wertet eine `BlfException` ohne Stand weiter nach
+ihrem Code aus (`RULE_SNAPSHOT_UNAVAILABLE` schreibt, `POLICY_*` lässt den Auftrag unverändert). `SPEC-004` j) knüpft
+den Ausgang an das Ende der Prüfung des letzten Versuchs, nicht an den Vertrag, der den Code wirft. Das gehört nicht zur
+Klasse „Stand und Code einer fremden Ladeabweisung“; der Slice ändert es nicht.
+
+**Grenzen des Wegs, benannt statt gebaut:**
+
+- Ein fremder Vertrag, der selbst einen Ladevertrag der Engine aufruft, gibt dessen vermerkte Abweisung weiter; sie
+  zählt als eigene. Im Bestand ruft kein Adapter einen Ladevertrag.
+- `PolicyModelCompiler.check` zählt als Ganzes als Ladevertrag; eine `RejectedModelLoad` aus den Sichten seiner
+  Prüffälle trüge den Stand. Im Bestand werfen die Sichten keine.
+- `ProcessKernel` wertet jede `RejectedRulePackageLoad` eines Befehls als Ladeabweisung, auch eine aus einem fremden
+  Vertrag im Befehl (P2). Das liegt in `ProcessKernel.step`, das §1 ausschließt.
+
+**Boundary und Negative der Bezüge:** Das Negative von
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) („beim Laden …
+abgelehnt … und der Vorfall wird auditiert“) halten die Kontrollen je Stelle; jeder fremde Fall wird rot, wenn die
+Fangstelle der fremden Ausnahme Stand oder Ereignis gibt. Punkt n) von
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (Audit einer Abweisung, ausgeführt
+in `SPEC-442`) halten O1 und O2. Happy Path und Boundary beider Anforderungen betreffen das Laden nicht; der Slice
+ändert dort nichts.
 
 ## 4. Trigger
 
