@@ -12522,7 +12522,7 @@ Der Connector ordnet jede Antwort der Admin API einer Klasse zu (SPEC-139); die 
 | Timeout, 5xx, Verbindungsabbruch bei einem lesenden Aufruf | Temporär, ohne Zielwirkung: `CONNECTOR_RETRYABLE` | Zustand `RETRYABLE` |
 | 401 | Einmalige Erneuerung des Tokens der technischen Identität (SPEC-095), danach Wiederholung | Erneut 401: `CONNECTOR_PERMANENT_FAILURE` mit `CREDENTIALS_INVALID` |
 | 403 | Dauerhaft (fehlende Adminrechte): `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED` |
-| Selbsttest nicht bestanden (SPEC-220 Nr. 9) | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED`; kein schreibender Aufruf |
+| Selbsttest nicht bestanden (SPEC-220 Nr. 9 a) und g)), auch ein 404 auf einen seiner Aufrufe | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED`; kein schreibender Aufruf |
 | 404 auf eine bekannte externe Kennung eines Benutzers oder einer Zuordnung | Zustand lesen | Fehlt das verwaltete Konto, gilt SPEC-450 Nr. 2 g): bei `DISABLED` und `DELETED` `VERIFIED` ohne schreibenden Aufruf, auch wenn ein anderer Benutzer gefunden wird. Bei `ACTIVE` folgt ein über das Abgleichsmerkmal gefundener anderer Benutzer SPEC-365 Nr. 2; ohne ihn fährt der Auftrag mit dem Vorab-Abgleich fort, also mit der Anlage (SPEC-138 Nr. 3), nie bei einem Service-Account (SPEC-220 Nr. 8 c)). Fehlt allein die Zuordnung beim Lesen, gilt sie als nicht vorhanden |
 | 404 auf einen in der Abbildung benannten Realm, eine Rolle oder eine Gruppe | Dauerhaft | `TARGET_DEFINITION_MISSING`; eine fehlende Rolle oder Gruppe wird nicht angelegt und nicht zugeordnet |
 | 409, weil der Benutzer mit dem Abgleichsmerkmal oder die Zuordnung bereits vorhanden ist | Zustand bereits erreicht | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)), sonst `RECONCILING` |
@@ -12557,8 +12557,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      auch mit Zeichen außerhalb von ASCII (`Müller`, `İzmir`). Außer im Vergleich nach (1) gilt der Name genau, mit
      Groß-/Kleinschreibung und ohne Unicode-Normalisierung. In die Adressen der Admin API und des Token-Endpunkts
      setzt der Connector ihn als ein Pfadsegment, in UTF-8 prozentkodiert nach RFC 3986, jedes Zeichen außer `A`–`Z`,
-     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so adressiert jeder Aufruf allein diesen Realm, und zwei Namen ergeben
-     nie dasselbe Segment.
+     `a`–`z`, `0`–`9`, `-`, `.`, `_` und `~`; so verlässt kein Aufruf dieses Segment, und zwei Namen ergeben nie
+     dasselbe Segment. Welchen Realm Keycloak unter dem Segment findet, entscheidet die Kollation seiner Datenbank
+     ((1)): Unter einer, die die Groß-/Kleinschreibung übergeht, erreicht das Segment `Kunden` auch den Realm `kunden`.
      Einen anderen Namen und eine Abbildung mit keinem oder mehr als einem Namen behandelt er wie den Realm `master`
      nach a): `checkMapping` meldet einen Verstoß am Feld `scope`, und `readState`, `apply` und `listAccounts` enden
      dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token. Ein Name, den der Connector annimmt und den
@@ -12599,8 +12600,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    löschen; Realm- und Client-Rollen-Zuordnungen eines Benutzers lesen (allein nach Nr. 10), hinzufügen und entfernen;
    Gruppenzugehörigkeiten
    eines Benutzers lesen, hinzufügen und entfernen; Rollen und Gruppen der Abbildung lesen; einen Client lesend nach
-   seiner `clientId` suchen (für Client-Rollen und Nr. 8 g)); die zuweisbaren und die effektiven Rollen eines Benutzers
-   lesen. Die Kennung einer Rolle gewinnt er aus den Zuordnungen und den zuweisbaren Rollen des Benutzers. Steht eine
+   seiner `clientId` suchen (für Client-Rollen, Nr. 8 g) und Nr. 9); den eigenen Service-Account mit der exakten
+   Suche finden (Nr. 9 f)); die zuweisbaren und die effektiven Rollen eines Benutzers lesen. Die Kennung einer Rolle
+   gewinnt er aus den Zuordnungen und den zuweisbaren Rollen des Benutzers. Steht eine
    verlangte Rolle in keinem von beiden, ist das `TARGET_DEFINITION_MISSING`; ob sie nicht besteht, nicht zuweisbar oder
    ihr Client nicht sichtbar ist, unterscheidet er nicht. Der Connector ruft keine andere Operation auf (SPEC-137 Nr.
    8), insbesondere nie eine schreibende an einem Client, nie den Abruf des Service-Accounts eines Clients und nie den
@@ -12736,7 +12738,7 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      oder eine weitere ist dabei, gleich ob unmittelbar, aus einer Gruppe oder aus einer zusammengesetzten Rolle,
      scheitert der Aufruf dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne weiteren Aufruf am Ziel: ein Auftrag geht nach
      `QUARANTINED`, eine Bestandsaufnahme ist `FAILED` mit `INVENTORY_FAILED`, und kein Konto gilt als verschwunden
-     (SPEC-450 Nr. 2 g)). Scheitert einer dieser lesenden Aufrufe selbst, gilt SPEC-135.
+     (SPEC-450 Nr. 2 g)). Scheitert einer dieser lesenden Aufrufe selbst, gilt SPEC-135 nach g).
    - b) Eine zusätzliche Rolle wie `view-realm` zählt auch dann als Abweichung, wenn die Abfrage mit ihr eine leere
      Liste liefert (`KC-E2E-007` (g)).
    - c) Der Realm `master` ist kein Ziel (Nr. 1 a)).
@@ -12745,6 +12747,41 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    - e) Grenze: Ob `query-groups` und `query-users` unmittelbar zugewiesen sind oder die Abfrage sie allein aufgrund von
      `view-users` nennt, unterscheidet er nicht. Rollen außerhalb des Clients `realm-management`, die Berechtigungen
      nach SPEC-212 und die geschützte Gruppe prüft er nicht.
+   - f) **Aufrufe:** Der Selbsttest besteht aus drei lesenden Aufrufen der Admin API in dieser Reihenfolge; jeder folgt
+     allein, wenn der vorige gefunden hat. Die Rechte dafür gibt die Pflichteinrichtung (SPEC-212): `query-clients` mit
+     der Sicht auf `realm-management`, `query-users` und `view-users`; ein weiteres Recht braucht er nicht.
+     - (1) **Client:** die Suche nach Nr. 10 b) mit der `clientId` `realm-management`. Gefunden ist er, wenn die
+       Antwort genau einen Eintrag mit genau dieser `clientId` führt (Nr. 6 b)).
+     - (2) **Eigener Service-Account:** die exakte Suche nach Nr. 2 (`exact=true`) nach `service-account-` und der
+       `clientId` der Zugangsdaten, mit denen er das Token dieses Aufrufs erhielt. Gefunden ist er, wenn genau ein
+       Eintrag diesen `username` trägt, ohne Groß-/Kleinschreibung verglichen (Nr. 8 a)). Seine Kennung nimmt er aus
+       diesem Eintrag, nicht aus dem Token; den Abruf des Service-Accounts eines Clients nutzt er nie (Nr. 2).
+     - (3) **Effektive Rollen:** `GET /users/{id}/role-mappings/clients/{client}/composite` mit der Kennung aus (2)
+       und der des Clients aus (1), in einem Abruf ohne Seiten. Die Menge sind die Werte von `name` der Einträge, genau
+       verglichen; ein doppelter Name zählt einmal. Die Abfrage nennt auch Rollen aus Gruppen und aus
+       zusammengesetzten Rollen (Nr. 10 e)).
+
+     Kennungen aus den Antworten setzt er wie jede `id` als prozentkodiertes Pfadsegment (SEC-16), die `clientId` der
+     Zugangsdaten prozentkodiert als Wert des Parameters `username`. Vorausgesetztes Verhalten, belegt in der
+     Integrationseinheit des Connectors (SPEC-542): Mit der Pflichteinrichtung findet er Client und Service-Account und
+     liest genau die vier Rollen; mit einer weiteren Rolle, auch aus einer Gruppe, weicht die Menge ab.
+   - g) **Ausgänge:** Nicht gefunden in (1) oder (2) und eine abweichende Menge in (3) enden nach a). Ebenso enden ein
+     404 auf einen der drei Aufrufe und eine Antwort mit 2xx, aus der er die Einträge oder in ihnen `clientId`,
+     `username`, `id` bzw. `name` nicht als Text liest. Jede andere Antwort gilt nach SPEC-135 und SPEC-141 Nr. 5 wie
+     bei einem lesenden Aufruf: 429, 5xx, Zeitüberschreitung und Verbindungsabbruch `RETRYABLE`; 401 einmal mit neuem
+     Token wiederholt, danach `CREDENTIALS_INVALID`; 403 `INSUFFICIENT_RIGHTS`; übrige 4xx `OPERATION_REJECTED`.
+     Allein das Bestehen lässt einen weiteren Aufruf am Ziel zu. Der Selbsttest gilt für die `clientId`, mit der er
+     lief: Liefern die Zugangsdaten bei einer Erneuerung des Tokens im selben Aufruf eine andere, endet der Aufruf
+     dauerhaft mit `INSUFFICIENT_RIGHTS`, ohne das neue Token zu verwenden.
+   - h) **Stellung im Aufruf:** Was der Connector allein aus Auftrag und Abbildung entscheidet und diese Spezifikation
+     vor dem Aufruf oder vor jedem Aufruf am Ziel enden lässt (etwa Nr. 1 a) bis c), Nr. 5, Nr. 8 e)), entscheidet er
+     vor dem Token. Die Anforderung des Tokens ist kein Lesen im Ziel nach Satz 1 und geht dem Selbsttest voraus; dieser
+     geht jedem anderen Aufruf voraus: in `readState` der Suche nach dem Benutzer und nach den genannten Clients
+     (Nr. 10 b)), in `apply` auch dem Deaktivieren (Nr. 5), den Entzügen, der Anlage und `recordCreation`, in
+     `listAccounts` dem ersten Lesen des Bestands. Je Aufruf läuft er genau einmal, auch wenn das Token erneuert wird;
+     sein Ergebnis hält der Connector über den Aufruf hinaus nicht, auch nicht befristet. Scheitert er, gelten Nr. 5 a)
+     und b) und Nr. 10 b) nicht: `apply` sendet kein Deaktivieren und keinen Entzug, ruft `recordCreation` nicht auf
+     und liefert `FAILED` mit dem Fehler, ohne `rejectedRevocations`; `readState` liefert keinen Treffer und den Fehler.
 10. **Lesen und Sichtbarkeit der Zuordnungen:** Rollenzuordnungen liest der Connector allein über die unmittelbaren
     Abrufe `/users/{id}/role-mappings/realm` und, je Client, den die Positivliste nennt,
     `/users/{id}/role-mappings/clients/{client}`, Gruppen über `/users/{id}/groups`. Die Gesamtansicht
@@ -27472,3 +27509,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms ohne Leerraum am Anfang und Ende und ohne einzelnes Surrogat; `master` nach einer Vergleichsform gegen Gleichsetzungen der Kollation, mit Grenze; vorausgesetztes Verhalten auf das belegte Dekodieren und die Antwort auf den längsten Namen beschränkt, übrige Grenzen als gelesener Stand (SPEC-220 Nr. 1 c)); Bedrohung des Verwaltungs-Realms über die Kollation (THR-020); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Vergleichsform des Realms `master` mit lateinischen Buchstaben außerhalb von ASCII als Platzhalter (`maßter`); Grenze auf den Rest beschränkt, mit dem Selbsttest als begrenzender Wirkung, auch bei THR-020; Nr. 1 a) und Nr. 6 b) verweisen auf die Vergleichsform (SPEC-220 Nr. 1 a), c) und Nr. 6 b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Keycloak-Anbindung: Selbsttest mit drei lesenden Aufrufen (Client `realm-management`, eigener Service-Account über die exakte Suche, effektive Rollen), Rechte allein aus der Pflichteinrichtung, Ausgänge je Antwort mit 404 und unlesbarer Antwort als nicht bestanden, Bindung an die `clientId` des Tokens, Stellung nach dem Token und vor jedem anderen Aufruf, ohne Deaktivieren und Entzüge bei Scheitern (SPEC-220 Nr. 2, Nr. 9 a), f) bis h), SPEC-135); Segment des Realms: kein Aufruf verlässt es, den Realm darunter wählt die Kollation (SPEC-220 Nr. 1 c)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
