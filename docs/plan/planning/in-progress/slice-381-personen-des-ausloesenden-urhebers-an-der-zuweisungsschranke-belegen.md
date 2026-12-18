@@ -106,6 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProzessRechteFixture` | update | `relinkOperator`: Zeile der Zuordnung und Zähler direkt im Speicher; die Kennung der Zeile wird gehalten |
 | `harness/sensors/durchstich.md` | update | Fall des Durchstichs |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `stempel/` | update | aus `make gates`: `open-iam-identity` und `referenzanwendung`; Messdateien von `blf-engine` und `blf-testing` nach dem Merge (unten) |
 
 **Abgleich mit dem Ist-Stand (Implementer, 2026-12-18):** `RecordPrincipalIdentity.belongsTo` vereinigt die Personen
 des Urhebers aus `PrincipalMembership.people` — `actor.personId`, heutige Person von `actor.identityId`, Person der
@@ -177,7 +178,16 @@ festgehaltene Person des Betroffenen); die Schranke ruft `belongsTo` ohne sie, i
 [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md). Der Fall im
 Durchstich ist weder gelaufen noch mutiert: E2E-Läufe fährt die Closure. Ob der Fall unter G2 rot wird oder die
 Rechteprüfung nach SPEC-386 den Schritt mit demselben Code abweist, ist nicht beobachtet; den Glied-Wechsel selbst
-halten die Unit-Fälle oben.
+halten die Unit-Fälle oben. Die Dauer des Falls (§6) misst der E2E-Lauf an der Closure; der Diff ändert Dateien unter
+`referenzanwendung/` und ist damit Auslöser.
+
+**Merge von `main` (`dfc5a82af`, Implementer, 2026-12-18):** Konflikt allein in den Importen von
+`ProzessRechteFixture`. `RecordPrincipalIdentity` ist zwischen dem Stand der Mutationen und dem Merge unverändert. Nach
+dem Merge endete `make coverage-check` mit `fremde-kennung`: Die eingecheckten Messdateien von `test-blf-engine-jdk21`
+und `test-blf-testing-jdk21` führen für `RecalculationPreparation` eine andere Klassen-Kennung als die übersetzte
+Klasse, die in jedem Arbeitsbaum dieses Stands bytegleich ist, auch nach frischer Übersetzung von `blf-engine`. Der
+Lauf hat die beiden Stempel gelöscht; `make gates` fuhr die Einheiten (`PASS`) und schrieb Stempel und Messdateien neu.
+Die Stempel blieben gleich, die Messdateien tragen die Kennung der übersetzten Klasse.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
