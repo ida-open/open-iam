@@ -90,12 +90,14 @@ class ProzessStandwahlPostgresTest {
         val probe = fallback("prozess-standwahl-fallback", foreign = true)
         val alone = fallback("prozess-standwahl-allein", foreign = false)
 
-        assertEquals("COMPLETED", alone.status)
-        assertEquals(listOf(Triple("delegat", "ACTIVE", "RULE")), alone.assignments)
-        assertEquals(listOf(Audit("EXECUTED", null, "CREATE")), alone.audits)
+        assertEquals("COMPLETED", alone.commit.status)
+        assertEquals(listOf(Triple("delegat", "ACTIVE", "RULE")), alone.commit.assignments)
+        assertEquals(listOf(Audit("EXECUTED", null, "CREATE")), alone.commit.audits)
+        assertTrue(
+            alone.commit.revisions.any { it.first == "delegat" && it.second > 0 }, "assignmentRevision von delegat",
+        )
         assertEquals(emptyList<String>(), alone.selections)
-        assertTrue(alone.revisions.any { it.first == "delegat" && it.second > 0 }, "assignmentRevision von delegat")
-        assertEquals(alone.copy(selections = probe.selections), probe)
+        assertEquals(alone.commit, probe.commit)
         assertEquals(listOf("EXECUTED"), probe.selections)
         assertTrue(probe.fallback, "PROCESS_STEP_SELECTION nennt OWN_ADVANTAGE_FALLBACK")
     }
@@ -108,11 +110,15 @@ class ProzessStandwahlPostgresTest {
         val events: Int,
         val revisions: List<Pair<String, Long>>,
         val counters: Map<String, Long>,
-        val selections: List<String>,
-        val fallback: Boolean,
     )
 
-    private fun fallback(name: String, foreign: Boolean): Commit =
+    /**
+     * Ein Lauf: der [commit] der Instanz, die Ausgänge der in ihm geschriebenen `PROCESS_STEP_SELECTION` und ob eines
+     * davon `OWN_ADVANTAGE_FALLBACK` nennt.
+     */
+    private data class Lauf(val commit: Commit, val selections: List<String>, val fallback: Boolean)
+
+    private fun fallback(name: String, foreign: Boolean): Lauf =
         ProzessRechteFixture(url, name, archive.archive(), paket = DELEGATION).use { test ->
             val subject = test.create(test.operatorContext, "berichte", "subjekt")
             val delegate = test.create(test.operatorContext, "vertrieb", "delegat")
@@ -132,19 +138,21 @@ class ProzessStandwahlPostgresTest {
             val after = test.state()
             val countersAfter = test.counters()
             val names = mapOf(test.own to "own", delegate to "delegat", subject to "subjekt")
-            Commit(
-                test.instanceStatus(instance),
-                (after.assignments - before.assignments.toSet()).map {
-                    Triple(names[it.identity] ?: it.identity.toString(), it.state, it.origin)
-                },
-                after.audits.drop(before.audits.size),
-                after.events.size - before.events.size,
-                (before.revisions.keys + after.revisions.keys).map { id ->
-                    (names[id] ?: "andere") to (after.revisions[id] ?: 0) - (before.revisions[id] ?: 0)
-                }.filter { it.second != 0L }.sortedWith(compareBy({ it.first }, { it.second })),
-                (countersBefore.keys + countersAfter.keys).associateWith { key ->
-                    (countersAfter[key] ?: 0) - (countersBefore[key] ?: 0)
-                },
+            Lauf(
+                Commit(
+                    test.instanceStatus(instance),
+                    (after.assignments - before.assignments.toSet()).map {
+                        Triple(names[it.identity] ?: it.identity.toString(), it.state, it.origin)
+                    },
+                    after.audits.drop(before.audits.size),
+                    after.events.size - before.events.size,
+                    (before.revisions.keys + after.revisions.keys).map { id ->
+                        (names[id] ?: "andere") to (after.revisions[id] ?: 0) - (before.revisions[id] ?: 0)
+                    }.filter { it.second != 0L }.sortedWith(compareBy({ it.first }, { it.second })),
+                    (countersBefore.keys + countersAfter.keys).associateWith { key ->
+                        (countersAfter[key] ?: 0) - (countersBefore[key] ?: 0)
+                    },
+                ),
                 test.outcomes(SELECTION).drop(selectionsBefore),
                 test.payloads(SELECTION).drop(selectionsBefore).any { it?.contains("OWN_ADVANTAGE_FALLBACK") == true },
             )

@@ -111,7 +111,7 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
  * `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
  * (SPEC-123).
  *
- * Grenze ([CO-008] R-47): Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, endet der Schritt ohne
+ * Grenze (slice-544): Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, endet der Schritt ohne
  * Wirkung mit `EVALUATION_ERROR` ohne Wiederholung in `FAILED`, ohne Wegwechsel, Folgeinstanz und
  * `PROCESS_STEP_SELECTION`.
  *

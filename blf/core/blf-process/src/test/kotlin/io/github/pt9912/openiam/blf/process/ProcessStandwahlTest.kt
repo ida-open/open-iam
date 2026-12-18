@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
@@ -22,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -57,6 +59,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
@@ -70,7 +73,7 @@ import org.junit.jupiter.api.Test
  * im Speicher. Die Definition prüft die Abteilung (`dept` gleich `berichte`), verzweigt und weist dann zu; die
  * Auswertung der Kandidaten liest `dept` für die Regel, `owner` für `identityId` (ohne `owner` die Kennung des Objekts)
  * und `role` für `roleId`. Der Handler weist mit `OWN_ADVANTAGE_REJECTED` ab, wenn ein Urheber die Identität des
- * Befehls trägt oder sein Principal in [blocked] steht.
+ * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt.
  *
  * @spec SPEC-401 Nr. 4
  */
@@ -93,6 +96,7 @@ class ProcessStandwahlTest {
     private val applied = mutableListOf<Map<String, TypedValue>>()
     private val executed = mutableListOf<Map<String, TypedValue>>()
     private val blocked = mutableSetOf<String>()
+    private var prepareFailure: RuntimeException? = null
     private var historyMissing = false
     private val appended = mutableListOf<AuditEventDraft>()
 
@@ -196,6 +200,7 @@ class ProcessStandwahlTest {
             if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
                 throw CommandRejected("OWN_ADVANTAGE_REJECTED")
             }
+            prepareFailure?.let { throw it }
             return object : PreparedProcessCommand {
                 override val outcome = CommandResult.Outcome.APPLIED
                 val values = fields
@@ -451,8 +456,8 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Wählt die Wahl N und führt N einen anderen Weg als den gelaufenen, endet der Schritt nach R-47 ohne Vorbereitung,
-     * ohne Wirkung, ohne Ledger-Eintrag und ohne `PROCESS_STEP_SELECTION` in `FAILED`.
+     * Wählt die Wahl N und führt N einen anderen Weg als den gelaufenen, endet der Schritt (Grenze, slice-544) ohne
+     * Vorbereitung, ohne Wirkung, ohne Ledger-Eintrag und ohne `PROCESS_STEP_SELECTION` in `FAILED`.
      *
      * @spec SPEC-401 Nr. 4 c)
      */
@@ -474,7 +479,8 @@ class ProcessStandwahlTest {
     /**
      * Beispiel aus der Bedrohung, beide Reihenfolgen: P1 setzt `vertrieb` (I1), P2 setzt sich auf `berichte` (I2).
      * I1 lief den Regelschritt auf `berichte`; der N-Befehl betrifft P2, das als Urheber hinzugekommen ist, also wählt
-     * die Wahl O, und O geht einen anderen Weg (R-47). I2 endet mit `OWN_ADVANTAGE_REJECTED`. Keine Zuweisung entsteht.
+     * die Wahl O, und O geht einen anderen Weg (Grenze, slice-544). I2 endet mit `OWN_ADVANTAGE_REJECTED`. Keine
+     * Zuweisung entsteht.
      *
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 d)
@@ -531,7 +537,8 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Fällt der Rückgriff auf O und führt O einen anderen Weg als den gelaufenen, endet der Schritt nach R-47.
+     * Fällt der Rückgriff auf O und führt O einen anderen Weg als den gelaufenen, endet der Schritt ohne Wirkung
+     * (Grenze, slice-544).
      *
      * @spec SPEC-401 Nr. 4 d)
      */
@@ -584,6 +591,66 @@ class ProcessStandwahlTest {
         assertEquals(listOf(causes(p1, p3), causes(p1)), prepared)
         assertEquals(emptyList<Map<String, TypedValue>>(), applied)
         assertEquals(ProcessKernel.FAILED, instance(id).status)
+    }
+
+    /**
+     * Eine `BlfException` aus der Vorbereitung erreicht die Fehlerbehandlung mit Code und Stand, beim ersten
+     * vorbereiteten Kandidaten (O bei gleichem Weg und gleichen Feldern) wie bei O nach dem Rückgriff:
+     * `POLICY_UNAVAILABLE` wiederholt den Schritt ohne Versuch, `CAUSES_MISSING` beendet ihn ohne Wiederholung in
+     * `FAILED`, eine Ladeabweisung zählt den Versuch und erfasst `RULE_PACKAGE_CHANGE` mit `REJECTED` und ihrem Code.
+     * Keine Zelle wendet an, legt einen Ledger-Eintrag an oder schreibt `PROCESS_STEP_SELECTION`.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-041 i) Ladeabweisung allein aus dem Laden
+     */
+    @Test
+    fun `Code und Stand aus der Vorbereitung entscheiden den Schritt`() {
+        data class Zelle(
+            val name: String, val failure: RuntimeException, val fallback: Boolean, val outcome: StepOutcome,
+            val attempts: Long, val status: String, val events: List<Pair<String, String?>>,
+        )
+        val load = RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val zellen = listOf(
+            Zelle("erste Vorbereitung, POLICY_UNAVAILABLE", BlfException(ErrorCode.POLICY_UNAVAILABLE), false,
+                StepOutcome.RETRY, 0, ProcessKernel.RUNNING, emptyList()),
+            Zelle("erste Vorbereitung, CAUSES_MISSING", BlfException(ErrorCode.CAUSES_MISSING), false,
+                StepOutcome.FAILED, 1, ProcessKernel.FAILED, emptyList()),
+            Zelle("erste Vorbereitung, Ladeabweisung", load, false, StepOutcome.RETRY, 1, ProcessKernel.RUNNING,
+                listOf("RULE_PACKAGE_CHANGE" to "RULE_PACKAGE_INTEGRITY_FAILED")),
+            Zelle("nach dem Rueckgriff, POLICY_UNAVAILABLE", BlfException(ErrorCode.POLICY_UNAVAILABLE), true,
+                StepOutcome.RETRY, 0, ProcessKernel.RUNNING, emptyList()),
+        )
+        for (zelle in zellen) {
+            rows.clear()
+            versions.clear()
+            prepared.clear()
+            commands.clear()
+            blocked.clear()
+            prepareFailure = null
+            version(1, mapOf("dept" to "berichte"), p1)
+            val id = started(1, p1)
+            if (zelle.fallback) {
+                version(2, mapOf("dept" to "berichte", "role" to otherRole.toString()), p3)
+                blocked += "p3"
+            } else {
+                version(2, mapOf("dept" to "berichte", "other" to "x"), p3)
+            }
+            appended.clear()
+            prepareFailure = zelle.failure
+
+            assertEquals(zelle.outcome, stepAssign(id), zelle.name)
+
+            val expectedPrepared = if (zelle.fallback) listOf(causes(p1, p3), causes(p1)) else listOf(causes(p1))
+            assertEquals(expectedPrepared, prepared, zelle.name)
+            assertEquals(emptyList<Map<String, TypedValue>>(), applied, zelle.name)
+            assertEquals(emptyMap<CommandKey, CommandReplay>(), commands, zelle.name)
+            assertEquals(zelle.status, instance(id).status, zelle.name)
+            assertEquals(
+                TypedValue.Integer(zelle.attempts), rows.getValue(id.toString()).fields["step_attempts"], zelle.name,
+            )
+            assertEquals(zelle.events, appended.map { it.action to it.reasonCode }, zelle.name)
+        }
+        prepareFailure = null
     }
 
     /**

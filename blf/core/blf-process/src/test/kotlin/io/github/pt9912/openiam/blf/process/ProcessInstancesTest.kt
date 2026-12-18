@@ -157,4 +157,43 @@ class ProcessInstancesTest {
         assertEquals("""["followUp","0000000a-000b-000c-000d-00000000000e","schritt"]""",
             StartKey.followUp(trigger, "schritt"))
     }
+
+    /**
+     * `StepResult` behält die JVM-Form mit der Entscheidungsgrundlage dieses Pakets: Konstruktor, Konstruktor mit
+     * Standardwerten, Getter, `component4`, `copy` und `copy$default`; jede bildet die Grundlage feldgleich ab. Kein Satz
+     * der Spezifikation nennt diese Signaturen.
+     */
+    @Test
+    fun `StepResult behaelt die JVM-Form mit der Grundlage dieses Pakets`() {
+        val type = ProcessInstance.StepResult::class.java
+        val old = io.github.pt9912.openiam.blf.process.ProcessDecisionBasis::class.java
+        val legacy = io.github.pt9912.openiam.blf.process.ProcessDecisionBasis(
+            io.github.pt9912.openiam.blf.process.ProcessDecisionBasis.Candidate.N, 3,
+            listOf(io.github.pt9912.openiam.blf.process.ProcessDecisionBasis.OwnOverlay(2, listOf("a"))), 4,
+        )
+        val basis = ProcessDecisionBasis(
+            ProcessDecisionBasis.Candidate.N, 3, listOf(ProcessDecisionBasis.OwnOverlay(2, listOf("a"))), 4,
+        )
+        val id = UUID(0, 5)
+        val signature = arrayOf(String::class.java, Boolean::class.javaPrimitiveType!!, UUID::class.java, old)
+        val mask = Int::class.javaPrimitiveType!!
+        val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
+        val expected = ProcessInstance.StepResult("s", true, id, basis)
+
+        assertEquals(expected, type.getConstructor(*signature).newInstance("s", true, id, legacy))
+        assertEquals(
+            expected.copy(processBasis = null),
+            type.getConstructor(*signature, mask, marker).newInstance("s", true, id, null, 0b1000, null),
+        )
+        for (name in listOf("getProcessBasis", "component4")) {
+            val method = type.methods.single { it.name == name && it.returnType == old }
+            assertEquals(legacy, method.invoke(expected), name)
+        }
+        val copy = type.getMethod("copy", *signature)
+        assertEquals(expected.copy(stepId = "t"), copy.invoke(expected, "t", true, id, legacy))
+        val copyDefaults = type.getMethod("copy\$default", type, *signature, mask, Any::class.java)
+        assertEquals(
+            expected.copy(stepId = "t"), copyDefaults.invoke(null, expected, "t", false, null, null, 0b1110, null),
+        )
+    }
 }

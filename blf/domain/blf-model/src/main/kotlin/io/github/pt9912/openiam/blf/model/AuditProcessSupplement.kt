@@ -21,6 +21,7 @@ private fun processSelectionFields(value: AuditProcessSelection) = auditFields(
 internal fun readProcessSelection(value: Any) = readAuditFields(value) {
     AuditProcessSelection(
         text("stepId"), code("basisReason"), optionalNumber("eventObjectVersion"),
-        optionalNumber("lockedObjectVersion"), optionalCode("candidate"), optionalText("branchStepId"), optionalUuid("followUpInstanceId"),
+        optionalNumber("lockedObjectVersion"), optionalCode("candidate"), optionalText("branchStepId"),
+        optionalUuid("followUpInstanceId"),
     )
 }

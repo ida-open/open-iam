@@ -49,9 +49,9 @@ internal fun <T> stepSource(block: () -> T): T = try {
 }
 
 /**
- * Endgültiges `EVALUATION_ERROR` ohne Wirkung (SPEC-401 Nr. 4 g), R-47); [reason] ohne Werte. [event] ist bei fehlender
- * Herkunft das Ereignis `PROCESS_STEP_SELECTION` mit `REJECTED` für den Commit von `FAILED` (SPEC-123); beim
- * abweichenden Weg fehlt es.
+ * Endgültiges `EVALUATION_ERROR` ohne Wirkung (SPEC-401 Nr. 4 g) und Grenze des abweichenden Wegs nach
+ * [ProcessKernel]); [reason] ohne Werte. [event] ist bei fehlender Herkunft das Ereignis `PROCESS_STEP_SELECTION` mit
+ * `REJECTED` für den Commit von `FAILED` (SPEC-123); beim abweichenden Weg fehlt es.
  */
 internal class FinalWithoutEffect(
     val reason: String,
@@ -79,11 +79,12 @@ internal fun interface InstanceInsert {
 /**
  * Fälliger `APPLY_COMMAND` des Kerns. Ohne [standwahl], ohne Ereignisversion der Instanz oder ohne
  * [ProcessCandidateCommandHandler] wertet er die Felder am Stand beim Schritt aus und ruft `execute`. Sonst wählt
- * [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz `EXCLUSIVE`, bereitet den
- * gewählten Kandidaten vor und wendet ihn an. Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED` ab, bereitet er
- * O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die
- * Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter Weg, der vom gelaufenen abweicht ([CO-008] R-47),
- * enden mit [FinalWithoutEffect].
+ * [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz `EXCLUSIVE`, bereitet
+ * den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected` aus Wahl, Vorbereitung
+ * und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED`
+ * ab, bereitet er O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer hinzugekommenen Identität, legt
+ * derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter Weg, der vom gelaufenen
+ * abweicht (Grenze, slice-544), enden mit [FinalWithoutEffect].
  *
  * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff oder O wegen einer hinzugekommenen Identität, schreibt
  * derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED` (SPEC-123): Ereignisversion, gesperrte Version,
@@ -174,11 +175,12 @@ internal class ProcessCommandStep(
         var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
         if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
         val prepared = try {
-            prepare(tx, current, step, chosen, held, handler)
-        } catch (rejected: CommandRejected) {
+            stepSource { prepare(tx, current, step, chosen, held, handler) }
+        } catch (source: StepSourceFailure) {
+            val rejected = source.failure as? CommandRejected
             val fallback = chosen.kind == ProcessDecisionBasis.Candidate.N &&
-                rejected.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
-            if (!fallback) throw StepSourceFailure(rejected)
+                rejected?.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
+            if (!fallback) throw source
             chosen = wahl.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
             if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")

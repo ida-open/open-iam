@@ -94,6 +94,23 @@ data class DecisionTrace(
         decisionId, packageId, rulePackageVersion, inputObjectVersion, matchedRuleIds, effects, correlationId,
         persisted, processBasis = null,
     )
+
+    /** `copy` und `copy$default` der bisherigen Form ohne [processBasis]; [processBasis] bleibt. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyOhneProcessBasis(
+        decisionId: UUID = this.decisionId,
+        packageId: String = this.packageId,
+        rulePackageVersion: String = this.rulePackageVersion,
+        inputObjectVersion: Long = this.inputObjectVersion,
+        matchedRuleIds: List<String> = this.matchedRuleIds,
+        effects: List<Effect> = this.effects,
+        correlationId: String = this.correlationId,
+        persisted: Boolean = this.persisted,
+    ): DecisionTrace = DecisionTrace(
+        decisionId, packageId, rulePackageVersion, inputObjectVersion, matchedRuleIds, effects, correlationId,
+        persisted, processBasis,
+    )
 }
 
 /** Änderung, mit der eine Simulation den Stand auswertet (SPEC-456); die Textform nennt keinen Wert (SPEC-128). */
