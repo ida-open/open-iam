@@ -403,8 +403,17 @@ hat 0 Befunde.
 - `suspend`-Funktion in `blf/core/blf-process/src/main/`: `tools/repo/architecture-check.sh` Exit 1 mit einem
   `construct-leak` an dieser Zeile; ebenso je einzeln `Thread.ofPlatform`, `Thread.startVirtualThread`,
   `parallelStream`, `CompletableFuture` und `thread {`.
-- `Thread.ofVirtual` in einer Nachbardatei von `SystemRolesAtDecision.kt` in `blf-security`: Exit 1; die Zone ist
-  allein die eine Datei.
+
+**Proben zur Zone `frist`** (Wegwerfkopie von `57635da56`, dieselben Skripte):
+
+- unverändert: `tools/repo/architecture-check.sh` Exit 0, 0 Befunde; `tools/repo/architecture-fixtures.sh` Exit 0,
+  „40 Beispiele, 59 Befunde wie erwartet“.
+- `Thread.ofVirtual` in einer neuen Datei im Paket `blf.security`, außerhalb von `frist`: `architecture-check.sh`
+  Exit 1, ein `construct-leak` an dieser Zeile; dieselbe Datei im Paket `frist`: Exit 0.
+- Zone ohne Schrägstrich am Ende (`…/security/frist`): `architecture-fixtures.sh` Exit 1, es fehlt
+  `fristnah/B40Nachbar.kt:3: construct-leak`.
+- Zone `frist` aus der Zeile genommen: `architecture-check.sh` Exit 1 an `frist/SystemRolesAtDecision.kt:36`;
+  `architecture-fixtures.sh` Exit 1 mit dem zusätzlichen Befund `frist/B40Frist.kt:3: construct-leak`.
 
 **Mutationen** (Wegwerfklon von `6791aedfd`, gedeckelt 6G, enger Gradle-Lauf je Mutation):
 
@@ -425,6 +434,16 @@ hat 0 Befunde.
 | M13 | `models.active` in `prepare` ohne Vermerk | rot: derselbe Fall |
 | M14 | `targets.current` in `prepare` ohne Vermerk | rot: derselbe Fall |
 | M15 | `work` in einem anderen Faden (`WORK_IN_OTHER_THREAD`) | rot: `PERS-CT-27`, dauerhaft in `ContractViolationTest` |
+
+**Mutationen der Nacharbeit** (Wegwerfkopie von `57635da56`, gedeckelt 6G bzw. 8G, enger Gradle-Lauf je Mutation):
+
+| Nr. | Mutation | Ergebnis, roter Fall |
+|---|---|---|
+| M16 | `work` des Mandanten in einem anderen Faden (`TENANT_WORK_IN_OTHER_THREAD`) | rot: `PERS-CT-27` allein, dauerhaft in `ContractViolationTest` (679 Fälle grün mit beiden Verletzungen) |
+| M17 | `PERS-CT-27` allein unter `INSTALLATION` | rot: `ContractViolationTest` „unit-of-work `TENANT_WORK_IN_OTHER_THREAD`“, erwartet `PERS-CT-27=FAIL`, gemeldet nichts |
+| M18 | `PERS-CT-27` allein unter `TENANT(A)` | rot: `ContractViolationTest` „unit-of-work `WORK_IN_OTHER_THREAD`“, ebenso |
+| M19 | `LoadRejections` vermerkt auch ohne offenen Vorgang | rot: M1 „… ist im Vorgang vermerkt und ohne Vorgang nicht“, allein dieser Fall von sieben |
+| M20 | `PostgresUnitOfWork` mit Rechtesperre führt `runTransaction` über `CompletableFuture.supplyAsync` aus | rot: allein „UnitOfWork mit Rechtesperre führt work unter dem Mandanten im Thread des Aufrufers aus“ (15 Fälle in `PersistenzVertragsfaelleTest`, 1 rot), Integrationseinheit gegen PostgreSQL |
 
 **Auslöser nach `SPEC-542` Anm. 10 Nr. 7:** Keiner. Der Diff berührt weder `referenzanwendung/` noch den Rahmen nach
 `SPEC-513` Anm. 6 noch ein Skript eines E2E-Targets; `.a-check.yml`, die Beispiele unter
