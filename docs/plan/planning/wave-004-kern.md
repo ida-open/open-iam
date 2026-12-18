@@ -164,7 +164,7 @@ vergessen wird.
 | [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
 | [slice-548](done/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 | [slice-549](in-progress/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
-| [slice-550](next/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
+| [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -399,7 +399,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   auf slice-376 und startet, wenn slice-376 in `done/` liegt und slice-454 nicht in `in-progress/`. Er schließt die
   Klasse „Code einer fremden Ausnahme übernommen“ an den Fangstellen außerhalb des Ladens in Katalog, Engine und
   Autorisierungsschritt, je Stelle mit Fall und Mutation.
-  [slice-550](next/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und startet,
+  [slice-550](in-progress/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) folgt auf slice-531 und startet,
   wenn slice-531 in `done/` liegt und slice-530 nicht in `in-progress/`; beide ändern `ProcessKernel`. Er öffnet den
   Vorgang der Ladeabweisungen im Prozesspfad, nimmt einer fremden Ladeabweisung aus einem Befehl den Stand und macht
   die Bindung des Vermerks an den Faden prüfbar.
