@@ -85,19 +85,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vorgang im Prozesspfad (a)).** `ProcessKernel` öffnet `LoadRejections.within` um Befehl und Auswertung eines
+- [x] **Vorgang im Prozesspfad (a)).** `ProcessKernel` öffnet `LoadRejections.within` um Befehl und Auswertung eines
       Schritts. Fall zu
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) als Kette
       aus zwei Fällen (§3, Nachtrag nach dem Code-Review): In `blf-engine` verlässt eine eigene Abweisung aus
       `guard.open` in `ObjectProcessRelationCommands` den Handler als dieselbe Instanz und vermerkt; im Kern steht eine
       vermerkte Abweisung aus dem Befehl mit Stand und Ereignis `LOADED` im Audit (`SPEC-041` i)). Die Mutation
       „`guard.open` ohne `LoadRejections.model`“ ist rot, ebenso je eine Mutation der Quellen in `prepareRelation`.
-- [ ] **Fremde Ausnahme aus einem Befehl (b)).** Fälle je Zelle der Matrix in §3: Eine fremde Ausnahme aus einem
+- [x] **Fremde Ausnahme aus einem Befehl (b)).** Fälle je Zelle der Matrix in §3: Eine fremde Ausnahme aus einem
       Befehl trägt keinen Stand, erzeugt kein Ereignis eines Ladevorgangs und scheitert mit ihrem Code nach
       `retryPolicy` (`SPEC-441` Nr. 2 a), `SPEC-005` Nr. 3); die eigene
       Abweisung bleibt mit Stand und Ereignis die Kontrolle. Nennt die Spezifikation den Ausgang einer Zelle nicht,
       entscheidet der Architect vor dem Code.
-- [ ] **Faden (c)).** Eine Prüfung wird rot, sobald eine Hauptquelle unter `blf/` eine `suspend`-Funktion oder
+- [x] **Faden (c)).** Eine Prüfung wird rot, sobald eine Hauptquelle unter `blf/` eine `suspend`-Funktion oder
       `kotlinx.coroutines` nutzt, solange `LoadRejections` an den Faden gebunden ist; die Probe mit einer eingefügten
       `suspend`-Funktion ist rot und steht mit Commit in §3. Die Form (Regel von a-check mit Beispiel nach
       [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) oder Fall) entscheidet der
@@ -105,29 +105,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 trägt vor dem ersten Fall die Matrix aus §1 mit Erwartung und Spec-Stelle und jeden
+- [x] Zustands- und Satztabelle: §3 trägt vor dem ersten Fall die Matrix aus §1 mit Erwartung und Spec-Stelle und jeden
       Satz von `SPEC-041` i), `SPEC-401` Nr. 3 e) (1) und (3) und `SPEC-441` Nr. 2 a) und b) mit Fall, Probe mit
       Träger oder Ausnahme mit Grund.
-- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie (`AGENTS.md` §6), je Zelle und Markierung, mit dem Fall,
+- [x] Mutationen auf committetem Stand in einer Wegwerfkopie (`AGENTS.md` §6), je Zelle und Markierung, mit dem Fall,
       der rot wird, in §3.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt seine Kennungen als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt seine Kennungen als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -156,6 +156,8 @@ Planänderung vor dem Code.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest`) | update | Fall `PERS-CT-27` unter `TENANT(A)` auf dem Weg mit Rechtesperre (`rightsSnapshot`, `withSharedRights`); der Vertragslauf fährt beide Geltungsräume mit `READ COMMITTED` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
+| `docs/reviews/` (`2026-12-18-slice-550-spec.md`, `…-code.md`, `…-verifikation.md`) | add | Berichte von Spec-Review, Code-Review und Verifikation mit ihren Nachschauen |
+| `docs/plan/planning/observations/BEO-ALL/` (je Klasse `evidence/slice-550.md`) | add | Belege der Closure im Beobachtungs-Register (§7) |
 
 ### Entscheidung des Architects (2026-12-18)
 
@@ -211,8 +213,9 @@ seines Aufrufers aus“ mit dem Vertragsfall `PERS-CT-27` (Nr. 9).
 
 Nachtrag nach dem Spec-Review (`docs/reviews/2026-12-18-slice-550-spec.md`, F-1 bis F-6): Der Bestand startet in
 `SystemRolesAtDecision` (`blf-security`) mit `Thread.ofVirtual` einen Thread für die Frist nach `SPEC-382` Nr. 3. Diese
-Stelle ist eine Zone ohne Befund mit Grund in `ARCH-NEG-40` a): `SystemRoleProvider` erhält keine `Transaction` und
-erreicht keine Prüfung beim Laden. Das Muster erfasst `Thread.ofVirtual`, `Thread.ofPlatform` und
+Stelle liegt in einer Zone ohne Befund mit Grund in `ARCH-NEG-40` a), dem Paket `frist` von `blf-security`, in das die
+Klasse zieht (Nachtrag nach dem Code-Review, F-1): `SystemRoleProvider` erhält keine `Transaction` und erreicht keine
+Prüfung beim Laden. Das Muster erfasst `Thread.ofVirtual`, `Thread.ofPlatform` und
 `Thread.startVirtualThread`. `UnitOfWork` bekommt statt des akzeptierten Negativs einen Vertragsfall.
 
 Form für den Implementer:
@@ -483,8 +486,12 @@ dasteht.
 - Ein Vorgang um den ganzen Schritt schließt die Auswertung und die Befehle ein; eine Ladeabweisung aus
   `stepSource { definition(...) }` (Laden des Prozessstands) muss vermerkt bleiben, sonst verliert sie ihr Ladeaudit.
   Die Matrix in §3 führt diese Quelle als Kontrolle.
+  **Ausgang: entfallen.** `definitions` vermerkt als Ganzes in `LoadRejections.rules` (Planänderung in §3); S1, C1 und
+  M1 tragen die Quelle, M4 (`definitions` ohne `LoadRejections.rules`) färbt sie rot.
 - Wählt der Architect für c) eine Regel von a-check, ändert der Diff `.a-check.yml` und Beispiele unter `tools/repo/`;
   das kann ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 sein, und die Closure fährt dann die E2E-Targets.
+  **Ausgang: entfallen.** Nr. 7 nennt weder `.a-check.yml` noch die Beispiele unter `tools/repo/architecture/` noch
+  `tools/repo/architecture-fixtures.sh`; der Diff gegen `main` berührt keinen Auslöser (§3, §7).
 
 ## 7. Closure-Notiz
 
@@ -509,6 +516,94 @@ vermerkt) und im Kern S4 und S5 (vermerkte Abweisung mit Stand und `LOADED`). Di
 Hülle dort, die Ausnahmen abbildet, trennte Instanz und Vermerk, ohne dass ein Fall rot wird; sie widerspräche
 `SPEC-401` Nr. 3 e) („reicht sie unverändert“), das Review hält das. Den ganzen Weg mit Persistenz zeigte allein ein
 Durchstich gegen PostgreSQL mit beschädigtem Modellstand; das wiegt den Aufwand nicht auf.
+
+**Ergebnis.** Im Prozesspfad vergibt allein die eigene Prüfung beim Laden Stand und Ereignis: `ProcessKernel` öffnet
+den Vorgang um Schritt und Übernahme, `definitions` vermerkt, und eine fremde Ausnahme aus einem Befehl scheitert ohne
+Stand nach `retryPolicy` (a), b), Matrix S1 bis S7, C1 bis C4, M1). Die Abgabe an einen anderen Thread unter `blf/`
+macht `ARCH-NEG-40` rot, mit Zone `frist` für den Fristwächter und Beispiel `B40` in drei Dateien; `PERS-CT-27` hält
+den Thread von `work` in beiden Geltungsräumen gegen das Double und gegen PostgreSQL, dort auch mit Rechtesperre (c)).
+
+**Belege.** Spec-Review: [Report](../../../reviews/2026-12-18-slice-550-spec.md) in `a3ab30056`, Nachschauen in
+`bf056d880` und `8c65bbedb` (konform; N2-3 und N2-4 an die Closure). Code-Review:
+[Report](../../../reviews/2026-12-18-slice-550-code.md) in `29e3c484b` (F-1 HIGH merge-blockierend, F-2 bis F-4
+MEDIUM), Nachschau in `6bbd02425` an `f9a66b2a1`: F-1 bis F-4 geschlossen, nicht mehr merge-blockierend, N-1 an die
+Closure. Verifikation: [Bericht](../../../reviews/2026-12-18-slice-550-verifikation.md) in `06b696c2e`,
+Nachverifikation in `3fd9aae02`: DoD bestätigt, F-1 bis F-4 erledigt, F-5 INFO. Entscheidungen des Architects in §3
+(`4087837d2`, Nachtrag nach dem Code-Review in `e2b7cde78`); die Zone als Paket statt Datei lässt
+[ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) unverändert (Spec-Nachschau N2-5).
+
+**DoD.** Die Liefer-Punkte und die Haken zu Matrix, Mutationen und Tags stützen sich auf die Verifikation samt
+Nachverifikation. Nach dem Merge von `main` (slice-551 Teil A, Merge `ef8343e2c`, Konflikt allein in der Historie der
+Spezifikation, beide Blöcke behalten) liefen `make test` (Exit 0), `make stempel-check` (Exit 0, keine Integrations-
+oder Generator-Einheit ohne gültigen Stempel) und `make spec-abdeckung` (Exit 0, 0 Befunde); die Matrix bleibt
+bytegleich mit der in `f9a66b2a1`. Doku-Update: `ARCH-NEG-40` und `PERS-CT-27` stehen in der Spezifikation, Zeile,
+Beispiel 40 und Grenze 11 in `harness/sensors/architecture-check.md`. Offen bleibt die Prüfung der Paarungen durch die
+Wellen-Closure.
+
+**E2E.** Der Diff gegen `main` ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: keine Datei unter
+`referenzanwendung/`, nichts am Rahmen nach `SPEC-513` Anm. 6 Satz 3, keines der Skripte der E2E-Targets (Verifier
+bestätigt). Nach Nr. 6 b) fährt die Closure keines. Nimmt der Zweig bis zum Merge nach `main` einen Auslöser auf, gilt
+das nicht mehr.
+
+**Befunde ohne Nacharbeit, mit Ausgang.**
+
+- Code-Review N-1 (Nachtrag nach dem Spec-Review nannte `SystemRolesAtDecision` als Zone): mit dieser Closure in §3
+  berichtigt; Zone ist das Paket `frist`.
+- Spec-Nachschau N2-4 (Datei-Tabelle gegen Diff): mit dieser Closure geschlossen. Die Tabelle in §3 ist gegen den
+  ganzen Diff `main..slice-550` gehalten; nachgetragen sind die Berichte unter `docs/reviews/` und die Belege des
+  Registers, jede andere geänderte Datei steht in einer Zeile.
+- Spec-Nachschau N2-3 (Wortlaut „Paket mit einer Rolle“ in `ARCH-NEG-40` a), „Rolle“ in `SPEC-279` Nr. 2 die
+  hexagonale): *gestrichen mit Begründung.* LOW ohne Wirkung auf Verhalten oder Prüfung: Der Satz nennt den Zweck jeder
+  Zone selbst (Driven Port ohne `Transaction` auf eigenem Thread mit Frist), die Regeln nach `SPEC-279` Nr. 3 gelten
+  für `frist` unverändert, und keine Regel und kein Fall hängt an dem Wort. Gezählt in
+  `BEO-ALL/begriff-an-zwei-stellen-mit-verschiedener-reichweite`; hängt eine Regel künftig an „Rolle“ einer Zone, ist
+  das dort der Anlass.
+- Code-Review F-6 (Zonen als Teilstring träfen ein künftiges Paket gleichen Namens unter `blf/`): *gestrichen mit
+  Begründung.* Im Bestand trifft keiner der Einträge einen anderen Pfad unter `blf/`; ein Paket in einer Zone fällt
+  unter Grenze b) von `ARCH-NEG-40`, die das Review hält. Gezählt in `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`.
+- Code-Review F-5 (Zone `referenzanwendung/` ohne Wirkung) und Verifikation F-5 (Felder `actor`, `author`, `approver`
+  ohne eigene Zeile der Satztabelle, im unveränderten `RejectedStand.loadRejection`): INFO, ohne Handlungsbedarf.
+- Verifikation F-6 und N-1 (Zweig hinter `main`): mit dem Merge `ef8343e2c` und den Läufen danach erledigt.
+
+**Ausgang der Risiken aus §6:** beide *entfallen*, Begründung je Risiko in §6.
+
+**Lerneintrag.**
+
+- *Wiederkehr, gezählt:* Die Korrektur des Spec-Befunds F-1 (Bestand trifft die Verbotsregel) führte eine Zone ein, die
+  eine einzelne Datei nennt, also eine Ausnahme nach
+  [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f); die Nachschau der Spezifikation
+  prüfte die ADR ohne die Form der Zone, erst das Code-Review fand es (F-1 HIGH). Gezählt in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (verkörpert). Die geschärfte Lesart steht mit Spec-Nachschau N2-5 in
+  `ARCH-NEG-40` a): Eine Zone ohne Befund ist Teil der Regel, wenn sie ein Paket mit Zweck nennt, der für jeden
+  künftigen Code darin gilt; eine Datei oder Klasse ist eine Ausnahme.
+- *Wiederkehr, gezählt, 2×:* Die Bestandsmessung vor einer neuen Verbotsregel lief gegen das Muster, nicht gegen die
+  Menge, die die Spezifikation verbietet (Spec-Review F-1). Gezählt in
+  `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung`; die Regel in `.claude/commands/plan-welle.md` Schritt 6
+  griff zum zweiten Mal nicht.
+- *Wächter-Rand, gezählt:* Ein Vertragsfall prüfte einen Geltungsbereich, die Zusage gilt für alle (Code-Review F-2,
+  Spec-Nachschau N2-1 zum Weg mit Rechtesperre, Spec-Review F-6 zur Randform Kommentar). Gezählt in
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (verkörpert); kein neuer Träger.
+- *Plan gegen Bau, gezählt:* Eine DoD-Zeile blieb nach der Planänderung beim Bau stehen (Code-Review F-3,
+  Verifikation F-2), ein Nachbarsatz nach der Schärfung (Spec-Review F-4, Code-Review N-1). Gezählt in
+  `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (verkörpert).
+
+**Beobachtungs-Register.** `evidence/slice-550.md` angelegt in:
+
+- `BEO-ALL/korrektur-erzeugt-neue-luecke` (Code-Review F-1), verkörpert;
+- `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (Spec-Review F-1), offen, damit 2×;
+- `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (Code-Review F-2, F-6; Spec-Review F-6, N2-1), verkörpert;
+- `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (Code-Review F-3, N-1; Verifikation F-2;
+  Spec-Review F-4), verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-4), verkörpert;
+- `BEO-ALL/zusage-ohne-prueffall` (Spec-Review F-2, F-3), verkörpert;
+- `BEO-ALL/begriff-an-zwei-stellen-mit-verschiedener-reichweite` (Spec-Review F-5, N2-3), offen, damit 2×;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Verifikation F-4, Spec-Nachschau N2-4), verkörpert;
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Verifikation F-3), verkörpert;
+- `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (Verifikation F-1, Matrix vor den Stempeln), verkörpert.
+
+Es gibt keine neue Klasse, und kein Eintrag erreicht mit diesem Slice 3×. Ohne eigenen Eintrag bleiben Code-Review
+F-5, Verifikation F-5, F-6 und N-1 sowie Spec-Nachschau N2-2 (Ratelücke im Plan, vom Implementer geschlossen), je oben
+oder im Report mit Ausgang.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
