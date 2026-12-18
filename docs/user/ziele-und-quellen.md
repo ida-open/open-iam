@@ -1391,8 +1391,8 @@ grant { kind, name, qualifier? }
   kleingeschrieben genau sechs Zeichen hat, und jedes ist der Buchstabe von `master` an seiner Stelle oder ein
   lateinischer Buchstabe außerhalb von ASCII: `Master`, `maſter` (langes `ſ`), `mästér`, `ｍａｓｔｅｒ` (Vollbreite),
   `maßter`, `mæster`, `mas-ter`, auch wenn Keycloak einen Realm `mas-ter` oder `mæster` führt. Angenommen sind etwa
-  `Мастер` (kyrillisch), `masters` und `maßer`. Eine solche Abbildung weist das Framework beim Vorlegen und Freigeben mit
-  `CONNECTOR_CONFIGURATION_INVALID` ab; erreicht sie dennoch einen Auftrag, endet er dauerhaft mit
+  `Мастер` (kyrillisch), `masters` und `maßer`. Eine solche Abbildung weist das Framework beim Vorlegen und
+  Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` ab; erreicht sie dennoch einen Auftrag, endet er dauerhaft mit
   `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak. Führt Keycloak einen angenommenen Namen nicht, endet der erste
   Auftrag mit `TARGET_DEFINITION_MISSING`. Einen Realm, dessen Name mit Leerraum beginnt oder endet, ein einzelnes
   Surrogat enthält oder `.` bzw. `..` ist, erreicht das Framework nicht, auch wenn Keycloak ihn führt.

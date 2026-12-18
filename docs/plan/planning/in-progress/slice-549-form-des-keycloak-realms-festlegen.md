@@ -197,34 +197,36 @@ Getragen in `KeycloakTarget.realmName` und `KeycloakTarget.pathSegment`, die Nam
 | `standardRoleNames` ohne Litauisch | „fuer einen Realm mit litauischem Sonderfall …“ |
 | Integration: Kodierung durch `URLEncoder` (Leerzeichen als `+`) | Z18 rot: Anlage endet mit `TARGET_DEFINITION_MISSING` |
 
-### Mutationen der Nacharbeit (Nr. 1 c) neu, Wegwerfkopie des Code-Commits)
+### Mutationen der Nacharbeit (Nr. 1 c) neu, Wegwerfkopie des Commits `4b21265fd`)
 
-Getragen in `KeycloakTarget.realmName`, `KeycloakTarget.comparisonForm` und `KeycloakTarget.readsAsMaster`.
-Rot heißt: der genannte Fall von
-`KeycloakTargetRealmTest` scheitert; die Spalte „Gesehen“ trägt der Code-Commit nach.
+Getragen in `KeycloakTarget.realmName`, `KeycloakTarget.comparisonForm` und `KeycloakTarget.readsAsMaster`, die
+Standard-Rolle in `UserGrants`. Je Mutation allein
+`:open-iam-connector-keycloak:test --tests '*KeycloakTargetRealmTest*'`; die Gegenprobe ohne Mutation ist
+grün (16 von 16). „Gesehen“ nennt die Fälle, die rot wurden.
 
-| Mutation | Erwartet roter Fall | Gesehen |
-|---|---|---|
-| Prüfung auf Leerraum am Anfang und Ende entfällt (allein leer bleibt) | „Leerraum am Anfang oder Ende …“, „ein leerer Name und einer, der mit Leerraum beginnt …“ | offen |
-| allein der Anfang geprüft | „Leerraum am Anfang oder Ende …“ (`kunden\t`) | offen |
-| allein das Ende geprüft | „Leerraum am Anfang oder Ende …“ (` kunden`), „ein leerer Name …“ | offen |
-| Prüfung auf ein einzelnes Surrogat entfällt | „ein einzelnes Surrogat …“ | offen |
-| allein hohe Surrogate geprüft; allein tiefe | „ein einzelnes Surrogat …“ (je) | offen |
-| Prüfung über `chars()` statt Codepunkte (jedes Surrogat) | „die Grenze des Namens liegt bei 255 Codepunkten …“ | offen |
-| NFKD entfällt; NFD statt NFKD | „ein Name mit der Vergleichsform master …“ (Ligatur `st`, Fettschrift; `mästér` und Vollbreite bleiben über den Platzhalter abgewiesen) (je) | offen |
-| Filter entfällt (alles bleibt) | „ein Name mit der Vergleichsform master …“ (`mas-ter`, `mas` `U+00AD` `ter`) | offen |
-| Filter ohne lateinische Buchstaben außerhalb von ASCII | „lateinische Buchstaben ausserhalb von ASCII stehen fuer einen Buchstaben von master …“ (`maßter`) | offen |
-| Filter behält jeden Buchstaben (ohne Bedingung LATIN) | „… Gegenproben …“ (`Мастер` abgewiesen) | offen |
-| Filter vor NFKD | „ein Name mit der Vergleichsform master …“ (`mästér`) | offen |
-| Kleinschreibung von `A`–`Z` entfällt | „master wird ueber die Vergleichsform …“ (`Master`) | offen |
-| Platzhalter entfällt (jede Stelle allein der Buchstabe von `master`) | „lateinische Buchstaben ausserhalb von ASCII …“ | offen |
-| Platzhalter auch für ASCII (jeder Buchstabe) | „… Gegenproben …“ (`Müller` oder `ma5ter` abgewiesen) | offen |
-| Längenprüfung entfällt (Vergleich über `zip`) | „… Gegenproben …“ (`masters`) | offen |
-| Länge `>= 6` statt `== 6` | „… Gegenproben …“ (`masters`) | offen |
-| Kleinschreibung mit Sprache (`tr`) | äquivalent (Zustandsraum), kein Fall rot | offen |
-| Integration: Codepunkte → `length` | Z23 rot: `MAPPING_VIOLATION` statt `TARGET_DEFINITION_MISSING` | offen |
-| Verlangte Standard-Rolle allein nach Türkisch erkannt | „fuer einen Realm mit grossem I mit Punkt …“ (V-4) | offen |
-| `pathSegment` lässt `%` unkodiert; reservierte Zeichen nicht geprüft | „Injection-Payloads im Namen des Realms …“ (je) | offen |
+| Mutation | Gesehen rot |
+|---|---|
+| Prüfung auf Leerraum am Anfang und Ende entfällt (allein leer bleibt) | „ein Name mit Leerraum am Anfang oder Ende …“, „ein leerer Name und einer, der mit Leerraum beginnt …“ |
+| allein der Anfang geprüft | „ein Name mit Leerraum am Anfang oder Ende …“ (`kunden\t`) |
+| allein das Ende geprüft | „ein Name mit Leerraum am Anfang oder Ende …“ (` kunden`) |
+| Prüfung auf ein einzelnes Surrogat entfällt; allein hohe; allein tiefe | „ein Name mit einem einzelnen Surrogat …“ (je) |
+| Prüfung über `chars()` statt Codepunkte (jedes Surrogat) | „die Grenze des Namens liegt bei 255 Codepunkten …“ |
+| NFKD entfällt; NFD statt NFKD | „ein Name mit der Vergleichsform master …“ (Ligatur `st`, Fettschrift) (je) |
+| Filter entfällt (alles bleibt) | „ein Name mit der Vergleichsform master …“, „Gegenproben zur Vergleichsform …“ |
+| Filter ohne lateinische Buchstaben außerhalb von ASCII | „lateinische Buchstaben ausserhalb von ASCII stehen fuer einen Buchstaben von master“ |
+| Filter behält jeden Buchstaben (ohne Bedingung LATIN) | „Gegenproben zur Vergleichsform …“ (`Мастер`) |
+| Filter vor NFKD | „ein Name mit der Vergleichsform master …“ |
+| Kleinschreibung von `A`–`Z` entfällt | „ein Name mit der Vergleichsform master …“, „master wird ueber die Vergleichsform …“ |
+| Platzhalter entfällt (jede Stelle allein der Buchstabe von `master`) | „lateinische Buchstaben ausserhalb von ASCII …“ |
+| Platzhalter auch für ASCII (jeder Buchstabe) | „Gegenproben …“, „ein Name mit Leerraum am Anfang oder Ende …“ (`kun den`), „der Name steht in Admin API …“ |
+| Längenprüfung entfällt (Vergleich über `zip`) | „Gegenproben …“, „master wird …“, „… JVM nicht als Leerraum …“, „die Namen Punkt und zwei Punkte …“ |
+| Länge `>= 6` statt `== 6` | „Gegenproben …“, „master wird …“ (`masters`) |
+| Vergleich mit `master` entfällt | „ein Name mit der Vergleichsform master …“, „lateinische Buchstaben …“, „master wird …“ |
+| Kleinschreibung mit Sprache | nicht gefahren: Der Code schreibt allein `A`–`Z` klein, ohne Sprache; äquivalent nach dem Zustandsraum |
+| Codepunkte → `length` (UTF-16-Einheiten) | „die Grenze des Namens liegt bei 255 Codepunkten …“; im Integrationsfall Z23 benannt, nicht gefahren: der Name aus 255 × `U+1D538` hat 510 Einheiten, der Connector weist ihn mit `MAPPING_VIOLATION` vor jeder Anfrage ab |
+| Verlangte Standard-Rolle allein nach Türkisch erkannt (V-4) | „fuer einen Realm mit grossem I mit Punkt …“, „fuer einen Realm mit litauischem Sonderfall …“ |
+| `pathSegment` lässt `%` unkodiert | „der Name steht in Admin API …“, „Injection-Payloads im Namen des Realms …“ |
+| Prüfung der reservierten Zeichen entfällt | „ein Name mit einem reservierten Zeichen …“, „Injection-Payloads im Namen des Realms …“ |
 
 ## 4. Trigger
 
