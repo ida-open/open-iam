@@ -95,8 +95,9 @@ Liefer-Punkte bleiben.
 - Kein Vergleich zweier pseudonymisierter Werte über ihre Gleichheitsformen (`SPEC-238` Nr. 1) in der Auswertung: Die
   Lesesicht liefert allein die Form (`PseudonymizedValue`), keine Gleichheitsformen unter den lesbaren Schlüsseln.
   `eq` und `ne` zweier solcher Werte bleiben unbekannt (eine Erlaubnis trifft nicht zu, ein Verbot zu). Wie die Policy
-  die Gleichheitsformen erreicht, ist eine Entscheidung über Port und Sicht (Architect), keine Angleichung; Träger
-  legt die Closure an (§3 „Benannt statt gebaut“).
+  die Gleichheitsformen erreicht, ist eine Entscheidung über Port und Sicht (Architect), keine Angleichung; Träger:
+  [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
+  (§3 „Benannt statt gebaut“).
 
 ## 2. Definition of Done
 
@@ -105,33 +106,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typprüfung: `ModelPackageReader` nimmt jeden Operator und jede Funktion nach `SPEC-186` Nr. 2 und 3 mit passender
+- [x] Typprüfung: `ModelPackageReader` nimmt jeden Operator und jede Funktion nach `SPEC-186` Nr. 2 und 3 mit passender
       Signatur an, außer den Familien Sammlung (bis auf `containsItem`) und Datum (§1, slice-308 und slice-309), dazu
       das Literal `UUID` und Attribute der Typen `UUID`, `DATE`, `ENUM` und `LIST<TEXT>`; pseudonymisierte Attribute
       nach `SPEC-186` Nr. 5; je Familie ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und für Nr. 5 zu
       [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), mit Gegenfall
       unpassender Signatur.
-- [ ] Auswertung: `ModelEvaluation` wertet jeden angenommenen Operator aus, ein Wert der Sicht außerhalb der Signatur
+- [x] Auswertung: `ModelEvaluation` wertet jeden angenommenen Operator aus, ein Wert der Sicht außerhalb der Signatur
       ist ein Typfehler (`SPEC-385` Nr. 6), auch bei `eq` und `ne` über Text und Zahl; je Familie ein Prüffall mit
       `ALLOW` und `DENY` über `checkCandidate`. `eq` und `ne` zweier pseudonymisierter Werte bleiben unbekannt (§1).
-- [ ] Werte im Prüffall: `BOOLEAN` als JSON-Wert, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` in ihrer Textform nach
+- [x] Werte im Prüffall: `BOOLEAN` als JSON-Wert, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` in ihrer Textform nach
       `SPEC-460` Nr. 4; die Proben C87 bis C89 aus slice-343 §3 werden rot; jedes Glied einzeln mutiert in einem
       eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -279,7 +280,7 @@ P: `ModelPackageReadTest`.
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
 - `eq`/`ne` zweier pseudonymisierter Werte über Gleichheitsformen (`SPEC-238` Nr. 1); Ausgang unbekannt (§1). Träger:
-  ein Slice in `open/` für den Architect, den die Closure anlegt.
+  [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - `in`, `size`, `isEmpty`, `distinct`, Literale `ENUM` und `LIST<…>` → slice-308; `dateAdd`, `dateDiff`, Literal `DATE`
   → slice-309.
 - Größe eines `UUID`-Werts nach `SPEC-460` Nr. 4 (16 Byte): Die Auswertung zählt seine UTF-8-Bytes wie bei `TEXT`, weil
@@ -344,12 +345,14 @@ dasteht.
   Recht. Jede Familie braucht deshalb einen `DENY`-Fall.
 - Frage an den Architect (Lesart in §3, Verifikation F-4): Gilt die Umwandlung `INTEGER` nach `DECIMAL`
   (`SPEC-460` Nr. 5) für die Zweige von `if` und die Argumente von `coalesce`? Der Code weist sie ab wie der Leser der
-  Regeln. Träger legt die Closure an.
+  Regeln. Träger:
+  [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - Frage an den Architect (Review F-5): `SPEC-460` Nr. 10 a) sagt für jede Funktion außer `exists`, `isNull` und
   `coalesce` ein fehlendes Ergebnis zu; `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`.
   Vergleich, Logik und `containsItem` mit fehlendem Argument bleiben unbestimmt, sodass `isNull(eq(x, fehlend))`
   unbekannt ist statt wahr. Ob `SPEC-385` Nr. 4 diese Lesart trägt, entscheidet der Architect; das Verhalten bestand
-  vor diesem Slice. Träger legt die Closure an.
+  vor diesem Slice. Träger:
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
 
 ## 7. Closure-Notiz
 
@@ -365,7 +368,92 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Belege:** [Code-Review](../../../reviews/2026-12-18-slice-364-code.md) (`b919a8426`),
+[Verifikation](../../../reviews/2026-12-18-slice-364-verifikation.md) (`b919a8426`, eigener Kontext),
+[Nachschau](../../../reviews/2026-12-18-slice-364-nachschau.md) (`96dc50db2`). Eine weitere Nachschau gibt es nicht;
+die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
+
+**Prüfung der Closure zu N-1 und N-2** (lesend, Stand `fa4dc748b`):
+
+- N-1, `SPEC-387` Nr. 9 b) (1): Allein `add` bis `toNumber` nennen das Argument, jede andere Funktion ihren Knoten.
+  `ModelExpressionTypes.callType` meldet für `if` beide Verstöße (Bedingung, Zweige) an `path`, dem Knoten des `if`.
+  Die Textfunktionen melden über den Rückruf von `TextExpressions.resultType` ebenfalls an `path`. Den Index des
+  Arguments verwirft der Rückruf, die Rechenfunktionen gehen weiter über `arithmeticType`. Ein pseudonymisiertes
+  Argument meldet an `.args[i]`, dem Knoten des `attr`, wie die Stelle es für `attr` sagt. T1/T2 erwarten
+  `$node.args[0]`, den Knoten des `if` unter `eq`. T10 erwartet für `concat`, `lower` und `length` den Knoten der
+  Funktion, für `startsWith` den Wurzelknoten, für die falsche Zahl `args` und für `add` mit `TEXT` `.args[1]`. Die
+  Planmatrix T2 sagt „Verstoß am Knoten von `if`“, T10 steht in Matrix und Fällen. Mutationen N1 und N2 sind rot
+  (`e2ad261fc`). **Geschlossen.**
+- N-2: Die Tags, die die Commits des Slice setzen, nennen `SPEC-186` Nr. 3, 5 und 7, `SPEC-384` Nr. 4 a), d) und
+  e) (4), `SPEC-385` Nr. 4 und 6, `SPEC-386` Nr. 4 a), `SPEC-387` Nr. 9 b) (1) und `SPEC-460` Nr. 2, 4, 5, 6, 7 und
+  10. Jede steht im Kopf („Berührte Spec-Stellen“, geändert in `9696ca452`). **Geschlossen.**
+
+**Läufe der Closure** (Zweig `slice-364`):
+
+- Merge von `main` `3d249e23c` (allein Planungsdokumente und eine ADR, kein Konflikt).
+- `make gates` (8 GB) auf `3d249e23c`: Exit 0, `stempel-check: Selbstprobe und Stempel gueltig`, 47 von 49
+  stempelbaren Einheiten übernommen. Es entstanden keine Stempel und keine Messdateien.
+- `make stempel-check` im selben Lauf nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+  `make integration-test` war nicht nötig
+  ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- `make spec-abdeckung` (3 GB) nach dem Merge: Exit 0, 0 Befunde. Die Matrix ist byte-gleich mit der aus `fa4dc748b`,
+  die drei Integrationseinheiten stehen auf „Einheit PASS“. Es gibt keinen neuen Commit der Matrix.
+- E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Diff gegen `main` liegt allein unter
+  `blf/core/blf-policy/`, `blf/domain/blf-model/src/main/`, `docs/` und `stempel/`. Er berührt nichts unter
+  `referenzanwendung/`, nicht den Rahmen nach `SPEC-513` Anm. 6 Satz 3 (`build-logic/`, `settings.gradle.kts`,
+  `build.gradle.kts`, `gradle/`) und kein Skript eines E2E-Targets. Deshalb lief kein E2E-Target.
+- `make gates` und `make docs-check-host` nach den Commits der Closure: siehe Abschluss unten.
+
+**Ausgang je Befund:**
+
+| Befund | Ausgang |
+|---|---|
+| Code F-1 (MEDIUM, Tags `if` und A1) | behoben vor der Nachschau; Folgebefund N-1 |
+| Code F-2 (LOW, Zeilen über 120) | behoben (Nachschau: höchstens 117) |
+| Code F-3 (INFO, Bedienungsdoku „unbekannt“) | weiter offen, Träger [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md); der Satz beschreibt das gebaute Verhalten wie der Satz davor die Abweisungen und sagt nichts Falsches zu; die DoD von slice-556 zieht ihn nach |
+| Code F-4 (INFO, Matrix vor den Stempeln) | behoben in `96dc50db2`; nach dem Merge unverändert |
+| Code F-5 (INFO, fehlender Wert in Prädikaten) | weiter offen, Träger [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) (Satz in §1 und DoD übernommen, `abd59e233`) |
+| Verifikation F-1 (LOW, Matrix) | behoben in `96dc50db2` |
+| Verifikation F-2 (INFO, Gate-Nachweis) | entfallen: Der Nachweis der Closure deckt den Merge-Stand und die Commits danach |
+| Verifikation F-3 (LOW, Träger fehlt) | behoben: [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) in `abd59e233` |
+| Verifikation F-4 (LOW, Lesart `if`) | weiter offen, Träger [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) b) |
+| Verifikation F-5 (INFO, DoD von slice-308) | behoben: DoD-Zeile 1 von slice-308 nennt Funktionen und Literale im Modell (`abd59e233`); slice-309 trägt die Übernahme in DoD 1 und 2 |
+| Verifikation F-6 (INFO, Kopf) | behoben über N-2 |
+| Nachschau N-1 (MEDIUM, Feldpfad) | behoben in `9696ca452` und `932c30bf6`, Fall T10, Mutationen N1 und N2 rot; von der Closure gelesen (oben) |
+| Nachschau N-2 (INFO, Kopf gegen Tags) | behoben in `9696ca452`; von der Closure gelesen (oben) |
+
+**Risiken aus §6:**
+
+- Neue Operatoren gewähren ein Recht: **entfallen.** Jede neue Familie hat neben `ALLOW` einen `DENY`-Fall (A1, A3).
+  Die Verifikation hat die Orakel nachgerechnet.
+- Frage zu `INTEGER` nach `DECIMAL` bei `if` und `coalesce`: **eingetreten** als Spec-Lücke, Träger
+  [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
+- Frage zu `SPEC-460` Nr. 10 a) gegen den Code: **eingetreten** als Abweichung des Bestands, Träger
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
+  Die Spezifikation ist das Zielbild. Der Code folgt ihr, oder der Architect korrigiert sie.
+
+- **Was hat funktioniert:** Die Messung vor dem Code (§3) hat die Familien Sammlung und Datum vor dem ersten Diff an
+  ihre Träger gegeben. Die Matrix der Stände trug die Fälle. Jede Probe der Mutationstabelle war rot.
+- **Was ging anders als geplant:** Zwei Runden fanden dieselben zwei Klassen (Tag gegen Stelle, Kopf gegen Tags). Die
+  erste Korrektur prüfte die genannten Tags, nicht jeden Tag gegen den Wortlaut seiner Stelle. Ein Feldpfad, den die
+  Lesart des Plans setzte (T2 „an `.args[0]`“), widersprach `SPEC-387` Nr. 9 b) (1). Der Code folgt jetzt der Stelle.
+- **Steering-Loop-Eintrag:** benannte Spec-Lücke: Gleichheit zweier pseudonymisierter Werte im Modell (`SPEC-385`
+  schweigt, `SPEC-238` Nr. 1 gilt nur für Regeln) und Umwandlung `INTEGER` nach `DECIMAL` bei `if` und `coalesce`
+  (`SPEC-460` Nr. 5 und 6), beide mit Träger slice-556. Dazu die Abweichung des Codes von `SPEC-460` Nr. 10 a) mit
+  Träger slice-375. Gezählt, nicht verkörpert.
+- **Beobachtungs-Register (`../observations/`):** je `evidence/slice-364.md` ergänzt in
+  `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` (41×), `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (24×),
+  `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (12×), `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (11×),
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (32×), `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (10×),
+  `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` (23×), `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (5×),
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (43×). Keiner erreicht mit diesem Slice genau 3×.
+- **Folge-Slices:**
+  [slice-556](../open/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
+  (neu); [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  [slice-309](../open/slice-309-datums-regelausdruecke-anbinden.md) mit übernommenem Satz.
+- **Validator:** n/a. Der Slice gleicht Code an die Spezifikation an. Der Wert für Modellautoren steht in
+  `docs/user/autorisierung-einrichten.md`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

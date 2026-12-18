@@ -76,7 +76,8 @@ schon festlegt.
   [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
 - Keine weitere Verwendung pseudonymisierter Werte im Modell über `SPEC-186` Nr. 5 hinaus — die Menge ist geschlossen.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
-  Zusage als `LH-FA-33`, greift die Rückführung in §4.
+  Zusage als [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+  greift die Rückführung in §4.
 
 ## 2. Definition of Done
 
@@ -85,9 +86,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Der Architect legt a) in `SPEC-385` fest, mit Verweis auf `SPEC-238` Nr. 1 oder eigener Regel, je Stand
-      der Matrix in §3 mit Ausgang. b) legt er in `SPEC-460` Nr. 5 oder 6 fest. Jede Festlegung hat eine Zeile in der
-      Historie. Eine ADR entsteht nur bei Architektur-Wirkung, dann mit den Stellen in `Schärft:`.
+- [ ] Festlegung: Der Architect legt a) in `SPEC-385` fest, mit Verweis auf `SPEC-238` Nr. 1 oder eigener Regel, je
+      Stand der Matrix in §3 mit Ausgang. b) legt er in `SPEC-460` Nr. 5 oder 6 fest. Jede Festlegung hat eine Zeile in
+      der Historie. Eine ADR entsteht nur bei Architektur-Wirkung, dann mit den Stellen in `Schärft:`.
 - [ ] Gleichheit im Modell: `eq` und `ne` zweier pseudonymisierter Werte desselben Attributs ergeben in
       `checkCandidate` und im Änderungsvergleich je Stand der Matrix den festgelegten Ausgang, mit `ALLOW`- und
       `DENY`-Fall zu [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
@@ -164,7 +165,8 @@ gilt dazu: Die Festlegung in §2 steht mit Spec-Commit im Zweig, und die Spalte 
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein neuer Port der Lesesicht für a) braucht Umsetzungen in
   mehr als einem Adapter; dann trennt der Planner b) mit dem Code von a) ab.
-- `in-progress` → `open` (blockiert): Die Antwort zu a) verlangt eine andere Zusage als `LH-FA-33`; dann wartet der
+- `in-progress` → `open` (blockiert): Die Antwort zu a) verlangt eine andere Zusage als
+  [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute); dann wartet der
   Slice auf den Change Request des Operators.
 
 ## 5. Closure-Trigger
@@ -186,7 +188,9 @@ dasteht.
 - Ein Vergleich, der zwei pseudonymisierte Werte gleich nennt, kann ein Recht gewähren. Jede Zelle P1 bis P6 braucht
   deshalb einen `DENY`-Fall neben dem `ALLOW`-Fall.
 - Die Gleichheitsformen in der Lesesicht dürfen weder Klartext noch Form in Entscheidung, Restausdruck oder
-  Fehlermeldung tragen (`LH-FA-33` Negative „Wert für die Policy“).
+  Fehlermeldung tragen
+  ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative „Wert
+  für die Policy“).
 
 ## 7. Closure-Notiz
 
