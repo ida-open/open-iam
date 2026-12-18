@@ -46,7 +46,8 @@ Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den 
 **Ziel:** Die Urheber, die eine Instanz bei ihrer Wirkung trägt, umfassen auch die Urheber der Objekte und Beziehungen,
 die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, schlägt
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) vor (Status `Proposed`,
-Ausgang *gemindert*: Urheber der gelesenen Objektversion und jeder durchlaufenen Kantenmenge); bis zu ihrer Annahme
+Ausgang *gemindert*: Urheber der Version, in der ein gelesener Wert entstand, und jeder durchlaufenen Kantenmenge,
+vereinigt über ihre Änderungen; Übernahme des Bestands ohne Urheber zu zweit); bis zu ihrer Annahme
 ist der Ausgang dieser Bedrohung *offen*. Dazu gehört der Auslöser `RelationChanged.v2`: Die Instanz liest die Quelle
 der Relation als auslösendes Objekt, mit dem Typ aus `relationTypeId`, im Stand beim Schritt (`SPEC-465` Nr. 4,
 `SPEC-462` Nr. 2 b) und c)); `EventTrigger` liest sie heute nicht und folgt diesen Stellen. Der Fall der DoD mit
@@ -98,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2, `SPEC-465` Nr. 4) | read | Constraint; die Sätze nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) entstehen nach ihrer Annahme, nicht in diesem Slice |
-| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3; ob er ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
+| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3, Suche der Version nach Nr. 2, Port der Übernahme nach Nr. 4; ob das ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
 | `blf-process` | update | Vereinigung der Urheber vor dem Schritt |
 | Durchstich-Tests | neu | Fälle aus §2 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
