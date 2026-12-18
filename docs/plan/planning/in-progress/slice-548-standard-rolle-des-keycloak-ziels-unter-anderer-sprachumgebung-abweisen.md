@@ -122,15 +122,86 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (`SPEC-220` Nr. 6 a), Historie) | update | Teil A: Namen unter anderer Sprachumgebung, Reaktion je Ort, Verhältnis zur Sicht, vorausgesetztes Verhalten |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`Grants`) | update | Teil B: Erkennung der Namen aus Teil A Nr. 1 in `plan` (Zielvorgabe, Positivliste) und, nach Teil A Nr. 3, in `readState` |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/` (`KeycloakTarget`) | update | KDoc der Klasse nennt die Namen der Standard-Rolle nach Teil A Nr. 1 statt allein `default-roles-<realm>` |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/` (`KeycloakTargetVerbotTest`) | update | Fälle je Zelle des Zustandsraums nach [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e), Tag `SPEC-220` Nr. 6 a) |
-| `docs/user/ziele-und-quellen.md` | update | Abweisung für den Betreiber, falls Teil A sie sichtbar macht |
+| `docs/user/ziele-und-quellen.md` | update | Abweisung für den Betreiber: Teil A legt sichtbare Reaktionen fest (`MAPPING_VIOLATION`, `PRIVILEGE_EXCEEDED`, nicht gemeldet) |
+| `docs/user/betrieb-rechte-im-ziel.md` | update | Abschnitt Keycloak nennt `default-roles-<Realm>` als einzigen Namen; gegen den Spec-Satz nachziehen (Hinweis aus dem Spec-Review) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix nach `make spec-abdeckung` |
-| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `stempel/` | update | Stempel, die `make gates` und `make integration-test-open-iam-connector-keycloak` schreiben (`AGENTS.md` §3.8) |
 | `docs/plan/planning/open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md` | update | Satz aus Teil A Nr. 3 für `listAccounts` im Träger nachziehen |
+| `docs/plan/planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md` | update | `checkMapping` weist jeden Namen der Standard-Rolle ab (Teil A Nr. 2); den Satz im Träger nachziehen |
+
+### Messung vor dem Code (Teil B)
+
+Gelesen wurden: `Grants.kt` (`UserGrants.read`, `UserGrants.plan`, `standardRole`), `KeycloakTarget.kt` (`Call.realm`,
+KDoc der Klasse), `KeycloakTargetVerbotTest`, `TargetTestBase`, `StandardRolleAusserhalbPositivlisteTest`
+(`open-iam-provisioning`), `SPEC-220` Nr. 1, Nr. 5 b), Nr. 6 a) mit (1) und (2), Nr. 6 b), Nr. 10 c), `SPEC-452`
+Nr. 2 und die Zeile `keycloak` der Tabelle, das Spec-Review `docs/reviews/2026-12-18-slice-548-spec.md` (F-1 bis F-3).
+
+- `standardRole` vergleicht heute allein mit `"default-roles-" + realm.lowercase()`. Es wirkt an zwei Stellen: in
+  `read` (gehaltene Realm-Rollen werden nicht geliefert und nie entzogen) und in `plan` (eine verlangte Zuordnung mit
+  dem Namen sperrt den Aufruf mit `MAPPING_VIOLATION`, gleich ob die Positivliste sie nennt).
+- `Call.realm` nimmt allein einen Realm der Form `[A-Za-z0-9._-]{1,255}` an; jeden anderen weisen `readState` und
+  `apply` mit `MAPPING_VIOLATION` ab, bevor `standardRole` läuft. Ein Realm mit `İ` oder mit einem Zeichen, das allein
+  unter Litauisch anders kleingeschrieben wird (`Ì`, `I` vor einem Akzent darüber), erreicht den Vergleich am
+  Connector also nicht; unter dieser Form weicht allein Türkisch (`I` → `ı`) ab. Die Spezifikation legt die Form des
+  Realms nicht fest (gesucht: `SPEC-220` Nr. 1, `SPEC-452` Nr. 2 und Tabelle, „scope.realm“, „`realm`“): eine
+  Abweichung des Codes ohne Träger, gemeldet im Bericht an die Closure. Die Zellen „Realm mit `İ`“ und „Litauisch“ prüft
+  deshalb ein Fall an der Menge der Namen (`UserGrants.standardRoleNames`), nicht am Connector.
+- `PRIVILEGE_EXCEEDED` bildet das Framework vor dem Aufruf aus der Positivliste, ohne Namen der Standard-Rolle zu
+  kennen; der Connector antwortet in beiden Lagen der Positivliste mit `MAPPING_VIOLATION`.
+
+### Zustandsraum und Erwartung je Zelle
+
+Namen bilden `toLowerCase(Locale.ROOT)`, `toLowerCase(Locale.forLanguageTag("tr"))` (gleich `az`) und
+`toLowerCase(Locale.forLanguageTag("lt"))` nach `SpecialCasing.txt`; keine Ersetzung von Hand. Spec-Stelle aller
+Zeilen: `SPEC-220` Nr. 6 a).
+
+| Realm | Rollenname | Ort | Erwartung | Fall |
+|---|---|---|---|---|
+| mit `I` (`KUNDEI`) | Namen: `default-roles-kundei`, `default-roles-kundeı` | Menge | genau diese zwei | `die Namen der Standard-Rolle sind die Kleinschreibungen des Realms ohne Sprache, unter Türkisch und unter Litauisch` |
+| mit `İ` (`KUNDEİ`) | Namen: `default-roles-kundei̇` (ohne Sprache = Litauisch), `default-roles-kundei` | Menge | genau diese zwei | wie oben |
+| Litauisch: `KI` + `U+0301` | drei Namen | Menge | `ki`+`U+0301` · `kı`+`U+0301` · `ki`+`U+0307 U+0301` | wie oben |
+| Litauisch: `KÌ` | zwei Namen | Menge | `kì` (ohne Sprache = Türkisch) · `ki`+`U+0307 U+0300` | wie oben |
+| `I` vor `U+0307`: `KI` + `U+0307` | drei Namen | Menge | `ki`+`U+0307` · `ki` (Türkisch) · `ki`+`U+0307 U+0307` | wie oben |
+| ohne beide (`ziel`) | `default-roles-ziel` | Menge | genau ein Name | wie oben |
+| mit `I` | genau `lowercase()` | gehalten in `readState` | nicht geliefert, nie entzogen | `eine gehaltene Realm-Rolle unter dem Namen nach Türkisch wird nicht geliefert und nie entzogen` |
+| mit `I` | gleich nur unter Türkisch (`default-roles-kundeı`) | gehalten, Positivliste nennt sie | nicht geliefert, keine Differenz `REVOKE` | wie oben |
+| mit `I` | allein Schreibweise (`default-roles-KUNDEI`) | gehalten | geliefert als Fremdbestand, ohne Differenz | wie oben |
+| mit `I` | fremd (`editor`) und Standard-Rolle unter anderem Namen (`default-roles-kundei-1`, (2)) | gehalten | geliefert; `editor` aus der Positivliste ohne Vorgabe → `REVOKE` | wie oben |
+| mit `I` | gleich nur unter Türkisch | Zielvorgabe, Positivliste nennt sie | Lesen `MAPPING_VIOLATION`, `apply` ohne schreibenden Aufruf | `der Name nach Türkisch wird nie zugeordnet, ob die Positivliste ihn nennt oder nicht` |
+| mit `I` | gleich nur unter Türkisch | Zielvorgabe, Positivliste nennt sie nicht | Connector wie oben; Auftrag `PRIVILEGE_EXCEEDED` aus dem Framework | wie oben; `PRIVILEGE_EXCEEDED`: Probe `StandardRolleAusserhalbPositivlisteTest` (namensunabhängig) |
+| mit `I` | genau `lowercase()` | Zielvorgabe | `MAPPING_VIOLATION`, kein Schreiben | wie oben |
+| mit `I` | allein Schreibweise | Zielvorgabe, Positivliste nennt sie | keine Standard-Rolle: Differenz `ASSIGN`, kein Fehler | `eine Rolle, die sich von jedem Namen allein in der Schreibweise unterscheidet, wird zugeordnet` |
+| ohne beide | alle vier Rollennamen-Klassen | alle Orte | bestehende Fälle (`die Standard-Rolle des Realms wird nie zugeordnet …`, `die Standard-Rolle gilt allein mit dem genauen Namen …`) | bestehend |
+
+### Satztabelle `SPEC-220` Nr. 6 a) (neue Sätze)
+
+| Satz | Zelle / Fall, Probe oder Ausnahme |
+|---|---|
+| Kleinschreibungen ohne Sprache, Türkisch (= Aserbaidschanisch), Litauisch; höchstens drei | Mengen-Fall |
+| Vergleich mit jedem Namen unterscheidet die Schreibweise | Fälle „allein Schreibweise“ gehalten und Zielvorgabe |
+| Jeder Name gilt als Standard-Rolle in Positivliste, `assignments`, gehaltenen Zuordnungen | Fälle gehalten und Zielvorgabe (Realm mit `I`) |
+| nicht in `readState` geliefert, nie zugeordnet, nie entzogen | Fall gehalten (auch mit Positivliste) und Zielvorgabe |
+| nicht in `listAccounts` | Ausnahme: Port führt die Operation nicht, Träger slice-510 |
+| `checkMapping` → `CONNECTOR_CONFIGURATION_INVALID` | Ausnahme: Port führt die Operation nicht, Träger slice-247 |
+| Positivliste nennt sie nicht → `PRIVILEGE_EXCEEDED` | Probe `StandardRolleAusserhalbPositivlisteTest` (Framework, namensunabhängig); Connector-Seite im Fall Zielvorgabe |
+| Positivliste nennt sie → Nr. 5 b), `MAPPING_VIOLATION` | Fall Zielvorgabe |
+| (1) Keycloak bildet den Namen in der Sprachumgebung des Servers | vorausgesetztes Verhalten, kein Fall; `KC-E2E-007` (a) unter der Sprachumgebung der Testinstanz |
+| (2) fremde Rolle unter einem der Namen gilt als Standard-Rolle | Fall gehalten (`default-roles-kundeı` ist für den Connector von einer fremden Rolle nicht unterscheidbar) |
+| (2) Standard-Rolle unter anderem Namen ist Realm-Rolle nach Nr. 10 c) | Fall gehalten (`default-roles-kundei-1`) |
+
+### Benannt statt gebaut
+
+- `checkMapping` (slice-247), `listAccounts` (slice-510) — wie §1.
+- Realm außerhalb der Form `[A-Za-z0-9._-]{1,255}`: Der Connector weist ihn ab; die Namen für `İ` und Litauisch prüft
+  der Mengen-Fall, nicht der Weg über den Connector. Träger offen (Bericht an die Closure).
 
 **Mutation (geplant):** `Grants.standardRole` zurück auf den Vergleich allein mit
 `"default-roles-" + realm.lowercase()`; der Fall mit einem Realm mit `I` und dem Namen unter türkischer
-Sprachumgebung wird rot. Lauf im Wegwerfbaum des committeten Stands (`AGENTS.md` §6).
+Sprachumgebung wird rot. Dazu je Teil der Bedingung: Türkisch durch `Locale.ROOT` ersetzt; Litauisch weggelassen;
+Vergleich ohne Schreibweise (`equals(…, ignoreCase = true)`). Lauf im Wegwerfbaum des committeten Stands (`AGENTS.md`
+§6).
 
 ## 4. Trigger
 

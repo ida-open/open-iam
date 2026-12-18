@@ -55,7 +55,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist aufrufbar. Keycloak prüft die tatsächliche Abbildung und meldet seine unmittelbare Sichtbarkeit mit
       `delayedVisibility=false`. Der gemeinsam nutzbare Vertragsfall `TGT-CT-08` prüft die Abbildungsoperation
       einschließlich Abweisung. Keycloak meldet als Verstoß eine Abbildung mit Realm `master` in jeder Schreibweise
-      (am Feld `scope`), eine, deren `ownershipMarker` fehlt oder `NONE` ist, und eine, die die Standard-Rolle nennt;
+      (am Feld `scope`), eine, deren `ownershipMarker` fehlt oder `NONE` ist, und eine, die die Standard-Rolle unter
+      einem ihrer Namen nennt (Kleinschreibung des Realms ohne Sprache, unter Türkisch und unter Litauisch);
       Vorlegen und Freigeben weisen jede mit `CONNECTOR_CONFIGURATION_INVALID` ab, ohne Verbindung zum Ziel
       (`SPEC-220` Nr. 1 a) und b), Nr. 6 a)). Das Vorlegen und Freigeben einer Abbildung
       prüft die skalare Korrelationsform gegen den Typsnapshot (SPEC-452 Nr. 2 b)). Der Fehlerfall
