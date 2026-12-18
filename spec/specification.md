@@ -5243,9 +5243,9 @@ jeder.
      Nr. 10, bei jeder Policy. Ein blockierter Wert folgt Nr. 9.
 5. **Ergebnis:** Zu Gunsten ist `OWN_ADVANTAGE_REJECTED`. Braucht die Prüfung mehr als `POLICY_CHANGE_CHECK_EFFORT`
    (SPEC-392) geprüfte Beziehungen und Ausdrucksknoten, ist das Ergebnis `POLICY_LIMIT_EXCEEDED`; ein nicht
-   auswertbares Modell ist `POLICY_UNAVAILABLE`, ebenso eine Änderung einer Eingabe eines berechneten Attributs, für die
-   die Prüfung nach Nr. 4 f) nicht gelaufen ist, etwa weil der Aufrufer von `ObjectWriter` (SPEC-440 Nr. 6) sie nicht
-   ausgeführt hat. Jedes davon weist die ganze Änderung ab, ohne Zustandsänderung, ohne
+   auswertbares Modell ist `POLICY_UNAVAILABLE`, ebenso eine Änderung einer rechterelevanten Eingabe eines berechneten
+   Attributs (Nr. 1), für die die Prüfung nach Nr. 4 f) nicht gelaufen ist, etwa weil der Aufrufer von `ObjectWriter`
+   (SPEC-440 Nr. 6) sie nicht ausgeführt hat. Jedes davon weist die ganze Änderung ab, ohne Zustandsänderung, ohne
    Auftrag, mit Audit (`REJECTED`); die Verarbeitung nach Nr. 9. Direkte Rechte an einem Objekt sind Beziehungen; eine
    Rechtetabelle gibt es nicht.
 6. **Nebenläufigkeit:** Je Mandant führt `blf_policy_revision` im Grundschema des Persistenzadapters den Rechtezähler,
