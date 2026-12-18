@@ -141,22 +141,12 @@ class ProcessKernel(
     /** JVM-Konstruktor der Form ohne [StandwahlPorts] samt Standardwerten. */
     @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
     constructor(
-        unitOfWork: UnitOfWork,
-        tenants: TenantRegistry,
-        records: RecordStore,
-        catalog: CatalogView,
-        evaluation: StepEvaluation,
-        handlers: List<ProcessCommandHandler>,
-        audit: ProcessStepAudit,
-        clock: Clock,
-        claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
-        random: Random = Random.Default,
-        transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
-        ledger: CommandLedger? = null,
-        counters: CounterStore? = null,
-        eventTypes: List<EventTypeDeclaration> = emptyList(),
-        execution: ProcessExecution? = null,
-        eventRetention: Duration = Duration.ofDays(30),
+        unitOfWork: UnitOfWork, tenants: TenantRegistry, records: RecordStore, catalog: CatalogView,
+        evaluation: StepEvaluation, handlers: List<ProcessCommandHandler>, audit: ProcessStepAudit, clock: Clock,
+        claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
+        transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS, ledger: CommandLedger? = null,
+        counters: CounterStore? = null, eventTypes: List<EventTypeDeclaration> = emptyList(),
+        execution: ProcessExecution? = null, eventRetention: Duration = Duration.ofDays(30),
         commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
     ) : this(
         unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
@@ -170,12 +160,7 @@ class ProcessKernel(
      * Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. Ohne [standwahl] ist
      * keine Befehlsart `candidate`.
      */
-    val declarations = ProcessDeclarations.of(handlers).let { declared ->
-        declared.copy(
-            commands = declared.commands.map { it.copy(candidate = it.candidate && standwahl != null) },
-            eventTypes = eventTypes.toList(),
-        )
-    }
+    val declarations = declarations(handlers, eventTypes, standwahl != null)
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
     private val claims = ProcessClaimPlanner(::definition, evaluation)
@@ -465,12 +450,6 @@ class ProcessKernel(
         else -> ProcessAdvance(ProcessNext.CONTINUE)
     }
 
-    private fun wait(duration: Duration): ProcessAdvance {
-        val millis = duration.toMillis()
-        val rounded = if (duration > Duration.ofMillis(millis)) millis + 1 else millis
-        return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
-    }
-
     private fun dispatchFields(kind: String, now: Instant): Map<String, RecordValue?> =
         if (dispatcher == null) emptyMap() else ProcessDispatch.pending(kind, now)
 
@@ -626,13 +605,6 @@ class ProcessKernel(
         if (!instances.write(tx, current, changes)) throw Fenced()
         return StepOutcome.STEPPED
     }
-
-    private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
-        instance.tenantId, CommandCaller.Process(instance.instanceId), "ProcessCommands.execute",
-        commandId(instance, step),
-    )
-
-    private fun commandId(instance: ProcessInstance, step: Step) = "${instance.instanceId}:${step.stepId}:0"
 
     private fun clearCommands(tx: Transaction, instance: ProcessInstance) =
         ledger.removeByCaller(tx, instance.tenantId, CommandCaller.Process(instance.instanceId))
@@ -809,12 +781,6 @@ class ProcessKernel(
         throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
-    private fun text(value: String) = TypedValue.Text(value)
-
-    private class Fenced : RuntimeException("Lease nicht mehr gehalten")
-
-    private class Resting : RuntimeException()
-
     companion object {
         const val TABLE = "blf_process_instance"
         const val DUE_INDEX = "blf_process_instance_due"
@@ -845,6 +811,33 @@ class ProcessKernel(
     }
 }
 
+
+/** Befehle der [handlers] mit [eventTypes]; `candidate` bleibt allein mit Standwahl ([standwahl]). */
+private fun declarations(
+    handlers: List<ProcessCommandHandler>, eventTypes: List<EventTypeDeclaration>, standwahl: Boolean,
+) = ProcessDeclarations(
+    ProcessDeclarations.of(handlers).commands.map { it.copy(candidate = it.candidate && standwahl) },
+    eventTypes.toList(),
+)
+
+private fun wait(duration: Duration): ProcessAdvance {
+    val millis = duration.toMillis()
+    val rounded = if (duration > Duration.ofMillis(millis)) millis + 1 else millis
+    return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
+}
+
+private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
+    instance.tenantId, CommandCaller.Process(instance.instanceId), "ProcessCommands.execute",
+    commandId(instance, step),
+)
+
+private fun commandId(instance: ProcessInstance, step: Step) = "${instance.instanceId}:${step.stepId}:0"
+
+private fun text(value: String) = TypedValue.Text(value)
+
+private class Fenced : RuntimeException("Lease nicht mehr gehalten")
+
+private class Resting : RuntimeException()
 /**
  * Ports der Standwahl nach SPEC-401 Nr. 4; ohne sie wirkt ein Befehl ohne Standwahl. [objects] liest das auslösende
  * Objekt am gesperrten Stand (`EXCLUSIVE`).
