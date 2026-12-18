@@ -45,8 +45,9 @@ angebunden über OIDC) und eine Benutzeroberfläche. Umfang und Grenzen legt das
 
 Es gibt zwei Library-Familien:
 
-- **BLF (`blf-*`):** ein generischer, IAM-unabhängiger Kotlin/JVM-Kern für Objekt- und Regelmodell, Berechnung,
-  Prozesse, Katalog und Sicherheitskontext.
+- **BLF (`blf-*`):** ein generischer, fachdomänen- und frameworkunabhängiger Kotlin/JVM-Kern für Objekt- und
+  Regelmodell, Berechnung, Prozesse, Katalog und Sicherheitskontext. Vorgesehen sind außerdem eine Zugriffsentscheidung
+  und eine Provisionierung, die ohne die IAM-Libraries nutzbar sind.
 - **Open IAM (`open-iam-*`):** die IAM-/IGA-Libraries auf den Ports des BLF. Die Abhängigkeit läuft nur von Open IAM
   zum BLF, nie zurück.
 
@@ -73,9 +74,11 @@ Abweichende Modulziele stehen in der [JDK-Konfiguration](gradle/jvm-targets.prop
 - Das Lastenheft ist ein Entwurf und nicht abgenommen.
 - Den Stand der einzelnen Architekturentscheidungen führt der [ADR-Index](docs/plan/adr/README.md).
 - Der [Port-Meilenstein](docs/plan/planning/done/wave-002-ports-results.md) belegt Port-Signaturen und Vertragstests.
-  PostgreSQL-Tests decken Objekt- und Relationsspeicher, Mandantentrennung und Audit ab.
-- `make gates` prüft Dokumente, Werkzeuge, Module, Port-Verträge, Port-Signaturen sowie Architektur- und Entwurfsregeln.
-  Das Gate zur API-Kompatibilität ist für das erste Release vorgesehen.
+- Getestet wird in drei Stufen: Unit-Tests ohne Testumgebung, Integrationstests gegen PostgreSQL und Keycloak und
+  End-to-End-Läufe der Referenzanwendung.
+- `make gates` prüft Dokumente, Werkzeuge, Module, Port-Verträge, Port-Signaturen, Architektur- und Entwurfsregeln, die
+  Testabdeckung je Modul, wegfallende oder umziehende Testfälle und die Stempel der Prüfeinheiten. Das Gate zur
+  API-Kompatibilität ist für das erste Release vorgesehen.
 - Die Reihenfolge steht in der [Roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Anleitungen
@@ -124,8 +127,9 @@ make docs-check
 make gates          # läuft ohne Netz
 ```
 
-`make keycloak-e2e-embedded` prüft Identitätsanlage, Regelauswertung, Rollenzuweisung, Provisionierung und Entzug gegen
-PostgreSQL und Keycloak. Beim ersten Lauf können die gepinnten Container-Images geladen werden.
+`make e2e-embedded` prüft die Referenzanwendung gegen PostgreSQL. `make keycloak-e2e-embedded` prüft Identitätsanlage,
+Regelauswertung, Rollenzuweisung, Provisionierung und Entzug gegen PostgreSQL und Keycloak. Beim ersten Lauf können
+die gepinnten Container-Images geladen werden.
 
 Wie gebaut und getestet wird: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md).
 
