@@ -51,11 +51,11 @@ Fremdgrundlage und belegt K-1 nach einem tatsächlich konsumierten Warteereignis
   dessen
   Zwischenausgang bei abweichendem Weg.
 - Eigenänderungen derselben Instanz, darunter der Fall „Eigenänderung hebt die Rückwechselgrenze nicht auf“ aus
-  `SPEC-401` Nr. 4 e) und h) — [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md); ohne Objektbefehl
+  `SPEC-401` Nr. 4 e) und h) — [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md); ohne Objektbefehl
   schreibt kein Prozess eine Attributposition des auslösenden Objekts, der Fall ist hier nicht aufbaubar.
 - Prüfung der Rückkehrbereiche auf `CREATE_OBJECT` bei der Paketzulassung —
   [slice-313](../done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) hat sie geliefert.
-- Der Ausdruck `result` — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md).
+- Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 
