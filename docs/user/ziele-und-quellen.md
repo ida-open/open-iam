@@ -1387,17 +1387,23 @@ grant { kind, name, qualifier? }
   Hälfte eines UTF-16-Paares ohne die andere), ein Name mit einem der Zeichen `:` `/` `?` `#` `@` `!` `$` `&` `(`
   `)` `*` `+` `,` `;` `=` `[` `]` `\`, die Namen `.` und `..`, ein Name über 255 Zeichen (Unicode-Codepunkte), jeder
   Name, der als `master` gilt, und kein oder mehr als ein Name. Als `master` gilt ein Name, wenn er nach Zerlegung
-  (NFKD), ohne jedes Zeichen außer `A`–`Z`, `a`–`z` und `0`–`9` und ohne Sprache kleingeschrieben `master` lautet:
-  `Master`, `maſter` (langes `ſ`), `mästér`, `ｍａｓｔｅｒ` (Vollbreite), `mas-ter`, auch wenn Keycloak einen Realm
-  `mas-ter` führt. Eine solche Abbildung weist das Framework beim Vorlegen und Freigeben mit
+  (NFKD), ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und den übrigen lateinischen Buchstaben und mit `A`–`Z`
+  kleingeschrieben genau sechs Zeichen hat, und jedes ist der Buchstabe von `master` an seiner Stelle oder ein
+  lateinischer Buchstabe außerhalb von ASCII: `Master`, `maſter` (langes `ſ`), `mästér`, `ｍａｓｔｅｒ` (Vollbreite),
+  `maßter`, `mæster`, `mas-ter`, auch wenn Keycloak einen Realm `mas-ter` oder `mæster` führt. Angenommen sind etwa
+  `Мастер` (kyrillisch), `masters` und `maßer`. Eine solche Abbildung weist das Framework beim Vorlegen und Freigeben mit
   `CONNECTOR_CONFIGURATION_INVALID` ab; erreicht sie dennoch einen Auftrag, endet er dauerhaft mit
   `MAPPING_VIOLATION`, ohne Verbindung zu Keycloak. Führt Keycloak einen angenommenen Namen nicht, endet der erste
   Auftrag mit `TARGET_DEFINITION_MISSING`. Einen Realm, dessen Name mit Leerraum beginnt oder endet, ein einzelnes
   Surrogat enthält oder `.` bzw. `..` ist, erreicht das Framework nicht, auch wenn Keycloak ihn führt.
   Keycloak sucht den Realm nach der Kollation seiner Datenbank; sie kann Groß- und Kleinschreibung, Akzente, Breite,
-  ignorierbare Zeichen und Leerzeichen am Ende übergehen. Diese Fälle fängt die Regel oben ab. Setzt die Kollation
-  `master` mit einem Namen gleich, den die Regel nicht als `master` erkennt (etwa über einen Buchstaben, den NFKD
-  nicht zerlegt), erkennt das Framework das nicht: Vorausgesetzt ist eine Kollation, die das nicht tut.
+  ignorierbare Zeichen und Leerzeichen am Ende übergehen und Buchstaben gleichsetzen (`ß` = `s`). Diese Fälle fängt
+  die Regel oben ab. Liest die Kollation `master` aus einem Namen, den die Regel nicht als `master` erkennt (etwa
+  einen Buchstaben einer anderen Schrift als lateinisch oder einen Buchstaben als zwei), erkennt das Framework das
+  nicht: Die Abbildung wird angenommen. Ein Auftrag erhält dann ein Token nur, wenn die Zugangsdaten des Connectors
+  im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`. Die Prüfung der eigenen Rechte, die ihn
+  danach mit `INSUFFICIENT_RIGHTS` ohne Schreiben aufhalten soll, führt der Keycloak-Connector nicht; geben Sie
+  dem Client des Connectors deshalb keine Zugangsdaten im Realm `master`.
 - Bei Keycloak gelten Rollennamen, die `clientId` einer Client-Rolle und Gruppenpfade in genauer Schreibweise, mit
   Groß- und Kleinschreibung. Ein Eintrag der `positiveList`, der sich von der Rolle, dem Client oder der Gruppe in
   Keycloak allein in der Schreibweise unterscheidet, wird nicht zugeordnet: Der Auftrag endet mit

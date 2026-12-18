@@ -34,7 +34,6 @@ import java.security.SecureRandom
 import java.text.Normalizer
 import java.time.Duration
 import java.util.HexFormat
-import java.util.Locale
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
@@ -83,9 +82,10 @@ import javax.net.ssl.SSLParameters
  * Entzug schon das Lesen. Standard-Rolle ist jede Realm-Rolle unter `default-roles-` und einer Kleinschreibung des
  * Realms ohne Sprache, unter Türkisch oder unter Litauisch; gehalten liefert er sie nicht und entzieht sie nie.
  * Name des Realms (SPEC-220 Nr. 1 c)): Angenommen ist genau ein Name, den [realmName] zulässt. Einen Namen, den
- * [realmName] nicht zulässt, darunter jeden mit der Vergleichsform `master` (Nr. 1 a), Nr. 1 c) (1)), und keinen oder
- * mehr als einen Namen weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne Aufruf am Ziel und
- * ohne Token. Admin API und Token-Endpunkt erreicht er unter dem Segment aus [pathSegment]. Grenze: [comparisonForm].
+ * [realmName] nicht zulässt, darunter jeden, dessen Vergleichsform sich als `master` lesen lässt (Nr. 1 a), Nr. 1 c)
+ * (1)), und keinen oder mehr als einen Namen weisen `readState` und `apply` dauerhaft mit `MAPPING_VIOLATION` ab, ohne
+ * Aufruf am Ziel und ohne Token. Admin API und Token-Endpunkt erreicht er unter dem Segment aus [pathSegment].
+ * Grenze: [readsAsMaster].
  * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
  * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
@@ -540,14 +540,20 @@ class KeycloakTarget(
         /** Zeichen, die im Pfadsegment des Realms unkodiert stehen (RFC 3986 `unreserved`). */
         private const val UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 
-        /** Zeichen, die die Vergleichsform eines Namens behält (SPEC-220 Nr. 1 c) (1)). */
+        /** Zeichen aus ASCII, die die Vergleichsform eines Namens behält (SPEC-220 Nr. 1 c) (1)). */
         private const val ASCII_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+        /** Erster Codepunkt außerhalb von ASCII. */
+        private const val ASCII_END = 0x80
+
+        /** Der Name des Verwaltungs-Realms (SPEC-220 Nr. 1 a)). */
+        private const val MASTER = "master"
 
         /**
          * Der Name des Realms aus `scope.realm` (SPEC-220 Nr. 1 c)), `null` bei keinem oder mehr als einem Namen und
          * bei einem Namen, der leer ist, mit Leerraum nach `Character.isWhitespace` beginnt oder endet, ein einzelnes
          * Surrogat enthält, mehr als 255 Codepunkte hat, ein Zeichen aus [RESERVED] enthält, `.` oder `..` ist oder
-         * dessen [comparisonForm] `master` ist (Nr. 1 a), Nr. 1 c) (1)).
+         * dessen [comparisonForm] sich nach [readsAsMaster] als `master` lesen lässt (Nr. 1 a), Nr. 1 c) (1)).
          */
         internal fun realmName(names: List<String>?): String? = names?.singleOrNull()?.takeUnless { name ->
             name.isEmpty() ||
@@ -557,17 +563,34 @@ class KeycloakTarget(
                 name.codePointCount(0, name.length) > MAX_REALM_CODE_POINTS ||
                 name.any { it in RESERVED } ||
                 name == "." || name == ".." ||
-                comparisonForm(name) == "master"
+                readsAsMaster(comparisonForm(name))
         }
 
         /**
          * Die Vergleichsform eines Namens (SPEC-220 Nr. 1 c) (1)): nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`,
-         * `a`–`z` und `0`–`9`, ohne Sprache kleingeschrieben.
-         * Grenze: Setzt die Kollation der Datenbank von Keycloak `master` mit einem Namen gleich, dessen Vergleichsform
-         * nicht `master` ist, erkennt der Connector das nicht (Nr. 1 c) (2)).
+         * `a`–`z`, `0`–`9` und den übrigen Buchstaben der lateinischen Schrift, mit `A`–`Z` kleingeschrieben; in
+         * Codepunkten.
          */
-        internal fun comparisonForm(name: String): String =
-            Normalizer.normalize(name, Normalizer.Form.NFKD).filter { it in ASCII_ALNUM }.lowercase(Locale.ROOT)
+        internal fun comparisonForm(name: String): List<Int> =
+            Normalizer.normalize(name, Normalizer.Form.NFKD).codePoints().toArray()
+                .filter { it < ASCII_END && it.toChar() in ASCII_ALNUM || latinLetter(it) }
+                .map { if (it in 'A'.code..'Z'.code) it + ('a' - 'A') else it }
+
+        private fun latinLetter(codePoint: Int): Boolean =
+            Character.isLetter(codePoint) && Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.LATIN
+
+        /**
+         * Ob sich eine [comparisonForm] als `master` lesen lässt (SPEC-220 Nr. 1 c) (1)): sechs Zeichen, jedes der
+         * Buchstabe von `master` an seiner Stelle oder ein lateinischer Buchstabe außerhalb von ASCII.
+         * Grenze (Nr. 1 c) (2)): Liest die Kollation der Datenbank von Keycloak `master` aus einem Namen, dessen
+         * Vergleichsform sich nicht so lesen lässt (ein Buchstabe einer anderen Schrift, ein lateinischer Buchstabe als
+         * zwei von `master`), erkennt der Connector das nicht. Ein Token erhält der Aufruf dann nur, wenn die
+         * Zugangsdaten im Verwaltungs-Realm gelten, sonst endet er mit `CREDENTIALS_INVALID`; den Selbsttest, der ihn
+         * danach nach Nr. 9 a) mit `INSUFFICIENT_RIGHTS` aufhält, führt der Connector nicht (Grenze der Klasse).
+         */
+        internal fun readsAsMaster(form: List<Int>): Boolean =
+            form.size == MASTER.length &&
+                form.withIndex().all { (i, codePoint) -> codePoint == MASTER[i].code || codePoint >= ASCII_END }
 
         /**
          * [name] als ein Pfadsegment (SPEC-220 Nr. 1 c)): in UTF-8, jedes Byte außerhalb von [UNRESERVED] als `%` und

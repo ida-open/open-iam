@@ -98,17 +98,45 @@ class KeycloakTargetRealmTest : TargetTestBase() {
     }
 
     /**
-     * Vergleichsform: nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`, `a`–`z` und `0`–`9`, ohne Sprache
-     * kleingeschrieben. `mästér` (Akzente), `ｍａｓｔｅｒ` (Vollbreite), `mas` `U+00AD` `ter` (ignorierbar), `mas-ter`
-     * (ein anderer Realm) haben die Vergleichsform `master`; `Müller` hat `muller` und wird angenommen.
+     * Vergleichsform: nach NFKD zerlegt, ohne jedes Zeichen außer `A`–`Z`, `a`–`z`, `0`–`9` und lateinischen
+     * Buchstaben, mit `A`–`Z` kleingeschrieben. `mästér` (Akzente), `ｍａｓｔｅｒ` (Vollbreite), `mas` `U+00AD` `ter`
+     * (ignorierbar), `mas-ter` (ein anderer Realm), `MÄSTER`, `ma` `U+FB06` `er` (Ligatur `st`, allein über NFKD) und
+     * `master` in mathematischer Fettschrift (allein über NFKD, sonst kein lateinischer Buchstabe) lesen sich als
+     * `master`.
      *
-     * @spec SPEC-220 Nr. 1 c) (1) als master gilt jeder Name mit der Vergleichsform master (NFKD, nur A–Z a–z 0–9, ohne Sprache klein), auch ein anderer Realm wie mas-ter: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
+     * @spec SPEC-220 Nr. 1 c) (1) als master gilt jeder Name, dessen Vergleichsform (NFKD, nur A–Z a–z 0–9 und lateinische Buchstaben, A–Z klein) sich als master lesen lässt, auch ein anderer Realm wie mas-ter: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
      */
     @Test
     fun `ein Name mit der Vergleichsform master wird ohne Verbindung abgewiesen`() {
-        listOf("m\u00E4st\u00E9r", "\uFF4D\uFF41\uFF53\uFF54\uFF45\uFF52", "mas\u00ADter", "mas-ter", "MA\u0308STER")
+        val bold = intArrayOf(0x1D426, 0x1D41A, 0x1D42C, 0x1D42D, 0x1D41E, 0x1D42B).let { String(it, 0, it.size) }
+        listOf("m\u00E4st\u00E9r", "\uFF4D\uFF41\uFF53\uFF54\uFF45\uFF52", "mas\u00ADter", "mas-ter", "MA\u0308STER", "ma\uFB06er", bold)
             .forEach { assertRejected(inRealm(it), it) }
+    }
+
+    /**
+     * Sechs Zeichen, an einer Stelle ein lateinischer Buchstabe außerhalb von ASCII, den NFKD nicht zerlegt: `maßter`,
+     * `masŧer`, `mæster`, `ᴍaster` (`U+1D0D`).
+     *
+     * @spec SPEC-220 Nr. 1 c) (1) die Vergleichsform lässt sich als master lesen, wenn sie sechs Zeichen hat und jedes der Buchstabe von master an seiner Stelle oder ein lateinischer Buchstabe außerhalb von ASCII ist (maßter, masŧer, mæster): readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
+     */
+    @Test
+    fun `lateinische Buchstaben ausserhalb von ASCII stehen fuer einen Buchstaben von master`() {
+        listOf("ma\u00DFter", "mas\u0167er", "m\u00E6ster", "\u1D0Daster").forEach { assertRejected(inRealm(it), it) }
+    }
+
+    /**
+     * `Мастер` (kyrillisch, Vergleichsform leer), `masters` (sieben Zeichen), `maßer` (fünf), `Müller` (`muller`, `u` an
+     * der Stelle von `a`), `ma5ter` (Ziffer an der Stelle von `s`) lassen sich nicht als `master` lesen.
+     *
+     * @spec SPEC-220 Nr. 1 c) (1) ein Name, dessen Vergleichsform sich nicht als master lesen lässt (andere Schrift, andere Länge, anderer Buchstabe aus ASCII), wird angenommen und prozentkodiert
+     */
+    @Test
+    fun `Gegenproben zur Vergleichsform werden angenommen`() {
+        assertAccepted("\u041C\u0430\u0441\u0442\u0435\u0440", "%D0%9C%D0%B0%D1%81%D1%82%D0%B5%D1%80")
+        assertAccepted("masters", "masters")
+        assertAccepted("ma\u00DFer", "ma%C3%9Fer")
         assertAccepted("M\u00FCller", "M%C3%BCller")
+        assertAccepted("ma5ter", "ma5ter")
     }
 
     /**
@@ -159,7 +187,7 @@ class KeycloakTargetRealmTest : TargetTestBase() {
 
     /**
      * @spec SPEC-220 Nr. 1 a) master ohne Groß-/Kleinschreibung: readState und apply dauerhaft MAPPING_VIOLATION, ohne Verbindung und ohne Token
-     * @spec SPEC-220 Nr. 1 c) (1) Vergleichsform master ohne Groß-/Kleinschreibung, auch maſter über NFKD; ein Name mit anderer Vergleichsform (masters, xmaster) wird angenommen
+     * @spec SPEC-220 Nr. 1 c) (1) die Vergleichsform liest sich ohne Groß-/Kleinschreibung als master, auch maſter über NFKD; ein Name, dessen Vergleichsform sich nicht so lesen lässt (masters, xmaster), wird angenommen
      */
     @Test
     fun `master wird ueber die Vergleichsform ohne Gross- und Kleinschreibung abgewiesen, auch mit langem s`() {

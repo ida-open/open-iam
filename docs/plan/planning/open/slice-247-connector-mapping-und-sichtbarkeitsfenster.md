@@ -57,8 +57,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einschließlich Abweisung. Keycloak meldet als Verstoß am Feld `scope` eine Abbildung mit Realm `master` in jeder
       Schreibweise (auch `maſter`), mit keinem oder mehr als einem Realm und mit einem Namen, den `SPEC-220` Nr. 1 c)
       nicht annimmt (leer, Leerraum am Anfang oder Ende, ein einzelnes Surrogat, ein reserviertes Zeichen, `.`, `..`,
-      über 255 Codepunkte, die Vergleichsform `master` nach Nr. 1 c) (1) wie `mästér` oder `mas-ter`), mit derselben
-      Regel wie `readState` und `apply` (`KeycloakTarget.realmName`), dazu eine,
+      über 255 Codepunkte, eine Vergleichsform, die sich nach Nr. 1 c) (1) als `master` lesen lässt, wie `mästér`,
+      `maßter`, `mæster` oder `mas-ter`; Gegenproben `Мастер`, `maßer`), mit derselben Regel wie `readState` und `apply`
+      (`KeycloakTarget.realmName`), dazu eine,
       deren `ownershipMarker` fehlt oder `NONE` ist, und eine, die die Standard-Rolle unter
       einem ihrer Namen nennt (Kleinschreibung des Realms ohne Sprache, unter Türkisch und unter Litauisch);
       Vorlegen und Freigeben weisen jede mit `CONNECTOR_CONFIGURATION_INVALID` ab, ohne Verbindung zum Ziel
