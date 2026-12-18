@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.catalog
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
@@ -89,14 +90,17 @@ class FreigabenachweisTest {
     }
 
     /**
-     * Die Komposition weist den Wert mit einer `IllegalArgumentException` ab; die Spezifikation nennt
-     * `INSTALLATION_CONFIGURATION_INVALID` bei der Initialisierung.
+     * Eine `INSTALLATION_ID` außerhalb der Form (leer, mit Leerzeichen, 65 Zeichen) weist die Komposition mit
+     * `INSTALLATION_CONFIGURATION_INVALID` für den Parameter `INSTALLATION_ID` ab; 64 Zeichen nimmt sie an.
      *
      * @spec SPEC-354
      */
     @Test
     fun `eine INSTALLATION_ID ausserhalb der Form nimmt die Komposition nicht an`() {
-        listOf("", "a b", "x".repeat(65)).forEach { assertThrows<IllegalArgumentException> { fixture.catalog(it) } }
+        listOf("", "a b", "x".repeat(65)).forEach {
+            val failure = assertThrows<InitializationFailed> { fixture.catalog(it) }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID to "INSTALLATION_ID", failure.code to failure.parameter)
+        }
         fixture.catalog("x".repeat(64))
     }
 

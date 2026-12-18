@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -39,6 +40,7 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -404,15 +406,44 @@ class ProcessKernelTest : ProcessKernelFixture() {
     }
 
     /**
-     * Der Lauf listet allein aktive Mandanten; die Spezifikation nennt „ohne die in DELETED“.
+     * Je eine fällige Instanz in einem Mandanten in `ACTIVE`, `SUSPENDED` und `DELETED`: `PROCESS_STEP` über alle
+     * Mandanten ändert allein die Instanz des aktiven; welche Zustände der Kern dafür abfragt, prüft der Fall nicht.
      *
      * @spec SPEC-486 Nr. 1 a)
+     * @spec SPEC-301 Nr. 6 a)
      */
     @Test
-    fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
+    fun `der Lauf ueber alle Mandanten fuehrt allein die Instanz des aktiven aus`() {
+        val suspended = TenantId("t2")
+        val deleted = TenantId("t3")
+        tenantStates += mapOf(suspended to TenantState.SUSPENDED, deleted to TenantState.DELETED)
+        for (each in listOf(tenant, suspended, deleted)) {
+            val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c-${each.value}", now)
+            unitOfWork.execute(TransactionScope.Tenant(each)) { tx -> kernel.start(tx, each, event) }
+        }
+        val before = rows.toMap()
+
         kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
 
-        assertEquals(listOf<TenantState?>(TenantState.ACTIVE), listed)
+        val changed = rows.filter { (id, row) -> before[id] != row }.values
+        assertEquals(listOf(TypedValue.Text("c-t1")), changed.map { it.fields["correlation_id"] })
+    }
+
+    /**
+     * Ohne Messaging-Adapter ist eine Zeile `ObjectChanged.v2` mit `change` außerhalb der Form nicht lesbar: `start`
+     * wirft in der Transaktion des Schreibers `UnreadableEvent`, eine Ausnahme ohne Fehlercode, und legt keine Instanz
+     * an.
+     *
+     * @spec SPEC-440 Nr. 6 h)
+     */
+    @Test
+    fun `eine nicht lesbare Zeile legt keine Instanz an und erreicht den Schreiber`() {
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "MOVED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val failure = assertThrows<UnreadableEvent> { kernel.start(tx, tenant, entry) }
+            assertEquals("change", failure.field)
+            assertEquals(emptyMap<String, Record>(), rows)
+        }
     }
 
     /** @spec SPEC-454 Nr. 3 b), c) und d) */
@@ -484,9 +515,10 @@ class ProcessKernelTest : ProcessKernelFixture() {
     }
 
     /**
-     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
-     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
-     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     * Das Beenden einer Zuweisung durch einen Prozess sperrt den Rechtezähler erhöhend, vor dem Mandantensatz und der
+     * Aufzeichnung der `commandId`. Die Wiederholung findet die Aufzeichnung, beginnt mit geteilter Sperre neu, liefert
+     * das erste Ergebnis ohne zweiten Handleraufruf und ohne weiteren Rechtestand; der Abschlusscommit entfernt die
+     * Aufzeichnung.
      *
      * @spec SPEC-401 Nr. 3 c)
      * @spec SPEC-443 Nr. 6 a) und c)
@@ -500,9 +532,9 @@ class ProcessKernelTest : ProcessKernelFixture() {
         )
 
     /**
-     * Die Sperrmodi je Versuch und die Stellung der Sperre der Aufzeichnung hinter dem Mandantensatz gelten so im Code;
-     * die Spezifikation nennt den Rechtezähler vor dem Mandantensatz (SPEC-386 Nr. 6), nicht die Sperre der
-     * Aufzeichnung in dieser Reihe und nicht den Modus je Befehl.
+     * Eine Rollenzuweisung ohne verlangte Sperre sperrt den Rechtezähler geteilt, vor dem Mandantensatz und der
+     * Aufzeichnung der `commandId`. Die Wiederholung sperrt ebenso, liefert das erste Ergebnis ohne zweiten
+     * Handleraufruf; der Abschlusscommit entfernt die Aufzeichnung.
      *
      * @spec SPEC-401 Nr. 3 c)
      * @spec SPEC-443 Nr. 6 a) und c)
@@ -606,12 +638,16 @@ class ProcessKernelTest : ProcessKernelFixture() {
     }
 
     /**
-     * Das Umschalten der Sperre des Rechtezählers von `ADVANCE` auf `SHARED` bei der Wiederholung gilt so im Code; die
-     * Spezifikation nennt die vorab bestimmte Sperre mit Neubeginn bei Abweichung, nicht das Umschalten zwischen den
-     * beiden Modi.
+     * Bei höchstens zwei Versuchen: Ein Konflikt unter der erhöhenden Sperre, dann der Neubeginn mit geteilter Sperre
+     * nach gefundener Aufzeichnung, der keinen Versuch zählt, dann ein Konflikt unter der geteilten Sperre erschöpfen
+     * das Limit gemeinsam: Der Schritt endet mit `RETRY` und bleibt bei `apply`, ohne zweiten Handleraufruf und ohne
+     * weiteren Rechtestand. Der Kern wechselt außerdem von geteilter zurück auf erhöhende Sperre, wenn die Aufzeichnung
+     * fehlt, und begrenzt die Wechsel auf `transactionAttempts`; das ist Ist ohne Zusage der Spezifikation, der Fall
+     * prüft es nicht.
      *
      * @spec SPEC-441 Nr. 2 e)
      * @spec SPEC-386 Nr. 6
+     * @spec SPEC-401 Nr. 3 c)
      */
     @Test
     fun `Konflikte vor und nach Replay-Umschalten teilen das Limit von zwei Versuchen`() {

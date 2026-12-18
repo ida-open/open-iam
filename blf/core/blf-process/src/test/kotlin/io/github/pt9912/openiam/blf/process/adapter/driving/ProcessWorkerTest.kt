@@ -8,10 +8,14 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 
 class ProcessWorkerTest {
     /**
@@ -45,40 +49,69 @@ class ProcessWorkerTest {
     }
 
     /**
-     * Dass der Fehler einer Bereinigung die übrige Arbeit nicht aufhält, gilt so im Code; die Spezifikation
-     * nennt den Worker und seine Arbeiten, nicht den Ausfall einer davon.
+     * Scheitert jedes Entfernen, läuft `PROCESS_STEP` ohne Adapter in jedem Durchlauf weiter, und der Worker ruft
+     * das Entfernen nach dem Abstand erneut.
      *
      * @spec SPEC-454 Nr. 7
      * @spec SPEC-462 Nr. 6 e)
      */
     @Test
     fun `Bereinigungsfehler hält den lokalen Prozessschritt nicht auf`() {
-        runsRegularWorkAfterCleanupFailure(BackgroundWork.PROCESS_STEP, withAdapter = false)
+        keepsWorkingAfterFailure(BackgroundWork.PROCESS_CLEANUP, BackgroundWork.PROCESS_STEP, withAdapter = false)
     }
 
     /**
-     * Dass der Fehler einer Bereinigung die übrige Arbeit nicht aufhält, gilt so im Code; die Spezifikation
-     * nennt den Worker und seine Arbeiten, nicht den Ausfall einer davon.
+     * Scheitert jedes Entfernen, läuft `PROCESS_WAKE` mit Adapter in jedem Durchlauf weiter, und der Worker ruft das
+     * Entfernen nach dem Abstand erneut.
      *
      * @spec SPEC-454 Nr. 4
      * @spec SPEC-462 Nr. 6 e)
      */
     @Test
     fun `Bereinigungsfehler hält den Adapteraufruf nicht auf`() {
-        runsRegularWorkAfterCleanupFailure(BackgroundWork.PROCESS_WAKE, withAdapter = true)
+        keepsWorkingAfterFailure(BackgroundWork.PROCESS_CLEANUP, BackgroundWork.PROCESS_WAKE, withAdapter = true)
     }
 
-    private fun runsRegularWorkAfterCleanupFailure(activity: BackgroundWork, withAdapter: Boolean) {
-        val processed = CompletableFuture<Pair<BackgroundWork, WorkScope>>()
+    /**
+     * Scheitert jeder Aufruf von `PROCESS_STEP` ohne Adapter bzw. `PROCESS_WAKE` mit Adapter, ruft der Worker diese
+     * Arbeit im nächsten Durchlauf erneut und das Entfernen nach dem Abstand erneut.
+     *
+     * @spec SPEC-454 Nr. 4
+     * @spec SPEC-454 Nr. 7
+     * @spec SPEC-462 Nr. 6 e)
+     */
+    @Test
+    fun `ein Fehler der Prozessarbeit hält das Entfernen nicht auf`() {
+        for ((activity, withAdapter) in listOf(BackgroundWork.PROCESS_STEP to false, BackgroundWork.PROCESS_WAKE to true)) {
+            keepsWorkingAfterFailure(activity, activity, withAdapter)
+        }
+    }
+
+    /**
+     * Jeder Aufruf von [failing] scheitert; der Worker mit Abstand des Entfernens von einer Sekunde ruft [activity]
+     * und `PROCESS_CLEANUP` je mindestens zweimal, alle über alle Mandanten, und hält den Fehler in `lastFailure`.
+     */
+    private fun keepsWorkingAfterFailure(failing: BackgroundWork, activity: BackgroundWork, withAdapter: Boolean) {
         val failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        val cleanups = CountDownLatch(2)
+        val activities = CountDownLatch(2)
+        val calls = ConcurrentLinkedQueue<Pair<BackgroundWork, WorkScope>>()
         val port = BackgroundWorkPort { work, scope ->
-            if (work == BackgroundWork.PROCESS_CLEANUP) throw failure
-            processed.complete(work to scope)
+            calls += work to scope
+            if (work == BackgroundWork.PROCESS_CLEANUP) cleanups.countDown() else activities.countDown()
+            if (work == failing) throw failure
             WorkResult(1, false)
         }
-        ProcessWorker(port, Duration.ofMillis(10), withAdapter).start().use { worker ->
-            assertEquals(activity to WorkScope.AllTenants, processed.get())
+        ProcessWorker(port, Duration.ofMillis(10), withAdapter, Duration.ofSeconds(1)).start().use { worker ->
+            assertTrue(cleanups.await(WAIT_SECONDS, TimeUnit.SECONDS), "Entfernen nach dem Abstand erneut")
+            assertTrue(activities.await(WAIT_SECONDS, TimeUnit.SECONDS), "$activity im nächsten Durchlauf erneut")
             assertSame(failure, worker.lastFailure.get())
         }
+        val expected = setOf(BackgroundWork.PROCESS_CLEANUP to WorkScope.AllTenants, activity to WorkScope.AllTenants)
+        assertEquals(expected, calls.toSet())
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
     }
 }

@@ -133,7 +133,8 @@ je Nummer steht in §3 unter *Entscheidungen des Architects*; geändert wird Hau
 - Keine Prüfung der Form von `tenantId` in `DefaultAuthorizationStep.resolve` — jeder Driving Port mit
   Sicherheitskontext prüft sie vor ihm (§3, Nr. 4); der Schritt ist kein Driving Port.
 - Keine Änderung anderer Fälle der Dateien aus §3 — sie tragen ihre Tags nach slice-418 und slice-445 und stehen nicht
-  im Widerspruch zu ihrer Festlegung.
+  im Widerspruch zu ihrer Festlegung. Ausnahme: zwei Fälle von `TypeRegistryInvalidTest` bekommen den Tag der neuen
+  Sätze f) (2) und f) (3), die ihr Rumpf schon prüft (§3, *Umsetzung je Nummer*).
 - Keine Fälle, die ein Ist in `blf-engine`, `blf-persistence-postgresql` oder dem Keycloak-Connector festschreiben —
   die tragen [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
   [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md).
@@ -177,7 +178,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-253` Nr. 4 f), `SPEC-300` Nr. 3 b), `SPEC-255` Nr. 3, `SPEC-440` Nr. 6 h), `SPEC-041` g) (4), `SPEC-401` Nr. 3 c), `SPEC-462` Nr. 1 a) und Nr. 6 e), Historie) | update (Architect) | je Nummer die Reaktion, siehe Tabelle unten |
 | `blf/core/blf-catalog/src/main/` (`PackageApprovals`) | update | Nr. 8: Code der Festlegung statt `IllegalArgumentException` |
 | `blf/core/blf-catalog/src/test/` (`TypeRegistryTest`, `TypeRegistryBoundariesTest`, `TypeRegistryInvalidTest`, `SchemaQueryTest`, `SnapshotComparatorTest`) | update | die Fälle der Nummern 1 bis 5 und ihre KDocs |
-| `blf/core/blf-process/src/test/` (`EventTriggerTest`, `ProcessKernelTest`, `ProcessWorkerTest`) | update | die Fälle der Nummern 6 und 9 bis 11 |
+| `blf/core/blf-process/src/test/` (`EventTriggerTest`, `ProcessKernelTest`, `ProcessKernelFixture`, `ProcessWorkerTest`) | update | die Fälle der Nummern 6 und 9 bis 11; die Fixture führt Zustand und Instanzen je Mandant (Nr. 9) |
 | `blf/core/blf-catalog/src/test/` (`RulePackageCatalogTest`, `FreigabenachweisTest`) | update | die Fälle der Nummern 7, 8 und 13 |
 | `blf/core/blf-rules/src/test/` (`RuleCheckerTest`) | update | der Fall der Nummer 12 |
 | `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
@@ -230,6 +231,32 @@ Fall, KDoc und Hauptcode zieht; „KDoc ohne Ist“ heißt, der Satz „gilt so 
   offen: Kein Driving Port ruft ihn so, und eine eigene Umsetzung eines Ports prüft nach `SPEC-300` Nr. 3 b) vorher.
 - Eine ADR entsteht nicht: Keine Entscheidung hat Architektur-Wirkung, und keine weicht von einer Accepted-ADR ab
   (Nr. 11 setzt Entscheidung Nr. 5 von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) um).
+
+### Umsetzung je Nummer (Implementer)
+
+Neue Fälle, weil kein bestehender die neue Festlegung prüfte (Lauf-Ergänzung nach den Entscheidungen; Review F-2 des
+Spec-Reviews für Nr. 13):
+
+- Nr. 6: `ProcessKernelTest` „eine nicht lesbare Zeile legt keine Instanz an und erreicht den Schreiber“ — `start` ohne
+  Messaging-Adapter wirft `UnreadableEvent` in der Transaktion des Schreibers, ohne Instanz.
+- Nr. 10: `ProcessWorkerTest` „ein Fehler der Prozessarbeit hält das Entfernen nicht auf“; die beiden bestehenden Fälle
+  prüfen zusätzlich, dass der Worker nicht endet und das Entfernen nach dem Abstand erneut ruft.
+- Nr. 13: `RulePackageCatalogTest` „ein aktiver Altstand mit Anlage im Rueckkehrbereich bleibt ladbar, seine neue
+  Version nicht aktivierbar“ — über den Katalog: Laden (`standContent`) und Lesen des aktiven Stands bei der
+  Aktivierung eines anderen Pakets ohne Prüfung der Rückkehrziele, Aktivierung einer neuen Version mit Prüfung. Den
+  Altstand schreibt der Fall in die Datensätze, weil `submit` ihn abweist.
+- Nr. 1 bis 3: Tag `SPEC-253 Nr. 4 f) (2)` an `TypeRegistryInvalidTest` „eine Klasse ohne Annotation oder mit
+  ungültiger typeId nennt den Klassennamen“ und `f) (3)` an „die Meldung nennt einen Grund und keinen Wert der
+  Deklaration“ — beide Fälle prüfen diese Sätze schon.
+- Nr. 9: Der Fall prüft die Wirkung; die Abfrage nach `ACTIVE` prüft nach der Entscheidung keiner mehr.
+- Nr. 11, dritter Fall: Das KDoc nennt Zurückwechseln auf die erhöhende Sperre und die Grenze der Wechsel als Ist ohne
+  Zusage (Review F-4 des Spec-Reviews).
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessKernelTest` „der Lauf ueber alle Mandanten fragt allein die aktiven“ | `ProcessKernelTest` „der Lauf ueber alle Mandanten fuehrt allein die Instanz des aktiven aus“ | Ziel hält alles |
 
 ## 4. Trigger
 
