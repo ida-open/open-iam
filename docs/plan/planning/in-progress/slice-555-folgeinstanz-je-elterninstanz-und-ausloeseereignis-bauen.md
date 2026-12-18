@@ -89,7 +89,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Teil A — Spezifikation vor dem Code.** Der Architect beantwortet die Fragen aus §3 *Teil A* in
+- [x] **Teil A — Spezifikation vor dem Code.** Der Architect beantwortet die Fragen aus §3 *Teil A* in
       `spec/specification.md` (`SPEC-401` Nr. 4 f), `SPEC-124`, `SPEC-454` Nr. 11 samt Kollisionsregel und Tabelle der
       Felder); der Commit liegt vor dem ersten Code-Commit, und Spezifikation, Sicht und
       [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) widersprechen sich nicht.
@@ -110,7 +110,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit, nach Teil A, je Satz der dann geltenden
+- [x] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit, nach Teil A, je Satz der dann geltenden
       Fassung von `SPEC-401` Nr. 4 f), `SPEC-124` (Eindeutigkeit, `followUpOf`) und `SPEC-454` Nr. 11 (Schlüssel,
       Upgrade, Kollisionsregel, Belegsatz) den Ausgang: Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Die
       Zustandstabelle in §3 ist der Ausgangspunkt; Teil A kann Zellen hinzufügen.
@@ -154,31 +154,56 @@ Aussagen-Berührung steht hier gar nicht.
 
 ### Teil A — Fragen an den Architect (vor dem Code)
 
-Der Architect entscheidet in der Spezifikation; der Implementer beginnt erst mit dem Commit von Teil A.
+Der Architect entscheidet in der Spezifikation; der Implementer beginnt erst mit dem Commit von Teil A. Die Fragen
+stehen mit ihrer Entscheidung; keine weicht von
+[ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) ab, die Spezifikation trägt sie in
+`SPEC-401` Nr. 4 f), `SPEC-124` und `SPEC-454` Nr. 11. Die Sicht (`spec/architecture.md`, `ARC-004`) nennt weder
+Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
 
-1. **Kollisionsregel beim Upgrade** (`SPEC-454` Nr. 11,
-   [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 3: „nach einer
-   deterministischen Regel der Spezifikation“). Ergeben zwei oder mehr Bestandsfolgezeilen denselben neuen Schlüssel,
-   welche trägt ihn? Befund des Planners: `SPEC-124` führt **keine Anlagezeit** der Instanz; `triggerOccurredAt` ist
-   bei kollidierenden Zeilen gleich, weil sie dasselbe Ereignis tragen. Kandidaten:
-   - a) die kleinste `instanceId` (in SQL ohne Definition bestimmbar, aber ohne fachliche Bedeutung);
-   - b) die Zeile, deren `followUpOf.stepId` in der Definition zuerst kommt (fachlich die erste Anlage, verlangt aber
-     die Definition im Nachschritt; offen, ob die Reihenfolge der Schritte eindeutig ist, wenn ein Weg zurückführt);
-   - c) eine neu einzuführende Anlagezeit — scheidet für den Bestand aus, er hat keine;
-   - d) Abbruch des Upgrades mit Befund, wenn eine Kollision besteht — widerspricht dem Wortlaut der ADR Nr. 3
-     („genau eine … die übrigen behalten ihren bisherigen Schlüssel“) und bräuchte eine Folge-ADR.
-2. **Ort und Lauf des Nachschritts.** Eigener PostgreSQL-Nachschritt neben
-   `postgresql-process-start-key.sql` oder dessen Erweiterung? Der bestehende bindet allein Zeilen mit
-   `start_key IS NULL`; die Bestandsfolgezeilen tragen schon `["followUp", parentInstanceId, sourceStepId]`. Das
-   Upgrade ändert keine Spalte, also kein neutrales Schemapaar. Zu sagen: Erkennung einer Folgezeile (`follow_up_of`
-   gesetzt oder Form des Schlüssels), Idempotenz (ein zweiter Lauf und eine Zeile, die schon den neuen Schlüssel
-   trägt), Sperre der Tabelle, Reihenfolge zum bestehenden Nachschritt.
-3. **Bestehen am `start_key`** (Nr. 4 der ADR): Die Spezifikation sagt, ob der Kern das Bestehen über eine Abfrage am
-   Index `blf_process_instance_start` (`RecordStore.find`, `SPEC-446` Nr. 3 f)) oder über die Abweisung der Einfügung
-   (`RecordViolation` am Index) feststellt. Die Abweisung bricht die Transaktion in PostgreSQL ab, die Abfrage nicht;
-   der Implementer braucht die Festlegung, weil der Commit des Befehls bestehen bleiben muss.
-4. **Kennung einer neuen Folgeinstanz.** Bleibt sie aus Mandant und `start_key` abgeleitet (`nameUUIDFromBytes`)?
-   Mit dem neuen Schlüssel ändert sich die Kennung neuer Folgeinstanzen; eine übernommene Bestandszeile behält ihre.
+1. **Kollisionsregel beim Upgrade** (ADR Nr. 3: „nach einer deterministischen Regel der Spezifikation“).
+   **Entscheidung: a) die kleinste `instance_id`**, als vorzeichenlose Folge der 16 Bytes (die Ordnung des Adapters
+   und des Doubles nach `SPEC-446` Nr. 3 f); in PostgreSQL der Vergleich von `uuid`). Trägt schon eine Zeile des
+   Mandanten den neuen Schlüssel, erhält ihn keine weitere.
+   - Warum nicht b): Der Nachschritt bräuchte die Definition aus dem Regelpaket, und nach einem Wegwechsel zurück ist
+     „der erste Schritt“ nicht eindeutig; die Rückführung nach `next` aus §4 tritt damit nicht ein. c) hat keinen
+     Bestand, d) widerspricht ADR Nr. 3.
+   - Warum a) trägt: Welche Zeile den Schlüssel trägt, wirkt allein darauf, dass zu Elterninstanz und Ereignis keine
+     weitere angelegt wird; jede kollidierende Zeile hat dieselbe Elterninstanz, dasselbe Ereignis und dieselbe
+     Herkunftsart, `followUpOf` jeder Zeile bleibt ihre eigene erste Anlage. Eine fachliche Reihenfolge brächte also
+     keine andere Wirkung.
+   - Folge für Upgrade und Fall: Zelle 9 prüft bei zwei und drei Zeilen, dass die kleinste Kennung gewinnt (Mutation:
+     größte); Zelle 12 und 13 neu.
+2. **Ort und Lauf des Nachschritts.** **Entscheidung: ein eigener Nachschritt** neben
+   `postgresql-process-start-key.sql` (Name nach Wahl des Implementers, etwa `postgresql-process-follow-up-key.sql`),
+   ohne Schemapaar.
+   - Erkennung: jede Zeile mit `follow_up_of`, in jedem Status (auch eine beendete Folgeinstanz deckt ihr Ereignis
+     ab), deren `start_key` nicht der neue Schlüssel aus `follow_up_of.instanceId` und `trigger_event_id` ist. Die
+     Form des alten Schlüssels wird nicht geparst.
+   - Idempotenz: Eine Zeile mit dem neuen Schlüssel ist kein Kandidat, und ein belegter neuer Schlüssel wird nicht
+     vergeben; ein zweiter Lauf ändert darum nichts, auch nicht nach Anlagen des neuen Kerns.
+   - Sperre und Reihenfolge: `LOCK TABLE blf_process_instance IN ACCESS EXCLUSIVE MODE` in derselben Transaktion,
+     bei angehaltener Anwendung; nach dem Nachschritt der gewöhnlichen Schlüssel, wenn beide laufen (der bindet nur
+     `start_key IS NULL`, Zeilen ohne `follow_up_of`), und vor dem ersten Schritt des neuen Kerns. Ein Bestand, der
+     den Startschlüssel schon hat, fährt allein den neuen Nachschritt.
+   - Die Textform des Schlüssels entsteht wie im bestehenden Nachschritt mit `to_json`; die Kennung aus
+     `follow_up_of` steht in Kleinschreibung wie im Kern.
+   - Folge für Doku: die Anleitung zum Registry-Upgrade nennt den Nachschritt, seinen Zeitpunkt und die Regel.
+3. **Bestehen am `start_key`.** **Entscheidung: Abfrage** mit `RecordStore.find` am Index
+   `blf_process_instance_start` (`equals` = `[startKey]`, `limit` 1, ohne Sperre) vor der Einfügung. Ohne Sperre
+   genügt, weil Folgeschlüssel einer Elterninstanz allein ihre Schritte anlegen und jeder davon die Elterninstanz
+   `EXCLUSIVE` hält (`SPEC-454` Nr. 11). Die Abweisung der Einfügung scheidet aus: Nach `RecordViolation` lässt sich
+   die Transaktion allein zurückrollen (`SPEC-446` Nr. 3 g)), der Commit des Befehls ginge verloren.
+   - Folge für Code: `records.get` über die abgeleitete Kennung entfällt als Bestehensprüfung; eine dennoch auftretende
+     `RecordViolation` bleibt ein Fehler des Schritts, kein Bestehen.
+   - Folge für Fall: Zelle 4 (Mutation: Prüfung über die abgeleitete Kennung) und Zelle 14 neu.
+4. **Kennung einer neuen Folgeinstanz.** **Entscheidung: bleibt abgeleitet** aus Mandant und neuem `start_key`
+   (`UUID.nameUUIDFromBytes("<tenant>|<startKey>")`, Version 3). Die Spezifikation legt die Ableitung nicht fest; sie
+   sagt allein, dass die Kennung nicht über das Bestehen entscheidet und eine übernommene Bestandszeile ihre behält.
+   - Folge für Code: allein der Eingang `startKey` ändert sich. Folge für Fall: `ProcessStandwahlTest` rechnet die
+     erwartete Kennung aus dem neuen Schlüssel.
+   - Akzeptiertes Negativ: Ein alter Schlüssel `["followUp", P, stepId]` einer verbliebenen Bestandszeile fiele nur
+     dann mit einem neuen zusammen, wenn eine `stepId` die Textform einer späteren Ereigniskennung wäre; die Folge
+     wäre allein, dass zu diesem Ereignis keine Folgeinstanz entsteht. Kein Fall, kein Folge-Slice.
 
 ### Dateien
 
@@ -202,14 +227,14 @@ Messbefehl für den Bestand der Fälle zur Folgeinstanz (auf dem Stand nach dem 
 | `docs/user/regelpakete.md` | update | höchstens eine Folgeinstanz je Elterninstanz und Ereignis |
 | `docs/developer/spec-abdeckung.md`, `stempel/*` | update (erzeugt) | Matrix aus `make spec-abdeckung`, Stempel der Läufe |
 
-### Zustandstabelle (Ausgangspunkt; Teil A kann Zellen hinzufügen)
+### Zustandstabelle (nach Teil A)
 
 Achsen aus dem Wortlaut von [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 1
 bis 4 und `SPEC-401` Nr. 4 f): Schritt (erster · weiterer · erneut erreichter), gesperrte Version (dieselbe ·
 neuere), vorhandene Zeile (keine · neuer Schlüssel · übernommene Bestandszeile mit alter Kennung), Lauf (Commit ·
 Replay · Rollback); Upgrade: Zeilen je neuem Schlüssel (eine · zwei · drei), Zeilenart (Folge · gewöhnlich), Lauf
-(erster · zweiter). U = `make test`, I = `make integration-test-blf-persistence-postgresql`,
-D = `make e2e-embedded`.
+(erster · zweiter); nach Teil A dazu Status der Folgezeile (laufend · beendet) und neuer Schlüssel (frei · belegt).
+U = `make test`, I = `make integration-test-blf-persistence-postgresql`, D = `make e2e-embedded`.
 
 | # | Zustand | Erwartung | Fall | Mutation (muss rot werden) |
 |---|---|---|---|---|
@@ -224,6 +249,30 @@ D = `make e2e-embedded`.
 | 9 | Upgrade: zwei und drei Zeilen, ein neuer Schlüssel | genau eine trägt ihn nach Teil A Frage 1, die übrigen behalten den alten, keine gelöscht oder beendet | I | Regel umgekehrt; Übrige gelöscht; Status geändert |
 | 10 | Upgrade: gewöhnliche Zeile | unberührt | I | Filter auf Folgezeilen entfernt |
 | 11 | Upgrade: zweiter Lauf | keine Änderung | I | Nachschritt bindet bei jedem Lauf neu (Kollision kippt) |
+| 12 | Upgrade: neuer Schlüssel schon von einer Zeile getragen (vom Kern angelegt) | keine weitere Zeile erhält ihn | I | Bedingung „Schlüssel frei“ entfernt |
+| 13 | Upgrade: beendete Folgezeile (`COMPLETED`/`FAILED`) | erhält den neuen Schlüssel, Status bleibt | I | Filter auf `RUNNING` |
+| 14 | Kern: Bestehen über `find` am Index, Elterninstanz gesperrt | kein Abbruch der Transaktion, Commit des Befehls bleibt | U (Zelle 2 und 4) | Bestehen über abgefangene Einfügung |
+
+### Satztabelle (nach Teil A)
+
+Je Satz der geltenden Fassung, soweit Teil A ihn geändert hat; Zellen aus der Zustandstabelle.
+
+| Stelle | Satz | Ausgang |
+|---|---|---|
+| `SPEC-401` Nr. 4 f) | Eindeutigkeit je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version | Zelle 1, 6 |
+| `SPEC-401` Nr. 4 f) | weiterer Schritt bei derselben gesperrten Version legt keine zweite an | Zelle 2 |
+| `SPEC-401` Nr. 4 f) | anderer oder erneut erreichter Schritt bei neuerer Version legt die zu deren Ereignis an | Zelle 3 |
+| `SPEC-401` Nr. 4 f) | `followUpOf` nennt den Schritt der ersten Anlage und bleibt unverändert | Zelle 1, 2 |
+| `SPEC-401` Nr. 4 f) | `followUpInstanceId` allein im anlegenden Commit | Zelle 1, 2 |
+| `SPEC-124` | Anlage je Mandant, Elterninstanz und `triggerEventId` eindeutig; Anlageschlüssel, nicht Kennung | Zelle 2, 4 |
+| `SPEC-124` | mehrere zum selben Ereignis allein aus dem Bestand | Zelle 9 |
+| `SPEC-454` Nr. 11 | Schlüssel `["followUp", parentInstanceId, triggerEventId]` | Zelle 1 (Textform in `ProcessInstancesTest`) |
+| `SPEC-454` Nr. 11 | Bestehen per `find` ohne Sperre; Abweisung der Einfügung ist keine Prüfung | Zelle 4, 14 |
+| `SPEC-454` Nr. 11 | Nachschritt: Zeilen mit `follow_up_of` in jedem Status | Zelle 8, 10, 13 |
+| `SPEC-454` Nr. 11 | kleinste `instance_id`; belegter Schlüssel wird nicht vergeben; übrige laufen zu Ende | Zelle 9, 12 |
+| `SPEC-454` Nr. 11 | zweiter Lauf ändert nichts | Zelle 11 |
+| `SPEC-454` Nr. 11 | Lauf bei angehaltener Anwendung, eine Transaktion, nach dem gewöhnlichen Nachschritt | Ausnahme: Betriebsanweisung, kein Fall; getragen von der Anleitung zum Registry-Upgrade |
+| `SPEC-454` Nr. 11 | Belegsatz PostgreSQL (zweiter Schritt, anderes Ereignis, Nachschritt mit und ohne gleichen Schlüssel) | Zelle 6, 7, 8, 9 |
 
 ## 4. Trigger
 
