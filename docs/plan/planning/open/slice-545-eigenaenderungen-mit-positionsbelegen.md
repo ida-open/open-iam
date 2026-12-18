@@ -59,7 +59,8 @@ an ihnen die Belege.
   nicht.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
-  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass eine
+  [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass
+  eine
   Eigenänderung die Rückwechselgrenze nicht aufhebt.
 - Ablage und Lesen der Versionsherkunft —
   [slice-295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) hat den Vertrag geliefert; dieser Slice
