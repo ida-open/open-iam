@@ -342,8 +342,13 @@ wahlfreies Feld.
   Ereignisses. Für die spätere Änderung entsteht eine Folgeinstanz derselben Definition.
 - Sonst wirkt der aktuelle Stand, geprüft auch gegen die Urheber der späteren Änderungen. Weist die Prüfung auf eigene
   Vorteile ihn ab, wirkt der Stand des Ereignisses.
-- Führt der gewählte Stand einen anderen Weg als den gelaufenen, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR`
-  in `FAILED`.
+- Führt der gewählte Stand an einem `BRANCH` einen anderen Weg als den gelaufenen, wechselt die Instanz den Weg: Der
+  Befehl entfällt, die Instanz setzt am anderen Ziel dieses `BRANCH` fort, und dieser Schritt läuft erst beim nächsten
+  Aufruf. Schon ausgeführte Befehle bleiben wirksam. Endet der andere Weg ohne Befehl, endet die Instanz; betraf der
+  entfallene Befehl eine Identität, die das Objekt seit dem Ereignis geändert hat, entsteht auch hier die Folgeinstanz.
+- Wechselt die Instanz an einem `BRANCH` vom aktuellen Stand zurück auf den des Ereignisses, wählt sie dort den
+  aktuellen Stand erst wieder nach einer weiteren Änderung des Objekts durch andere an einem Attribut, das die Regel
+  dieses `BRANCH` liest.
 - Fehlt die Herkunft einer Version des Objekts, endet die Instanz ohne Wirkung mit `EVALUATION_ERROR` in `FAILED`.
   Ebenso endet eine Instanz ohne festgehaltene Version des Ereignisses an einem noch nicht ausgeführten Befehl.
 
@@ -351,8 +356,9 @@ Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposit
 weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab. In der
 Referenzkomposition haben alle Befehle der Tabelle mit Handler einen.
 
-Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff oder entsteht eine Folgeinstanz, schreibt das Audit
-`PROCESS_STEP_SELECTION` mit `EXECUTED` und dem Feld `processSelection`. Fehlt die Herkunft, schreibt es
+Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff, wechselt der Weg oder entsteht eine Folgeinstanz,
+schreibt das Audit `PROCESS_STEP_SELECTION` mit `EXECUTED` und dem Feld `processSelection`; beim Wegwechsel nennt es den
+`BRANCH`. Fehlt die Herkunft, schreibt es
 `PROCESS_STEP_SELECTION` mit `REJECTED`. Werte, die eine Regel über Relationen liest, und andere Auslöser wertet der
 Schritt auf dem aktuellen Stand aus.
 

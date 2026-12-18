@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -250,6 +251,24 @@ internal class ProzessRechteFixture(
         query("SELECT revision FROM blf_policy_revision WHERE tenant_id = ?") { "rechte" to it.getLong(1) }.toMap() +
             query("SELECT revision FROM iam_principal_state WHERE tenant_id = ?") { "principals" to it.getLong(1) }
                 .toMap()
+
+    /** Adresse der Instanz [instance] für `processSteps.advance`. */
+    fun ref(instance: UUID): ProcessExecutionRef =
+        query("SELECT correlation_id FROM blf_process_instance WHERE tenant_id = ? AND instance_id = '$instance'") {
+            ProcessExecutionRef(tenant, instance, it.getString(1))
+        }.single()
+
+    /** Wegwechselzahl, `branch_returns` als JSON ohne Leerzeichen und Status der Instanz [instance]. */
+    fun wege(instance: UUID): Triple<Long, String, String> =
+        query("SELECT path_changes, branch_returns, status FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND instance_id = '$instance'") {
+            Triple(it.getLong(1), it.getString(2).replace(" ", ""), it.getString(3))
+        }.single()
+
+    /** Die Folgeinstanzen der Elterninstanz [parent]. */
+    fun followUps(parent: UUID): List<UUID> =
+        query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND follow_up_of IS NOT NULL AND follow_up_of::text LIKE '%$parent%'") { UUID.fromString(it.getString(1)) }
 
     /** Ereignisversion der Instanz [instance]. */
     fun triggerVersion(instance: UUID): Long =
