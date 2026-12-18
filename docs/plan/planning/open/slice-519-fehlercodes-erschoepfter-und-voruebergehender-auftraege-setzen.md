@@ -108,7 +108,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `RecalculationRunner` oder `OrderStateMachine`.
+**Start** (`next` → `in-progress`):
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`, und kein Slice in
+`in-progress/` ändert `RecalculationRunner` oder `OrderStateMachine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -135,6 +137,10 @@ dasteht.
 
 - Die Lesesicht der Recalculation-Aufträge (`SPEC-489`) führt kein Feld für den Code; ihre Erweiterung berührt einen
   veröffentlichten Port. — **Ausgang:** bei der Closure.
+- [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) zieht die Zustandsmaschine der
+  Aufträge aus `open-iam-provisioning` in `blf-provisioning` (`SPEC-674`); die Zeile `OrderStateMachine`,
+  `OrderProcessor` in §3 nennt danach andere Pfade. Der Planner zieht §3 vor dem Übergang nach `next/` nach.
+  — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
