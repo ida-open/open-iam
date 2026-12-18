@@ -1,0 +1,301 @@
+# Slice slice-555: Folgeinstanz je Elterninstanz und Auslöseereignis bauen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Scope);
+[ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md),
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) (fort, außer der Eindeutigkeit in Nr. 6).
+
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 f) · `SPEC-124` · `SPEC-454` Nr. 11 · gelesen, nicht geändert:
+`SPEC-123` (`followUpInstanceId`).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-18.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+Herkunft: [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) löst die Eindeutigkeit der
+Folgeinstanz aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 6 ab und nennt
+unter *Konsequenzen* drei Folgepflichten (Spezifikation, Kern, Fälle); dieser Slice trägt alle drei. Anlass ist der
+Befund aus [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md): Am Schritt `revoke` des
+Referenzpakets entstehen zwei Folgeinstanzen zum selben Ereignis, und ein nach einem Wegwechsel erneut erreichter
+Schritt legt für eine neuere Version keine an.
+
+**Ziel:** Eine Folgeinstanz ist je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version eindeutig —
+Spezifikation, Kern, Bestands-Upgrade und Fälle sagen und tun dasselbe.
+
+Im Einzelnen:
+
+- **Spezifikation (Teil A, Architect, vor dem Code):** `SPEC-401` Nr. 4 f) nennt die Eindeutigkeit je Mandant,
+  Elterninstanz und Ereigniskennung der gesperrten Version; `SPEC-124` streicht „je Mandant und `followUpOf`
+  eindeutig“ und sagt, dass `followUpOf` den Schritt der ersten Anlage nennt; `SPEC-454` Nr. 11 nennt den `start_key`
+  `["followUp", parentInstanceId, triggerEventId]`, das Upgrade bestehender Folgezeilen samt Kollisionsregel und die
+  Feldbeschreibung von `followUpOf` („Elterninstanz und Schritt der ersten Anlage“).
+- **Kern** (`blf-process`): `StartKey.followUp(parentInstanceId, triggerEventId)`; `insertFollowUp` bildet den
+  Schlüssel aus der Ereigniskennung der gesperrten Version und entscheidet über das Bestehen am `start_key`, nicht an
+  der daraus abgeleiteten `instanceId` ([ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md)
+  Nr. 1 und Nr. 4).
+- **PostgreSQL:** der Nachschritt, der bestehende Folgezeilen an den neuen Schlüssel bindet, mit der Kollisionsregel
+  aus Teil A; der Fall „wiederholte Einfügung derselben Folgeanlage“ nach `SPEC-454` Nr. 11 mit derselben
+  Elterninstanz und demselben Ereignis aus einem zweiten Schritt.
+- **Fälle:** Zwei Befehlsschritte bei derselben gesperrten Version legen genau eine Folgeinstanz an, `followUpOf`
+  nennt den ersten Schritt, das Audit des zweiten nennt keine `followUpInstanceId`; der Fall im Referenzpaket (`revoke`
+  nach dem Wechsel) kippt auf genau eine Folgeinstanz; neu: ein nach dem Wegwechsel erneut erreichter Schritt bei
+  neuerer Version legt eine zweite Folgeinstanz zum neuen Ereignis an.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Alternative D der ADR (Eindeutigkeit je Mandant, Definition und Ereignis über Elterninstanzen hinweg) —
+  [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) verwirft sie, weil die zuerst
+  angelegte Folgeinstanz mit ihrer kleineren Urhebermenge die Prüfung auf eigene Vorteile schwächte; nur ihr
+  Re-Evaluierungs-Trigger öffnet sie wieder.
+- Zwei Folgeinstanzen zum Ereignis von V2 aus einer Kette (Folgeinstanz zu V1 legt eine zu V2 an, die Elterninstanz
+  ebenfalls) — die ADR nimmt sie unter *Konsequenzen* als Grenze hin; ein Fall, der sie verhindert, setzte D um.
+- Zusammenführen doppelter Bestandszeilen beim Upgrade — die ADR Nr. 3 lässt die übrigen Zeilen mit ihrem alten
+  Schlüssel zu Ende laufen; das Upgrade löscht und beendet keine Instanz und ergänzt weder Ereignisversion noch Urheber.
+- Koexistenz von Folgeinstanz und gewöhnlicher Instanz desselben Ereignisses — entschieden in
+  [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), von
+  [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) ausdrücklich nicht berührt.
+- Auslöser, Urheber, Korrelationssperre und Audit-Form der Folgeinstanz (`SPEC-401` Nr. 4 f) übrige Sätze,
+  `SPEC-123`) — sie bleiben; der Slice ändert allein Schlüssel und Bestehensprüfung.
+- Eigenänderungen der Instanz und `fieldDependencies` —
+  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Teil A — Spezifikation vor dem Code.** Der Architect beantwortet die Fragen aus §3 *Teil A* in
+      `spec/specification.md` (`SPEC-401` Nr. 4 f), `SPEC-124`, `SPEC-454` Nr. 11 samt Kollisionsregel und Tabelle der
+      Felder); der Commit liegt vor dem ersten Code-Commit, und Spezifikation, Sicht und
+      [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) widersprechen sich nicht.
+- [ ] **Kern und Fälle in `make test`.** `StartKey.followUp` und `insertFollowUp` folgen
+      [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 1 und Nr. 4; die Fälle der
+      Zustandstabelle in §3 sind grün, darunter: zwei Befehlsschritte bei derselben gesperrten Version — genau eine
+      Folgeinstanz, `followUpOf` nennt den ersten Schritt, das Audit des zweiten keine `followUpInstanceId`; erneut
+      erreichter Schritt nach dem Wegwechsel bei neuerer Version — zweite Folgeinstanz zum neuen Ereignis; eine
+      übernommene Bestandszeile mit alter Kennung und neuem Schlüssel verhindert eine zweite Anlage; Replay und
+      Rollback legen keine an. Der Referenzpaket-Fall (`revoke` nach dem Wechsel) erwartet genau eine Folgeinstanz,
+      im Kern-Fall und im Fall von `make e2e-embedded`.
+- [ ] **PostgreSQL in `make integration-test-blf-persistence-postgresql`.** Die wiederholte Einfügung derselben
+      Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) scheitert an
+      `(tenant_id, start_key)`; eine Folgeanlage zu einem anderen Ereignis derselben Elterninstanz gelingt. Der
+      Nachschritt des Upgrades bindet Bestandsfolgezeilen an den neuen Schlüssel, bei zwei und bei drei Zeilen mit
+      demselben neuen Schlüssel genau eine nach der Regel aus Teil A, ohne Instanz zu löschen oder zu beenden, ohne
+      gewöhnliche Zeilen zu berühren; ein zweiter Lauf ändert nichts.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit, nach Teil A, je Satz der dann geltenden
+      Fassung von `SPEC-401` Nr. 4 f), `SPEC-124` (Eindeutigkeit, `followUpOf`) und `SPEC-454` Nr. 11 (Schlüssel,
+      Upgrade, Kollisionsregel, Belegsatz) den Ausgang: Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Die
+      Zustandstabelle in §3 ist der Ausgangspunkt; Teil A kann Zellen hinzufügen.
+- [ ] Mutationen: Jede Mutation aus §3 ist in einer Wegwerfkopie des committeten Stands gefahren und rot; Ergebnis
+      je Mutation in §7.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
+      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
+      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+- [ ] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert den Fall
+      `ProzessStandwahlPostgresTest` unter `referenzanwendung/`): jedes E2E-Target nach Nr. 1 einmal, nacheinander,
+      auf dem Stand, der nach `main` geht; Exit und Commit in §7
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update: die
+      [Anleitung zum Registry-Upgrade](../../../referenzanwendung/registry-text-upgrade.md) nennt den Nachschritt für
+      Bestandsfolgezeilen und seine Kollisionsregel;
+      [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md) nennt die neuen Fälle
+      der Einheit (AGENTS.md §4); [`docs/user/regelpakete.md`](../../../user/regelpakete.md) sagt, dass je
+      Elterninstanz und Ereignis höchstens eine Folgeinstanz entsteht.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+### Teil A — Fragen an den Architect (vor dem Code)
+
+Der Architect entscheidet in der Spezifikation; der Implementer beginnt erst mit dem Commit von Teil A.
+
+1. **Kollisionsregel beim Upgrade** (`SPEC-454` Nr. 11,
+   [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 3: „nach einer
+   deterministischen Regel der Spezifikation“). Ergeben zwei oder mehr Bestandsfolgezeilen denselben neuen Schlüssel,
+   welche trägt ihn? Befund des Planners: `SPEC-124` führt **keine Anlagezeit** der Instanz; `triggerOccurredAt` ist
+   bei kollidierenden Zeilen gleich, weil sie dasselbe Ereignis tragen. Kandidaten:
+   - a) die kleinste `instanceId` (in SQL ohne Definition bestimmbar, aber ohne fachliche Bedeutung);
+   - b) die Zeile, deren `followUpOf.stepId` in der Definition zuerst kommt (fachlich die erste Anlage, verlangt aber
+     die Definition im Nachschritt; offen, ob die Reihenfolge der Schritte eindeutig ist, wenn ein Weg zurückführt);
+   - c) eine neu einzuführende Anlagezeit — scheidet für den Bestand aus, er hat keine;
+   - d) Abbruch des Upgrades mit Befund, wenn eine Kollision besteht — widerspricht dem Wortlaut der ADR Nr. 3
+     („genau eine … die übrigen behalten ihren bisherigen Schlüssel“) und bräuchte eine Folge-ADR.
+2. **Ort und Lauf des Nachschritts.** Eigener PostgreSQL-Nachschritt neben
+   `postgresql-process-start-key.sql` oder dessen Erweiterung? Der bestehende bindet allein Zeilen mit
+   `start_key IS NULL`; die Bestandsfolgezeilen tragen schon `["followUp", parentInstanceId, sourceStepId]`. Das
+   Upgrade ändert keine Spalte, also kein neutrales Schemapaar. Zu sagen: Erkennung einer Folgezeile (`follow_up_of`
+   gesetzt oder Form des Schlüssels), Idempotenz (ein zweiter Lauf und eine Zeile, die schon den neuen Schlüssel
+   trägt), Sperre der Tabelle, Reihenfolge zum bestehenden Nachschritt.
+3. **Bestehen am `start_key`** (Nr. 4 der ADR): Die Spezifikation sagt, ob der Kern das Bestehen über eine Abfrage am
+   Index `blf_process_instance_start` (`RecordStore.find`, `SPEC-446` Nr. 3 f)) oder über die Abweisung der Einfügung
+   (`RecordViolation` am Index) feststellt. Die Abweisung bricht die Transaktion in PostgreSQL ab, die Abfrage nicht;
+   der Implementer braucht die Festlegung, weil der Commit des Befehls bestehen bleiben muss.
+4. **Kennung einer neuen Folgeinstanz.** Bleibt sie aus Mandant und `start_key` abgeleitet (`nameUUIDFromBytes`)?
+   Mit dem neuen Schlüssel ändert sich die Kennung neuer Folgeinstanzen; eine übernommene Bestandszeile behält ihre.
+
+### Dateien
+
+Messbefehl für den Bestand der Fälle zur Folgeinstanz (auf dem Stand nach dem Merge von slice-544):
+`git grep -n -i 'folgeinstanz\|followUp\|Folgeanlage' -- '*Test.kt' '*Fixture.kt'`.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update (Architect, Teil A) | `SPEC-401` Nr. 4 f), `SPEC-124`, `SPEC-454` Nr. 11, Folgepflicht Spezifikation der ADR |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt` | update | `StartKey.followUp(parentInstanceId, triggerEventId)` und sein KDoc |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | `insertFollowUp`: Schlüssel aus der Ereigniskennung der gesperrten Version, Bestehen am `start_key` nach Teil A Frage 3, KDoc |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstancesTest.kt` | update | Textform des neuen Schlüssels (`SPEC-454` Nr. 11) |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahlTest.kt` | update | „Folgeinstanz bleibt eindeutig“ auf die neue Achse; neu: zwei Befehlsschritte bei derselben gesperrten Version; Bestandszeile mit alter Kennung und neuem Schlüssel; Referenzpaket-Fall prüfen ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary) |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechselTest.kt` | update | neu: erneut erreichter Schritt nach dem Wegwechsel bei neuerer Version legt eine zweite Folgeinstanz an |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/StandwahlFixture.kt` | update, falls nötig | Aufbau zweier Befehlsschritte und einer neueren Version |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | `revoke` nach dem Wechsel: genau eine Folgeinstanz statt zwei, KDoc nachgezogen; E2E-Auslöser |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/` (Nachschritt nach Teil A Frage 2) | neu oder update | Bindung der Bestandsfolgezeilen an den neuen Schlüssel mit Kollisionsregel |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/NeutralesUpgradeIntegrationTest.kt` | update | wiederholte Einfügung derselben Folgeanlage aus zweitem Schritt; anderes Ereignis gelingt; Upgrade mit Kollision zu zwei und drei Zeilen, ohne Kollision, gewöhnliche Zeile unberührt, zweiter Lauf |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachschritt und Kollisionsregel für den Betreiber |
+| `harness/sensors/integration-test.md` | update | neue Fälle der Einheit `blf-persistence-postgresql` (AGENTS.md §4) |
+| `docs/user/regelpakete.md` | update | höchstens eine Folgeinstanz je Elterninstanz und Ereignis |
+| `docs/developer/spec-abdeckung.md`, `stempel/*` | update (erzeugt) | Matrix aus `make spec-abdeckung`, Stempel der Läufe |
+
+### Zustandstabelle (Ausgangspunkt; Teil A kann Zellen hinzufügen)
+
+Achsen aus dem Wortlaut von [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 1
+bis 4 und `SPEC-401` Nr. 4 f): Schritt (erster · weiterer · erneut erreichter), gesperrte Version (dieselbe ·
+neuere), vorhandene Zeile (keine · neuer Schlüssel · übernommene Bestandszeile mit alter Kennung), Lauf (Commit ·
+Replay · Rollback); Upgrade: Zeilen je neuem Schlüssel (eine · zwei · drei), Zeilenart (Folge · gewöhnlich), Lauf
+(erster · zweiter). U = `make test`, I = `make integration-test-blf-persistence-postgresql`,
+D = `make e2e-embedded`.
+
+| # | Zustand | Erwartung | Fall | Mutation (muss rot werden) |
+|---|---|---|---|---|
+| 1 | erster Schritt, keine Zeile | Folgeinstanz mit Schlüssel `["followUp", parent, triggerEventId]`, `followUpOf` mit diesem Schritt, Audit nennt `followUpInstanceId` | U | Schlüssel mit `stepId` statt Ereigniskennung |
+| 2 | weiterer Schritt, dieselbe gesperrte Version | keine zweite Folgeinstanz, `followUpOf` unverändert, Audit ohne `followUpInstanceId` | U (neu), D Referenzpaket `revoke` | Audit nennt die Kennung auch bei bestehender Folgeinstanz; zweiter Schritt überschreibt `follow_up_of` |
+| 3 | erneut erreichter Schritt, neuere Version | zweite Folgeinstanz zum neuen Ereignis | U (neu) | Schlüssel aus der Ereignisversion der Elterninstanz statt der gesperrten |
+| 4 | übernommene Bestandszeile: alte Kennung, neuer Schlüssel | keine zweite Anlage | U (neu) | Bestehensprüfung über die abgeleitete `instanceId` statt `start_key` |
+| 5 | Replay, Rollback | keine Folgeinstanz, kein neuer Wiederholungsschlüssel | U (bestehend, nachgezogen) | — bestehende Mutationen aus slice-543 und slice-544 gelten fort |
+| 6 | PostgreSQL: zweite Einfügung, gleiche Elterninstanz und Ereignis | scheitert an `(tenant_id, start_key)` | I | Index ohne `start_key` (Fixture) |
+| 7 | PostgreSQL: andere Ereigniskennung derselben Elterninstanz | gelingt | I | — Gegenprobe zu 6 |
+| 8 | Upgrade: eine Folgezeile | neuer Schlüssel, Kennung bleibt | I | Nachschritt ausgelassen |
+| 9 | Upgrade: zwei und drei Zeilen, ein neuer Schlüssel | genau eine trägt ihn nach Teil A Frage 1, die übrigen behalten den alten, keine gelöscht oder beendet | I | Regel umgekehrt; Übrige gelöscht; Status geändert |
+| 10 | Upgrade: gewöhnliche Zeile | unberührt | I | Filter auf Folgezeilen entfernt |
+| 11 | Upgrade: zweiter Lauf | keine Änderung | I | Nachschritt bindet bei jedem Lauf neu (Kollision kippt) |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): alle drei Bedingungen —
+
+- [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) steht auf `Accepted` (der
+  Statuskopf der ADR);
+- [slice-544](../in-progress/slice-544-wegwechsel-mit-rueckwechselgrenze.md) liegt in `done/` und ist auf `main`
+  gemergt — er ändert dieselben Dateien und schreibt den Referenzpaket-Fall, den dieser Slice kippt;
+- kein Slice in `in-progress/` ändert
+  `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` (seine
+  Datei-Tabelle in §3 nennt die Datei).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Teil A Frage 1 fällt auf b) und verlangt die Definition im Nachschritt; dann geht
+  der Nachschritt samt Liefer-Punkt 3 in einen eigenen Slice, und dieser behält Teil A und Liefer-Punkt 2.
+- `in-progress` → `open` (blockiert): Teil A Frage 1 fällt auf d) (Abbruch des Upgrades); das widerspricht
+  [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 3 und wartet auf eine
+  Folge-ADR.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Alle Liefer-Punkte und Pflichten aus §2 abgehakt, Review-Report liegt vor, `make gates` und die E2E-Läufe aus §2 grün
+auf dem Stand, der nach `main` geht; die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Integrationsstempel von `blf-persistence-postgresql` wird beim Merge nach `main` von einem parallelen Slice
+  derselben Einheit überdeckt (`BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel`) — **Ausgang:** bei
+  Closure.
+- Der Referenzpaket-Fall liegt im Durchstich; eine Änderung dort verlängert ihn nicht, solange kein Fall mit eigener
+  Mandanten-Fixture hinzukommt (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`) — **Ausgang:** bei Closure,
+  mit der gemessenen Dauer von `make e2e-embedded`.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register.
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`); berührt sind
+`blf-process`, `blf-persistence-postgresql` und der Durchstich der Referenzanwendung, keine eigene Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register `../observations/BEO-ALL/` durchgegangen; Treffer für `*`:
+
+- `BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel` (offen, 1×) — Risiko in §6.
+- `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (offen, 4×) — Risiko in §6.
+- `BEO-ALL/abweichung-gedeckt-von-proposed-adr` und `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (beide verkörpert) —
+  getragen durch die Start-Bedingung in §4: Der Code weicht von der Eindeutigkeit aus
+  [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 6 erst ab, wenn die ablösende
+  Entscheidung angenommen ist.
+- `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` (verkörpert) — dieser Slice trägt die drei Folgepflichten der ADR.
+- `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` — der Referenzpaket-Fall schreibt bisher zwei
+  Folgeinstanzen fest; Liefer-Punkt 2 kippt ihn nach Teil A, nicht davor.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

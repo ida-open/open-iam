@@ -31,7 +31,8 @@ Kompatibilität und Migration der API),
 **Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
 (Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) ·
 [`LH-FA-62.a`](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), `SPEC-674` bis
-`SPEC-682` · `ARC-222`, `ARC-223`. Die Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in
+`SPEC-682` · `ARC-222`, `ARC-223` · gelesen für die minimale Umsetzung von `RestoreHold` für `iam`: `SPEC-451`,
+`SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3. Die Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in
 `blf-provisioning`.
 
 **Verantwortlich:** —
@@ -54,6 +55,16 @@ IAM-Provisionierung behält jede Zusage; die Extraktion entscheidet
 [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), die Technik steht in `SPEC-674` bis
 `SPEC-682`.
 
+**Minimale Umsetzung von `RestoreHold` für `iam`:** Damit zwischen diesem Slice und
+[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) kein Stand
+entsteht, in dem die Fachdomäne `iam` gemischte Aufträge ohne Umsetzung von `RestoreHold` bildet (`SPEC-677` Nr. 1 d))
+oder unter die Sperre nach `SPEC-680` Nr. 1 bis Nr. 3 fällt (`SPEC-680` Nr. 4), setzt dieser Slice `RestoreHold` für
+`iam` in `open-iam-provisioning` minimal um: `state` liefert `NONE`, weil vor slice-535 weder `RestartHold` noch
+`TargetPair.retainedHold` bestehen; `split` teilt die Operationen eines Auftrags nach `SPEC-451` nach `SPEC-674` Nr. 3
+d), sodass `kind` eines gemischten Auftrags aus `split` folgt (`SPEC-677` Nr. 1 d)) und die Prüfung f) über
+`RestoreHold` läuft, nicht nach `SPEC-680` Nr. 2. Ob diese Lesart `SPEC-674` Nr. 3 d), `SPEC-677` und `SPEC-680` Nr. 4
+trägt, prüft der Architect vor dem Code (§3 *Teil A*).
+
 **Herkunft:** Lastenheft 0.105.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige
 Provisionierung](../../cr/CR-fachdomaenenunabhaengige-provisionierung.md). Der Slice ist ein Schnitt mit
 Entscheidungsgegenstand und bleibt deshalb ein Slice; zeigen die Festlegungen mehr als drei Liefer-Punkte, gilt die
@@ -65,11 +76,11 @@ IAM-Komponente.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Umsetzung von `RestoreHold` für die Fachdomäne `iam` in `open-iam-provisioning` und die Wiederanlaufsperre der
-  IAM-Provisionierung (`RestartHold`, `HELD` in `ProvisioningOrderState`, `listHeld`, `releaseHeld`, `kind` eines
-  gemischten Auftrags der Fachdomäne `iam`) —
+- Der Ausbau der minimalen Umsetzung von `RestoreHold` für `iam` zur vollen (`state` mit `ACTIVE` aus `RestartHold`
+  und `RETAINED` aus `TargetPair.retainedHold`) und die Wiederanlaufsperre der IAM-Provisionierung (`RestartHold`,
+  `HELD` in `ProvisioningOrderState`, `listHeld`, `releaseHeld`) —
   [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), der nach
-  diesem Slice startet und gegen den Vertrag aus `blf-provisioning-api` baut;
+  diesem Slice startet und die Umsetzung aus diesem Slice übernimmt;
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) lässt die Sperre bei
   [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
@@ -110,23 +121,29 @@ Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC
 - [ ] **Vertrag `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` in `blf-provisioning-api`
       anlegen (`SPEC-674` Nr. 3 d)), Aufrufer der Prüfung f) im Worker von `blf-provisioning` (`SPEC-677` Nr. 2 f)):
       ohne Umsetzung prüft er nach `SPEC-680` Nr. 2, mit Umsetzung teilt er den Versuch; `kind` eines gemischten
-      Auftrags aus `split` (`SPEC-677` Nr. 1 d)). Die Umsetzung für die Fachdomäne `iam` trägt
+      Auftrags aus `split` (`SPEC-677` Nr. 1 d)). Minimale Umsetzung für die Fachdomäne `iam` in
+      `open-iam-provisioning` nach §1 und §3 *Teil A*: `state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d) auf dem
+      Auftrag nach `SPEC-451`, gebunden an die Fachdomäne `iam`; den Ausbau trägt
       [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
       Fälle: Beispiel-Fachdomäne ohne `RestoreHold` mit getrennten Aufträgen je Art; eine Umsetzung von `RestoreHold`
       im Test mit gemischtem Auftrag nach dem Restore, Entzug gesendet und verifiziert, erlaubender Teil `HELD`,
-      Compare-and-Set bei beendeter Sperre nach `PENDING`, `kind = EXTENDING` bei nicht leerem `permitting`.
+      Compare-and-Set bei beendeter Sperre nach `PENDING`, `kind = EXTENDING` bei nicht leerem `permitting`; Fachdomäne
+      `iam`: gemischter Auftrag mit `kind` aus `split`, Prüfung f) über `RestoreHold` ohne Zurückhalten, keine
+      `ProvisioningRestoreLock` für `iam` nach einem Restore mit Angabe.
 - [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
       Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
       unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] Teil A: Der Architect hat die Lesart der minimalen Umsetzung nach §3 *Teil A* bestätigt oder die Spezifikation
+      vor dem ersten Code-Commit präzisiert; der Beleg steht in §7.
 - [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und
       jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Konfliktsperre entfernt, Schreibbestätigung als
       Verifikation gewertet, Sperre bei unbekanntem Ausgang aufgehoben, Restore-Sperre der Fachdomäne entfernt,
-      Prüfung f) mit `RestoreHold` als Abweisung vor dem Schreibaufruf, IAM-Typ
+      Prüfung f) mit `RestoreHold` als Abweisung vor dem Schreibaufruf, `permitting` der Fachdomäne `iam` leer, IAM-Typ
       in der Bibliothek referenziert (a-check); je mit dem Fall, der rot wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
@@ -158,8 +175,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
 hier gar nicht.
 
-Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle hier, dann Code. Die Module nennt
-`SPEC-674`.
+Reihenfolge: erst das Spec-Review der Festlegungen und *Teil A*, dann Matrix und Satztabelle hier, dann Code. Die
+Module nennt `SPEC-674`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -168,6 +185,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | minimale Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (§1, *Teil A*; `SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d), `SPEC-680` Nr. 4) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `settings.gradle.kts`, BOM, a-check-Regeln | update | neue Module, Abhängigkeitsrichtung, `ARCH-NEG-38` und `ARCH-NEG-39` |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
@@ -183,11 +201,25 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam |
 | Zielfähigkeit | Wiederholung sicher · nicht sicher |
 | Initialisierung | mit Restore-Angabe · ohne |
-| `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` |
+| `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` · `iam` minimal (`NONE`) |
+| Operationen eines Auftrags von `iam` | allein einschränkend · allein erlaubend · gemischt · allein andere Attribute |
 | Komposition | ohne IAM · mit IAM |
 
 Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning | grep -c '\.kt$'` und `grep -rn
 'open-iam' --include=*.kts blf | head`.
+
+### Teil A — Lesart der minimalen Umsetzung für `iam` (Architect, vor dem Code)
+
+Der Architect prüft gegen den Wortlaut und hält das Ergebnis vor dem ersten Code-Commit fest; verlangt eine Antwort eine
+Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
+
+1. Trägt `SPEC-674` Nr. 3 d) eine Umsetzung für `iam`, deren `state` `NONE` liefert, solange weder `RestartHold` noch
+   `TargetPair.retainedHold` bestehen, oder verlangt der Satz „`ACTIVE` aus `RestartHold`, `RETAINED` aus
+   `TargetPair.retainedHold`“ beide Quellen schon mit der ersten Umsetzung?
+2. Erfüllt `split` nach `SPEC-674` Nr. 3 d) auf dem Auftrag nach `SPEC-451` (`restricting` nach `SPEC-137` Nr. 11 a),
+   `permitting` nach `SPEC-988` Nr. 3) die Bedingung von `SPEC-677` Nr. 1 d) für die gemischten Aufträge von `iam`?
+3. Hält der Zwischenstand `SPEC-680` Nr. 4 ein, wenn ein Restore mit Angabe für `iam` weder `ProvisioningRestoreLock`
+   noch `RestartHold` setzt, bis slice-535 `RestartHold` nach `SPEC-988` Nr. 2 baut?
 
 ## 4. Trigger
 
@@ -207,8 +239,10 @@ liegt flach unter `docs/plan/planning/` auf `main`).
   eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
   nicht angenommen.
-- `in-progress` → `open` (blockiert): Die Spezifikation legt den Stand der Fachdomäne `iam` ohne Umsetzung von
-  `RestoreHold` nicht fest (§6), und der Bau widerspräche `SPEC-677` Nr. 1 d) oder `SPEC-680` Nr. 4.
+- `in-progress` → `open` (blockiert): *Teil A* verneint eine der Fragen nach §3, und die Präzisierung, die die
+  minimale Umsetzung trägt, verlangt eine Zusage, die das Lastenheft nicht trägt; ein Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
+  nicht angenommen.
 
 ## 5. Closure-Trigger
 
@@ -226,14 +260,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` ändern
   ([slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), die
   übrigen Provisionierungs-Slices von `wave-005-iam` nach der [Roadmap](../in-progress/roadmap.md#nächste-wellen),
-  Connector-Slices), starten nach diesem Slice und lesen danach andere Pfade. Der Planner zieht deren §3 vor ihrem
-  Übergang nach `next/` nach.
-- Bis [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) setzt
-  die Fachdomäne `iam` `RestoreHold` nicht um. `SPEC-677` Nr. 1 d) lässt einen gemischten Auftrag nur einer Fachdomäne
-  mit `RestoreHold` zu, die Aufträge von `iam` sind je Paar gemischt (`SPEC-451`), und `SPEC-680` Nr. 4 schließt für
-  `iam` die Sperre nach Nr. 1 bis Nr. 3 aus. Den Stand der Fachdomäne `iam` zwischen beiden Slices (kein
-  `ProvisioningRestoreLock`, `kind` eines gemischten Auftrags ohne `split`) legt der Architect vor dem Start fest;
-  ohne Festlegung gilt die Rückführung `in-progress` → `open` nach §4.
+  [slice-519](slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md) aus
+  `wave-014-nachtraege-am-kern`, Connector-Slices), starten nach diesem Slice und lesen danach andere Pfade. Der Planner
+  zieht deren §3 vor ihrem Übergang nach `next/` nach.
+- Übergangsfrage: Ohne Umsetzung von `RestoreHold` für `iam` widerspräche der Stand zwischen diesem Slice und
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)
+  `SPEC-677` Nr. 1 d) (die Aufträge von `iam` sind je Paar gemischt, `SPEC-451`) und `SPEC-680` Nr. 4 (für `iam` keine
+  Sperre nach Nr. 1 bis Nr. 3). — **Ausgang:** entfallen durch Entscheidung des Operators vom 2026-12-18: Dieser Slice
+  liefert die minimale Umsetzung nach §1 (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), die Lesart prüft
+  der Architect in §3 *Teil A*; verneint er sie, gilt die Rückführung `in-progress` → `open` nach §4.
 - [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
   Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
   Paar Konflikt × Schutzmaßnahme.
