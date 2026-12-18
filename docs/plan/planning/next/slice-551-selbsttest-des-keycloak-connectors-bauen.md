@@ -76,11 +76,11 @@ keinen Träger.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein `listAccounts` — der Connector führt die Operation nicht; Träger ist
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), dessen Plan den Selbsttest
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), dessen Plan den Selbsttest
   vor dem Lesen nennt (Bestandsaufnahme `FAILED` mit `INVENTORY_FAILED`, kein Konto gilt als verschwunden).
 - Kein `administrativeRights` nach Nr. 8 g) — Feld der Bestandsaufnahme (`Inventory`), Träger slice-510.
 - Kein Szenario `KC-E2E-007` (g) — kein E2E-Lauf führt die `KC-E2E`-Szenarien heute aus; den Zuschnitt der
-  Keycloak-Nachweise trägt [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md), in
+  Keycloak-Nachweise trägt [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md), in
   dessen Tabelle `KC-E2E-007` (g) steht.
 - Keine Prüfung der Berechtigungen nach `SPEC-212`, der Rollen außerhalb von `realm-management` und der geschützten
   Gruppe — Nr. 9 e) nimmt sie aus.
