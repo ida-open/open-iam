@@ -167,12 +167,14 @@ class ProcessKernelLoadRejectionTest : ProcessKernelFixture() {
      * @spec SPEC-041 i) Ladeabweisung beim Start in einer Mutation
      */
     @Test
-    fun `eine Abweisung der Definition beim Start ist im Vorgang vermerkt`() {
+    fun `eine Abweisung der Definition beim Start ist im Vorgang vermerkt und ohne Vorgang nicht`() {
         val spaced = read.canonical.replaceFirst(":", ": ")
         LoadRejections.within {
             val failure = assertThrows<RejectedRulePackageLoad> { startWith(stand, spaced) }
             assertEquals(true, LoadRejections.noted(failure))
         }
+        val outside = assertThrows<RejectedRulePackageLoad> { startWith(stand, spaced) }
+        assertEquals(false, LoadRejections.noted(outside))
     }
 
     /**
