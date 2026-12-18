@@ -107,14 +107,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       c), `prepare` und `apply` der gebundenen Handler mit dem Fallback nach d), die Folgeinstanz nach f) ohne
       Wegwechsel. Fehlende Herkunft endet mit `PROVENANCE_MISSING` nach g), getrennt von der regulär gelöschten
       Ereignisversion und dem vorübergehenden Lesefehler. Das Audit-Ereignis trägt `processSelection` (`SPEC-123`), der
-      Decision Trace `processBasis` (`SPEC-456` Nr. 5) für diese Anlässe. Die Fälle folgen aus der Matrix in §3.
+      Decision Trace `processBasis` (`SPEC-456` Nr. 5) für diese Anlässe. Die Aktivierung ohne gebundenen
+      `ProcessCandidateCommandHandler` ist `PROCESS_DEFINITION_INVALID` (`SPEC-401` Nr. 3 b)). Die Fälle folgen aus
+      der Matrix in §3.
 - [ ] **Sperrfolge und Beispiel am produktiven Weg.** `AssignmentGate` hält die übergreifende Sperrfolge nach
       `SPEC-386` Nr. 6 beim Rollenentzug ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
-      R-16); Schritt und `ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den Objektzeilen, je Weg ein Fall,
+      R-16), auch unter der Standwahl; Schritt und `ProcessDispatch` sperren die Instanz `EXCLUSIVE` nach den
+      Objektzeilen, je Weg ein Fall,
       der bei vertauschter Folge rot wird. Das Beispiel aus §1 läuft in beiden Reihenfolgen mit erzwungener
       Reihenfolge am produktiven `advance` in `make e2e-embedded`: keine Zuweisung an P2,
       `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401` Nr. 4 h) letzter Satz zeigt, dass der Commit
-      bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen Ausführung von O entspricht.
+      bei Zählerstand und Wirkungs-Audit der alleinigen Ausführung von O entspricht; die Tresorreferenzen trägt
+      [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md). Der Durchstich „Herkunft“ aus der
+      Fitness Function von [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) läuft ebenso
+      in `make e2e-embedded`, mit dauerhafter Lücke, gelöschter Ausgangsversion und aufgeräumter Outbox.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -217,6 +223,49 @@ Wirkung, die der gewählte Weg verlangte, und keine Folgeinstanz nach f) bei Wah
 trägt, hat ihr eigenes `ObjectChanged.v2` und damit eine eigene Instanz, soweit der Auslöser sie trifft. Der Ausgang
 steht als `FAILED` an der Instanz und im Log; ein Audit-Ereignis schreibt er nicht.
 
+### Entscheidungen des Architects nach dem Review (2026-12-18)
+
+Plan-Änderung nach dem [Code-Review](../../../reviews/2026-12-18-slice-543-code.md) und der
+[Verifikation](../../../reviews/2026-12-18-slice-543-verifikation.md). Keine neue ADR: Nr. 1 schärft die
+Spezifikation, Nr. 2 und Nr. 4 ändern den Plan, Nr. 3 bestätigt die Spezifikation.
+
+1. **Sperrfolge der Zuweisungsschranke unter der Standwahl (F-6): Spezifikation geschärft.** Die vertauschte Folge
+   ist nicht zulässig. `SPEC-386` Nr. 6 verlangt die Reihenfolge auch für die Sperren nach der Wahl untereinander,
+   `SPEC-309` Nr. 3 a) die Serialisierung vor den Prüfungen. Eine Prüfung vor der Sperre läse gegen einen
+   gleichzeitigen Schreiber an einer anderen Identität derselben Person einen überholten Stand. `SPEC-401` Nr. 3 b)
+   („schreibt nichts“) ließ offen, wie das ohne Erhöhung geht; der Satz steht jetzt dort, mit der Operation `lock`
+   nach `SPEC-341` Nr. 11 c). Folge: `prepare` nimmt die Sperren von `execute` in dessen Reihenfolge. Bei
+   `ASSIGN_ROLE` sind das der Zähler der Zuordnungen, `lock` für Identität und Person wie `serialize`, danach die
+   Prüfungen mit der Identitätszeile. Bei `END_ASSIGNMENT` sind es `openEnd`, `lock`, danach die Zuweisungszeile
+   `EXCLUSIVE`. `apply` ruft `advance` vor dem Schreiben, beim vorbereiteten `NO_EFFECT` nicht. `lock` kommt in den
+   Vertrag `AssignmentRevision` (`open-iam-api`); der Signaturstand zieht nach. Die Mutation „`prepare` von N
+   schreibt“ bleibt rot, denn `lock` erhöht nicht. Der Vergleich der Fallback-Probe liest einen fehlenden Zähler als
+   0. Verworfen: `advance` in `prepare`, denn der verworfene Versuch von N änderte den Zählerstand gegen Nr. 4 h). Die
+   vertauschte Folge mit `CONFLICT` als Ausweg ist ebenfalls verworfen: Der Satz zum Deadlock in Nr. 4 d) deckt die
+   Wiederholung, nicht die Prüfung auf überholtem Stand.
+2. **Tresorreferenzen der Fallback-Probe (V-2, F-3): Liefer-Punkt 3 eingeschränkt.** Kein gebauter Befehl mit
+   `prepare` und `apply` schreibt Attributwerte; Tresorreferenzen entstehen erst mit einem Objektbefehl. Der Vergleich
+   nach `SPEC-401` Nr. 4 h) letzter Satz umfasst hier Zählerstand und Wirkungs-Audit. Die Tresorreferenzen trägt
+   [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) im Liefer-Punkt „Durchstich“.
+3. **Aktivierung ohne Kandidaten-Handler (F-4): Spezifikation bestätigt, Bau in diesem Slice.** `SPEC-401` Nr. 3 b)
+   legt fest: Für eine Befehlsart unter Nr. 4 ohne gebundenen `ProcessCandidateCommandHandler` ist die Aktivierung
+   `PROCESS_DEFINITION_INVALID`. Ein Kern ohne `standwahl` kann Nr. 4 nicht ausführen; für ihn ist keine Befehlsart
+   unter Nr. 4 gebunden. Folge: Lesen und Aktivieren einer Definition mit Auslöser `ObjectChanged.v2` weisen jeden
+   `APPLY_COMMAND` ab, dessen Befehlsart keinen solchen Handler hat oder dessen Kern ohne `standwahl` läuft. Wie die
+   Prüfung davon erfährt, wählt der Implementer; ändert das `blf-api`, zieht der Signaturstand nach. Erreicht ein
+   solcher Schritt dennoch die Ausführung, endet er auf dem bestehenden Weg „kein Handler gebunden“, nie mit
+   `execute`. Andere Auslöser und Activities behalten `execute`. `REQUEST_ASSIGNMENT` ist ohne Handler schon
+   abgewiesen.
+4. **Durchstich „Herkunft“ der Fitness Function von
+   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) (F-11): in diesem Slice.** Kein
+   anderer Slice trägt `SPEC-401` Nr. 4 g); slice-544 und slice-545 schließen es mit Verweis hierher aus. Ein Fall im
+   Durchstich der Standwahl hält drei Ausgänge an PostgreSQL. Die dauerhafte Lücke, ein Beleg der Ereignisversion per
+   SQL in der Fixture entfernt, endet in `FAILED` mit Audit `PROVENANCE_MISSING`. Die regulär gelöschte
+   Ausgangsversion folgt `EVALUATION_ERROR`. Der über den vorhandenen Aufräumweg entfernte Outbox-Eintrag mit Beleg
+   bleibt verarbeitbar. Akzeptiertes Negativ: die Lesestörung an PostgreSQL. Ohne Fehlerhaken im Hauptcode lässt
+   sie sich dort nicht stellen. Über die Wiederholung entscheidet allein der Kern, und den Weg hält der Fall
+   „vorübergehender Lesefehler“ in `make test`.
+
 ### Startabgleich vor dem Code (2026-12-18, Implementer)
 
 Gemessen am Stand `0795ce554`:
@@ -270,6 +319,8 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
 | Sperrfolge | Objekt `EXCLUSIVE` vor der Versionslesung, Instanz `EXCLUSIVE` danach (`SPEC-386` Nr. 6, `SPEC-454` Nr. 11) | „Sperrfolge des Schritts“ | Reihenfolge vertauscht |
 | Sperrfolge `ProcessDispatch` | Instanz `EXCLUSIVE` vor dem Schreiben | Fall in `ProcessDispatch`-Tests | Sperre auf `NONE` |
 | Sperrfolge `AssignmentGate` beim Entzug | Rechtezähler vor `assignmentRevision` vor Objektzeilen (`SPEC-386` Nr. 6, R-16) | Fall in `open-iam-access` | Reihenfolge vertauscht |
+| Sperrfolge `AssignmentGate` unter der Standwahl | `prepare` sperrt die `assignmentRevision` mit `lock` vor Identitäts- bzw. Zuweisungszeile, `apply` erhöht sie, `NO_EFFECT` nicht (`SPEC-401` Nr. 3 b), `SPEC-341` Nr. 11 c)) | Fälle in `AssignmentGateTest` | `lock` nach der Zeile oder `advance` in `prepare` |
+| Aktivierung ohne Kandidaten-Handler | `PROCESS_DEFINITION_INVALID` bei einfachem Handler und bei Kern ohne `standwahl`; anderer Auslöser aktiviert (`SPEC-401` Nr. 3 b)) | Fall in `make test` | Rückfall auf `execute` |
 
 **Sätze ohne eigenen Fall:**
 
@@ -371,9 +422,8 @@ Zu den Zeilen der Tabelle, die der erste Teil offen ließ:
 - Sperrfolge `AssignmentGate` beim Entzug: `execute` öffnet die Prüfung (Zuordnungszähler), erhöht die
   `assignmentRevision` und liest dann die Zuweisung `EXCLUSIVE`; der Fall „Beenden mit Rechteprüfung öffnet sie vor
   assignmentRevision …“ hält die Folge. Den Rechtezähler davor nimmt der Kern als erste Anweisung des Schritts
-  (`ADVANCE` für `END_ASSIGNMENT`). Unter der Standwahl liest `prepare` die Zuweisung vor der `assignmentRevision`,
-  die erst `apply` erhöht; `SPEC-401` Nr. 4 d) lässt die Sperren nach der Wahl zu, ein Deadlock ist `CONFLICT` mit
-  Wiederholung.
+  (`ADVANCE` für `END_ASSIGNMENT`). Unter der Standwahl gilt dieselbe Folge mit `lock` in `prepare` und `advance` in
+  `apply` ([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18) Nr. 1).
 - Beispiel aus §1 im Durchstich: `ProzessStandwahlPostgresTest` (beide Reihenfolgen, erzwungen über die Frist der
   zweiten Instanz). Kompiliert; der Lauf ist der E2E-Lauf an der Closure.
 - Die Matrix aus `make spec-abdeckung` liegt mit dem letzten Commit des Zweigs vor.
@@ -416,9 +466,10 @@ Beide Läufe teilen die Schritte 1 bis 3; der Probelauf hat Schritt 4, der Vergl
    der Principal-Zuordnungen (`iam_principal_state`) und der Zustand von I (`COMPLETED`). Allein der Probelauf hat
    `PROCESS_STEP_SELECTION`.
 
-Grenze: Tresorreferenzen. Die Komposition der Probe führt kein pseudonymisiertes Attribut, also entstehen in keinem Lauf
-welche, und der Fall vergleicht sie nicht. `ASSIGN_ROLE` schreibt keine Attributwerte. Der Satz „bei Tresorreferenzen“
-hat damit in dieser Probe keinen Gegenstand.
+Grenze: Tresorreferenzen. Kein gebauter Befehl mit `prepare` und `apply` schreibt Attributwerte, also entstehen in
+keinem Lauf welche, und der Fall vergleicht sie nicht. Träger ist
+[slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18) Nr. 2).
 
 Mutationen, die den Fall rot machen müssen. Sie sind bisher nicht gesehen, denn der Fall läuft allein mit
 `make e2e-embedded` an der Closure:
@@ -489,7 +540,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
+- **Was ging anders als geplant:** Plan-Änderung nach dem Review: Liefer-Punkt 3 ohne Tresorreferenzen, mit dem
+  Durchstich „Herkunft“; Sperrfolge unter der Standwahl und Abweisung ohne Kandidaten-Handler
+  ([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18)). Übriges offen bis
+  zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
 - **Folge-Slices:** offen bis zur Closure.
