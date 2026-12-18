@@ -93,7 +93,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `spec/specification.md` (`SPEC-401` Nr. 4 f), `SPEC-124`, `SPEC-454` Nr. 11 samt Kollisionsregel und Tabelle der
       Felder); der Commit liegt vor dem ersten Code-Commit, und Spezifikation, Sicht und
       [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) widersprechen sich nicht.
-- [ ] **Kern und Fälle in `make test`.** `StartKey.followUp` und `insertFollowUp` folgen
+- [x] **Kern und Fälle in `make test`.** `StartKey.followUp` und `insertFollowUp` folgen
       [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 1 und Nr. 4; die Fälle der
       Zustandstabelle in §3 sind grün, darunter: zwei Befehlsschritte bei derselben gesperrten Version — genau eine
       Folgeinstanz, `followUpOf` nennt den ersten Schritt, das Audit des zweiten keine `followUpInstanceId`; erneut
@@ -101,7 +101,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       übernommene Bestandszeile mit alter Kennung und neuem Schlüssel verhindert eine zweite Anlage; Replay und
       Rollback legen keine an. Der Referenzpaket-Fall (`revoke` nach dem Wechsel) erwartet genau eine Folgeinstanz,
       im Kern-Fall und im Fall von `make e2e-embedded`.
-- [ ] **PostgreSQL in `make integration-test-blf-persistence-postgresql`.** Die wiederholte Einfügung derselben
+- [x] **PostgreSQL in `make integration-test-blf-persistence-postgresql`.** Die wiederholte Einfügung derselben
       Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) scheitert an
       `(tenant_id, start_key)`; eine Folgeanlage zu einem anderen Ereignis derselben Elterninstanz gelingt. Der
       Nachschritt des Upgrades bindet Bestandsfolgezeilen an den neuen Schlüssel, bei zwei und bei drei Zeilen mit
@@ -114,34 +114,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Fassung von `SPEC-401` Nr. 4 f), `SPEC-124` (Eindeutigkeit, `followUpOf`) und `SPEC-454` Nr. 11 (Schlüssel,
       Upgrade, Kollisionsregel, Belegsatz) den Ausgang: Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Die
       Zustandstabelle in §3 ist der Ausgangspunkt; Teil A kann Zellen hinzufügen.
-- [ ] Mutationen: Jede Mutation aus §3 ist in einer Wegwerfkopie des committeten Stands gefahren und rot; Ergebnis
+- [x] Mutationen: Jede Mutation aus §3 ist in einer Wegwerfkopie des committeten Stands gefahren und rot; Ergebnis
       je Mutation in §3 (Tabelle „Mutationsproben“).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert den Fall
+- [x] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert den Fall
       `ProzessStandwahlPostgresTest` unter `referenzanwendung/`): jedes E2E-Target nach Nr. 1 einmal, nacheinander,
       auf dem Stand, der nach `main` geht; Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: die
+- [x] Doku-Update: die
       [Anleitung zum Registry-Upgrade](../../../referenzanwendung/registry-text-upgrade.md) nennt den Nachschritt für
       Bestandsfolgezeilen und seine Kollisionsregel;
       [`harness/sensors/integration-test.md`](../../../../harness/sensors/integration-test.md) nennt die neuen Fälle
       der Einheit (AGENTS.md §4); [`docs/user/regelpakete.md`](../../../user/regelpakete.md) sagt, dass je
       Elterninstanz und Ereignis höchstens eine Folgeinstanz entsteht.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -420,7 +420,125 @@ dasteht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register.
 
-Offen bis zur Closure.
+**Ergebnis.** Eine Folgeinstanz ist je Mandant, Elterninstanz und Ereigniskennung der gesperrten Version eindeutig
+([ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) Nr. 1 bis 4): `StartKey.followUp`
+bildet den Schlüssel aus der Ereigniskennung der gesperrten Version, `insertFollowUp` entscheidet über das Bestehen per
+`find` am Index `blf_process_instance_start`, `followUpOf` nennt den Schritt der ersten Anlage. Der Nachschritt
+`postgresql-process-follow-up-key.sql` bindet Bestandsfolgezeilen an den Folgeschlüssel, bei gleichem Schlüssel die
+mit der kleinsten `instance_id`, je Mandant. Der Referenzpaket-Fall (`revoke` nach dem Wechsel) endet unter PostgreSQL
+mit genau einer Folgeinstanz.
+
+**Belege.** [Spec-Review](../../../reviews/2026-12-18-slice-555-spec.md),
+[Spec-Nachschau](../../../reviews/2026-12-18-slice-555-spec-nachschau.md),
+[Code-Review](../../../reviews/2026-12-18-slice-555-code.md),
+[Verifikation](../../../reviews/2026-12-18-slice-555-verifikation.md). Die Nachbesserung nach Review und Verifikation
+(`14380191b` bis `f006383bf`) hat keine Nachschau; die Closure hat sie lesend gegen die Befunde und `SPEC-454` Nr. 11
+geprüft (unten).
+
+**DoD.** `main` ist in `8f7785919` in den Zweig gemergt. Konflikte: `ProcessKernelFixture.kt` (`main` filtert `find`
+nach dem Mandanten der Zeile; der Zweig `find` am Index `blf_process_instance_start`) — gelöst mit beiden, der
+Startindex filtert jetzt wie der echte Index `(tenant_id, start_key)` auch nach dem Mandanten; `spec/specification.md`
+(Historie) — beide Zeilenblöcke behalten; die Matrix neu erzeugt. Danach `make gates` Exit 0, `make umzugsbilanz`
+darin Basis `9471ccd59`, Fälle 3101 → 3109, bilanzpflichtig 0, Befunde 0; Stempel in `918602a1e`. `make stempel-check`
+Exit 0, „Selbstprobe und Stempel gueltig“, keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make integration-test` lief nicht.
+`make spec-abdeckung` Exit 0, 2682 Fälle mit Kennung, 0 Befunde, Matrix in `69c47d4fa`. Die Ergebnisse der Mutationen
+stehen in §3 (Tabelle „Mutationsproben“), jede rot.
+
+**E2E an der Closure** (`SPEC-542` Anm. 10 Nr. 7,
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), nacheinander auf `69c47d4fa`, dem
+Stand nach dem letzten Merge von `main`; danach ändern sich nur diese Notiz, die DoD, das Register und die
+Planungsdokumente:
+
+| Target | Exit | Fälle | Dauer |
+|---|---|---|---|
+| `make e2e-embedded` | 0 | 181, keiner rot oder übersprungen; darunter `ProzessStandwahlPostgresTest` 4 mit „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2“ (Zelle 2, D) | 324 s |
+| `make keycloak-e2e-embedded` | 0 | 12 im Lauf `keycloak`, 1 im Lauf `ganzer-weg`, keiner rot | 162 s |
+
+**Nachbesserung gegen Befunde und Spezifikation (Closure, lesend).** Die Zeile in `harness/README.md` §Sensors nennt
+„Folgeschlüssel samt Upgrade“ (Code-Review F-1, Verifikation F-1). „Folgeinstanz bleibt eindeutig“ baut eine echte
+Bestandsfolgezeile (`follow_up_of` an `assign`, Auslöser und Version der gesperrten Version 2), das KDoc sagt dasselbe
+(Code-Review F-2). „Nachschritt vergibt den Folgeschluessel je Mandant“ trennt beide Bedingungen des Mandanten; der
+Aufbau rechnet durch: `freiA`/`freiB` erhalten den Schlüssel je in ihrem Mandanten, `altA` bleibt wegen `traegerA`,
+`altB` erhält ihn (Code-Review F-4, Verifikation F-4, Zelle 15). Der Filter `follow_up_of ->> 'instanceId' IS NOT NULL`
+(Code-Review F-3, Zelle 16) erfasst genau die Zeilen, die `SPEC-454` Nr. 11 nennt: Der Satz bindet „jede Zeile mit
+`follow_up_of` … an“ den Folgeschlüssel „aus `follow_up_of.instanceId` und `trigger_event_id`“, und die Feldzeile
+bestimmt `followUpOf` als „Elterninstanz und Schritt der ersten Anlage“. Ein Wert ohne `instanceId` oder mit JSON-`null`
+nennt keine Elterninstanz, ist also kein `followUpOf` im Sinn der Stelle, und für ihn gibt es keinen Folgeschlüssel,
+an den der Satz binden könnte. `trigger_event_id` ist `required` (Schema `blf-process.yaml`), der zweite Teil des
+Schlüssels fehlt nie. Ohne den Filter setzte der Nachschritt `start_key` solcher Zeilen auf SQL-NULL, was keine Stelle
+zulässt. Der Kern schreibt die Form nicht; Anleitung und Sensor-Beschreibung nennen sie. Keine Abweichung vom Code zur
+Spezifikation.
+
+**Befunde und ihr Ausgang.**
+
+- Spec-Review F-1 (Mutation am Ersatz-Speicher nicht beobachtbar): behoben in Teil A; `StandwahlFixture` bildet Index
+  und Abbruchzustand nach (`SPEC-446` Nr. 3 g)), Mutation Zelle 14 rot.
+- Spec-Review F-2 (Ersatz-Speicher nicht in der Datei-Tabelle): behoben, beide in §3.
+- Spec-Review F-3 (Folge eines Kerns vor dem Nachschritt unbenannt): behoben; `SPEC-454` Nr. 11 und die Anleitung zum
+  Registry-Upgrade nennen sie, Zelle 12 hält den Nachzustand; kein Wächter, begründet in §3 Teil A Frage 2.
+- Spec-Review F-4 (Textform nicht an den Kern gebunden): behoben, Zelle 8 gegen `CanonicalJson`.
+- Spec-Review F-5 (Zeitbezug statt Merkmal): behoben, `SPEC-124` nennt das Merkmal des Schlüssels.
+- Spec-Nachschau N-1 (gebundenes Double hält den Abbruchzustand nach `RecordViolation` nicht): *weiter offen*,
+  außerhalb von §1 (Testkit); Träger
+  [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md), dessen Ziel den
+  Vertragsfall zu `SPEC-446` Nr. 3 g) für Adapter und Double nennt; in
+  [wave-004-kern](../wave-004-kern.md) §4 aufgenommen.
+- Spec-Nachschau N-2 (eigener Fake ohne Vermerk): behoben, §3 Teil A Frage 3 nennt Abweichung, Grund und Grenze.
+- Spec-Nachschau N-3 (Ausnahme an einer Stelle, Gegenstelle unbedingt): behoben in Teil A, `SPEC-401` Nr. 4 f) nennt
+  die Bedingung „wenn eine ihren Folgeschlüssel trägt“.
+- Spec-Nachschau N-4 (Datei-Tabelle hinter der Entscheidung): behoben.
+- Spec-Nachschau N-5 (Mutation ohne erreichbaren Aufbau): behoben, die Mutation entfällt mit Grund in §3 (Zelle 8).
+- Code-Review F-1, Verifikation F-1 (Sensor-Zeile): behoben, siehe oben.
+- Code-Review F-2 (Aufbau weicht vom KDoc ab): behoben; die Mutationen der Zellen 1 bis 4 und 14 liefen danach erneut
+  rot.
+- Code-Review F-3 (`follow_up_of` ohne `instanceId`): behoben, Zelle 16 mit roter Mutation.
+- Code-Review F-4, Verifikation F-4 (Mandant im Nachschritt ohne Fall): behoben, Zelle 15 mit zwei roten Mutationen.
+- Verifikation F-2 (`main` weiter): geschlossen durch Merge, Gates, Stempel, Matrix und E2E oben.
+- Verifikation F-3 (kein Fall zählt nach einem Replay die Folgeinstanzen): ohne Fall, mit Begründung: Die Replay-Fälle
+  zeigen, dass der Replay-Pfad die Standwahl und damit `insertFollowUp` nicht erreicht (keine Vorbereitung, keine
+  Sperre des Objekts, kein Auswahl-Audit); ein Zählen dahinter würde unter keiner Mutation rot, weil eine erreichte
+  Bestehensprüfung die vorhandene Folgeinstanz fände. Die Grenze steht in §3. Kein behebbarer Befund offen.
+
+**Risiken aus §6.**
+
+1. Integrationsstempel von `blf-persistence-postgresql` beim Merge nach `main` überdeckt: *entfallen*. `main` hat den
+   Stempel seit der Basis nicht geändert (`git diff --name-only HEAD...main` vor dem Merge nennt ihn nicht); nach dem
+   Merge ist er gültig. Läuft vor dem Merge nach `main` ein anderer Slice derselben Einheit dort ein, gilt der Merge von
+   `main` an der Closure erneut.
+2. Dauer der Durchstiche: *entfallen*. Der Slice hängt keinen Fall mit eigener Mandanten-Fixture an; `make e2e-embedded`
+   324 s bei 181 Fällen, Fallzahl gleich dem Lauf an der Closure von slice-544.
+
+**Lerneintrag.**
+
+- *Neuer Sensor, mit Träger:* Ein Vertragsfall der Persistenz-Ports hält `SPEC-446` Nr. 3 g) — nach einer abgefangenen
+  `RecordViolation` schreibt `execute` nichts fest —, und Adapter und gebundenes Double bestehen ihn. Ohne ihn besteht
+  ein Modul, das die Verletzung fängt, `make test` gegen das Double, und unter PostgreSQL geht sein Commit verloren;
+  hier fiel es nur auf, weil der eigene Ersatz-Speicher des Kerns den Abbruchzustand nachbilden musste. Träger
+  [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md).
+
+**Beobachtungs-Register.** `evidence/slice-555.md` angelegt in:
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (Spec-Review F-1, F-4; Code-Review F-3, F-4; Verifikation F-4), verkörpert;
+- `BEO-ALL/fake-eines-ports-ohne-vertragslauf` (Spec-Nachschau N-2; Mandant des Startindex beim Merge), verkörpert;
+- `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (Spec-Nachschau N-1), verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Spec-Review F-2, Spec-Nachschau N-4), verkörpert;
+- `BEO-ALL/auslassung-ohne-benennung` (Spec-Review F-3, Verifikation F-3), verkörpert;
+- `BEO-ALL/praezisierung-quantifiziert-weiter-als-ihr-traeger` (Spec-Nachschau N-3), verkörpert;
+- `BEO-ALL/spezifikation-nennt-planungsstand` (Spec-Review F-5), offen;
+- `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (Spec-Nachschau N-5), verkörpert;
+- `BEO-ALL/target-zeile-hinter-dem-inhalt` (Code-Review F-1, Verifikation F-1), verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Code-Review F-2), verkörpert;
+- `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (Verifikation F-2), verkörpert.
+
+Kein Eintrag erreicht mit diesem Slice genau 3×.
+
+**Folge-Slices.** Keiner neu. Träger besteht: slice-557 (Spec-Nachschau N-1, Lerneintrag).
+
+**Was ging anders als geplant:** Nach Review und Verifikation kamen zwei Zellen (15, 16) und die echte
+Bestandsfolgezeile in Zelle 4 dazu, ohne Nachschau; die Closure prüfte sie lesend. Der Merge von `main` gab dem
+Startindex des Ersatz-Speichers in `ProcessKernelFixture` den Mandanten. Die Closure ging nicht an den Implementer
+zurück.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
