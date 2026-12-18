@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-440` Nr. 6 h) · `SPEC-041` e) und h) · `SPEC-354` · `SPEC-486` Nr. 1 a) · `SPEC-454` Nr. 4 und Nr. 7 ·
 `SPEC-462` Nr. 1 a), Nr. 4 und Nr. 6 e) · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 e).
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-444`
 
 **Autor:** Claude (Planner, Closure von
 [slice-418](../done/wave-011-testabdeckung/slice-418-testkommentare-von-catalog-process-rules-und-security-in-tag-form-bringen.md)).
