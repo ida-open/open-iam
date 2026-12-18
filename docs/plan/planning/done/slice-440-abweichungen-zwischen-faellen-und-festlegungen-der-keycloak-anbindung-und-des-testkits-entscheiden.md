@@ -370,7 +370,7 @@ dasteht.
   und entziehen, entgegen `SPEC-220` Nr. 6 a) und
   [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) e) (Nachschau zum Code-Review
   N-1, Verifikation V-1). — **Ausgang:** eingetreten. Folge-Slice
-  [slice-548](../next/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md): Die
+  [slice-548](../in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md): Die
   Prüfung der Positivliste weist jeden Rollennamen ab, der nur unter einer anderen Sprachumgebung dem Namen der
   Standard-Rolle gleicht, mit Fall und Mutation; vorab legt der Architect die Abweisung in `SPEC-220` Nr. 6 a) fest.
 - V-2 (Verifikation): Der Satz von `SPEC-220` Nr. 6 a), dass der Connector die Standard-Rolle nicht in `listAccounts`
@@ -463,7 +463,7 @@ Nr. 1 und Nr. 5 das Verhalten des Connectors ändern, den das Target fährt.
     Realm in Kleinschreibung, „so bildet Keycloak ihn“; unter einer Sprachumgebung wie der türkischen bildet Keycloak
     ihn anders, und keine Stelle sagt, was der Connector mit einem solchen Namen in Positivliste und Zielvorgabe tut.
     Träger:
-    [slice-548](../next/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md), Teil A
+    [slice-548](../in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md), Teil A
     (Architect, Vorbedingung vor dem Code) und Teil B (Fall und Mutation); Register
     `BEO-ALL/vorausgesetztes-verhalten-des-ziels-nicht-benannt`.
   - *Neue Klasse, gezählt:* `BEO-ALL/risiko-mit-ausgang-einer-bedrohung` — ein Slice-Risiko mit „akzeptiert, ohne
@@ -496,7 +496,7 @@ Nr. 1 und Nr. 5 das Verhalten des Connectors ändern, den das Target fährt.
   V-4 (INFO): Der Integrationsfall zu Realm `master` in `apply` lief unter keiner Mutation, er prüft denselben Init von
   `Call` wie der Unit-Fall, der unter M6 und M6b rot ist; keine Stelle ohne roten Fall.
 - **Folge-Slices:**
-  [slice-548](../next/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md)
+  [slice-548](../in-progress/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md)
   (Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen) — ist eine Datei in `open/`, eingetragen in
   [wave-004-kern](../wave-004-kern.md). Getragen von bestehenden Slices, je mit dem Satz im Plan (oben): slice-247,
   slice-510, slice-250 und die Zeile `wave-006-adapter`.
