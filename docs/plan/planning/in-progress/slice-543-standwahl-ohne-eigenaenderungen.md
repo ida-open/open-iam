@@ -239,8 +239,9 @@ Spezifikation, Nr. 2 und Nr. 4 ändern den Plan, Nr. 3 bestätigt die Spezifikat
    Prüfungen mit der Identitätszeile. Bei `END_ASSIGNMENT` sind es `openEnd`, `lock`, danach die Zuweisungszeile
    `EXCLUSIVE`. `apply` ruft `advance` vor dem Schreiben, beim vorbereiteten `NO_EFFECT` nicht. `lock` kommt in den
    Vertrag `AssignmentRevision` (`open-iam-api`); der Signaturstand zieht nach. Die Mutation „`prepare` von N
-   schreibt“ bleibt rot, denn `lock` erhöht nicht. Der Vergleich der Fallback-Probe liest einen fehlenden Zähler als
-   0. Verworfen: `advance` in `prepare`, denn der verworfene Versuch von N änderte den Zählerstand gegen Nr. 4 h). Die
+   schreibt“ bleibt rot, denn `lock` erhöht nicht. `lock` sperrt den Schlüssel auch ohne Datensatz und legt keinen
+   an; die Fallback-Probe vergleicht die Zählerdatensätze je Identität, also auch, dass N keinen anlegt. Verworfen:
+   `advance` in `prepare`, denn der verworfene Versuch von N änderte den Zählerstand gegen Nr. 4 h). Die
    vertauschte Folge mit `CONFLICT` als Ausweg ist ebenfalls verworfen: Der Satz zum Deadlock in Nr. 4 d) deckt die
    Wiederholung, nicht die Prüfung auf überholtem Stand.
 2. **Tresorreferenzen der Fallback-Probe (V-2, F-3): Liefer-Punkt 3 eingeschränkt.** Kein gebauter Befehl mit
@@ -319,6 +320,7 @@ einem gebundenen `ProcessCandidateCommandHandler`. Die Fälle stehen in `Process
 | Sperrfolge | Objekt `EXCLUSIVE` vor der Versionslesung, Instanz `EXCLUSIVE` danach (`SPEC-386` Nr. 6, `SPEC-454` Nr. 11) | „Sperrfolge des Schritts“ | Reihenfolge vertauscht |
 | Sperrfolge `ProcessDispatch` | Instanz `EXCLUSIVE` vor dem Schreiben | Fall in `ProcessDispatch`-Tests | Sperre auf `NONE` |
 | Sperrfolge `AssignmentGate` beim Entzug | Rechtezähler vor `assignmentRevision` vor Objektzeilen (`SPEC-386` Nr. 6, R-16) | Fall in `open-iam-access` | Reihenfolge vertauscht |
+| `AssignmentRevision.lock` | ausschließlich je Schlüssel, aufsteigend nach `identityId`, ohne Erhöhung und ohne Anlage, auch ohne Datensatz (`SPEC-341` Nr. 11 c)) | Fall in `AssignmentRevisionTest` (`make test`) am aufzeichnenden Satzspeicher wie der Fall zu `advance`; die Schlüsselsperre ohne Datensatz an PostgreSQL hält `PostgresRecordLocksTest` (`SPEC-446` Nr. 3 d)) | `lock` mit `NONE`, absteigende Ordnung, `advance` statt `lock`, Anlage des Datensatzes |
 | Sperrfolge `AssignmentGate` unter der Standwahl | `prepare` sperrt die `assignmentRevision` mit `lock` vor Identitäts- bzw. Zuweisungszeile, `apply` erhöht sie, `NO_EFFECT` nicht (`SPEC-401` Nr. 3 b), `SPEC-341` Nr. 11 c)) | Fälle in `AssignmentGateTest` | `lock` nach der Zeile oder `advance` in `prepare` |
 | Aktivierung ohne Kandidaten-Handler | `PROCESS_DEFINITION_INVALID` bei einfachem Handler und bei Kern ohne `standwahl`; anderer Auslöser aktiviert (`SPEC-401` Nr. 3 b)) | Fall in `make test` | Rückfall auf `execute` |
 

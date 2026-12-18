@@ -21004,17 +21004,17 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
     - b) `advance` erhöht `assignmentRevision` einmal je genannter Identität um 1, in aufsteigender
       vorzeichenloser UUID-Bytefolge der `identityId`, unter ausschließlicher Sperre bis zum Ende der Transaktion.
       Ein noch nie erhöhter Zähler steht auf 0. Der Aufrufer
-      ruft es vor seinen Prüfungen (SPEC-309 Nr. 3 a)) und liest danach, sodass ein unterlegener Schreiber den Stand
+      ruft es vor seinen Prüfungen (SPEC-309 Nr. 3 a)), im Fall von c) dort `lock`, und liest danach, sodass ein
+      unterlegener Schreiber den Stand
       nach dem Commit des vorigen liest (SPEC-441 Nr. 2 c)). Kann die Datenhaltung das nicht gewähren, ist das
       `TransactionFailed` mit `CONFLICT`, und der Anwendungsfall führt `work` neu aus (SPEC-441 Nr. 2 e)); der Vertrag
       fängt es nicht ab und meldet dem Aufrufer sonst nichts. Lesart der Spezifikation: Nr. 9 und SPEC-309 Nr. 3 a)
       sagen „per Compare-and-Set“ und „liest neu und wiederholt“, nicht, wie der Unterlegene es erfährt; der
       Zähler ist ein Datensatz von `open-iam-identity` im `RecordStore` (SPEC-441 Nr. 3 b)), und dessen Sperre liefert
       den Stand nach dem Commit des vorigen Halters oder `CONFLICT`.
-    - c) `lock` sperrt die Zähler der genannten Identitäten in der Ordnung nach b) ausschließlich bis zum Ende der
-      Transaktion, ohne sie zu erhöhen. Einen noch nie erhöhten Zähler legt es mit 0 an; sein Stand ändert sich damit
-      nicht (b)). Legt ein anderer Schreiber ihn zugleich an, wartet `lock` auf dessen Ende und sperrt dann. Der
-      Aufrufer ruft es anstelle von `advance` vor seinen Prüfungen, wenn er bis zur Wirkung nichts ändern darf
+    - c) `lock` sperrt die Schlüssel der Zähler der genannten Identitäten in der Ordnung nach b) ausschließlich bis
+      zum Ende der Transaktion, auch ohne Datensatz (SPEC-446 Nr. 3 d)); es erhöht keinen Zähler und legt keinen an.
+      Der Aufrufer ruft es anstelle von `advance` vor seinen Prüfungen, wenn er bis zur Wirkung nichts schreiben darf
       (SPEC-401 Nr. 3 b)), und vor dem Schreiben `advance` für dieselben Identitäten; dieses nimmt keine neue Sperre.
 
 ### SPEC-344 — Organisation, Datierung und Dienstidentitäten: E2E-Szenarien und Gates
@@ -27456,3 +27456,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Kandidatenauswertung: `StepInputs` behält seine Felder; was sie über `result` hinaus liefert, steht allein in `CandidateStepInputs` (SPEC-457 Nr. 5 c)) |
 | 2026-12-18 | Befehle eines Prozesses: Die Vorbereitung unter der Standwahl nimmt die Sperren von `execute` in derselben Reihenfolge vor ihren Prüfungen, die `assignmentRevision` ohne Erhöhung, `apply` erhöht sie vor dem Schreiben (SPEC-401 Nr. 3 b)); Operation `lock` des Vertrags `AssignmentRevision` (SPEC-341 Nr. 1 e) und Nr. 11 c)) |
+| 2026-12-18 | Befehle eines Prozesses: `lock` des Vertrags `AssignmentRevision` sperrt den Schlüssel auch ohne Datensatz und legt keinen Zähler an; Aufruf vor den Prüfungen bei der Standwahl (SPEC-341 Nr. 11 b) und c)) |
