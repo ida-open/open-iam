@@ -179,6 +179,35 @@ Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
 die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.
 
+### Folgeschlüssel der Folgeinstanzen
+
+Eine Folgeinstanz ist je Mandant, Elterninstanz und Auslöseereignis eindeutig; ihr Startschlüssel lautet
+`["followUp",<Elterninstanz>,<Ereigniskennung>]`. Bestehende Folgeinstanzen tragen noch einen Schlüssel aus
+Elterninstanz und Schritt. Der
+[Nachschritt der Folgeschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-follow-up-key.sql)
+bindet sie ohne Schemaänderung an den neuen Schlüssel:
+
+- Er betrifft jede Zeile mit `follow_up_of.instanceId` in jedem Status, deren `start_key` nicht der Schlüssel aus
+  dieser Kennung und `trigger_event_id` ist. Zeilen ohne `follow_up_of` oder ohne diese Kennung darin bleiben
+  unberührt.
+- Ergeben mehrere Zeilen eines Mandanten denselben Schlüssel, erhält ihn die mit der kleinsten `instance_id`, verglichen
+  als `uuid` Byte für Byte. Trägt schon eine Zeile den Schlüssel, erhält ihn keine weitere.
+- Die übrigen Zeilen behalten Schlüssel, Kennung und Status und laufen zu Ende. Der Nachschritt löscht und beendet keine
+  Instanz und ergänzt weder Ereignisversion noch Urheber. Ein zweiter Lauf ändert nichts.
+
+Führen Sie ihn bei angehaltener Anwendung in einer Transaktion aus; er sperrt die Prozesstabelle selbst. Laufen beide
+Nachschritte, kommt er nach dem [Nachschritt der gewöhnlichen
+Schlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-start-key.sql).
+Ein Bestand, der den Startschlüssel schon hat, fährt allein diesen Nachschritt. Starten Sie die neue Anwendung erst nach
+seinem Commit.
+
+Läuft die neue Anwendung vor dem Nachschritt, findet sie eine Bestandszeile mit altem Schlüssel nicht. Wählt dann ein
+Schritt ihrer Elterninstanz bei der gesperrten Version ihres Ereignisses den Stand des Auslösers wegen einer
+hinzugekommenen Identität, legt er eine weitere Folgeinstanz zu diesem Ereignis an. Der Nachschritt bindet die
+Bestandszeile danach nicht mehr, weil ihr Schlüssel belegt ist; beide Folgeinstanzen laufen zu Ende.
+`make integration-test-blf-persistence-postgresql` belegt den Nachschritt mit einer, zwei und drei Zeilen je Schlüssel,
+mit belegtem Schlüssel, mit beendeten Folgezeilen und mit einem zweiten Lauf.
+
 ## Access-Daten für Policy-Leser ergänzen
 
 Erzeugen Sie das neutrale Access-Schema aus den Modulressourcen des installierten und des neuen Stands.

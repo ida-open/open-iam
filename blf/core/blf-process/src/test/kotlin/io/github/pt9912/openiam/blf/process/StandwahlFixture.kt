@@ -46,6 +46,7 @@ import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -81,7 +82,13 @@ import org.junit.jupiter.api.Test
  *
  * Die Definition [WEGE] verzweigt nach `t_cmd` bzw. `o_cmd`, je ein Befehl, danach ein Zeitgeberschritt; `o_cmd` nennt
  * als `identityId` stets [OTHER]. [WEGE_REGELN] setzt vor beide Befehle je einen Regelschritt aus [ZUSATZREGELN]; er
- * trifft stets zu und liest `role`.
+ * trifft stets zu und liest `role`. [ZWEI_BEFEHLE] führt nach dem Branch zwei Befehle nacheinander.
+ *
+ * Der Satzspeicher ist ein eigener Fake von `RecordStore` und `UnitOfWork`, kein gebundenes Double: `find` kennt den
+ * Index der Fälligkeit und den eindeutigen Index `blf_process_instance_start`. Eine Einfügung mit belegtem `start_key`
+ * wirft `RecordViolation` mit dem Namen dieses Index, und die Transaktion lässt sich danach allein zurückrollen
+ * (SPEC-446 Nr. 3 g)): `execute` stellt den Stand davor wieder her und wirft, auch wenn die Arbeit die Verletzung
+ * abgefangen hat. Den Abbruchzustand bildet der Fake allein für diesen Index nach.
  */
 abstract class StandwahlFixture {
     protected val tenant = TenantId("t1")
@@ -139,6 +146,10 @@ abstract class StandwahlFixture {
             }
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+            val key = record.fields["start_key"]
+            if (key != null && rows.values.any { it.fields["start_key"] == key }) {
+                throw RecordViolation(table, ProcessKernel.START_INDEX).also { aborted = it }
+            }
             rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
         }
 
@@ -167,21 +178,32 @@ abstract class StandwahlFixture {
 
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage =
             RecordPage(
-                if (query.index == ProcessKernel.DUE_INDEX) rows.values.filter {
-                    it.fields["status"] == query.equals.single() &&
-                        (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <= now
-                } else emptyList(),
+                when (query.index) {
+                    ProcessKernel.DUE_INDEX -> rows.values.filter {
+                        it.fields["status"] == query.equals.single() &&
+                            (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <= now
+                    }
+                    ProcessKernel.START_INDEX -> rows.values.filter { it.fields["start_key"] == query.equals.single() }
+                        .take(query.limit)
+                    else -> emptyList()
+                },
             )
     }
+
+    /** Die `RecordViolation` der laufenden Transaktion; danach lässt sie sich allein zurückrollen. */
+    private var aborted: RecordViolation? = null
 
     protected val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             committed = rows.toMap()
             val ledger = commands.toMap()
+            aborted = null
             try {
-                return work(object : Transaction {
+                val result = work(object : Transaction {
                     override val scope = scope
                 })
+                aborted?.let { throw it }
+                return result
             } catch (failure: Throwable) {
                 rows.clear()
                 rows.putAll(committed)
@@ -428,6 +450,11 @@ abstract class StandwahlFixture {
     protected fun followUps(parent: UUID) = rows.values.map { ProcessInstances(records).decode(tenant, it) }
         .filter { it.followUpOf?.instanceId == parent }
 
+    /** Herkunft, Anlageschlüssel und Ereignisgrundlage der Zeile [instanceId]; die Lease-Felder ändert `claim`. */
+    protected fun anlage(instanceId: UUID) = rows.getValue(instanceId.toString()).fields.filterKeys {
+        it in setOf("follow_up_of", "start_key", "trigger_event_id", "trigger_object_version", "trigger_causes")
+    }
+
     /** Wegwechselzahl, Rückwechsel, Schritt und Status der Instanz [id]. */
     protected fun wege(id: UUID) =
         instance(id).let { listOf(it.pathChanges, it.branchReturns, it.currentStep, it.status) }
@@ -461,6 +488,11 @@ internal val WEGE_REGELN = """[{"stepId": "check", "type": "EVALUATE_RULE", "rul
   {"stepId": "t_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("t_cmd", "halt")},
   {"stepId": "o_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+/** Nach dem Branch die Befehle `first_cmd` und `second_cmd` nacheinander. */
+internal val ZWEI_BEFEHLE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+  {"stepId": "route", "type": "BRANCH", "on": "check", "then": "first_cmd", "otherwise": "END"},
+  ${befehlsschritt("first_cmd", "second_cmd")}, ${befehlsschritt("second_cmd")}]"""
 
 /** Wie [WEGE], `t_cmd` beendet eine Zuweisung. */
 internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},

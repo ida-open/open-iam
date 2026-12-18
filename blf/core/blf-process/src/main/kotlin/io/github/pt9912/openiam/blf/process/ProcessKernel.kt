@@ -800,6 +800,9 @@ class ProcessKernel(
     companion object {
         const val TABLE = "blf_process_instance"
         const val DUE_INDEX = "blf_process_instance_due"
+
+        /** Eindeutiger Index über `start_key` (SPEC-454 Nr. 11). */
+        const val START_INDEX = "blf_process_instance_start"
         private val DONE = ProcessAdvance(ProcessNext.DONE)
         private val LOG: System.Logger = System.getLogger(ProcessKernel::class.java.name)
         private val POLICY_RETRY_CODES = setOf(ErrorCode.POLICY_UNAVAILABLE.name, ErrorCode.POLICY_LIMIT_EXCEEDED.name)

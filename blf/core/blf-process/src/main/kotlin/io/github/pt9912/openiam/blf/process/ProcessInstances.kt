@@ -98,15 +98,15 @@ internal fun ProcessInstance.stepRef(stepId: String) =
 /**
  * Schlüssel der Anlage (`start_key`, SPEC-454 Nr. 11): die kanonische JSON-Textform eines Arrays, für die gewöhnliche
  * Anlage `["ordinary", definitionId, triggerEventId]`, für eine Folgeanlage `["followUp", parentInstanceId,
- * sourceStepId]`. Die UUIDs `triggerEventId` und `parentInstanceId` stehen in Kleinschreibung; `definitionId` und
- * `sourceStepId` unverändert.
+ * triggerEventId]` mit der Ereigniskennung der gesperrten Version. Die UUIDs stehen in Kleinschreibung,
+ * `definitionId` unverändert.
  */
 internal object StartKey {
     fun ordinary(definitionId: String, triggerEventId: UUID): String =
         CanonicalJson.write(listOf("ordinary", definitionId, triggerEventId.toString()))
 
-    fun followUp(parentInstanceId: UUID, sourceStepId: String): String =
-        CanonicalJson.write(listOf("followUp", parentInstanceId.toString(), sourceStepId))
+    fun followUp(parentInstanceId: UUID, triggerEventId: UUID): String =
+        CanonicalJson.write(listOf("followUp", parentInstanceId.toString(), triggerEventId.toString()))
 }
 
 /** Persistenter Instanzstand und Compare-and-Set für seinen aktiven Schritt. */
