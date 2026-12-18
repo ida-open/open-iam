@@ -70,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wegwechsel in `make test`.** Der Commit hält nach `SPEC-401` Nr. 4 e) das Ziel des ersten abweichenden
+- [x] **Wegwechsel in `make test`.** Der Commit hält nach `SPEC-401` Nr. 4 e) das Ziel des ersten abweichenden
       `BRANCH`, die passenden Regelresultate und die `decisionId` fest, zählt `pathChanges` einmal und führt den
       Zielschritt erst beim nächsten fälligen Aufruf aus. Die Befehlskennung bindet die Wegwechselzahl; eine
       Bestandsinstanz ohne Zahl gilt als 0 (`SPEC-124`), ein zurückgerollter Wechsel verbraucht keine Zahl. Die
@@ -78,13 +78,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       entstehen im selben Commit. Ein `END_ASSIGNMENT`, der im Wegwechsel oder mit `NO_EFFECT` nichts beendet, beginnt
       mit geteilter Sperre des Rechtezählers neu und erhöht ihn nicht; ein tatsächliches Beenden erhöht ihn weiter
       (`SPEC-386` Nr. 6). Die vorhandene Begrenzung der Moduswechsel je Schritt verhindert ein Hin- und Herspringen.
-- [ ] **Rückwechselgrenze in `make test`.** Je Instanz, Branch und belegter relevanter Fremdgrundlage ist ein
+- [x] **Rückwechselgrenze in `make test`.** Je Instanz, Branch und belegter relevanter Fremdgrundlage ist ein
       Rückwechsel N→O zulässig; `branchReturns` hält das verlassene Ziel und die gesperrte Version. Die Fälle trennen
       Replay, für den Branch irrelevante Fremdänderung und unveränderte Rückwechselgrundlage (Grenze hält, Ergebnis
       bleibt O, auch wenn der Befehl keine hinzugekommene Identität mehr betrifft) von neuer relevanter Fremdänderung
       und anderem Branch (eigene Grenze). Die Auswahl der anderen Grundlage bei unverändertem Zweigziel verbraucht
       keinen Rückwechsel.
-- [ ] **K-1 am produktiven Weg.** Nach `SPEC-401` Nr. 4 h) erster Fall: Ein festgeschriebener N-Schritt betrifft eine
+- [x] **K-1 am produktiven Weg.** Nach `SPEC-401` Nr. 4 h) erster Fall: Ein festgeschriebener N-Schritt betrifft eine
       andere Person, erst nach einem tatsächlich konsumierten Warteereignis beträfe der N-Befehl die hinzugekommene
       Identität; O wird gewählt, endet ohne diesen Befehl und legt dieselbe Folgeinstanz genau einmal an. Beide
       Aufrufreihenfolgen enden ohne das zuvor bestehende Recht, am produktiven `advance` mit dem Warteereignispfad aus
@@ -92,32 +92,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit den Zustandsraum aus dem Wortlaut von `SPEC-401`
+- [x] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit den Zustandsraum aus dem Wortlaut von `SPEC-401`
       Nr. 4 e), f) und h) sowie `SPEC-124` zu `pathChanges` und `branchReturns` (Weg gleich oder abweichend,
       Wegwechselzahl fehlend, 0 oder größer, Rückwechsel je Branch verbraucht oder frei, Fremdänderung relevant oder
       irrelevant, Replay, Rollback; Paare, wo die Spezifikation eine Rangfolge setzt) und jeden Satz dieser Stellen mit
       Fall, Probe mit Träger oder Ausnahme mit Grund.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
+- [x] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
       E2E-Target nach Nr. 1 einmal, nacheinander, auf dem Stand, der nach `main` geht; Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: [`docs/user/regelpakete.md`](../../../user/regelpakete.md) beschreibt den Wegwechsel, soweit er für
+- [x] Doku-Update: [`docs/user/regelpakete.md`](../../../user/regelpakete.md) beschreibt den Wegwechsel, soweit er für
       den Autor eines Regelpakets sichtbar ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -338,12 +338,100 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Ergebnis.** Weicht der gewählte Weg vom gelaufenen ab, schreibt der Befehlsschritt nach `SPEC-401` Nr. 4 e) den
+Wegwechsel mit Ziel des ersten abweichenden Branch, Regelergebnissen davor, `decisionId` und Wegwechselzahl fest, im
+selben Commit die Folgeinstanz nach f) und `processSelection` mit Branch. Die Befehlskennung bindet die Zahl; der
+Rückwechsel N→O ist je Branch und relevanter Fremdgrundlage begrenzt. K-1 endet an PostgreSQL in beiden Reihenfolgen
+ohne Ys Rolle und mit genau einer Folgeinstanz. Ein `END_ASSIGNMENT`, das nichts beendet, sperrt den Rechtezähler
+geteilt (`SPEC-386` Nr. 6). CO-008 R-47 ist mit diesem Slice in `done/` aufgelöst; die Carveout-Datei hält das in
+§Begründung, in der Punkt-Tabelle und in der Geschichte schon fest.
+
+**Belege.** [Code-Review](../../../reviews/2026-12-18-slice-544-code.md),
+[Verifikation](../../../reviews/2026-12-18-slice-544-verifikation.md),
+[Nachschau](../../../reviews/2026-12-18-slice-544-nachschau.md) (nicht blockierend; N-1 in `b198873be` geschlossen).
+
+**DoD.** Liefer-Punkte 1 und 2 stützen sich auf Verifikation und Nachschau, Liefer-Punkt 3 zusätzlich auf den E2E-Lauf
+unten. `main` ist in `b83931f95` in den Zweig gemerged, ohne Konflikt. Danach `make gates` Exit 0 (395 s), Stempel in
+`142892cea`. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Stempel
+`integration-open-iam-connector-keycloak-jdk21` ist nach dem Merge gültig, `make integration-test` lief nicht.
+`make spec-abdeckung` Exit 0, 0 Befunde, Matrix in `409827cf8`.
+
+**E2E an der Closure** (`SPEC-542` Anm. 10 Nr. 7,
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)), nacheinander auf `8d28506ea`, dem
+Stand nach dem letzten Merge von `main`; danach ändert sich nur diese Notiz:
+
+| Target | Exit | Fälle | Dauer |
+|---|---|---|---|
+| `make e2e-embedded` | 0 | 181, keiner rot oder übersprungen; darunter `ProzessStandwahlPostgresTest` 4 mit „K-1 wechselt nach dem Warteereignis ohne Befehl und legt die Folgeinstanz einmal an“, `ProzessTest` 17, `ProzessRechtePostgresTest` 6 | 318 s |
+| `make keycloak-e2e-embedded` | 0 | 12 im Lauf `keycloak`, 1 im Lauf `ganzer-weg`, keiner rot | 171 s |
+
+Die Grenze der Sperrwechsel legt `SPEC-401` Nr. 3 c) auf dem Zweig `slice-444` fest (`928f588fe`, noch nicht auf
+`main`): höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel je Ausführung, danach `CONFLICT` als gescheiterter Versuch. Der
+Code dieses Slice tut das schon (Zeile 27); er hängt nicht an jenem Commit.
+
+**Befunde und ihr Ausgang.**
+
+- Code-Review F-1 (Lesemenge der Grenze): behoben, Zeile 18 mit roter Mutation.
+- Code-Review F-2 (R-47 schon „aufgelöst“): ohne Handlung; die Auflösung stimmt mit dem Move nach `done/`.
+- Code-Review F-3 (Grenze gegen PostgreSQL nicht zurückgelesen): *weiter offen*, Träger
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), Liefer-Punkt „K-2 und Eigenwirkung“; der Satz
+  steht dort in der DoD, weil die Zeile „Rückwechsel“ der Fitness Function von
+  [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) auch die Eigenänderung nennt.
+- Code-Review F-4 (Wechsel von N nach `END`): behoben, Zeile 22.
+- Code-Review F-5 (`Wegwechsel.of` außerhalb von `stepSource`): ohne Handlung, der Weg ist nicht erreichbar.
+- Verifikation F-1 (Datei-Tabelle): behoben, §3 nennt beide Dateien.
+- Verifikation F-2 (Filter vor dem Branch): behoben, Zeile 21.
+- Verifikation F-3 (Gate-Nachweis vor dem letzten Commit) und F-4 (`main` weiter): geschlossen durch Matrix, Stempel,
+  `make gates` und E2E nach dem Merge oben.
+- Verifikation F-5 (zweite Folgeinstanz): siehe Risiko 3.
+- Nachschau N-1 (KDoc des Wechselfalls): behoben in `b198873be`; die Mutation „`finishStepFailure` zählt den Versuch
+  nicht“ wird rot.
+- Nachschau N-2 (Mutationsstände nur auf dem Zweig): `3a29e4649` und `5ea99e831` (wie `fef72641c`) sind Vorfahren des
+  Zweigs, der nach `main` geht, und lösen nach dem Merge dort auf.
+
+**Risiken aus §6.**
+
+1. Replay nach dem Wechsel der Befehlskennung wirkt erneut: *entfallen*. Ein Replay bildet die Kennung mit der
+   gespeicherten Zahl; Zeilen 7 und 14 halten es, die Mutationen „Vorgabe beim Decodieren 1“ und „Zahl + 1“ sind rot.
+2. Sicherung ohne Fall: *eingetreten* und im Slice geschlossen (Code-Review F-1, Verifikation F-2); jede Bedingung von
+   Grenze und Filter hat eine rote Mutation (Zeilen 18 bis 22).
+3. Zweite Folgeinstanz zum selben Ereignis: *eingetreten* als Fehler der Festlegung in `SPEC-401` Nr. 4 f).
+   [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) ist angenommen, Träger von
+   Spezifikation, Kern und Fällen ist
+   [slice-555](../open/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md). Bis dahin folgt der Code
+   dem geltenden Wortlaut von f); der Fall im Referenzpaket hält zwei Folgeinstanzen fest und kippt mit slice-555.
+4. Rechtezähler bei `END_ASSIGNMENT` ohne Beenden: *eingetreten* und in diesem Slice gebaut; der Code folgt
+   `SPEC-386` Nr. 6 (Entscheidung des Operators), Zeilen 23 bis 27.
+
+**Lerneintrag.**
+
+- *Benannte Spec-Lücke:* Die Eindeutigkeit der Folgeinstanz je Elterninstanz und Schritt (`SPEC-401` Nr. 4 f)) legt
+  bei einem zweiten Befehlsschritt eine zweite Folgeinstanz zum selben Ereignis an und bei neuerer Version an einem
+  erneut erreichten Schritt keine. Entschieden in
+  [ADR-0122](../../adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md), Träger
+  [slice-555](../open/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md).
+- *Neue Klasse, offen:* Beim Rechtezähler wich vorhandener Code von `SPEC-386` Nr. 6 ab, und vorgeschlagen war, den
+  Satz der Spezifikation nach dem Code zu schreiben. Die Spezifikation ist das Zielbild; nur ein Fehler in ihr bewegt
+  sie, und dann über ADR oder Spec-Änderung mit eigener Begründung (wie bei der Folgeinstanz). Gezählt in
+  `BEO-ALL/nachzug-der-spezifikation-an-den-code-vorgeschlagen`, 1 Beleg.
+
+**Beobachtungs-Register.** `evidence/slice-544.md` angelegt in:
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (Code-Review F-1, Verifikation F-2), verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (N-1), verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Verifikation F-1), verkörpert;
+- `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (Verifikation F-3, N-2), verkörpert;
+- `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` (Code-Review F-3), verkörpert;
+- `BEO-ALL/nachzug-der-spezifikation-an-den-code-vorgeschlagen` (Rechtezähler), neu, offen.
+
+Kein Eintrag erreicht mit diesem Slice genau 3×.
+
+**Folge-Slices.** Keiner neu. Träger bestehen: slice-555 (Risiko 3), slice-545 (Code-Review F-3, Eigenänderung).
+
+**Was ging anders als geplant:** Der Rechtezähler kam nach dem Code-Review in den Slice (Zeilen 23 bis 27,
+`cf1dd72f2`); die Grenze bekam nach Review und Verifikation fünf weitere Zeilen (18 bis 22). Die Closure ging nicht an
+den Implementer zurück.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
