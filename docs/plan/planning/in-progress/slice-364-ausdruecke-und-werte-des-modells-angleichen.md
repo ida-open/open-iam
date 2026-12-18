@@ -273,6 +273,8 @@ P: `ModelPackageReadTest`.
 | A5a | `MutationConditionReader.evaluate` | pseudonymisiert neben offenem Teil als Rest | R „pseudonymisierter Wert …“ |
 | A5b | ebenda | fehlendes Argument stets unbestimmt | R „if bleibt …“, `MutationConditionMatrixTest` „offener Teil neben …“ |
 | A5c | `readAttribute` | pseudonymisierter Wert unbestimmt | R „pseudonymisierter Wert …“ |
+| N1 | `callType` `if` | nicht boolesche Bedingung am Argument `.args[0]` statt am Knoten (auf `9696ca452`) | T „if verlangt boolesche Bedingung …“ |
+| N2 | `callType` Text | Typfehler einer Textfunktion am Argument statt am Knoten (auf `932c30bf6`) | T „Textfunktion nennt bei falschem Argumenttyp …“ |
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
