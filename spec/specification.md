@@ -953,7 +953,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - e) alle Fragen an den Autorisierungsschritt (SPEC-382 Nr. 2 d) bis f)), je Relation nach Existenz und Lesbarkeit
      des Ziels (`RELATION_INVALID`, SPEC-383 Nr. 3),
    - f) verwalteter Typ bzw. verwaltete Relation (`MANAGED_TYPE_WRITE_REJECTED`),
-   - g) Existenz und erwartete Version,
+   - g) Existenz und erwartete Version; beim Löschen eines Objekts eines teilnehmerpflichtigen Typs danach
+     `MutationParticipant.removing` bei jedem gebundenen Teilnehmer (SPEC-341 Nr. 1 c); Nr. 6 i)),
    - h) Schema am Klartext, Kardinalität und beim Löschen eingehende Referenzen (SPEC-125 c)),
    - i) `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2),
    - j) bei einem neuen Aufruf der MAC für den Befehlsinhalt nach SPEC-443 Nr. 3, soweit erforderlich, sowie
@@ -1072,9 +1073,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      einschließlich verwalteter Relationsarten und solcher mit gleichem Quell- und Zieltyp. `participantRequired` ist
      die Markierung des Zieltyps, `removedWithTarget` die der jeweiligen Relationsdeklaration (SPEC-253 Nr. 10 d)).
      Die Markierung weist keine Löschung ab: Ein Objekt eines teilnehmerpflichtigen Typs löscht die
-     Object-Komponente zusammen mit dem Modul, das den Typ führt; es führt vor der Prüfung der eingehenden Referenzen
-     (Nr. 5 h)) die Folgen nach SPEC-125 h) und i) aus, und dass es gebunden ist, sichert die Initialisierung
-     (SPEC-341 Nr. 1).
+     Object-Komponente zusammen mit dem Modul, das den Typ führt; über `MutationParticipant.removing` (Nr. 5 g))
+     führt es vor der Prüfung der eingehenden Referenzen (Nr. 5 h)) die Folgen nach SPEC-125 h) und i) aus, und dass
+     es gebunden ist, sichert die Initialisierung (SPEC-341 Nr. 1). Beim Anwenden einer Löschung aus dem
+     Löschprotokoll (SPEC-125 g)) läuft `removing` nicht; dort gilt der Umfang nach SPEC-125 g) (1) bis (5).
      Die Deklarationssicht gilt installationsweit. Die Löschung liest Relationsinstanzen im Mandanten der Änderung
      nach SPEC-125 b) und Nr. 5 h). Eine leere `incoming`-Liste bezeichnet einen registrierten Typ ohne eingehende
      Deklarationen. Für einen unbekannten Typ oder bei fehlender vollständiger Sicht liefert die Abfrage `null`.
@@ -3702,7 +3704,8 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   ist das Objekt nach der Löschung nicht mehr lesbar, und Audit-Ereignis (SPEC-123) und Outbox-Eintrag werden atomar mit
   der Löschung gespeichert.
 - c) Das Löschen ist ein Command; die Prüfreihenfolge ist Berechtigung (SPEC-126), erwartete Version, eingehende
-  Referenzen.
+  Referenzen. Bei einem teilnehmerpflichtigen Typ führt das Modul des Typs zwischen Version und Referenzen seine
+  Folgen aus (SPEC-440 Nr. 5 g)).
 - d) Das Löschen personenbezogener Daten ist das Löschen des Objekts nach dieser Regel; es entfernt das Objekt
   einschließlich seiner Versionshistorie und die Attributwerte in wartenden Aufträgen und gibt die Tresoreinträge frei,
   die seine Versionen referenzieren (SPEC-240 Nr. 1); Zeilen der Outbox ändert es nicht; kein Ereignis trägt Werte
@@ -3734,9 +3737,9 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   bis eine gelungen ist (fail-closed, SPEC-411 Nr. 8). Bei abgeschalteter Ablage entfällt der Schritt (SPEC-411 Nr. 10).
   - (1) **Die Löschung gewinnt:** Was der Stand der Datenhaltung noch auf das Objekt oder vom Objekt führt und das
     Löschen sonst hindert, entfernt bzw. beendet die Transaktion, die die Löschung anwendet, vor dem Löschen, ohne
-    Berechtigung, `MutationGuard`, Validierung und Prüfung auf eigene Vorteile, mit `actor { issuer = "system",
-    principalId = "bootstrap" }`. `OBJECT_REFERENCED`, `ROLE_IN_USE` und das Hindernis offener Anfragen weisen dabei
-    nichts ab.
+    Berechtigung, `MutationGuard`, `MutationParticipant.removing`, Validierung und Prüfung auf eigene Vorteile, mit
+    `actor { issuer = "system", principalId = "bootstrap" }`. `OBJECT_REFERENCED`, `ROLE_IN_USE` und das Hindernis
+    offener Anfragen weisen dabei nichts ab.
   - (2) Jede nicht beendete Zuweisung der Identität (`LIFECYCLE`) bzw. der Rolle (`REVOKED`) endet über die
     Zuweisungsschranke, jeder nicht beendete Zugriffsdatensatz der Identität (`LIFECYCLE`) bzw. zum Zielobjekt
     (`TARGET_DELETED`) ebenso.
@@ -4691,9 +4694,12 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
      die Angabe entsteht dafür kein Audit-Ereignis.
    - c) `identity.active` ist wahr, wenn die zugeordnete Identität im Mandanten vorhanden, `ACTIVE` und ohne fälligen
-     Austritt (SPEC-339 Nr. 3 a)) ist. Führt eine Umsetzung die zugeordnete Identität im Mandanten nicht, auch weil sie
-     einem anderen Mandanten angehört, verweigert sie bei jedem Wert von `active`, mit derselben Entscheidung wie für
-     eine Identität, die es nicht gibt ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a)). `roles` nennt
+     Austritt (SPEC-339 Nr. 3 a)) ist. Ist die zugeordnete Identität im Mandanten nicht vorhanden, auch weil sie allein
+     in einem anderen Mandanten vorhanden ist, verweigert jede Umsetzung bei jedem Wert von `active`, mit derselben
+     Entscheidung wie für eine Identität, die in keinem Mandanten vorhanden ist
+     ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a) und d),
+     [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)). Vorhanden heißt vorhanden im
+     Mandanten der Anfrage, nicht in einem eigenen Bestand der Umsetzung. `roles` nennt
      jede nicht beendete Zuweisung, deren Gültigkeit den Zeitpunkt der
      Entscheidung enthält, gleich ob ein zeitgesteuerter Übergang gelaufen ist, mit den freigegebenen Berechtigungen der
      Rolle (Vertrag `EffectiveRoleSource`, SPEC-388). Zuweisungen stehen nur dort, nie als Beziehung.
@@ -4821,7 +4827,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    Command-ID wirkt die Verarbeitung genau einmal. Ein `DENY` ist ein gewöhnlicher Fehler des Auftrags.
 8. **Vertrag:** Jede Umsetzung verweigert ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy, hält keine
    Entscheidung über einen Entzug hinaus, trennt die Mandanten, verweigert bei `identity.active` falsch und für eine
-   Identität, die sie im Mandanten nicht führt (Nr. 1 c)), beantwortet die
+   Identität, die im Mandanten nicht vorhanden ist (Nr. 1 c)), beantwortet die
    Frage eines Prozesses allein aus Festlegungen, die ihn nennen, und hält die Bedeutung der Ressourcenarten nach Nr. 1
    h). Ihr `ALLOW` ersetzt nie die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2) oder eine andere Bedingung des
    Frameworks. Die Port-Contract-Fixtures (`portId` `policy`, SPEC-078) liegen im Testkit, und die ausgelieferte
@@ -4855,7 +4861,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    | `POL-CT-21` | Bedingung auf `call.proof.binding = "TLS_CLIENT_KEY"`; Anfrage mit `TLS_CLIENT_KEY` und mit `BEARER` (SPEC-547 Nr. 3) | erfüllt bzw. nicht erfüllt |
    | `POL-CT-22` | Bedingung auf `call.proof.attestation.keyBound`; Anfrage mit `proof` ohne `attestation` und ohne `proof` | in beiden Fällen nicht erfüllt |
    | `POL-CT-23` | Modell mit einer Bedingung auf einen Pfad unter `call.proof`, den SPEC-547 Nr. 2 nicht nennt | `RULE_PACKAGE_REJECTED` |
-   | `POL-CT-24` | Erlaubnis für den Principal ohne `identityId` und ohne Bedingung an die Identität; Anfrage mit `identity` mit `active` wahr, deren `identityId` der Aufrufer in keinem Mandanten angelegt hat, und Anfrage mit einer Identität, die allein ein anderer Mandant führt | in beiden Fällen `DENY`, beide Entscheidungen gleich |
+   | `POL-CT-24` | Erlaubnis für den Principal ohne `identityId` und ohne Bedingung an die Identität; Anfrage mit `identity` mit `active` wahr, deren `identityId` der Aufrufer in keinem Mandanten angelegt hat, und Anfrage mit `identity` mit `active` wahr und der `identityId` einer Identität, die der Aufrufer allein in einem anderen Mandanten aktiv angelegt hat | in beiden Fällen `DENY`, beide Entscheidungen gleich |
 
 ### SPEC-383 — Aktionen
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) und
@@ -5074,13 +5080,19 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      SPEC-460 Nr. 4 mit dem Typ des Snapshots, `undetermined` die unbestimmten Attribute. Jede Identität ist ein Objekt
      des Typs `identity`; `assignedTo` nennt die Identitäten, an denen die Rolle wirksam ist.
    - b) `fields` und `links` folgen SPEC-383 Nr. 2; `links` sind `beneficiary`, `requestedRole`, `requestedTarget` und
-     `reviewers[] { identityId, dormant? }`.
+     `reviewers[] { identityId, dormant? }`. Ein Feld in `fields` oder `links`, das SPEC-383 Nr. 2 für die Art des
+     Datensatzes nicht nennt, ist ein Verstoß nach Nr. 3, bei `ACCESS_REQUEST` ebenso `requestedRole` zusammen mit
+     `requestedTarget`, `offerId` oder `relationTypeId`. Ein genanntes Feld, das fehlt, hat keinen Wert, wie ein
+     fehlendes Attribut. `beneficiary` und `identityId` eines Eintrags von `reviewers` verweisen auf eine Identität,
+     `requestedRole` auf eine Rolle und `requestedTarget` auf ein Objekt (d)); ein Wert in `fields` verweist auf
+     nichts.
    - c) `request` nennt genau eines von `principal` und `process`; ein nicht in `principals` geführter Principal hat
      weder Identität noch Systemrolle. `resource.kind` folgt SPEC-382 Nr. 1 h), `targetRef` ist die Kennung des
      Zielobjekts. Ein Wert in `proposed` zu einem pseudonymisierten Attribut zählt wie eines in `proposedProtected`.
    - d) Eine unbekannte Typ-, Attribut- oder Relationskennung, ein Wert falschen Typs und ein Verweis auf ein nicht
-     geführtes Objekt gehören zu den Verstößen nach Nr. 3, ebenso ein `recordKind` außerhalb von SPEC-383 Nr. 2 und
-     in der Ressource ein `recordId`, zu dem `records` keinen Eintrag mit demselben `recordKind` führt.
+     geführtes Objekt gehören zu den Verstößen nach Nr. 3, ebenso ein `recordKind` außerhalb von SPEC-383 Nr. 2, in
+     der Ressource ein `recordId`, zu dem `records` keinen Eintrag mit demselben `recordKind` führt, und ein Verweis
+     in `links` (b)) auf eine Identität, Rolle oder ein Objekt, das die Ausgangslage nicht führt.
    - e) **Struktur:** Zu den Verstößen nach Nr. 3 gehören außerdem, mit dem Feldpfad nach SPEC-387 Nr. 9 b) (1):
      - (1) eine `caseId` ohne ein Zeichen außerhalb des Leerraums und eine `caseId`, die ein früherer Fall zeichengleich
        trägt. Leerraum sind die Zeichen der Unicode-Kategorien `Zs`, `Zl` und `Zp` und U+0009 bis U+000D und U+001C
@@ -5107,11 +5119,14 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
        Principal mit demselben `issuer` und `principalId`, ein zweites Objekt mit demselben `typeId` und `objectId`, ein
        Objekt des Typs `identity` mit der `identityId` einer Identität (a)), eine zweite Beziehung mit derselben
        `relationTypeId`, `sourceId` und `targetId` und ein zweiter Datensatz mit demselben `recordKind` und
-       `recordId`. Innerhalb eines Eintrags ist jede Liste eine Menge: Ein Verstoß ist ein zweites gleiches Element in
+       `recordId`. Die folgenden Listen innerhalb eines Eintrags sind Mengen: Ein Verstoß ist ein zweites gleiches
+       Element in
        `assignedTo` und `permissions` einer Rolle (SPEC-308 Nr. 1 a)), in `owners` einer Rolle (gleich nach `issuer`
        und `principalId`), in `systemRoles` eines Principals, in `reviewers` eines Datensatzes (gleich nach
        `identityId`), in `permissions` von `call` und in `proposedRelations` der Ressource (gleich nach
-       `relationTypeId` und `targetId`); der Feldpfad nennt das spätere Element. Für `undetermined` gilt (6).
+       `relationTypeId` und `targetId`); der Feldpfad nennt das spätere Element. Für `undetermined` gilt (6). Der
+       Wert eines Attributs vom Typ `LIST` in `attributes` oder `proposed` ist keine dieser Listen; gleiche Elemente
+       sind dort zulässig.
      - (6) ein Eintrag in `undetermined`, der ein Attribut nennt, das `attributes` desselben Objekts führt oder ein
        früherer Eintrag von `undetermined` nennt; der Feldpfad nennt diesen Eintrag.
 
@@ -5656,7 +5671,12 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          einer Beziehung außerdem deren `relationTypeId`, bei `objectId` der Ressource deren `typeId`, bei `targetRef`
          `relationTypeId` der Anfrage (fehlt sie, entfällt der Verweis) und bei `targetId` einer vorgeschlagenen
          Beziehung deren `relationTypeId`. `assignedTo` einer Rolle und `identityId` eines Principals lesen
-         `identityId` jedes Eintrags von `identities`. `attributes` und `undetermined` eines Objekts lesen dessen
+         `identityId` jedes Eintrags von `identities`. In `links` eines Datensatzes lesen `beneficiary` und
+         `identityId` eines Prüfers `identityId` jedes Eintrags von `identities`, `requestedRole` `roleId` jedes
+         Eintrags von `roles` und `requestedTarget` `objectId` jedes Eintrags von `objects` und `identityId` jedes
+         Eintrags von `identities`; ob ein Feld in `fields` oder `links` stehen darf, liest `recordKind` des
+         Datensatzes, bei `ACCESS_REQUEST` außerdem die übrigen Felder von `links` und `fields`.
+         `attributes` und `undetermined` eines Objekts lesen dessen
          `typeId`, `undetermined` außerdem `attributes`. In der Anfrage lesen `typeId`, `objectId`, `recordKind`,
          `recordId`, `proposed` und `proposedRelations` der Ressource deren `kind`, ebenso `attributeId`,
          `relationTypeId` und `targetRef` der Anfrage; `proposed`, `attributeId`, `relationTypeId` und
@@ -6073,8 +6093,9 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
 
      (2) `planned` liefert je fachlichem Tripel einmal die Beziehungen aus vorgemerkten Zugriffen und offenen
      Anfragen `ASSIGN` auf einen Zugriff (SPEC-386 Nr. 4 c), SPEC-404 Nr. 3 a)). Ein vorgemerkter Zugriff mit
-     `validTo` ≤ `at` trägt nicht bei (SPEC-424 Nr. 4); `at` ist der Zeitpunkt der Prüfung (`RightsChange.at`) bzw.
-     der Entscheidung (SPEC-382 Nr. 1 c)). Ein übergebenes
+     `validTo` ≤ `at` trägt nicht bei (SPEC-424 Nr. 4); `at` ist bei der Prüfung auf eigene Vorteile (SPEC-386 Nr. 4
+     c), SPEC-404 Nr. 3 a)) `RightsChange.at`, bei der Auswertung des ausgelieferten Modells (SPEC-385) der Zeitpunkt
+     der Entscheidung. Ein übergebenes
      `excludedRequestId` entfernt allein diese Anfrage aus dem Vorhervergleich nach SPEC-425 Nr. 3 d), vor der
      Vereinigung gleicher Tripel. Ruhende bestehende Beziehungen bleiben Gegenstand der Lesesicht nach Nr. 7
      und SPEC-340 Nr. 3.
@@ -12042,7 +12063,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `ResponsibilitySource`, `ISO-01` | Dieselben Rollen- und Identitätskennungen in A und B mit verschiedenen Paaren und Ruhemarken. Darüber hinaus gibt es Kennungen allein in B sowie unbekannte Kennungen. | Beide Richtungen liefern ausschließlich die Paare und Ruhemarken ihres Mandanten. `count` entspricht der Zahl dieser Paare. Beide Arten unter A fehlender Kennung ergeben keine Einträge und `count = 0`. | Quelle nimmt Paare, Zahl oder Ruhemarken aus dem fremden Mandanten oder liefert Einträge zur allein fremden Kennung. |
    | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. Einer der ausgewählten berechneten Werte ist eine Liste. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d), die Liste in ihrer Form. Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert, erzeugt eine Nebenwirkung oder liefert für die Liste `MissingInput` oder einen Einzelwert. |
    | `EffectiveRoleSource`, `ERS-CT-01` | Unter A die Zuweisung `live` und zwei beendete, deren Intervalle den Prüfzeitpunkt einschließen, eine davon zur selben Rolle wie `live`; unter B die Zuweisung mit der Kennung einer beendeten aus A, nicht beendet. | `effective` zum Beginn und vor dem Ende von `live` und `unended` liefern unter A allein `live`, unter B allein die Zuweisung mit der Kennung aus A, mit den Berechtigungen von B. | Quelle liefert eine beendete Zuweisung in `effective` oder in `unended`, oder nimmt den Zustand einer Zuweisung aus einem anderen Mandanten. |
-   | `PlannedRelationSource`, `PRS-CT-01` | Unter A ein vorgemerkter, ein bestehender und ein beendeter Zugriff und ein vorgemerkter mit `validTo` ≤ `at`; unter B dieselben drei Zugriffe mit anderen Zuständen: der unter A vorgemerkte bestehend, die beiden anderen vorgemerkt. | `planned` liefert unter A allein den vorgemerkten Zugriff, nicht den mit `validTo` ≤ `at`; unter B die beiden dort vorgemerkten. | Quelle liefert einen bestehenden oder beendeten Zugriff oder einen vorgemerkten mit `validTo` ≤ `at`, oder nimmt den Zustand eines Zugriffs aus einem anderen Mandanten. |
+   | `PlannedRelationSource`, `PRS-CT-01` | Unter A ein vorgemerkter, ein bestehender und ein beendeter Zugriff und ein vorgemerkter mit `validTo` gleich `at`; unter B dieselben drei Zugriffe mit anderen Zuständen: der unter A vorgemerkte bestehend, die beiden anderen vorgemerkt. | `planned` liefert unter A allein den vorgemerkten Zugriff, nicht den mit `validTo` gleich `at`; unter B die beiden dort vorgemerkten. | Quelle liefert einen bestehenden oder beendeten Zugriff oder einen vorgemerkten mit `validTo` gleich `at` (Vergleich mit `<` statt `≤`), oder nimmt den Zustand eines Zugriffs aus einem anderen Mandanten. |
 
 2. **Schemaableitung:** `make test` (SPEC-024) prüft zusätzlich zur byte-gleichen Ableitung (SPEC-256 Nr. 6), dass jede
    mandantengebundene Tabelle `tenant_id` trägt, dass `tenant_id` im Primärschlüssel steht und dass jeder Index auf
@@ -14913,7 +14934,9 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    der Übernahme durch einen Worker und umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält
    den Auftrag mit einer Lease der Dauer `ORDER_LEASE_DURATION` (SPEC-164) und verlängert sie während der Bearbeitung.
    Ein Fehler **vor** dem ersten schreibenden Aufruf (Vorprüfung, lesender Aufruf, Vorab-Abgleich) hat keine
-   Zielwirkung: Er ist temporär (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`; führt der
+   Zielwirkung: Er ist temporär (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`;
+   ausgenommen ist ein Auftrag in `RECONCILING`, dessen Transaktion des Übergangs nach `VERIFIED` scheitert: Er bleibt
+   in `RECONCILING` (SPEC-253 Nr. 10 c)). Führt der
    Versuch trotz eines nicht verfügbaren Tresors Entzüge aus, gilt SPEC-239 Nr. 2 c). Nach `RECONCILING` führen nur der
    unbekannte Ausgang eines schreibenden Aufrufs, ein abweichender Istzustand, eine abgelaufene Lease, eine nach einem
    schreibenden Aufruf gescheiterte Transaktion des Übergangs nach `VERIFIED` (SPEC-253 Nr. 10 c)) und die
@@ -15324,7 +15347,9 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
       Ausgeführt ist ein Entzug, wenn das Ziel ihn angenommen hat und, wo ein Familienabschnitt das verlangt (SPEC-148
       Nr. 10), das Lesen ihn zeigt.
     - f) **Werte freigeschalteter Felder:** Erfasst ist jedes freigeschaltete Feld in `attributes` der versionierten
-      Abbildung (SPEC-452 Nr. 2 l)), das nicht in `restrictingFields` steht (SPEC-450 Nr. 3). Zurückgenommen ist jeder
+      Abbildung (SPEC-452 Nr. 2 l)), das nicht in `restrictingFields` steht (SPEC-450 Nr. 3); die
+      Änderung eines einschränkenden Felds ist kein Entzug, sondern ein neues Recht (e),
+      [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)). Zurückgenommen ist jeder
       Wert, den das Objekt darin trägt und den die Zielvorgabe nicht verlangt, beim Datentyp `LIST` jeder einzelne;
       Ersetzen ist Entfernen (Entzug) und Schreiben (neues Recht). Was das Objekt trägt, sagt `readState`, für ein
       Feld, das das Ziel beim Lesen nicht liefert, `lastVerified`. Ein Feld, dessen verlangten Inhalt das Framework
@@ -20774,7 +20799,7 @@ Technische Ausführung von [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-ei
    (SPEC-341 Nr. 5); mit ihr werden die Daten des Mandanten gerechnet, und jede Transaktion liest sie dort.
    Fehlt die Zeile des Mandanten in `iam_tenant_time_zone` oder nennt diese Zeile eine Zeitzone, die die Laufzeit
    nicht kennt, endet die Operation, die sie liest, mit `PERSISTENCE_UNAVAILABLE`; die Zone der Installation tritt
-   nicht an ihre Stelle.
+   nicht an ihre Stelle. Ausgenommen ist die Initialisierung, die eine solche Zeile nach dem folgenden Satz schreibt.
    Weicht bei der Initialisierung (SPEC-428 Nr. 3 e)) die konfigurierte Zeitzone ab,
    schreibt das Framework je Mandant, der nicht
    `DELETED` ist, auch einem gesperrten, in einer Transaktion dieses Mandanten `LIFECYCLE_TIME_ZONE_CHANGE` mit alter
@@ -21037,8 +21062,13 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      allein `IdentityRemovalParticipant` (SPEC-314 Nr. 1);
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor dem ersten Lesen von Objekten und Relationen (SPEC-440 Nr. 5
-     d)), `apply` vor dem Commit (Mitschreiben) und `rejected` nach einer Abweisung mit
-     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442).
+     d)), `apply` vor dem Commit (Mitschreiben), `rejected` nach einer Abweisung mit
+     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442) und
+     `removing(tx, tenantId, typeId, objectId, causes)` beim Löschen eines Objekts eines teilnehmerpflichtigen Typs
+     über `ObjectCommandPort.delete`, nach Existenz und Version und vor der Prüfung der eingehenden Referenzen
+     (SPEC-440 Nr. 5 g), Nr. 6 i)). In `removing` führt `open-iam-identity` die Folgen nach SPEC-125 h) und i) aus und
+     ruft dabei `IdentityRemovalParticipant` (Nr. 10 d)); die übrigen Module führen dort nichts aus. Eine
+     `BlfException` aus `removing` bricht die Löschung ab, und die Prüfung der Referenzen sieht den Stand danach.
      `IdentityMutationParticipant.rejected` in `open-iam-identity` verlangt die Tenant-Transaktion des Aufrufs.
      Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g)) vor einem Speicherzugriff oder der
      Rückgabe des Entwurfs.
@@ -27797,3 +27827,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Objektpfade der Engine, zweite Schärfung: Eine Zeile eines anderen Mandanten wird verworfen, bevor eine Anzahl, ein Feld, `restrictedToReadable`, ein Cursor, `limit` oder `POLICY_QUERY_SCAN_SIZE` sie sieht; Grenze auf gelieferte Zeilen, das Übrige halten die Isolationsfälle (SPEC-300 Nr. 5, SPEC-441 Nr. 1 a) und Nr. 4 a) (2), SPEC-387 Nr. 7); erster Eintrag von `actors` je Weg, Systemakteur im Systemkontext ohne Identität und ohne Prüfung im Befehl, Urheber einer Verarbeitung allein in `causes`, weitere Einträge allein für früher Handelnde und Beteiligte eines Laufs (SPEC-440 Nr. 6 b)); `POLICY_UNAVAILABLE` ohne Prüfung allein bei Befehlen eines Principals oder Prozesses, jeder Lauf einer führenden Quelle hält nach SPEC-361 Nr. 2 zurück, Systemwege ohne Prüfung im Befehl (SPEC-386 Nr. 4 f) und Nr. 5); Vermerk des Verwerfens mit der Prüfung der Berechnung (SPEC-386 Nr. 9 a) (4)); Objektbefehl aus einer Activity bei der Ausführung geprüft, Verstöße `SCHEMA_VALIDATION_FAILED` als Abweisung (SPEC-401 Nr. 1 e)) |
 | 2026-12-18 | Policy, Modell und Provisionierung: Passung einer Aktion zur Ressource, `O` bei jedem Typ (SPEC-383); Datensätze im Prüffall mit `recordKind` und `recordId`, Listen innerhalb eines Eintrags als Mengen (SPEC-384 Nr. 4 d) und e)); Leseregeln für Datensätze, Doppel und den Ansatz eines Schritts mit `direction`, ohne `repeat` (SPEC-387 Nr. 9 b) (4)); eine Identität, die die Umsetzung im Mandanten nicht führt, wird bei jedem `active` verweigert (SPEC-382 Nr. 1 c) und Nr. 8, `POL-CT-24`); gescheiterte Transaktion des Übergangs nach `VERIFIED` nach einem schreibenden Aufruf führt nach `RECONCILING` (SPEC-119 Nr. 3, SPEC-253 Nr. 10 c)); ein Mandant ohne Zeile der Zeitzone erhält bei der Initialisierung die konfigurierte mit Ereignis ohne alte Zone (SPEC-339 Nr. 2, SPEC-341 Nr. 3); Quellbindung ohne Quellprofil ist ungültig, Quellprofil unter der Kennung eines Connectors bleibt zulässig (SPEC-357 Nr. 2); die Markierung teilnehmerpflichtig weist keine Löschung ab (SPEC-440 Nr. 6 i)); eine Vormerkung mit vergangenem Ende trägt in `planned` nicht bei (SPEC-388 Nr. 1 e) (2), `PRS-CT-01`); keine Voreinstellung an Ports und Verträgen von `open-iam-api` (SPEC-341 Nr. 10) |
 | 2026-12-18 | Objektpfade der Engine, dritte Schärfung: Eine Zeile eines anderen Mandanten geht in keinen Prüfwert ein; die Antworten mit `restrictedToReadable` sind ein „darunter“, ergänzt um die Vorschau einer Kampagne und das Ergebnis einer Auswertung (SPEC-300 Nr. 5); Verstoß eines Objektbefehls aus einer Activity folgt Weg und Folge jeder Abweisung, gescheiterter Versuch nach `retryPolicy` (SPEC-401 Nr. 1 e)); bei einer Verarbeitung ist der Handelnde der Eintrag mit den Urhebern in `causes` (SPEC-386 Nr. 2) |
+| 2026-12-18 | Policy, Modell und Provisionierung, nachgeschärft: Mengen im Prüffall ohne den Wert eines `LIST`-Attributs, Felder und Verweise von `fields` und `links` eines Datensatzes (SPEC-384 Nr. 4 b), d), e) (5), SPEC-387 Nr. 9 b) (4)); Verweigerung an „im Mandanten nicht vorhanden“ gebunden, `POL-CT-24` mit aktiver Identität eines anderen Mandanten (SPEC-382 Nr. 1 c) und Nr. 8); `MutationParticipant.removing` beim Löschen teilnehmerpflichtiger Typen über den Objektport, nicht beim Anwenden des Löschprotokolls (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 g) und Nr. 6 i), SPEC-125 c) und g) (1)); einschränkende Felder als neues Recht beim Rücknehmen der Werte (SPEC-137 Nr. 11 f)); `at` von `planned` je Aufrufer, Grenzfall `validTo` gleich `at` (SPEC-388 Nr. 1 e) (2), `PRS-CT-01`); Ausnahmen an den allgemeinen Regeln (SPEC-339 Nr. 2, SPEC-119 Nr. 3) |

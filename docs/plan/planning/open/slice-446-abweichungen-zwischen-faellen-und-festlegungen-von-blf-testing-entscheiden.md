@@ -119,10 +119,11 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell als Bau-Aufgabe (Trigger: Start
    des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung gehört vor diesen Bau.
    **Festgelegt** (slice-558 §3, F47, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 i). Die Markierung weist keine
-   Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus. Den
-   Vertrag dafür schlägt [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md)
-   vor. Bis zu ihrer Annahme bleibt der Code; danach entfällt der Fall mit Ziel F47 in der Umzugsbilanz, und der
-   Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
+   Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus, über
+   `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)) nach dem angenommenen
+   [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md);
+   beim Anwenden des Löschprotokolls läuft `removing` nicht (`SPEC-125` g) (1)). Der Fall mit Ziel F47 entfällt in
+   der Umzugsbilanz, und der Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
    des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
    der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
@@ -148,8 +149,9 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
    prüft allein den Zustand und entscheidet das nicht.
    **Festgelegt** (slice-558 §3, F48, 2026-12-18): Lesart A mit `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`
-   (`RightsChange.at` bzw. Zeitpunkt der Entscheidung); ein vorgemerkter Zugriff mit `validTo` ≤ `at` trägt nicht bei.
-   `PRS-CT-01` führt den Fall; `RecordPlannedAccess` und der Fall der Quelle folgen.
+   (`RightsChange.at` bei der Prüfung auf eigene Vorteile, sonst der Zeitpunkt der Entscheidung); ein vorgemerkter
+   Zugriff mit `validTo` ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`;
+   `RecordPlannedAccess` und der Fall der Quelle folgen.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
     Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von

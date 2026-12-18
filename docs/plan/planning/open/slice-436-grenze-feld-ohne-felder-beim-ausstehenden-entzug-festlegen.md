@@ -44,8 +44,9 @@ Entzug. Die Fälle:
 
 **Festgelegt** (slice-558 §3, F44, 2026-12-18): Lesart 1. `SPEC-137` Nr. 11 a), c) (1) und f) sind eindeutig, ein
 neuer Satz entsteht nicht: Das Ziel führt die Felder mit den Werten des Objekts, und das Entfernen eines Werts aus
-einem nicht gesperrten Feld ist ein Entzug, der in `pending` zählt
-([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)). Die Lesarten 2 und 3 verengten p).
+einem freigeschalteten Feld, das nicht in `restrictingFields` steht, ist ein Entzug, der in `pending` zählt
+([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)); die Änderung eines einschränkenden
+Felds ist ein neues Recht (`SPEC-137` Nr. 11 e), f)). Die Lesarten 2 und 3 verengten p).
 Die Lesarten bei Aufnahme:
 
 1. **Spezifikation gilt:** Der Code hält den Auftrag nach einer verbotenen Zuordnung offen, solange ein Wert aus einem
@@ -102,8 +103,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-423` ist geschlossen; `TargetObject` führt `attributes` nach
-`SPEC-450` Nr. 2 im Hauptcode.
+**Start** (`next` → `in-progress`): `slice-423` ist geschlossen, und `slice-554` liegt in `done/` (es baut
+`attributes` an `TargetObject` nach `SPEC-450` Nr. 2).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

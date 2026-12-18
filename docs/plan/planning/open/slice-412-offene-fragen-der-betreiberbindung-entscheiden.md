@@ -45,9 +45,11 @@ Fassung ausdrücklich als gewollt fest.
   oder `vault`; `OperatorBindingValidation` tut das, und ein Fall belegt es. Zu entscheiden: Weist die Prüfung ein
   Quellprofil unter einer Kennung nach `SPEC-453` Nr. 2 ab, oder bleibt der Vorbehalt eine Pflicht des Betreibers ohne
   Prüfung?
-  **Festgelegt** (slice-558 §3, F46, 2026-12-18) in `SPEC-357` Nr. 2: Der Vorbehalt bleibt ohne Prüfung; ein
-  Quellprofil unter der Kennung eines Connectors ist zulässig, weil eine Quellbindung nie einen Connector wählt. Eine
-  Quellbindung ohne Quellprofil unter einer anderen Kennung als `csv` und `successfactors` ist ungültig.
+  **Festgelegt** (slice-558 §3, F46, 2026-12-18) in `SPEC-357` Nr. 2: Keine Abweisung. Der Vorbehalt für Quellen
+  umfasst allein `csv` und `successfactors` und wird geprüft (Programmfehler der Komposition); die Kennungen der
+  Connectoren sind eine andere Menge, und unter ihnen entsteht die Übernahme, weil eine Quellbindung nie einen
+  Connector wählt. Eine Quellbindung ohne Quellprofil unter einer anderen Kennung als `csv` und `successfactors`
+  ist ungültig.
 - **Q2 — Übergabe bei Reaktivierung des Mandanten** (Review von slice-408 F-1). Endet während der Sperre eine
   Übergabe mit `TENANT_*` oder `PERSISTENCE_UNAVAILABLE`, oder startet die Instanz in der Sperre neu, gibt
   `blf-security` nach der Rückkehr zu `ACTIVE` keine Zielbindung heraus, bis dem Betreiber eine Übergabe gelingt; bis

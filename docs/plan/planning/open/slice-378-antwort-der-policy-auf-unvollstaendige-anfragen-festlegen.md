@@ -42,8 +42,9 @@ Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Ar
   Kennung.
 
 **Festgelegt** (slice-558 §3, F38, 2026-12-18): Der erste Punkt steht in `SPEC-382` Nr. 1 c) und Nr. 8 mit
-`POL-CT-24`: Eine Identität, die die Umsetzung im Mandanten nicht führt, auch die eines anderen Mandanten, wird bei
-jedem Wert von `active` verweigert, mit derselben Entscheidung wie eine, die es nicht gibt; E07 wird rot. Der zweite
+`POL-CT-24`: Eine Identität, die im Mandanten der Anfrage nicht vorhanden ist, auch eine, die allein in einem
+anderen Mandanten aktiv ist, wird bei jedem Wert von `active` verweigert, mit derselben Entscheidung wie eine, die
+in keinem Mandanten vorhanden ist; E07 wird rot. Der zweite
 und dritte (F39, F40) liegen in `SPEC-385` und werden nach dem Merge von slice-556 festgelegt (slice-558 §6).
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
