@@ -370,7 +370,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
 - Slice 321 bindet Löschen und Relationsbefehle an den Rechtevergleich aus Slice 291 und geht Slice 073 voraus.
   Slice 322 belegt auf Slice 291 und Slice 321 die übrigen Quellen eigener Vorteile.
-  [slice-370](in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf Slice 322
+  [slice-370](in-progress/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf
+  Slice 322
   und belegt die Person einer Dienstidentität ohne wirksame Verantwortung. Slice 326 folgt auf Slice 291, Slice 323
   auf Slice 291 und Slice 300.
   [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md)
