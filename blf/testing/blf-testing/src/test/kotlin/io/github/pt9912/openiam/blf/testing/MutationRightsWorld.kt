@@ -71,6 +71,9 @@ internal class MutationRightsWorld {
     /** Jede Rechteänderung, die der Guard prüft, in der Reihenfolge der Prüfung. */
     val checked = mutableListOf<RightsChange>()
 
+    /** Ist es gesetzt, wirft das Öffnen der Rechteprüfung des Läufers diese Ausnahme. */
+    var runnerOpenFailure: RuntimeException? = null
+
     /** Der Guard des Testkits; die Objekte einer geprüften Änderung führt er als vorhanden. */
     private val guard = object : RightsChangeGuard by guards.guard {
         override fun check(
@@ -90,9 +93,13 @@ internal class MutationRightsWorld {
         ledger = world.ledger { now }, counters = world.counters, relations = world.relations,
         rightsMutation = ObjectMutationRights(stands, model, rights, guard),
     )
+    private val runnerGuard = object : RightsChangeGuard by guard {
+        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle =
+            runnerOpenFailure?.let { throw it } ?: guard.open(tx, tenantId)
+    }
     private val runner = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, { now }, world.counters,
-        rights, relations = world.relations, guard = guard,
+        rights, relations = world.relations, guard = runnerGuard,
     )
     val identity: UUID = UUID(0, 1)
     val resource: UUID = UUID(0, 2)

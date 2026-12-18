@@ -41,9 +41,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Ausnahmen eines anderen Vertrags als der Prüfung beim Laden in einer Objektänderung über den Objektport, mit
- * gebundener Prüfung ([bound]) und ohne sie ([neutral]). `update` des Objektspeichers wirft [updateFailure], die
- * Quelle des aktiven Modells der gebundenen Prüfung [modelFailure].
+ * Abweisungen der Quellen des Modells und Ausnahmen eines anderen Vertrags in einer Objektänderung über den Objektport,
+ * mit gebundener Prüfung ([bound]) und ohne sie ([neutral], mit Planung der Neuberechnung [scheduled]). `update` des
+ * Objektspeichers wirft [updateFailure]; jede Quelle des Modells wirft beim Aufruf [failing] eine `RejectedModelLoad`.
  */
 class FremderVertragInDerObjektoperationTest {
     private val tenant = TenantId("t")
@@ -76,22 +76,40 @@ class FremderVertragInDerObjektoperationTest {
     }
     private val snapshot = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)), emptyList())
     private val catalog = CatalogView { snapshot.takeIf { schema -> schema.typeId == it } }
-    private var modelFailure: RuntimeException? = null
+    private val calls = mutableMapOf<String, Int>()
+    private var failing: Pair<String, Int>? = null
+    private val loadRejection = RejectedModelLoad(RejectedStand("policy", "2", "sha256:2"), ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+
+    /** Zählt den Aufruf der Quelle [name]; ist er der [failing], wirft er [loadRejection]. */
+    private fun call(name: String) {
+        val number = calls.merge(name, 1, Int::plus)
+        if (failing == name to number) throw loadRejection
+    }
+
+    private val loadingGuard = object : RightsChangeGuard by rightsGuard {
+        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle =
+            rightsGuard.open(tx, tenantId).also { call(GUARD) }
+    }
     private val rights = ObjectMutationRights(
         RuleStands(catalog, ProcessDeclarations(emptyList())),
-        { _, _ -> modelFailure?.let { throw it } ?: ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), emptySet()) },
-        { _, _ -> RecalculationRights(null, emptyMap()) },
-        rightsGuard,
+        { _, _ -> call(MODEL); ObjectMutationModel(ModelStand("policy", "1", 1), emptySet(), emptySet()) },
+        { _, _ -> call(TARGETS); RecalculationRights(null, emptyMap()) },
+        loadingGuard,
+    )
+    private val scheduler = RecalculationScheduler(
+        RuleStands(catalog, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
+        commandRights = { _, _ -> call(COMMAND_RIGHTS); RecalculationRights(null, emptyMap()) },
     )
 
-    private fun port(bound: ObjectMutationRights?) = ObjectComponent(
+    private fun port(bound: ObjectMutationRights?, recalculation: RecalculationScheduler? = null) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state),
-        counters = SharedCounter, rightsMutation = bound,
+        counters = SharedCounter, rightsMutation = bound, recalculation = recalculation,
     )
 
     private val bound = port(rights)
     private val neutral = port(null)
+    private val scheduled = port(null, scheduler)
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
         identityId = null, permissions = setOf("object.create", "object.update"), authenticatedAt = Instant.EPOCH,
@@ -107,9 +125,11 @@ class FremderVertragInDerObjektoperationTest {
     private fun stored() = state.objects.getValue(Triple(tenant, "note", created.objectId))
 
     /**
-     * Wirft die Quelle des aktiven Modells der gebundenen Prüfung eine `RejectedModelLoad`, ist das die Prüfung beim
-     * Laden: Die Änderung weist mit `POLICY_UNAVAILABLE` ab, ohne zu schreiben, und das Audit trägt `REJECTED` mit dem
-     * Code der Prüfung und dem Stand im Übergang `LOADED`, mit der Korrelationskennung des Aufrufs.
+     * Wirft eine Quelle des Modells eine `RejectedModelLoad`, ist das die Prüfung beim Laden. Das gilt für das aktive
+     * Modell und die Abbildungen der gebundenen Prüfung, je in Vorbereitung und Abgleich, für das Öffnen ihrer
+     * Rechteprüfung und für die Rechte der Befehle in der Planung ohne gebundene Prüfung. Die Änderung weist mit
+     * `POLICY_UNAVAILABLE` ab, ohne zu schreiben, und das Audit trägt `REJECTED` mit dem Code der Prüfung und dem Stand
+     * im Übergang `LOADED`, mit der Korrelationskennung des Aufrufs. Ohne Abweisung schreibt die Änderung.
      *
      * @spec SPEC-041 i)
      * @spec SPEC-442 Nr. 1 Abweisung, Rücksetzen, Ereignis, dann Code
@@ -117,14 +137,24 @@ class FremderVertragInDerObjektoperationTest {
     @Test
     fun `eine abgewiesene Quelle des Modells der gebundenen Pruefung steht als Ladevorgang im Audit`() {
         val before = stored()
-        modelFailure = RejectedModelLoad(RejectedStand("policy", "2", "sha256:2"), ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
-        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { update(bound) }.code)
-        modelFailure = null
-        assertEquals(before, stored())
-        val event = state.audit.last()
-        assertEquals("REJECTED" to "RULE_PACKAGE_SCOPE_MISMATCH", event.outcome to event.reasonCode)
-        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "2", "sha256:2"), event.ruleApproval)
-        assertEquals(caller.correlationId, event.correlationId)
+        val sources = listOf(
+            Triple(MODEL, 1, bound), Triple(MODEL, 2, bound), Triple(TARGETS, 1, bound), Triple(TARGETS, 2, bound),
+            Triple(GUARD, 1, bound), Triple(COMMAND_RIGHTS, 1, scheduled),
+        )
+        for ((source, number, port) in sources) {
+            val label = "$source Aufruf $number"
+            calls.clear()
+            failing = source to number
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException>(label) { update(port) }.code, label)
+            failing = null
+            assertEquals(before, stored(), label)
+            val event = state.audit.last()
+            assertEquals("REJECTED" to "RULE_PACKAGE_SCOPE_MISMATCH", event.outcome to event.reasonCode, label)
+            assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, "2", "sha256:2"), event.ruleApproval, label)
+            assertEquals(caller.correlationId, event.correlationId, label)
+        }
+        update(scheduled)
+        assertEquals(created.version + 1, stored().version)
     }
 
     /**
@@ -160,5 +190,12 @@ class FremderVertragInDerObjektoperationTest {
             updateFailure = null
         }
         assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+    }
+
+    private companion object {
+        const val MODEL = "Modell"
+        const val TARGETS = "Abbildungen"
+        const val GUARD = "Rechteoeffnung"
+        const val COMMAND_RIGHTS = "Rechte der Befehle"
     }
 }
