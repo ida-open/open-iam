@@ -72,11 +72,11 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — nichts tun, Ausgang *akzeptiert* | kein Bau | widerspricht LH-FA-50 g) „auch über mehrere Verarbeitungsschritte“; nur per Change Request zulässig |
-| **B — Urheber der gelesenen Stände** (Objektversion und Kantenmenge) | zeitunabhängig wie LH-FA-50 g); fängt auch ein Entfernen; Objektseite nutzt die bestehende Versionsherkunft | neuer Träger je Kantenmenge im Schema und Port; weist auch ab, wenn ein Begünstigter vor langer Zeit ein gelesenes Objekt geändert hat |
-| C — allein Änderungen nach dem Auslöser der Instanz | weniger Abweisungen | braucht eine Commit-Ordnung über Objekte und Relationen hinweg; das Ergebnis hängt vom Zeitpunkt der Verarbeitung ab, entgegen LH-FA-50 g) |
+| A — nichts tun, Ausgang *akzeptiert* | kein Bau | widerspricht [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“; nur per Change Request zulässig |
+| **B — Urheber der gelesenen Stände** (Objektversion und Kantenmenge) | zeitunabhängig wie [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); fängt auch ein Entfernen; Objektseite nutzt die bestehende Versionsherkunft | neuer Träger je Kantenmenge im Schema und Port; weist auch ab, wenn ein Begünstigter vor langer Zeit ein gelesenes Objekt geändert hat |
+| C — allein Änderungen nach dem Auslöser der Instanz | weniger Abweisungen | braucht eine Commit-Ordnung über Objekte und Relationen hinweg; das Ergebnis hängt vom Zeitpunkt der Verarbeitung ab, entgegen [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) |
 | D — offene Urheber (SPEC-386 Nr. 8 e)) auch für Lesungen der Prozessdefinitionen | bestehender Mechanismus | Einträge entfallen mit den Aufträgen, die Instanz hat keinen solchen Auftrag; zeitabhängig wie C |
-| E — Relationspfade in Prozessdefinitionen verbieten | kein neuer Träger | engt LH-FA-04 ein; Change Request |
+| E — Relationspfade in Prozessdefinitionen verbieten | kein neuer Träger | engt [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ein; Change Request |
 
 ## Konsequenzen
 
@@ -85,10 +85,10 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 - Negativ: Ein Begünstigter, der ein gelesenes Objekt oder eine Kante früher selbst geändert hat, wird abgewiesen, auch
   wenn diese Änderung nichts mit der Instanz zu tun hat. Das ist fail-closed; einen Vorteil gewinnt niemand.
 - Annahme, nicht gemessen: Der Träger je Kantenmenge kostet je Änderung einer Relation zwei Schreibvorgänge im selben
-  Commit. Hält das gegen die Last nach LH-QA-06 nicht, entscheidet eine Folge-ADR über einen anderen Träger, nicht
-  über das Verhalten.
-- Folgepflicht nach Annahme: Spec-Sätze in SPEC-386 Nr. 8 c), SPEC-402 und SPEC-441 Nr. 4; Bau in
-  `slice-061`.
+  Commit. Hält das gegen die Last nach
+  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) nicht, entscheidet eine
+  Folge-ADR über einen anderen Träger, nicht über das Verhalten.
+- Folgepflicht nach Annahme: Spec-Sätze in SPEC-386 Nr. 8 c), SPEC-402 und SPEC-441 Nr. 4; danach der Bau.
 
 ## Fitness Function
 
@@ -99,9 +99,10 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 
 ## Re-Evaluierungs-Trigger
 
-Ein Change Request ändert den Satz zu den auslösenden Personen in LH-FA-50 g). Oder ein Messlauf zeigt, dass der
-Träger je Kantenmenge die Schwelle von LH-QA-06 reißt; der Lauf steht mit Stand und Zahl in der Closure-Notiz des
-bauenden Slice.
+Ein Change Request ändert den Satz zu den auslösenden Personen in
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). Oder ein Messlauf zeigt, dass der Träger je
+Kantenmenge die Schwelle von [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
+reißt; der Lauf steht mit Stand und Zahl in der Closure-Notiz des bauenden Slice.
 
 ## Geschichte
 

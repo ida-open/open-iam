@@ -31,9 +31,10 @@ Rolle.
 
 Bestand (gelesen am 2026-12-18): `ActorRecord` trägt keine Rolle, `OnlyBy.Activation` allein das Paket. Der Handler der
 Relationsbefehle vergleicht deshalb jedes Paar von Einträgen mit demselben Bezug, auch den Aktivierenden mit dem
-Ersteller; ist der Aktivierende dieselbe Person wie der Ersteller, zählen alle Einträge, entgegen LH-FA-50 g). Die
-Zuweisungsschranke nimmt `ACTIVATION` und `TARGET_CHANGE` ohne Personenbedingung aus und prüft bei `OWN_ASSIGNMENT` die
-zählenden Zustimmenden nicht. Zwei Pfade wählen also verschieden. Kein Hauptquelltext setzt heute `onlyBy`.
+Ersteller; ist der Aktivierende dieselbe Person wie der Ersteller, zählen alle Einträge, entgegen
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). Die Zuweisungsschranke nimmt `ACTIVATION` und
+`TARGET_CHANGE` ohne Personenbedingung aus und prüft bei `OWN_ASSIGNMENT` die zählenden Zustimmenden nicht. Zwei Pfade
+wählen also verschieden. Kein Hauptquelltext setzt heute `onlyBy`.
 
 Die Frage ist, woher eine Auswahl die Personen kennt, an die Nr. 9 e) die Ausnahme knüpft, und wie beide Pfade dieselbe
 Auswahl lesen.
@@ -64,7 +65,7 @@ Der Spec-Satz (SPEC-402 Nr. 9, neuer Buchstabe zum Vertrag) entsteht erst nach d
 | Option | Pro | Contra |
 |---|---|---|
 | A — Rolle als Feld an `ActorRecord` bzw. `OnlyBy` | Auswahl sieht die Rolle ohne Lesen | ändert die Kodierung gespeicherter `causes` und verlangt eine Lesart für den Altbestand; die Personenbedingung „nach dem Stand der Prüfung“ braucht trotzdem ein Lesen beim Bezug |
-| **B — Bedingung aus dem Bezug zur Prüfzeit, eine Auswahl in `blf-api`** | hält LH-FA-50 g) wörtlich, auch wenn Personen später zusammengeführt werden; keine Kodierungsänderung; ein Ort für beide Pfade | neuer Vertrag in `blf-api` mit drei Umsetzungen; ein Lesen je Bezug bei jeder Prüfung |
+| **B — Bedingung aus dem Bezug zur Prüfzeit, eine Auswahl in `blf-api`** | hält [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) wörtlich, auch wenn Personen später zusammengeführt werden; keine Kodierungsänderung; ein Ort für beide Pfade | neuer Vertrag in `blf-api` mit drei Umsetzungen; ein Lesen je Bezug bei jeder Prüfung |
 | C — Bedingung beim Setzen von `onlyBy` einfrieren und nicht neu prüfen | kein Lesen bei der Prüfung | widerspricht SPEC-402 Nr. 9 e) „auch nach dem Stand der Prüfung“; ein späteres Zusammenführen zweier Personen bliebe ohne Wirkung |
 | D — nichts tun | kein Bau | der Bestand weist zugunsten des Erstellers ab, wenn er auch aktiviert hat, entgegen „Boundary (Aktivierung eines Regelpakets)“, und die Zuweisungsschranke nimmt ohne Personenbedingung aus |
 
@@ -74,8 +75,7 @@ Der Spec-Satz (SPEC-402 Nr. 9, neuer Buchstabe zum Vertrag) entsteht erst nach d
   verschieden sind, gleich wer aktiviert hat.
 - Negativ: Jede Prüfung mit `onlyBy` liest ihren Bezug. Ein Modul, das einen Bezug führt, muss zur Prüfung gebunden
   sein; sonst zählt der Eintrag.
-- Folgepflicht nach Annahme: Spec-Satz zum Vertrag in SPEC-402 Nr. 9; Bau in `slice-530` (zwei Pfade, Matrix in dessen
-  §3).
+- Folgepflicht nach Annahme: Spec-Satz zum Vertrag in SPEC-402 Nr. 9; danach der Bau beider Pfade.
 
 ## Fitness Function
 
@@ -86,8 +86,9 @@ Der Spec-Satz (SPEC-402 Nr. 9, neuer Buchstabe zum Vertrag) entsteht erst nach d
 
 ## Re-Evaluierungs-Trigger
 
-Ein Change Request ändert die Ausnahmen zu den auslösenden Personen in LH-FA-50 g), oder eine neue Art von `onlyBy`
-kommt in SPEC-402 Nr. 9 hinzu.
+Ein Change Request ändert die Ausnahmen zu den auslösenden Personen in
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), oder eine neue Art von `onlyBy` kommt in
+SPEC-402 Nr. 9 hinzu.
 
 ## Geschichte
 

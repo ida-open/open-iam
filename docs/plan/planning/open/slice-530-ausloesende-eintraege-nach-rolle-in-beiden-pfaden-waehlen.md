@@ -150,16 +150,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Reihenfolge: erst Matrix und Satztabelle hier gegen ADR-0124 und ihre Spec-Sätze, dann Code.
+Reihenfolge: erst Matrix und Satztabelle hier gegen
+[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) und ihre Spec-Sätze, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-402 Nr. 9 nach Annahme von ADR-0124, SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach ADR-0124; `Causes.kt` und `CauseSetCodec.kt` bleiben |
+| `spec/specification.md` (SPEC-402 Nr. 9 nach Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
+| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md); `Causes.kt` und `CauseSetCodec.kt` bleiben |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
-| Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach ADR-0124 Nr. 2 |
+| Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 2 |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | Bindung der Umsetzungen |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
 | `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessKernelTest` | update | Fälle der Matrix und Liefer-Punkt 3 |
@@ -184,11 +185,13 @@ diesen Slice heraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): ADR-0124 verlangt eine Lesesicht der Personen
-  über Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die
-  Art ohne Quelle, und dieser behält die übrigen.
-- `in-progress` → `open` (blockiert): ADR-0124 wird abgelehnt, oder die Festlegung braucht eine Zusage, die das
-  Lastenheft nicht trägt; dann wartet der Slice auf die neue Festlegung bzw. den Change Request nach
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung):
+  [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) verlangt eine Lesesicht der Personen über
+  Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die Art ohne
+  Quelle, und dieser behält die übrigen.
+- `in-progress` → `open` (blockiert): [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) wird
+  abgelehnt, oder die Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf die neue
+  Festlegung bzw. den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 
 ## 5. Closure-Trigger

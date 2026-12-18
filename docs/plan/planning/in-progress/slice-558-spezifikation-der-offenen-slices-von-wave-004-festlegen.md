@@ -273,8 +273,8 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 
 | Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Verworfen, mit Grund | Ausgang |
 |---|---|---|---|---|---|
-| F01 | ADR-0123; nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4 | Schritt vereinigt die `causes` jeder über einen Pfad gelesenen Objektversion und jeder durchlaufenen Kantenmenge, für jeden Auslöser | Beispiel aus `slice-061` §1 endet mit `OWN_ADVANTAGE_REJECTED` | *akzeptiert*: widerspricht LH-FA-50 g) „auch über mehrere Verarbeitungsschritte“; nur Änderungen nach dem Auslöser: zeitabhängig | ADR Proposed |
-| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach ADR-0123 | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
+| F01 | [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4 | Schritt vereinigt die `causes` jeder über einen Pfad gelesenen Objektversion und jeder durchlaufenen Kantenmenge, für jeden Auslöser | Beispiel aus `slice-061` §1 endet mit `OWN_ADVANTAGE_REJECTED` | *akzeptiert*: widerspricht [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „auch über mehrere Verarbeitungsschritte“; nur Änderungen nach dem Auslöser: zeitabhängig | ADR Proposed |
+| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
 | F03 | `SPEC-486` nach Antwort | — | — | — | Operator |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
 | F05 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log | Fall Löschen mit ungültiger Form | überspringen: verwaister Tresoreintrag hielte Klartext versiegelt | festgelegt |
@@ -301,12 +301,14 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 | F26 | `SPEC-401` Nr. 1 e) (1) bis (3) | kein Entfernen; berechnet abgewiesen; pseudonymisiert nie `NO_EFFECT`; Versionen; Wertgleichheit | Fälle je Punkt mit zwei Kodierungen | Entfernen per fehlendem Wert: ein fehlender Pfad löschte still | festgelegt |
 | F27 | `SPEC-401` Nr. 1 e) (4) | jedes Attribut eigenes Feld, auch in `fieldDependencies` | Eingang von `slice-545` | ganzes `properties` als ein Feld: Positionsbelege verlören die Attributgrenze | festgelegt |
 | F28 | `E2E-055` | `title` unter `properties` | Fall nach E2E-055 | `SPEC-462` Nr. 4 ändern: dort ist `properties` die Form | festgelegt |
-| F29 | ADR-0124; nach Annahme `SPEC-402` Nr. 9 | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit; ein Vertrag und eine Auswahl in `blf-api` für beide Pfade | `slice-530` Matrix | Rolle am Eintrag: Kodierungswechsel und Altbestand, Bezug muss trotzdem gelesen werden | ADR Proposed |
-| F30 | ADR-0124 Nr. 4 | gespeicherte `causes` bleiben; keine Lesart ohne Rolle nötig | — | — | ADR Proposed |
+| F29 | [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md); nach Annahme `SPEC-402` Nr. 9 | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit; ein Vertrag und eine Auswahl in `blf-api` für beide Pfade | `slice-530` Matrix | Rolle am Eintrag: Kodierungswechsel und Altbestand, Bezug muss trotzdem gelesen werden | ADR Proposed |
+| F30 | [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 4 | gespeicherte `causes` bleiben; keine Lesart ohne Rolle nötig | — | — | ADR Proposed |
 | F76 | `SPEC-401` Nr. 3 e) (3) | allein `CommandRejected` ist Abweisung; andere Ausnahme mit dem Code ist gescheiterter Versuch | `FINAL_CODES` im Kern folgt; Fall | Code der Ausnahme übernehmen: zwei Wege für dieselbe Abweisung | festgelegt |
 
-Die Sicht ändert sich durch keine dieser Festlegungen: Keine Komponente und keine Kante kommt hinzu; die Kanten
-für ADR-0123 und ADR-0124 zieht der Architect mit ihren Sätzen nach der Annahme nach.
+Die Sicht ändert sich durch keine dieser Festlegungen: Keine Komponente und keine Kante kommt hinzu; die Kanten für
+[ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) zieht der Architect mit ihren Sätzen nach
+der Annahme nach.
 
 **Zählung je Gebiet:** PK 30 · PM 12 · PI 7 · PAA 22 · SO 4, zusammen 75. Liefer-Punkt 1 trägt PK (30), Liefer-Punkt 2
 PM und PI (19), Liefer-Punkt 3 PAA und SO (26).
@@ -374,23 +376,22 @@ dasteht.
 
 Prozesskern (Architect, 2026-12-18):
 
-- **F03** (`slice-290`), Operator-Frage. Empfehlung: Ein `java.lang.Error` verlässt `runDue` unverändert, wie
-  `SPEC-382` Nr. 1 b) es für die Policy schon sagt; der Worker fängt ihn nicht, weil der Zustand der JVM danach
-  unbestimmt ist. Der Prozess endet, und die Überwachung des Betreibers startet ihn neu. Die geleaste Einheit nimmt
-  nach Ablauf der Lease ein Worker wieder auf, über Lease und Compare-and-Set nach `SPEC-486` Nr. 1; bei einem
-  Auftrag der Neuberechnung zählt der Versuch (`SPEC-004` d)). Eine eigene Freigabe der Lease gibt es nicht. Nach
-  der Antwort steht der Satz in
-  `SPEC-486`. Annahme, nicht geprüft: Jede Einbettung hat eine Überwachung, die den Prozess neu startet; hält sie
-  nicht, bleibt die Arbeit bis zum Neustart von Hand liegen.
+- **F03** (`slice-290`), Operator-Frage. Empfehlung: Ein `java.lang.Error` verlässt `runDue` unverändert, wie `SPEC-382`
+  Nr. 1 b) es für die Policy schon sagt; der Worker fängt ihn nicht, weil der Zustand der JVM danach unbestimmt ist. Der
+  Prozess endet, und die Überwachung des Betreibers startet ihn neu. Die geleaste Einheit nimmt nach Ablauf der Lease
+  ein Worker wieder auf, über Lease und Compare-and-Set nach `SPEC-486` Nr. 1; bei einem Auftrag der Neuberechnung zählt
+  der Versuch (`SPEC-004` d)). Eine eigene Freigabe der Lease gibt es nicht. Nach der Antwort steht der Satz in
+  `SPEC-486`. Annahme, nicht geprüft: Jede Einbettung hat eine Überwachung, die den Prozess neu startet; hält sie nicht,
+  bleibt die Arbeit bis zum Neustart von Hand liegen.
 - **F01/F02** (`slice-061`), Annahme von
   [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md). Empfehlung: annehmen,
-  Ausgang *gemindert*. *Akzeptiert* widerspräche LH-FA-50 g) und wäre CR-Bedarf nach
+  Ausgang *gemindert*. *Akzeptiert* widerspräche
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und wäre CR-Bedarf nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md). Preis: Ein Begünstigter, der ein
   gelesenes Objekt früher selbst geändert hat, wird abgewiesen; dazu ein neuer Träger je Kantenmenge.
-- **F29/F30** (`slice-530`), Annahme von
-  [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md). Empfehlung: annehmen. Die Wahl hält
-  LH-FA-50 g) und „Boundary (Aktivierung eines Regelpakets)“ wörtlich: Wer aktiviert, ist für die Bedingung gleich.
-  Kein CR-Bedarf.
+- **F29/F30** (`slice-530`), Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md).
+  Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
+  „Boundary (Aktivierung eines Regelpakets)“ wörtlich: Wer aktiviert, ist für die Bedingung gleich. Kein CR-Bedarf.
 - **Zurückgestellt bis zum Merge von `slice-556`:** F17 (`SPEC-385` Nr. 7), F18 (Umwandlung `INTEGER` → `DECIMAL`,
   berührt dessen Teil b)), F19 Elementtyp (`SPEC-460` Nr. 3 c)), F25 Werttypen (`SPEC-460`). `slice-434` Nr. 14 bis 16
   und `slice-528` warten darauf.

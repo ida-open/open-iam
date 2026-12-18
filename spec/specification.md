@@ -23514,8 +23514,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    mit `activatedAt`, `retiredAt`, `revokedAt` oder `compromisedFrom`, Nr. 4), ist ein Aufruf des Providers oder des
    Tresors fehlgeschlagen, auch weil kein Tresor gebunden ist, wo die Operation einen braucht (etwa das Löschen eines
    Objekts, dessen frühere Version ein Token trägt), oder die Siegelungsgrenze nach SPEC-246 erreicht, endet die
-   Operation mit `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und der
-   Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
+   Operation mit `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und
+   der Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
    des von `activeKeyId` genannten Schlüssels stammt `retiredAt` aus derselben Provider-Sicht wie `activeKeyId`.
    Für den `VAULT`-Schlüssel nach Nr. 7 ist `activeKeyId` auch nicht bestimmbar, wenn sie eine `keyId` außerhalb der
    Form nach Nr. 3 nennt oder einen Schlüssel, den `keys` nicht oder mit anderem Zweck führt; dieselbe Provider-Sicht

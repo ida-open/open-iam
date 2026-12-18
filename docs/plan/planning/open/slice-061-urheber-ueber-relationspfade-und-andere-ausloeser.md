@@ -97,8 +97,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2, `SPEC-465` Nr. 4) | read | Constraint; die Sätze nach ADR-0123 entstehen nach ihrer Annahme, nicht in diesem Slice |
-| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach ADR-0123 Nr. 3; ob er ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
+| `spec/specification.md` (`SPEC-386` Nr. 8 c), `SPEC-402`, `SPEC-441` Nr. 4, `SPEC-462` Nr. 2, `SPEC-465` Nr. 4) | read | Constraint; die Sätze nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) entstehen nach ihrer Annahme, nicht in diesem Slice |
+| Port in `blf-api` und Persistenzadapter | update | Träger je Kantenmenge nach [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3; ob er ein eigener Slice davor wird, entscheidet der Planner vor dem Start (§4) |
 | `blf-process` | update | Vereinigung der Urheber vor dem Schritt |
 | Durchstich-Tests | neu | Fälle aus §2 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -124,7 +124,9 @@ Positionsbelegen; erst mit slice-545 ist sie vollständig.
 
 - `in-progress` → `next` (zu groß): Die Urheber gelesener Objekte verlangen eine Änderung an einem Port in `blf-api`;
   die gehört dann in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert): ADR-0123 wird abgelehnt; dann folgt eine neue Festlegung vor dem Bau.
+- `in-progress` → `open` (blockiert):
+  [ADR-0123](../../adr/0123-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wird abgelehnt; dann folgt
+  eine neue Festlegung vor dem Bau.
 
 ## 5. Closure-Trigger
 
