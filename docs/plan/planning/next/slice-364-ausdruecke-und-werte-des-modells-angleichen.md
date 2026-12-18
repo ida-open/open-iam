@@ -47,9 +47,9 @@ Slice gleicht den Code an die Spezifikation an; kein Architect-Durchgang.
 **Bündelung:** Alle Punkte liegen in der Typprüfung des Ausdrucks in `ModelPackageReader`, in der Auswertung in
 `ModelEvaluation` und im Lesen der Werte nach `SPEC-460` Nr. 4 in `ModelCaseReader`, über dieselbe Tabelle aus Typen und
 Signaturen. Aus demselben Punkt „Profil des Modells“ in slice-343 §6 trägt
-[slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) die Aktionen und Datensätze, weil sie die Struktur
+[slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) die Aktionen und Datensätze, weil sie die Struktur
 der Regel nach `SPEC-383` betreffen, nicht den Ausdruck; die Quellen `principal.*` trägt
-[slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md), weil ihre Ursache im Parser von `blf-model` liegt.
+[slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md), weil ihre Ursache im Parser von `blf-model` liegt.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
 `MutationConditionReader` aus;
@@ -64,9 +64,9 @@ ebenso Frage 4 von slice-391, wenn erst `if` einen Restausdruck mit einem Zahlen
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Quellen `principal.principalId`, `principal.principalType`, `principal.systemRoles` —
-  [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Aktionen außerhalb des heutigen Profils und keine Datensätze —
-  [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
+  [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
 - Keine neuen Operatoren der Regelsprache — die Familien Text, Sammlungen und Datum bauen slice-307, slice-308 und
   slice-309 in dieser Welle; dieser Slice nimmt an, was `SPEC-186` schon festlegt.
 
