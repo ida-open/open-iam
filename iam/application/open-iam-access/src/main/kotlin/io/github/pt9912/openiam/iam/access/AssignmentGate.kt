@@ -20,7 +20,6 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
-import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -44,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.iam.api.AssignmentRevision
@@ -104,25 +104,74 @@ class AssignmentGate(
 ) {
     val assign: ProcessCandidateCommandHandler = AssignHandler()
 
-    val end: ProcessCommandHandler = Handler(END_ASSIGNMENT_DECLARATION, ::end)
+    val end: ProcessCandidateCommandHandler = EndHandler()
 
-    private class Handler(
-        declaration: CommandDeclaration,
-        private val run: (Transaction, ProcessCommandContext, UUID, UUID) -> CommandResult,
-    ) : ProcessCommandHandler {
-        override val commandType = declaration.commandType
-        override val fields = declaration.fields
+    /**
+     * `END_ASSIGNMENT` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] öffnet die
+     * Prüfung bzw. sperrt die Zuordnungen, liest die Zuweisung gesperrt und prüft das Beenden, ohne zu schreiben;
+     * [apply] erhöht die `assignmentRevision` und beendet die Zuweisung oder liefert das vorbereitete `NO_EFFECT`.
+     * [execute] erhöht die `assignmentRevision` vor dem Lesen der Zuweisung (SPEC-309 Nr. 3 a)).
+     */
+    private inner class EndHandler : ProcessCandidateCommandHandler {
+        override val commandType = END_ASSIGNMENT_DECLARATION.commandType
+        override val fields = END_ASSIGNMENT_DECLARATION.fields
 
         override fun execute(
             tx: Transaction,
             context: ProcessCommandContext,
             fields: Map<String, TypedValue>,
-        ): CommandResult =
-            run(tx, context, uuid(fields, "identityId"), uuid(fields, "roleId"))
+        ): CommandResult {
+            val identityId = uuid(fields, "identityId")
+            val handle = openEnd(tx, context)
+            serialize(tx, context, identityId)
+            val checked = checkEnd(tx, context, handle, identityId, uuid(fields, "roleId"))
+                ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
+            return writeEnd(tx, context, checked)
+        }
+
+        override fun prepare(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
+            val handle = openEnd(tx, context)
+            val checked = checkEnd(tx, context, handle, uuid(fields, "identityId"), uuid(fields, "roleId"))
+            return PreparedEnd(this, tx, context, checked)
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            val end = prepared as? PreparedEnd
+            require(end != null && end.handler === this && end.tx === tx) { "fremd vorbereitet" }
+            val checked = end.checked ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
+            serialize(tx, end.context, checked.identityId)
+            return writeEnd(tx, end.context, checked)
+        }
 
         private fun uuid(fields: Map<String, TypedValue>, name: String): UUID =
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
+
+    /** Ein vorbereitetes `END_ASSIGNMENT`; [checked] fehlt bei `NO_EFFECT`. */
+    private class PreparedEnd(
+        val handler: ProcessCandidateCommandHandler,
+        val tx: Transaction,
+        val context: ProcessCommandContext,
+        val checked: CheckedEnd?,
+    ) : PreparedProcessCommand {
+        override val outcome =
+            if (checked == null) CommandResult.Outcome.NO_EFFECT else CommandResult.Outcome.APPLIED
+    }
+
+    /** Die zu beendende Zuweisung nach den Prüfungen. */
+    private class CheckedEnd(
+        val assignmentId: UUID,
+        val identityId: UUID,
+        val roleId: UUID,
+        val version: Long,
+        val validFrom: Instant,
+        val state: String,
+    )
 
     /**
      * `ASSIGN_ROLE` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] prüft wie
@@ -295,14 +344,25 @@ class AssignmentGate(
     private fun triggering(context: ProcessCommandContext): List<ActorRecord> =
         context.causes.actors.filter { it.onlyBy !is OnlyBy.Activation && it.onlyBy !is OnlyBy.TargetChange }
 
-    private fun end(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
+    /** Öffnet die Prüfung des Beendens; ohne gebundene Prüfung sperrt es die Zuordnungen. */
+    private fun openEnd(tx: Transaction, context: ProcessCommandContext): RightsChangeHandle? {
         val handle = rights?.open(tx, context.tenantId)
         if (handle == null) people.lock(tx, context.tenantId)
-        serialize(tx, context, identityId)
+        return handle
+    }
+
+    /** Prüfungen von `END_ASSIGNMENT` ohne Schreiben; `null`, wenn keine Zuweisung des Pakets besteht. */
+    private fun checkEnd(
+        tx: Transaction,
+        context: ProcessCommandContext,
+        handle: RightsChangeHandle?,
+        identityId: UUID,
+        roleId: UUID,
+    ): CheckedEnd? {
         val assignment = live(tx, context, identityId, roleId)
             ?.takeIf { it.fields["origin_kind"] == TypedValue.Text(RULE) }
             ?.takeIf { it.fields["origin_package_id"] == TypedValue.Text(context.process.packageId) }
-            ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
+            ?: return null
         val assignmentId = UUID.fromString((assignment.fields.getValue("assignment_id") as TypedValue.Text).value)
         val version = (assignment.fields.getValue("version") as TypedValue.Integer).value
         val validFrom = Instant.parse((assignment.fields.getValue("valid_from") as TypedValue.Text).value)
@@ -324,6 +384,12 @@ class AssignmentGate(
                 throw CommandRejected(check.code.name, event(context, ref, governance, "REJECTED", check.code.name))
             }
         }
+        return CheckedEnd(assignmentId, identityId, roleId, version, validFrom, state)
+    }
+
+    private fun writeEnd(tx: Transaction, context: ProcessCommandContext, checked: CheckedEnd): CommandResult {
+        val assignmentId = checked.assignmentId
+        val version = checked.version
         val ended = records.update(
             tx,
             context.tenantId,
@@ -340,12 +406,17 @@ class AssignmentGate(
             ),
         )
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
-        if (state == ACTIVE) {
+        if (checked.state == ACTIVE) {
             check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
                 "Relation der Zuweisung fehlt"
             }
         }
-        changed(tx, context, Change(assignmentId, identityId, roleId, ENDED, version + 1, validFrom, END, REVOKED))
+        changed(
+            tx, context,
+            Change(
+                assignmentId, checked.identityId, checked.roleId, ENDED, version + 1, checked.validFrom, END, REVOKED,
+            ),
+        )
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
 

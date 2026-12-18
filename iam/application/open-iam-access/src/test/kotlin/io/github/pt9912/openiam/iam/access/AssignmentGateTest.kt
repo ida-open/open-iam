@@ -707,6 +707,50 @@ class AssignmentGateTest {
     }
 
     /**
+     * Die Vorbereitung von `END_ASSIGNMENT` öffnet die Prüfung, liest die Zuweisung gesperrt und prüft das Beenden,
+     * ohne `assignmentRevision`, Zuweisung, Relation oder Ereignis zu schreiben; erst `apply` erhöht die
+     * `assignmentRevision` und beendet. Eine abgewiesene Vorbereitung schreibt nichts, ohne Zuweisung des Pakets ist
+     * die Vorbereitung ein `NO_EFFECT`, das `apply` ohne Schreiben liefert.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-401 Nr. 4 d)
+     */
+    @Test
+    fun `Vorbereiten des Beendens schreibt nichts, Anwenden erhoeht assignmentRevision und beendet`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        val before = assignments.map { it.toMap() }
+        val writes = relationWrites.toList()
+        val eventCount = drafts().size
+        log.clear()
+
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val rejected = assertThrows(CommandRejected::class.java) { gate.end.prepare(tx, context, fields, emptyList()) }
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
+        assertEquals(listOf("open", "live"), log)
+
+        verdict = RightsCheck.Allow(setOf(0))
+        log.clear()
+        val prepared = gate.end.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
+        assertEquals(listOf("open", "live"), log)
+        assertEquals(before, assignments.map { it.toMap() })
+        assertEquals(writes, relationWrites)
+        assertEquals(eventCount, drafts().size)
+
+        assertEquals(CommandResult.Outcome.APPLIED, gate.end.apply(tx, prepared).outcome)
+        assertEquals(listOf("open", "live", "revision ${listOf(identity)}"), log)
+        assertEquals(listOf("CREATE", "END"), transitions())
+
+        log.clear()
+        val none = gate.end.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, none.outcome)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.end.apply(tx, none).outcome)
+        assertTrue(log.none { it.startsWith("revision") })
+        assertEquals(listOf("CREATE", "END"), transitions())
+    }
+
+    /**
      * Bei Vorteilsabweisung bleibt die Zuweisung bestehen. Der Schrankenaufruf trägt das Ereignis des
      * abgewiesenen Übergangs `END` mit der bisherigen Kennung und schreibt nichts weiter.
      *

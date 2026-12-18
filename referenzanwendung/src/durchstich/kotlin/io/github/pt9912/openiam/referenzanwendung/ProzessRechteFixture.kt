@@ -165,6 +165,30 @@ internal class ProzessRechteFixture(
         drain()
     }
 
+    /** Die laufenden Instanzen [definition] zu [subject], geordnet nach der Version ihres Ereignisses. */
+    fun running(definition: String, subject: UUID): List<UUID> =
+        query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$definition' " +
+            "AND subject_id = '$subject' AND status = 'RUNNING' ORDER BY trigger_object_version") {
+            UUID.fromString(it.getString(1))
+        }
+
+    /** Verschiebt den nächsten Schritt der laufenden Instanz [instance] um eine halbe Stunde. */
+    fun postpone(instance: UUID) {
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("status" to text("RUNNING"))),
+                Record(mapOf("next_run_at" to RecordValue.DateTime(now.plus(Duration.ofMinutes(30))))))) {
+                "Instanz läuft nicht"
+            }
+        }
+    }
+
+    /** Ausgänge der Audit-Ereignisse [action] des Mandanten. */
+    fun outcomes(action: String): List<String> =
+        query("SELECT outcome FROM blf_audit WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") {
+            it.getString(1)
+        }
+
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {
         now = now.plus(Duration.ofHours(1))
