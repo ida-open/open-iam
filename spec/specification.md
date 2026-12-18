@@ -5154,7 +5154,9 @@ jeder.
      Regeln aus wie die Entscheidung (SPEC-385 Nr. 4 und 6, SPEC-460 Nr. 7 und 10). Pseudonymisierte Werte vergleicht
      es nach SPEC-385 Nr. 4 a); nachher trägt ein Wert, den die Änderung setzt, Form und Gleichheitsformen, die die
      Mutation für ihn gebildet hat (SPEC-235 Nr. 4, `afterEqualityForms` nach SPEC-388 Nr. 1 b)), nie die des
-     vorherigen Werts. Steht ein solcher Wert in `eq` oder `ne` neben einem offenen Teil,
+     vorherigen Werts. Fehlen sie dort, ist ein Vergleich nachher mit diesem Wert offen, nicht unbekannt: Eine
+     Erlaubnis bleibt möglich, und eine Änderung zu eigenen Gunsten wird nach Nr. 5 abgewiesen, statt still
+     durchzugehen. Steht ein solcher Wert in `eq` oder `ne` neben einem offenen Teil,
      ist der Vergleich offen, und der Wert bleibt im Restausdruck; dort sind zwei pseudonymisierte Werte gleich, wenn
      SPEC-385 Nr. 4 a) sie gleich nennt, sonst verschieden. Mit ruhenden Beziehungen vergleicht das Framework je Sicht:
      Gleich ist allein, was in der Sicht mit allen und in der ohne die ruhenden jeweils vorher und nachher gleich ist.
@@ -5791,7 +5793,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      }
      PlannedObjectChange {
        before: ObjectInstance?, after: ObjectInstance?,
-       afterEqualityForms: Map<attributeId, List<EqualityForm>>   // leer, wenn kein stabiler Wert gesetzt wird
+       afterEqualityForms: Map<attributeId, List<EqualityForm>>   // ohne Standardwert
      }
      PlannedRelationChange { relation: RelationRef, before: RelationState?, after: RelationState? }
      RelationRef { relationTypeId: String, sourceId: UUID, targetId: UUID }
@@ -5818,10 +5820,12 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Objekts behalten Mandant, Typ und Kennung, wenn beide vorhanden sind. `afterEqualityForms` nennt je
      `DETERMINISTIC`-Attribut, dessen Wert die Änderung setzt, die Gleichheitsformen, die die Mutation für ihn gebildet
      hat (SPEC-235 Nr. 7 a)), aufsteigend nach `keyId`; ein entferntes und jedes nicht genannte Attribut fehlt darin.
-     Ein Anwendungsfall, der einen solchen Wert setzt, pseudonymisiert ihn deshalb vor dem Aufruf von `check`. Das
-     Nachherbild der Überlagerung nennt in `equalityForms` für ein Attribut aus `afterEqualityForms` dessen Formen, für
-     eines, das `after` nicht mehr trägt, die leere Liste und sonst die der Lesesicht; das Vorherbild nennt die der
-     Lesesicht. `RelationRef` bezeichnet das Tripel
+     Das Feld hat keinen Standardwert: Jeder Erzeuger nennt es, leer, wo er keinen solchen Wert setzt. Gesetzt ist ein
+     Wert, wenn `after` ihn trägt und `before` fehlt oder eine andere Form trägt. Ein Schreibweg, der einen solchen Wert
+     setzt, füllt das Feld nach SPEC-235 Nr. 4. Das Nachherbild der Überlagerung nennt in `equalityForms` für ein
+     Attribut aus `afterEqualityForms` dessen Formen, für ein gesetztes Attribut, das darin fehlt, und für eines, das
+     `after` nicht mehr trägt, die leere Liste und sonst die der Lesesicht; die Formen des vorherigen Werts nennt es
+     nie. Das Vorherbild nennt die der Lesesicht. `RelationRef` bezeichnet das Tripel
      aus Relationsart, Quelle und Ziel. So sind auch vorgemerkte Beziehungen ohne Instanzkennung und
      Änderungen allein des Ruhens darstellbar. Unveränderte Einträge werden aus der Lesesicht gelesen. Der
      Anwendungsfall liefert den vollständigen Delta-Ausschnitt für die in SPEC-386 Nr. 2 und 4 genannten
@@ -6030,9 +6034,11 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      d)), nicht erst ab ihrer Erfassung. Das hält ein Dekorator der Pseudonymisierung (`ARC-061`, `blf-security`) um
      jede `PolicyDataSource`, die das Framework einer Policy, dem Vergleich vorher und nachher oder der Vorschau
      übergibt; der Persistenzadapter filtert nicht, und kein anderer Teil des Lesepfads ruft `keys` (`ARCH-NEG-11`).
-     Den Aufruf von `keys` führt der Dekorator wie den des `SystemRoleProvider` auf eigenem Thread mit der Restfrist der
-     Entscheidung bzw. des Vergleichs (`POLICY_MAX_DURATION`, SPEC-393; SPEC-082 `ARCH-NEG-40` a)). Wirft `keys`,
-     überschreitet der Aufruf die Restfrist oder liefert er keine Liste, wirft `equalityForms`, und eine verkürzte
+     Den Aufruf von `keys` führt der Dekorator über das Paket `frist` auf eigenem Thread, wie den des
+     `SystemRoleProvider` (SPEC-082 `ARCH-NEG-40` a)): in einer Entscheidung oder Abfrage mit deren Restfrist von
+     `POLICY_MAX_DURATION` (SPEC-393, SPEC-385 Nr. 6), im Vergleich vorher und nachher und in der Vorschau, die keine
+     Dauer begrenzt, mit `POLICY_MAX_DURATION` ab dem Aufruf von `keys`. Wirft `keys`, überschreitet der Aufruf seine
+     Frist oder liefert er keine Liste, wirft `equalityForms`, und eine verkürzte
      Liste als Erfolg gibt es nicht (SPEC-236 Nr. 1 a)). Das gilt als nicht lesbare Datenhaltung: Entscheidung und
      Abfrage ergeben `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6), der Vergleich vorher und nachher weist die Änderung mit
      `POLICY_UNAVAILABLE` ab (SPEC-386 Nr. 5), nie unbekannt, `ACCESS_DENIED` oder `ALLOW`. Der Ausfall wird nicht
@@ -10347,8 +10353,9 @@ generischen Kern; `ARCH-NEG-10` Abhängigkeit auf eine Client-Bibliothek eines P
 Cloud-SDK, JDBC-Treiber), als Import oder Koordinate in der Build-Datei, im generischen Kern oder in einem IAM-Modul der
 Anwendungsschicht; `ARCH-NEG-11` Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem Connector-Artefakt,
 einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-061` (zu `ARC-061` gehört der Dekorator
-der Lesesicht der Policy nach SPEC-388 Nr. 7 b)); `ARCH-NEG-12` Logik oder eine nicht
-zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen;
+der Lesesicht der Policy nach SPEC-388 Nr. 7 b) samt seinem Aufruf von `keys` über das Paket `frist`); `ARCH-NEG-12`
+Logik oder eine nicht zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den
+vorgesehenen Gate-Fehler nachweisen;
 `architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07`, `-11`, `-19`, `-20` und den Teil Logik von `ARCH-NEG-12`
 nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
 das fachliche Review, für Logik in Typmodulen (`-12`) ebenfalls das fachliche Review. Ein Test kann diese Grenze
@@ -10454,8 +10461,9 @@ SPEC-041 d) und die Stelle, die ihre Abweisung als Abweisung beim Laden auswerte
   `frist` von `blf-security` (`io.github.pt9912.openiam.blf.security.frist`). Jede Zone ist ein Paket mit einer Rolle,
   keine einzelne Datei; eine Ausnahme nach SPEC-080 gibt es für `architecture-check` nicht. Das Paket `frist` ruft
   einen Driven Port ohne `Transaction` auf einem eigenen Thread, um eine Frist zu halten, heute `SystemRoleProvider`
-  für die Frist nach SPEC-382 Nr. 3 und `keys` des `PseudonymKeyProvider` für die Frist nach SPEC-388 Nr. 7 b); ein
-  Port ohne `Transaction` erreicht keine Prüfung beim Laden. Ein Worker ruft
+  für die Frist nach SPEC-382 Nr. 3 und, im Auftrag des Dekorators der Lesesicht der Policy (`ARC-061`), `keys` des
+  `PseudonymKeyProvider` für die Frist nach SPEC-388 Nr. 7 b); ein Port ohne `Transaction` erreicht keine Prüfung beim
+  Laden. Ein Worker ruft
   auf seinem Thread Driving Ports, die ihre Transaktion dort öffnen.
 - b) **Grenze:** Ob Code in diesen Zonen auf einem anderen Thread eine Prüfung beim Laden innerhalb eines Vorgangs
   erreicht, sieht `architecture-check` nicht; das hält das Review.
@@ -10981,7 +10989,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-26` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-26` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-06` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-497](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105), `GOV-E2E-060` (SPEC-317) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -23310,6 +23318,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Eine Invariante, die den Klartext prüfen müsste, ist als Wertebereich des Attributs zu formulieren. Ist die
    Pseudonymisierung nicht möglich, scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` (fail-closed): kein
    Klartext-Fallback, kein Teilzustand, kein Ereignis, und das Log nennt weder Wert noch Pseudonym (SPEC-128).
+   Jeder Schreibweg, der einen Wert eines `DETERMINISTIC`-Attributs pseudonymisiert und die Änderung auf eigene
+   Vorteile prüfen lässt (SPEC-386), legt die Gleichheitsformen des Werts in `afterEqualityForms` der vorgesehenen
+   Änderung (SPEC-388 Nr. 1 b)) und pseudonymisiert dafür vor dieser Prüfung. Ein Schreibweg, der nicht
+   pseudonymisieren kann, weist einen neuen pseudonymisierten Wert mit `PSEUDONYMIZATION_UNAVAILABLE` ab.
 5. **Wirkungsbereich:** Der Klartext erscheint nur (a) im Speicher des Aufrufs, bis er pseudonymisiert ist, (b) im
    Speicher einer Rückführung bis zur Ausgabe an den berechtigten Aufrufer bzw. bis zum Ende des Versuchs eines Auftrags
    (SPEC-239), (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236) und (d) im Speicher einer Gruppe des Laufs
@@ -27644,3 +27656,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Befehle eines Prozesses: Ein Schritt, der geteilt sperrt und eine Erhöhung verlangt, beginnt mit erhöhender Sperre neu; höchstens `TRANSACTION_MAX_ATTEMPTS` Wechsel der Sperre je Ausführung des Schritts, danach `CONFLICT` als gescheiterter Versuch (SPEC-401 Nr. 3 c)) |
 | 2026-12-18 | Gleichheit zweier pseudonymisierter Werte in Bedingungen eines Berechtigungsmodells über die Gleichheitsformen der Lesesicht, unbekannt ohne gemeinsamen Schlüssel, ohne Form und bei vorgeschlagenem Wert, offen neben offenen Teilen im Vergleich vorher und nachher (SPEC-385 Nr. 4 a), SPEC-386 Nr. 4 a), SPEC-388 Nr. 7 b) und `PDS-CT-06`, SPEC-235 Nr. 7 b), SPEC-237 Nr. 4, SPEC-238 Nr. 1, SPEC-240 Nr. 3, THR-028); die Umwandlung `INTEGER` nach `DECIMAL` gilt für jedes Argument mit gemeinsamem Typ, `if` und `coalesce` mit einem `DECIMAL` ergeben `DECIMAL` (SPEC-460 Nr. 5) |
 | 2026-12-18 | Formen des Nachherbilds in `afterEqualityForms` der vorgesehenen Änderung, Pseudonymisierung vor dem Vergleich (SPEC-388 Nr. 1 b), SPEC-386 Nr. 4 a)); Dekorator der Lesesicht in der Pseudonymisierung, Aufruf von `keys` mit der Restfrist auf eigenem Thread, Ausfall als `POLICY_UNAVAILABLE` (SPEC-388 Nr. 7 b), `ARCH-NEG-11`, `ARCH-NEG-40` a)); `PDS-CT-06` mit unbekannter Kennung und Attribut ohne `DETERMINISTIC`; SEC-530 zu THR-028 |
+| 2026-12-18 | Füllen von `afterEqualityForms` als Pflicht jedes pseudonymisierenden Schreibwegs mit Prüfung auf eigene Vorteile (SPEC-235 Nr. 4); Feld ohne Standardwert, gesetzter Wert ohne Formen nachher leer und der Vergleich offen (SPEC-388 Nr. 1 b), SPEC-386 Nr. 4 a)); Aufruf von `keys` über das Paket `frist`, Frist im Vergleich und in der Vorschau ab dem Aufruf (SPEC-388 Nr. 7 b), `ARCH-NEG-11`, `ARCH-NEG-40` a)); Rückverfolgung der Lesesicht bis `PDS-CT-06` |

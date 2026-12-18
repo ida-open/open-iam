@@ -22,8 +22,10 @@
 [`SPEC-237`](../../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
 [`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen),
 [`SPEC-240`](../../../spec/specification.md#spec-240--löschen-vernichten-und-restore),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
 [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports),
-[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures).
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures),
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister).
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR).
@@ -75,14 +77,22 @@ gemeinsamen Schlüssel einen Auswertungsfehler meldet, ist der Vergleich im Mode
    Bedingung wie in Auswahl und Regeln, nicht erst ab ihrer Erfassung. Ein Dekorator der Pseudonymisierung um die
    Datenquelle der Sicht liest dafür den Schlüsselbestand des Mandanten und lässt sie weg; der Persistenzadapter nennt
    die gespeicherten Formen und kennt den Schlüsselbestand nicht. Der Dekorator gehört zur Pseudonymisierung, sodass
-   der Lesepfad der Policy den Port der Schlüssel nur dort liest. Er ruft ihn wie den Port der Systemrollen auf eigenem
-   Thread mit der Restfrist der Entscheidung. Ausfall oder Ablauf gelten als nicht lesbare Datenhaltung und ergeben
-   `POLICY_UNAVAILABLE`, nie unbekannt.
+   der Lesepfad der Policy den Port der Schlüssel nur dort liest. Er ruft ihn wie den Port der Systemrollen über das
+   Paket der Frist auf eigenem Thread: in der Entscheidung mit ihrer Restfrist, im Vergleich vorher und nachher und in
+   der Vorschau, die keine Dauer begrenzt, mit der Frist der Policy ab dem Aufruf. Ausfall oder Ablauf gelten als
+   nicht lesbare Datenhaltung und ergeben `POLICY_UNAVAILABLE`, nie unbekannt.
 4. **Änderungen zu eigenen Gunsten.** Die vorgesehene Änderung trägt je gesetztem stabilem Wert die Gleichheitsformen,
-   die die Mutation gebildet hat; der Anwendungsfall pseudonymisiert dafür vor dem Vergleich. Das Nachherbild nennt
-   diese Formen, nie die des vorherigen Werts. Neben einem offenen Teil ist der Vergleich offen, nicht unbekannt; sonst
-   entginge der Prüfung ein Recht, das die Änderung möglich macht. Im Restausdruck sind zwei pseudonymisierte Werte
-   gleich, wenn der Vergleich sie gleich nennt.
+   die die Mutation gebildet hat; das Feld hat keinen Standardwert, und jeder Schreibweg, der pseudonymisiert und auf
+   eigene Vorteile prüft, füllt es und pseudonymisiert dafür vor dem Vergleich. Ein Schreibweg, der nicht
+   pseudonymisieren kann, weist den Wert ab. Das Nachherbild nennt diese Formen, nie die des vorherigen Werts; fehlen
+   sie, nennt es keine, und der Vergleich nachher ist offen, sodass ein Vorteil abgewiesen wird statt still
+   durchzugehen. Dass der Vergleich vorher und nachher die Formen eines noch nicht gespeicherten Werts erhält, steht
+   nicht gegen die Zusage, dass die Policy zu einem solchen Wert weder Klartext noch Form erhält: Er ist nicht die
+   Policy des Ports, sondern die Prüfung auf eigene Vorteile, die
+   [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h) neben das Unterliegen unter die Policy
+   stellt; ihn setzt allein die ausgelieferte Policy um, und keine Form verlässt ihn (Nr. 5). Neben einem offenen Teil
+   ist der Vergleich offen, nicht unbekannt; sonst entginge der Prüfung ein Recht, das die Änderung möglich macht. Im
+   Restausdruck sind zwei pseudonymisierte Werte gleich, wenn der Vergleich sie gleich nennt.
 5. **Kein Wert nach außen.** Weder Form noch Gleichheitsform erreicht Entscheidung, Erklärung, Audit-Ereignis oder
    Fehlermeldung.
 
@@ -110,7 +120,9 @@ gemeinsamen Schlüssel einen Auswertungsfehler meldet, ist der Vergleich im Mode
 - Negativ: Der erste Vergleich zweier stabiler Formen in einer Sicht liest den Schlüsselbestand; fällt der Port aus,
   ist die Entscheidung `POLICY_UNAVAILABLE`, auch wenn ohne die Gleichheit ein Verbot zuträfe.
 - Negativ: Jeder Anwendungsfall, der einen stabilen Wert setzt und den Vergleich vorher und nachher ruft, muss vorher
-  pseudonymisieren und die Formen in die vorgesehene Änderung legen.
+  pseudonymisieren und die Formen in die vorgesehene Änderung legen; jeder Erzeuger der Änderung nennt das Feld, auch
+  leer. Den produktiven Schreibweg baut ein eigener Slice; bis dahin weist der Schreibweg der Engine neue
+  pseudonymisierte Werte ab.
 - Negativ: Eine eigene Umsetzung des Policy-Ports kann über die Gleichheitsformen Werte verschiedener Objekte
   gleichsetzen, auch unter einem kompromittierten Schlüssel, dessen Formen allein seine Vernichtung schützt.
 - Folgepflicht: Vertragsfall `PDS-CT-06`, Sicherheitsfall `SEC-530` und Fälle des Vergleichs je Stand in
