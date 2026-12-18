@@ -1085,7 +1085,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `PolicyReadView` steht in SPEC-388 Nr. 7.
 
    - a) Kehrt `work` zurück, wird festgeschrieben; wirft es, wird alles zurückgerollt und der Fehler unverändert
-     weitergegeben. `execute` kehrt erst nach bestätigtem Commit zurück.
+     weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus und kehrt erst nach bestätigtem Commit zurück.
    - b) `Transaction` ist undurchsichtig, allein in `work` und im ausführenden Thread bzw. in der ausführenden
      Coroutine gültig. Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
      des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr. 1 und
@@ -10366,6 +10366,13 @@ Pfadteil mit abschließendem Trennzeichen. Eine Spiegelung dieses Pfadteils zäh
 An der erlaubten Stelle entscheidet das Rollenreview über den Methodenaufruf. Auch inferierte Empfängertypen
 und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 
+`ARCH-NEG-40` Eine Hauptquelle unter `blf/` gibt Arbeit an eine Coroutine oder einen anderen Thread ab: Sie
+deklariert eine `suspend`-Funktion oder einen `suspend`-Typ, nennt `kotlin.coroutines` oder `kotlinx.coroutines` oder
+startet Arbeit mit `Thread`, `thread`, einem Executor, `CompletableFuture`, `ForkJoinPool` oder `parallelStream`.
+Ohne Befund bleiben das Testkit (`blf/testing/`) und die Pakete `adapter.driving`; startet ein Worker dort einen
+Thread, dann bevor er einen Driving Port ruft. Regel nach SPEC-041 i): Ein Ladevertrag und die Stelle, die seine
+Abweisung als Abweisung beim Laden auswertet, laufen im selben Thread.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -10393,6 +10400,7 @@ und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
+| `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, und `suspend` in einer Zeichenkette bleiben ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -27444,3 +27452,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Keycloak-Anbindung: Standard-Rolle unter jeder Kleinschreibung des Realms, ohne Sprache sowie nach den Regeln von Unicode für Türkisch, Aserbaidschanisch und Litauisch, an jeder Stelle wie die Standard-Rolle, auch in `readState` und `listAccounts` nicht geliefert; vorausgesetzte Bildung des Namens in der Sprachumgebung des Servers und Grenze (SPEC-220 Nr. 6 a) und b)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms festgelegt, jeder Name, den Keycloak beim Anlegen zulässt, außer `.`, `..` und `master`, als prozentkodiertes Pfadsegment; ein anderer Name wie `master` als Verstoß am Feld `scope` bzw. mit `MAPPING_VIOLATION` ohne Verbindung (SPEC-220 Nr. 1 c)); Kleinschreibungen der Standard-Rolle mit `SpecialCasing.txt` als maßgeblicher Regel, Fälle in Klammern als Beispiele (SPEC-220 Nr. 6 a)); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-12-18 | Keycloak-Anbindung: Name des Realms höchstens 255 Codepunkte, ein längerer wie die übrigen abgewiesenen Namen; vorausgesetzte Spaltenlänge und Grenze der Anfragezeile (SPEC-220 Nr. 1 c)); Name des Realms als Bezeichner im URL-Pfad im Injection-Fall SEC-16 (SPEC-057); betroffene Anforderungen: [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| 2026-12-18 | Fall `ARCH-NEG-40`: Keine Hauptquelle unter `blf/` außer Testkit und Workern gibt Arbeit an eine Coroutine oder einen anderen Thread ab, damit ein Ladevertrag und die Auswertung seiner Abweisung im selben Thread laufen (SPEC-082, SPEC-041 i)); `execute` führt `work` im Thread seines Aufrufers aus (SPEC-441 Nr. 2 a)); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |

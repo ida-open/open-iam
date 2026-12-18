@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse).
 
 **Berührte Spec-Stellen:** `SPEC-041` i) · `SPEC-401` Nr. 3 e) (1) und (3) · `SPEC-441` Nr. 2 a) und b) ·
-`SPEC-386` Nr. 5.
+`SPEC-386` Nr. 5 · `SPEC-005` Nr. 3 · `SPEC-462` Nr. 7 · `SPEC-082` (`ARCH-NEG-40`).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-550`
 
@@ -45,8 +45,8 @@ geschlossen hat. Zwei Lücken bleiben dort benannt:
 - b) **Fremde Ladeabweisung aus einem Befehl (P2).** Eine `RejectedRulePackageLoad` aus einem anderen Vertrag im
   Befehl, etwa `ObjectStore.typeOf`, verlässt den Befehl heute mit ihrem Stand, und `ProcessKernel` auditiert sie als
   Ladeabweisung (Verifikation von slice-531, V-3). Mit dem Vorgang aus a) gibt `ProcessKernel` allein einer vermerkten
-  Abweisung Stand und Ereignis; eine fremde folgt `SPEC-401` Nr. 3 e) (3) als gescheiterter Versuch nach `retryPolicy`
-  ohne Stand.
+  Abweisung Stand und Ereignis; eine fremde ist ohne Stand ein gescheiterter Versuch nach `retryPolicy` (`SPEC-441`
+  Nr. 2 a), `SPEC-005` Nr. 3, `SPEC-462` Nr. 7).
 - c) **Bindung des Vermerks an den Faden.** Der Vermerk gilt im Faden des Vorgangs. `SPEC-441` Nr. 2 b) lässt
   Transaktionen auch in einer Coroutine zu; wechselt ein Ladevertrag den Faden, verliert eine eigene Abweisung ihren
   Vermerk und damit ihr Ladeaudit, und das Negative von
@@ -91,7 +91,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Audit (`SPEC-041` i)). Die Mutation „`guard.open` ohne `LoadRejections.model`“ ist rot, ebenso je eine Mutation
       der Quellen in `prepareRelation`.
 - [ ] **Fremde Ausnahme aus einem Befehl (b)).** Fälle je Zelle der Matrix in §3: Eine fremde Ausnahme aus einem
-      Befehl trägt keinen Stand, erzeugt kein Ereignis eines Ladevorgangs und folgt `SPEC-401` Nr. 3 e) (3); die eigene
+      Befehl trägt keinen Stand, erzeugt kein Ereignis eines Ladevorgangs und scheitert mit ihrem Code nach
+      `retryPolicy` (`SPEC-441` Nr. 2 a), `SPEC-005` Nr. 3); die eigene
       Abweisung bleibt mit Stand und Ereignis die Kontrolle. Nennt die Spezifikation den Ausgang einer Zelle nicht,
       entscheidet der Architect vor dem Code.
 - [ ] **Faden (c)).** Eine Prüfung wird rot, sobald eine Hauptquelle unter `blf/` eine `suspend`-Funktion oder
@@ -140,14 +141,100 @@ Planänderung vor dem Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/` (`ProcessKernel`) | update | Vorgang um Befehl und Auswertung; Stand und Ereignis allein für eine vermerkte Abweisung (a), b)) |
+| `blf/core/blf-process/src/main/` (`ProcessKernel`, `ProcessClaimPlanner`) | update | Vorgang um Schritt und Übernahme; Stand und Ereignis allein für eine vermerkte Abweisung (a), b)); `definitions` vermerkt |
 | `blf/core/blf-engine/src/main/` (`ObjectProcessRelationCommands`) | unverändert | Die Markierungen werden mit dem Vorgang wirksam; geprüft, nicht geändert |
 | `blf/domain/blf-model/src/main/` (`LoadRejections`) | update, allein KDoc | Faden des Vermerks und die Prüfung aus c) |
-| `.a-check.yml`, `tools/repo/architecture/beispiele/` | update, falls der Architect die Regel wählt | Prüfung aus c) mit Beispiel nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh` | update | Regel `ARCH-NEG-40` aus c) mit Beispiel und `beispiele_soll` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 |
+| `harness/sensors/architecture-check.md` | update | Grenze der Regel aus c) (`AGENTS.md` §4) |
 | `blf/core/blf-process/src/test/` (`ProcessKernelTest`), `blf/core/blf-engine/src/test/` (`ObjectProcessRelationCommandsTest`), `blf/testing/blf-testing/src/test/` | update | Fälle der Matrix nach dem Negative von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |
-| `spec/specification.md` | update, nur nach Entscheidung des Architects | Ausgang einer Zelle aus b), wo `SPEC-401` Nr. 3 e) (3) ihn nicht nennt |
+| `spec/specification.md` | update durch den Architect, vor dem Code | `ARCH-NEG-40` in `SPEC-082` und der Thread von `work` in `SPEC-441` Nr. 2 a) (c)); für a) und b) keine Änderung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
 | `stempel/` | update | Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
+
+### Entscheidung des Architects (2026-12-18)
+
+Geprüft: §1 bis §3 gegen `SPEC-041` d) und i), `SPEC-005` Nr. 3, `SPEC-386` Nr. 5, `SPEC-401` Nr. 3 e), `SPEC-441`
+Nr. 2, `SPEC-462` Nr. 7, `SPEC-082`,
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) und
+[ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md), dazu `ProcessKernel`, `ProcessClaimPlanner`,
+`ObjectProcessRelationCommands` und `LoadRejections`. Die Bezüge
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Negative:
+Ladeabweisung auditiert) und
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Prozessschritt) gelten.
+
+**a) Keine Änderung der Spezifikation.** `SPEC-041` i) nennt den Prozessschritt und verlangt das Ereignis je
+abgewiesenem Vorgang. Code und Folge einer vermerkten `RejectedModelLoad` aus `guard.open` stehen in `SPEC-386` Nr. 5
+(nicht auswertbares Modell ist `POLICY_UNAVAILABLE`) und `SPEC-401` Nr. 3 e) (3) (kein Versuch, Wiederholung ohne
+Höchstzahl, jeder Durchlauf erfasst sein Ereignis), wie P1 in slice-531. Heute verlässt sie den Handler mit
+`RULE_PACKAGE_INTEGRITY_FAILED`, und `ProcessKernel` zählt sie ohne Ereignis als Versuch; a) schließt deshalb auch Code
+und Folge. `ProcessKernel` gibt einer vermerkten `RejectedModelLoad` das Ereignis `LOADED` mit ihrem Stand und ihrem
+Code als `reasonCode` und wertet den Schritt mit `POLICY_UNAVAILABLE`, wie `ObjectTransactions.executePrepared`. Die
+Matrix führt diese Zelle mit `step_attempts` unverändert. `ObjectProcessRelationCommands` bleibt unverändert.
+
+**b) Keine Änderung der Spezifikation; Stelle geschärft.** Eine fremde Ausnahme ist keine Abweisung nach `SPEC-401`
+Nr. 3 e); e) (3) regelt allein `CommandRejected`. Ihr Ausgang: kein Ereignis (`SPEC-041` i), `SPEC-442` Satz 2),
+der Fehler unverändert weitergegeben (`SPEC-441` Nr. 2 a)), der Schritt scheitert mit ihrem Code nach der Retry-Policy
+(`SPEC-005` Nr. 3, `SPEC-462` Nr. 7). §1 b) und §2 nennen diese Stellen. Eine fremde `RejectedModelLoad` trägt
+`RULE_PACKAGE_INTEGRITY_FAILED` und zählt ebenso als Versuch.
+
+**Weg für a) und b):**
+
+- Der Vorgang umschließt in `step` die Definition, `applyWithRights` und die Wertung der Ausnahme; `noted` gilt nur
+  im offenen Vorgang. Am einfachsten macht `stepSource`, das im Vorgang läuft, eine nicht vermerkte Ladeabweisung zu
+  `withoutStand`, und `finishStepFailure` wertet weiter nach dem Typ.
+- `definitions` ist ein Ladevertrag des Kerns: Digest-Vergleich und `PackageLoad.read` laufen in
+  `LoadRejections.rules`, sonst verliert die eigene Abweisung ihr Ladeaudit (§6, erstes Risiko).
+- Die Übernahme gehört zum Prozesspfad: `ProcessClaimPlanner.plan` und `verifyExpiredLease` werten
+  `RejectedRulePackageLoad` heute nach dem Typ. Ein Vorgang umschließt die Planung der Übernahme; nicht vermerkt geht
+  in den bestehenden Zweig für `BlfException`. Die Matrix führt beide Stellen mit eigener (Definition, `RuleStands`)
+  und fremder Quelle (`ObjectStoreReads` in der Auswertung). Dieselben Stellen tragen den Ausgang; die Rückführung nach
+  §4 tritt nicht ein.
+
+**c) Regel von a-check, keine ADR.** a-check drückt die Regel als Textmuster unter `constructs` aus; nach
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1 bringt der Slice sie mit
+Beispiel, ein Test wäre der zweite Prüfer, den Option C dort verwirft. Ein Test, der fremde Module liest, bräuchte
+zudem eigene Stempel-Eingänge (dort Nr. 3 a)), sonst bleibt sein Stempel grün, wenn ein anderes Modul sich ändert. Die
+Fehlerklasse `construct-leak` besteht ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md)); eine
+neue ADR braucht es nicht.
+
+Geschlossen über die Menge: Den Vermerk verliert jede Abgabe von Code des Kerns an einen anderen Thread im Vorgang,
+nicht allein eine Coroutine. Auch ein Executor, `Thread`, `CompletableFuture`, `ForkJoinPool` und `parallelStream`
+tun das, ebenso eine `UnitOfWork`, die `work` auf einem anderen Thread ausführt. Die Spezifikation trägt das ab dem
+Commit dieser Entscheidung: `ARCH-NEG-40` in `SPEC-082` und in `SPEC-441` Nr. 2 a) „`execute` führt `work` im Thread
+seines Aufrufers aus“.
+
+Form für den Implementer:
+
+- `.a-check.yml`, eine Zeile unter `constructs`: `match: regex`, `strings: ignore`, Muster sinngemäß
+  `\bsuspend\b|\bkotlinx?\.coroutines\b|\bThread\s*\(|\bthread\s*[({]|\bExecutors?\b|\bExecutorService\b|`
+  `\bCompletableFuture\b|\bForkJoinPool\b|\bparallelStream\b`. Die Zone (erlaubt) sind `/adapter/driving/`,
+  `blf/testing/` und die Verzeichnisse unter `iam/`. Keine Zone darf einen Pfad unter `blf/` außer diesen treffen;
+  `openiam/` steht in jedem Paketpfad, im Zweifel die IAM-Verzeichnisse einzeln nennen wie die Sperrliste der Typmodule.
+- Der Bestand bleibt grün: Worker in `adapter.driving`, Executors im Testkit, `Thread` allein im KDoc von
+  `Persistence.kt`.
+- Beispiel `B40` in `blf-engine`: Zeile 3 deklariert eine `suspend`-Funktion (`construct-leak`); ein Bezeichner, der
+  mit `suspend` beginnt, und `"tenant.suspend-own"` bleiben ohne Befund. Dazu `erwartet.txt` und `beispiele_soll`.
+- Proben: Zeile aus `.a-check.yml` genommen ergibt `make architecture-fixtures` rot; eine eingefügte `suspend`-Funktion
+  in einer Hauptquelle unter `blf/core/` ergibt `make architecture-check` rot (DoD c)), je mit Commit hier.
+- Grenze in `harness/sensors/architecture-check.md`: Eine Abgabe an einen Thread über ein Konstrukt außerhalb des
+  Musters sieht die Regel nicht; das Review hält sie. Das KDoc von `LoadRejections` nennt `ARCH-NEG-40`.
+- Die Proben ändern `.a-check.yml` und Beispiele; ob das ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 ist, prüft die
+  Closure (§6, zweites Risiko).
+
+**Akzeptierte Negative** (bewusst ohne Folge-Slice):
+
+- Ein Handler außerhalb von `blf/` (etwa aus `open-iam-access`) läuft im Vorgang des Kerns. Gibt er einen Vertrag des
+  Kerns an einen anderen Thread, sieht die Regel das nicht. Keine Hauptquelle unter `iam/` nutzt Coroutinen oder
+  Executoren. Ein Verbot dort sperrte Clients auf Coroutinen, die `tech` den Adaptern erlaubt (`io.ktor`), für einen
+  Fall ohne Bestand.
+- Eine `UnitOfWork` außerhalb von `blf/` hält `SPEC-441` Nr. 2 a) als ihren Vertrag; ein Fall `PERS-CT` kommt nicht
+  dazu. Die einzige `UnitOfWork` des Bestands liegt unter `blf/` und hält `ARCH-NEG-40`.
+- Eine Activity ([slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md)) auf eigenem Thread
+  ruft `ProcessCommands.execute` außerhalb des Vorgangs des Kerns. `SPEC-401` Nr. 3 e) verlangt dort `CommandRejected`
+  und `SPEC-041` i) das Ereignis; der Slice der Activities erfüllt das an `ProcessCommands.execute`, die Spezifikation
+  sagt es schon.
+- Aus slice-531 übernommen: Eine fremde `BlfException` mit `POLICY_*` aus einem Befehl zählt nicht als Versuch
+  (`POLICY_RETRY_CODES`). Ein solcher Adapter ist ein Programmfehler; die Matrix führt ihn nicht.
 
 ## 4. Trigger
 
