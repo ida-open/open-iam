@@ -100,10 +100,58 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Test zu `RecordPrincipalIdentity` in `open-iam-identity` | neu | Liefer-Punkt 1 nach SPEC-309 Nr. 3 h) |
-| `ProzessRechtePostgresTest` oder `MutationRightsBackgroundPostgresTest` | update | Liefer-Punkt 2 |
+| `TriggeringPeopleTest` in `open-iam-identity` | neu | Liefer-Punkt 1 nach SPEC-309 Nr. 3 h) und SPEC-348 Nr. 5 |
+| `IdentityWelt` in `open-iam-identity` | update | ein zweiter Mandant für die Spalte „Zuordnung in einem anderen Mandanten“: `open`, Parameter `tenantId` an `tx`, `identity`, `service`, `responsible` und `link`, Vorgabe der bisherige Mandant |
+| `ProzessRechtePostgresTest` | update | Liefer-Punkt 2 |
+| `ProzessRechteFixture` | update | `relinkOperator`: Zeile der Zuordnung und Zähler direkt im Speicher; die Kennung der Zeile wird gehalten |
 | `harness/sensors/durchstich.md` | update | Fall des Durchstichs |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+**Abgleich mit dem Ist-Stand (Implementer, 2026-12-18):** `RecordPrincipalIdentity.belongsTo` vereinigt die Personen
+des Urhebers aus `PrincipalMembership.people` — `actor.personId`, heutige Person von `actor.identityId`, Person der
+heutigen Zuordnung des Principals im Mandanten des Aufrufs (`formerPersonId` einer Zeile ohne Identität, sonst die
+heutige Person ihrer Identität) — und schneidet sie mit `previousPersonId` und der heutigen Person der Identität.
+`AssignmentPeople.linked` in `open-iam-access` ruft es mit `previousPersonId` leer; das ist die Form der Fälle.
+Abweichend von §1 hat `open-iam-identity` seit dem Plan einen Fall zu `belongsTo`: `SamePersonTest` „die Zugehörigkeit
+zum Betroffenen gilt über heutige und frühere Person“ prüft die Seite der Identität (heutige und festgehaltene Person),
+nicht die Glieder des Urhebers. Die Lücke aus §1 besteht damit weiter. Die Rückführungen aus §4 treten nicht ein: Die
+Zuordnung lässt sich in `ProzessRechteFixture` ohne eigene Datenbank wechseln, wie `AccessReadDurchstichTest` es tut.
+Die Spalte „Zuordnung in einem anderen Mandanten“ steht in beiden Richtungen, damit jeder fest gesetzte Mandant einen
+Fall rot färbt. Gelesen wurden SPEC-309 Nr. 3 e) und h), SPEC-348 Nr. 4 bis Nr. 7 und Nr. 11, SPEC-346 Nr. 10.
+
+**Zustandsraum der Urheber-Seite** — Identität `T` (`PERSON`), Urheber `u` mit `ActorRecord(u, identityId = E,
+personId = E)`; Erwartung nach SPEC-309 Nr. 3 h) mit SPEC-348 Nr. 5 und Nr. 6: „gehört dazu“ genau dann, wenn ein
+Glied die Person `T` ist. Fall `TriggeringPeopleTest` „die Identität gehört zum Urheber genau dann, wenn die
+festgehaltene oder die heutige Person ihre ist“, je Zeile eine Assertion mit der Zelle als Meldung.
+
+| festgehalten (`E`) | heutige Zuordnung von `u` | Aufruf in | erwartet |
+|---|---|---|---|
+| gleich (`E = T`) | Dienstidentität mit Verantwortlicher `T` | `t-1` | ja |
+| gleich | andere Person | `t-1` | ja |
+| gleich | keine | `t-1` | ja |
+| gleich | in `t-2` auf eine Identität mit der Kennung `T` | `t-1` | ja |
+| gleich | in `t-1` auf eine Identität mit der Kennung `T` | `t-2` | ja |
+| andere | Dienstidentität mit Verantwortlicher `T` | `t-1` | ja |
+| andere | andere Person | `t-1` | nein |
+| andere | keine | `t-1` | nein |
+| andere | in `t-2` auf eine Identität mit der Kennung `T` | `t-1` | nein |
+| andere | in `t-1` auf eine Identität mit der Kennung `T` | `t-2` | nein |
+
+Fall „jedes Glied der Personen des Urhebers trägt die Zugehörigkeit allein“: allein `personId` (Identität heute einer
+anderen Person), allein die heutige Person von `identityId` (Verantwortliche seit dem Auslösen gewechselt), allein
+`personId` einer Zeile ohne Identität (SPEC-348 Nr. 5), keines.
+
+Durchstich: `ProzessRechtePostgresTest` „die Verarbeitung weist keine Rolle zu, wenn der Urheber nach dem Ausloesen der
+Identitaet zugeordnet ist“ — `operator` (zugeordnet `own`) legt `other` in `berichte` an, wird vor dem Schritt `other`
+zugeordnet; erwartet `OWN_ADVANTAGE_REJECTED`, Instanz `FAILED` nach einem Versuch, Audit `REJECTED`, keine Zuweisung,
+Relation, Ereignis, Meldung und `assignmentRevision`.
+
+Mutationen in einer Wegwerfkopie des committeten Stands, engster Lauf `:open-iam-identity:test --tests
+TriggeringPeopleTest`, an `RecordPrincipalIdentity`: G1 Personen des Urhebers in `belongsTo` allein aus der heutigen
+Zuordnung; G2 allein aus `personId` und `identityId`; M1 `actor.personId` fällt weg; M2 die Person von
+`actor.identityId` fällt weg; M3 `formerPersonId` fällt weg; M4 fest gesetzter Mandant `t-1` in `belongsTo`; M5 fest
+gesetzter Mandant `t-2`; M6 die heutige Person der Identität fällt weg; M7 `previousPersonId` fällt weg (erwartet
+grün im neuen Test, rot in `SamePersonTest`).
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
