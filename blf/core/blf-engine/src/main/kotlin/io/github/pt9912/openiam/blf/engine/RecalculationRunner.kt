@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
+import io.github.pt9912.openiam.blf.model.withoutStand
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.OutboxStore
@@ -210,18 +212,20 @@ class RecalculationRunner(
         return recordFailure(tx, job, failure) != JobOutcome.DISCARDED
     }
 
-    private fun expireFailure(tx: Transaction, job: RecalculationJob): JobFailure? = try {
-        preparation.checkReloads(tx, job)
-        JobFailure()
-    } catch (failure: RejectedModelLoad) {
-        modelFailure(failure)
-    } catch (failure: RejectedRulePackageLoad) {
-        ruleFailure(failure)
-    } catch (failure: BlfException) {
-        when (failure.code) {
-            ErrorCode.RULE_SNAPSHOT_UNAVAILABLE -> JobFailure()
-            ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED -> null
-            else -> throw failure
+    /**
+     * Den Stand trägt allein eine Abweisung, die ein Ladevertrag vermerkt hat ([LoadRejections], SPEC-041 i)); jede
+     * andere `BlfException` gilt nach ihrem Code, eine Ladeabweisung eines anderen Vertrags ohne Stand.
+     */
+    private fun expireFailure(tx: Transaction, job: RecalculationJob): JobFailure? = LoadRejections.within {
+        try {
+            preparation.checkReloads(tx, job)
+            JobFailure()
+        } catch (failure: BlfException) {
+            loadFailure(failure) ?: when (failure.code) {
+                ErrorCode.RULE_SNAPSHOT_UNAVAILABLE -> JobFailure()
+                ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED -> null
+                else -> throw withoutStand(failure)
+            }
         }
     }
 
@@ -229,26 +233,29 @@ class RecalculationRunner(
     fun process(job: RecalculationJob): JobOutcome =
         messmarke(EngineMarke.JOB, ergebnis = JobOutcome::name) { processJob(job) }
 
-    private fun processJob(job: RecalculationJob): JobOutcome = try {
-        val scope = TransactionScope.Tenant(job.tenantId)
-        retryConflicts {
-            messmarke(EngineMarke.JOB_ATTEMPT, ergebnis = JobOutcome::name) {
-                val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
-                unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
+    /** Den Stand trägt allein eine Abweisung, die ein Ladevertrag vermerkt hat ([LoadRejections], SPEC-041 i)). */
+    private fun processJob(job: RecalculationJob): JobOutcome = LoadRejections.within {
+        try {
+            val scope = TransactionScope.Tenant(job.tenantId)
+            retryConflicts {
+                messmarke(EngineMarke.JOB_ATTEMPT, ergebnis = JobOutcome::name) {
+                    val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
+                    unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
+                }
+            }
+        } catch (inactive: InactiveTenant) {
+            JobOutcome.RESTING
+        } catch (fenced: Fenced) {
+            JobOutcome.DISCARDED
+        } catch (failure: RuntimeException) {
+            val load = (failure as? BlfException)?.let(::loadFailure)
+            when {
+                load != null -> fail(job, load)
+                failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN ->
+                    JobOutcome.DISCARDED
+                else -> fail(job, JobFailure(countsAttempt(failure)))
             }
         }
-    } catch (inactive: InactiveTenant) {
-        JobOutcome.RESTING
-    } catch (fenced: Fenced) {
-        JobOutcome.DISCARDED
-    } catch (failure: RejectedModelLoad) {
-        fail(job, modelFailure(failure))
-    } catch (failure: RejectedRulePackageLoad) {
-        fail(job, ruleFailure(failure))
-    } catch (failure: RuntimeException) {
-        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
-            JobOutcome.DISCARDED
-        else fail(job, JobFailure(countsAttempt(failure)))
     }
 
     private fun prepare(tx: Transaction, job: RecalculationJob): RecalculationPreparation.Prepared? {
@@ -376,6 +383,13 @@ class RecalculationRunner(
         val countsAttempt: Boolean = true,
         val rejection: Pair<RejectedStand, ErrorCode>? = null,
     )
+
+    private fun loadFailure(failure: BlfException): JobFailure? = when {
+        !LoadRejections.noted(failure) -> null
+        failure is RejectedModelLoad -> modelFailure(failure)
+        failure is RejectedRulePackageLoad -> ruleFailure(failure)
+        else -> null
+    }
 
     private fun modelFailure(failure: RejectedModelLoad) =
         JobFailure(countsAttempt = false, rejection = failure.stand to failure.code)

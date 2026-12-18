@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
@@ -37,7 +38,8 @@ class RecalculationScheduler(
 ) {
     /** Die neutrale Komposition weist rechtewirksame Befehle ohne vollständige Vorschau ab. */
     internal fun changesModelInput(tx: Transaction, before: ObjectInstance?, after: ObjectInstance): Boolean {
-        val attributes = commandRights?.current(tx, after.tenantId)?.model?.attributesByType.orEmpty()
+        val attributes = commandRights?.let { LoadRejections.model { it.current(tx, after.tenantId) } }
+            ?.model?.attributesByType.orEmpty()
         if (attributes.isEmpty()) return false
         val read = attributes.flatMap { (type, ids) -> ids.map { AttributeRef(type, it) } }.toSet()
         val dependencies = readDependencies(read, stands.active(tx, after.tenantId).flatMap { it.graph })

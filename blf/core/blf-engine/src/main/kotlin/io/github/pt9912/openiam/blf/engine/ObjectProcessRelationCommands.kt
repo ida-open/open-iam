@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -112,7 +113,7 @@ class ObjectProcessRelationCommands internal constructor(
         if (context.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
         val prepared = writer.prepareRelation(tx, tenantId, relationTypeId)
         mutations.lock(tx, tenantId, MutationTargets(null, setOf(relationTypeId)))
-        val handle = prepared?.let { checkNotNull(rights).guard.open(tx, tenantId) }
+        val handle = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
         val declaration = catalog.relation(relationTypeId)
         val sourceType = objects.typeOf(tx, tenantId, command.sourceId)
         val observed = declaration?.let { previous(tx, tenantId, command) }
