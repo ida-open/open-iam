@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 e), f) und h) · `SPEC-124` · `SPEC-454` Nr. 11 · `SPEC-462` · `SPEC-123` ·
 `SPEC-456` Nr. 5 · `SPEC-386` Nr. 8 c) · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912 mit Claude, Zweig `slice-544`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
