@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) (fort, außer der Eindeutigkeit in Nr. 6).
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 f) · `SPEC-124` · `SPEC-454` Nr. 11 · gelesen, nicht geändert:
-`SPEC-123` (`followUpInstanceId`).
+`SPEC-123` (`followUpInstanceId`), `SPEC-446` Nr. 3 f), g), j) (Abfrage am Index, Abbruchzustand, Textvergleich).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-555`
 
@@ -308,6 +308,51 @@ Je Satz der geltenden Fassung, soweit Teil A ihn geändert hat; Zellen aus der Z
 | `SPEC-454` Nr. 11 | Lauf bei angehaltener Anwendung, eine Transaktion, nach dem gewöhnlichen Nachschritt | Ausnahme: Betriebsanweisung, kein Fall; getragen von der Anleitung zum Registry-Upgrade |
 | `SPEC-454` Nr. 11 | Kern vor dem Nachschritt: weitere Folgeinstanz, deren Schlüssel der Nachschritt nicht vergibt | Zelle 12 (Nachzustand); die Anleitung zum Registry-Upgrade nennt die Folge |
 | `SPEC-454` Nr. 11 | Belegsatz PostgreSQL (zweiter Schritt, anderes Ereignis, Nachschritt mit und ohne gleichen Schlüssel) | Zelle 6, 7, 8, 9 |
+
+### Fälle je Zelle
+
+U = `blf-process` (`make test`), I = `NeutralesUpgradeIntegrationTest` (`make integration-test-blf-persistence-postgresql`).
+
+| Zelle | Fall |
+|---|---|
+| 1 | U `ProcessStandwahlTest` „hinzugekommene Identitaet waehlt O und legt die Folgeinstanz an“; Textform in `ProcessInstancesTest` „start_key ist das kanonische JSON-Array beider Anlagearten“ |
+| 2 | U `ProcessStandwahlTest` „zweiter Befehlsschritt bei derselben gesperrten Version legt keine zweite Folgeinstanz an“; U `ProcessWegwechselTest` „Befehl nach dem Wegwechsel legt bei derselben Version keine zweite Folgeinstanz an“ (Kern-Fall zu `revoke`); D `ProzessStandwahlPostgresTest` „das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2“ (an der Closure) |
+| 3 | U `ProcessWegwechselTest` „erneut erreichter Schritt legt bei neuerer Version eine zweite Folgeinstanz an“ |
+| 4 | U `ProcessStandwahlTest` „Folgeinstanz bleibt eindeutig“ (übernommene Bestandszeile, Kennung aus dem alten Schlüssel) |
+| 5 | U `ProcessWegwechselTest` „zurueckgerollter Wegwechsel verbraucht keine Zahl“ und die Replay-Fälle, unverändert |
+| 6, 7 | I „Folgeanlage aus einem zweiten Schritt scheitert, zu einem anderen Ereignis gelingt sie“ |
+| 8, 10, 13 | I „Nachschritt bindet Folgezeilen jedes Status an ihren Folgeschluessel“ |
+| 9, 11 | I „Nachschritt vergibt einen Folgeschluessel an die kleinste Kennung, ein zweiter Lauf aendert nichts“ |
+| 12 | I „Nachschritt vergibt einen belegten Folgeschluessel nicht“ |
+| 14 | U die Fälle der Zellen 2 und 4 am Ersatz-Speicher `StandwahlFixture` |
+
+### Mutationsproben
+
+Gefahren in einer Wegwerfkopie (`git worktree --detach`) des Commits `4c1f35759`, die U-Fälle über
+`:blf-process:test` mit `ProcessStandwahlTest`, `ProcessWegwechselTest` und `ProcessInstancesTest`, die I-Fälle über
+`:blf-persistence-postgresql:integrationTest` mit `NeutralesUpgradeIntegrationTest`. Beide unveränderten Läufe grün.
+Jede Mutation einzeln, danach zurückgesetzt.
+
+| Zelle | Mutation | rot |
+|---|---|---|
+| 1 | Schlüssel mit `stepId` statt Ereigniskennung | „hinzugekommene Identitaet …“, „Folgeinstanz bleibt eindeutig“, „zweiter Befehlsschritt …“, „Befehl nach dem Wegwechsel …“, „erneut erreichter Schritt …“ |
+| 2 | Audit nennt die Kennung der bestehenden Folgeinstanz | „zweiter Befehlsschritt …“, „Befehl nach dem Wegwechsel …“, „Folgeinstanz bleibt eindeutig“ |
+| 2 | zweiter Schritt überschreibt `follow_up_of` mit seinem Schritt | „zweiter Befehlsschritt …“, „Befehl nach dem Wegwechsel …“, „Folgeinstanz bleibt eindeutig“ |
+| 3 | Schlüssel aus dem Auslöser der Elterninstanz statt der gesperrten Version | „erneut erreichter Schritt …“, „hinzugekommene Identitaet …“, „Folgeinstanz bleibt eindeutig“ |
+| 4 | Bestehen über `get` der abgeleiteten Kennung statt `find` am Index | „Folgeinstanz bleibt eindeutig“ |
+| 14 | Bestehen über die abgefangene `RecordViolation` der Einfügung | „zweiter Befehlsschritt …“, „Befehl nach dem Wegwechsel …“, „Folgeinstanz bleibt eindeutig“ |
+| 6 | Index `blf_process_instance_start` des Fixtures `referenzschema` ohne `start_key` | „Folgeanlage aus einem zweiten Schritt …“ (und die drei Nachschritt-Fälle) |
+| 8 | Nachschritt ausgelassen (`UPDATE` entfernt) | „Nachschritt bindet …“, „… kleinste Kennung …“ |
+| 8 | Leerzeichen nach dem Komma im SQL-Schlüssel | „Nachschritt bindet …“, „… kleinste Kennung …“, „… belegten Folgeschluessel nicht“ |
+| 9 | Regel umgekehrt (`instance_id DESC`) | „… kleinste Kennung …“ |
+| 9 | übrige Zeilen gelöscht | „… kleinste Kennung …“, „… belegten Folgeschluessel nicht“ |
+| 9 | Status der übrigen Zeilen geändert | „… kleinste Kennung …“, „… belegten Folgeschluessel nicht“ |
+| 10 | Filter auf Folgezeilen entfernt | „Nachschritt bindet …“ |
+| 11, 12 | Bedingung „Schlüssel frei“ (`NOT EXISTS`) entfernt: der zweite Lauf vergibt den Schlüssel erneut | „… kleinste Kennung …“ (zweiter Lauf), „… belegten Folgeschluessel nicht“ |
+| 13 | Filter auf `RUNNING` | „Nachschritt bindet …“ |
+
+Zelle 5 ohne neue Mutation (bestehende Proben aus slice-543 und slice-544). Zelle 7 ist die Gegenprobe zu 6. Die
+Mutation „Kennung ohne Kleinschreibung“ entfällt nach Zelle 8; das `lower` im Nachschritt hält kein Fall.
 
 ## 4. Trigger
 
