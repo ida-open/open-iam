@@ -35,9 +35,8 @@ import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 
 /**
- * Endgültiges `EVALUATION_ERROR` ohne Wirkung (SPEC-401 Nr. 4 g) und Grenze des abweichenden Wegs nach
- * [ProcessKernel]); [reason] ohne Werte. [event] ist bei fehlender Herkunft das Ereignis `PROCESS_STEP_SELECTION` mit
- * `REJECTED` für den Commit von `FAILED` (SPEC-123); beim abweichenden Weg fehlt es.
+ * Endgültiges `EVALUATION_ERROR` ohne Wirkung bei fehlender Herkunft (SPEC-401 Nr. 4 g)); [reason] ohne Werte.
+ * [event] ist das Ereignis `PROCESS_STEP_SELECTION` mit `REJECTED` für den Commit von `FAILED` (SPEC-123).
  */
 internal class FinalWithoutEffect(
     val reason: String,
@@ -71,13 +70,18 @@ internal fun interface InstanceInsert {
  * `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected`
  * aus Wahl, Vorbereitung und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit
  * `OWN_ADVANTAGE_REJECTED` ab, bereitet er O mit dessen Urhebern vor (d)). Wählt die Wahl O wegen einer
- * hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft (g)) und ein gewählter
- * Weg, der vom gelaufenen abweicht (Grenze, slice-544), enden mit [FinalWithoutEffect].
+ * hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft (g)) endet mit
+ * [FinalWithoutEffect].
  *
- * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff oder O wegen einer hinzugekommenen Identität, schreibt
- * derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED` (SPEC-123): Ereignisversion, gesperrte Version,
- * Kandidat, Grund und bei der hier angelegten Folgeinstanz ihre Kennung. Wirkt O bei gleichem Weg und gleichen
- * Feldern, entsteht keines.
+ * Führt der gewählte Kandidat, auch O nach dem Rückgriff, einen anderen Weg als den gelaufenen, wechselt der Schritt
+ * den Weg ohne Vorbereitung, Befehl und Command-Eintrag ([Wegwechsel], e)); die Instanz setzt am Ziel des ersten
+ * abweichenden `BRANCH` fort.
+ *
+ * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff, wegen einer hinzugekommenen Identität oder wegen der
+ * Rückwechselgrenze, oder wechselt der Weg, schreibt derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED`
+ * (SPEC-123): Ereignisversion, gesperrte Version, Kandidat, Grund, beim Wegwechsel der Branch und bei der hier
+ * angelegten Folgeinstanz ihre Kennung. Ein Wegwechsel bei gleichem Weg und gleichen Feldern beider Kandidaten nennt
+ * `BRANCH_CHANGE`. Wirkt O bei gleichem Weg und gleichen Feldern ohne Wegwechsel, entsteht keines.
  */
 internal class ProcessCommandStep(
     private val handlers: Map<String, ProcessCommandHandler>,
@@ -93,7 +97,7 @@ internal class ProcessCommandStep(
     private val context: (ProcessInstance, Step) -> ProcessCommandContext,
     private val insert: InstanceInsert,
 ) {
-    /** Regelergebnisse des gewählten Kandidaten bei der Standwahl; ohne Standwahl und beim Replay `null`. */
+    /** Ausgang der Standwahl ([Gewaehlt]); ohne Standwahl und beim Replay `null`. */
     fun execute(
         tx: Transaction,
         current: ProcessInstance,
@@ -103,7 +107,7 @@ internal class ProcessCommandStep(
         key: CommandKey,
         replay: CommandReplay?,
         held: CounterMode,
-    ): List<ProcessInstance.StepResult>? {
+    ): Gewaehlt? {
         if (replay != null) return null
         val chooser = standwahl
         val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
@@ -153,7 +157,7 @@ internal class ProcessCommandStep(
         held: CounterMode,
         chooser: ProcessStandwahl,
         handler: ProcessCandidateCommandHandler,
-    ): List<ProcessInstance.StepResult> {
+    ): Gewaehlt {
         val wahl = try {
             stepSource { chooser.choose(tx, current, definition, step) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
@@ -163,7 +167,7 @@ internal class ProcessCommandStep(
         instances.lockUnchanged(tx, current)
         var chosen = wahl.gewaehlt
         var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
-        if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
+        if (chosen.path != wahl.gelaufen.path) return pathChange(tx, current, definition, step, wahl, chosen, reason)
         val prepared = try {
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         } catch (source: StepSourceFailure) {
@@ -173,20 +177,60 @@ internal class ProcessCommandStep(
             if (!fallback) throw source
             chosen = wahl.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
-            if (chosen.path != wahl.gelaufen) throw FinalWithoutEffect("Weg weicht ab")
+            if (chosen.path != wahl.gelaufen.path) {
+                return pathChange(tx, current, definition, step, wahl, chosen, reason)
+            }
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         record(tx, key, stepSource { handler.apply(tx, prepared) })
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
-        reason?.let {
-            val selection = AuditProcessSelection(
-                step.stepId, it, wahl.eventVersion, wahl.lockedVersion, chosen.kind, followUpInstanceId = followUp,
-            )
-            audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(selectionEvent(current, selection)))
-        }
-        val basis = ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
-        val chosenResults = chosen.results.map { it.copy(processBasis = basis) }
-        return current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } } + chosenResults
+        reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
+        val chosenResults = chosen.results.map { it.copy(processBasis = basis(wahl, chosen)) }
+        val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
+        return Gewaehlt(kept + chosenResults)
+    }
+
+    private fun basis(wahl: ProcessStandwahl.Wahl, chosen: ProcessStandwahl.Kandidat) =
+        ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
+
+    /**
+     * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl, ohne Vorbereitung und ohne Command-Eintrag: Derselbe Commit legt
+     * bei der Wahl von O wegen einer hinzugekommenen Identität die Folgeinstanz an (f)) und schreibt
+     * `PROCESS_STEP_SELECTION` mit dem Grund der Wahl, bei gleichem Weg und gleichen Feldern beider Kandidaten mit
+     * `BRANCH_CHANGE`, und dem Branch.
+     */
+    private fun pathChange(
+        tx: Transaction,
+        current: ProcessInstance,
+        definition: ProcessDefinition,
+        step: Step.ApplyCommand,
+        wahl: ProcessStandwahl.Wahl,
+        chosen: ProcessStandwahl.Kandidat,
+        reason: AuditProcessSelection.Reason?,
+    ): Gewaehlt {
+        val wechsel = Wegwechsel.of(current, wahl, chosen, basis(wahl, chosen))
+        val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
+        select(
+            tx, current, step, wahl, chosen, reason ?: AuditProcessSelection.Reason.BRANCH_CHANGE, wechsel.branchId,
+            followUp,
+        )
+        return wechsel.gewaehlt
+    }
+
+    private fun select(
+        tx: Transaction,
+        current: ProcessInstance,
+        step: Step.ApplyCommand,
+        wahl: ProcessStandwahl.Wahl,
+        chosen: ProcessStandwahl.Kandidat,
+        reason: AuditProcessSelection.Reason,
+        branchStepId: String? = null,
+        followUp: UUID? = null,
+    ) {
+        val selection = AuditProcessSelection(
+            step.stepId, reason, wahl.eventVersion, wahl.lockedVersion, chosen.kind, branchStepId, followUp,
+        )
+        audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(selectionEvent(current, selection)))
     }
 
     private fun prepare(

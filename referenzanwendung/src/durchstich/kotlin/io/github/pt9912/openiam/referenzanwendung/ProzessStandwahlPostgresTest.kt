@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
@@ -19,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir
  * der Bedrohung aus LH-FA-50 g) mit den Prozessen des Referenzpakets. Ein Principal ohne Identität (P1) setzt die
  * Abteilung der Identität [ProzessRechteFixture.own] auf `vertrieb` (I1), danach setzt ihr eigener Principal (P2) sie
  * auf `berichte` (I2). Beide Instanzen laufen erst danach, in erzwungener Reihenfolge: Die andere wartet, bis die erste
- * endet. Dazu die Fallback-Probe mit einem eigenen Paket, dessen Befehlsfeld `identityId` ein Attribut liest.
+ * endet. Dazu die Fallback-Probe mit einem eigenen Paket, dessen Befehlsfeld `identityId` ein Attribut liest, und K-1
+ * mit einem eigenen Paket, dessen Prozess auf ein Ereignis wartet.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProzessStandwahlPostgresTest {
@@ -38,14 +40,18 @@ class ProzessStandwahlPostgresTest {
     }
 
     /**
-     * In beiden Reihenfolgen erhält P2 keine Rolle: I2 endet mit `OWN_ADVANTAGE_REJECTED`, I1 endet ohne Wirkung in
-     * `FAILED`. Kein `PROCESS_STEP_SELECTION` entsteht, weil keine Instanz einen abweichenden Kandidaten anwendet.
+     * In beiden Reihenfolgen erhält P2 keine Rolle: I2 endet mit `OWN_ADVANTAGE_REJECTED`. I1 lief den Regelschritt auf
+     * `berichte`; ihr N-Befehl beträfe P2, also wirkt O und wechselt den Weg nach `revoke`: Zahl 1 und Rückwechsel an
+     * `route`. Auch `revoke` nennt P2 und wirkt mit O. Beide Befehlsschritte von I1 legen je eine Folgeinstanz an
+     * (Eindeutigkeit je Elterninstanz und Schritt); beide enden mit `OWN_ADVANTAGE_REJECTED`.
      *
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
      */
     @Test
-    fun `das Beispiel endet in beiden Reihenfolgen ohne Zuweisung an P2`() {
+    fun `das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung an P2`() {
         for (i1First in listOf(true, false)) {
             ProzessRechteFixture(url, "prozess-standwahl-$i1First", archive.archive()).use { test ->
                 test.move(test.otherContext, test.own, "einkauf", "vorlauf")
@@ -60,10 +66,87 @@ class ProzessStandwahlPostgresTest {
 
                 val state = test.state()
                 assertEquals(emptyList<Assignment>(), state.assignments, "i1First=$i1First")
-                assertEquals(listOf(Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")), state.audits)
+                assertEquals(1L to "COMPLETED", test.wege(i1).let { it.first to it.third }, "i1First=$i1First")
+                assertTrue(test.wege(i1).second.contains("\"fromTarget\":\"assign\""), test.wege(i1).second)
+                val rejected = Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")
+                assertEquals(listOf(rejected, rejected, rejected), state.audits, "i1First=$i1First")
                 val changed = state.instances.filter { it.definition == DEFINITION }.map { it.status }.sorted()
-                assertEquals(listOf("COMPLETED", "FAILED", "FAILED"), changed)
-                assertEquals(emptyList<String>(), test.outcomes("PROCESS_STEP_SELECTION"))
+                assertEquals(listOf("COMPLETED", "COMPLETED", "FAILED", "FAILED", "FAILED"), changed)
+                val folge = test.followUps(i1)
+                val selections = test.payloads(SELECTION).map { it?.replace(" ", "") }
+                assertEquals(2, folge.size, "je Befehlsschritt von I1 eine Folgeinstanz")
+                assertTrue(selections[0]?.contains("\"branchStepId\":\"route\"") == true, "$selections")
+                assertTrue(selections[1]?.contains("\"stepId\":\"revoke\"") == true, "$selections")
+                assertEquals(2, selections.count { it?.contains("ADDED_IDENTITY") == true }, "$selections")
+            }
+        }
+    }
+
+    /**
+     * K-1 nach `SPEC-401` Nr. 4 h) am produktiven `advance`, mit dem Paket [K1]. Y trägt die Rolle aus der Anlage.
+     * P1 (ohne Identität) setzt `x_delegate` von [ProzessRechteFixture.own] (X, in `vertrieb`) auf Y (I1), danach setzt
+     * P2 (Identität X) X auf `berichte` (I2). I1 läuft den Regelschritt auf `berichte`; an `n_first` wählt die Wahl N
+     * (Y ist keine hinzugekommene Identität) und beendet Ys Rolle. Nach dem verbrauchten Ereignis von P1 beträfe der
+     * N-Befehl `n_cmd` X, die mit P2 hinzugekommen ist; O wirkt und endet an `route` ohne Befehl. Der Commit dieses
+     * Wechsels legt die Folgeinstanz zur Version von P2 an, genau einmal, und schreibt Zahl 1 und den Rückwechsel. In
+     * beiden Aufrufreihenfolgen von I1 und I2 bleibt Ys Rolle beendet und X ohne Rolle; ein weiterer Aufruf von I1
+     * legt keine zweite Folgeinstanz an.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `K-1 wechselt nach dem Warteereignis ohne Befehl und legt die Folgeinstanz einmal an`() {
+        for (i1First in listOf(true, false)) {
+            ProzessRechteFixture(url, "prozess-standwahl-k1-$i1First", archive.archive(), paket = K1).use { test ->
+                val y = test.create(test.operatorContext, "berichte", "y")
+                val z = test.create(test.operatorContext, "vertrieb", "z")
+                test.drain()
+                check(test.state().assignments.map { it.identity to it.state } == listOf(y to "ACTIVE")) {
+                    "Vorlauf ohne Rolle von Y"
+                }
+                test.delegate(test.otherContext, test.own, y, "p1-delegat")
+                test.move(test.operatorContext, test.own, "berichte", "p2-berichte")
+                val (i1, i2) = test.running(K1_DEFINITION, test.own)
+                if (i1First) {
+                    test.postpone(i2)
+                } else {
+                    test.postpone(i1)
+                    test.drain()
+                    test.advance()
+                }
+                val ref = test.ref(i1)
+                while (test.app.processSteps.advance(ref).next == ProcessNext.CONTINUE) continue
+                assertEquals("RUNNING", test.instanceStatus(i1), "i1First=$i1First")
+                assertEquals(emptyList<UUID>(), test.followUps(i1))
+                test.move(test.otherContext, z, "einkauf", "p1-warteereignis")
+                assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next, "Ereignis verbraucht")
+                assertEquals(0L, test.wege(i1).first)
+
+                assertEquals(ProcessNext.DONE, test.app.processSteps.advance(ref).next)
+
+                val folge = test.followUps(i1)
+                assertEquals(1, folge.size, "i1First=$i1First")
+                val (changes, returns, status) = test.wege(i1)
+                assertEquals(1L to "COMPLETED", changes to status)
+                assertTrue(returns.contains("\"branchId\":\"route\"") && returns.contains("\"fromTarget\":\"n_first\""),
+                    returns)
+                val selections = test.payloads(SELECTION).map { it?.replace(" ", "") }
+                assertEquals(1, selections.count { it?.contains("FOREIGN_CHANGE") == true }, "$selections")
+                assertEquals(1, selections.count {
+                    it?.contains("ADDED_IDENTITY") == true && it.contains("\"branchStepId\":\"route\"") &&
+                        it.contains(folge.single().toString())
+                }, "$selections")
+
+                assertEquals(ProcessNext.DONE, test.app.processSteps.advance(ref).next)
+                test.advance()
+                test.drain()
+
+                val state = test.state()
+                assertTrue(state.assignments.none { it.identity == y && it.state == "ACTIVE" }, "i1First=$i1First")
+                assertTrue(state.assignments.none { it.identity == test.own }, "i1First=$i1First")
+                assertEquals(folge, test.followUps(i1))
             }
         }
     }
@@ -228,7 +311,65 @@ class ProzessStandwahlPostgresTest {
     private companion object {
         const val DEFINITION = "rolle_bei_aenderung"
         const val DELEGATION_DEFINITION = "rolle_an_delegat"
+        const val K1_DEFINITION = "k1"
         const val SELECTION = "PROCESS_STEP_SELECTION"
+
+        /**
+         * Regel `in_berichte`, die Anlage-Regel des Referenzpakets und der Prozess `k1`: in `berichte` endet zuerst die
+         * Rolle der Identität aus `x_delegate`, nach einem weiteren Ereignis derselben Korrelation erhält das Objekt
+         * selbst die Rolle; der andere Zweig endet ohne Befehl.
+         */
+        val K1 = """
+            {
+              "formatVersion": "1",
+              "packageId": "k1",
+              "version": "1.0.0",
+              "metadata": {"beschreibung": "K-1: Wegwechsel nach einem Warteereignis"},
+              "schemaRefs": ["identity"],
+              "rules": [
+                {
+                  "ruleId": "in_berichte", "typeId": "identity",
+                  "when": {"op": "eq", "args": [
+                    {"op": "attr", "source": "resource", "name": "x_department"},
+                    {"op": "literal", "type": "TEXT", "value": "berichte"}
+                  ]},
+                  "effect": {"kind": "DECIDE", "decision": "BERICHTE", "explanation": "Abteilung ist berichte"}
+                }
+              ],
+              "processes": [
+                {
+                  "id": "rolle_bei_anlage",
+                  "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"},
+                  "steps": [
+                    {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "in_berichte"},
+                    {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
+                    {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+                      "identityId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                      "roleId": {"op": "literal", "type": "UUID", "value": "${ProzessRechteFixture.ROLE}"}
+                    }}
+                  ]
+                },
+                {
+                  "id": "$K1_DEFINITION",
+                  "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
+                  "steps": [
+                    {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "in_berichte"},
+                    {"stepId": "route", "type": "BRANCH", "on": "check", "then": "n_first", "otherwise": "END"},
+                    {"stepId": "n_first", "type": "APPLY_COMMAND", "commandType": "END_ASSIGNMENT", "fields": {
+                      "identityId": {"op": "attr", "source": "resource", "name": "x_delegate"},
+                      "roleId": {"op": "literal", "type": "UUID", "value": "${ProzessRechteFixture.ROLE}"}
+                    }},
+                    {"stepId": "warten", "type": "WAIT_FOR_EVENT", "eventType": "ObjectChanged.v2",
+                      "change": "UPDATED", "timeoutSeconds": "86400"},
+                    {"stepId": "n_cmd", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+                      "identityId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                      "roleId": {"op": "literal", "type": "UUID", "value": "${ProzessRechteFixture.ROLE}"}
+                    }}
+                  ]
+                }
+              ]
+            }
+        """.trimIndent().toByteArray()
 
         /** Regel `in_berichte` und ein Prozess, der die Rolle der Identität aus `x_delegate` zuweist. */
         val DELEGATION = """

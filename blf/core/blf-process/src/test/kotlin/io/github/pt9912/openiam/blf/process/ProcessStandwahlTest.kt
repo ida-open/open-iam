@@ -60,6 +60,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.LoadRejections
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
@@ -77,6 +78,9 @@ import org.junit.jupiter.api.Test
  * Befehls trägt oder sein Principal in [blocked] steht; sonst wirft er [prepareFailure], wenn gesetzt, eine
  * `RejectedRulePackageLoad` aus einem Ladevertrag, der sie im Vorgang vermerkt. Die Auswertung
  * der Kandidaten wirft [chooseFailure], die Anwendung [applyFailure], wenn gesetzt.
+ *
+ * Die Definition [WEGE] verzweigt nach `t_cmd` bzw. `o_cmd`, je ein Befehl, danach ein Zeitgeberschritt; `o_cmd` nennt
+ * als `identityId` stets [OTHER]. Damit prüfen die Fälle Wegwechsel und Rückwechselgrenze (e)).
  *
  * @spec SPEC-401 Nr. 4
  */
@@ -103,22 +107,27 @@ class ProcessStandwahlTest {
     private var chooseFailure: RuntimeException? = null
     private var applyFailure: RuntimeException? = null
     private var historyMissing = false
+
+    /** Das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit `PERSISTENCE_UNAVAILABLE`. */
+    private var selectionFailure = false
     private val appended = mutableListOf<AuditEventDraft>()
 
-    private val read = RulePackageReader.read(
-        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-        "rules": [{"ruleId": "r", "typeId": "identity",
-          "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
-        "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
-        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+    /** Schritte der Definition; ein Fall setzt [WEGE] vor dem ersten Start. */
+    private var steps = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
           {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
-          {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
-            "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
-            "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
-            .toByteArray(),
-        ProcessDeclarations.of(listOf(Handler())),
-    )
-    private val stand = RuleStand("p", "1", read.digest, 1)
+          ${command("assign")}]"""
+
+    private val read by lazy {
+        RulePackageReader.read(
+            """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
+            "rules": [{"ruleId": "r", "typeId": "identity",
+              "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+            "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+            "steps": $steps}]}""".toByteArray(),
+            ProcessDeclarations.of(listOf(Handler())),
+        )
+    }
+    private val stand by lazy { RuleStand("p", "1", read.digest, 1) }
 
     private val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
@@ -238,7 +247,7 @@ class ProcessStandwahlTest {
             )
         } else {
             CandidateStepInputs(
-                StepInputs(null, null, fieldsOf(instance)),
+                StepInputs(null, null, fieldsOf(instance, step.stepId)),
                 fieldDependencies = mapOf(
                     "identityId" to CandidateDependencies(listOf(read("owner"))),
                     "roleId" to CandidateDependencies(listOf(read("role"))),
@@ -247,9 +256,11 @@ class ProcessStandwahlTest {
         }
     }
 
-    private fun fieldsOf(instance: ObjectInstance): Map<String, TypedValue> = mapOf(
+    /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
+    private fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, TypedValue> = mapOf(
         "identityId" to TypedValue.Text(
-            (instance.properties["owner"] as? TypedValue.Text)?.value ?: instance.id.toString(),
+            if (stepId == "o_cmd") OTHER.toString()
+            else (instance.properties["owner"] as? TypedValue.Text)?.value ?: instance.id.toString(),
         ),
         "roleId" to TypedValue.Text((instance.properties["role"] as? TypedValue.Text)?.value ?: role.toString()),
     )
@@ -278,11 +289,15 @@ class ProcessStandwahlTest {
         },
         evaluation = StepEvaluation { _, _, step, _, _, _ ->
             if (step.stepId == "check") StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
-            else StepInputs(null, null, fieldsOf(latest()))
+            else StepInputs(null, null, fieldsOf(latest(), step.stepId))
         },
         handlers = listOf(Handler()),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                if (selectionFailure && events.any { it.action == "PROCESS_STEP_SELECTION" }) {
+                    selectionFailure = false
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
                 appended += events
             }
         }),
@@ -391,11 +406,18 @@ class ProcessStandwahlTest {
 
     private fun executedSelection(
         id: UUID, candidate: ProcessDecisionBasis.Candidate, reason: AuditProcessSelection.Reason, locked: Long,
-        followUp: UUID? = null,
+        followUp: UUID? = null, step: String = "assign", branch: String? = null,
     ) = listOf(
         Triple("EXECUTED", ObjectRef("PROCESS_INSTANCE", null, id.toString(), null),
-            AuditProcessSelection("assign", reason, 1, locked, candidate, followUpInstanceId = followUp)),
+            AuditProcessSelection(step, reason, 1, locked, candidate, branch, followUp)),
     )
+
+    private fun followUps(parent: UUID) = rows.values.map { ProcessInstances(records).decode(tenant, it) }
+        .filter { it.followUpOf?.instanceId == parent }
+
+    /** Wegwechselzahl, Rückwechsel, Schritt und Status der Instanz [id]. */
+    private fun wege(id: UUID) =
+        instance(id).let { listOf(it.pathChanges, it.branchReturns, it.currentStep, it.status) }
 
     private fun observed() = selections().map { Triple(it.outcome, it.objectRef, it.processSelection) }
 
@@ -470,41 +492,70 @@ class ProcessStandwahlTest {
     }
 
     /**
-     * Wählt die Wahl N und führt N einen anderen Weg als den gelaufenen, endet der Schritt (Grenze, slice-544) ohne
-     * Vorbereitung, ohne Wirkung, ohne Ledger-Eintrag und ohne `PROCESS_STEP_SELECTION` in `FAILED`.
+     * Wählt die Wahl N und führt N an `route` einen anderen Weg als den gelaufenen, schreibt der Commit den Wegwechsel
+     * ohne Vorbereitung, Befehl und Ledger-Eintrag: Die Instanz steht am Ziel `o_cmd`, trägt das Regelergebnis von N
+     * mit neuer `decisionId` und `processBasis`, `pathChanges` 1 und keinen Rückwechsel; `PROCESS_STEP_SELECTION` nennt
+     * N, `FOREIGN_CHANGE` und den Branch. Der Zielbefehl läuft erst im nächsten Aufruf, mit den Urhebern von N und der
+     * `commandId` `…:o_cmd:1`.
      *
-     * @spec SPEC-401 Nr. 4 c)
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 3 c)
+     * @spec SPEC-124
      */
     @Test
-    fun `abweichender Weg endet ohne Wirkung`() {
+    fun `Wegwechsel zu N haelt Ziel, Ergebnisse und Zahl fest`() {
+        steps = WEGE
         version(1, mapOf("dept" to "berichte"), p1)
         val id = started(1, p1)
+        val before = instance(id).results.single().decisionId
         version(2, mapOf("dept" to "vertrieb"), p3)
 
-        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
 
         assertEquals(emptyList<CauseSet>(), prepared)
         assertEquals(emptyList<Map<String, TypedValue>>(), applied)
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
-        assertEquals(ProcessKernel.FAILED, instance(id).status)
-        assertEquals(emptyList<AuditEventDraft>(), selections())
+        assertEquals(listOf(1L, emptyList<ProcessInstance.BranchReturn>(), "o_cmd", ProcessKernel.RUNNING), wege(id))
+        val result = instance(id).results.single()
+        assertEquals("check" to false, result.stepId to result.matched)
+        assertTrue(result.decisionId != before, "decisionId aus der Auswertung von N")
+        assertEquals(ProcessDecisionBasis(ProcessDecisionBasis.Candidate.N, 2, emptyList(), 2), result.processBasis)
+        assertEquals(emptyList<ProcessInstance>(), followUps(id))
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2,
+                step = "t_cmd", branch = "route"),
+            observed(),
+        )
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1, p3)), prepared)
+        assertEquals(OTHER.toString(), (applied.single().getValue("identityId") as TypedValue.Text).value)
+        assertEquals(listOf("$id:o_cmd:1"), commands.keys.map { it.commandId })
+        assertEquals(listOf(1L, emptyList<ProcessInstance.BranchReturn>(), "halt", ProcessKernel.RUNNING), wege(id))
     }
 
     /**
      * Beispiel aus der Bedrohung, beide Reihenfolgen: P1 setzt `vertrieb` (I1), P2 setzt sich auf `berichte` (I2).
      * I1 lief den Regelschritt auf `berichte`; der N-Befehl betrifft P2, das als Urheber hinzugekommen ist, also wählt
-     * die Wahl O, und O geht einen anderen Weg (Grenze, slice-544). I2 endet mit `OWN_ADVANTAGE_REJECTED`. Keine
-     * Zuweisung entsteht.
+     * die Wahl O, und O endet an `route` ohne Befehl: Der Commit von I1 schreibt den Wegwechsel nach `END` mit dem
+     * Rückwechsel (verlassenes Ziel `assign`, gesperrte Version 3), legt die Folgeinstanz zur Version 3 genau einmal an
+     * und nennt sie in `PROCESS_STEP_SELECTION` mit O, `ADDED_IDENTITY` und dem Branch. I2 endet mit
+     * `OWN_ADVANTAGE_REJECTED`. Keine Zuweisung entsteht.
      *
      * @spec SPEC-401 Nr. 4 c)
      * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
      */
     @Test
-    fun `das Beispiel endet in beiden Reihenfolgen ohne Zuweisung`() {
+    fun `das Beispiel wechselt in beiden Reihenfolgen ohne Zuweisung`() {
         for (i1First in listOf(true, false)) {
             rows.clear()
             versions.clear()
             prepared.clear()
+            appended.clear()
             version(1, mapOf("dept" to "berichte"), p1)
             version(2, mapOf("dept" to "vertrieb"), p1)
             version(3, mapOf("dept" to "berichte"), p2)
@@ -514,21 +565,36 @@ class ProcessStandwahlTest {
 
             val claimed = kernel.claim(tenant).associateBy { it.instanceId }
             val order = if (i1First) listOf(i1, i2) else listOf(i2, i1)
-            order.forEach { assertEquals(StepOutcome.FAILED, kernel.step(claimed.getValue(it))) }
+            val expected = mapOf(i1 to StepOutcome.STEPPED, i2 to StepOutcome.FAILED)
+            order.forEach { assertEquals(expected[it], kernel.step(claimed.getValue(it)), "i1First=$i1First") }
 
             assertEquals(listOf(causes(p2)), prepared)
             assertEquals(emptyList<Map<String, TypedValue>>(), applied)
             assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+            assertEquals(
+                listOf(1L, listOf(ProcessInstance.BranchReturn("route", "assign", 3)), ProcessDefinition.END,
+                    ProcessKernel.COMPLETED),
+                wege(i1),
+            )
+            val followUp = followUps(i1).single()
+            assertEquals(3L to causes(p2), followUp.triggerObjectVersion to followUp.triggerCauses)
+            assertEquals(
+                listOf(Triple("EXECUTED", ObjectRef("PROCESS_INSTANCE", null, i1.toString(), null),
+                    AuditProcessSelection("assign", AuditProcessSelection.Reason.ADDED_IDENTITY, 2, 3,
+                        ProcessDecisionBasis.Candidate.O, "route", followUp.instanceId))),
+                observed(),
+            )
         }
     }
 
     /**
      * Weist die Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED` ab, bereitet der Schritt O mit dessen Urhebern vor und
      * wendet allein O an; der verworfene Versuch hinterlässt nichts, und `PROCESS_STEP_SELECTION` nennt O mit
-     * `OWN_ADVANTAGE_FALLBACK`.
+     * `OWN_ADVANTAGE_FALLBACK`. Das Zweigziel bleibt gleich: kein Wegwechsel, kein Rückwechsel.
      *
      * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-401 Nr. 4 e)
      */
     @Test
     fun `Abweisung von N faellt auf O zurueck`() {
@@ -548,25 +614,44 @@ class ProcessStandwahlTest {
             ),
             observed(),
         )
+        assertEquals(
+            listOf(0L, emptyList<ProcessInstance.BranchReturn>(), ProcessDefinition.END, ProcessKernel.COMPLETED),
+            wege(id),
+            "die andere Grundlage bei unverändertem Zweigziel verbraucht keinen Rückwechsel",
+        )
     }
 
     /**
-     * Fällt der Rückgriff auf O und führt O einen anderen Weg als den gelaufenen, endet der Schritt ohne Wirkung
-     * (Grenze, slice-544).
+     * Fällt der Rückgriff auf O und führt O einen anderen Weg als den gelaufenen, wechselt der Schritt den Weg nach e):
+     * Der verworfene Versuch von N hinterlässt nichts, die Instanz endet an `route` ohne Befehl mit dem Rückwechsel,
+     * ohne Folgeinstanz, und `PROCESS_STEP_SELECTION` nennt O, `OWN_ADVANTAGE_FALLBACK` und den Branch.
      *
      * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-401 Nr. 4 e)
      */
     @Test
-    fun `Fallback mit abweichendem Weg endet ohne Wirkung`() {
+    fun `Fallback mit abweichendem Weg wechselt den Weg`() {
         version(1, mapOf("dept" to "vertrieb"), p1)
         version(2, mapOf("dept" to "berichte"), p3)
         val id = started(1, p1)
         blocked += "p3"
 
-        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
 
         assertEquals(listOf(causes(p1, p3)), prepared)
         assertEquals(emptyList<Map<String, TypedValue>>(), applied)
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        assertEquals(
+            listOf(1L, listOf(ProcessInstance.BranchReturn("route", "assign", 2)), ProcessDefinition.END,
+                ProcessKernel.COMPLETED),
+            wege(id),
+        )
+        assertEquals(emptyList<ProcessInstance>(), followUps(id))
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK,
+                2, branch = "route"),
+            observed(),
+        )
     }
 
     /**
@@ -945,5 +1030,265 @@ class ProcessStandwahlTest {
         assertEquals(StepOutcome.STEPPED, stepAssign(replayed))
         assertEquals(emptyList<Map<String, TypedValue>>(), executed)
         assertEquals(1, selections().size)
+    }
+
+    /**
+     * Haben O und N gleichen Weg und gleiche Felder und lief der Regelschritt auf einer Zwischenversion, weicht der
+     * gelaufene Weg ab: O wirkt mit dem Wegwechsel nach `o_cmd` und dem Rückwechsel, und `PROCESS_STEP_SELECTION` nennt
+     * `BRANCH_CHANGE` und den Branch.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 e)
+     */
+    @Test
+    fun `Wegwechsel ohne Kandidatenabweichung nennt BRANCH_CHANGE`() {
+        steps = WEGE
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p3)
+        val id = started(1, p1)
+        version(3, mapOf("dept" to "vertrieb"), p3)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(
+            listOf(1L, listOf(ProcessInstance.BranchReturn("route", "t_cmd", 3)), "o_cmd", ProcessKernel.RUNNING),
+            wege(id),
+        )
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.BRANCH_CHANGE, 3,
+                step = "t_cmd", branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
+     * Eine Instanz ohne `path_changes` gilt mit Wegwechselzahl 0: Ihr aufgezeichneter Befehl unter `…:assign:0` spielt
+     * ab, ohne Vorbereitung.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-401 Nr. 3 c)
+     */
+    @Test
+    fun `Instanz ohne Wegwechselzahl spielt den Befehl unter 0 ab`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        rows[id.toString()] = Record(rows.getValue(id.toString()).fields - "path_changes")
+        commands[CommandKey(tenant, CommandCaller.Process(id), "ProcessCommands.execute", "$id:assign:0")] =
+            CommandReplay(emptyList(), """{"outcome":"APPLIED"}""")
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+    }
+
+    /**
+     * Scheitert der Commit eines Wegwechsels mit Folgeanlage, bleibt nichts davon: keine Wegwechselzahl, kein
+     * Rückwechsel, keine Folgeinstanz, kein Auswahl-Audit. Der nächste Lauf schreibt den Wechsel mit Zahl 1 und legt
+     * die Folgeinstanz genau einmal an.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 f)
+     */
+    @Test
+    fun `zurueckgerollter Wegwechsel verbraucht keine Zahl`() {
+        val id = rueckwechsel(failFirst = true)
+
+        assertEquals(
+            listOf(1L, listOf(ProcessInstance.BranchReturn("route", "t_cmd", 2)), "o_cmd", ProcessKernel.RUNNING),
+            wege(id),
+        )
+        assertEquals(1, followUps(id).size)
+        assertEquals(1, selections().size)
+    }
+
+    /**
+     * Rückwechsel N→O: Der gelaufene Weg ging an `route` nach `t_cmd`, der N-Befehl beträfe die hinzugekommene P2,
+     * also wechselt O nach `o_cmd`. Derselbe Commit hält Zahl 1 und den Rückwechsel (`t_cmd`, gesperrte Version 2)
+     * fest und legt die Folgeinstanz an. Am nächsten Aufruf wählte die Wahl N nach `t_cmd` zurück; der Zweig ist ohne
+     * neue relevante Fremdänderung gesperrt, also wirkt O mit `RETURN_LIMIT`, obwohl `o_cmd` keine hinzugekommene
+     * Identität betrifft. Die gesperrte Wiederwahl legt keine Folgeinstanz an; Zahl und Rückwechsel bleiben.
+     *
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-401 Nr. 4 c)
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-124
+     */
+    @Test
+    fun `Rueckwechsel sperrt den N-Zweig bei unveraenderter Grundlage`() {
+        val id = rueckwechsel()
+        val returns = listOf(ProcessInstance.BranchReturn("route", "t_cmd", 2))
+        assertEquals(listOf(1L, returns, "o_cmd", ProcessKernel.RUNNING), wege(id))
+        val followUp = followUps(id).single().instanceId
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2,
+                followUp, step = "t_cmd", branch = "route"),
+            observed(),
+        )
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(OTHER.toString(), (applied.single().getValue("identityId") as TypedValue.Text).value)
+        assertEquals(listOf(1L, returns, "halt", ProcessKernel.RUNNING), wege(id))
+        assertEquals(listOf(followUp), followUps(id).map { it.instanceId })
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.RETURN_LIMIT, 2,
+                step = "o_cmd"),
+            observed(),
+        )
+    }
+
+    /**
+     * Eine Fremdänderung an einem Attribut, das die Regel von `route` nicht liest, hebt die Grenze nicht auf.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `irrelevante Fremdaenderung hebt die Grenze nicht auf`() {
+        val id = rueckwechsel()
+        version(3, mapOf("dept" to "berichte", "other" to "y"), p3)
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(listOf(causes(p1)), prepared)
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.RETURN_LIMIT, 3,
+                step = "o_cmd"),
+            observed(),
+        )
+    }
+
+    /**
+     * Eine danach festgeschriebene Fremdänderung an `dept` öffnet den N-Zweig: N wirkt mit `FOREIGN_CHANGE` und
+     * wechselt zurück nach `t_cmd`, Zahl 2; der Rückwechsel bleibt bis zum nächsten Wechsel nach O stehen.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `neue relevante Fremdaenderung oeffnet den N-Zweig`() {
+        val id = rueckwechsel()
+        version(3, mapOf("dept" to "vertrieb"), p3)
+        version(4, mapOf("dept" to "berichte"), p3)
+        appended.clear()
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(
+            listOf(2L, listOf(ProcessInstance.BranchReturn("route", "t_cmd", 2)), "t_cmd", ProcessKernel.RUNNING),
+            wege(id),
+        )
+        assertEquals(
+            executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 4,
+                step = "o_cmd", branch = "route"),
+            observed(),
+        )
+    }
+
+    /**
+     * Ein Rückwechsel an einem anderen Branch oder mit einem anderen verlassenen Ziel sperrt den N-Zweig an `route`
+     * nicht: N wirkt mit `FOREIGN_CHANGE` und wechselt nach `t_cmd`.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Grenze gilt je Branch und Ziel`() {
+        for (entry in listOf(ProcessInstance.BranchReturn("anderer", "t_cmd", 2),
+            ProcessInstance.BranchReturn("route", "halt", 2))) {
+            rows.clear()
+            versions.clear()
+            appended.clear()
+            val id = rueckwechsel()
+            rows[id.toString()] = Record(rows.getValue(id.toString()).fields +
+                ("branch_returns" to ProcessInstances.encodeBranchReturns(listOf(entry))))
+            appended.clear()
+
+            assertEquals(StepOutcome.STEPPED, stepAssign(id), entry.toString())
+
+            assertEquals("t_cmd", instance(id).currentStep, entry.toString())
+            assertEquals(
+                executedSelection(id, ProcessDecisionBasis.Candidate.N, AuditProcessSelection.Reason.FOREIGN_CHANGE, 2,
+                    step = "o_cmd", branch = "route"),
+                observed(),
+                entry.toString(),
+            )
+        }
+    }
+
+    /**
+     * Nach dem Rückwechsel und dem Befehl unter `RETURN_LIMIT` spielt ein erneuter Lauf desselben Schritts den
+     * aufgezeichneten Befehl `…:o_cmd:1` ab: keine Vorbereitung, kein Auswahl-Audit, Zahl und Rückwechsel unverändert.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Replay nach Rueckwechsel bleibt bei O`() {
+        val id = rueckwechsel()
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        val returns = instance(id).branchReturns
+        prepared.clear()
+        appended.clear()
+        rows[id.toString()] = Record(rows.getValue(id.toString()).fields + mapOf(
+            "current_step" to TypedValue.Text("o_cmd"), "wait_until" to null,
+            "next_run_at" to RecordValue.DateTime(now),
+        ))
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+
+        assertEquals(emptyList<CauseSet>(), prepared)
+        assertEquals(emptyList<AuditEventDraft>(), selections())
+        assertEquals(listOf(1L, returns, "halt", ProcessKernel.RUNNING), wege(id))
+        assertEquals(listOf("$id:o_cmd:1"), commands.keys.map { it.commandId })
+    }
+
+    /**
+     * Aufbau des Rückwechsels mit [WEGE]: P1 setzt `vertrieb` (Ereignis), P2 setzt `berichte`, der Regelschritt läuft
+     * danach; der Schritt `t_cmd` wechselt nach O. Mit [failFirst] scheitert der erste Commit am Auswahl-Audit; der
+     * Fall prüft dann den Stand dazwischen und lässt den Schritt erneut laufen.
+     */
+    private fun rueckwechsel(failFirst: Boolean = false): UUID {
+        steps = WEGE
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p2)
+        val id = started(1, p1)
+        if (failFirst) {
+            selectionFailure = true
+            assertEquals(StepOutcome.RETRY, stepAssign(id))
+            assertEquals(listOf(0L, emptyList<ProcessInstance.BranchReturn>(), "t_cmd", ProcessKernel.RUNNING),
+                wege(id))
+            assertEquals(emptyList<ProcessInstance>(), followUps(id))
+            assertEquals(emptyList<AuditEventDraft>(), selections())
+            rows[id.toString()] = Record(rows.getValue(id.toString()).fields +
+                ("next_run_at" to RecordValue.DateTime(now)))
+        }
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        return id
+    }
+
+    private companion object {
+        /** Die Identität, die `o_cmd` stets nennt. */
+        val OTHER: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000a9")
+
+        fun command(stepId: String, next: String? = null) =
+            """{"stepId": "$stepId", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE",""" +
+                (next?.let { """ "next": "$it",""" } ?: "") +
+                """ "fields": {
+                "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
+                "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}"""
+
+        /** Zwei Zweige mit je einem Befehl; beide halten danach in einem Zeitgeberschritt. */
+        val WEGE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+          {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "o_cmd"},
+          ${command("t_cmd", "halt")}, ${command("o_cmd", "halt")},
+          {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
     }
 }

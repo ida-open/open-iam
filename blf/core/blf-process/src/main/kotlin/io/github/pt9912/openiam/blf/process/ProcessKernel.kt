@@ -109,13 +109,14 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, DISCARDED, RESTING }
  * Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft endet
  * nach g) ohne Wiederholung in `FAILED`.
  *
- * Die Wahl des abweichenden Kandidaten, der Rückgriff auf O und die Folgeanlage schreiben im selben Commit
- * `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
- * (SPEC-123).
+ * Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, schreibt der Commit den Wegwechsel ohne Befehl
+ * (e)): Die Instanz steht am Ziel des ersten abweichenden `BRANCH` mit den Regelergebnissen des Kandidaten davor,
+ * `pathChanges` wächst um eins und bei der Wahl von O hält `branchReturns` die Rückwechselgrenze; der Zielschritt
+ * läuft beim nächsten fälligen Aufruf. Die `commandId` eines Befehls trägt die Wegwechselzahl.
  *
- * Grenze (slice-544): Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, endet der Schritt ohne
- * Wirkung mit `EVALUATION_ERROR` ohne Wiederholung in `FAILED`, ohne Wegwechsel, Folgeinstanz und
- * `PROCESS_STEP_SELECTION`.
+ * Die Wahl des abweichenden Kandidaten, der Rückgriff auf O, die Folgeanlage und der Wegwechsel schreiben im selben
+ * Commit `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
+ * (SPEC-123).
  *
  * Grenze: Aktivitäten, Abbruchentscheidung bei Aktivierung, Wirkbeginn und Audit beim Übergang nach `FAILED` außer
  * bei fehlender Herkunft.
@@ -584,6 +585,7 @@ class ProcessKernel(
     ): StepOutcome {
         val ref = current.stepRef(step.stepId)
         var results = current.results
+        var extra = emptyMap<String, RecordValue?>()
         val next = when (step) {
             is Step.EvaluateRule -> {
                 val inputs = stepSource { evaluate(tx, current, ref) }
@@ -594,8 +596,11 @@ class ProcessKernel(
             is Step.ApplyCommand -> {
                 val key = checkNotNull(commandKey)
                 val chosen = commands.execute(tx, current, definition, step, ref, key, replay, held)
-                chosen?.let { results = it }
-                step.next ?: definition.following(step)
+                chosen?.let {
+                    results = it.results
+                    extra = it.changes
+                }
+                chosen?.target ?: step.next ?: definition.following(step)
             }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }
@@ -610,7 +615,7 @@ class ProcessKernel(
             "lease_until" to null,
             "wait_until" to waitingDeadline(definition, following, now),
             "next_run_at" to RecordValue.DateTime(now),
-        )
+        ) + extra
         if (following == ProcessDefinition.END) clearCommands(tx, current)
         instances.lockUnchanged(tx, current)
         if (!instances.write(tx, current, changes)) throw Fenced()
@@ -841,7 +846,12 @@ private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = Com
     commandId(instance, step),
 )
 
-private fun commandId(instance: ProcessInstance, step: Step) = "${instance.instanceId}:${step.stepId}:0"
+/**
+ * `commandId` nach SPEC-401 Nr. 3 c): Instanz, Schritt und die festgeschriebene Wegwechselzahl; ohne Wegwechsel,
+ * auch unter einem anderen Auslöser, ist sie 0, die Ordnungszahl des einzigen Befehls im Schritt.
+ */
+private fun commandId(instance: ProcessInstance, step: Step) =
+    "${instance.instanceId}:${step.stepId}:${instance.pathChanges}"
 
 private fun text(value: String) = TypedValue.Text(value)
 

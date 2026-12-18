@@ -144,7 +144,7 @@ class ProcessCommandStepTest {
         val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
             "${current.instanceId}:apply:0")
         return execute(tx, current, definition, definition.steps.single() as Step.ApplyCommand,
-            StepRef("p", "1", "d", "a", "apply"), key, null, CounterMode.SHARED)
+            StepRef("p", "1", "d", "a", "apply"), key, null, CounterMode.SHARED)?.results
     }
 
     /**
