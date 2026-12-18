@@ -68,6 +68,11 @@ die Antwort und wird notiert.
    Plans trägt dieselbe Register-Sichtung noch einmal je Slice** (Modul 5, *Zwei Schritte vor der
    Modus-Begründung*) — und ist damit für alles **unter** 3× der einzige Leser; keine Treffer sind
    dort ebenfalls eine Antwort und werden notiert.
+   **In diesem Repo:** Vor dem ersten Bau-Slice erfasst der Planner die offenen Spec-Fragen aller Slices der Welle
+   (Lesarten, Stellen, zu denen die Spezifikation schweigt, Abweichungen zwischen Spezifikation und Code, Architect-Teile).
+   Gibt es welche, ist der erste Slice der Welle ein Spec-Slice des Architects, der sie in Spezifikation und Sicht
+   festlegt; kein Bau-Slice der Welle geht nach `in-progress/`, bevor er in `done/` liegt. Ein Bau-Slice trägt keinen
+   Architect-Teil. · seit wave-004-kern — Durchsetzung: Review; permanent.
    **In diesem Repo:** Baut ein Slice ein Gate über Code, den es schon gibt, misst der Plan den Bestand vor dem
    Code — ein Lauf des Werkzeugs am gepinnten Stand oder eine Zählung —, und §4 nennt die Entscheidung des Menschen
    über roten Bestand als Start-Bedingung: Umbau im Slice, befristete Ausnahmen nach dem Vertrag des Gates mit

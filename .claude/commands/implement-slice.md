@@ -105,6 +105,10 @@ emittierten Durchsetzungsschicht):
    als Markdown-Link in den Geschwistern, die flach im Ausgangsverzeichnis liegen. `make docs-check`
    nach dem Move zeigt, was
    stehen blieb — zieh es nach, bevor der nächste Schritt startet.
+    **In diesem Repo:** Ein Bau-Slice geht nur nach `in-progress/`, wenn die Spec-Stellen, die er baut, festgelegt
+    sind; einen Architect-Teil trägt er nicht. Fällt beim Bau eine Lücke der Spezifikation auf, hält der Lauf an
+    dieser Stelle an und meldet sie dem Architect; der Code folgt der Festlegung, eine fehlerhafte Spezifikation wird
+    verbessert, nie nach dem Code geschrieben. · seit wave-004-kern — Durchsetzung: Review; permanent.
 10. WIP-Limit = 1 pro Implementer (Modul 5): kein paralleles `in-progress/`.
 11. Lifecycle-Rücksprungkanten (Modul 5), falls sich der Slice als falsch erweist: zu groß →
     `in-progress → next` (zurück zur Zerlegung); blockiert → `in-progress → open` (Carveout,
