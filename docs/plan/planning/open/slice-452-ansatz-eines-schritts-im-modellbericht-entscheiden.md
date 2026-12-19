@@ -75,11 +75,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -134,8 +134,12 @@ dasteht.
 
 - `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit
   `blf-policy` und jeder Einheit, die sie im Klassenpfad nennt.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Die Angleichung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
   Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 
 ## 7. Closure-Notiz
 
@@ -151,7 +155,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand:** übernommen von
+  [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md)
+  — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide ändern
+  `ModelRelations`, den Weg einer Regel, zusammen sieben Dateien in `blf-policy`. Abweichung und Festlegung bleiben in
+  §1 dieses Plans, auf den slice-377 zeigt; Gegenstand, §3 und DoD stehen dort. Dieser Slice hat nichts geliefert, die
+  Liefer-Punkte der DoD bleiben leer.
+- **Was ging anders als geplant:** Der Slice hatte einen Liefer-Punkt; allein trüge er den vollen Prozess für eine
+  Datei des Hauptcodes, die slice-377 ohnehin ändert.
+- **Steering-Loop-Eintrag:** Ein Schnitt ohne eigene Zusage und mit kleinem Diff geht in einen verwandten Slice
+  derselben Welle — gezählt, nicht verkörpert; die Regel steht schon in `.claude/agents/planner.md` · seit slice-326.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung folgt dem
+  freigegebenen Einordnungsbericht, kein Befund.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** jedes mit Ausgang *entfallen* in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

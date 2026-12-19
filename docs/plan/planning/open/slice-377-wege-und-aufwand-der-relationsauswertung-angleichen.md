@@ -1,4 +1,4 @@
-# Slice slice-377: Wege und Aufwand der Relationsauswertung angleichen
+# Slice slice-377: Wege, Aufwand und Ansatz eines Schritts der Relationsauswertung angleichen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,9 +12,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
-[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-385` Nr. 6, Nr. 8 c) und Nr. 9.
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 6, Nr. 8 c) und Nr. 9 · `SPEC-387` Nr. 9 b) (4).
 
 **Verantwortlich:** —
 
@@ -37,8 +38,15 @@ Den Aufwand legt `SPEC-385` Nr. 6 fest (slice-558 §3, F36 und F37): Er zählt j
 liest und gegen einen Schritt hält, im Durchlauf ohne die ruhenden (Nr. 9) auch die übersprungene ruhende (V05 wird
 rot), und bei `NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die
 Kette nicht beginnen kann. Das Buchen jeder vorgeschlagenen Beziehung (V06) ist damit das Soll; rot werden muss das
-Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Der Slice gleicht Code und Fälle in `blf-policy`
-an.
+Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Dazu liest der Ansatz eines Schritts
+(`path[i].relation` einer Regel) im Modellbericht nach `SPEC-387` Nr. 9 b) (4) den Typ am Beginn, die Schritte davor und
+`direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld (slice-558 §3, F42; Abweichung und Festlegung
+in [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und Fälle in `blf-policy` an.
+
+**Übernimmt:** [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelRelations`, den
+Weg einer Regel; zusammen berühren sie sieben Dateien in `blf-policy` (Messung in §3).
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
@@ -60,7 +68,12 @@ Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; deshalb geh
 - Keine Änderung an der Tiefe auf dem kürzesten Weg und ihrer Schranke — slice-330 belegt sie (`SPEC-385` Nr. 5).
 - Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand nach Nr. 6 ist Gegenstand.
 - Keine Änderung an Lastenheft und Spezifikation — `SPEC-385` Nr. 6 und Nr. 8 c) sind festgelegt.
-- Keine Relationsfrage ohne Ziel — [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md).
+- Keine Relationsfrage ohne Ziel — [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der den Gegenstand von
+  [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) übernommen hat.
+- Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
+  [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt selbst ist
+  dort Ausnahme 2, die Schritte dahinter sind dort Nachbarn und bleiben es.
+- Keine Änderung der Reihenfolge der Prüfungen nach `SPEC-387` Nr. 10 c) — sie hängt nicht am Ansatz.
 
 ## 2. Definition of Done
 
@@ -76,6 +89,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Aufwand: Fälle an der Grenze des Aufwands je Zelle nach `SPEC-385` Nr. 6; V05 und die Mutation „Buchen allein
       der Art eines möglichen Anfangs“ sind rot, jedes Glied der
       geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] Ansatz eines Schritts: Hauptcode (`ModelRelations`) und Fälle stimmen mit `SPEC-387` Nr. 9 b) (4) überein; je
+      Feld des eigenen Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein
+      Fall mit Wert am Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt
+      nicht vom Feld ab“ wird in einem eigenen Arbeitsbaum rot gesehen. Die Fälle gehören in die Zellen R16 und R19 der
+      Matrix von slice-433.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -102,12 +120,22 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-385` Nr. 6 und Nr. 8 c)) | read | Constraint; festgelegt in slice-558 (F36, F37) |
-| `blf/core/blf-policy/src/main/` (`ModelPath`, `ModelRelations`) | update | Anfang der Kette und Aufwand |
-| `blf/core/blf-policy/src/test/` (`ModelPathDecisionTest`) | update | Fälle je Zelle der Matrix |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4)) | read | Constraint; festgelegt in slice-558 (F42) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPath.kt` | update | Anfang der Kette und Aufwand |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelRelations.kt` | update | Anfang der Kette, Aufwand; der Ansatz liest `direction`, nicht den ganzen Schritt |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Lesen des Schritts, soweit der Ansatz es verlangt |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelPathDecisionTest.kt` | update | Fälle je Zelle der Matrix zu Anfang und Aufwand |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelRuleReadingTest.kt`, `ModelReadings.kt`, `ModelNeighbors.kt` (dasselbe Paket) | update | Fälle für `direction`, `repeat` und ein unbekanntes Feld des eigenen Schritts; in `ModelNeighbors` der Nachbar im selben Schritt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: §3 trägt die Matrix mit der Erwartung je Zelle und ihrer Spec-Stelle.
+- Vor dem Code: §3 trägt die Matrix mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu je Feld des eigenen
+  Schritts Fall und Mutation nach `SPEC-387` Nr. 9 b) (4), und die Satztabelle der Stellen im Kopf.
+- Umfang der Zusammenlegung (2026-12-19): sieben Dateien, 38 Fälle im Bestand; gemessen mit
+
+  ```bash
+  git ls-files blf/core/blf-policy | grep -cE '/(ModelPackageReader|ModelPath|ModelRelations)\.kt$|/(ModelNeighbors|ModelPathDecisionTest|ModelReadings|ModelRuleReadingTest)\.kt$'
+  ```
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -123,8 +151,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice, der `blf-policy` ändert, liegt in `in-progress/`; aus
-`wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+**Start** (`next` → `in-progress`): [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) liegt in `done/`; der Strang in `blf-policy` läuft nacheinander. Kein Slice,
+der `blf-policy` ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -150,6 +178,10 @@ dasteht.
 
 - Mehr Anfänge der Kette erweitern, was eine Erlaubnis trifft; ein Fehler dort gewährt ein Recht. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen `DENY`-Fall.
+- `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit `blf-policy`
+  und jeder Einheit, die sie im Klassenpfad nennt (aus [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
+- Die Angleichung des Ansatzes berührt die Reihenfolge der Verstöße eines Schritts nach `SPEC-387` Nr. 10 c); dann
+  prüft der Slice die Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung (aus [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
 
 ## 7. Closure-Notiz
 
