@@ -119,7 +119,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reihenfolge am produktiven `advance` in `make e2e-embedded`: keine Zuweisung an P2,
       `OWN_ADVANTAGE_REJECTED` für I2. Die Fallback-Probe aus `SPEC-401` Nr. 4 h) letzter Satz zeigt, dass der Commit
       bei Zählerstand und Wirkungs-Audit der alleinigen Ausführung von O entspricht; die Tresorreferenzen trägt
-      [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md). Der Durchstich „Herkunft“ aus der
+      [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md). Der Durchstich „Herkunft“ aus der
       Fitness Function von [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) läuft ebenso
       in `make e2e-embedded`, mit dauerhafter Lücke, gelöschter Ausgangsversion und aufgeräumter Outbox.
 
@@ -186,7 +186,7 @@ des gebauten Stands und steht im Carveout, Punkt 3 präzisiert eine Vertragsform
 1. **Vereinbarkeit mit Nr. 2 der ADR: bestätigt.** O ist dort die Ereignisversion, ergänzt um die wirksamen
    Eigenänderungen derselben Instanz mit Positionsbeleg. Im gebauten Stand schreibt kein Prozessbefehl eine
    Attributposition des auslösenden Objekts: `CREATE_OBJECT` und `UPDATE_OBJECT` haben keinen Handler
-   ([slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md)), Relations- und Zuweisungsbefehle
+   ([slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)), Relations- und Zuweisungsbefehle
    schreiben keine Attributposition. Die Menge der Eigenänderungen ist leer, und O allein aus der Ereignisversion ist
    ihr Spezialfall, keine Abweichung. Den gelaufenen Weg führt O damit nicht: Er entstand am Stand des
    Regelschritts (`SPEC-462` Nr. 2 c)), O liest die Ereignisversion. Liegt zwischen Ereignisversion und gesperrter
@@ -248,7 +248,7 @@ Spezifikation, Nr. 2 und Nr. 4 ändern den Plan, Nr. 3 bestätigt die Spezifikat
 2. **Tresorreferenzen der Fallback-Probe (V-2, F-3): Liefer-Punkt 3 eingeschränkt.** Kein gebauter Befehl mit
    `prepare` und `apply` schreibt Attributwerte; Tresorreferenzen entstehen erst mit einem Objektbefehl. Der Vergleich
    nach `SPEC-401` Nr. 4 h) letzter Satz umfasst hier Zählerstand und Wirkungs-Audit. Die Tresorreferenzen trägt
-   [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) im Liefer-Punkt „Durchstich“.
+   [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) im Liefer-Punkt „Durchstich“.
 3. **Aktivierung ohne Kandidaten-Handler (F-4): Spezifikation bestätigt, Bau in diesem Slice.** `SPEC-401` Nr. 3 b)
    legt fest: Für eine Befehlsart unter Nr. 4 ohne gebundenen `ProcessCandidateCommandHandler` ist die Aktivierung
    `PROCESS_DEFINITION_INVALID`. Ein Kern ohne `standwahl` kann Nr. 4 nicht ausführen; für ihn ist keine Befehlsart
@@ -538,7 +538,7 @@ Beide Läufe teilen die Schritte 1 bis 3; der Probelauf hat Schritt 4, der Vergl
 
 Grenze: Tresorreferenzen. Kein gebauter Befehl mit `prepare` und `apply` schreibt Attributwerte, also entstehen in
 keinem Lauf welche, und der Fall vergleicht sie nicht. Träger ist
-[slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+[slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)
 ([§3, Entscheidungen nach dem Review](#entscheidungen-des-architects-nach-dem-review-2026-12-18) Nr. 2).
 
 Mutationen, die den Fall rot machen müssen. Sie sind bisher nicht gesehen, denn der Fall läuft allein mit
@@ -584,7 +584,7 @@ dasteht.
 
 - Die Sperre des Objekts beim Befehl erzeugt Konflikte mit Mutationen desselben Objekts unter Last — **Ausgang:** bei
   Closure, mit dem beobachteten Wert.
-- Landet [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile, die eine
+- Landet [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile, die eine
   Attributposition des auslösenden Objekts schreiben, bis dahin mit `PROVENANCE_MISSING` — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
@@ -670,7 +670,7 @@ ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung“ (`A
    Träger ist [slice-552](../open/slice-552-konflikte-der-objektsperre-am-prozessbefehl-messen.md) mit der Messung
    und der Entscheidung über eine Grenze.
 2. `PROVENANCE_MISSING` für Profile mit Eigenänderungen, wenn slice-528 vor slice-545 landet: *weiter offen*, so
-   geplant. [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in §1,
+   geplant. [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in §1,
    [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
 3. Sicherung ohne Fall: *eingetreten* und im Slice geschlossen. Laufzeitwächter (F-4, Entscheidung Nr. 6) und
    Fehlerweg über `execute` (N-2) haben je einen Fall, der unter der Mutation rot wird.
