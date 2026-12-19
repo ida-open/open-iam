@@ -123,7 +123,7 @@ dasteht.
 
 - Die Länge eines Monats oder eine Zeitumstellung könnte die Anzahl voller Einheiten verändern.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md).
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md).
 
 ## 7. Closure-Notiz
 
@@ -140,7 +140,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md)
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md)
   — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide erweitern dieselbe
   Ausdrucksfamilie in Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung und denselben

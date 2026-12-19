@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Zugehörigkeits- und Sammlungsprüfung zur Verfügung. Typgeprüfte Datums- und Zeitliterale, Vergleiche und
 Datumsoperationen werden in der produktiven Regel- und Policy-Auswertung in UTC nach SPEC-460 Nr. 9 ausgewertet.
 
-**Übernimmt:** [slice-309](slice-309-datums-regelausdruecke-anbinden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+**Übernimmt:** [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide erweitern dieselbe
 Ausdrucksfamilie in Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung und denselben PostgreSQL-Durchstich;
@@ -179,7 +179,7 @@ dasteht.
 
 - Eine leere Sammlung könnte in einer Bedingung wie ein fehlender Wert behandelt werden.
   **Ausgang:** bei Closure.
-- Die Länge eines Monats oder eine Zeitumstellung könnte die Anzahl voller Einheiten verändern (aus [slice-309](slice-309-datums-regelausdruecke-anbinden.md) §6).
+- Die Länge eines Monats oder eine Zeitumstellung könnte die Anzahl voller Einheiten verändern (aus [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) §6).
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

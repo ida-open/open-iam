@@ -69,7 +69,7 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der Fall
   nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
-  [slice-309](slice-309-datums-regelausdruecke-anbinden.md) und
+  [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) und
   [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md). Dieser Slice führt die Werttypen nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
 - Validierungsregeln am Objektpfad — [slice-302](slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
