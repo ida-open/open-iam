@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 9f738bf9fc2759809b14ebcd359582a0155316e766350a68cd3d0dd94ffe474b
+hash 12f0585a387deb7f216ee14e6ffd99b78f3861b9c3b9271c4d1499efaee3e2dc
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -183,7 +183,7 @@ klasse 877c5732f4cf5b1a io/github/pt9912/openiam/blf/persistence/postgresql/Jdbc
 klasse a95b60ee9acb8e3c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess$Companion 11
 klasse de0ca3b6036888e9 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess 00000000000000000000000000001
 klasse 72dadfdb696aba17 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess$Companion 11
-klasse 1e2a565f370b9e62 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 111100010001001111110000000000000000000000000000000000000000000000000011
+klasse 1e2a565f370b9e62 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 111100010001011111111001000000000100011100111111111111111111111101111011
 klasse 8465e48178999d56 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion 101
 klasse 22b97c554205750f io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse e9bbeacee6a74476 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Base64Url 111
@@ -267,7 +267,7 @@ klasse 20c1d0398ccda88e io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse c996b5f478e82274 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork 111111100000011010011111000000001100110111111000000011111111111110000000000011110000000100111
 klasse fb816fdf4394e76f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork$Companion 10000111111111
 klasse dc54156652c34584 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork$IsolationMode 110001111
-klasse 890ee377da024c8f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWorkKt 1111111011011111111111110001011010111
+klasse 890ee377da024c8f io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWorkKt 1111111111111111111111110001011010111
 klasse 7d9c863e6f7dfbd8 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresVaultSetup 1100100001111001100001
 klasse 99408b600d744c34 io/github/pt9912/openiam/blf/persistence/postgresql/ProvenanceQuery 1100000000001010101101010010000100
 klasse 656ee537cc7ba181 io/github/pt9912/openiam/blf/persistence/postgresql/ProvenanceWrite 111110000000000000000000
