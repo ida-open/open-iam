@@ -53,7 +53,8 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
 
 Mitgenommen aus dem Review: Auch der Relationshandler aus slice-380 reicht die Abweisungen seines Ports beim Schreiben
 (`RELATION_INVALID` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen) als `CommandRejected` ohne Ereignis
-(SPEC-401 Nr. 3 e), SPEC-123 e)). `AssignmentGate` schreibt nicht über Objekt- oder Relationsport und bleibt unberührt.
+(SPEC-401 Nr. 3 e), SPEC-123 e)). `AssignmentGate` schreibt nicht über Objekt- oder
+Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nutzer), nicht die Abweisungen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -207,10 +208,10 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | Übergabe der Werte in `StepInputs` nach b), Rechtezähler für den Objektbefehl |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | bindet die Handler |
 | `referenzanwendung/src/test/…/ProzessBefehleKompositionTest.kt`, `blf/core/blf-engine/src/test/…/InMemory.kt` | update | K2; Aktivierung im Double mit Deklarationen für U12 |
-| `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt 2 ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt „Handler und Fälle“ ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | `blf/core/blf-rules/src/test/…/ObjectCommandCheckTest.kt` (neu), `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
-| `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt 3 |
-| `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt 3) |
+| `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt „Durchstich“ |
+| `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt „Durchstich“) |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
@@ -299,6 +300,41 @@ Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit häl
 Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
 folgendem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
 sie nicht; ihre Dauer misst die Closure mit `make e2e-embedded`.
+
+### Durchstich mit Objektbefehlen, Schritt für Schritt
+
+Beide Fälle in `MutationRightsBackgroundPostgresTest` messen den Zuwachs gegen den Bestand nach dem Aufbau (`name` je
+Objekt des Prüftyps `rights_probe`, Audits `OBJECT_UPDATE` und `OBJECT_CREATE`), nicht den ganzen Mandanten. Die Uhr
+der Komposition steht fest; die Reihenfolge der Audits bei gleicher Uhrzeit ist offen, also vergleichen die Fälle den
+Zuwachs als Multimenge. Aufbau (`MutationRightsFixture`):
+
+| Schritt | Zustand danach | Stelle |
+|---|---|---|
+| `seed()` | über den Objektport fünf Objekte: Identitäten des Handelnden (`own`), `other`, `employee`, `service` mit `x_department` `gesperrt`, dazu `resource` vom Prüftyp mit `name` `vorher`; fünfmal `OBJECT_CREATE` `EXECUTED`, kein `OBJECT_UPDATE` | SPEC-123 e) |
+| `prepareObjectBackground(linked)` | Rolle `team` (Berechtigung des Modells) aktiv für `own` und `other`, Principal von `other`; Prüfobjekt P am Port vorbei mit `name` `vorher` und `LINK` auf `linked`, ohne Audit; Modell mit Bedingung auf `name`, Paket `background-object` aktiv | — |
+| Bestand vorher | `name`: `resource` und P je `vorher`; `OBJECT_UPDATE` leer; `OBJECT_CREATE` fünfmal `EXECUTED` | — |
+
+Fall `other` (`linked` = `other`):
+
+| Schritt | Zustand danach | Stelle |
+|---|---|---|
+| Handelnder setzt `other.x_department = berichte` | `OBJECT_UPDATE` 1; Instanz 1 liest `x_display_name` ohne Wert, `in_team` falsch, `COMPLETED` | SPEC-462 Nr. 2 |
+| Neuberechnung | `other.x_display_name = berichte`, Rückschreiben `OBJECT_UPDATE` 2; Instanz 2 mit dem Handelnden als Urheber | SPEC-402 Nr. 7 c) (2) |
+| Instanz 2 `UPDATE_OBJECT` P | `name` `berichte`: `other` erhält `object.read` an P über `LINK`, der Handelnde nicht; `OBJECT_UPDATE` 3 `EXECUTED` | SPEC-386 Nr. 4, SPEC-401 Nr. 2 |
+| Instanz 2 `CREATE_OBJECT` | neues Objekt mit `name` `angelegt` ohne `LINK`, kein Vorteil; `OBJECT_CREATE` `EXECUTED`; Instanz `COMPLETED` | SPEC-401 Nr. 1 |
+| Erwartung | `name` der Objekte von vorher: wie vorher, P `berichte`; neu genau eines mit `angelegt`; Zuwachs dreimal `OBJECT_UPDATE` `EXECUTED`, einmal `OBJECT_CREATE` `EXECUTED`; Instanzen `COMPLETED`, `COMPLETED` | — |
+
+Fall `own` (`linked` = `own`): wie oben bis zur Neuberechnung von `own`. `UPDATE_OBJECT` gäbe dem Handelnden über
+`LINK` und `team` das Leserecht an P: `OWN_ADVANTAGE_REJECTED`, ein `OBJECT_UPDATE` `REJECTED`, Instanz `FAILED` ohne
+Wiederholung (SPEC-401 Nr. 3 e) (3)); O und N sind gleich, kein Rückgriff; `CREATE_OBJECT` wird nicht erreicht.
+Erwartung: `name` aller Objekte wie vorher; Zuwachs zweimal `OBJECT_UPDATE` `EXECUTED` und einmal `REJECTED`, kein
+`OBJECT_CREATE`; Instanzen `COMPLETED`, `FAILED`.
+
+Die übrigen Erwartungen hängen nicht am Bestand des Aufbaus: `calculateAll` nennt allein die geänderte Identität (die
+Aufbau-Identitäten tragen keinen Auftrag, wie in den Fällen mit Relationsbefehl), `objectInstances` zählt allein
+Instanzen des Prozesses `objekt_nach_berechnung` zum Subjekt. Die Fallback-Probe unten misst ebenso nur Zuwachs
+(Audits nach `sequence`, Outbox, Zähler); ihre absoluten Werte (Version, Referenzzahl) setzt ihr Aufbau ohne Port,
+Tabelle dort.
 
 ### Fallback-Probe mit `UPDATE_OBJECT` (SPEC-401 Nr. 4 d) und h))
 
@@ -429,7 +465,8 @@ der Referenzanwendung.
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am
 2026-12-17 gesichtet. Treffer: `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (zwei Belege, Stand offen) —
 Risiko in §6; `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` (verkörpert in `AGENTS.md` §3.9) — trägt die
-Fälle zu `NO_EFFECT` je Werttyp in Liefer-Punkt 2; `BEO-ALL/spec-luecke-ohne-traeger` (verkörpert) — die Lücke aus
-slice-380 hat mit diesem Slice ihren Träger. Beim Start am 2026-12-19 erneut gesichtet: keine neuen Treffer.
+Fälle zu `NO_EFFECT` je Werttyp im Liefer-Punkt „Handler und Fälle“; `BEO-ALL/spec-luecke-ohne-traeger`
+(verkörpert) — die Lücke aus slice-380 hat mit diesem Slice ihren Träger. Beim Start am 2026-12-19 erneut gesichtet:
+keine neuen Treffer.
 
 Alle berührten Sub-Areas GF.
