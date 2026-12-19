@@ -89,8 +89,9 @@ ist; sie begründet die Zusage nicht.
 
    Eine Bestätigung umfasst jeden Stand ihres Gegenstands, der `unknown` trägt, mit eigenem Träger oder über die
    Ersatzmenge (SPEC-402 Nr. 7 h)), zusammen oder keinen. Kommt eine Art von Stand hinzu, ordnet die Änderung sie einem
-   Gegenstand zu. Kein Stand ist: das Regelresultat einer laufenden Instanz, ein Vermerk und ein unbestimmter Wert.
-   Sie behalten ihre Menge und enden mit Instanz bzw. Vermerk; ein unbestimmter Wert wird nach der Bestätigung seiner
+   Gegenstand zu. Kein Stand ist: das Regelresultat einer laufenden Instanz, ein Vermerk, ein unbestimmter Wert und die
+   Angabe zum Auslöser einer Sicherheitssperre (SPEC-224 Nr. 4); eine Sperre hebt die Bestätigung nicht auf. Sie
+   behalten ihre Menge und enden mit Instanz bzw. Vermerk; ein unbestimmter Wert wird nach der Bestätigung seiner
    Eingaben mit einer neuen Berechnung bestätigbar.
 2. **Port.** Der Driving Port `UnknownCausesPort` (`blf-api`, Umsetzung `blf-engine`) bietet `list` (Gegenstände mit
    `unknown`, seitenweise), `preview(subject)`, `propose(subject, previewDigest, commandId)`, `approve(confirmationId,
@@ -264,3 +265,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Nachschau N-1 und N-2 | slice-558 |
 | 2026-12-19 | Freigabe allein beim Security Officer und Restrisiko vom Operator entschieden | Operator |
 | 2026-12-19 | Nach gemeinsamem Review: Sperre im Port, Kennungen der Fälle, Schutzlage, Schärft-Feld deckungsgleich | slice-558 |
+| 2026-12-19 | Abgrenzung zur Sicherheitssperre nach dem Abgleich mit den Change Requests | slice-558 |
