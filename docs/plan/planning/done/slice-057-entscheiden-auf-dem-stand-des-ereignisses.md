@@ -56,7 +56,7 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
   Dieser Slice führt `pathChanges` und `branchReturns`; fortgeschrieben werden sie erst mit dem Wegwechsel.
 - Eigenänderungen mit Positionsbelegen, K-2 und Eigenwirkung —
   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), nach dem Objektbefehl aus
-  [slice-528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+  [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); bei anderen Auslösern bleibt
@@ -299,7 +299,7 @@ SPEC-457 Nr. 1 und Nr. 5, SPEC-462, SPEC-124, SPEC-454 Nr. 11, SPEC-123 (`proces
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), der
 [Review-Bericht vom 2026-12-09](../../../reviews/2026-12-09-slice-057-code.md), die Zeilen R-15, R-16 und R-23 von
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) sowie
-[Slice 528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) und
+[Slice 528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) und
 [Slice 312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 Was der Plan als vorhanden annimmt, im Code aber fehlt:
@@ -309,7 +309,7 @@ Was der Plan als vorhanden annimmt, im Code aber fehlt:
    eines Prozesses an einer Attributposition des auslösenden Objekts. `ProcessWriteProvenance` hat damit keinen
    Erzeuger. Die Gegenfälle K-2 und Eigenwirkung aus Liefer-Punkt 1 und die Prozessbelege der eigenen Mutation sind ohne
    Objektbefehl nicht aufbaubar. Den Objektbefehl trägt
-   [Slice 528](../open/slice-528-objektbefehle-eines-prozesses-anbinden.md) in `open/`. Dessen erster Liefer-Punkt ist
+   [Slice 528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) in `open/`. Dessen erster Liefer-Punkt ist
    eine offene Entscheidung des Architects, darunter d): ob ein Attribut von `properties` ein eigenes Feld nach
    SPEC-401 Nr. 4 und in `fieldDependencies` nach SPEC-457 Nr. 5 ist. Die Kandidatenauswertung dieses Slice hängt an
    genau dieser Antwort.

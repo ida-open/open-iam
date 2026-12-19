@@ -156,7 +156,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md) liegt in `done/`;
+**Start** (`next` → `in-progress`): [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md) liegt in `done/`;
 beide ändern `RuleChecker` und `blf-model`. Kein Slice
 in `in-progress/` ändert `RuleChecker.kt`, `Evaluator.kt` oder den Hauptquelltext von `blf-policy` (Ort: die Pläne in
 `in-progress/`). Listenwerte und Mehrfachpfade aus

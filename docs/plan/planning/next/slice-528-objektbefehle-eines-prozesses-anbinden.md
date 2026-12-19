@@ -54,33 +54,33 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Objektbefehle aus einer Activity (`ProcessCommands`) —
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) bindet den Weg der Activity. Die Übergabeform
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) bindet den Weg der Activity. Die Übergabeform
   nach b) gilt auch für Activities, damit slice-297 sie nicht neu erfindet; gebaut und belegt wird hier allein
   `APPLY_COMMAND`.
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
-  [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und erst
   nach diesem Slice startet. Nach d) ist jedes Attribut ein eigenes Feld; dieser Slice deklariert `fieldDependencies`
   danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
   die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
   Instanz nach einer eigenen Schreibung am auslösenden Objekt endet bis slice-545 nach SPEC-401 Nr. 4 g).
 - Pseudonymisierte Attribute produktiv schreiben —
-  [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der Fall
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der Fall
   nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
-  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen
   nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
-- Validierungsregeln am Objektpfad — [slice-302](slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
+- Validierungsregeln am Objektpfad — [slice-302](../open/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
   Objektbefehl geht durch den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) und
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) und
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   (Lesungen des Schritts), wie bei den Relationsbefehlen.
 - Formaler Bericht zu E2E-055 im E2E-Katalog —
-  [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) schneidet die formalen Nachweise
+  [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) schneidet die formalen Nachweise
   der Prozessfälle zu. E2E-055 nennt nach e) `title` unter `properties`; dieser Slice belegt die Abweisung
   `OBJECT_NOT_FOUND` in `make test`.
 - Änderungen am Lastenheft — der Slice baut gegen festgelegte Stellen; braucht der Bau eine neue Zusage, geht sie als

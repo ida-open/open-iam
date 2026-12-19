@@ -138,7 +138,7 @@ vergessen wird.
 | [slice-378](done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen (aufgelöst in slice-375) | SPEC-382, SPEC-385 |
 | [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 | [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
-| [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) | Objektbefehle eines Prozesses | SPEC-401, SPEC-457, SPEC-460, SPEC-462 |
+| [slice-528](next/slice-528-objektbefehle-eines-prozesses-anbinden.md) | Objektbefehle eines Prozesses | SPEC-401, SPEC-457, SPEC-460, SPEC-462 |
 | [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) | Stand und Code fremder Ausnahmen an den Fangstellen außerhalb des Ladens | SPEC-041, SPEC-442, SPEC-382, SPEC-386 |
 | [slice-400](done/slice-400-satzspeicher-bedient-nur-deklarierte-tabellen.md) | Satzspeicher bedient nur deklarierte Tabellen | SPEC-446, SPEC-301 |
 | [slice-381](done/slice-381-personen-des-ausloesenden-urhebers-an-der-zuweisungsschranke-belegen.md) | Personen des auslösenden Urhebers an der Zuweisungsschranke | SPEC-309, SPEC-348 |
@@ -425,7 +425,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und
   bindet
   die Relationsbefehle eines Prozesses an die Objektkomponente.
-  [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) folgt auf slice-380; der Architect entscheidet
+  [slice-528](next/slice-528-objektbefehle-eines-prozesses-anbinden.md) folgt auf slice-380; der Architect entscheidet
   dort zuerst Form, Typen und Auswertung von `properties`, dann bindet der Slice `CREATE_OBJECT` und `UPDATE_OBJECT`.
   [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) gehört zu `wave-005-iam`:
   Er startet mit dem ersten Slice, der in einem Hauptquelltext `onlyBy` setzt, und Kandidat ist neben
@@ -468,7 +468,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **Einsortierung nach slice-558** ([Bericht](../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)). Die Stränge
   laufen je in Folge; ein Strang hält einen anderen nicht an, außer wo eine Datei geteilt ist (Ort: §3 der Pläne).
   - `blf-policy` und `blf-model`: slice-365 (nach slice-391 und slice-362) → slice-375 → slice-377 → slice-366.
-  - Regelausdrücke: [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
+  - Regelausdrücke: [slice-528](next/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
   - Urheber: slice-545 → slice-061 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →

@@ -226,7 +226,7 @@ Identitätswächters bestimmt der Plan vor dem Code anhand des Orakels und der v
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md),
+**Start** (`next` → `in-progress`): [slice-528](../next/slice-528-objektbefehle-eines-prozesses-anbinden.md),
 [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) und
 [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/` — alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Kein Slice in
