@@ -1,4 +1,4 @@
-# Slice slice-308: Sammlungen in Regelausdrücken auswerten
+# Slice slice-308: Sammlungs- und Datumsausdrücke in Regel und Policy anbinden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -33,7 +33,14 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Typisierte Listenliterale und Sammlungen aus Relationspfaden stehen der spezifizierten
-Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
+Zugehörigkeits- und Sammlungsprüfung zur Verfügung. Typgeprüfte Datums- und Zeitliterale, Vergleiche und
+Datumsoperationen werden in der produktiven Regel- und Policy-Auswertung in UTC nach SPEC-460 Nr. 9 ausgewertet.
+
+**Übernimmt:** [slice-309](slice-309-datums-regelausdruecke-anbinden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide erweitern dieselbe
+Ausdrucksfamilie in Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung und denselben PostgreSQL-Durchstich;
+zusammen berühren sie 16 Dateien im Bestand und etwa fünf neue oder Doku-Dateien (Messung in §3).
 
 **Abgrenzung**
 
@@ -51,6 +58,12 @@ Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
   `SPEC-460` Nr. 5 nennt `in` und `containsItem` in der Menge der Argumente mit gemeinsamem Typ; `INTEGER` und
   `DECIMAL` mischen sich dort mit der Umwandlung nach `DECIMAL`. Das gilt für `in` und `containsItem` in Regeln und für
   `in` in der Bedingung eines Berechtigungsmodells.
+- Übernommen aus slice-364 §1 (über slice-309): In der Bedingung eines Berechtigungsmodells nimmt die Typprüfung von
+  `ModelPackageReader` `dateAdd`, `dateDiff` und das Literal `DATE` an, und `ExpressionValues` wertet sie aus.
+  Attribute vom Typ `DATE` und ihr Vergleich liefert slice-364.
+- Die Datumsauswertung verarbeitet die übergebenen Werte. Die Betriebsuhr bleibt im Auswertungskontext und erzeugt
+  keine neue Ausdrucksfunktion; die Ergebnisdarstellung folgt der vorhandenen kanonischen Datums- und Zeitform.
+- Keine Zeitzone der Installation — `slice-529` (`wave-005-iam`); die Auswertung rechnet in UTC.
 
 ## 2. Definition of Done
 
@@ -59,27 +72,37 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
+- [ ] Typprüfung: Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
       `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
       des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
-      an einer Sammlungsposition werden an der Typprüfung abgewiesen. Das gilt auch in der Bedingung eines
-      Berechtigungsmodells (Übernahme aus slice-364 in §1): `ModelPackageReader` nimmt `in`, `size`, `isEmpty`,
-      `distinct` und die Literale `ENUM` und `LIST<…>` an, und je Funktion und Literal belegt ein Prüffall über
+      an einer Sammlungsposition werden an der Typprüfung abgewiesen. `DATE` und `DATETIME` sind typgeprüfte Literale
+      und Operanden; `dateAdd` und `dateDiff` prüfen literal angegebene Einheiten je Typ, eine ungültige Form oder
+      Einheit liefert den verorteten Paketfehler. Das gilt auch in der Bedingung eines Berechtigungsmodells
+      (Übernahme aus slice-364 in §1): `ModelPackageReader` nimmt `in`, `size`, `isEmpty`, `distinct`, `dateAdd`,
+      `dateDiff` und die Literale `ENUM`, `DATE` und `LIST<…>` an, und je Funktion und Literal belegt ein Prüffall über
       `checkCandidate` `ALLOW` und `DENY`.
-- [ ] Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
-      Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen.
-- [ ] Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und Policy dasselbe
-      Ergebnis. Ein PostgreSQL-Fall verwendet eine Mehrfachrelation und prüft das beobachtbare Regelelement
-      bei leerer, mehrfacher und erneut geladener Liste. `in` und `containsItem` nehmen `INTEGER` und `DECIMAL`
-      gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5, Übernahme aus slice-556 in §1), mit Fall in Regel
-      und Modell.
+- [ ] Auswertung: Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
+      Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen. `in` und
+      `containsItem` nehmen `INTEGER` und `DECIMAL` gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5,
+      Übernahme aus slice-556 in §1). Datums- und Zeitvergleiche, Monats- und Jahresende, negative Abstände, volle
+      Einheiten und der Bereich 0001 bis 9999 sind belegt; ein Ergebnis außerhalb des Bereichs liefert
+      `EVALUATION_ERROR`, ein fehlender Operand bleibt nach SPEC-460 Nr. 10 fehlend, und die Fälle unterscheiden ihn vom
+      Fehler.
+- [ ] Durchstich und Policy: Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und
+      Policy dasselbe Ergebnis, mit Fall zu `in` und `containsItem` gemischter Zahlen in Regel und Modell. Ein
+      PostgreSQL-Fall verwendet eine Mehrfachrelation und prüft das beobachtbare Regelelement bei leerer, mehrfacher
+      und erneut geladener Liste. Ein produktiver Berechnungsfall schreibt einen Datumswert typkorrekt zurück, ein
+      Policy-Fall belegt dieselbe Semantik an einer Zeitbedingung.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
+- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff ändert Durchstich-Tests unter
+      `referenzanwendung/`, ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und die Closure fährt die E2E-Targets nach
+      Nr. 1 dort.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -99,10 +122,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung | Update | Typ und Semantik der Ausdrucksfamilie. |
-| PostgreSQL-Durchstich | Update | Signiertes Paket und produktive Auswertung mit Gegenfällen. |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | Literale `LIST<…>`, `ENUM`, `DATE`, `DATETIME` und Einheiten im Paketmodell |
+| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Typprüfung der Sammlungs- und Datumsfunktionen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Auswertung; neue Dateien für Sammlungs- und Datumsausdrücke nach dem Muster von `TextExpressions.kt`, falls `Evaluator` die Schwelle von `make solid-check` überschreitet |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelPackageReader`, `ModelExpressionTypes`, `ExpressionValues`, `MutationCondition`) | update | Bedingung eines Berechtigungsmodells; `MutationCondition` nur, wenn slice-391 Frage 1 die Auswertung nicht mitbenutzt |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt` | update | Paketfehler der Literale und Einheiten |
+| `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/RuleCheckerTest.kt`, `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EvaluatorTest.kt` | update | Typprüfung und Auswertung |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelConditionMatrixTest`, `ModelExpressionTypesTest`, `ModelExpressionValuesTest`) | update | Prüffälle über `checkCandidate` |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `TenantPolicyRuleDurchstichTest`) | update | PostgreSQL-Fall der Mehrfachrelation, Datumswert zurückgeschrieben, Zeitbedingung der Policy |
+| `harness/sensors/durchstich.md`, `harness/sensors/test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
+- Umfang der Zusammenlegung (2026-12-19): 16 Dateien und 102 Fälle im Bestand, dazu etwa zwei neue Dateien und die
+  drei Doku-Dateien der Tabelle; gemessen mit
+
+  ```bash
+  git ls-files blf referenzanwendung/src/durchstich | grep -cE '/(Evaluator|ExpressionValues|ModelExpressionTypes|ModelPackageReader|MutationCondition|RuleChecker|RulePackage)\.kt$|/(EvaluatorTest|ModelConditionMatrixTest|ModelExpressionTypesTest|ModelExpressionValuesTest|RuleCheckerTest|RulePackageReaderTest|MultiRelationPathDurchstichTest|NeuberechnungTest|TenantPolicyRuleDurchstichTest)\.kt$'
+  ```
+
+- Vor dem Code nennt §3 die Zustandsmatrix je Funktion (Sammlung: leer · fehlend · mehrfach · gemischte Zahlen;
+  Datum: Monats- und Jahresende · negativer Abstand · Bereichsgrenze · fehlender Operand) mit Erwartung und Mutation je
+  Zelle und die Satztabelle der Stellen im Kopf.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -115,8 +155,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Listenwerte und Mehrfachpfade aus Slice 285 sind produktiv einlesbar.
-Die Vergleichssemantik der eingesetzten Elementtypen ist typgeprüft.
+**Start** (`next` → `in-progress`): [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md) liegt in `done/`; beide ändern `RuleChecker` und `blf-model`. Kein Slice
+in `in-progress/` ändert `RuleChecker.kt`, `Evaluator.kt` oder den Hauptquelltext von `blf-policy` (Ort: die Pläne in
+`in-progress/`). Listenwerte und Mehrfachpfade aus
+[slice-285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) liegen schon auf `main`.
 
 **Rückführungen**
 
@@ -136,6 +178,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine leere Sammlung könnte in einer Bedingung wie ein fehlender Wert behandelt werden.
+  **Ausgang:** bei Closure.
+- Die Länge eines Monats oder eine Zeitumstellung könnte die Anzahl voller Einheiten verändern (aus [slice-309](slice-309-datums-regelausdruecke-anbinden.md) §6).
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

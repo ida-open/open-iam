@@ -70,11 +70,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -122,7 +122,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Länge eines Monats oder eine Zeitumstellung könnte die Anzahl voller Einheiten verändern.
-  **Ausgang:** bei Closure.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md).
 
 ## 7. Closure-Notiz
 
@@ -138,12 +139,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** übernommen von
+  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md)
+  — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide erweitern dieselbe
+  Ausdrucksfamilie in Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung und denselben
+  PostgreSQL-Durchstich, zusammen 16 Dateien im Bestand. Gegenstand, §3 und DoD stehen dort; dieser Slice hat nichts
+  geliefert, die Liefer-Punkte der DoD bleiben leer.
+- **Was ging anders als geplant:** Der Start-Trigger dieses Slice nannte keinen beobachtbaren Zustand; slice-308 startet
+  nach slice-528.
+- **Steering-Loop-Eintrag:** Ein Schnitt ohne eigene Zusage und mit kleinem Diff geht in einen verwandten Slice
+  derselben Welle — gezählt, nicht verkörpert; die Regel steht schon in `.claude/agents/planner.md` · seit slice-326.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung folgt dem
+  freigegebenen Einordnungsbericht, kein Befund.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** jedes mit Ausgang *entfallen* in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
