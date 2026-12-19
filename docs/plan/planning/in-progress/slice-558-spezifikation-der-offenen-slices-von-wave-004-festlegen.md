@@ -274,8 +274,8 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 
 | Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Verworfen, mit Grund | Ausgang |
 |---|---|---|---|---|---|
-| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (Neuentwurf 2026-12-19, nach Prüfung überarbeitet); nach Annahme `SPEC-386` Nr. 8 b) bis d) und Nr. 9 a), `SPEC-004`, `SPEC-401` Nr. 2, 3 und 4, `SPEC-402` Nr. 7 und 8, `SPEC-406`, `SPEC-441` Nr. 4, `SPEC-440` Nr. 2, 3 und 6, `SPEC-125`, `SPEC-340` Nr. 1 und 5 c), `SPEC-309`, `SPEC-124`, `SPEC-462` Nr. 2 und 3, `SPEC-057` (`SEC-53`), `SPEC-113` (`THR-046`) | Jede Position, Kantenmenge (vorwärts, samt Ruheeinträgen) und Zuweisungslage hat eine Urhebermenge, die seit der Anlage nur wächst; jede Transaktion, die einen Stand schreibt, auch ohne Änderung, vereinigt ihre `causes` und die Mengen aller Stände, aus denen der Wert entsteht (Command, Prozessschreibung, Zurückschreiben samt nicht gewählter Zweige); jede Lesung nimmt die Menge aus dem neuesten Stand ihres Trägers, für O und N gleich; Träger am Port mit `CauseSet` als Pflichtangabe; nicht Bestimmbares ist `unknown`, auch weitergegeben über Entzug; neue Relationsart oder neues Attribut beginnt mit den Urhebern der Aktivierung; Alarm beim Entstehen; Bestand nach der Operator-Wahl in §6 | Beide Beispiele der Bedrohung, „U ändert `a`, V überschreibt `a`“, „V schreibt denselben Wert, auch pseudonymisiert“, Eigenänderung aus Pfadlesung unter O, auch mit gleichem Wert nach fremder Zwischenversion, berechnetes Attribut ohne Formänderung, eigene beendete Rolle in Funktionstrennung und Entfernen eines Ruheeintrags enden mit `OWN_ADVANTAGE_REJECTED` bzw. vereinigen; rot unter „Menge an der letzten Änderung beenden“, „Menge zur verwendeten Version lesen“, „ohne neue Version wird nicht vereinigt“ und „Träger vor den Relationen lesen“ | Lesarten „nur der Auslöser“ (A) und „nach dem Auslöser“ (C): P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (§6); Vorentwurf V (Ende an der letzten nachweislichen Änderung): jede Lesung außerhalb des Vergleichs verliert Urheber; Menge aus den Versionen, vereinigt nur bei geänderter Form: fail-open; Urheber nur der letzten Änderung: fail-open; Menge je Objekt: jede Selbstpflege sperrt; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | ADR Proposed |
-| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 5 | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt; ihre gelesenen Stände bringen ihre Mengen mit wie bei jedem Auslöser | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
+| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (angenommen 2026-12-19); `SPEC-386` Nr. 8 b) bis d) und Nr. 9 a), `SPEC-004`, `SPEC-401` Nr. 2, 3 und 4, `SPEC-402` Nr. 7 (Absatz und a) bis l)) und 8, `SPEC-406`, `SPEC-441` Nr. 4 g), `SPEC-440` Nr. 2 d), 3 und 6 k), `SPEC-125` j), `SPEC-340` Nr. 1 und 5 c), `SPEC-309` Nr. 3 k), `SPEC-124`, `SPEC-462` Nr. 2 und 3, `SPEC-057` (`SEC-53`), `SPEC-113` (`THR-046`), `ARC-004` | Jede Position, Kantenmenge (vorwärts, samt Ruheeinträgen) und Zuweisungslage hat eine Urhebermenge, die seit der Anlage nur wächst; jede Transaktion, die einen Stand schreibt, auch ohne Änderung, vereinigt ihre `causes` und die Mengen aller Stände, aus denen der Wert entsteht (Command, Prozessschreibung, Zurückschreiben samt nicht gewählter Zweige); jede Lesung nimmt die Menge aus dem neuesten Stand ihres Trägers, für O und N gleich; Träger am Port mit `CauseSet` als Pflichtangabe; nicht Bestimmbares ist `unknown`, auch weitergegeben über Entzug; neue Relationsart oder neues Attribut beginnt an einem Objekt aus der Einrichtung mit `OPERATION` ohne Handelnde, weil die Schemaversion mit der Initialisierung wirksam wird; Alarm beim Entstehen; Bestand nach der Operator-Wahl in §6 | Beide Beispiele der Bedrohung, „U ändert `a`, V überschreibt `a`“, „V schreibt denselben Wert, auch pseudonymisiert“, Eigenänderung aus Pfadlesung unter O, auch mit gleichem Wert nach fremder Zwischenversion, berechnetes Attribut ohne Formänderung, eigene beendete Rolle in Funktionstrennung und Entfernen eines Ruheeintrags enden mit `OWN_ADVANTAGE_REJECTED` bzw. vereinigen; rot unter „Menge an der letzten Änderung beenden“, „Menge zur verwendeten Version lesen“, „ohne neue Version wird nicht vereinigt“ und „Träger vor den Relationen lesen“ | Lesarten „nur der Auslöser“ (A) und „nach dem Auslöser“ (C): P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (§6); Vorentwurf V (Ende an der letzten nachweislichen Änderung): jede Lesung außerhalb des Vergleichs verliert Urheber; Menge aus den Versionen, vereinigt nur bei geänderter Form: fail-open; Urheber nur der letzten Änderung: fail-open; Menge je Objekt: jede Selbstpflege sperrt; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | festgelegt |
+| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 5, `SPEC-402` Nr. 7 e) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt; ihre gelesenen Stände bringen ihre Mengen mit wie bei jedem Auslöser | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt |
 | F03 | `SPEC-486` Nr. 5, `SPEC-531` Nr. 5, `SPEC-359` Nr. 8, `SPEC-128`, `SPEC-992`, `SPEC-993`, Zeile `SOURCE_UNAVAILABLE`, Sicht `ARC-008` | `VirtualMachineError`: alle Fäden des Workers enden, Rückruf `onFatal` der Komposition, die Referenzanwendung hält die JVM mit `Runtime.halt(1)`; jeder andere `Error`: bei einer Einheit mit Zählung, deren Ablauf der Lease als Versuch zählt (abschließend Recalculation-Auftrag, Schritt mit Lease, Pseudonymisierungslauf, Provisionierungsauftrag, Gruppe oder Paar einer Neuableitung, Quellenlauf mit Lease), läuft die Arbeit in neuem Faden weiter; bei jeder anderen Einheit, auch ohne Zählung in einer dieser Arbeiten (`BRANCH`, Warteschritte, `PROCESS_WAKE`, Abgleich des Schlüsselbestands, Beginn eines Quellenlaufs vor der Lease, Probelauf), hält die Arbeit im Replikat an und meldet `blf.work.halted` bzw. `iam.work.halted`; Logzeile mit `operation` und `error`, ohne Typ, Nachricht, Stapel; Ablauf der Lease eines Quellenlaufs zählt als Versuch, erschöpft `FAILED` mit `SOURCE_UNAVAILABLE` bzw. `SOURCE_APPLY_INCOMPLETE` | `slice-290`, Fall je Fehlerart und Klasse: `OutOfMemoryError` ruft `onFatal` genau einmal, danach läuft kein Faden des Workers; `LinkageError` bei `RECALCULATION`: neuer Faden, der Auftrag endet nach `MAX_RECALC_ATTEMPTS`; bei `EVENT_DELIVERY`: Arbeit angehalten, Metrik 1 mit `work`, `RECALCULATION` läuft weiter; je ein Fall für einen `BRANCH`-Schritt, `PROCESS_WAKE`, den Abgleich des Schlüsselbestands und den Beginn eines Quellenlaufs zu einem fälligen Zeitpunkt: Arbeit angehalten, kein zweiter Aufruf der Einheit im Replikat; Quellenlauf nach erschöpften Abläufen der Lease in `FAILED`; rot unter „Faden ohne Zählung neu starten“ (der Fall mit `EVENT_DELIVERY` endet nicht), „Einheit ohne Zählung in einer Arbeit aus b) fortsetzen“ (die Fälle zu `BRANCH`, `PROCESS_WAKE`, Abgleich und Beginn enden nicht), „Typ des Fehlers im Log“ und „Ablauf zählt nicht als Versuch“ | Neustart auch ohne Zählung: Schleife ohne Ende; Zählung für jede Arbeit: neue Felder in mehreren Speichern, und der Defekt bleibt; JVM auch beim anderen `Error` beenden: Neustartschleife, die alle Arbeiten anhält statt einer; Rückruf als ADR: er ist ein Parameter des Workers aus der Komposition, ohne neuen öffentlichen Typ und ohne neue Kante (§6) | festgelegt |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
 | F05 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log | Fall Löschen mit ungültiger Form | überspringen: [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) sagt „Ist das Zusatzwissen nicht verfügbar, scheitert die Mutation“; eine ungültige Form adressiert keinen Eintrag, das Zusatzwissen ist also nicht verfügbar | festgelegt |
@@ -302,8 +302,8 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 | F26 | `SPEC-401` Nr. 1 e) (1) bis (3) | kein Entfernen; berechnet abgewiesen; pseudonymisiert nie `NO_EFFECT`; Versionen; Wertgleichheit | Fälle je Punkt mit zwei Kodierungen | Entfernen per fehlendem Wert: ein fehlender Pfad löschte still | festgelegt |
 | F27 | `SPEC-401` Nr. 1 e) (4) | jedes Attribut eigenes Feld, auch in `fieldDependencies` | Eingang von `slice-545` | ganzes `properties` als ein Feld: Positionsbelege verlören die Attributgrenze | festgelegt |
 | F28 | `E2E-055`, `SPEC-401` Nr. 1 e) | `title` unter `properties`, auch an beiden Objektbefehlen von P2; `properties` Pflicht mit mindestens einem Attribut, `objectId` allein bei `UPDATE_OBJECT` | Fall nach E2E-055; Übergabe ohne oder mit leerem `properties` `PROCESS_DEFINITION_INVALID` | `SPEC-462` Nr. 4 ändern: dort ist `properties` die Form | festgelegt |
-| F29 | [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) (angenommen 2026-12-19); `SPEC-402` Nr. 9 e), k), l), `SPEC-401` Nr. 2, `SPEC-309` Nr. 3 h) und j), Sicht `ARC-086` und Vertragstabelle | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit über `OnlyByCondition` (Umsetzung je Art in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance`); bei `ACTIVATION` als Lesart über jeden Stand des Pakets, enger als „Boundary (Aktivierung eines Regelpakets)“, bis zur Entscheidung über [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); fehlender Bezug, fehlende Angabe oder fehlende Umsetzung `false`, der Eintrag zählt; Ausfall des Speichers ist Ausfall der Transaktion; eine Auswahl in `blf-api` mit dem Weg, die e), g) und je Weg f), h), j) anwendet und die jede Stelle ruft: Prozessbefehle, Zuweisungsschranke, Anfrage der Verarbeitung, Zugriffsschranke, Abgleichsmerkmal, `RightsChangeGuard` je `context` samt Zurückschreiben, `DerivedEffectGuard` | `slice-530` Matrix Aufrufer × Art × Personenstand mit denselben Erwartungen; je Aufrufer ein Fall, je Weg von `RightsChangeGuard` einer (unmittelbar, Verarbeitung, Zurückschreiben mit `checked` nach f), Entscheiden und Bestätigen nach h) mit jedem Eintrag), Zugriff mit `exemptAt` nach j); rot unter „eigene Auswahl in einem Aufrufer“ (der Fall dieses Aufrufers weicht ab), „f) auch außerhalb des Zurückschreibens“ und „h) wählt aus“; Fall je Art: Bezug im Mandanten A mit derselben Person, dieselbe Kennung im Mandanten B mit verschiedenen Personen, in A zählt der Eintrag; Fall ohne gebundene Umsetzung: Eintrag zählt; Ersteller aktiviert selbst: Ausnahme gilt; Lesart: Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt, die Ausnahme aus Stand 1 gilt nicht; rot unter „Person des Eintrags vergleichen“, „`onlyBy` ohne Bezug gilt“ und „allein der jüngste Stand“ | Rolle am Eintrag: Kodierungswechsel und Altbestand, der Bezug muss trotzdem gelesen werden; Bedingung beim Setzen einfrieren: widerspricht „nach dem Stand der Prüfung“. Offen für den Operator: `ACTIVATION` nennt keinen Stand, Pflicht der Bedingung beim Start ([ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md), §6) | festgelegt |
-| F30 | [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 4; `SPEC-402` Nr. 9 (Verweisform unverändert) | gespeicherte `causes` bleiben; keine Lesart ohne Rolle nötig | — | — | erledigt |
+| F29 | `ADR-0124` (angenommen 2026-12-19, abgelöst durch [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md)); `SPEC-402` Nr. 9 e), k), l), `SPEC-401` Nr. 2, `SPEC-309` Nr. 3 h) und j), Sicht `ARC-086` und Vertragstabelle | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit über `OnlyByCondition` (Umsetzung je Art in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance`); bei `ACTIVATION` als Lesart über jeden Stand des Pakets, enger als „Boundary (Aktivierung eines Regelpakets)“, bis zur Entscheidung über [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); fehlender Bezug, fehlende Angabe oder fehlende Umsetzung `false`, der Eintrag zählt; Ausfall des Speichers ist Ausfall der Transaktion; eine Auswahl in `blf-api` mit dem Weg, die e), g) und je Weg f), h), j) anwendet und die jede Stelle ruft: Prozessbefehle, Zuweisungsschranke, Anfrage der Verarbeitung, Zugriffsschranke, Abgleichsmerkmal, `RightsChangeGuard` je `context` samt Zurückschreiben, `DerivedEffectGuard` | `slice-530` Matrix Aufrufer × Art × Personenstand mit denselben Erwartungen; je Aufrufer ein Fall, je Weg von `RightsChangeGuard` einer (unmittelbar, Verarbeitung, Zurückschreiben mit `checked` nach f), Entscheiden und Bestätigen nach h) mit jedem Eintrag), Zugriff mit `exemptAt` nach j); rot unter „eigene Auswahl in einem Aufrufer“ (der Fall dieses Aufrufers weicht ab), „f) auch außerhalb des Zurückschreibens“ und „h) wählt aus“; Fall je Art: Bezug im Mandanten A mit derselben Person, dieselbe Kennung im Mandanten B mit verschiedenen Personen, in A zählt der Eintrag; Fall ohne gebundene Umsetzung: Eintrag zählt; Ersteller aktiviert selbst: Ausnahme gilt; Lesart: Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt, die Ausnahme aus Stand 1 gilt nicht; rot unter „Person des Eintrags vergleichen“, „`onlyBy` ohne Bezug gilt“ und „allein der jüngste Stand“ | Rolle am Eintrag: Kodierungswechsel und Altbestand, der Bezug muss trotzdem gelesen werden; Bedingung beim Setzen einfrieren: widerspricht „nach dem Stand der Prüfung“. Offen für den Operator: `ACTIVATION` nennt keinen Stand, Pflicht der Bedingung beim Start ([ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md), §6) | festgelegt | <!-- d-check:ignore (abgelöste ADR) -->
+| F30 | `ADR-0124` Nr. 4, abgelöst durch [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); `SPEC-402` Nr. 9 (Verweisform unverändert) | gespeicherte `causes` bleiben; keine Lesart ohne Rolle nötig | — | — | erledigt | <!-- d-check:ignore (abgelöste ADR) -->
 | F76 | `SPEC-401` Nr. 3 e) (3) | allein `CommandRejected` ist Abweisung; andere Ausnahme mit dem Code ist gescheiterter Versuch | `FINAL_CODES` im Kern folgt; Fall | Code der Ausnahme übernehmen: zwei Wege für dieselbe Abweisung | festgelegt |
 
 **Planänderung 2026-12-18** (Architect, nach dem Spec-Review `docs/reviews/2026-12-18-slice-558-spec-prozesskern.md`):
@@ -315,7 +315,7 @@ Bestand ohne Herkunft in den Konsequenzen; §6. F-8, F-14 → F28 und `SPEC-401`
 verweisen auf Nr. 8. F-10 → `SPEC-386` Nr. 5, `SPEC-391`, `SPEC-392` zählen wie `ENGINE_MAX_STEPS`; `SPEC-385` Nr. 6
 bleibt bis zum Merge von `slice-556` unberührt, die Zeile `SPEC-391` trägt die Einheit. F-11 → `PERS-CT-25` führt
 `removeBlock`; den Tag hält `slice-434` in seiner DoD. F-12 → Reste in `slice-528` entfernt. F-13 →
-[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) `Schärft:`, Folgepflicht und Fitness
+`ADR-0124` `Schärft:`, Folgepflicht und Fitness <!-- d-check:ignore (abgelöste ADR) -->
 Function. F-15: Historie der Commits, ohne Aktion. F-16 → §6 F03 neu. F-17 → F05, Grund aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute). F-18 → Titel von
 `slice-434`; die Satztabelle entsteht nach dem letzten Spec-Commit (DoD).
@@ -348,11 +348,11 @@ P-7 → §6 F03 verweist für `AUDIT_CHECKPOINT` auf `SPEC-222` Nr. 3.
 
 Die Sicht ändert sich durch keine dieser Festlegungen: Keine Komponente und keine Kante kommt hinzu; die Kanten für
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
-[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) zieht der Architect mit ihren Sätzen nach
+`ADR-0124` zieht der Architect mit ihren Sätzen nach <!-- d-check:ignore (abgelöste ADR) -->
 der Annahme nach.
 
 **Planänderung 2026-12-19** (Architect, nach der Annahme von
-[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) und der Operator-Antwort zu F03): F29 und
+`ADR-0124` und der Operator-Antwort zu F03): F29 und <!-- d-check:ignore (abgelöste ADR) -->
 F30 stehen in der Spezifikation, die Kante der Sicht dafür ist gezogen (Vertragstabelle, `ARC-086`); die
 Aufzählung der Pflichtverträge über der Tabelle bleibt, weil `OnlyByCondition` ohne Umsetzung `false` liefert und
 damit keine Pflicht ist. F03 ist nach der Antwort festgelegt, Q-8 und Q-9 der Prüfung
@@ -534,7 +534,7 @@ allein umbrochener Satz steht nicht in der Tabelle.
 | Historie | vier Zeilen vom 2026-12-19 | — | Ausnahme: Protokoll, kein Satz mit Zusage |
 
 **Satztabelle Onlyby, Worker und Werttypen** (Architect, 2026-12-19; nach Annahme von
-[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) und der Operator-Antwort zu F03, auf
+`ADR-0124` und der Operator-Antwort zu F03, auf <!-- d-check:ignore (abgelöste ADR) -->
 `spec/specification.md` und `spec/architecture.md` ab `819931634`). Ein allein umbrochener Satz steht nicht in der
 Tabelle.
 
@@ -817,18 +817,32 @@ Prozesskern (Architect, 2026-12-18):
   **Frage 3, Verhältnis zu
   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).** Der Neuentwurf fügt jedem
   Kandidaten nach `SPEC-401` Nr. 4 die Mengen seiner Lesungen hinzu, je aus dem neuesten Stand ihres Trägers, für O
-  und N gleich, und lässt Kandidatenbildung, Wahl
-  und Fallback unverändert; er führt das als Schärfung, nicht als Ablösung, und die Prüfung des Neuentwurfs hat das
-  bestätigt. Empfehlung: so annehmen. Liest der Operator die Ergänzung der Urheber als Änderung der angenommenen
+  und N gleich. Kandidatenbildung, Wahl und Ablauf des Fallbacks bleiben; dessen Wirkung ändert sich: Weist die
+  Prüfung N ab, weil der abweisende Eintrag in einem Stand liegt, den auch O liest, weist sie O ebenso ab; O wirkt
+  nur noch, wenn der Eintrag allein in Ständen liegt, die nur N liest. Er führt das als Schärfung, nicht als
+  Ablösung, und die Prüfung des Neuentwurfs hat das bestätigt (Wirkung des Fallbacks nach der Nachprüfung, Y-1).
+  Empfehlung: so annehmen. Liest der Operator die Ergänzung der Urheber als Änderung der angenommenen
   Entscheidung, braucht es statt dessen eine Folge-ADR, die
   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) mit `Supersedes` ablöst.
-- **F29/F30** (`slice-530`), Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md).
+  Angenommen am 2026-12-19, alle drei Fragen nach Empfehlung: Lesart K, die Folgen nach Frage 2, Bestand (i) ohne
+  Übernahme und ohne CR, Schärfung der angenommenen Entscheidung zur Ereignisgrundlage. Die Sätze stehen in
+  `SPEC-402` Nr. 7 und an den Stellen der Zeile
+  F01 in §3. Präzisiert beim Schreiben: Eine Schemaversion wird mit der Initialisierung wirksam (`SPEC-255` Nr. 4),
+  nicht in einer Transaktion mit Urhebern; „die Urheber der Aktivierung“ sind deshalb `OPERATION` ohne Handelnde,
+  allein an Objekten, die bei der Einrichtung bestanden (`SPEC-402` Nr. 7 h)). An einem später angelegten Objekt
+  gilt die Menge seines `$id`, also die Urheber der Anlage; das ist strenger als nur `OPERATION`, also fail-closed.
+  Akzeptiertes Negativ der Form: Die Sätze stehen als Absatz in `SPEC-402` Nr. 7 statt in einer neuen Nummer, und
+  der Vertragsfall `PERS-CT-29` steht in `SPEC-441` Nr. 4 g) (5) statt in der Tabelle unter Nr. 9, weil `Schärft:`
+  der angenommenen Entscheidung nur diese Nummern nennt; eine Folge-Entscheidung allein für den Ort lohnt nicht.
+  Den Bau trägt `slice-061`. **Ausgang:** erledigt.
+- **F29/F30** (`slice-530`), Annahme von `ADR-0124`, abgelöst durch <!-- d-check:ignore (abgelöste ADR) -->
+  [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
   „Boundary (Aktivierung eines Regelpakets)“ wörtlich: Wer aktiviert, ist für die Bedingung gleich. Kein CR-Bedarf.
   Angenommen am 2026-12-19; die Sätze stehen in `SPEC-402` Nr. 9 e), k) und l) (Satztabelle Onlyby, Worker und
   Werttypen). **Ausgang:** erledigt.
 - **Neue Operator-Frage zu F29** (`slice-530`): Die Verweisform `{ kind: ACTIVATION, packageId }` nennt keinen
-  Stand, und [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 4 hält die Kodierung.
+  Stand, und `ADR-0124` Nr. 4 hält die Kodierung. <!-- d-check:ignore (abgelöste ADR) -->
   `SPEC-402` Nr. 9 k) (2) prüft deshalb jeden Stand des Pakets, dessen
   Aktivierung den Bezug gesetzt hat. Werden Ersteller und Freigebender eines späteren Stands später als dieselbe
   Person zusammengeführt, verliert damit auch die Ausnahme aus einem früheren Stand mit zwei verschiedenen Personen
@@ -841,7 +855,8 @@ Prozesskern (Architect, 2026-12-18):
     allein diesen Stand. Kosten: ein Feld im Codec und an der Aktivierung, ohne Altbestand.
 
   Empfehlung (b): Sie hält das Lastenheft wörtlich, und ohne Bestand kostet sie wenig. Bis zur Antwort gilt k) (2)
-  als Lesart wie geschrieben; sie ist fail-closed, und der Bau kann mit ihr beginnen.
+  als Lesart wie geschrieben; sie ist fail-closed, und der Bau kann mit ihr beginnen. Der Operator hat am 2026-12-19
+  Option (b) gewählt.
 
   Ergänzt nach dem Nachreview (B-6): Die Wirkung geht in beide Richtungen; auch eine Zusammenführung in einem früheren
   Stand nimmt die Ausnahme eines späteren. Und k) (2) weicht schon von Nr. 1 der angenommenen Entscheidung ab, die den
@@ -851,7 +866,8 @@ Prozesskern (Architect, 2026-12-18):
   2026-12-19: Eine Version bestimmt den aktivierten Stand, weil zu einer je aktivierten Version kein anderer `digest`
   angenommen wird (`SPEC-041` g) (3)). Annahme ohne Prüfung: Die Komposition der Referenzanwendung bindet alle drei
   Module; hält das nicht, scheitert ihr Start nach Nr. 2 der Folge-Entscheidung, bis die Umsetzung gebunden ist.
-  **Ausgang:** offen.
+  **Ausgang:** entschieden: (b),
+  [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) angenommen 2026-12-19.
 - **F34 bis F37, F39 und F40 nach dem Merge von `slice-556` festgelegt** (2026-12-19, Zeilen oben). Kein CR-Bedarf;
   zwei Lesarten legt der Architect dem Operator offen, mit Empfehlung, sie zu bestätigen:
   - F34 liest „braucht“ in
@@ -862,6 +878,7 @@ Prozesskern (Architect, 2026-12-18):
   - F39 und F40 weichen vom Vorschlag vor dem Merge (`DENY` auch ohne Ziel und bei `explicit`) ab: Eine Anfrage, die
     kein Aufrufer stellen kann, lässt sich nicht bilden wie jede andere Form nach `SPEC-382` Nr. 1 h); `DENY` gilt
     allein für ein Ziel, das im Mandanten nicht vorhanden ist. Empfehlung: so belassen.
+  Vom Operator am 2026-12-19 bestätigt: F34 mit der Lesart von „braucht“, F39 und F40 wie geschrieben, je ohne CR.
   **Ausgang:** erledigt; `slice-375`, `slice-377` und `slice-378` tragen den Vermerk.
 - **F47** (`slice-446` Nr. 6):
   `ADR-0126` ist angenommen; <!-- d-check:ignore (abgelöste ADR) -->
