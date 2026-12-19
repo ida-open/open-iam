@@ -48,6 +48,10 @@ Grenze im Fehlerbeleg.
 
 - Skalare Relationspfade und die deterministischen Prüfungen ihres ersten Produktionspfads liefert Slice 281.
   Mehrfachpfade führt Slice 285.
+- Die Behandlung eines `java.lang.Error` am Worker-Einstieg (F03 aus
+  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6) —
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md), am 2026-12-19 aus diesem Slice
+  geschnitten, weil sie ein vierter Liefer-Punkt wäre.
 
 ## 2. Definition of Done
 
@@ -137,10 +141,10 @@ dasteht.
 - Die Betriebsfolge eines unverändert weitergereichten `java.lang.Error` am Worker-Einstieg ist festgelegt
   (2026-12-19, nach der Antwort des Betreibers auf F03,
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 und §6):
-  SPEC-486 Nr. 5, SPEC-531 Nr. 5 und SPEC-359 Nr. 8, Erwartung und rote Mutationen in der Zeile F03 dort. Der Bau ist
-  ein vierter Liefer-Punkt neben den drei der DoD; vor dem Start dieses Slice schneidet der Planner ihn als eigenen
-  Slice heraus oder zerlegt diesen. Bis dahin ändert dieser Slice die Fehlerbehandlung am Worker-Einstieg nicht.
-  Quelle [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6.
+  SPEC-486 Nr. 5, SPEC-531 Nr. 5 und SPEC-359 Nr. 8, Erwartung und rote Mutationen in der Zeile F03 dort. Quelle
+  [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6. — **Ausgang:** entfallen: der Bau ist am
+  2026-12-19 als [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) geschnitten, der nach
+  diesem Slice startet; dieser Slice ändert die Fehlerbehandlung am Worker-Einstieg nicht.
 
 ## 7. Closure-Notiz
 
