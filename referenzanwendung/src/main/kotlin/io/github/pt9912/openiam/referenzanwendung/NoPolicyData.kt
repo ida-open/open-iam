@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -27,6 +28,9 @@ internal object NoPolicyData : PolicyDataSource {
             override fun page(typeId: String, after: UUID?, limit: Int) = emptyList<ObjectInstance>()
 
             override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+
+            override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+                emptyList<EqualityForm>()
 
             override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
                 emptyList<ViewRelation>()

@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
@@ -19,12 +20,16 @@ import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.concurrent.ConcurrentHashMap
 
-/** Geladener Stand: Regeln, Prozessdefinitionen und `dependencyGraph`. */
+/**
+ * Geladener Stand: Regeln, Prozessdefinitionen, `dependencyGraph` und die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`
+ * aus der Typprüfung (`DecimalChoices`).
+ */
 class LoadedStand(
     val stand: RuleStand,
     val rules: List<Rule>,
     val graph: List<RuleDependency>,
     val processes: List<ProcessDefinition> = emptyList(),
+    val decimalChoices: Set<Expr> = emptySet(),
 ) {
     val ruleVersion = RuleVersion(stand.packageId, stand.version)
 }
@@ -76,12 +81,12 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
         val ref = RejectedStand(stand.packageId, stand.version, stand.digest)
         val read = PackageLoad.read(canonical, ref, declarations)
-        val graph = try {
-            RuleChecker.check(read.content, catalog::snapshot, declarations)
+        val checked = try {
+            RuleChecker.checkTyped(read.content, catalog::snapshot, declarations)
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
-        return LoadedStand(stand, read.content.rules, graph, read.content.processes)
+        return LoadedStand(stand, read.content.rules, checked.graph, read.content.processes, checked.decimalChoices)
             .also { loaded[key(tenantId, stand)] = it }
     }
 

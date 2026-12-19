@@ -590,6 +590,27 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(named), create, unit("Andere")))
     }
 
+    /**
+     * Z1 in der Bedingung von `target`: `if` mit dem größten `INTEGER` und einem Zweig `DECIMAL` wählt nach dem Namen
+     * des Ziels; der gewählte `INTEGER`-Wert ist ein `DECIMAL`, sodass `add` darüber eine Summe über 64 Bit ergibt und
+     * die Erlaubnis gilt. Mit dem anderen Namen wählt `if` den Zweig `DECIMAL`, und die Bedingung ist falsch.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
+     * @spec SPEC-384 Nr. 2 f)
+     */
+    @Test
+    fun `gewaehlter INTEGER-Wert in der Bedingung des Ziels ist DECIMAL`() {
+        val chosen = op("if", eq(attr("target", "name"), text("Einheit")), integer("${Long.MAX_VALUE}"),
+            ModelFixture.decimal("-2.5"))
+        val condition = op("gt", op("add", chosen, integer("1")), integer("0"))
+        val target = mapOf("typeId" to "org_unit", "condition" to condition)
+        val sized = rule("link", "relation.create") + ("target" to target)
+        val unit = { value: String -> state().put("org_unit", UNIT, "name" to TypedValue.Text(value)) }
+        val create = request("relation.create", relationResource())
+        assertEquals(Outcome.ALLOW, outcome(model(sized), create, unit("Einheit")))
+        assertEquals(Outcome.DENY, outcome(model(sized), create, unit("Andere")))
+    }
+
     private val allOfType = Resource(ResourceKind.ALL_OF_TYPE, "document")
     private val anyOfType = Resource(ResourceKind.ANY_OF_TYPE, "document")
     private val einkauf = state().put("identity", IDENTITY, "department" to TypedValue.Text("Einkauf"))

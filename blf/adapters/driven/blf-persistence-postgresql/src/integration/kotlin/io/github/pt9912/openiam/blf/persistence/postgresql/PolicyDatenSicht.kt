@@ -92,6 +92,9 @@ internal object PolicyDatenSicht {
                 override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) =
                     view.count(relationTypeId.replace('-', '_'), nodeId, end)
 
+                override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+                    view.equalityForms(typeId.replace('-', '_'), objectId, attributeId)
+
                 override fun relations(
                     relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
                 ) =

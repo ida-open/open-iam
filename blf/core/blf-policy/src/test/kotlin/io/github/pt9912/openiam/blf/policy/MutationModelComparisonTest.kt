@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -40,7 +41,7 @@ class MutationModelComparisonTest {
     )
 
     private fun compare(before: ObjectInstance?, stored: ObjectInstance?, after: ObjectInstance) {
-        val change = PlannedChange(listOf(PlannedObjectChange(before, after)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(before, after, emptyMap())), emptyList())
         MutationModelComparison(change, View(stored), View(after), PreviewResult.Values(emptyList(), 0),
             MutationEffort(1000)).check(id, true, true, listOf(rule), emptyList())
     }
@@ -73,7 +74,7 @@ class MutationModelComparisonTest {
     )
 
     private fun compareDocument(after: ObjectInstance?, rule: ModelRule = prohibition) {
-        val change = PlannedChange(listOf(PlannedObjectChange(document, after)), emptyList())
+        val change = PlannedChange(listOf(PlannedObjectChange(document, after, emptyMap())), emptyList())
         MutationModelComparison(change, Objects(document), Objects(after),
             PreviewResult.Values(emptyList(), 0), MutationEffort(1000))
             .check(id, true, true, listOf(rule), emptyList())
@@ -109,6 +110,8 @@ class MutationModelComparisonTest {
             stored?.takeIf { it.typeId == typeId && it.id == objectId }
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = emptyList()
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = emptyList()
     }
@@ -119,6 +122,8 @@ class MutationModelComparisonTest {
         override fun find(typeId: String, objectId: UUID): ObjectInstance? = identity?.takeIf { it.id == objectId }
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = emptyList()
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = emptyList()
     }

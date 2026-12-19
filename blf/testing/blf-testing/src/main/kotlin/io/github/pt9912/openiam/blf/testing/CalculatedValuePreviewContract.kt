@@ -121,6 +121,7 @@ object CalculatedValuePreviewContract {
             PlannedObjectChange(
                 before,
                 before.copy(properties = before.properties + (PreviewContract.INPUT to TypedValue.Integer(NEW_INPUT))),
+                emptyMap(),
             ),
         ),
         emptyList(),
@@ -219,8 +220,9 @@ object CalculatedValuePreviewContract {
         accesses.expectScopeRejection("preview mit abweichendem Mandanten", *identifiers) {
             preview.preview(tx, B, update(inB), selection)
         }
-        val foreignBefore = delta.copy(objects = listOf(PlannedObjectChange(inB, null)))
-        val foreignAfter = delta.copy(objects = delta.objects + PlannedObjectChange(null, instance(B, created, 0)))
+        val foreignBefore = delta.copy(objects = listOf(PlannedObjectChange(inB, null, emptyMap())))
+        val foreignAfter =
+            delta.copy(objects = delta.objects + PlannedObjectChange(null, instance(B, created, 0), emptyMap()))
         for ((phase, malformed) in listOf("Vorherstand" to foreignBefore, "Nachherstand" to foreignAfter)) {
             accesses.expectScopeRejection("preview mit fremdem Objekt im $phase", *identifiers) {
                 preview.preview(tx, A, malformed, selection)

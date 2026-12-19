@@ -117,6 +117,48 @@ class ModelExpressionValuesTest {
         }
     }
 
+    /** Ausgang einer Erlaubnis allein mit [condition] am Dokument mit den Werten [values] der Sicht. */
+    private fun documentOutcome(condition: Map<String, Any>, vararg values: Pair<String, ObjectValue>): Outcome {
+        val view = DecisionFixture.state().put("document", DOCUMENT, *values).view()
+        val rule = rule("document_number", "object.read", resource = typed("document")) + ("condition" to condition)
+        return decide(DecisionFixture.model(rule), request(resource = objectResource()), view).outcome
+    }
+
+    /**
+     * A1b (Z1 bis Z3): Der gewählte `INTEGER`-Wert von `if` mit einem Zweig `DECIMAL` und von `coalesce` mit einem
+     * Argument `DECIMAL` ist ein `DECIMAL` desselben Zahlenwerts, auch wenn das Argument `DECIMAL` fehlt. Beobachtet an
+     * `add` mit dem größten `INTEGER`: Die Summe liegt über 64 Bit, ist ein `DECIMAL`, und die Erlaubnis gilt. `eq`
+     * vergleicht den Zahlenwert (`1` gleicht `1.0`), `lt` ordnet; je ein Fall mit `ALLOW` und `DENY`. Ein `if` mit zwei
+     * Zweigen `INTEGER` bleibt `INTEGER`: `substring` nimmt seinen Wert als Beginn.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if und coalesce
+     * @spec SPEC-460 Nr. 6 if, coalesce, add
+     * @spec SPEC-460 Nr. 10 c)
+     */
+    @Test
+    fun `gewaehlter INTEGER-Wert von if und coalesce ist DECIMAL`() {
+        val largest = TypedValue.Integer(Long.MAX_VALUE)
+        val level = attr("resource", "level")
+        val yes = "flag" to TypedValue.Bool(true)
+        val no = "flag" to TypedValue.Bool(false)
+        val beyond = { value: Map<String, Any> -> op("gt", op("add", value, integer("1")), integer("0")) }
+        assertEquals(Outcome.ALLOW, outcome(beyond(op("if", flag, level, decimal("1.5"))), yes, "level" to largest))
+        assertEquals(Outcome.ALLOW, outcome(beyond(op("if", flag, decimal("1.5"), level)), no, "level" to largest))
+        val rank = attr("resource", "rank")
+        val amount = attr("resource", "amount")
+        val rankValue = "rank" to largest
+        assertEquals(Outcome.ALLOW, documentOutcome(beyond(op("coalesce", rank, amount)), rankValue))
+        assertEquals(Outcome.ALLOW, documentOutcome(beyond(op("coalesce", amount, rank, rank)), rankValue))
+        assertEquals(Outcome.DENY, documentOutcome(op("lt", op("coalesce", rank, amount), integer("0")), rankValue))
+        val one = "level" to TypedValue.Integer(1)
+        assertEquals(Outcome.ALLOW, outcome(op("eq", op("if", flag, level, decimal("1.5")), decimal("1.0")), yes, one))
+        assertEquals(Outcome.DENY, outcome(op("eq", op("if", flag, level, decimal("1.5")), decimal("1.0")), no, one))
+        assertEquals(Outcome.ALLOW, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("2")), no, one))
+        assertEquals(Outcome.DENY, outcome(op("lt", op("if", flag, level, decimal("1.5")), integer("1")), no, one))
+        val start = op("substring", label, op("if", flag, level, integer("1")))
+        assertEquals(Outcome.ALLOW, outcome(op("eq", start, text("b")), yes, one, "label" to TypedValue.Text("ab")))
+    }
+
     /**
      * A2: Ein unbestimmter Wert macht `if` unbekannt, auch im nicht gewählten Zweig; die Erlaubnis gilt dann nicht.
      * Ein fehlender Zweig macht `if` fehlend, sodass `isNull` wahr ist.
@@ -136,34 +178,35 @@ class ModelExpressionValuesTest {
     }
 
     /**
-     * A3: Ein pseudonymisierter Wert der Sicht ist unter `exists` vorhanden und unter `isNull` nicht fehlend; `eq` und
-     * `ne` zweier solcher Werte sind unbekannt, sodass weder die Bedingung noch ihre Verneinung erlaubt.
+     * A3: Ein pseudonymisierter Wert der Sicht eines Prüffalls ist unter `exists` vorhanden und unter `isNull` nicht
+     * fehlend; `eq` zweier solcher Werte gleicher Textform ist wahr, `ne` und die Verneinung sind falsch.
      *
      * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
-     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-385 Nr. 4 a) Prüffall gleich bei gleicher Textform
      */
     @Test
-    fun `pseudonymisierter Wert ist vorhanden und sein Vergleich unbekannt`() {
+    fun `pseudonymisierter Wert ist vorhanden und im Pruefall nach Textform gleich`() {
         val form = "secret" to PseudonymizedValue("form-1")
         assertEquals(Outcome.ALLOW, outcome(op("exists", secret), form))
         assertEquals(Outcome.DENY, outcome(op("exists", secret)))
         assertEquals(Outcome.DENY, outcome(op("isNull", secret), form))
         assertEquals(Outcome.ALLOW, outcome(op("isNull", secret)))
         val same = op("eq", secret, secret)
-        for (condition in listOf(same, op("not", same), op("ne", secret, secret))) {
+        assertEquals(Outcome.ALLOW, outcome(same, form))
+        for (condition in listOf(op("not", same), op("ne", secret, secret))) {
             assertEquals(Outcome.DENY, outcome(condition, form), "$condition")
         }
     }
 
     /**
      * A3 im Prüffall: Der Wert eines pseudonymisierten Attributs steht als Form; `exists` ist mit ihm wahr und ohne
-     * ihn falsch, `eq` mit demselben Attribut auch bei gleicher Form unbekannt.
+     * ihn falsch, `eq` mit demselben Attribut bei gleicher Textform wahr und `ne` falsch.
      *
      * @spec SPEC-384 Nr. 4
      * @spec SPEC-460 Nr. 10 c)
      * @spec SPEC-186 Nr. 5
-     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-385 Nr. 4 a) Prüffall gleich bei gleicher Textform
      */
     @Test
     fun `Pruefall liest einen pseudonymisierten Wert als Form`() {
@@ -171,8 +214,10 @@ class ModelExpressionValuesTest {
             ticketCase("mit", "ALLOW", mapOf("secret" to "form-1")), ticketCase("ohne", "DENY", emptyMap()),
         )
         check(model(rules = listOf(ticketRule(op("exists", secret))), cases = present)).accepted()
-        val compared = listOf(ticketCase("gleich", "DENY", mapOf("secret" to "form-1")))
+        val compared = listOf(ticketCase("gleich", "ALLOW", mapOf("secret" to "form-1")))
         check(model(rules = listOf(ticketRule(op("eq", secret, secret))), cases = compared)).accepted()
+        val differing = listOf(ticketCase("ungleich", "DENY", mapOf("secret" to "form-1")))
+        check(model(rules = listOf(ticketRule(op("ne", secret, secret))), cases = differing)).accepted()
     }
 
     /**

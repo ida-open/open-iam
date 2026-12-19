@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
 import io.github.pt9912.openiam.blf.policy.GuardFixture.document
@@ -24,6 +26,8 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import java.math.BigDecimal
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -36,7 +40,9 @@ import org.junit.jupiter.api.Test
 class MutationConditionReaderTest {
     private var steps = 0
     private val values = mutableMapOf<String, ObjectValue>()
-    private val reader = MutationConditionReader(values::get, { it.startsWith("call.") }) { steps++ }
+    private val sources = HashMap<String, PseudonymSource>()
+    private val reader =
+        MutationConditionReader(values::get, { it.startsWith("call.") }, sources::get, emptySet()) { steps++ }
 
     private val open = Expr.Attr("call.flag")
     private val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
@@ -167,20 +173,172 @@ class MutationConditionReaderTest {
     }
 
     /**
+     * Z4 im Leser: Ein bestimmter Aufruf `if` aus `decimalChoices` ergibt den gewählten `INTEGER`-Zweig als `DECIMAL`
+     * desselben Zahlenwerts. Mit offener Bedingung bleibt `if` mit seinen Argumenten stehen, jedes mit dem Typ seines
+     * eigenen Ausdrucks.
+     *
+     * @spec SPEC-386 Nr. 4 a) Typ eines Zahlenwerts im Restausdruck
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
+     */
+    @Test
+    fun `bestimmtes if vom Typ DECIMAL liefert DECIMAL und offenes behaelt seine Zweige`() {
+        val chosen = call("if", yes, literal(1), decimal("1.5"))
+        val residue = call("if", open, literal(1), decimal("1.5"))
+        val choices = DecimalChoices.set().apply {
+            add(chosen)
+            add(residue)
+        }
+        val typed = MutationConditionReader(values::get, { it.startsWith("call.") }, sources::get, choices) { steps++ }
+        assertEquals(MutationCondition.Fixed(ObjectValue.Decimal(BigDecimal.ONE)), typed.read(chosen))
+        val branches = listOf(
+            MutationCondition.Open("call.flag"), MutationCondition.Fixed(TypedValue.Integer(1)),
+            MutationCondition.Fixed(ObjectValue.Decimal(BigDecimal("1.5"))),
+        )
+        assertEquals(MutationCondition.Call("if", branches), typed.read(residue))
+    }
+
+    /**
+     * Z4 im Vergleich: Ein Verbot hält einen Zahlenwert neben einem offenen Teil im Restausdruck. Er stammt aus `if`
+     * mit den Zweigen `1` und `1.0`; die Änderung des Namens wählt vorher den Zweig `INTEGER` und nachher den Zweig
+     * `DECIMAL`. Beide Werte tragen den Typ des Knotens, `DECIMAL` 1, der Restausdruck ist gleich, und die Änderung ist
+     * kein Vorteil. Mit den Zweigen `1` und `2` ändert sich der Wert, und das Verbot ist nachher nicht mehr sicher.
+     *
+     * @spec SPEC-386 Nr. 4 a) Typ eines Zahlenwerts im Restausdruck
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
+     */
+    @Test
+    fun `gewaehlter Zweig traegt im Restausdruck den Typ des Knotens`() {
+        val permitted = op("containsItem", attr("call", "permissions"), text("x"))
+        val prohibition = { other: Map<String, Any> ->
+            val chosen = op("if", op("eq", attr("resource", "name"), text("b")), integer("1"), other)
+            rule("deny_number", "object.read", effect = "PROHIBITION") + mapOf(
+                "path" to ownerPath,
+                "condition" to op("eq", op("if", permitted, chosen, integer("2")), integer("1")),
+            )
+        }
+        val renamed = renaming("b", "c")
+        val equalOther = ownedWorld(prohibition(ModelFixture.decimal("1.0")))
+        assertEquals(RightsCheck.Allow(setOf(0)), equalOther.check(renamed, OWN))
+        assertEquals(reject, ownedWorld(prohibition(integer("2"))).check(renamed, OWN))
+    }
+
+    /**
+     * Z3 in der Auswahl der Verbote: Der Teil über `subject.*` rechnet `add` über `coalesce(subject.level, 1.5)` mit
+     * dem größten `INTEGER`; der gewählte Wert ist ein `DECIMAL`, die Summe liegt über 64 Bit, und das Verbot zählt.
+     * Sein Teil über den Namen ändert den Restausdruck, die Änderung ist ein Vorteil.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     * @spec SPEC-386 Nr. 4 a)
+     */
+    @Test
+    fun `Verbot ueber subject rechnet mit dem gewaehlten INTEGER-Wert als DECIMAL`() {
+        val level = op("coalesce", attr("subject", "level"), ModelFixture.decimal("1.5"))
+        val sized = rule("deny_sized", "object.read", effect = "PROHIBITION") + mapOf(
+            "path" to ownerPath,
+            "condition" to op("and", op("gt", op("add", level, integer("1")), integer("0")),
+                op("containsItem", attr("call", "permissions"), attr("resource", "name"))),
+        )
+        val state = DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY)
+            .put("identity", IDENTITY, "level" to TypedValue.Integer(Long.MAX_VALUE))
+        assertEquals(reject, GuardWorld(listOf(sized), state).check(renaming("b", "c"), OWN))
+    }
+
+    /**
      * A5: SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 c) — ein pseudonymisierter Wert ist unter `exists` vorhanden und unter
-     * `isNull` nicht fehlend; in `eq` ist er unbekannt, auch neben einem offenen Teil.
+     * `isNull` nicht fehlend; ohne Herkunft aus einem Objekt der Sicht ist `eq` zweier solcher Werte unbekannt, gegen
+     * einen Text ebenso.
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-460 Nr. 10 c)
      */
     @Test
-    fun `pseudonymisierter Wert ist im Vergleich vorhanden und unbekannt`() {
-        values["secret"] = PseudonymizedValue("form-1")
+    fun `pseudonymisierter Wert ist im Vergleich vorhanden und ohne Herkunft unbekannt`() {
+        values["secret"] = PseudonymizedValue("D1.k1.a")
         val secret = Expr.Attr("secret")
         assertEquals(fixed(true), reader.read(call("exists", secret)))
         assertEquals(fixed(false), reader.read(call("isNull", secret)))
         assertEquals(unknown, reader.read(call("eq", secret, secret)))
-        assertEquals(unknown, reader.read(call("eq", secret, Expr.Attr("call.secret"))))
+        assertEquals(unknown, reader.read(call("eq", secret, literal("D1.k1.a"))))
+    }
+
+    private fun d1(key: String, tag: String) = PseudonymizedValue("D1.$key.$tag")
+
+    private fun forms(vararg pairs: Pair<String, String>) =
+        PseudonymSource.Stored { pairs.map { (key, tag) -> EqualityForm(key, "D1.$key.$tag") } }
+
+    /** Liest `eq` und `ne` von `left` und `right` mit den Werten und Herkünften des Falls. */
+    private fun compared(
+        left: PseudonymizedValue, leftSource: PseudonymSource?,
+        right: PseudonymizedValue, rightSource: PseudonymSource?,
+    ): Pair<MutationCondition, MutationCondition> {
+        values["left"] = left
+        values["right"] = right
+        sources.clear()
+        leftSource?.let { sources["left"] = it }
+        rightSource?.let { sources["right"] = it }
+        val (l, r) = Expr.Attr("left") to Expr.Attr("right")
+        return reader.read(call("eq", l, r)) to reader.read(call("ne", l, r))
+    }
+
+    /**
+     * P1 bis P4 im Vergleich vorher und nachher: Beide Werte bestimmt, mit den Formen ihrer Herkunft. Gemeinsame Form
+     * gleich, verschiedene Form unter gemeinsamem Schlüssel ungleich, ohne gemeinsamen Schlüssel, `D1` neben `T1` und
+     * ohne Herkunft unbekannt, `T1` nach der Form.
+     *
+     * @spec SPEC-386 Nr. 4 a) pseudonymisierte Werte nach SPEC-385 Nr. 4 a)
+     * @spec SPEC-385 Nr. 4 a)
+     */
+    @Test
+    fun `bestimmte pseudonymisierte Werte vergleicht der Leser nach ihren Formen`() {
+        val equal = fixed(true) to fixed(false)
+        val unequal = fixed(false) to fixed(true)
+        val undetermined = unknown to unknown
+        assertEquals(equal, compared(d1("k1", "a"), forms("k1" to "a"), d1("k2", "b"), forms("k1" to "a", "k2" to "b")))
+        assertEquals(unequal, compared(d1("k1", "a"), forms("k1" to "a"), d1("k1", "c"), forms("k1" to "c")))
+        assertEquals(undetermined, compared(d1("k1", "a"), forms("k1" to "a"), d1("k2", "a"), forms("k2" to "a")))
+        assertEquals(undetermined, compared(d1("k1", "a"), forms("k1" to "a"), PseudonymizedValue("T1.t"), forms()))
+        assertEquals(undetermined, compared(d1("k1", "a"), null, d1("k1", "a"), forms("k1" to "a")))
+        val token = PseudonymizedValue("T1.t")
+        assertEquals(equal, compared(token, forms(), token, forms()))
+        assertEquals(unequal, compared(token, forms(), PseudonymizedValue("T1.u"), forms()))
+    }
+
+    /**
+     * P7w im Leser: Fehlen nachher die Formen eines gesetzten Werts (`Pending`), ist der Vergleich offen; er bleibt
+     * als Aufruf mit beiden Werten stehen und ist möglich, nicht sicher.
+     *
+     * @spec SPEC-386 Nr. 4 a) fehlende Formen nachher machen den Vergleich offen
+     */
+    @Test
+    fun `fehlende Formen nachher machen den Vergleich offen`() {
+        val (eq, ne) = compared(d1("k2", "b"), PseudonymSource.Pending, d1("k1", "a"), forms("k1" to "a"))
+        for (condition in listOf(eq, ne)) {
+            assertTrue(condition is MutationCondition.Call, "$condition")
+            assertTrue(condition.possible(false) && !condition.certain(false), "$condition")
+        }
+    }
+
+    /**
+     * P7 (ii) und (iii) im Leser: Ein pseudonymisierter Wert in `eq` neben einem offenen Teil bleibt mit seinen Formen
+     * im Restausdruck. Zwei Restausdrücke sind gleich, wenn SPEC-385 Nr. 4 a) ihre Werte gleich nennt: gleicher
+     * Klartext unter verschiedenen Schlüsseln mit gemeinsamer Gleichheitsform; ein anderer Klartext ist ein anderer
+     * Restausdruck.
+     *
+     * @spec SPEC-386 Nr. 4 a) pseudonymisierter Wert neben offenem Teil
+     */
+    @Test
+    fun `pseudonymisierter Wert neben offenem Teil bleibt im Restausdruck`() {
+        val condition = call("eq", Expr.Attr("call.secret"), Expr.Attr("secret"))
+        fun residue(value: PseudonymizedValue, source: PseudonymSource): MutationCondition {
+            values["secret"] = value
+            sources["secret"] = source
+            return reader.read(condition)
+        }
+        val before = residue(d1("k1", "y"), forms("k1" to "y"))
+        assertTrue(before is MutationCondition.Call && before.args[1] is MutationCondition.Pseudonym, "$before")
+        assertEquals(before, residue(d1("k2", "z"), forms("k1" to "y", "k2" to "z")))
+        assertNotEquals(before, residue(d1("k1", "x"), forms("k1" to "x")))
+        assertNotEquals(before, residue(d1("k2", "z"), forms("k2" to "z")))
     }
 
     private val ownerPath = listOf(step("document_owner"))

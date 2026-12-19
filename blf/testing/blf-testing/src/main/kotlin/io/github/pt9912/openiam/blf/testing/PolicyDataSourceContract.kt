@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
@@ -64,6 +65,11 @@ object PolicyDataSourceContract {
     /** Kennung mit gesetztem höchstem Bit: nach der vorzeichenlosen Bytefolge (SPEC-441 Nr. 4 e)) die größte. */
     private val high = UUID(Long.MIN_VALUE, 1)
 
+    private const val PLAIN = "klartext@example.org"
+    private const val FORM_K1 = "D1.contract-k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    private const val FORM_K2 = "D1.contract-k2.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+    private const val TOKEN = "T1.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+
     private val unsignedOrder = Comparator<UUID> { left, right ->
         val first = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
         if (first != 0) first else java.lang.Long.compareUnsigned(left.leastSignificantBits, right.leastSignificantBits)
@@ -82,6 +88,7 @@ object PolicyDataSourceContract {
         ContractCase("PDS-CT-03", ::dormantFollowsTheSource),
         ContractCase("PDS-CT-04", ::undeterminedAndPseudonymizedStayWhatTheyAre),
         ContractCase("PDS-CT-05", ::viewsSeeCommittedChangesAndInstallationSeesNothing),
+        ContractCase("PDS-CT-06", ::equalityFormsOfTheStoredValue),
         ContractCase("ISO-01", ::readsStayInTheTenant),
     )
 
@@ -247,6 +254,44 @@ object PolicyDataSourceContract {
             "$source liefert das pseudonymisierte Attribut als ${properties["pseudonym"]}, erwartet seine Form"
         }
         oracle(properties["name"] == TypedValue.Text("sichtbar")) { "$source liefert das Klartextattribut nicht" }
+    }
+
+    /**
+     * `PDS-CT-06`: Ein stabil pseudonymisierter Wert mit Gleichheitsformen unter zwei Schlüsseln, abgelegt in
+     * absteigender Folge der `keyId`. `equalityForms` nennt beide aufsteigend; unter dem anderen Mandanten, für eine
+     * unbekannte Kennung, für das nicht pseudonymisierte Attribut desselben Objekts und für einen rückführbaren Wert
+     * die leere Liste. Keine Form ist der Klartext eines Werts.
+     */
+    private fun equalityFormsOfTheStoredValue(subject: PolicyDataSourceSubject) = with(subject) {
+        val stable = contractId(900)
+        val tokenized = contractId(901)
+        val forms = listOf(EqualityForm("contract-k1", FORM_K1), EqualityForm("contract-k2", FORM_K2))
+        unitOfWork.inTenant(A) { tx ->
+            val values = mapOf("name" to TypedValue.Text(PLAIN), "pseudonym" to PseudonymizedValue(FORM_K2))
+            objects.insert(tx, A, ObjectInstance(A, stable, OBJECT_TYPE, OBJECT_SCHEMA, 1, values),
+                mapOf("pseudonym" to forms.reversed()))
+            val token = mapOf("name" to TypedValue.Text(PLAIN), "token" to PseudonymizedValue(TOKEN))
+            objects.insert(tx, A, ObjectInstance(A, tokenized, OBJECT_TYPE, OBJECT_SCHEMA, 1, token))
+        }
+        view(A) { view ->
+            val read = view.equalityForms(OBJECT_TYPE, stable, "pseudonym")
+            oracle(read == forms) { "equalityForms nennt $read, erwartet beide Formen aufsteigend nach keyId" }
+            oracle(read.none { it.form == PLAIN || it.keyId == PLAIN }) { "equalityForms nennt Klartext" }
+            oracle(view.equalityForms(OBJECT_TYPE, contractId(902), "pseudonym").isEmpty()) {
+                "equalityForms nennt für eine unbekannte Kennung Formen"
+            }
+            oracle(view.equalityForms(OBJECT_TYPE, stable, "name").isEmpty()) {
+                "equalityForms nennt für ein nicht pseudonymisiertes Attribut Formen"
+            }
+            oracle(view.equalityForms(OBJECT_TYPE, tokenized, "token").isEmpty()) {
+                "equalityForms nennt für einen rückführbaren Wert Formen"
+            }
+        }
+        view(B) { view ->
+            oracle(view.equalityForms(OBJECT_TYPE, stable, "pseudonym").isEmpty()) {
+                "equalityForms nennt unter einem anderen Mandanten die Formen von A"
+            }
+        }
     }
 
     /** Festgeschrieben, danach neue Sicht in neuer Transaktion: sichtbar; Sicht mit `INSTALLATION`: nichts. */

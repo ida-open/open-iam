@@ -339,7 +339,7 @@ class ObjectComponent(
         val events = objectEvents + if (checked?.audit == null) relationEvents else
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
-            objects = applied.changes.map { PlannedObjectChange(it.before, it.after) },
+            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
         ))
         val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
@@ -492,7 +492,7 @@ class ObjectComponent(
             checkVersion(before.version, command.expectedVersion)
             if (deletion.participantRequired) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
             val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, removal)
-            val planned = MutationChange(listOf(PlannedObjectChange(before, null)),
+            val planned = MutationChange(listOf(PlannedObjectChange(before, null, emptyMap())),
                 removedRelations = relations.map(RelationInstance::mutationRef))
             checkMutation(tx, commandWrite, rejection) { planned }
             val plan = RelationPlan(relations, emptyList())

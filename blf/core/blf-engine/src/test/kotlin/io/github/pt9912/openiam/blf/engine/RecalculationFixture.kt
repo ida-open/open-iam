@@ -3,10 +3,13 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -46,6 +49,7 @@ internal abstract class RecalculationFixture {
                     AttributeDeclaration("search_name", AttributeType.TEXT, required = false, calculated = true),
                 ).associateBy { it.attributeId },
             ),
+            NUMBERS,
         ),
     )
     protected var now = Instant.parse("2026-12-01T10:00:00Z")
@@ -109,3 +113,10 @@ internal abstract class RecalculationFixture {
 
     protected fun jobsOf(tenant: TenantId) = state.jobs.values.filter { it.tenantId == tenant }
 }
+
+/** Typ mit Zahlen und dem berechneten Attribut `total` vom Typ `DECIMAL`; `amount` setzt kein Befehl. */
+internal val NUMBERS = SchemaSnapshot("zaehler", "", listOf(
+    PropertyDefinition("rank", DataType.INTEGER),
+    PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(20, 2)),
+    PropertyDefinition("total", DataType.DECIMAL, decimal = DecimalDefinition(30, 2), calculated = true),
+), emptyList())

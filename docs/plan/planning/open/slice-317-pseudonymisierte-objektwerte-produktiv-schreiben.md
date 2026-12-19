@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-440.
+**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-386 · SPEC-388 · SPEC-440.
 
 **Verantwortlich:** —
 
@@ -60,6 +60,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       genau einmal und endet bei erneutem Scheitern mit `PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-237` Nr. 4), mit Fall
       (aus
       [slice-409](../done/wave-011-testabdeckung/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md)).
+      Der Writer pseudonymisiert vor der Prüfung auf eigene Vorteile und legt die Gleichheitsformen jedes gesetzten
+      `DETERMINISTIC`-Werts in `afterEqualityForms` der vorgesehenen Änderung (`SPEC-235` Nr. 4, `SPEC-388` Nr. 1 b)).
+      Pflichtfall über den Objektport: Eine Änderung eines Werts auf den Klartext, mit dem eine Bedingung `eq` die
+      eigene Identität begünstigt, die neue Form unter einem anderen Schlüssel als die gespeicherten, ergibt
+      `OWN_ADVANTAGE_REJECTED`; dieselbe Änderung zu Gunsten einer anderen Person gelingt (`SEC-530` (b), aus
+      [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)).
 - [ ] PostgreSQL prüft Anlage, Ersatz und Entfernen, reguläre Wiederfassung desselben ungeführten Werts
       und `commandId`-Replay. Version, Historie, Tresorreferenz und Audit/Outbox folgen der gespeicherten
       Wirkung. Das Abbrechen einer Mutation hinterlässt weder eine Form noch eine Tresorreferenz.

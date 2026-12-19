@@ -263,6 +263,22 @@ class PostgresRegisteredObjectStore internal constructor(
         return removed
     }
 
+    /**
+     * Gespeicherte Gleichheitsformen des Werts von [attributeId], aufsteigend nach `keyId` (SPEC-388 Nr. 7 b)); ein
+     * unbekannter Typ und ein Attribut ohne Formtabelle ergeben die leere Liste. Die Formen werden nicht gefiltert.
+     */
+    internal fun equalityForms(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, attributeId: String,
+    ): List<EqualityForm> {
+        val forms = layouts[typeId]?.byAttribute?.get(attributeId)?.forms ?: return emptyList()
+        val sql = "SELECT key_id, form FROM $forms WHERE tenant_id = ? AND id = ? ORDER BY key_id COLLATE \"C\""
+        return accessFor(tx, tenantId).sql.query(sql, objectKey(tenantId, objectId)) { rows ->
+            buildList {
+                while (rows.next()) add(EqualityForm(checkNotNull(rows.text(1)), checkNotNull(rows.text(2))))
+            }
+        }
+    }
+
     override fun removeForms(
         tx: Transaction,
         tenantId: TenantId,

@@ -56,7 +56,7 @@ internal class RecalculationRightCheck(
         val comparisonCauses = if (retained.isEmpty()) causes else merge(causes, retained.map { it.causes })
         val actors = comparisonCauses.actors.toList()
         val prior = before.takeUnless { createdHere(job, before, prepared, inputs, comparisonCauses) }
-        val planned = PlannedChange(listOf(PlannedObjectChange(prior, allowedValues)), emptyList())
+        val planned = PlannedChange(listOf(PlannedObjectChange(prior, allowedValues, emptyMap())), emptyList())
         val rights = RightsChange(clock.now(), RightsCheckContext.RECALCULATION_WRITE, planned, emptyList(),
             emptyList(), emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null)
         return when (val verdict = guard.check(tx, handle, rights, actors)) {

@@ -64,24 +64,29 @@ class ModelExpressionTypesTest {
     }
 
     /**
-     * T1, T2: `if` verlangt eine boolesche Bedingung und zwei Zweige genau desselben Typs; sein Typ ist der der
-     * Zweige. Eine Bedingung außerhalb von `BOOLEAN` und ungleiche Zweige sind ein Verstoß am Knoten von `if`, nicht
-     * an einem Argument. `if` steht in der Bedingung eines Modells.
+     * T1, T2 (Z1): `if` verlangt eine boolesche Bedingung und zwei Zweige desselben Typs; sein Typ ist der der Zweige.
+     * Zweige `INTEGER` und `DECIMAL` in beiden Reihenfolgen passen zueinander, und der Typ ist `DECIMAL`: `substring`
+     * nimmt ihn als Beginn nicht an, den Typ `INTEGER` zweier ganzer Zweige schon. Eine Bedingung außerhalb von
+     * `BOOLEAN` und ungleiche Zweige wie `INTEGER` und `TEXT` sind ein Verstoß am Knoten von `if`, nicht an einem
+     * Argument. `if` steht in der Bedingung eines Modells.
      *
-     * Grenze: Zweige `INTEGER` und `DECIMAL` weist die Prüfung ab; ob die Umwandlung nach SPEC-460 Nr. 5 für `T, T`
-     * gilt, legt die Spezifikation nicht fest.
-     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei if
      * @spec SPEC-460 Nr. 6 if
      * @spec SPEC-186 Nr. 3 und 7
      * @spec SPEC-387 Nr. 9 b) (1)
      */
     @Test
     fun `if verlangt boolesche Bedingung und Zweige desselben Typs`() {
+        val mixed = op("if", flag, level, decimal("1.5"))
+        val swapped = op("if", flag, decimal("1.5"), level)
         allAccepted(
             mapOf(
                 "BOOLEAN" to op("if", flag, bool(true), bool(false)),
                 "TEXT" to op("eq", op("if", flag, label, text("b")), text("a")),
                 "INTEGER" to op("lt", op("if", flag, level, integer("1")), integer("2")),
+                "INTEGER als Beginn" to op("eq", op("substring", label, op("if", flag, level, integer("1"))), label),
+                "Zweige INTEGER und DECIMAL" to op("eq", mixed, integer("1")),
+                "Zweige DECIMAL und INTEGER" to op("lt", swapped, integer("2")),
             ),
         )
         allRejected(
@@ -90,8 +95,48 @@ class ModelExpressionTypesTest {
                     (op("eq", op("if", label, text("a"), text("b")), text("a")) to "$node.args[0]"),
                 "Zweige TEXT und INTEGER" to
                     (op("eq", op("if", flag, text("a"), integer("1")), text("a")) to "$node.args[0]"),
-                "Zweige INTEGER und DECIMAL" to
-                    (op("eq", op("if", flag, integer("1"), decimal("1.5")), integer("1")) to "$node.args[0]"),
+                "Zweige INTEGER und TEXT" to
+                    (op("eq", op("if", flag, integer("1"), text("a")), text("a")) to "$node.args[0]"),
+                "INTEGER und DECIMAL als Beginn" to
+                    (op("eq", op("substring", label, mixed), label) to "$node.args[0]"),
+                "DECIMAL und INTEGER als Beginn" to
+                    (op("eq", op("substring", label, swapped), label) to "$node.args[0]"),
+            ),
+        )
+    }
+
+    /**
+     * T2b (Z2, Z3): `coalesce` nimmt `INTEGER` und `DECIMAL` gemischt an, in jeder Stellung und mit mehr als zwei
+     * Argumenten, und hat dann den Typ `DECIMAL`; `INTEGER` und `TEXT` ist ein Verstoß am Knoten von `coalesce`. Das
+     * Ergebnis von `if` und `coalesce` steht unter `eq` und `lt` neben `INTEGER` und `DECIMAL`, und `add` darüber hat
+     * den Typ `DECIMAL`: `substring` nimmt ihn als Beginn nicht an.
+     *
+     * @spec SPEC-460 Nr. 5 Umwandlung bei coalesce
+     * @spec SPEC-460 Nr. 6 coalesce, add
+     * @spec SPEC-387 Nr. 9 b) (1)
+     */
+    @Test
+    fun `coalesce und Rechnung mischen INTEGER und DECIMAL`() {
+        val mixed = op("coalesce", level, decimal("1.5"))
+        val chosen = op("if", flag, level, decimal("1.5"))
+        allAccepted(
+            mapOf(
+                "INTEGER, DECIMAL" to op("eq", mixed, integer("1")),
+                "DECIMAL, INTEGER, INTEGER" to
+                    op("eq", op("coalesce", decimal("1.5"), level, integer("2")), decimal("1")),
+                "INTEGER, INTEGER als Beginn" to
+                    op("eq", op("substring", label, op("coalesce", level, integer("2"))), label),
+                "if unter eq mit DECIMAL" to op("eq", chosen, decimal("1.0")),
+                "coalesce unter lt mit INTEGER" to op("lt", mixed, integer("2")),
+                "add als Zahl" to op("gt", op("add", chosen, integer("1")), integer("0")),
+            ),
+        )
+        allRejected(
+            mapOf(
+                "INTEGER und TEXT" to (op("eq", op("coalesce", level, text("a")), text("a")) to "$node.args[0]"),
+                "coalesce als Beginn" to (op("eq", op("substring", label, mixed), label) to "$node.args[0]"),
+                "add als Beginn" to
+                    (op("eq", op("substring", label, op("add", chosen, integer("1"))), label) to "$node.args[0]"),
             ),
         )
     }

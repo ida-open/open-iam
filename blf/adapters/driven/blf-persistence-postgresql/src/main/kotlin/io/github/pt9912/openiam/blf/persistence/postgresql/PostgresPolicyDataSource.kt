@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.RelationEnd
@@ -53,6 +54,10 @@ class PostgresPolicyDataSource internal constructor(
             tenant?.takeIf { relationTypeId in relationTypes }?.let {
                 relations.count(transaction, it, relationTypeId, nodeId, end)
             } ?: 0L
+
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
+            tenant?.takeIf { typeId in types }
+                ?.let { objects.equalityForms(transaction, it, typeId, objectId, attributeId) }.orEmpty()
 
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,

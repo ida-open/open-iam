@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PathDirection
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -31,6 +32,9 @@ class ModelPathTest {
         override fun find(typeId: String, objectId: UUID): ObjectInstance? = null
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = emptyList()
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+        override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
+            emptyList<EqualityForm>()
+
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = emptyList()
     }

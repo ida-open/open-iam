@@ -176,7 +176,7 @@ internal class RecalculationBlockBaselineTest {
             test.seedBlock(cell.baseline)
             val stored = test.stored()
             val changed = stored.copy(properties = stored.properties + ("src" to cell.other))
-            val change = PlannedChange(listOf(PlannedObjectChange(stored, changed)), emptyList())
+            val change = PlannedChange(listOf(PlannedObjectChange(stored, changed, emptyMap())), emptyList())
             val selection = PreviewSelection(setOf(CALC), emptySet(), BUDGET)
             val result = test.world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
                 test.preview.preview(tx, TENANT, change, selection)

@@ -80,13 +80,15 @@ class MutationGuardTest {
 
     private fun update(id: UUID, before: Map<String, ObjectValue>, after: Map<String, ObjectValue>) =
         MutationChange(
-            objects = listOf(PlannedObjectChange(instance("identity", id, before), instance("identity", id, after))),
+            objects = listOf(
+                PlannedObjectChange(instance("identity", id, before), instance("identity", id, after), emptyMap()),
+            ),
         )
 
     /** @spec SPEC-366 Nr. 1 a), Geltungsraum des Wächteraufrufs */
     @Test
     fun `der Wächter prüft den Tenant vor verwalteter Abweisung oder Quellenabfrage`() {
-        val managed = MutationChange(objects = listOf(PlannedObjectChange(null, instance("org_unit"))))
+        val managed = MutationChange(objects = listOf(PlannedObjectChange(null, instance("org_unit"), emptyMap())))
         val ordinary = update(linked, stored, stored + ("costCenter" to TypedValue.Text("1")))
         for (scope in listOf(TransactionScope.Tenant(TenantId("foreign")), TransactionScope.Installation)) {
             for (change in listOf(managed, ordinary)) {
@@ -134,9 +136,9 @@ class MutationGuardTest {
         val unit = instance("org_unit")
         val person = UUID.randomUUID()
         val changes = listOf(
-            MutationChange(objects = listOf(PlannedObjectChange(null, unit))),
-            MutationChange(objects = listOf(PlannedObjectChange(unit, unit.copy(version = 2)))),
-            MutationChange(objects = listOf(PlannedObjectChange(unit, null))),
+            MutationChange(objects = listOf(PlannedObjectChange(null, unit, emptyMap()))),
+            MutationChange(objects = listOf(PlannedObjectChange(unit, unit.copy(version = 2), emptyMap()))),
+            MutationChange(objects = listOf(PlannedObjectChange(unit, null, emptyMap()))),
         ) + listOf("org_unit_parent", "identity_unit", "identity_manager", "identity_responsible").flatMap { type ->
             val relation = RelationRef(type, person, UUID.randomUUID())
             listOf(
@@ -163,7 +165,7 @@ class MutationGuardTest {
     fun `mit einer gelöschten Identität entfallen ihre verwalteten Relationen`() {
         val deleted = instance("identity")
         val change = MutationChange(
-            objects = listOf(PlannedObjectChange(deleted, null)),
+            objects = listOf(PlannedObjectChange(deleted, null, emptyMap())),
             removedRelations = listOf(
                 RelationRef("identity_unit", deleted.id, UUID.randomUUID()),
                 RelationRef("identity_manager", UUID.randomUUID(), deleted.id),
@@ -198,12 +200,18 @@ class MutationGuardTest {
         assertEquals(MutationVerdict.Allow, check(unled))
         val other = UUID.randomUUID()
         assertEquals(MutationVerdict.Allow, check(update(other, stored, emptyMap())))
-        val deletion = MutationChange(objects = listOf(PlannedObjectChange(instance("identity", linked, stored), null)))
+        val deletion =
+            MutationChange(
+                objects = listOf(PlannedObjectChange(instance("identity", linked, stored), null, emptyMap())),
+            )
         assertEquals(MutationVerdict.Allow, check(deletion))
-        val creation = MutationChange(objects = listOf(PlannedObjectChange(null, instance("identity", linked, stored))))
+        val creation =
+            MutationChange(
+                objects = listOf(PlannedObjectChange(null, instance("identity", linked, stored), emptyMap())),
+            )
         assertEquals(MutationVerdict.Allow, check(creation))
         val account = MutationChange(objects = listOf(PlannedObjectChange(
-            instance("account", linked, stored), instance("account", linked, stored - "displayName"),
+            instance("account", linked, stored), instance("account", linked, stored - "displayName"), emptyMap(),
         )))
         assertEquals(MutationVerdict.Allow, check(account))
     }

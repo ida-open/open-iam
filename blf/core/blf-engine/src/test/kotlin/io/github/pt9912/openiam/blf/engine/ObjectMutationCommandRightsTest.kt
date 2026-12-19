@@ -695,7 +695,7 @@ internal class ObjectMutationCommandRightsTest {
         val result = deleteNote()
         assertEquals(2L, result.version)
         assertEquals(PlannedChange(
-            listOf(PlannedObjectChange(n, null)),
+            listOf(PlannedObjectChange(n, null, emptyMap())),
             listOf(
                 PlannedRelationChange(RelationRef(PEER, m.id, n.id), RelationState(true), null),
                 PlannedRelationChange(RelationRef(LINK, n.id, p.id), RelationState(false), null),

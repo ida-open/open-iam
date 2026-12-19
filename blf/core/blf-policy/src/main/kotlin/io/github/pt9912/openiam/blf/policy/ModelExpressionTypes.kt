@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.TextExpressions
@@ -46,11 +47,15 @@ internal class ExpressionSources(
  * SPEC-460 Nr. 3 b). Angenommen sind die Funktionen, die der Leser in `blf-model` für die Policy liest, das Literal
  * `UUID` und Attribute jedes skalaren Typs und der Listen aus `TEXT`, `INTEGER` und `DECIMAL`. Ein pseudonymisiertes
  * Attribut steht allein unter `exists`, `isNull` und in `eq` bzw. `ne` mit demselben Attribut (SPEC-186 Nr. 5); jede
- * andere Stelle ist ein Verstoß an seinem Knoten. `if` und `coalesce` verlangen Zweige genau desselben Typs.
+ * andere Stelle ist ein Verstoß an seinem Knoten. `if` und `coalesce` verlangen Zweige desselben Typs oder Zahlen
+ * beider Typen; dann ist ihr Typ der nach `DecimalChoices.numberType`, und ein Aufruf vom Typ `DECIMAL` kommt in die
+ * Menge `choices` des Aufrufers.
  */
 internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnapshot?) {
     /** Typ von [expr]; `null`, wenn ein Verstoß darin liegt oder eine gelesene Quelle keinen Wert hat. */
-    fun type(expr: Expr, sources: ExpressionSources, path: String, violations: ModelViolations): ExpressionType? =
+    fun type(
+        expr: Expr, sources: ExpressionSources, path: String, violations: ModelViolations, choices: MutableSet<Expr>,
+    ): ExpressionType? =
         when (expr) {
             is Expr.Literal -> when (expr.type) {
                 AttributeType.TEXT -> ExpressionType.TEXT
@@ -62,8 +67,10 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
             is Expr.DateTimeLiteral -> ExpressionType.DATETIME
             is Expr.Attr -> sourceType(expr, sources, path, violations)
             is Expr.Call -> {
-                val args = expr.args.mapIndexed { i, arg -> type(arg, sources, "$path.args[$i]", violations) }
-                callType(expr, args, path, violations)
+                val args = expr.args.mapIndexed { i, arg -> type(arg, sources, "$path.args[$i]", violations, choices) }
+                callType(expr, args, path, violations)?.also { type ->
+                    if (expr.op in DecimalChoices.OPERATIONS && type == ExpressionType.DECIMAL) choices.add(expr)
+                }
             }
         }
 
@@ -119,13 +126,10 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
                         malformed(path, reason)
                     },
                 )
-                "coalesce" -> types.first().also {
-                    if (types.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
-                }
+                "coalesce" -> branchType(types) ?: malformed(path, "Argumenttyp passt nicht zur Funktion")
                 "if" -> {
                     if (types[0] != ExpressionType.BOOLEAN) malformed(path, "Bedingung ist nicht boolesch")
-                    if (types[1] != types[2]) malformed(path, "Zweige verschiedenen Typs")
-                    types[1]
+                    branchType(types.drop(1)) ?: malformed(path, "Zweige verschiedenen Typs")
                 }
                 else -> {
                     if (!predicateArguments(expr, types)) malformed(path, "Argumenttyp passt nicht zur Funktion")
@@ -134,6 +138,10 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
             }
         }
     }
+
+    /** Typ gleicher Argumente, bei Zahlen beider Typen der nach [DecimalChoices.numberType]; sonst `null`. */
+    private fun branchType(types: List<ExpressionType>): ExpressionType? =
+        types.toSet().singleOrNull() ?: DecimalChoices.numberType(types.map { it.dataType })?.let { ExpressionType(it) }
 
     /**
      * Wahr, wenn das Argument [index] pseudonymisiert ist und außerhalb von SPEC-186 Nr. 5 steht. Hat das andere

@@ -9,8 +9,17 @@ data class PlannedChange(
     val relations: List<PlannedRelationChange>,
 )
 
-/** Anlage bei fehlendem Vorherstand, Wegfall bei fehlendem Nachherstand. Mandant, Typ und Kennung bleiben gleich. */
-data class PlannedObjectChange(val before: ObjectInstance?, val after: ObjectInstance?)
+/**
+ * Anlage bei fehlendem Vorherstand, Wegfall bei fehlendem Nachherstand. Mandant, Typ und Kennung bleiben gleich.
+ * [afterEqualityForms] nennt je `DETERMINISTIC`-Attribut, dessen Wert die Änderung setzt, die Gleichheitsformen, die
+ * die Mutation gebildet hat, aufsteigend nach `keyId`; ein entferntes und jedes nicht genannte Attribut fehlt darin
+ * (SPEC-388 Nr. 1 b)).
+ */
+data class PlannedObjectChange(
+    val before: ObjectInstance?,
+    val after: ObjectInstance?,
+    val afterEqualityForms: Map<String, List<EqualityForm>>,
+)
 
 /** Zustandsänderung am fachlichen Tripel, einschließlich Anlage, Wegfall oder Wechsel des Ruhens. */
 data class PlannedRelationChange(val relation: RelationRef, val before: RelationState?, val after: RelationState?)

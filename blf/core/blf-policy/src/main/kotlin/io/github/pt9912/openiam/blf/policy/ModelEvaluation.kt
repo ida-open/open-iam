@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -22,6 +24,7 @@ import java.util.UUID
  */
 internal class PolicyLimitExceeded : BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
 
+/** Regel eines Modells; [decimalChoices] sind die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` ihrer Bedingungen. */
 internal data class ModelRule(
     val typeId: String?,
     val actions: Set<String>,
@@ -33,6 +36,7 @@ internal data class ModelRule(
     val relationTypes: Set<String>?,
     val target: ModelTarget?,
     val process: PolicyProcess?,
+    val decimalChoices: Set<Expr> = emptySet(),
 )
 
 internal data class ModelTarget(val typeId: String?, val path: List<ModelPathStep>, val condition: Expr?)
@@ -44,10 +48,10 @@ internal data class ModelRules(
 ) {
     fun decide(request: PolicyRequest, view: PolicyReadView): Outcome {
         val inputs = inputs(request, view) ?: return Outcome.DENY
-        val evaluation = ModelEvaluation(request, view, inputs.values, true)
+        val evaluation = ModelEvaluation(request, view, inputs, true)
         val withDormant = decide(evaluation, request, inputs)
         if (!evaluation.graph.sawDormant) return withDormant
-        val withoutDormant = decide(ModelEvaluation(request, view, inputs.values, false), request, inputs)
+        val withoutDormant = decide(ModelEvaluation(request, view, inputs, false), request, inputs)
         if (withDormant == withoutDormant) return withDormant
         return if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
     }
@@ -95,8 +99,8 @@ internal data class ModelRules(
             rule.permission in it.permissions
         })
         val path = evaluation.path(rule.path, inputs.identity, rule.prohibited)
-        val condition = evaluation.matches(rule.condition, rule.prohibited)
-        val target = evaluation.target(rule.target, inputs.targetType, inputs.identity, rule.prohibited)
+        val condition = evaluation.matches(rule.condition, rule.prohibited, rule.decimalChoices)
+        val target = evaluation.target(rule, inputs.targetType, inputs.identity)
         return permission && path && condition && target
     }
 
@@ -132,10 +136,11 @@ private data class ModelValues(
 
 private class ModelEvaluation(
     private val request: PolicyRequest,
-    view: PolicyReadView,
-    private val values: ModelValues,
+    private val view: PolicyReadView,
+    private val inputs: ModelInputs,
     includeDormant: Boolean,
 ) {
+    private val values = inputs.values
     private var effort = 0
     private val expressions = ExpressionValues(::step)
     val graph = ModelPath(view, includeDormant) { step() }
@@ -156,17 +161,17 @@ private class ModelEvaluation(
         }
     }
 
-    fun target(target: ModelTarget?, actualType: String?, identity: UUID?, prohibited: Boolean): Boolean {
-        if (target == null) return true
+    fun target(rule: ModelRule, actualType: String?, identity: UUID?): Boolean {
+        val target = rule.target ?: return true
         val typeMatches = target.typeId == null || target.typeId == actualType
         val node = actualType?.let { type -> request.resource.targetId?.let { PathNode(type, it) } }
         val pathMatches = target.path.isEmpty() ||
             (node != null && identity != null && graph.matches(node, identity, target.path))
-        val condition = matches(target.condition, prohibited)
+        val condition = matches(target.condition, rule.prohibited, rule.decimalChoices)
         return typeMatches && pathMatches && condition
     }
 
-    fun matches(expression: Expr?, prohibited: Boolean): Boolean {
+    fun matches(expression: Expr?, prohibited: Boolean, decimalChoices: Set<Expr>): Boolean {
         if (expression == null) return true
         val names = attributes(expression)
         if (names.any { '.' !in it }) {
@@ -177,7 +182,7 @@ private class ModelEvaluation(
             }
         }
         if (names.any(::missingSource)) return prohibited
-        val value = evaluate(expression)
+        val value = evaluate(expression, decimalChoices)
         return if (value is TypedValue.Bool) value.value else prohibited
     }
 
@@ -196,14 +201,14 @@ private class ModelEvaluation(
         else -> false
     }
 
-    private fun evaluate(expr: Expr): ObjectValue? {
+    private fun evaluate(expr: Expr, decimalChoices: Set<Expr>): ObjectValue? {
         step()
         val value = when (expr) {
             is Expr.Literal -> expr.value
             is Expr.DecimalLiteral -> expr.value
             is Expr.DateTimeLiteral -> expr.value
             is Expr.Attr -> read(expr.name)
-            is Expr.Call -> operation(expr)
+            is Expr.Call -> operation(expr, decimalChoices)
         }
         return expressions.checked(value)
     }
@@ -218,7 +223,10 @@ private class ModelEvaluation(
         else -> readAttribute(name)
     }
 
-    /** Ein pseudonymisierter Wert bleibt als Form stehen; was er in einer Funktion ergibt, sagt [ExpressionValues]. */
+    /**
+     * Ein pseudonymisierter Wert bleibt als Form stehen; `eq` und `ne` zweier solcher Werte entscheidet
+     * [pseudonymsEqual], jede andere Funktion [ExpressionValues].
+     */
     private fun readAttribute(name: String): ObjectValue? = when {
         name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
         name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
@@ -226,14 +234,51 @@ private class ModelEvaluation(
         else -> values.resource[name]
     }
 
-    private fun operation(expr: Expr.Call): ObjectValue? {
-        val args = expr.args.map(::evaluate)
+    private fun operation(expr: Expr.Call, decimalChoices: Set<Expr>): ObjectValue? {
+        val args = expr.args.map { evaluate(it, decimalChoices) }
         val attr = expr.args.singleOrNull() as? Expr.Attr
         if (attr != null && attr.name in request.resource.proposedProtected.orEmpty()) {
             if (expr.op == "exists") return TypedValue.Bool(true)
             if (expr.op == "isNull") return TypedValue.Bool(false)
         }
-        return expressions.operation(expr.op, args)
+        if (expr.op == "eq" || expr.op == "ne") {
+            val left = args.getOrNull(0)
+            val right = args.getOrNull(1)
+            if (left is PseudonymizedValue && right is PseudonymizedValue) {
+                val equal = pseudonymsEqual(left, expr.args[0], right, expr.args[1])
+                return equal?.let { TypedValue.Bool(it == (expr.op == "eq")) } ?: UndeterminedValue
+            }
+        }
+        return expressions.operation(expr.op, args, expr in decimalChoices)
+    }
+
+    /**
+     * SPEC-385 Nr. 4 a): bestimmt allein für zwei Werte aus Objekten der Lesesicht; im Prüffall ([CaseFormView]) genau
+     * bei gleicher Textform gleich.
+     */
+    private fun pseudonymsEqual(
+        left: PseudonymizedValue, leftExpr: Expr, right: PseudonymizedValue, rightExpr: Expr,
+    ): Boolean? {
+        val leftForms = forms(leftExpr) ?: return null
+        val rightForms = forms(rightExpr) ?: return null
+        if (view is CaseFormView) return left.form == right.form
+        return PseudonymEquality.equal(left, leftForms, right, rightForms)
+    }
+
+    /** Gleichheitsformen des Objekts der Lesesicht, aus dem [expr] liest; ein vorgeschlagener Wert hat keines. */
+    private fun forms(expr: Expr): (() -> List<EqualityForm>)? {
+        val name = (expr as? Expr.Attr)?.name ?: return null
+        val resource = request.resource
+        val node = when {
+            name.startsWith("subject.") -> inputs.identity?.let { PathNode("identity", it) }
+            name.startsWith("target.") ->
+                inputs.targetType?.let { type -> resource.targetId?.let { PathNode(type, it) } }
+            '.' in name || name in resource.proposedProtected.orEmpty() -> null
+            resource.kind != ResourceKind.OBJECT -> null
+            else -> PathNode(checkNotNull(resource.typeId), checkNotNull(resource.objectId))
+        } ?: return null
+        val attributeId = name.substringAfter('.')
+        return { view.equalityForms(node.typeId, node.id, attributeId) }
     }
 
     private fun step(count: Int = 1) {
