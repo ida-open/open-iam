@@ -878,8 +878,12 @@ Prozesskern (Architect, 2026-12-18):
   entzieht, dass der entziehende Befehl `unknown` dauerhaft in den geschriebenen Stand trägt und jeder solche Befehl
   den Alarm zählt, oder soll der Vertrag des Ports die gelesenen Daten melden (Alternative B7)? Gilt, dass in einem
   Mandanten, der bei der Einrichtung bestand, ein Prozess eine Beziehung einer damals angebotenen Art nur noch
-  entziehend anlegt? Die Spec-Sätze, darunter die Korrektur der Kantenmenge auf die Quelle, und die Fälle folgen nach
-  der Annahme; den Bau trägt weiter `slice-061`.
+  entziehend anlegt und an einer Identität aus der Einrichtung (`Link` ist dort `unknown`) kein Attribut setzt, bis
+  die Bestätigung durch zwei Personen aus der laufenden Folge-Entscheidung zu
+  [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) das bereinigt? Nach der
+  Nachschau trägt die ADR die Architekturregel je Einzelschreiber mit Ort im Katalog, die Wege `DIRECT` und
+  `REVOKED` und einen Fall je Weg von `Link`. Die Spec-Sätze, darunter die Korrektur der Kantenmenge auf die
+  Quelle, und die Fälle folgen nach der Annahme; den Bau trägt weiter `slice-061`.
 - **F29/F30** (`slice-530`), Annahme von `ADR-0124`, abgelöst durch <!-- d-check:ignore (abgelöste ADR) -->
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und

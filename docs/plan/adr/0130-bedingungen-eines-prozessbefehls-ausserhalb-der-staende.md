@@ -8,9 +8,11 @@
 
 **Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils: Nr. 1 (zwei
 neue Stände und die Kantenmenge mit den vorgemerkten Zugriffen), die Liste der Ausnahmen in Nr. 5 c) und die Liste der
-Schreiber in Nr. 6 d). Die übrige Entscheidung gilt unverändert: Wachsen, Fortpflanzung, Lesen, Ersatzmenge und
-Einrichtung. Ergänzen reicht nicht, weil Nr. 1 die Stände, Nr. 5 c) die Prüfungen ohne Stand und Nr. 6 d) die
-Schreiber abschließend aufzählen; jeder neue Eintrag ändert eine dieser Listen.
+Schreiber in Nr. 6 d); dazu Nr. 6 c) um zwei Quellen von `unknown` (Anwenden eines Vermerks nach einem Restore,
+eigene Umsetzung des `PolicyPort`) und Nr. 6 e) um die Einrichtung je Art für `Offers`. Die übrige Entscheidung gilt
+unverändert: Wachsen, Fortpflanzung, Lesen und Ersatzmenge. Ergänzen reicht nicht, weil Nr. 1 die Stände, Nr. 5 c)
+die Prüfungen ohne Stand und Nr. 6 c) bis e) die Quellen von `unknown`, die Schreiber und die Einrichtung abschließend
+festlegen; jeder neue Eintrag ändert eine dieser Stellen.
 
 **Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
 [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
@@ -34,7 +36,10 @@ Nr. 1, 2, 3, 4, 5 a) und 6 a) bis c),
 [`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
 Nr. 4 und 6,
 [`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5 f),
-[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`).
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
+[`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) (je eine neue Zeile `ARCH-NEG-*` für die
+beiden Einzelschreiber, mit Beispiel und erwartetem Befund nach
+[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)).
 Gründe der Ausnahmen, deren Wortlaut bleibt:
 [`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4,
 [`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 1
@@ -96,10 +101,23 @@ auslösend zählt. Drei Angriffe im Wortlaut:
    derselben Transaktion, so wie ADR-0125 Nr. 6 d) die Zuweisungslage allein der Zuweisungsschranke gibt. Die
    Vereinigung liegt nicht an `RecordStore`, weil dieser Port die Bedeutung eines Datensatzes nicht kennt; sie liegt am
    einzigen Schreiber, und jeder Weg geht über ihn. Die Wege sind abschließend: Vormerken bei der Ausführung einer
-   Anfrage, Beginn durch Zeitsteuerung und erste Aktivierung, Verlängerung, `revoke`, Ablauf, Lebenszyklus (`LEFT`),
-   Rezertifizierung, `TARGET_DELETED`, Löschen der Identität und Nachholen nach einem Restore (SPEC-315 Nr. 7). Die
+   Anfrage, `DIRECT` beim Anlegen einer Beziehung einer angebotenen Art auf jedem Weg (SPEC-424 Nr. 1 c)), Beginn durch
+   Zeitsteuerung und erste Aktivierung, Verlängerung, `revoke`, Ablauf, Lebenszyklus (`LEFT`), Rezertifizierung,
+   `TARGET_DELETED`, `REVOKED` beim Entfernen der letzten Beziehung auf einem beliebigen Weg
+   (SPEC-424 Nr. 1 d)), Löschen der Identität und Nachholen nach einem Restore (SPEC-315 Nr. 7). Die
    Urheber je Weg sind die der Zuweisungsschranke für denselben Weg einer Zuweisung, bei `TARGET_DELETED` und beim
-   Löschen der Identität die der Löschung; beim Anwenden des Löschprotokolls gilt, was ADR-0129 dafür festlegt.
+   Löschen der Identität die der Löschung, bei `DIRECT` und `REVOKED` die der Änderung der Beziehung, die
+   `RelationStore` in derselben Transaktion in dieselbe Kantenmenge vereinigt; beim Anwenden des Löschprotokolls gilt,
+   was ADR-0129 dafür festlegt.
+
+   **Architekturregel je Einzelschreiber** (hier und für `iam_source_link` nach 4): Der Name der Tabelle
+   (`iam_access_grant` bzw. `iam_source_link`) und der Name ihrer Satzart im `RecordStore` dürfen im
+   Kotlin-Hauptquelltext allein im Paket des Schreibers und in der Schemadeklaration des Moduls stehen, gleich in
+   welcher Groß- und
+   Kleinschreibung und ob als Literal, Konstante oder Teil eines SQL-Texts. Jede andere Fundstelle ist ein Befund mit
+   `pfad:zeile: regel`. Testquellen sind ausgenommen. Grenze: Ein zur Laufzeit zusammengesetzter Name entgeht dem
+   Textmuster; den hält das Review. Ort: je eine Zeile `ARCH-NEG-*` in SPEC-081, mit einem Beispiel je Randform
+   (Literal, Konstante, SQL-Text, andere Schreibweise, erlaubter Ort ohne Befund) und erwartetem Befund nach ADR-0073.
 3. **Angebotslage der Art als Stand.** Neuer Stand `Offers { relationTypeId }`: die wirksamen Angebote, die R als
    `relationTypeId` oder `responsibleRelationTypeId` nennen. `APPLIED` eines `CREATE`, `UPDATE` oder `DELETE`
    (SPEC-423 Nr. 4), der einzige Weg, der ein Angebot wirksam macht, ändert oder löscht, vereinigt Vorschlagende und
@@ -111,7 +129,8 @@ auslösend zählt. Drei Angriffe im Wortlaut:
 4. **Verbindung der Identität mit einer Quelle als Stand.** Neuer Stand `Link { identityId }`. Jeder Weg, der eine
    Verknüpfung anlegt oder entfernt (Lauf, `source.unlink`, `source.remove`, Löschen der Identität, Anwenden eines
    Vermerks nach SPEC-362 Nr. 6), vereinigt in derselben Transaktion; ihn hat allein der Schreiber von
-   `iam_source_link` in `open-iam-identity`, mit dem `CauseSet` als Pflichtangabe. Das Anwenden eines Vermerks aus der
+   `iam_source_link` in `open-iam-identity`, mit dem `CauseSet` als Pflichtangabe, und die Architekturregel nach 2
+   hält das. Das Anwenden eines Vermerks aus der
    Ablage nach einem Restore vereinigt `unknown`, weil die Ablage keine Handelnden führt; das zählt als Entstehen.
    Die Prüfung geführter Attribute liest `Link { I }` bei jedem Befehl, der ein Attribut der Identität I schreibt.
    Ersatzmenge: die Menge von `$id` der Identität.
@@ -203,6 +222,10 @@ auslösend zählt. Drei Angriffe im Wortlaut:
 - Negativ: In einem Mandanten, der bei der Einrichtung bestand, ist `Offers { R }` für jede damals genannte Art
   `unknown`; ein Prozess legt eine Beziehung dieser Art nur noch entziehend an. Das entspricht dem Bestand der
   Vorgängerin, deren Objekte der Einrichtung ebenso `unknown` tragen.
+- Negativ: `Link { I }` einer Identität, die bei der Einrichtung bestand, ist `unknown` (Menge von `$id`). Jeder
+  Prozessbefehl, der ein Attribut einer solchen Identität schreibt und nicht entzieht, endet mit `CAUSES_MISSING`.
+  Bereinigt wird das über die Bestätigung durch zwei Personen, die die Folge-Entscheidung zu ADR-0129 vorsieht; sie
+  ist noch nicht angenommen. Vor dem ersten Release besteht keine produktive Installation mit solchen Identitäten.
 - Grenze, akzeptiertes Negativ: Ein Angebot, das vor der Einrichtung gelöscht wurde und dessen Änderungsvorschlag
   nicht mehr besteht, hinterlässt keinen Träger; vor der Einrichtung zählte kein Urheber, wie bei jeder Änderung vor
   ihr in der Vorgängerin. Was eine Activity aus einer Abweisung schließt, sieht die Regel nicht.
@@ -214,9 +237,10 @@ auslösend zählt. Drei Angriffe im Wortlaut:
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | `SEC-53` (h) im Durchstich | A2 in beiden Richtungen: Identität als Quelle (`max` an I) und als Ziel (`max` an T); je `OWN_ADVANTAGE_REJECTED`. Rot unter „vereinigt in die Kantenmenge der Identität statt der Quelle“ | `make e2e-embedded` |
-| Einheitsfälle des Schreibers der Zugriffsdatensätze | je Weg aus Entscheidung Nr. 2 ein Fall, dass der Träger der Kantenmenge der Quelle die Urheber enthält, darunter `TARGET_DELETED` an einem vorgemerkten Zugriff und die Verlängerung; je rot unter „Weg vereinigt nicht“. Eine Architekturregel weist jeden Schreibzugriff auf `iam_access_grant` außerhalb des Schreibers ab | `make test`, `make architecture-check` |
+| Einheitsfälle des Schreibers der Zugriffsdatensätze | je Weg aus Entscheidung Nr. 2 ein Fall, dass der Träger der Kantenmenge der Quelle die Urheber enthält, darunter `TARGET_DELETED` an einem vorgemerkten Zugriff und die Verlängerung; je rot unter „Weg vereinigt nicht“. Dazu `DIRECT` und `REVOKED` | `make test` |
+| Architekturregeln der Einzelschreiber | je Tabelle (`iam_access_grant`, `iam_source_link`) die Beispiele der Randformen aus Entscheidung Nr. 2 mit erwartetem Befund und ein Beispiel am erlaubten Ort ohne Befund; rot, wenn eine Randform keinen Befund ergibt | `make architecture-check`, `make architecture-fixtures` |
 | `SEC-53` (j) im Durchstich | A3 mit `DELETE` und mit `approvalRequired = false`: je `OWN_ADVANTAGE_REJECTED`. Rot unter „Suche nach dem Angebot ohne Menge“ | `make e2e-embedded` |
-| `SEC-53` (k) im Durchstich | A1: `OWN_ADVANTAGE_REJECTED`. Rot unter „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest `Link` nicht“; je ein Einheitsfall für `source.remove` und das Löschen der Identität | `make e2e-embedded`, `make test` |
+| `SEC-53` (k) im Durchstich | A1: `OWN_ADVANTAGE_REJECTED`. Rot unter „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest `Link` nicht“; je ein Einheitsfall für jeden Schreibweg von `Link`: Anlage und Verknüpfung durch einen Lauf, `source.unlink`, `source.remove`, Löschen der Identität und Anwenden eines Vermerks nach einem Restore (`unknown`, gezählt), je rot unter „Weg vereinigt nicht“ | `make e2e-embedded`, `make test` |
 | `PERS-CT-29` | `Offers` und `Link`: Vereinigen, Lesen, Ersatzmenge (mit und ohne Einrichtung), zwei Mandanten | `make test` |
 | Prüfung der Befehlsmenge | Die Arten von `ProcessCommand` sind die geschlossene Menge nach SPEC-401 Nr. 1; keine stellt eine Anfrage auf einen Zugriff. Rot, sobald ein Handler eine solche Art anmeldet | `make test` |
 | `SEC-53` (i) im Durchstich | U setzt ein Attribut der Ressource, das die Bedingung der Policy für den Prozess liest; der Prozess ändert danach ein geschütztes Merkmal einer Identität von U: `OWN_ADVANTAGE_REJECTED`. Rot unter „Positionen der Bedingung nicht vereinigt“ und „`target.path` ohne Kantenmengen“. Mit eigener Umsetzung des `PolicyPort`: `CAUSES_MISSING` und `blf.causes.unknown` um eins; rot unter „ohne `unknown`“ und „ohne Zählung“ | `make e2e-embedded` |
@@ -236,3 +260,4 @@ Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen 
 |---|---|---|
 | 2026-12-19 | Proposed, aus dem Nachreview der Sätze zu ADR-0125 und einer Suche über SPEC-401 Nr. 2 | slice-558 |
 | 2026-12-19 | Proposed, nach dem Review: Verknüpfung und Angebotslage als Stände, Kantenmenge der Quelle, Schreiber mit Pflichtangabe, Alarm bei `unknown` der Policy, Grundlagen der Prüfung auf eigene Vorteile, `Schärft:` vollständig | slice-558 |
+| 2026-12-19 | Proposed, nach der Nachschau: Architekturregel je Einzelschreiber mit Ort im Katalog, Wege `DIRECT` und `REVOKED`, Fall je Weg von `Link`, Folge `Link = unknown` an Identitäten der Einrichtung, Kopf zu Nr. 6 c) und e) | slice-558 |
