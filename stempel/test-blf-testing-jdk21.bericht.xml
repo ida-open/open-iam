@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="411" failures="0" errors="0">
+<testsuite name="contract-test" tests="415" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -21,6 +21,7 @@
   <testcase classname="memory.relation-store" name="ISO-01"/>
   <testcase classname="memory.relation-store" name="ISO-03"/>
   <testcase classname="memory.relation-store" name="ISO-05 (Teil)"/>
+  <testcase classname="memory.relation-store" name="PERS-CT-28 (Teil)"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-01"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-05"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-13"/>
@@ -40,6 +41,7 @@
   <testcase classname="memory.recalculation-store" name="ISO-02"/>
   <testcase classname="memory.recalculation-store" name="ISO-03"/>
   <testcase classname="memory.recalculation-store" name="ISO-06"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-28 (Teil)"/>
   <testcase classname="memory.record-store" name="PERS-CT-01"/>
   <testcase classname="memory.record-store" name="PERS-CT-09"/>
   <testcase classname="memory.record-store" name="PERS-CT-10"/>
@@ -49,6 +51,7 @@
   <testcase classname="memory.record-store" name="ISO-02"/>
   <testcase classname="memory.record-store" name="ISO-03"/>
   <testcase classname="memory.record-store" name="ISO-04"/>
+  <testcase classname="memory.record-store" name="PERS-CT-28 (Teil)"/>
   <testcase classname="memory.tenant-registry" name="PERS-CT-01"/>
   <testcase classname="memory.tenant-registry" name="PERS-CT-11"/>
   <testcase classname="memory.tenant-registry" name="PERS-CT-18"/>
@@ -69,6 +72,7 @@
   <testcase classname="memory.counter-store" name="PERS-CT-18"/>
   <testcase classname="memory.counter-store" name="ISO-01"/>
   <testcase classname="memory.counter-store" name="ISO-03"/>
+  <testcase classname="memory.counter-store" name="PERS-CT-28 (Teil)"/>
   <testcase classname="memory.command-store" name="PERS-CT-01"/>
   <testcase classname="memory.command-store" name="PERS-CT-08"/>
   <testcase classname="memory.command-store" name="PERS-CT-17"/>
