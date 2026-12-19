@@ -860,9 +860,9 @@ Prozesskern (Architect, 2026-12-18):
   vorgemerkte Zugriffe (`SPEC-424` Nr. 2 e) und Nr. 3), die Verantwortlichen des Zielobjekts (`SPEC-424` Nr. 5,
   Lesen über das Ziel) und die geführten bzw. geschützten Attribute aus Quellen- und Zielkonfiguration
   (`SPEC-356` Nr. 7, `SPEC-365` Nr. 4); dem Koordinator gemeldet, nicht festgelegt.
-  Den Bau trägt `slice-061`. **Ausgang:** erledigt bis auf die drei offenen Zuordnungen.
+  Den Bau trägt `slice-061`. **Ausgang:** entschieden (unten).
   Folge-Entscheidung: [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
-  (`Proposed`, löst [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
+  (angenommen, löst [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
   Nr. 1, die Ausnahmen in Nr. 5 c) und die Schreiber in Nr. 6 d) teils ab), nach dem Review überarbeitet
   (`docs/reviews/2026-12-19-slice-558-review-adr-0130.md`, S-1 bis S-9). Sie ordnet jede Bedingung, jede Suche nach
   Wert und jede Lesung über ein Ziel eines Befehls zu; die drei Angriffe des Reviews enden je mit
@@ -884,6 +884,9 @@ Prozesskern (Architect, 2026-12-18):
   Nachschau trägt die ADR die Architekturregel je Einzelschreiber mit Ort im Katalog, die Wege `DIRECT` und
   `REVOKED` und einen Fall je Weg von `Link`. Die Spec-Sätze, darunter die Korrektur der Kantenmenge auf die
   Quelle, und die Fälle folgen nach der Annahme; den Bau trägt weiter `slice-061`.
+  **Antwort des Operators (2026-12-19):** angenommen. (2) Mit eigener Umsetzung des `PolicyPort` gilt Entscheidung
+  Nr. 7, B7 ist verworfen. (3) Der Altbestand aus der Einrichtung wird hingenommen; der Ausweg ist die Bestätigung nach
+  [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), die noch auf einen CR wartet.
 - **F29/F30** (`slice-530`), Annahme von `ADR-0124`, abgelöst durch <!-- d-check:ignore (abgelöste ADR) -->
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und

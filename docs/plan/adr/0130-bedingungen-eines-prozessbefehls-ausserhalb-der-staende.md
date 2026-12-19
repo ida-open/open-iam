@@ -1,6 +1,6 @@
 # ADR-0130: Bedingungen eines Prozessbefehls außerhalb der Stände
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
@@ -261,3 +261,9 @@ Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen 
 | 2026-12-19 | Proposed, aus dem Nachreview der Sätze zu ADR-0125 und einer Suche über SPEC-401 Nr. 2 | slice-558 |
 | 2026-12-19 | Proposed, nach dem Review: Verknüpfung und Angebotslage als Stände, Kantenmenge der Quelle, Schreiber mit Pflichtangabe, Alarm bei `unknown` der Policy, Grundlagen der Prüfung auf eigene Vorteile, `Schärft:` vollständig | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachschau: Architekturregel je Einzelschreiber mit Ort im Katalog, Wege `DIRECT` und `REVOKED`, Fall je Weg von `Link`, Folge `Link = unknown` an Identitäten der Einrichtung, Kopf zu Nr. 6 c) und e) | slice-558 |
+| 2026-12-19 | Accepted | Annahme durch den Operator, mit Antworten (2) und (3): mit eigener Umsetzung des `PolicyPort` gilt Entscheidung Nr. 7, B7 verworfen; der Altbestand aus der Einrichtung wird hingenommen, der Ausweg ist die Bestätigung nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+
+Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
+Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
+`Supersedes ADR-NNNN` (Baseline-Regelwerk `modul-04-adrs.md`
+§Hard Rule für Accepted-ADRs).

@@ -1,6 +1,7 @@
 # ADR-0125: Wachsende Urhebermengen der Stände, die ein Prozessschritt liest
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
+(Nr. 1, Nr. 5 c) und Nr. 6 c) bis e))
 
 **Datum:** 2026-12-19
 
@@ -329,6 +330,7 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-19 | Proposed, nach der Nachprüfung: Menge aus dem neuesten Stand des Trägers statt zur verwendeten Version, Ausnahmen der Befehlsprüfung vollständig mit Grund, Stellen der Funktionstrennung | slice-558 |
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Lesart (jede gelesene Änderung), Preis, Bestand ohne Übernahme und Schärfung von ADR-0098 |
 | 2026-12-19 | Referenz-Nachzug: Die Zuweisungslage der Rolle liest SPEC-309 Nr. 3 e), nicht a) (Nr. 5 c)); die Entscheidung bleibt | slice-558 |
+| 2026-12-19 | Teilweise abgelöst durch ADR-0130 (Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)); die übrige Entscheidung gilt | [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
