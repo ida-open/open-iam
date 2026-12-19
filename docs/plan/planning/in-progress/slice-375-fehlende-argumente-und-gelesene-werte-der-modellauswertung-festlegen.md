@@ -168,9 +168,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test/kotlin/io/github/pt9912/openiam/blf/api/PolicyRequestTest.kt` | create | Bilden einer `PolicyRequest` je Aktionsart mit und ohne `explicit` und je fehlender Angabe der Relationsfrage (`SPEC-382` Nr. 1 h)) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelFixture.kt` | update | Attribut `total` (`DECIMAL`, `precision` 45) am Dokument für gelesene Werte über 38 Stellen innerhalb von `precision` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“; die Zahl 182 im Fall wird 224 |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen; der Fall „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ (`DENY` oder `FAILED`) geht in den Fall mit genauer Erwartung auf (Fall → Ziel) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `RightsChangeGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2 und neben einem offenen Teil folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und je Stand des gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `MutationConditionReaderTest.kt` ändert sich nicht |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `MutationConditionReaderTest.kt`, `ChangeEvaluationGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2, neben einem offenen Teil und unter `eq` im Leser folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und für den gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` in `ChangeEvaluationGuardTest.kt`, das die Zellen des Wächters über das Delta führt (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `RightsChangeGuardTest.kt` ändert sich nicht |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -197,6 +197,12 @@ Aussagen-Berührung steht hier gar nicht.
 - Vor dem Code: §3 trägt die Matrix der 42 Zellen, der Stände des gelesenen `DECIMAL` und der unvollständigen
   Anfragen (Zustandsraum in §1 von slice-378) mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu die Satztabelle
   der Stellen im Kopf.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
 
 ### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
 
@@ -241,10 +247,10 @@ Rot unter: E80 je Funktion (fehlendes Argument ergibt unbestimmt statt fehlend) 
 
 | Ausdruck | 38 Stellen | 39 Stellen | Stelle |
 |---|---|---|---|
-| Vergleich `eq(total, Literal desselben Werts)` | wahr | wahr | `SPEC-460` Nr. 7 a) |
-| `isNull(total)` | falsch | falsch | `SPEC-460` Nr. 7 a), Nr. 10 c) |
+| Vergleich `eq(total, total)` und `gt(total, 0)` (ein Literal über 38 Stellen ist kein gelesener Wert) | wahr | wahr | `SPEC-460` Nr. 7 a) |
+| `isNull(total)`, im Fall als `not(isNull(total))` | falsch | falsch | `SPEC-460` Nr. 7 a), Nr. 10 c) |
 | Rechenart `eq(add(total, 0), total)` | wahr | `FAILED` `POLICY_UNAVAILABLE` (berechnet, über 38) | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6 |
-| `eq(coalesce(total, 0), total)`, `eq(if(true, total, 0), total)`, `eq(max(total, 0), total)`, `eq(min(total, total), total)` | wahr | wahr | `SPEC-460` Nr. 7 a) |
+| `eq(coalesce(total, 0), total)`, `eq(if(gt(total, 0), total, 0), total)`, `eq(max(total, 0), total)`, `eq(min(total, total), total)` | wahr | wahr | `SPEC-460` Nr. 7 a) |
 
 Rot unter: Q6 (Stellenprüfung in `checked`): die Zeilen Vergleich, `isNull` und Durchreichen bei 39 Stellen werden
 `FAILED`; Stellenprüfung am Ergebnis von `if`/`coalesce`: die Zeile Durchreichen; `max` über `NumericExpressions`:
