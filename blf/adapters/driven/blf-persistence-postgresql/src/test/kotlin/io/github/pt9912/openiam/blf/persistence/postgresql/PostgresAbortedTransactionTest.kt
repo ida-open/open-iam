@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -195,29 +196,40 @@ class PostgresAbortedTransactionTest {
 
     private fun <T> fake(type: Class<T>): T = type.cast(
         Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, arguments ->
-            val name = "${type.simpleName}.${method.name}"
             if (method.declaringClass == Any::class.java) {
-                return@newProxyInstance when (method.name) {
-                    "hashCode" -> System.identityHashCode(proxy)
-                    "equals" -> proxy === arguments?.single()
-                    else -> name
-                }
-            }
-            reached += name
-            if (failing.remove(name)) throw SQLException(name, "40001")
-            val values = arguments.orEmpty()
-            when {
-                type == Connection::class.java && method.name in setOf("commit", "rollback") && values.isEmpty() -> {
-                    events += method.name
-                    null
-                }
-                name == "Connection.rollback" -> null.also { rolledBackTo = values.single() }
-                name == "Connection.setSavepoint" -> fake(Savepoint::class.java).also { savepoints += it }
-                method.name == "unwrap" -> (values.single() as Class<*>).let { if (it.isInterface) fake(it) else null }
-                else -> answer(method.returnType)
+                objectMethod(proxy, method, arguments)
+            } else {
+                call(type, method, arguments.orEmpty())
             }
         },
     )
+
+    private fun objectMethod(proxy: Any, method: Method, arguments: Array<out Any?>?): Any = when (method.name) {
+        "hashCode" -> System.identityHashCode(proxy)
+        "equals" -> proxy === arguments?.single()
+        else -> "fake"
+    }
+
+    private fun call(type: Class<*>, method: Method, values: Array<out Any?>): Any? {
+        val name = "${type.simpleName}.${method.name}"
+        reached += name
+        if (failing.remove(name)) throw SQLException(name, "40001")
+        return if (type == Connection::class.java) connectionCall(method, values) else answerFor(method, values)
+    }
+
+    private fun connectionCall(method: Method, values: Array<out Any?>): Any? = when {
+        method.name in setOf("commit", "rollback") && values.isEmpty() -> null.also { events += method.name }
+        method.name == "rollback" -> null.also { rolledBackTo = values.single() }
+        method.name == "setSavepoint" -> fake(Savepoint::class.java).also { savepoints += it }
+        else -> answerFor(method, values)
+    }
+
+    private fun answerFor(method: Method, values: Array<out Any?>): Any? =
+        if (method.name == "unwrap") {
+            (values.single() as Class<*>).takeIf { it.isInterface }?.let { fake(it) }
+        } else {
+            answer(method.returnType)
+        }
 
     private fun answer(type: Class<*>): Any? = when {
         type == Boolean::class.javaPrimitiveType -> true

@@ -114,9 +114,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`, `SchreibFehler.kt` neu neben `CommitFehler.kt`) | update | Integrationsaufbau setzt `ContractWriteFaults` so um, dass PostgreSQL die nächste Schreibanweisung selbst mit einem Fehler beantwortet und die Transaktion abbricht, nicht ein Wrapper ohne Serverfehler: `SET TRANSACTION READ ONLY` vor der nächsten Anweisung, das Schreiben endet mit `25006` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PseudonymVaultContract.kt` | update | `VLT-CT-02`: `insert` und Commit nach jeder Verletzung |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresPseudonymVault`) | keine Änderung | `insert` und `reseal` brechen die Transaktion bei einer Verletzung nicht ab: `blf_vault.insert_entry` und `blf_vault.reseal_entry` in `postgresql-vault.sql` fangen `unique_violation` in einem `EXCEPTION`-Block und liefern `false`; `VLT-CT-02` gegen PostgreSQL belegt es |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`, `PostgresCounterStore`, `PostgresRecalculationStore`, `PostgresRecalculationStands`, `PostgresStores` (`RecordStore.find` um `RecordLocks.page`)) | update | `JdbcTransaction` merkt sich den Abbruch je Transaktion nach jeder `SQLException` an Verbindung, Anweisung oder Ergebnis (daraus folgen `RecordViolation` und `StoreViolation` der Speicher), nach jedem `CONFLICT`, das ein Speicher oder der `RecordStore` selbst meldet (`Transaction.aborting`), und wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet (auch ein gescheitertes `recover`); danach wirft jede weitere Operation, die `tx` nimmt, ohne die Datenbank zu erreichen, und eine normale Rückkehr von `work` rollt zurück und wirft statt festzuschreiben. Anweisungen unter dem Budget der Policy laufen über dessen Verbindung; was `isPolicyReadFailure` als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (`PostgresPolicyBudget` unverändert) |
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAbortedTransactionTest.kt` neu) | update | Abbruchzustand der `JdbcTransaction` an einer Verbindung ohne Datenbank: Anweisung, Aufruf, Ergebnis und Metadaten laufen durch; nach der gefangenen `SQLException` einer Anweisung erreicht keine Anweisung die Verbindung, `jdbc` und `withinPolicyBudget` werfen, `execute` endet ohne `commit`; `aborting` bricht ab; ohne Abbruch `commit`. Hält die Untergrenze der Zeilen von `blf-persistence-postgresql` (`make coverage-check`) |
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresRecordQueryTest.kt`) | update | Bindung an `RecordLocks.page`: wechselnde Schlüssel in jedem der drei Versuche, `CONFLICT` in `work` gefangen, `execute` endet mit `IllegalStateException` ohne `commit`; gleichbleibende Folge im zweiten Versuch schreibt fest. Kein Schreiben vor der Lesung: Die Probe der Satzanweisungen führt nur die Lesung, das ausbleibende `commit` der Verbindung belegt, dass nichts festgeschrieben ist |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`, `PostgresCounterStore`, `PostgresRecalculationStore`, `PostgresRecalculationStands`, `PostgresStores` (`RecordStore.find` um `RecordLocks.page`), `PostgresPolicyDataSource`) | update | `JdbcTransaction` merkt sich den Abbruch je Transaktion nach jeder `SQLException` an einem beobachteten Objekt: der Verbindung und jedem Ergebnis, das eine Schnittstelle aus `java.sql` trägt (Anweisungen, Ergebnisse, Metadaten aller Art, Array, LOB, Savepoint, auch über `unwrap` und `getObject`; daraus folgen `RecordViolation` und `StoreViolation` der Speicher); beobachtete Argumente erreichen die Verbindung als ihr Ziel, `unwrap` außerhalb von `java.sql` ist abgewiesen; nach jedem `CONFLICT`, das ein Speicher oder der `RecordStore` selbst meldet (`Transaction.aborting`), und wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet (auch ein gescheitertes `recover`); danach wirft jede weitere Operation, die `tx` nimmt (`jdbc`, `withinPolicyBudget`, `PolicyDataSource.view`), und jeder Aufruf an einem beobachteten Objekt außer `close`, `isClosed` und `free`, ohne die Datenbank zu erreichen, und eine normale Rückkehr von `work` rollt zurück und wirft statt festzuschreiben. Anweisungen unter dem Budget der Policy laufen über dessen Verbindung; was `isPolicyReadFailure` als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (`PostgresPolicyBudget` unverändert) |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAbortedTransactionTest.kt` neu) | update | Abbruchzustand der `JdbcTransaction` an einer gestellten Verbindung, die für jede Schnittstelle aus `java.sql` ein gestelltes Objekt liefert und an jeder Methode werfen kann: ein Fall je Auslöser (Verbindung, Anweisung, vorbereitete Anweisung, Aufruf, Ergebnis, `ResultSetMetaData`, `ParameterMetaData`, `DatabaseMetaData`, Array, LOB, Objekt über `unwrap`), je Sperre nach dem Abbruch (dieselben Objekte, `prepareCall`, `setSavepoint`, `rollback`, `releaseSavepoint`, `jdbc`, `withinPolicyBudget`, `view`; allein Schließen und Freigeben erreichen die Verbindung), Lesegang der Policy (`40001` und gescheitertes `recover` brechen ab, `57014` schreibt fest), beobachtete Argumente, `unwrap` außerhalb von `java.sql`, `aborting` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresRecordQueryTest.kt`) | update | Test der Bindung an `RecordLocks.page`: Lesung, die bei jedem Versuch eine andere Schlüsselfolge liefert, nach einem Schreiben in `work` gefangen; erwartet die Ausnahme ohne Fehlercode beim Abschluss, die Verbindung sieht kein `commit`. Eine gleichbleibende Folge vor dem dritten Versuch schreibt ohne Abbruch fest |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PolicyFristIntegrationTest.kt` neu) | update | zwei Fälle der Fortsetzung auf `policydaten`: `contract_node` schreiben, Lesen von `contract_object` scheitert (`57014` unter `LOCK TABLE` einer zweiten Verbindung bzw. `42P01` nach Umbenennen vor der Entscheidung), `POLICY_UNAVAILABLE`, zweites Objekt schreiben, Commit, beide gelesen |
 | `MemoryObjectAndRelationStores.kt`, `MemoryRecordStore.kt`, `RecordConstraints.kt`, `MemoryStores.kt`, `MemoryPersistence.kt` (`testFixtures`) | update | jede `RecordViolation` und jede `StoreViolation` von `ObjectStore` und `RelationStore` bricht die Transaktion an ihrer Stelle ab; eine zweite Relation mit derselben `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` (`SPEC-441` Nr. 4 c)), das Double überschrieb sie; `recordStore()` trägt `writeFaults` |
 | `PseudonymViolationTest.kt`, `ContractGateTest.kt`, `ContractViolationTest.kt`, `RecordProbeTest.kt`, `MemoryLockAbortTest.kt` neu (`blf-testing`, Test-Task) | update | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP` färbt jetzt auch `VLT-CT-02` rot; `PERS-CT-28` in den Listen von `record-store`, `relation-store`, `counter-store` und `recalculation-store`, als Teil-Fall in allen vier und in den Mengen der roten Fälle; Aufbau mit `writeFaults`; Bindung an `MemoryLocks.acquire`: zweite Transaktion hält h1, die Uhr überschreitet die Frist, `CONFLICT` nach dem Schreiben von d1 gefangen, Ausnahme ohne Fehlercode, d1 nicht festgeschrieben |
@@ -175,6 +175,31 @@ Modul in eigenem Code wirft (etwa `IdentityRevisions`), sieht keine Bindung. Gru
 `TransactionFailed` innerhalb von `work` und arbeitet weiter (jeder Fänger steht außerhalb von `execute` oder wirft
 weiter).
 
+**Mutationen je Stelle** (Implementer, 2026-12-19, nach dem Code-Review; je Mutation `make test` bzw. die
+Integrationseinheit in einer Wegwerfkopie des committeten Stands, rot heißt: der genannte Fall schlägt fehl):
+
+| Stelle | Mutation | Roter Fall |
+|---|---|---|
+| `withinPolicyBudget`, `SQLException` | Zweig entfernt | `PostgresAbortedTransactionTest` „der Lesegang der Policy bricht ab …“ (`40001`) |
+| `withinPolicyBudget`, `TransactionFailed` aus `recover` | Zweig entfernt | derselbe Fall, gescheitertes Rückrollen auf den Sicherungspunkt |
+| `SQLException` an einem beobachteten Objekt | Merker entfernt | „jede SQLException an einem beobachteten Objekt …“ und „nach dem Abbruch erreicht kein Aufruf …“ |
+| Sperre nach dem Abbruch | `requireOpen` im Beobachter entfernt | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ |
+| Beobachtung der Ergebnisse aus `java.sql` | allein die Verbindung beobachtet | „jede SQLException …“ und „nach dem Abbruch …“ |
+| `unwrap` außerhalb von `java.sql` | Prüfung entfernt | „beobachtete Argumente erreichen die Verbindung als sie selbst …“ |
+| Argumente als ihr Ziel | Auspacken entfernt | derselbe Fall |
+| `PostgresPolicyDataSource.view` | `requireOpen` entfernt | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ |
+| `RecordStore.find` um `RecordLocks.page` | `aborting` entfernt | `PostgresRecordQueryTest` „instabile gesperrte Seite …“ |
+| `PostgresCounterStore.lock` | `aborting` entfernt | Integration: `PERS-CT-28` Ausführung 5 (`counter-store`) |
+| `checkReplayedJobId` | `aborting` entfernt | Integration: `PERS-CT-28` Ausführung 6 |
+| `PostgresRecalculationStands` | `aborting` entfernt | Integration: `PERS-CT-28` Ausführung 7 |
+| Abbruch vor dem Commit (PostgreSQL) | `requireOpen` vor `commit` entfernt | Integration: `PERS-CT-28` in `record-store`, `relation-store`, `counter-store` |
+| Fortsetzung nach `POLICY_UNAVAILABLE` | Abbruch bei jeder `RuntimeException` | Integration: beide Fälle von `PolicyFristIntegrationTest` |
+| Double: Abbruch vor dem Commit | `requireOpen` vor `commit` entfernt | `ContractGateTest`, `PERS-CT-28` (memory) |
+| Double: Zähler, Auftragskennung, Folge | `aborting` entfernt | `PERS-CT-28` Ausführung 5, 6 bzw. 7 (memory) |
+| Double: Relation | `aborting` entfernt | `ContractGateTest`, `PERS-CT-28` Ausführung 3 (memory) |
+| Double: Sperre nach der Frist | `abort` entfernt | `MemoryLockAbortTest` |
+| Double: Tresor bleibt fortsetzbar | Tresor bricht ab | `VLT-CT-02` (memory) |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -211,7 +236,19 @@ dasteht.
 desselben Moduls und `blf-testing` (`src/main`, `testFixtures`); keine Datei unter `referenzanwendung/`, keine Datei
 des Rahmens nach `SPEC-513` Anm. 6 Nr. 3 (`build-logic/`, Wurzel-Builddateien, `gradle/`, `gradlew`,
 `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`) und kein Skript eines E2E-Targets. Die E2E-Targets laufen an der
-Closure dieses Slice nicht; berührte Integrationseinheit ist allein die von `blf-persistence-postgresql`.
+Closure dieses Slice nicht. Berührte Integrationseinheiten sind die von `blf-persistence-postgresql` (Code und
+Quellen) sowie über den Eingang `blf-testing` die von `blf-archive-postgresql` und `open-iam-connector-keycloak`;
+alle drei sind gefahren und ihre Stempel erneuert.
+
+**Hinweise aus dem Code-Review (`docs/reviews/2026-12-19-slice-557-review-code.md`), ohne Änderung in diesem Slice:**
+
+- F-6: Unter dem Budget der Policy laufen Anweisungen über die Verbindung von `PostgresPolicyBudget`, nicht über die
+  Beobachtung; den Abbruch setzt allein die Art der Ausnahme, die `withinPolicyBudget` verlässt. Übersetzte ein
+  Speicher dort eine `SQLException` in eine Verletzung, bräche die Transaktion nicht ab. Heute liest unter dem Budget
+  allein die Policy-Sicht, und ihre Lesepfade übersetzen nicht.
+- F-7: Der Fall mit `LOCK TABLE` in `PolicyFristIntegrationTest` kann auf einem langsamen Rechner am abgelaufenen Budget
+  vor der ersten Leseanweisung enden statt an `57014`; er bleibt dann grün, prüft aber die Klasse `57` nicht.
+- F-8: Die Kosten der Beobachtung (Reflexion je Aufruf) sind nicht gemessen; `make skalierungsmessung` zeigt sie.
 
 ## 7. Closure-Notiz
 
