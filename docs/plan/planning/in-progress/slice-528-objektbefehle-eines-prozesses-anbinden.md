@@ -306,16 +306,16 @@ das Objekt aus `x_target` mit `name` `offen` und `secret` gleich dem gespeichert
 | Rückfall auf O | A → D: kein Vorteil für `own`; `secret` gleich, aber pseudonymisiert, also Änderung: A Version 2, `name` `offen`, Tokenform gleich, Token von A Referenzzahl 2; B unverändert, Referenzzahl 1; ein `OBJECT_UPDATE` `EXECUTED`; `PROCESS_STEP_SELECTION` `EXECUTED` mit `OWN_ADVANTAGE_FALLBACK` | SPEC-401 Nr. 1 e) (2), SPEC-236 Nr. 2, SPEC-401 Nr. 4 d) |
 | I läuft, alleinige Ausführung | O und N nennen A: derselbe Commit ohne Auswahl-Audit | SPEC-401 Nr. 4 c) |
 
-Orakel: Der Commit (Status, Zustand von A und B mit Referenzzahl, neue `OBJECT_UPDATE`, neue Outbox-Einträge, Schritte des
-Rechtezählers) ist in beiden Läufen gleich und gleich dem Zustand der Tabelle. Hinzu kommt allein in der Probe die
-Auswahl mit `OWN_ADVANTAGE_FALLBACK`. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N ohne die Prüfung nicht
+Orakel: Der Commit (Status, Zustand von A und B mit Referenzzahl, neue `OBJECT_UPDATE`, neue Outbox-Einträge,
+Schritte des Rechtezählers) ist in beiden Läufen gleich und gleich dem Zustand der Tabelle. Hinzu kommt allein in der
+Probe die Auswahl mit `OWN_ADVANTAGE_FALLBACK`. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N ohne die Prüfung nicht
 `NO_EFFECT`: Eine Änderung ohne geänderten Wert ist nach SPEC-386 Nr. 4 kein Vorteil. N ändert deshalb `name`.
 
 Mutationen, die den Fall rot machen müssen:
 
 - Der Kern fällt bei `OWN_ADVANTAGE_REJECTED` von N nicht auf O zurück: I ist `FAILED`, A bleibt Version 1.
-- `prepare` hinterlässt Zustand, etwa `addTokenReferences` oder den Schritt des Rechtezählers vor `apply`: Referenzzahl von
-  B oder Schritt des Zählers weicht ab.
+- `prepare` hinterlässt Zustand, etwa `addTokenReferences` oder den Schritt des Rechtezählers vor `apply`:
+  Referenzzahl von B oder Schritt des Zählers weicht ab.
 - `forced` im `EngineObjectWriter` entfernt: A bleibt Version 1 mit Referenzzahl 1.
 
 Beobachtet ist der Fall erst an der Closure mit `make e2e-embedded`. Bis dahin sind Dauer, Audit-Zahlen und die
@@ -373,7 +373,8 @@ dasteht.
 - Akzeptiertes Negativ: Asymmetrie bei nicht auswertbarem Modell und `UPDATE_OBJECT` ohne Änderung. Gebunden ruft
   `prepare` den Guard auch ohne Änderung (ein Lesefehler ist `Reject(POLICY_UNAVAILABLE)`, SPEC-388 Nr. 1 a)),
   ungebunden bleibt der Befehl `NO_EFFECT`. Beide ändern keinen Zustand; die ungebundene Komposition entsteht mit
-  `blf-policy` nicht, weil `RightsChangeGuard` Pflichtvertrag ist (SPEC-386 Nr. 4 und Nr. 5, SPEC-401 Nr. 1 und Nr. 4 d)).
+  `blf-policy` nicht, weil `RightsChangeGuard` Pflichtvertrag ist (SPEC-386 Nr. 4 und Nr. 5, SPEC-401 Nr. 1 und
+  Nr. 4 d)).
 - Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). §3 nennt die Dauer des Falls mit Stand.
