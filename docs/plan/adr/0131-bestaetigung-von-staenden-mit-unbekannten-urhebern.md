@@ -1,6 +1,6 @@
 # ADR-0131: Bestätigung von Ständen mit unbekannten Urhebern durch zwei Personen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
@@ -8,7 +8,7 @@
 
 **Voraussetzung der Annahme:** eine angenommene, reviewte Änderung des Lastenhefts (Kontext, „Lastenheft“). Ohne sie
 bleibt diese ADR `Proposed`, und [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) gilt
-unverändert.
+unverändert. Erfüllt am 2026-12-19 mit dem Lastenheft 0.110.0.
 
 **Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils:
 - in Nr. 2 den Halbsatz „Kein Weg entfernt einen Eintrag oder `unknown`“, soweit er `unknown` betrifft;
@@ -266,3 +266,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Freigabe allein beim Security Officer und Restrisiko vom Operator entschieden | Operator |
 | 2026-12-19 | Nach gemeinsamem Review: Sperre im Port, Kennungen der Fälle, Schutzlage, Schärft-Feld deckungsgleich | slice-558 |
 | 2026-12-19 | Abgrenzung zur Sicherheitssperre nach dem Abgleich mit den Change Requests | slice-558 |
+| 2026-12-19 | Accepted: Lastenheft 0.110.0 freigegeben; Freigabe allein durch den Security Officer, Restrisiko aus Komplizin und getäuschtem Security Officer hingenommen | Operator |

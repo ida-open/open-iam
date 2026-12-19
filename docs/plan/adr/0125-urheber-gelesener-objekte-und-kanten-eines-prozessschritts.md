@@ -1,7 +1,8 @@
 # ADR-0125: Wachsende Urhebermengen der Stände, die ein Prozessschritt liest
 
 **Status:** Accepted, teils abgelöst durch [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
-(Nr. 1, Nr. 5 c) und Nr. 6 c) bis e))
+(Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)) und durch [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
+(Nr. 2 für `unknown`, Nr. 4 Obermenge, Konsequenz „`unknown` ohne Ende“ und Verwerfung von Option G)
 
 **Datum:** 2026-12-19
 
