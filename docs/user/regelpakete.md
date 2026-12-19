@@ -310,8 +310,8 @@ wahlfreies Feld.
 
 | `commandType` | `fields` | Wirkung | Ohne Wirkung, wenn |
 |---|---|---|---|
-| `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen; noch nicht verfügbar in der Referenzkomposition | – |
-| `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern; noch nicht verfügbar in der Referenzkomposition | die Werte den gespeicherten gleichen |
+| `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen | – |
+| `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern | die Werte den gespeicherten gleichen |
 | `CREATE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation anlegen | sie besteht |
 | `DELETE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation entfernen | sie nicht besteht |
 | `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht; bei bisherigem Ziel gleich neuem Ziel, wenn die Relation besteht (sie bleibt mit Kennung und Version) |
@@ -325,6 +325,16 @@ wahlfreies Feld.
 - Die Übergabe prüft Befehlsart, Feldnamen und Typen, bei `CREATE_OBJECT` und `UPDATE_OBJECT` auch, dass `properties`
   allein Attribute des Typs `typeId` mit passendem Typ nennt (`PROCESS_DEFINITION_INVALID`). Gehört `objectId` bei der
   Ausführung nicht zu `typeId`, ist das `OBJECT_NOT_FOUND`.
+- `properties` ist bei `CREATE_OBJECT` und `UPDATE_OBJECT` Pflicht und nennt mindestens ein Attribut. Es nennt kein
+  berechnetes Attribut; ein Ausdruck vom Typ `INTEGER` passt auch zu einem Attribut vom Typ `DECIMAL`. Bei einem
+  anderen Befehl gibt es `properties` nicht. `typeId` steht in `schemaRefs`.
+- `UPDATE_OBJECT` schreibt auf die aktuelle Version des Objekts, nicht genannte Attribute bleiben. Gleich heißt gleicher
+  Wert, nicht gleiche Schreibweise: `2.0` und `2.00` sind derselbe Wert. Ein Befehl entfernt keinen Wert. Nennt er ein
+  pseudonymisiertes Attribut, wirkt er stets und ist nie ohne Wirkung. Einen neuen Wert eines pseudonymisierten
+  Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht; der Schritt scheitert mit
+  `PSEUDONYMIZATION_UNAVAILABLE`.
+- Ändert sich das Schema von `typeId` nach der Aktivierung so, dass ein genanntes Attribut fehlt oder nicht mehr passt,
+  lädt das Paket nicht mehr (`RULE_SNAPSHOT_UNAVAILABLE`).
 - Fehlt bei der Ausführung der Wert eines genannten Felds oder Attributs, scheitert der Schritt mit `EVALUATION_ERROR`
   ohne Wirkung. Lassen Sie ein nicht gewolltes Feld weg.
 - Ein Wechsel einer Rolle sind zwei Befehle und zwei Transaktionen: erst beenden, dann zuweisen. Eine Relation mit
@@ -375,6 +385,18 @@ Beispiel eines Schritts:
   "relationTypeId": {"op": "literal", "type": "TEXT", "value": "x_mentor"},
   "sourceId": {"op": "attr", "source": "resource", "name": "$id"},
   "targetId": {"op": "attr", "source": "resource", "name": "x_mentor_id"}
+}}
+```
+
+Beispiel eines Schritts, der ein Attribut des auslösenden Objekts setzt:
+
+```json
+{"stepId": "status", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+  "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+  "objectId": {"op": "attr", "source": "resource", "name": "$id"},
+  "properties": {
+    "x_status": {"op": "literal", "type": "TEXT", "value": "onboarding"}
+  }
 }}
 ```
 

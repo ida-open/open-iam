@@ -193,8 +193,11 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `blf/core/blf-catalog/…/RulePackageCatalog.kt` | update | Prüfung bei Aktivierung gegen den Snapshot von `typeId` mit `blf-rules` (SPEC-401 Nr. 1 e)) |
 | `blf/core/blf-engine/…/ObjectProcessObjectCommands.kt` | neu | Handler `CREATE_OBJECT` und `UPDATE_OBJECT` mit der Prüfung nach SPEC-401 Nr. 2, Muster `ObjectProcessRelationCommands` |
 | `blf/core/blf-engine/…/ObjectComponent.kt` | update | allein Weitergabe an die neue Klasse (Grenze `LargeClass`, §6) |
+| `blf/core/blf-engine/…/ProcessCommandChecks.kt` | neu | Prüfungen, die Relations- und Objektbefehle teilen (auslösende Urheber, aktives Modell, Ziel einer auditierten Abweisung, Ereignisse), aus `ObjectProcessRelationCommands.kt` herausgelöst |
+| `blf/core/blf-engine/…/EngineObjectWriter.kt` | update | ein pseudonymisiertes Attribut eines Prozessbefehls ist stets eine Änderung (SPEC-401 Nr. 1 e) (2)) |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | Übergabe der Werte in `StepInputs` nach b), Rechtezähler für den Objektbefehl |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | bindet die Handler |
+| `referenzanwendung/src/test/…/ProzessBefehleKompositionTest.kt`, `blf/core/blf-engine/src/test/…/InMemory.kt` | update | K2; Aktivierung im Double mit Deklarationen für U12 |
 | `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt 2 ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | `blf/core/blf-rules/src/test/…/RuleCheckerTest.kt`, `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt 3 |
@@ -227,9 +230,9 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | U4 | Attribut nicht am Typ `typeId` | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 a), e) |
 | U5 | Attribut berechnet | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), e) (3) |
 | U6 | Typ des Ausdrucks passt nicht (`TEXT` an `INTEGER`) | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), SPEC-461 Nr. 2 |
-| U7 | `INTEGER`-Ausdruck an `DECIMAL`; `DECIMAL`, `UUID`, `BOOLEAN`, `DATETIME` je an ihrem Typ | zulässig | SPEC-461 Nr. 2, SPEC-460 Nr. 5 |
+| U7 | `INTEGER`-Ausdruck an `DECIMAL`; `DECIMAL`, `UUID`, `BOOLEAN` je an ihrem Typ; `LIST<TEXT>` aus einem gelesenen Attribut | zulässig | SPEC-461 Nr. 2, SPEC-460 Nr. 5 |
 | U8 | `typeId` kein Literal `TEXT` | `PROCESS_DEFINITION_INVALID` | SPEC-462 Nr. 4, SPEC-401 Nr. 1 e) |
-| U9 | `typeId` nicht registriert bzw. nicht in `schemaRefs` | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), SPEC-463 Nr. 1 b) |
+| U9 | `typeId` nicht in `schemaRefs`; in `schemaRefs`, aber nicht registriert | `PROCESS_DEFINITION_INVALID`; `RULE_PACKAGE_REJECTED` am Paket vor der Prozessprüfung | SPEC-401 Nr. 1 e), SPEC-463 Nr. 1 b) |
 | U10 | pseudonymisiertes Attribut | zulässig | SPEC-401 Nr. 1 e) (2) |
 | U11 | Deklaration der Handler | `fields` allein `typeId` bzw. `typeId`, `objectId`; `candidate` | SPEC-401 Nr. 1 e), Nr. 3 b) |
 | U12 | Snapshot ohne das Attribut nach der Aktivierung | Laden `RULE_SNAPSHOT_UNAVAILABLE` | SPEC-463 Nr. 5 |
@@ -253,16 +256,17 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | H14 | Begünstigter ist die Person eines auslösenden Urhebers, C und U | `OWN_ADVANTAGE_REJECTED` mit Audit, kein Objekt bzw. keine Änderung | SPEC-401 Nr. 2, Nr. 3 e) |
 | H15 | Begünstigter ist eine andere Person | Wirkung, Audit `EXECUTED` | SPEC-401 Nr. 2 |
 | H16 | Prüfung auf Vorteile bei U ohne Änderung | die Prüfung läuft vor `NO_EFFECT` | SPEC-401 Nr. 4 d) |
-| H17 | Urheber `unknown` | `CAUSES_MISSING` | SPEC-402 Nr. 8 |
+| H17 | Urheber `unknown` | `CAUSES_MISSING` mit Audit, wie bei den Relationsbefehlen | SPEC-402 Nr. 8 |
 | H18 | `MutationGuard` weist ab | Code des Guards mit Audit | SPEC-401 Nr. 2 |
-| H19 | aktives Modell ohne gebundene Prüfung | `POLICY_UNAVAILABLE` | SPEC-401 Nr. 2, SPEC-386 Nr. 5 |
+| H19 | aktives Modell ohne gebundene Prüfung | `POLICY_UNAVAILABLE` bei einer Änderung; U ohne Änderung bleibt `NO_EFFECT` | SPEC-401 Nr. 2, SPEC-386 Nr. 5 |
 | H20 | `prepare` und `apply` | `prepare` schreibt nichts, `apply` schreibt; `execute` ist beides | SPEC-401 Nr. 3 b) |
 | K1 | Sperrwahl des Rechtezählers | `ADVANCE` bei gezähltem Attribut, sonst `SHARED`, fremde Befehlsart ohne Angabe | SPEC-386 Nr. 6 |
 | K2 | Komposition | beide Handler gebunden, Deklaration im Kern und in `PROZESS_DEKLARATIONEN` | SPEC-401 Nr. 3 b) |
 | K3 | Kern reicht `ObjectValue` an den Handler | `DECIMAL` erreicht den Handler unverändert | SPEC-457 Nr. 1 |
 | K4 | `OWN_ADVANTAGE_REJECTED` am Kern | Instanz `FAILED` ohne Wiederholung | SPEC-401 Nr. 3 e) (3) |
 
-`DATE`, `ENUM` und Listen erreicht ein Ausdruck der gelesenen Teilmenge nicht (U7); H4 und H5 belegen sie am Handler,
+`DATE`, `DATETIME` und `ENUM` erreicht ein Ausdruck der gelesenen Teilmenge nicht, Listen allein über ein gelesenes
+Attribut (U7); H4 und H5 belegen alle Werttypen am Handler,
 die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md).
 
 ### Sätze ohne Fall in diesem Slice
@@ -276,6 +280,10 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 | E2E-055 formaler Bericht | Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
 
 Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
+
+Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
+folgendem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
+sie nicht; ihre Dauer misst die Closure mit `make e2e-embedded`.
 
 ## 4. Trigger
 
