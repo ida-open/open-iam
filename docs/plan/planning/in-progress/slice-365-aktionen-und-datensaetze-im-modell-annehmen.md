@@ -131,7 +131,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Aktionen über `ModelActions`, Ressource `{ recordKind }`, `attributes` je Aktion |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReader.kt` | update | `records` mit `fields` und `links`; jedes Doppel in den sieben Listen abweisen, statt zusammenzulegen |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseRecords.kt` | create | Eintrag von `records`: Felder je Art, Verweise in `links`, `reviewers` als Menge |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Entscheidung über Datensätze nach `SPEC-385` |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Entscheidung über Datensätze nach `SPEC-385`; `resource.<field>` liest `fields` der Anfrage |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/RecordFields.kt` | create | Felder je Datensatzart mit Typ, Textform und Konstanten (`SPEC-383` Nr. 2 a)) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelActionsTest.kt` | create | jede Aktion an jeder Ressource von Regel und Anfrage |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReadTest.kt` | update | KDoc des Aktionsfalls verweist auf `ModelActionsTest` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseRecordsTest.kt` | create | `records`, Ressource `RECORD`, Prüffälle über Datensätze |
@@ -228,6 +229,19 @@ Aussagen-Berührung steht hier gar nicht.
   Mandantenregel auf Datensatz und `{ recordKind }` auf jede Ressource; C05 und C44; Regel `{ recordKind }` abweisen.
   Die Zelle „`O` an einem Objekt eines anderen Typs“ hat keine eigene Mutation: Keine Stelle prüft den Typ je Aktion,
   eine Typprüfung müsste erst gebaut werden; der Fall `OBJECT eines anderen Typs` in `ModelActionsTest` hält sie.
+- Mutationslauf auf dem Endstand (Implementer, 2026-12-19, Wegwerfkopie von Commit `ef0eaa404`, `:blf-policy:test`):
+  42 Mutationen, jede rot: die 29 des ersten Laufs mit den Ankern des Endstands (`ModelCaseReader.checkAction` prüft
+  `in targets`, `ModelCaseReader.kt` und `ModelActions.kt`) und 13 neue: `organisation.read` allein `O`;
+  `organisation.manage` auch `T`; `causes.*` als `O` mit `attributeId`; Feldprüfung je Art in der Bedingung; `state` als
+  `TEXT`; Wertprüfung von `fields`; Konstanten von `ACCESS_REQUEST` bei `CAMPAIGN`; `fields` nicht in die Anfrage;
+  fehlendes Feld mit Wert; Wert außerhalb der Textform als fehlend; Pfad des Doppels auf `recordId`; `only("recordKind")`
+  der Regel-Ressource entfernt (Review F-1); Auswertung liest `fields` nicht.
+- Grenze der Zellen G1 (gemeldet, nicht entschieden): Der Leser der Ausdrücke in `blf-model` nimmt als `name` eines
+  `attr` allein `[a-z][a-z0-9_]{0,39}` und als Literal kein `ENUM`. `resource.offerId` und `resource.relationTypeId`
+  sind damit in keiner Bedingung lesbar, und ein `ENUM`-Feld vergleicht sich allein mit sich selbst oder mit `exists`.
+  Die Zellen „gleicher Wert · anderer Wert“ und „`ENUM` gegen eine Konstante außerhalb seiner Werteliste“ haben keinen
+  Fall; die Fälle lesen `state` und `kind` mit `exists` bzw. mit sich selbst. Die Textform von `offerId` prüft der
+  Prüffall-Leser (`fields`) und die Auswertung, sobald eine Regel das Feld liest.
 
 ### Benannt statt gebaut
 
