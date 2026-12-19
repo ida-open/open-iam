@@ -83,7 +83,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bleibt die Transaktion fortsetzbar ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b),
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)); das halten zwei Fälle der
       Integrationseinheit.
-- [ ] Der Vertragsfall läuft in `make contract-test` grün gegen PostgreSQL und das gebundene Double; eine Mutation des
+- [ ] Der Vertragsfall läuft grün gegen PostgreSQL in der Integrationseinheit von `blf-persistence-postgresql` und gegen
+      das gebundene Double in `make test` (Bericht in `make contract-test`); eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
 ### Abnahme- und Closure-Pflichten
@@ -175,13 +176,31 @@ Modul in eigenem Code wirft (etwa `IdentityRevisions`), sieht keine Bindung. Gru
 `TransactionFailed` innerhalb von `work` und arbeitet weiter (jeder Fänger steht außerhalb von `execute` oder wirft
 weiter).
 
+**Matrix der Abbruchrichtung im Lesegang der Policy** (`PostgresPolicyBudget.isPolicyReadFailure` mit
+`JdbcTransaction.withinPolicyBudget`; Fall „die Abbruchrichtung im Lesegang der Policy folgt Zustand und Zeitpunkt“
+in `PostgresAbortedTransactionTest`, dazu „der Lesegang der Policy bricht ab …“):
+
+| Zustand | Zeitpunkt | Erwartung | Spec-Stelle |
+|---|---|---|---|
+| `08006`, `25P02`, `2D000`, `3B001`, `40002`, `57P01` (je eine Klasse der Liste, `40` ohne `CONFLICT`) | beim Lesen | `SQLException` verlässt das Budget, Abbruch, kein `commit` | SPEC-388 Nr. 7 e); SPEC-441 Nr. 2 a) |
+| `40001`, `55P03`, `23505` (`CONFLICT`, die letzten beiden außerhalb der Klassen) | beim Lesen | Abbruch, kein `commit` | SPEC-388 Nr. 7 e) („kein `CONFLICT`“) |
+| `57014` | beim Lesen | `POLICY_UNAVAILABLE`, Transaktion schreibt fest | SPEC-388 Nr. 7 e); SPEC-441 Nr. 2 a) Ausnahme |
+| `42P01` (außerhalb der Klassen) | beim Lesen | `POLICY_UNAVAILABLE`, Transaktion schreibt fest | SPEC-388 Nr. 7 e) |
+| `42P01` | vor dem Lesen (Abfrage der Frist) | Abbruch, kein `commit` | SPEC-388 Nr. 7 e) („beim Lesen“) |
+| gescheitertes Rückrollen auf den Sicherungspunkt | nach dem Fehler | `TransactionFailed`, Abbruch | SPEC-441 Nr. 2 a) |
+
 **Mutationen je Stelle** (Implementer, 2026-12-19, nach dem Code-Review; je Mutation `make test` bzw. die
-Integrationseinheit in einer Wegwerfkopie des committeten Stands, rot heißt: der genannte Fall schlägt fehl):
+Integrationseinheit in einer Wegwerfkopie des committeten Stands, rot heißt: der genannte Fall schlägt fehl). Das
+Protokoll je Mutation (Ersetzung, Exit, Ursachen und rote Fälle) steht in
+[`docs/reviews/2026-12-19-slice-557-mutationen.md`](../../../reviews/2026-12-19-slice-557-mutationen.md):
 
 | Stelle | Mutation | Roter Fall |
 |---|---|---|
 | `withinPolicyBudget`, `SQLException` | Zweig entfernt | `PostgresAbortedTransactionTest` „der Lesegang der Policy bricht ab …“ (`40001`) |
 | `withinPolicyBudget`, `TransactionFailed` aus `recover` | Zweig entfernt | derselbe Fall, gescheitertes Rückrollen auf den Sicherungspunkt |
+| `TRANSACTION_STATES`, je Glied | ohne `"08"`, `"25"`, `"2D"`, `"3B"`, `"40"` bzw. `"57"` (je eine Mutation) | „die Abbruchrichtung im Lesegang der Policy folgt Zustand und Zeitpunkt“ (der Zustand des Glieds) |
+| `isPolicyReadFailure`, Zeitpunkt | ohne `reading &&` | derselbe Fall (Fehler vor dem Lesen) |
+| `isPolicyReadFailure`, `CONFLICT` | Ausschluss von `CONFLICT` entfernt | derselbe Fall (`55P03`, `23505`) |
 | `SQLException` an einem beobachteten Objekt | Merker entfernt | „jede SQLException an einem beobachteten Objekt …“ und „nach dem Abbruch erreicht kein Aufruf …“ |
 | Sperre nach dem Abbruch | `requireOpen` im Beobachter entfernt | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ |
 | Schließen, `isClosed` und Freigeben nach dem Abbruch | `RELEASING` leer | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ (Ergebnis und erreichte Aufrufe außerhalb des erwarteten Wurfs) |
