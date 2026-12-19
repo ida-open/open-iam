@@ -2,7 +2,9 @@
 
 **Status:** Accepted, teils abgelöst durch [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
 (Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)) und durch [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
-(Nr. 2 für `unknown`, Nr. 4 Obermenge, Konsequenz „`unknown` ohne Ende“ und Verwerfung von Option G)
+(Nr. 2 für `unknown`, Nr. 4 Obermenge, Konsequenz „`unknown` ohne Ende“ und Verwerfung von Option G) und durch
+[ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)
+(Nr. 6 in der Fassung von ADR-0130: Quellen von `unknown`)
 
 **Datum:** 2026-12-19
 
@@ -332,6 +334,7 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Lesart (jede gelesene Änderung), Preis, Bestand ohne Übernahme und Schärfung von ADR-0098 |
 | 2026-12-19 | Referenz-Nachzug: Die Zuweisungslage der Rolle liest SPEC-309 Nr. 3 e), nicht a) (Nr. 5 c)); die Entscheidung bleibt | slice-558 |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0130 (Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)); die übrige Entscheidung gilt | [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
+| 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 6 in der Fassung von ADR-0130: jedes Wiederanwenden eines Eintrags der Ablage ergibt `unknown`); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

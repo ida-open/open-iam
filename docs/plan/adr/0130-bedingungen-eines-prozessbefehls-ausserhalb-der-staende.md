@@ -1,6 +1,8 @@
 # ADR-0130: Bedingungen eines Prozessbefehls außerhalb der Stände
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)
+(Nr. 3, Nr. 5 und Nr. 8)
 
 **Datum:** 2026-12-19
 
@@ -263,6 +265,7 @@ Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen 
 | 2026-12-19 | Proposed, nach der Nachschau: Architekturregel je Einzelschreiber mit Ort im Katalog, Wege `DIRECT` und `REVOKED`, Fall je Weg von `Link`, Folge `Link = unknown` an Identitäten der Einrichtung, Kopf zu Nr. 6 c) und e) | slice-558 |
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Antworten (2) und (3): mit eigener Umsetzung des `PolicyPort` gilt Entscheidung Nr. 7, B7 verworfen; der Altbestand aus der Einrichtung wird hingenommen, der Ausweg ist die Bestätigung nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | 2026-12-19 | Referenz-Nachzug: Die Zeilen `ARCH-NEG-*` stehen im Katalog SPEC-082, nicht in SPEC-081 (`Schärft:` und Nr. 2); die Entscheidung bleibt | slice-558 |
+| 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 3 Schreiber der Angebotslage, Nr. 5 geschützte Attribute, Nr. 8 Zuordnung der Ausnahmen); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

@@ -1,6 +1,6 @@
 # ADR-0132: Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
@@ -203,6 +203,10 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
    ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c)). Tabellen entfernt der Betreiber, das
    Framework führt kein DDL aus.
 
+**Antworten des Operators (2026-12-19):** (1) Option A: eine Schutzlage `Protection { typeId, memberId }` je Mitglied
+nach 2. (2) Ein Schutz, der vor der Einrichtung endete, hinterlässt keinen Träger; das wird als Negativ hingenommen
+(Konsequenzen).
+
 ## Verglichene Alternativen
 
 | Option | Trade-off |
@@ -307,3 +311,4 @@ oder ein laufender Prozess lässt sich technisch gegen das Austragen sperren.
 | 2026-12-19 | Proposed, nach dem Abgleich mit den Change Requests: Wiederanwenden aus der Ablage mit `unknown` (Supersedes ADR-0125 teils), Bindung auch beim Einschränkungsprotokoll, Austragen eines Moduls, Typregel aus ADR-0129 Nr. 7 a) gestrichen | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachschau: Einschränkungsprotokoll im Kern ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, Pflicht der Ablage-Ports über `requiredPorts` (N-1), Austragen in Nr. 3, Negativ je Installation, Grenze des Austragens mit Träger | slice-558 |
 | 2026-12-19 | Proposed, Formnachzug nach der Prüfung (N-5, N-6): `Schärft:` um die Aufzählung der verlangten Ports je IAM-Teilnehmer und `DurableMarkLedger`, Initialisierungsfall der verlangten Ports | slice-558 |
+| 2026-12-19 | Accepted, mit den Antworten (1) Option A, Schutzlage je Mitglied, und (2) Schutz vor der Einrichtung als Negativ hingenommen | Operator |

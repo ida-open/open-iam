@@ -1,6 +1,8 @@
 # ADR-0129: Folgen der Löschung beim Anwenden des Löschprotokolls über den Modulteilnehmer
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)
+(Nr. 7 a))
 
 **Datum:** 2026-12-19
 
@@ -291,3 +293,4 @@ sodass es Urheber führt; oder eine neue Leseform von Ständen nach
 |---|---|---|
 | 2026-12-19 | Proposed | slice-558 |
 | 2026-12-19 | Accepted, U1 (`unknown`) ohne Change Request; Lesart zu Konten bestätigt | Operator |
+| 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 7 a): Bindung nach den Modulen der Datenhaltung statt nach Objekttypen); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
