@@ -66,16 +66,14 @@ die Zusage, folgt der Code. Ist der Wortlaut falsch oder lückenhaft, wird er ko
 **Bündelung:** Beide Fragen liegen in der Auswertung von Bedingungen, die Entscheidung und Änderungsvergleich teilen
 (`ExpressionValues`). Beide entscheidet der Architect vor dem Code. Die dritte Frage aus slice-364 §6 betrifft das
 fehlende Argument unter Vergleich, Logik und `containsItem` (`SPEC-460` Nr. 10 a) gegen `SPEC-385` Nr. 4). Sie trägt
-[slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der dieselbe
-Lesart
-schon festlegt.
+[slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
+der dieselbe Lesart schon festlegt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein fehlendes Argument unter Vergleich, Logik, `containsItem`, `isNull` und `coalesce` —
-  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) legt die Lesart
-  von
-  `SPEC-385` Nr. 4 fest.
+  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
+  legt die Lesart von `SPEC-385` Nr. 4 fest.
 - Keine Gleichheitsauswahl über pseudonymisierte Attribute (`SPEC-238` Nr. 3) —
   [slice-305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
 - Kein Schreiben der Gleichheitsformen (`SPEC-235` Nr. 7 a)) —
