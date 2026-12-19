@@ -49,7 +49,8 @@ import java.util.UUID
  * vorbereitete `NO_EFFECT` zurück. `execute` ist `apply` nach `prepare` in derselben Transaktion.
  *
  * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)); ein Ereignis `REJECTED` tragen die Abweisungen nach
- * SPEC-123 e) und `CAUSES_MISSING`, `RELATION_INVALID` und eine Kennung außerhalb der Form keines.
+ * SPEC-123 e) und `CAUSES_MISSING`; keines tragen `RELATION_INVALID`, auch aus einer Verletzung beim Einfügen,
+ * `OBJECT_VERSION_CONFLICT` beim Entfernen und eine Kennung außerhalb der Form.
  * `PERSISTENCE_UNAVAILABLE`, `ACCESS_DENIED` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
@@ -102,23 +103,26 @@ class ObjectProcessRelationCommands internal constructor(
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             val command = RelationCommand.of(commandType, fields)
-            return try {
-                prepare(tx, context, command, persons)
-            } catch (rejection: AuditedRejection) {
-                val event = mutations.rejectionEvent(tx, context.tenantId, rejection.event)
-                throw CommandRejected(rejection.code.name, event)
-            } catch (failure: BlfException) {
-                if (failure.code !in WITHOUT_EVENT) throw failure
-                throw CommandRejected(failure.code.name)
-            }
+            return rejected(tx, context) { prepare(tx, context, command, persons) }
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             require(prepared is Prepared && prepared.owner === this@ObjectProcessRelationCommands) {
                 "fremder vorbereiteter Befehl"
             }
-            return prepared.noEffect ?: write(tx, prepared)
+            return prepared.noEffect ?: rejected(tx, prepared.context) { write(tx, prepared) }
         }
+    }
+
+    /** Übersetzt die Abweisungen von Vorbereitung und Schreiben in [CommandRejected] (SPEC-401 Nr. 3 e)). */
+    private fun <T> rejected(tx: Transaction, context: ProcessCommandContext, work: () -> T): T = try {
+        work()
+    } catch (rejection: AuditedRejection) {
+        val event = mutations.rejectionEvent(tx, context.tenantId, rejection.event)
+        throw CommandRejected(rejection.code.name, event)
+    } catch (failure: BlfException) {
+        if (failure.code !in WITHOUT_EVENT) throw failure
+        throw CommandRejected(failure.code.name)
     }
 
     /** Ein vorbereiteter Relationsbefehl; [noEffect] ist das Ergebnis ohne Wirkung, sonst schreibt [write]. */
@@ -296,7 +300,9 @@ class ObjectProcessRelationCommands internal constructor(
         )
 
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */
-        private val WITHOUT_EVENT = setOf(ErrorCode.RELATION_INVALID, ErrorCode.SCHEMA_VALIDATION_FAILED)
+        private val WITHOUT_EVENT = setOf(
+            ErrorCode.RELATION_INVALID, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.OBJECT_VERSION_CONFLICT,
+        )
 
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     }

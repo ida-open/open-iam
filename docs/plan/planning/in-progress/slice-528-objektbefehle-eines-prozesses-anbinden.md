@@ -51,6 +51,10 @@ Herkunft: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozes
 (Rückführung „zu groß“ beim Abgleich vor dem Code). Der dortige Eintrag in §6 beschreibt die offene Frage mit den
 Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt sie Punkt für Punkt.
 
+Mitgenommen aus dem Review: Auch der Relationshandler aus slice-380 reicht die Abweisungen seines Ports beim Schreiben
+(`RELATION_INVALID` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen) als `CommandRejected` ohne Ereignis
+(SPEC-401 Nr. 3 e), SPEC-123 e)). `AssignmentGate` schreibt nicht über Objekt- oder Relationsport und bleibt unberührt.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Objektbefehle aus einer Activity (`ProcessCommands`) —
@@ -188,7 +192,8 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 |---|---|---|
 | `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht, SPEC-401 Nr. 4 h) schärft der Architect auf diesem Zweig |
 | `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt` | update | `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
-| Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-engine` `ObjectProcessRelationCommands.kt` samt `ObjectProcessRelationCommandsTest.kt`; `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
+| Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
+| `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` samt `ObjectProcessRelationCommandsTest.kt` | update | Typ der Felder folgt b); Vorbereiten und Schreiben laufen durch dieselbe Übersetzung der Abweisungen, `RELATION_INVALID` und `OBJECT_VERSION_CONFLICT` des Ports werden `CommandRejected` ohne Ereignis (H23, H24) |
 | `blf/core/blf-engine/…/ProcessStepEvaluation.kt` samt `blf-testing` `ProcessStepEvaluationTest.kt` (Test-Task) | update | gibt einem Feld `properties.<attributeId>` jeden Wert, jedem anderen Feld allein ein `TypedValue` ohne unbestimmten oder pseudonymisierten Wert, sonst `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (5), SPEC-462 Nr. 4) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`) |
 | `blf/domain/blf-model/…/RulePackage.kt` | update | `commandStep` liest `CREATE_OBJECT` und `UPDATE_OBJECT` |
@@ -256,6 +261,8 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | H8 | U nennt ein pseudonymisiertes Attribut mit neuem Wert | `CommandRejected` `PSEUDONYMIZATION_UNAVAILABLE` ohne Ereignis und ohne Wirkung (Writer: slice-317) | SPEC-401 Nr. 1 e) (2), Nr. 3 e) |
 | H21 | Wert eines eindeutigen Attributs ist an einem anderen Objekt vergeben, C und U | `CommandRejected` `UNIQUENESS_VIOLATED` ohne Ereignis und ohne Wirkung; am Objekt, das ihn trägt, wirkt U | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3 |
 | H22 | U, der Objektspeicher meldet beim Schreiben einen Versionskonflikt (Double; unter der Sperre real nicht) | `CommandRejected` `OBJECT_VERSION_CONFLICT` ohne Ereignis und ohne Wirkung | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3, SPEC-123 e) |
+| H23 | `CREATE_RELATION` und `REPLACE_RELATION` ohne bisherige Relation, der Relationsspeicher meldet beim Einfügen eine Verletzung (Double) | `CommandRejected` `RELATION_INVALID` ohne Ereignis und ohne Wirkung | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3, SPEC-123 e) |
+| H24 | `DELETE_RELATION`, der Relationsspeicher meldet beim Entfernen einen Versionskonflikt (Double) | `CommandRejected` `OBJECT_VERSION_CONFLICT` ohne Ereignis, die Relation bleibt | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3, SPEC-123 e) |
 | H9 | verwalteter Typ, C und U | `MANAGED_TYPE_WRITE_REJECTED` mit Audit, ohne Wirkung | SPEC-401 Nr. 2, SPEC-123 e) |
 | H10 | U, `objectId` fehlt oder gehört zu einem anderen Typ | `OBJECT_NOT_FOUND` mit Audit | SPEC-401 Nr. 1 a), SPEC-123 e) |
 | H11 | unbekannter `typeId`; unbekanntes oder berechnetes Attribut | `SCHEMA_VALIDATION_FAILED` mit Audit | SPEC-401 Nr. 1 e), SPEC-123 e) |

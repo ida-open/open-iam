@@ -48,6 +48,8 @@ import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -129,6 +131,13 @@ internal class ObjectProcessRelationCommandsTest {
     ) { _, _, relations -> relations.map { false } }
 
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
+
+    /**
+     * Mit [insertViolation] meldet `insert` eine Verletzung `RELATION_INVALID`, mit [deleteConflict] `delete` einen
+     * Versionskonflikt.
+     */
+    private var insertViolation = false
+    private var deleteConflict = false
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
             relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
@@ -141,6 +150,9 @@ internal class ObjectProcessRelationCommandsTest {
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
             requireOwnTenant(tx, tenantId)
+            if (insertViolation) {
+                throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
+            }
             relationRows[relation.relationId] = relation
         }
 
@@ -148,7 +160,7 @@ internal class ObjectProcessRelationCommandsTest {
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
         ): Boolean {
             requireOwnTenant(tx, tenantId)
-            return relationRows.remove(relationId) != null
+            return !deleteConflict && relationRows.remove(relationId) != null
         }
 
         override fun bySource(
@@ -309,6 +321,43 @@ internal class ObjectProcessRelationCommandsTest {
             run(CREATE, fields(LINK, n.id, p.id)))
         assertEquals(1, checked.size)
         assertEquals(1, state.audit.size)
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Einfügen eine Verletzung, weist `CREATE_RELATION` mit [CommandRejected]
+     * `RELATION_INVALID` ohne Ereignis ab, ohne Relation und Audit; ebenso `REPLACE_RELATION` ohne bisherige Relation.
+     * Unter den Sperren des Schritts tritt sie nicht auf; der Fall stellt sie mit dem Speicher-Double.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `eine Verletzung beim Einfuegen ist RELATION_INVALID als Abweisung ohne Ereignis`() {
+        insertViolation = true
+        val missing = UUID(0, 77)
+        for ((commandType, previous) in listOf(CREATE to null, REPLACE to missing)) {
+            val rejection = rejected(commandType, fields(LINK, n.id, p.id, previous))
+            assertEquals("RELATION_INVALID", rejection.reasonCode, commandType)
+            assertNull(rejection.event, commandType)
+        }
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Entfernen einen Versionskonflikt, weist `DELETE_RELATION` mit [CommandRejected]
+     * `OBJECT_VERSION_CONFLICT` ohne Ereignis ab; die Relation bleibt, kein Audit.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `ein Versionskonflikt beim Entfernen ist OBJECT_VERSION_CONFLICT als Abweisung ohne Ereignis`() {
+        relation(LINK, n.id, p.id, UUID(0, 11))
+        deleteConflict = true
+
+        val rejection = rejected(DELETE, fields(LINK, n.id, p.id))
+
+        assertEquals("OBJECT_VERSION_CONFLICT", rejection.reasonCode)
+        assertNull(rejection.event)
     }
 
     /**
