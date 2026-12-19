@@ -7,8 +7,11 @@ import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import java.lang.reflect.Proxy
+import java.sql.Connection
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -138,6 +141,70 @@ class PostgresRecordQueryTest {
             store.find(tx, tenant, TABLE, query),
         )
     }
+
+    /**
+     * Bindung des Abbruchs an `find` mit Sperre: Die Schlüssel ändern sich bei jedem der drei Versuche, `find` meldet
+     * `CONFLICT`, `work` fängt es und kehrt normal zurück. `execute` endet mit einer Ausnahme ohne Fehlercode, und die
+     * Verbindung sieht kein `commit`.
+     *
+     * @spec SPEC-441 Nr. 2 a)
+     * @spec SPEC-441 Nr. 9
+     */
+    @Test
+    fun `instabile gesperrte Seite bricht die Transaktion ab, auch wenn work das CONFLICT faengt`() {
+        val events = mutableListOf<String>()
+        expectKey()
+        expectColumns()
+        repeat(3) { expectAttempt("a", "b") }
+        assertThrows<IllegalStateException> {
+            PostgresUnitOfWork({ connection(events) }).execute(TransactionScope.Tenant(tenant)) { transaction ->
+                val conflict = assertThrows<TransactionFailed> {
+                    store.find(transaction, tenant, TABLE, RecordQuery(limit = 2, lock = LockMode.SHARED))
+                }
+                assertEquals(TransactionFailed.Kind.CONFLICT, conflict.kind)
+            }
+        }
+        assertEquals(listOf("rollback"), events)
+    }
+
+    /**
+     * Ein Versuch, den `find` mit Sperre auf seinen Sicherungspunkt zurückrollt, bricht nicht ab: Nach einem Wechsel
+     * bleibt die Folge im zweiten Versuch gleich, und `execute` schreibt fest.
+     *
+     * @spec SPEC-441 Nr. 2 a)
+     */
+    @Test
+    fun `ein wiederholter Versuch der gesperrten Seite laesst die Transaktion fortsetzbar`() {
+        val events = mutableListOf<String>()
+        expectKey()
+        expectColumns()
+        expectAttempt("a", "b")
+        expectAttempt("b", "b")
+        val page = PostgresUnitOfWork({ connection(events) }).execute(TransactionScope.Tenant(tenant)) { transaction ->
+            store.find(transaction, tenant, TABLE, RecordQuery(limit = 2, lock = LockMode.SHARED))
+        }
+        assertEquals(RecordPage(listOf(record("b", "team", 1))), page)
+        assertEquals(listOf("commit"), events)
+    }
+
+    /** Ein Versuch der gesperrten Seite: liest [first], sperrt es und liest [second]. */
+    private fun expectAttempt(first: String, second: String) {
+        val page = "SELECT * FROM $TABLE WHERE tenant_id = ? ORDER BY id ASC NULLS LAST LIMIT ?"
+        sql.expectQuery(page, listOf("rot", 2), rows(first, "team", 1))
+        sql.expectAdvisory("pg_advisory_xact_lock_shared", "rot $first")
+        sql.expectQuery(page, listOf("rot", 2), rows(second, "team", 1))
+    }
+
+    private fun connection(events: MutableList<String>): Connection = Proxy.newProxyInstance(
+        Connection::class.java.classLoader,
+        arrayOf(Connection::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "commit", "rollback" -> events.add(method.name).let { null }
+            "close", "setAutoCommit", "setTransactionIsolation" -> null
+            else -> error("nicht erwartet: ${method.name}")
+        }
+    } as Connection
 
     /** @spec SPEC-446 Nr. 3 f) und h) · unbekannter Index und unpassende Präfixe Grenzen und Cursor sind Programmfehler */
     @Test

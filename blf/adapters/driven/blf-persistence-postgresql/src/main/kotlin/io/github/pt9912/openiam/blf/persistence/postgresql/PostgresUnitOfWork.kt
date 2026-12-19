@@ -137,9 +137,11 @@ class PostgresUnitOfWork private constructor(
 }
 
 /**
- * Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. Endet ein Aufruf an der Verbindung, einer
- * Anweisung oder einem Ergebnis oder der Lesegang der Policy mit einer `SQLException`, ist sie abgebrochen ([aborted],
- * SPEC-441 Nr. 2 a)), auch wenn `work` den Fehler fängt; die Verletzungen der Speicher folgen aus solchen Fehlern.
+ * Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. Sie ist abgebrochen ([aborted], SPEC-441
+ * Nr. 2 a)), auch wenn `work` den Fehler fängt, nach einer `SQLException` an der Verbindung, einer Anweisung oder einem
+ * Ergebnis (daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet
+ * ([aborting]), und wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet. Was der
+ * Lesegang bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (SPEC-388 Nr. 7 e)).
  * Danach erreicht keine Operation die Datenhaltung: [connectionFor], [withinPolicyBudget] und jede Anweisung über eine
  * schon übergebene Verbindung enden mit einer `IllegalStateException`.
  */
@@ -174,6 +176,9 @@ internal class JdbcTransaction(
         try {
             return budget.read(work)
         } catch (failure: SQLException) {
+            aborted = true
+            throw failure
+        } catch (failure: TransactionFailed) {
             aborted = true
             throw failure
         } finally {
