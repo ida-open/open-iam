@@ -218,7 +218,7 @@ Boundary- und Negative-Kriterien von [LH-FA-50](../../../../spec/lastenheft.md#l
 
 **Benannt statt gebaut:** Doppel innerhalb eines Eintrags (`assignedTo`, `systemRoles`, `owners`, `permissions` von
 `call`, `proposedRelations`) nennt §1 nicht; der Leser legt sie zusammen bzw. nimmt sie an, und kein Satz sagt es.
-Träger: [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md).
+Träger: [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md).
 
 Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfad unter `referenzanwendung/` oder
 `tools/repo/`); der Leser nimmt dieselbe Menge an Modellen an wie vorher.
@@ -367,7 +367,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   allein an einem Typ dieser Art passt, an
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md); Doppel innerhalb eines Eintrags
   (`assignedTo`, `systemRoles`, `owners`, `permissions` von `call`, `proposedRelations`) an
-  [slice-415](../open/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md); die Lese-Regeln des
+  [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md); die Lese-Regeln des
   Berichts in beiden Richtungen an
   [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md),
   das D7 bis D10 als
