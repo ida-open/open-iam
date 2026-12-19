@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
@@ -308,6 +310,88 @@ class ProzessStandwahlPostgresTest {
                     },
                 ),
                 test.outcomes(SELECTION).drop(selectionsBefore),
+                test.payloads(SELECTION).drop(selectionsBefore).any { it?.contains("OWN_ADVANTAGE_FALLBACK") == true },
+            )
+        }
+
+    /**
+     * Fallback-Probe mit `UPDATE_OBJECT` und dem Aufbau [ObjektFallbackFixture]: Der Prozess setzt am Prüfobjekt aus
+     * `x_target` des Subjekts `name` auf `offen` und das tokenisierte `secret` auf seinen gespeicherten Klartext. Ereignis:
+     * P2 (Identität `own`) setzt `x_target` auf das Prüfobjekt, das auf die dritte Identität D zeigt; Instanz I entsteht
+     * mit den Urhebern {P2}. Fremdänderung: P1 (ohne Identität) setzt `x_target` auf das Prüfobjekt, das auf `own` zeigt;
+     * ihre Instanz wartet. I läuft danach: O nennt das Objekt zu D, N das zu `own`. Befehlsobjekt von N ist keine
+     * Identität, also wirkt N. Seine Urheber sind {P2, P1}; `name` gleich `offen` gäbe `own` das Leserecht am Objekt,
+     * also weist die Prüfung N ab. Der Schritt fällt auf O zurück: Das Objekt zu D erhält Version 2 mit `name` `offen`
+     * und derselben Tokenform, sein Token zählt eine Referenz mehr. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N
+     * ohne die Prüfung nicht `NO_EFFECT`, denn eine Änderung ohne geänderten Wert ist kein Vorteil.
+     *
+     * Der Commit von I gleicht dem Commit derselben Instanz ohne Fremdänderung, in der O allein wirkt: Version, Werte und
+     * Tokenreferenz beider Prüfobjekte, Audit `OBJECT_UPDATE`, Einträge der Outbox und Rechtezähler. Allein
+     * `PROCESS_STEP_SELECTION` mit `OWN_ADVANTAGE_FALLBACK` kommt hinzu.
+     *
+     * @spec SPEC-401 Nr. 4 d)
+     * @spec SPEC-401 Nr. 4 h) Fallback-Probe mit Tresorreferenzen
+     * @spec SPEC-401 Nr. 1 e) (2)
+     */
+    @Test
+    fun `die Fallback-Probe mit UPDATE_OBJECT gleicht bei den Tresorreferenzen der alleinigen Ausfuehrung von O`(
+        @TempDir work: Path,
+    ) {
+        val objektUrl = installDerivedSchema("prozess_standwahl_objekt", ObjektFallbackFixture.schema(), work)
+        ObjektFallbackFixture.install(objektUrl)
+        val probe = objektFallback(objektUrl, "prozess-standwahl-objekt-fallback", foreign = true)
+        val alone = objektFallback(objektUrl, "prozess-standwahl-objekt-allein", foreign = false)
+
+        val other = ObjektFallbackFixture.ProbeState(2, TypedValue.Text(ObjektFallbackFixture.OPEN),
+            PseudonymizedValue("T1.${ObjektFallbackFixture.TOKEN_OTHER}"), 2)
+        val own = ObjektFallbackFixture.ProbeState(1, TypedValue.Text(ObjektFallbackFixture.CLOSED),
+            PseudonymizedValue("T1.${ObjektFallbackFixture.TOKEN_OWN}"), 1)
+        assertEquals(ObjektCommit("COMPLETED", other, own, listOf("EXECUTED" to null), 1, 1), alone.commit)
+        assertEquals(emptyList<String>(), alone.selections)
+        assertEquals(alone.commit, probe.commit)
+        assertEquals(listOf("EXECUTED"), probe.selections)
+        assertTrue(probe.fallback, "PROCESS_STEP_SELECTION nennt OWN_ADVANTAGE_FALLBACK")
+    }
+
+    /**
+     * Der Commit einer Instanz der Probe mit `UPDATE_OBJECT`: Status, Zustand der Prüfobjekte zu D ([other]) und zu
+     * `own` ([own]) danach, neue Audit-Ereignisse `OBJECT_UPDATE`, neue Einträge der Outbox und Schritte des
+     * Rechtezählers.
+     */
+    private data class ObjektCommit(
+        val status: String,
+        val other: ObjektFallbackFixture.ProbeState,
+        val own: ObjektFallbackFixture.ProbeState,
+        val audits: List<Pair<String, String?>>,
+        val events: Int,
+        val rights: Long,
+    )
+
+    private data class ObjektLauf(val commit: ObjektCommit, val selections: List<String>, val fallback: Boolean)
+
+    private fun objektFallback(objektUrl: String, name: String, foreign: Boolean): ObjektLauf =
+        ObjektFallbackFixture(objektUrl, name, archive.archive()).use { test ->
+            test.target(test.operatorContext, test.probeOther, "ereignis")
+            if (foreign) test.target(test.otherContext, test.probeOwn, "fremd")
+            val running = test.running()
+            check(running.size == if (foreign) 2 else 1) { "Instanzen $running" }
+            val instance = running.first()
+            if (foreign) test.postpone(running[1])
+            val auditsBefore = test.audits("OBJECT_UPDATE").size
+            val selectionsBefore = test.audits(SELECTION).size
+            val eventsBefore = test.outboxSize()
+            val rightsBefore = test.rights()
+            test.drain()
+            ObjektLauf(
+                ObjektCommit(
+                    test.instanceStatus(instance),
+                    test.probeState(test.probeOther, ObjektFallbackFixture.TOKEN_OTHER),
+                    test.probeState(test.probeOwn, ObjektFallbackFixture.TOKEN_OWN),
+                    test.audits("OBJECT_UPDATE").drop(auditsBefore),
+                    test.outboxSize() - eventsBefore,
+                    test.rights() - rightsBefore,
+                ),
+                test.audits(SELECTION).drop(selectionsBefore).map { it.first },
                 test.payloads(SELECTION).drop(selectionsBefore).any { it?.contains("OWN_ADVANTAGE_FALLBACK") == true },
             )
         }

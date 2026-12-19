@@ -68,6 +68,9 @@ Zwei Fälle setzen mit `UPDATE_OBJECT` `name` eines Prüfobjekts, das auf die Id
 der Rolle `team` Leserecht gibt. Für eine andere Identität wirkt die Änderung mit Audit `EXECUTED`, und der nächste
 Schritt legt mit `CREATE_OBJECT` ein Prüfobjekt an, das danach in PostgreSQL steht. Für die eigene wird der Schritt
 mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit `REJECTED`, `name` unverändert, kein neues Objekt.
+Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
+die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
+Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit

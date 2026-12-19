@@ -202,6 +202,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt 2 ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | `blf/core/blf-rules/src/test/…/RuleCheckerTest.kt`, `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt 3 |
+| `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt 3) |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md` | update | Nutzerdoku, Grenze des Durchstichs, Matrix |
 
 Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
@@ -259,7 +260,7 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | H16 | Prüfung auf Vorteile bei U ohne Änderung | die Prüfung läuft vor `NO_EFFECT` | SPEC-401 Nr. 4 d) |
 | H17 | Urheber `unknown` | `CAUSES_MISSING` mit Audit, wie bei den Relationsbefehlen | SPEC-402 Nr. 8 |
 | H18 | `MutationGuard` weist ab | Code des Guards mit Audit | SPEC-401 Nr. 2 |
-| H19 | aktives Modell ohne gebundene Prüfung | `POLICY_UNAVAILABLE` bei einer Änderung; U ohne Änderung bleibt `NO_EFFECT` | SPEC-401 Nr. 2, SPEC-386 Nr. 5 |
+| H19 | aktives Modell ohne gebundene Prüfung | `POLICY_UNAVAILABLE` bei einer Änderung; U ohne Änderung bleibt `NO_EFFECT` | SPEC-401 Nr. 2, SPEC-386 Nr. 5, Nr. 4 |
 | H20 | `prepare` und `apply` | `prepare` schreibt nichts, `apply` schreibt; `execute` ist beides | SPEC-401 Nr. 3 b) |
 | K1 | Sperrwahl des Rechtezählers | `ADVANCE` bei gezähltem Attribut, sonst `SHARED`, fremde Befehlsart ohne Angabe | SPEC-386 Nr. 6 |
 | K2 | Komposition | beide Handler gebunden, Deklaration im Kern und in `PROZESS_DEKLARATIONEN` | SPEC-401 Nr. 3 b) |
@@ -285,6 +286,41 @@ Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit häl
 Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
 folgendem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
 sie nicht; ihre Dauer misst die Closure mit `make e2e-embedded`.
+
+### Fallback-Probe mit `UPDATE_OBJECT` (SPEC-401 Nr. 4 d) und h))
+
+Fall `die Fallback-Probe mit UPDATE_OBJECT gleicht bei den Tresorreferenzen der alleinigen Ausfuehrung von O` in
+`ProzessStandwahlPostgresTest`, Aufbau `ObjektFallbackFixture` (eigene Datenbank mit Tresorrollen, zwei Mandanten:
+Probe und alleinige Ausführung). Prüftyp `standwahl_probe` mit `name`, tokenisiertem `secret` und Relation auf eine
+Identität. Modell: `object.read` am Prüfobjekt, dessen Relation auf die Identität des Handelnden zeigt und dessen `name`
+`offen` ist (SPEC-386 Nr. 4, ohne Berechtigungsnamen). Prozess: bei jedem `UPDATED` einer Identität `UPDATE_OBJECT` auf
+das Objekt aus `x_target` mit `name` `offen` und `secret` gleich dem gespeicherten Klartext.
+
+| Schritt | Zustand danach | Stelle |
+|---|---|---|
+| Aufbau | Identitäten `own` (Principal P2), D, Subjekt S; Prüfobjekt A → D und B → `own`, je Version 1, `name` `zu`, eigenes Token mit Referenzzahl 1 | SPEC-236 Nr. 2 |
+| P2 setzt `S.x_target = A` | Instanz I, Urheber {P2}, Ereignisversion mit A | SPEC-386 Nr. 8 c) |
+| allein in der Probe: P1 (ohne Identität) setzt `S.x_target = B` | Instanz I' verschoben; S gesperrt mit B | SPEC-401 Nr. 4 b) |
+| I läuft, Probe | O nennt A, N nennt B, Felder verschieden; B ist keine Identität, also wirkt N (Urheber {P2, P1}) | SPEC-401 Nr. 4 c) |
+| `prepare` von N | `name` `offen` an B gäbe `own` (Person von P2) das Leserecht, vorher sicher nicht: `OWN_ADVANTAGE_REJECTED`; kein Zustand, kein Audit | SPEC-386 Nr. 4, SPEC-401 Nr. 4 d) |
+| Rückfall auf O | A → D: kein Vorteil für `own`; `secret` gleich, aber pseudonymisiert, also Änderung: A Version 2, `name` `offen`, Tokenform gleich, Token von A Referenzzahl 2; B unverändert, Referenzzahl 1; ein `OBJECT_UPDATE` `EXECUTED`; `PROCESS_STEP_SELECTION` `EXECUTED` mit `OWN_ADVANTAGE_FALLBACK` | SPEC-401 Nr. 1 e) (2), SPEC-236 Nr. 2, SPEC-401 Nr. 4 d) |
+| I läuft, alleinige Ausführung | O und N nennen A: derselbe Commit ohne Auswahl-Audit | SPEC-401 Nr. 4 c) |
+
+Orakel: Der Commit (Status, Zustand von A und B mit Referenzzahl, neue `OBJECT_UPDATE`, neue Outbox-Einträge, Schritte des
+Rechtezählers) ist in beiden Läufen gleich und gleich dem Zustand der Tabelle. Hinzu kommt allein in der Probe die
+Auswahl mit `OWN_ADVANTAGE_FALLBACK`. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N ohne die Prüfung nicht
+`NO_EFFECT`: Eine Änderung ohne geänderten Wert ist nach SPEC-386 Nr. 4 kein Vorteil. N ändert deshalb `name`.
+
+Mutationen, die den Fall rot machen müssen:
+
+- Der Kern fällt bei `OWN_ADVANTAGE_REJECTED` von N nicht auf O zurück: I ist `FAILED`, A bleibt Version 1.
+- `prepare` hinterlässt Zustand, etwa `addTokenReferences` oder den Schritt des Rechtezählers vor `apply`: Referenzzahl von
+  B oder Schritt des Zählers weicht ab.
+- `forced` im `EngineObjectWriter` entfernt: A bleibt Version 1 mit Referenzzahl 1.
+
+Beobachtet ist der Fall erst an der Closure mit `make e2e-embedded`. Bis dahin sind Dauer, Audit-Zahlen und die
+erwarteten Einträge der Outbox und Schritte des Zählers (je einer) offen. Übersetzt ist er mit
+`compileDurchstichKotlin`.
 
 ## 4. Trigger
 
@@ -334,6 +370,10 @@ dasteht.
   `open-iam-access` (Gruppe in §3, Rückführung in §4).
 - Ändert sich das Schema zwischen Aktivierung und Ausführung (a)), kann ein aktiviertes Paket bei der Ausführung auf
   ein fehlendes Attribut treffen; SPEC-463 Nr. 5 legt den Ausgang fest, und die Matrix in §3 führt ihn als Zelle.
+- Akzeptiertes Negativ: Asymmetrie bei nicht auswertbarem Modell und `UPDATE_OBJECT` ohne Änderung. Gebunden ruft
+  `prepare` den Guard auch ohne Änderung (ein Lesefehler ist `Reject(POLICY_UNAVAILABLE)`, SPEC-388 Nr. 1 a)),
+  ungebunden bleibt der Befehl `NO_EFFECT`. Beide ändern keinen Zustand; die ungebundene Komposition entsteht mit
+  `blf-policy` nicht, weil `RightsChangeGuard` Pflichtvertrag ist (SPEC-386 Nr. 4 und Nr. 5, SPEC-401 Nr. 1 und Nr. 4 d)).
 - Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`). §3 nennt die Dauer des Falls mit Stand.
