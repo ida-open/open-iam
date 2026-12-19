@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.110.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.111.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-19
 
@@ -6969,6 +6969,69 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   das Ergebnisprotokoll nennt Zusammensetzung der Daten, Dauer und Fehler; Gegenprobe: eine entfernte Messung lässt das
   Gate fehlschlagen.
 
+#### LH-QA-44 — Portabilität: Betrieb im nativen Image
+
+- **Anforderung:** Jedes Artefakt des Frameworks nach LH-FA-16 a) außer dem Testkit und den BOMs läuft in einem
+  [nativen Image](#glossar-natives-image) einer Anwendung, und zwar je JDK-Version, die das Artefakt nach LH-RB-01
+  unterstützt, gebaut mit dem Native-Image-Werkzeug von GraalVM für diese JDK-Version und mit der aktuellen
+  Kotlin-Version. Gibt es zu einer dieser JDK-Versionen kein solches Werkzeug, gilt die Anforderung für sie nicht, und
+  der Release-Nachweis weist das aus.
+  - a) Die Anwendung schreibt dafür keine Metadaten zu Reflection, dynamischen Proxies, Ressourcen und Diensten des
+    Frameworks; was das Image davon braucht, bringen die Artefakte des Frameworks mit, bei den Adaptern für PostgreSQL
+    (Persistenz und Ablage) auch für den Datenbanktreiber in der Version, die die Anwenderdokumentation des Release
+    nennt. Das gilt ebenso für die Typmodule der Anwendung (LH-FA-01): Was das Framework braucht, um sie zu lesen,
+    schreibt die Anwendung nicht.
+  - b) Im nativen Image gelten die Zusagen der übrigen Anforderungen wie in einem JVM-Prozess (LH-QA-09): Für
+    dieselben Eingaben entstehen dieselben fachlichen Ergebnisse, Fehler und Fehlercodes wie auf der JVM. Maßstab ist
+    die JVM des JDK, aus dem das Image gebaut ist, in genau dieser Version; „auf der JVM“ meint in dieser Anforderung
+    sie. Das gilt auch für Daten, die das Image beim Bau aus dem JDK übernimmt, etwa die bekannten Zeitzonen und ihre
+    Regeln (LH-FA-32). Fehlt dem Image eine Angabe, die das Framework braucht, endet der betroffene
+    Aufruf mit einem Fehler; ein anderes Ergebnis oder ein anderer Fehler als auf der JVM entsteht daraus nicht.
+    Meldet das Framework diesen Fehler nicht selbst, ist er ein Fehler der Laufzeit im Sinn von LH-QA-31.
+  - c) Den Standard-Truststore übernimmt das Image beim Bau aus dem JDK. Die Anwendung ersetzt ihn zur Laufzeit wie
+    auf der JVM, und die Anwenderdokumentation nennt die Übernahme und den Weg, ihn zu ersetzen.
+  - d) Kann ein Adapter, ein Connector oder eine Integration für ein Anwendungsframework nicht im nativen Image
+    laufen, weil eine Bibliothek, ein Produkt oder das Anwendungsframework, das er bindet, es nicht unterstützt,
+    nennt seine Anwenderdokumentation diese Grenze mit ihrem Grund, und der Release-Nachweis weist sie aus. Eine
+    andere Grenze gibt es nicht; für den BLF-Kern, die IAM-/IGA-Module, die Ports, die Typmodule des Frameworks, die
+    Umsetzung der Policy und die Adapter für PostgreSQL gibt es keine.
+  - e) Nicht zugesagt sind Startdauer, Speicherbedarf und Leistung im nativen Image und der Betrieb mit der vorherigen
+    Kotlin-Version. Nicht Gegenstand sind Code, Ressourcen (auch Regelpakete, die die Anwendung aus dem Klassenpfad
+    lädt), Bibliotheken und Treiber der Anwendung außerhalb des Frameworks und ihre Metadaten, darunter eine andere
+    Version des Datenbanktreibers als die nach a). Das Projekt veröffentlicht kein natives Image.
+- **Messmethode:** In jedem Release und je JDK-Version nach der Anforderung wird die Verdrahtung der Basiskomposition
+  der Referenzanwendung zusätzlich als natives Image gebaut (nativer Lauf), ohne Metadaten der Referenzanwendung zu
+  Klassen des Frameworks und zu ihren Typmodulen. Der native Lauf ist keine weitere Komposition nach §1 c); die
+  Prüfungen je Komposition, darunter LH-QA-05, LH-QA-06, LH-QA-10, LH-QA-21 und LH-QA-34, gelten für ihn nicht, allein
+  diese Messmethode prüft ihn. Er führt die Szenarien der E2E-Matrix (LH-QA-21) aus, die gegen die Basiskomposition
+  laufen, und seine normalisierten Ergebnisse gleichen denen derselben Szenarien auf der JVM nach b). Der native Lauf
+  verwendet den Datenbanktreiber in der Version, die die Anwenderdokumentation des Release nach a) nennt; weicht die
+  Version ab, schlägt die Prüfung fehl.
+  Ein Artefakt, das die Basiskomposition nicht bindet und keine Grenze nach d) trägt, läuft ebenso als natives Image
+  eines eigenen Testaufbaus mit seiner E2E.
+  - Boundary: Ein Testaufbau als natives Image lädt ein Typmodul der Anwendung über dessen Registrierung im
+    Klassenpfad. Es enthält eine Kotlin-Klasse, eine Java-Klasse, die kein Record ist, und einen Java-Record, jede mit
+    zwei Feldern gleichen Typs, dazu jede Ergänzung der Typdeklaration, eine Relation und die Erweiterung eines
+    Frameworktyps mit einem pseudonymisierten Attribut (LH-FA-01, LH-FA-33). Snapshot und Versionskennung gleichen
+    denen auf der JVM.
+  - Negative: Eine Verletzung eines eindeutigen Merkmals, auch eines Textmerkmals, und eine zweite Relation, wo
+    höchstens eine erlaubt ist, ergeben im nativen Image denselben Fehler wie auf der JVM; eine Absicherung des Audits
+    mit jedem Signaturverfahren, das das Release für sie verwendet, ergibt dasselbe Prüfergebnis; eine unbekannte
+    Zeitzone wird ebenso abgewiesen, und eine Zeitzone mit Zeitumstellung ergibt dieselben Kalendertage (LH-FA-32).
+  - Gegenproben: Dem nativen Image eines Testaufbaus fehlt jeweils genau eine Angabe, die das Framework mitbringt:
+    zu einer Ergänzung der Typdeklaration eines Typs der Anwendung, darunter die Pseudonymisierung, zum Namen der
+    Verletzung eines eindeutigen Merkmals, zu einer Ressource des Frameworks und zu einem Proxy der
+    Datenbankverbindung. Der betroffene Aufruf endet jeweils mit einem Fehler; liefert er ein Ergebnis, etwa ein
+    Attribut im Klartext oder eine Verletzung ohne Namen, schlägt die Prüfung fehl. Eine Metadatendatei der
+    Referenzanwendung zu einer Klasse des Frameworks oder ihrer Typmodule, eine Grenze nach d) ohne Eintrag in
+    Anwenderdokumentation und Release-Nachweis und ein fehlender Eintrag zum Truststore in der Anwenderdokumentation
+    lassen die Prüfung fehlschlagen. Eine TLS-Verbindung eines Adapters zu einem Ziel, dessen Zertifikat allein der
+    zur Laufzeit gesetzte Truststore führt, gelingt im nativen Image und wird ohne ihn abgewiesen. Fehlt der native
+    Lauf für eine JDK-Version nach der Anforderung, ohne dass der Release-Nachweis für sie das fehlende Werkzeug
+    ausweist, schlägt die Prüfung fehl.
+  - Das ist ein Release-Gate: Ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert die
+    Veröffentlichung.
+
 ### 4.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
@@ -7657,6 +7720,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-mehrnutzerklasse"></a>Mehrnutzerklasse | Objektklasse eines Provisionierungsziels, deren Rechte mehrere nutzen können (etwa Gruppe, annehmbare Rolle, Dienstkonto); gewöhnliche Benutzerkonten (eine Person, ein Konto) gehören nicht dazu; für Benutzer bei Kubernetes und Entities bei Vault kann der Betreiber je Ziel erklären, dass jeder genau einer Person oder einem Programm gehört, und die Klasse zählt dort dann nicht (LH-FA-05, LH-FA-39) |
 | <a id="glossar-metadaten-api"></a>Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | <a id="glossar-mutation"></a>Mutation | Schreibender Aufruf, der persistierten Zustand ändert (Anlegen, Ändern oder Löschen etwa von Objekten, Relationen oder Zuweisungen); ein lesender Aufruf ist keine. Eine partielle (Teil-)Mutation ist eine Änderung, von der nur ein Teil ihrer Wirkung bestehen bleibt; das Lastenheft schließt sie aus, wo es „keine Mutation“ oder „ohne partielle Mutation“ fordert |
+| <a id="glossar-natives-image"></a>Natives Image | Ausführbares Programm, in das eine Anwendung samt Framework beim Bau vorab übersetzt ist (GraalVM Native Image); es läuft ohne JVM. Reflection, dynamische Proxies, Ressourcen und Dienste stehen darin, soweit der Bau sie erkennt oder Metadaten sie nennen (LH-QA-44) |
 | <a id="glossar-objektinstanz-object-instance"></a>Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | <a id="glossar-objekttyp-object-type"></a>Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
 | <a id="glossar-optionaler-baustein"></a>Optionaler Baustein | Adapter, Connector, Umsetzung der Policy oder Testkit, den ein Anwender nicht einbinden muss (keine Pflichtabhängigkeit seiner Anwendung); „optional“ betrifft allein diese Nutzung, jedes Release liefert den Baustein (LH-FA-16) |
@@ -7858,3 +7922,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.109.0 | 2026-12-17 | Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre: Der Ausweg mit zwei Security Officern verschiedener Personen gilt allein bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel, endgültig fehlend, wenn die Schlüsselverwaltung erreichbar ist und ihn nicht mehr führt; ist die Schlüsselverwaltung nicht erreichbar, wird das Aufheben durch einen wie durch zwei Security Officer ohne Zustandsänderung, auditiert und mit einer Fehlerkennung abgewiesen, nach der der Aufruf wiederholt werden darf, und nach ihrer Rückkehr gilt die Regel für eine prüfbare Angabe (LH-FA-55 e)); neue Kriterien „Negative (Schlüssel zeitweise nicht erreichbar)“ und „Boundary (Schlüssel wieder erreichbar)“, „Negative (Auslöser nicht prüfbar)“ und „Boundary (gemeinsames Aufheben)“ auf ungültige Angabe und endgültig fehlenden Schlüssel beschränkt; Folgeänderungen in LH-FA-32 (`SECURITY_HOLD`), LH-QA-32 (Pflichtfall) und im Glossar (Vier-Augen-Regel, dort auch die Grenze des ungeprüften Auslösers) | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
 | 0.109.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 e) nennt ausdrücklich, dass weder Zeitablauf noch die Zahl der Versuche aus dem Ausfall ein endgültiges Fehlen machen, und verweist nicht mehr auf das Stratum darunter; neues Kriterium „Negative (Ausfall ohne Frist)“; „Boundary (gemeinsames Aufheben)“ verlangt je Fall einen Lauf | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
 | 0.110.0 | 2026-12-19 | Angaben mit nicht feststellbarem Auslöser: Eine berechtigte Person legt die Bestätigung der Angaben eines Objekts, der Zugriffsangebote einer Beziehungsart bzw. des Schutzes eines Merkmals vor, ein Security Officer einer anderen Person gibt sie frei, beide nicht betroffen; danach gelten sie für die bestätigten Werte als auslösende Personen, und die nicht feststellbaren weder als auslösende noch als Handelnde nach h); für frühere Werte bleibt der Auslöser nicht feststellbar (LH-FA-50 m), neue Ausnahme in g)); beim Schutz eines Merkmals ist keine der beiden die Person einer Identität, die das Merkmal trägt; Vorlegen und Freigeben sind entscheidende Handlungen (LH-FA-06 j)), eine vorgelegte Bestätigung einer gesperrten oder ausgetretenen Person wird nicht freigegeben (LH-FA-06 m)); den Auslöser einer Sicherheitssperre bestimmt die Bestätigung nicht; neue Kriterien „Boundary (nicht feststellbarer Auslöser)“, „Negative (Bestätigung durch Betroffene oder dieselbe Person)“, „Negative (früherer Wert)“ und „Negative (Sicherheitssperre)“; Folgeänderung im Glossar (Vier-Augen-Regel) | — |
+| 0.111.0 | 2026-12-19 | Betrieb im nativen Image: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft je unterstützter JDK-Version, zu der es ein Native-Image-Werkzeug von GraalVM gibt, in einem nativen Image, ohne dass die Anwendung Metadaten zu Reflection, Proxies, Ressourcen und Diensten des Frameworks und ihrer Typmodule schreibt; Datenbanktreiber in der dokumentierten Version eingeschlossen; dieselben Ergebnisse und Fehler wie auf der JVM des JDK, aus dem das Image gebaut ist, auch für Zeitzonen, eine fehlende Angabe endet mit einem Fehler; Standard-Truststore zur Laufzeit ersetzbar und dokumentiert; eine Grenze nur bei Adaptern, Connectoren und Integrationen wegen einer gebundenen Bibliothek, eines Produkts oder Anwendungsframeworks, dokumentiert; keine Zusage zu Startdauer, Speicher, Leistung und zur vorherigen Kotlin-Version; Nachweis im nativen Lauf der Basiskomposition, der keine weitere Komposition ist, mit Gegenproben gegen stille Abweichung, abweichende Treiberversion und einen nicht ausgewiesenen fehlenden Lauf (LH-QA-44, neu); Glossar „Natives Image“ | — |
