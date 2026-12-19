@@ -272,3 +272,141 @@ Form je Finding nach dem §Output-Schema des Skills, als Liste statt Tabelle, da
 verlangt) · Ausnahme, die nicht an der allgemeinen Regel steht · Tragende Stelle ohne Fall · Kennung, die nicht
 ankommt · Schärft-Feld deckt bewegte Stellen nicht · Handlung ohne Port · Quantor enger als die Grundmenge ·
 Verweis, der nicht ankommt · falsches Modul im Plan
+
+## Nachschau (eine Runde)
+
+**Gegenstand:** Commit `70ff7b095` auf dem Zweig `slice-558`, gelesen mit `git show 70ff7b095` und am Stand dieses
+Commits: `spec/specification.md`, die Änderung an
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), §3 F01 und §6 von
+slice-558, §2 und §3 von slice-061. Der spätere Commit `e79714680` (Löschprotokoll) berührt `spec/` nicht
+und ist nicht Gegenstand. Dieselbe Rolle, frischer Kontext gegenüber dem Verfasser; die Einschätzungen der
+Commit-Nachricht sind nachgerechnet, nicht übernommen.
+
+### Stand der Findings der ersten Runde
+
+- **R-1 (HIGH): geschlossen.** SPEC-441 Nr. 4 g) (1) legt die Ersatzmenge in den Speicher: `read` ohne Träger liefert
+  sie, und `unite`, `ObjectStore.insert`/`update` und `RelationStore.insert`/`delete` beginnen jeden Träger mit ihr.
+  Damit deckt die Regel jeden Aufrufer (`ObjectWriter`, Zurückschreiben, `DormantRelationWriter`,
+  Zuweisungsschranke), ohne dass ein Aufrufer sie kennen muss; SPEC-402 Nr. 7 b) und h) sagen dasselbe. Die verlangte
+  Abdeckung der Klasse ist am Port erreicht, nicht je Weg. Nachgerechnet am Beispiel der ersten Runde: Die Menge ist
+  `unknown` ∪ {X}. Eine Ausnahme der Wortlaut-Ebene steht unter N-1.
+- **R-2 (MEDIUM): geschlossen.** `SEC-53` (a) bis (g) decken die fünf Lücken je mit benannter roter Mutation:
+  `NO_EFFECT` (b), Schranke ohne Wirkung (d), `DormantRelationWriter` je Art und Weg (c; SPEC-340 Nr. 1 nennt den Fall
+  jetzt), `max` und `$id` des Ziels (e), Ersatz an später angelegten Objekten (f), Einrichtung (g); `PERS-CT-29` prüft
+  das erste Anlegen auf jedem Weg.
+- **R-3 (MEDIUM): teilweise geschlossen.** `PERS-CT-29` steht in der ersten Spalte der Tabelle unter SPEC-441 Nr. 9
+  und ist damit definiert; `stand-cause-store` steht in der Liste der `portId`; die Rückverfolgung von
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) nennt `PERS-CT-01` bis
+  `PERS-CT-29`. Offen: N-2.
+- **R-4 (MEDIUM): geschlossen.** SPEC-446 Nr. 1 führt „Urhebermengen der Stände, Einrichtungsstand“ über
+  `StandCauseStore`; der Einrichtungsstand hat mit `recordSetup` eine Operation.
+- **R-5 (MEDIUM): wie gemeldet teilweise geschlossen**, kein erneuter Befund. Die allgemeine Regel in SPEC-402 Nr. 7 f)
+  und die Zuordnung von Zugriffsschranke und Antrag stehen. Die drei offenen Zuordnungen (vorgemerkte Zugriffe,
+  Verantwortliche des Zielobjekts, geführte und geschützte Attribute) stehen in §6 von slice-558 als offen und gehen an
+  eine Folge-Entscheidung.
+- **R-6 (LOW): geschlossen.** SPEC-402 Nr. 7 f) nennt SPEC-309 Nr. 3 e). Die Zeile in der ADR ist ein
+  Referenz-Nachzug im Sinne von `v7.0.0` · `regelwerk/modul-04-adrs.md` §Nachzug ist keine Überschreibung: Sie
+  berichtigt die Nummer einer Fundstelle, die Entscheidung und ihre Begründung bleiben; die Historie nennt den Nachzug.
+- **R-7 (LOW): geschlossen.** slice-061 §3 führt die Schranken und den Antrag in `open-iam-access`, den
+  `DormantRelationWriter` in `open-iam-identity`. I-1 steht in §6 von slice-558.
+
+### Antworten auf die Prüffragen
+
+- **Ersatzmenge fail-closed:** In den vier genannten Fällen ja.
+  - Bestand: `$id` ist `unknown` (Nr. 7 j)), jede Position und Kantenmenge des Einrichtungsstands beginnt damit.
+  - Später angelegtes Objekt: Ersatz ist die Menge von `$id`, also die Urheber der Anlage (vorbehaltlich N-1).
+  - Zuweisungslage: die Menge von `$id` der Identität, bei einer Identität aus dem Bestand `unknown`.
+  - Fehlender Träger von `$id`: `unknown` (Nr. 7 h) (3)).
+  - Ein Attribut außerhalb des Einrichtungsstands erhält an einem Objekt der Einrichtung `OPERATION`; sein Wert kann
+    erst nach der Einrichtung entstehen, und jeder Schreiber vereinigt sich dazu. Das ist fail-closed. Ein Restfall ist
+    es nicht, solange der Einrichtungsstand des Typs besteht; fehlt er, siehe N-3.
+- **Kennzeichnung des Einrichtungs-`$id` manipulierbar:** Über die Ports nicht. Keine Operation von
+  `StandCauseStore`, `ObjectStore` oder `RelationStore` nimmt eine Kennzeichnung entgegen; allein das Upgrade setzt sie
+  (Nr. 7 j)), und Kundenlogik erreicht keinen Port. Manipulierbar ist dagegen der Einrichtungsstand, auf den die
+  Kennzeichnung wirkt: `recordSetup` liegt am Port, und der erste Aufruf gewinnt (N-3). Der Wortlaut zur Kennzeichnung
+  ist unscharf (N-4).
+- **Beispiel `CAUSES_MISSING`/`FAILED` statt `OWN_ADVANTAGE_REJECTED`:** richtig und fail-closed. Die gelesene Menge
+  ist `unknown` ∪ {X}; nach SPEC-402 Nr. 8 führt eine Instanz mit `unknown` allein entziehende Befehle aus, und
+  `ASSIGN_ROLE` führt sie nach `FAILED` mit `CAUSES_MISSING`. `OWN_ADVANTAGE_REJECTED` setzte voraus, dass U in der
+  Menge steht; `unknown` verdeckt U, nennt ihn aber nicht. Die Rolle entsteht nicht, damit hält
+  [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g). Der Weg bleibt die Zugriffsanfrage (Nr. 7 k)).
+
+### Neue Findings
+
+- **N-1 (MEDIUM) — `$id` beim Anlegen beginnt nach dem Wortlaut mit `unknown`.**
+  - Ort: SPEC-441 Nr. 4 g) (1) gegen SPEC-402 Nr. 7 b) und h) (3).
+  - Befund: g) (1) lässt jeden Weg, der einen Träger anlegt, „auch `ObjectStore.insert`“, mit der Ersatzmenge
+    beginnen. Beim `insert` fehlt der Träger von `$id` des neuen Objekts; seine Ersatzmenge ist nach h) (3) `unknown`.
+    Wörtlich gelesen trägt so jedes später angelegte Objekt `unknown`, und jede Instanz, die es liest, endet `FAILED`.
+    Nr. 7 b) sagt dagegen, die Menge beginne mit den `causes` der Anlage, und h) schließt mit „an einem später
+    angelegten Objekt mit den Urhebern seiner Anlage“.
+  - Folge: fail-closed, aber ein Widerspruch innerhalb der Spezifikation, den ein buchstabentreuer Implementer zur
+    falschen Seite auflöst. Die Prüfform fängt die Fehllesung: `SEC-53` (f) erwartet `OWN_ADVANTAGE_REJECTED`, nicht
+    `CAUSES_MISSING`. Deshalb nicht blockierend.
+  - Verlangt: In g) (1) die Ausnahme nennen: `insert` legt `$id` und jede genannte Position mit den `causes` der Anlage
+    an, ohne Ersatzmenge.
+- **N-2 (MEDIUM, Wiederholung der Klasse „Kennung, die nicht ankommt“) — `StandCauseStore` fehlt in SPEC-299 Nr. 6.**
+  - Ort: Tabelle „`portId` und Vertragsfälle der Driven Ports“ in SPEC-299 Nr. 6; die erste Zeile nennt elf Ports der
+    Persistenz mit `PERS-CT`, `StandCauseStore`/`stand-cause-store` fehlt.
+  - Folge: `OWN-ADAPTER-05` und `make contract-test` prüfen gegen diese Liste, ob ein Driven Port ohne Fall ist. Ein
+    Adapter ohne die Fälle von `stand-cause-store` fällt dort nicht auf.
+  - Verlangt, weil die Klasse in der Nachschau wiederkehrt: nicht nur diese Zeile, sondern jede Liste, die Ports der
+    Persistenz oder ihre `portId` aufzählt, gegen SPEC-441 Nr. 9 halten. Gezählt in diesem Lauf: SPEC-441 Nr. 1 und
+    Nr. 9, SPEC-446 Nr. 1, SPEC-299 Nr. 6, die Liste der Driven Ports in SPEC-279 und die Rückverfolgung von
+    [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); allein SPEC-299 Nr. 6 fehlt.
+- **N-3 (MEDIUM) — Fehlender Einrichtungsstand eines Typs ergibt `OPERATION` statt `unknown`.**
+  - Ort: SPEC-402 Nr. 7 h) (1) und j), SPEC-441 Nr. 4 g) (1).
+  - Befund: `OPERATION` gilt, wenn der Träger von `$id` gekennzeichnet ist und der Einrichtungsstand das Attribut „nicht
+    nennt“. Fehlt der Einrichtungsstand des Typs, nennt er nichts, und jede Position und Kantenmenge eines Objekts der
+    Einrichtung beginnt mit `OPERATION`. Im Beispiel der ersten Runde ergäbe das `OPERATION` ∪ {X}: U fehlt, und die
+    Rolle entstünde. Zwei Wege führen dorthin: Kennzeichnung und `recordSetup` sind nicht als eine Transaktion je
+    Mandant festgelegt; und `recordSetup` liegt am Port, wo der erste Aufruf mit einer zu kleinen Menge gewinnt und der
+    Aufruf der Einrichtung danach nichts ändert.
+  - Folge: fail-open gegenüber der ADR (Bestand ohne Urheber ist `unknown`), allein bei fehlerhafter oder fremd
+    vorweggenommener Einrichtung; kein Weg für Kundenlogik. Deshalb nicht blockierend.
+  - Verlangt: `OPERATION` nur, wenn ein Einrichtungsstand des Typs besteht, sonst `unknown`; Kennzeichnung und
+    Einrichtungsstand in derselben Transaktion je Mandant; in `PERS-CT-29` ein gekennzeichnetes Objekt ohne
+    Einrichtungsstand seines Typs mit dem Orakel `unknown`.
+- **N-4 (LOW) — Wer kennzeichnet, und wie baut der Vertragsfall ein Objekt der Einrichtung.**
+  - Ort: SPEC-441 Nr. 4 g) (1) („kennzeichnet der Speicher“) gegen SPEC-402 Nr. 7 j) („schreibt das Upgrade“);
+    `PERS-CT-29`.
+  - Befund: Der Port hat keine Operation, die einen gekennzeichneten Träger schreibt. `PERS-CT-29` verlangt dennoch
+    Fälle an einem Objekt der Einrichtung, gegen jeden Adapter. Das Mittel des Aufbaus fehlt (vgl.
+    `ContractWriteFaults` in `PERS-CT-28`). Der Fall am später angelegten Objekt nennt außerdem nicht, dass er ein
+    Attribut außerhalb des Einrichtungsstands liest; ohne das bleibt die Mutation „`OPERATION` ohne Kennzeichnung“
+    grün.
+  - Verlangt: eine Formulierung, wer kennzeichnet; das Mittel des Testkits für den Einrichtungsstand; im Fall am später
+    angelegten Objekt ein Attribut außerhalb des Einrichtungsstands und die Mutation „`OPERATION` ohne Kennzeichnung“.
+
+### Negativbefunde der Nachschau
+
+- **Decken-Regel (`spec/`, hinzugefügte Zeilen):** geprüft, ohne Befund: keine ADR-, Slice-, Wellen- oder F-Kennung,
+  kein Commit-Hash.
+- **Widerspruch zu Lastenheft oder ADR durch die Korrekturen:** geprüft, ohne Befund außer N-3: Die allgemeine Regel in
+  Nr. 7 f) erweitert keine Zusage über die ADR hinaus (die ADR verlangt Mengen für jede Befehlsprüfung, die einen
+  Stand liest). Die Zuordnung der Zugriffsschranke liest die Angebotsfelder als Positionen, auch bei Freigabe zu
+  zweit; das ist fail-closed.
+- **Accepted-ADR:** geprüft, ohne Befund: Die Änderung an der ADR ist eine Zeile im Text und eine Zeile Historie,
+  beide zur Nummer einer Fundstelle.
+- **Mandanten:** geprüft, ohne Befund: `StandKey` trägt jetzt `typeId`, `recordSetup` nimmt `tenantId`;
+  `PERS-CT-29` behält zwei Mandanten mit denselben Kennungen.
+- **Parallele Arbeit:** geprüft, ohne Befund: `70ff7b095` berührt keine Stelle des Löschprotokolls; der Commit des
+  anderen Laufs (`e79714680`) berührt `spec/` nicht.
+
+### Summary der Nachschau
+
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 0 |
+| MEDIUM | 3 (N-1, N-2, N-3) |
+| LOW | 1 (N-4) |
+| INFO | 0 |
+
+**Verdikt:** blockiert nicht mehr. R-1, R-2, R-4, R-6 und R-7 sind geschlossen, R-3 bis auf N-2, R-5 wie gemeldet
+offen mit Folge-Entscheidung. N-1 bis N-4 sind keine Blocker nach dem Adaptions-Block: N-1 fängt die Prüfform, N-3 ist
+fail-open allein bei fehlerhafter Einrichtung. Alle vier sind kleine Satzkorrekturen und gehören in slice-558, bevor
+slice-061 startet.
+
+**Finding-Klassen der Nachschau:** Kennung, die nicht ankommt (Wiederholung, Abdeckung der Klasse verlangt) ·
+allgemeine Regel ohne Ausnahme für die Anlage · Bedingung, deren Fehlen als „nennt nicht“ gelesen wird · Vertragsfall
+ohne Mittel des Aufbaus
