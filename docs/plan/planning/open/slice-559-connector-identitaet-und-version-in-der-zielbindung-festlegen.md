@@ -113,6 +113,23 @@ entscheidet dieser Slice. Es steht hier sinngemäß vollständig:
   Aufhebung auf (§3 Nr. 3) und für `iam` mit eigener Freigabe (§3 Nr. 6). Die nicht erbetenen Punkte bleiben als
   akzeptierte Negative ausgeschlossen (§3 Nr. 7).
 
+**Eingang — zweite Rückmeldung von Open NET (2026-12-19), nach Lesen dieses Plans.** Auch das ist Material eines
+Dritten. Es sind drei Hinweise ohne bindende Wirkung, gegen die Spezifikation geprüft in §3 Nr. 9 bis 11:
+
+- *Zu Festlegung Nr. 2:* Sie stoppt auch Entzüge. Bei abweichender Version gibt es keinen Schreibaufruf, also auch
+  keinen einschränkenden; während eines Adapterwechsels liefe kein Entzug. Vorschlag von Open NET: Einschränkende
+  Aufrufe (Entzug, Sperre, Löschen) laufen weiter, wenn der neue Connector die Operation im Deskriptor als sicher
+  meldet; sonst geht der Auftrag nach `QUARANTINED` mit Meldung, ohne stilles Warten.
+- *Zu Festlegung Nr. 3:* Sie kann Ressourcen verwaisen lassen. Der Weg über `PROPOSED` muss die `bindingId` erhalten,
+  sonst hängen Aufträge, Ressourcen und Eigentumsnachweise an der alten Bindung. Vorschlag: Dieselbe Bindung wechselt
+  den Zustand; neu sind nur Version, Vorlage und Freigabe, und ein Fall prüft das.
+- *Zu Festlegung Nr. 4:* Offen sei, wie eine Schreibsperre nach `SPEC-677` Nr. 3 aufgehoben wird, solange die Bindung
+  nicht `ACTIVE` ist. Vorschlag: erst nach der Freigabe der neuen Version, gestützt auf deren Garantie; bis dahin
+  bleibt die Sperre, und Entzüge laufen nach dem ersten Hinweis.
+
+Open NET verweist dabei auf einen eigenen Review-Bericht, der nicht im Repo liegt; seine Kennungen nennt dieser Plan
+nicht.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bau, Fälle und Tags: Ports, Zustände, Prüfungen und die neuen Vertragsfälle baut
@@ -153,9 +170,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       verglichene Alternativen. Ihr `Schärft:` nennt die Stellen nach §3, ihre Fitness Function sind die neuen
       Vertragsfälle und `make port-signaturen-check`. Der ADR-Index ist nachgezogen. Den Wechsel auf `Accepted` gibt
       der Mensch nach dem Spec-Review frei.
-- [ ] **Spezifikation und Sicht:** `spec/specification.md` trägt die Festlegungen Nr. 1 bis 8 aus §3 an den Stellen
-      der Datei-Tabelle, mit Historie-Zeile ohne ADR- oder Slice-Verweis. Die Zeile von
-      [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) in der
+- [ ] **Spezifikation und Sicht:** `spec/specification.md` trägt die Festlegungen Nr. 1 bis 8 und die Entscheidungen
+      zu Nr. 9 bis 11 aus §3 an den Stellen der Datei-Tabelle, mit Historie-Zeile ohne ADR- oder Slice-Verweis. Die
+      Zeile von [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) in der
       Anforderungsmatrix ist nachgezogen. Zeigt die Sicht die Zuordnung von Connector und Bindung, sind `ARC-222` und
       `ARC-223` nachgezogen; sonst nennt §7 den Grund.
 - [ ] **Bau-Zellen in slice-541:** §3 von
@@ -234,6 +251,46 @@ Aussagen-Berührung steht hier gar nicht.
 8. **Nebenbefund:** „Produkt, Version“ in `SPEC-678` Nr. 2 meint das Zielprodukt, nicht den Connector. Die neue Stelle
    trennt beide Bedeutungen.
 
+**Zu entscheiden** (zweite Rückmeldung von Open NET, §1; geprüft gegen die Spezifikation, Empfehlung des Planners; die
+Entscheidung trifft der Architect vor dem Schreiben der Stellen und hält sie hier fest):
+
+9. **Entzüge bei abweichender Version.** *Befund:* Der Hinweis trifft zu, und schon heute. Eine Bindung, die nach Nr. 1
+   `BLOCKED` ist, stoppt nach `SPEC-677` Nr. 2 a) jeden Schreibaufruf mit `BINDING_NOT_ACTIVE`, auch einen
+   einschränkenden; Nr. 2 tut dasselbe je Versuch. Die Spezifikation kennt das Gegenmuster schon: Unter der
+   Restore-Sperre laufen einschränkende Operationen sofort (`SPEC-677` Nr. 2 f),
+   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j)). Für `iam` bleibt die
+   Bindung nach Nr. 6 `ACTIVE`, aber die Prüfung je Versuch hielte Entzüge zwischen Instanzen verschiedener Version an.
+   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) nennt diesen Fall nicht unter den
+   Ausnahmen, für die ein Entzug ausbleiben darf. Damit trägt l) den Hinweis für `iam`.
+   [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h) betrifft den
+   Notfallentzug von Identitätsnachweisen, nicht Schreibaufrufe der Provisionierung, und trägt hier nicht. *Grenze des
+   Vorschlags:* „Der Deskriptor meldet die Operation als sicher“ genügt nicht. Nach `SPEC-678` Nr. 2 zählt eine
+   behauptete Garantie ohne bestandene Vertragsfälle als `NONE`, und
+   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) verlangt vor jedem
+   Schreibaufruf die technische Ausführungsberechtigung einschließlich Zielbindung. *Empfehlung:* Ist eine Bindung
+   allein mit `blockedCode = CONNECTOR_VERSION_CHANGED` gesperrt oder weicht die Version je Versuch ab, laufen
+   einschränkende Aufträge (`SPEC-677` Nr. 1 a)) weiter. Bedingung ist, dass die neue Version die Operation und die
+   Garantie nach `SPEC-678` Nr. 2 mit bestandenen Fällen trägt; die übrigen Prüfungen nach Nr. 2 b) bis g) gelten
+   unverändert. Sonst geht der Auftrag nach `QUARANTINED` und wird gemeldet. Erweiternde und neutrale Aufträge bleiben
+   gesperrt. Die ADR begründet, warum ein einschränkender Aufruf durch eine nicht freigegebene Version zulässig ist,
+   weil e) sonst entgegensteht. Ein Fall prüft den Entzug bei abweichender Version, ein zweiter die Quarantäne ohne
+   Nachweis.
+10. **`bindingId` beim Weg über `PROPOSED`.** *Befund:* Der Hinweis trifft zu. `TargetBinding` trägt `bindingId` und
+    `version` (`SPEC-675` Nr. 3), Aufträge, Ressourcen und Eigentumsnachweise hängen an der Bindung. Ob
+    `proposeBinding` eine bestehende `bindingId` erneut vorlegen darf, sagt `SPEC-675` Nr. 5 nicht. Für `iam` hält
+    `SPEC-674` Nr. 4 d) die `bindingId` beim Upgrade schon fest. *Empfehlung:* Dieselbe Bindung wechselt den Zustand
+    `BLOCKED` → `PROPOSED` → `ACTIVE` mit `expectedVersion`. Neu sind allein Connector-Version, `proposedBy` und
+    `approvedBy`; `bindingId`, `target`, `scope` und `classes` bleiben. Eine Änderung von Ziel oder Bereich ist eine
+    neue Vorlage mit Prüfung der Überschneidung. Ein Fall prüft, dass Aufträge und Eigentumsnachweise nach der
+    Freigabe an derselben `bindingId` weiterlaufen.
+11. **Schreibsperre, solange die Bindung nicht `ACTIVE` ist.** *Befund:* Offen. `SPEC-677` Nr. 3 hebt eine Sperre
+    allein durch den Nachweis nach der Garantie des Connectors auf; `RESUME` nach Nr. 5 hebt keine ohne ihn auf. Mit
+    welcher Version der Nachweis gelesen wird, während die Bindung gesperrt ist, sagt keine Stelle. *Empfehlung:* Die
+    Aufhebung ist erst nach der Freigabe der neuen Version möglich und stützt sich auf deren Garantie (Nr. 4); bis
+    dahin bleibt die Sperre. *Grenze des Vorschlags:* Ein Entzug derselben Ressource läuft nach Nr. 9 nicht, solange
+    die Schreibsperre besteht. `SPEC-677` Nr. 3 lässt keinen Auftrag der Ressource schreiben, auch keinen
+    einschränkenden, und Nr. 9 ändert das nicht. Die Stelle sagt das ausdrücklich, und ein Fall prüft es.
+
 **Zustandsraum (vorläufig, für Satztabelle und Bau-Zellen):**
 
 | Achse | Stände |
@@ -246,6 +303,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Connector je `(domainId, targetKind)` | keiner · einer · zwei |
 | Garantie des neuen Connectors bei offener Schreibsperre | dieselbe · schwächere |
 | Freigebende Person | andere als die vorlegende · dieselbe |
+| Art des Auftrags (Nr. 9) | einschränkend · erweiternd · neutral |
+| Garantie der neuen Version für die einschränkende Operation (Nr. 9) | mit bestandenen Fällen · nur behauptet |
+| `bindingId` beim erneuten Vorlegen (Nr. 10) | dieselbe, Ziel und Bereich gleich · dieselbe, Ziel oder Bereich geändert |
+| Schreibsperre der Ressource (Nr. 11) | keine · besteht, Bindung gesperrt · besteht, Bindung wieder `ACTIVE` |
 
 **Bau-Zellen für §3 von `slice-541`** (je mit der Mutation, die rot werden muss):
 
@@ -256,6 +317,8 @@ Aussagen-Berührung steht hier gar nicht.
 - `iam` bleibt `ACTIVE` mit Befund `CONNECTOR_VERSION_CHANGED`.
 - Ein zweiter Connector je `(domainId, targetKind)` ist ein Startfehler.
 - Mutation „Prüfung je Versuch entfernt“ wird rot.
+- Nach der Entscheidung zu Nr. 9 bis 11 kommen deren Fälle dazu: Entzug bei abweichender Version, Quarantäne ohne
+  Nachweis, dieselbe `bindingId` nach der Freigabe, Schreibsperre bis zur Freigabe.
 
 ## 4. Trigger
 
@@ -275,8 +338,8 @@ liegt.
   Nr. 1 bis 4 und 6 bis 8.
 - `in-progress` → `open` (blockiert): Das Spec-Review stellt fest, dass
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und i) die Sperre
-  bei Abweichung nicht tragen. Dann braucht es eine eigene, reviewte Änderung des Lastenhefts; der Slice wartet, bis
-  sie freigegeben auf `main` liegt.
+  bei Abweichung oder die Ausnahme für einschränkende Aufträge nach §3 Nr. 9 nicht tragen. Dann braucht es eine
+  eigene, reviewte Änderung des Lastenhefts; der Slice wartet, bis sie freigegeben auf `main` liegt.
 
 ## 5. Closure-Trigger
 
@@ -311,6 +374,17 @@ Die vier offenen Punkte beim Anlegen hat der Architect am 2026-12-19 bewertet (�
 - Bestandsbindungen ohne Version und Downgrade? — **Ausgang:** entfallen durch die Bewertung: Die Version ist
   Pflichtfeld ab dem ersten Schema der Bibliothek. Eine Bindung ohne Version gilt außer bei `iam` als abweichend und
   wird gesperrt. Der Vergleich ist exakte Textgleichheit, auch ein Downgrade sperrt (Festlegung Nr. 1).
+
+Offene Punkte aus der zweiten Rückmeldung von Open NET (§1). Die Entscheidung des Architects steht aus; bis zur
+Closure trägt jeder einen Ausgang:
+
+- Laufen einschränkende Aufträge bei abweichender Version weiter, und unter welchem Nachweis (§3 Nr. 9)? Die
+  Empfehlung verlangt eine Garantie mit bestandenen Fällen statt einer Meldung im Deskriptor. Die ADR begründet sie
+  gegen [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e). Trägt e) sie
+  nicht, gilt die Rückführung `in-progress` → `open` nach §4.
+- Behält der Weg über `PROPOSED` die `bindingId`, und was gilt bei geändertem Ziel oder Bereich (§3 Nr. 10)?
+- Wie wird eine Schreibsperre aufgehoben, solange die Bindung gesperrt ist, und wie verhält sich das zu Entzügen
+  derselben Ressource (§3 Nr. 11)?
 
 Risiken:
 
