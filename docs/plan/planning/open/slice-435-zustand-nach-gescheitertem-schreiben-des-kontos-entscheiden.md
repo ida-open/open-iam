@@ -43,22 +43,13 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   Schreiben von VERIFIED zählt …“, „ein dauerhafter Fehler beim Schreiben des Kontos endet nach den lesenden
   Wiederholungen in der Quarantäne“.
 
-Der Slice zieht die Entscheidung nach. **Festgelegt** (slice-558 §3, F43, 2026-12-18): Lesart 1 in `SPEC-119` Nr. 3
+Der Slice zieht die Entscheidung nach. **Festgelegt** (slice-558 §3, F43, 2026-12-18) in `SPEC-119` Nr. 3
 und `SPEC-253` Nr. 10 c). Scheitert die Transaktion des Übergangs nach `VERIFIED`, bleibt ein Auftrag aus
 `RECONCILING` dort; aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf nach `RECONCILING`, ohne ihn nach
 `RETRYABLE`. Jede dieser Wiederholungen zählt gegen `PROVISIONING_MAX_READ_RETRIES`, danach `QUARANTINED` mit
-`RETRIES_EXHAUSTED`. Lesart 2 ist verworfen, weil
-der Versuch Zielwirkung hatte, Lesart 3, weil weder Zustand noch Kante neu ist. Die Lesarten bei Aufnahme:
-
-1. **Spezifikation gilt:** Code und die fünf Fälle ändern sich auf `RECONCILING` (oder den Zustand, den der Architect
-   nennt).
-2. **Code gilt:** `SPEC-253` Nr. 10 c) nennt den Zustand, den der Code setzt; die Fälle bleiben, der Satz ist
-   Fortschreibung der Spezifikation.
-3. **Entscheidung mit Architektur-Wirkung:** Berührt die Wahl die Zustandsmaschine über diesen Satz hinaus (Übergänge
-   nach `RECONCILING`, Sicht der Betreiber), steht sie in einer ADR, und die Spezifikation folgt ihr.
-
-Bis zur Entscheidung tragen die fünf Fälle bei `SPEC-253` Nr. 10 c) allein den Teil, den ihr Freitext nennt (Konto und
-Übergang in einer Transaktion, Zählung der lesenden Wiederholungen); sie belegen den Zustand nicht gegen den Satz.
+`RETRIES_EXHAUSTED`. Code und die fünf Fälle ändern sich danach auf `RECONCILING`; heute tragen sie bei `SPEC-253`
+Nr. 10 c) allein den Teil, den ihr Freitext nennt (Konto und Übergang in einer Transaktion, Zählung der lesenden
+Wiederholungen).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -66,8 +57,8 @@ Bis zur Entscheidung tragen die fünf Fälle bei `SPEC-253` Nr. 10 c) allein den
   Zustand nicht; ein Widerspruch dort wäre ein Change Request.
 - Keine anderen Fälle von `SPEC-253` Nr. 10 c) — die übrigen Fälle (Atomarität, Lease-Verlust) tragen den Satz ohne
   Zustand und stehen nicht im Widerspruch.
-- Kein Tag-Umbau der Testquellen — die Tags stehen seit slice-423; dieser Slice ändert sie nur, wenn die Entscheidung es
-  verlangt.
+- Kein Tag-Umbau der Testquellen — die Tags stehen seit slice-423; die fünf Fälle tragen danach den Zustand nach
+  `SPEC-253` Nr. 10 c), ihre Tags bleiben.
 
 ## 2. Definition of Done
 
@@ -76,9 +67,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Angleichung: Code und die fünf Fälle (oder allein die Spezifikation bei Lesart 2) stimmen mit der Entscheidung
-  überein; je Lesart wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen Arbeitsbaum rot
-  gesehen.
+- [ ] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
+  und ohne schreibenden Aufruf) wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen
+  Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -98,12 +89,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-119` Nr. 3, `SPEC-253` Nr. 10 c)) | gelesen | festgelegt (Lesart 1) |
-| `iam/application/open-iam-provisioning/src/main/` (`OrderProcessor`, `OrderStateMachine`) | update | `verifiedNotWritten` nach Lesart 1 |
-| `iam/application/open-iam-provisioning/src/test/` (`KontoTest`, `FehlerwegeKontoTest`) | update | die fünf Fälle (Zustand) nach Lesart 1, ein Fall ohne schreibenden Aufruf (`RETRYABLE`) |
+| `spec/specification.md` (`SPEC-119` Nr. 3, `SPEC-253` Nr. 10 c)) | gelesen | festgelegt in slice-558 (F43) |
+| `iam/application/open-iam-provisioning/src/main/` (`OrderProcessor`, `OrderStateMachine`) | update | `verifiedNotWritten` nach `SPEC-253` Nr. 10 c): `RECONCILING` statt `RETRYABLE` |
+| `iam/application/open-iam-provisioning/src/test/` (`KontoTest`, `FehlerwegeKontoTest`) | update | die fünf Fälle (Zustand) nach `SPEC-253` Nr. 10 c), ein Fall ohne schreibenden Aufruf (`RETRYABLE`) |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: die Mutation „anderer Zustand nach gescheitertem Schreiben“ je Weg (mit und ohne schreibenden Aufruf).
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F43) ist eingearbeitet; die Lesarten bei
+  Aufnahme und die von ihnen abhängigen Zeilen entfallen.
 
 ## 4. Trigger
 
@@ -114,9 +107,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Lesart 3 verlangt eine ADR mit weiterer Zustandsmaschine-Wirkung; dann trennt der
-  Planner die ADR ab.
-- `in-progress` → `open` (blockiert): Die Lesart verlangt eine Änderung des Lastenhefts.
+- `in-progress` → `next` (zu groß): Die Angleichung berührt die Zustandsmaschine über `verifiedNotWritten` hinaus
+  (weitere Übergänge nach `RECONCILING`); dann trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): Ein Fall zeigt, dass `SPEC-253` Nr. 10 c) einer Zusage aus
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) widerspricht; dann wartet der Slice auf den
+  Change Request.
 
 ## 5. Closure-Trigger
 

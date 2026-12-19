@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
-ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Hauptcode und Double nach den Festlegungen wie
+die übrigen Träger der Welle (etwa
 [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -313,10 +313,9 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
-  Slice den Tag, nicht den Fall.
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — sie steht je Nummer als Festlegung in slice-558 §3
-  (F49 bis F69).
+- Keine Fälle über die hinaus, die die Festlegung je Nummer nennt (slice-558 §3, F49 bis F69, Spalte „Erwartung für
+  den Bau“).
+- Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
 - Kein Tag für Bestandsfälle ohne Kennung, die ein Satz der Spezifikation trägt — das trägt
   [slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
@@ -341,9 +340,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`, `SPEC-401`, `SPEC-445`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
-      den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
-      aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
+      der festgelegten Stelle, oder er entfällt bzw. bleibt ohne Tag, wo die Festlegung es nennt (Nr. 13 nach F62,
+      Nr. 19 nach F67). Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -367,10 +366,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 13 bis 15, ihre KDocs und Tags |
 | `blf/core/blf-security/src/test/` (`AuditCheckpointSignaturesTest`, `ChainedAuditWriterTest`, `SecurityTest`) | update | die Fälle der Nummern 9 bis 12, ihre KDocs und Tags |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`) | update | die Fälle der Nummern 1 und 3 bis 8, 16 und 17, ihre KDocs und Tags |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update (bedingt) | Nr. 19, Orakel des direkten Ports und Abgrenzung der Altform nach der Entscheidung |
-| `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
-| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
-| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update (bedingt) | Nr. 20, Kennung der Fälle zu `due` und ihre Tags nach der Entscheidung |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update | Nr. 19 (F67): Fall über den registrierten Pfad beider Bindungen mit Gegenfall im zweiten Mandanten; der Fall auf der Altform bleibt ohne Tag |
+| `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F49 bis F69 in slice-558 §3 (etwa `Resource` nach F51, `AuditLog.append` nach F50); vor dem Code nennt §3 je Nummer die Datei |
+| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Nr. 18 (F49): `keineOperationTraegtEineVoreinstellung` erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, `PORTS` führt sie alle; KDoc und Tag `SPEC-341` Nr. 10 |
+| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update | Nr. 20 (F68): die Fälle zu `due` tragen `PERS-CT-12` nach `SPEC-441` Nr. 6 |
 | `blf/testing/blf-testing/src/main/` (`TenantRegistryContract.kt`), `blf/testing/blf-testing/src/testFixtures/` (Double des Mandantensatzes) | update | Nr. 17, zwei gleichzeitige `insert` desselben Mandantensatzes in `PERS-CT-11` (slice-558 §3, F66) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -392,9 +391,10 @@ Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, 
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls nach sich; dann
-  trennt der Planner sie ab.
-- `in-progress` → `open` (blockiert): Eine Lesart verlangt eine Änderung des Lastenhefts (Change Request).
+- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls über die
+  Prüfungen im Konstruktor (F51) hinaus nach sich; dann trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): Ein Fall widerspricht einer Festlegung so, dass sie eine Änderung des
+  Lastenhefts verlangt (Change Request).
 
 ## 5. Closure-Trigger
 

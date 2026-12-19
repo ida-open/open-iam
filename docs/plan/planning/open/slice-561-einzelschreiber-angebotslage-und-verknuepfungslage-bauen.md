@@ -158,7 +158,7 @@ in `done/`; `StandCauseStore` und die Pflichtangabe `causes` stehen damit auf `m
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Policy-Bedingung (dritter Liefer-Punkt) verlangt eine
-  Änderung am Vertrag des `PolicyPort`; dann geht sie in einen eigenen Slice und an den Architect (B7 in
+  Änderung am Vertrag des `PolicyPort`; dann geht sie in einen eigenen Slice mit Festlegung vor dem Code (B7 in
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)).
 - `in-progress` → `open` (blockiert): Ein Weg ändert `iam_access_grant` oder `iam_source_link`, der in
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 2 bzw. Nr. 4 nicht steht

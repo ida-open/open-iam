@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
-ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Hauptcode und Double nach den Festlegungen wie
+die übrigen Träger der Welle (etwa
 [slice-444](../done/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -51,34 +51,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die
-Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
-Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3,
-V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3), von slice-407 (Nr. 9) und von slice-153
-(Nr. 10: §6, drittes Risiko) aufgefallen;
+**Ziel:** Je Stelle aus der Liste unten steht die Festlegung bei der Nummer (slice-558 §3); der Slice gleicht Code,
+Fälle und Tags an sie an: Der Fall prüft, was die festgelegte Stelle sagt, oder er entfällt mit der Festlegung als Ziel
+der Umzugsbilanz (Nr. 6). Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4:
+Abweichungen 1 bis 3, V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3), von slice-407 (Nr. 9)
+und von slice-153 (Nr. 10: §6, drittes Risiko) aufgefallen;
 dort bekam keine eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet. Die KDocs der
 Fälle nennen die Festlegung und das Ist
-(„die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Entscheidung löst sie
-auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
+(„die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Angleichung löst sie
+auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
 
 1. **Altbestand mit `subjects` beim Löschen:** `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject wird
    auch bei unbekanntem Wertanteil entzogen“ legt ein `ObjectUpdate` mit leerer Wertemenge und einem Altbefehl mit
    `subjects=[id]` an und erwartet den Entzug des Digests. `SPEC-443` Nr. 7: „Das Löschen eines Objekts entfernt den
-   Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind.“ Lesart A: Die Spezifikation nennt
-   auch Aufzeichnungen, die das Objekt in `subjects` führen, ohne bekannten Wertanteil. Lesart B: Der Fall bleibt Ist
-   ohne Tag.
-   **Festgelegt** (slice-558 §3, F70, 2026-12-18): mit `SPEC-443` Nr. 7: Maßgeblich ist `subjects` (`SPEC-440` Nr. 6
+   Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind.“
+   **Festgelegt** (slice-558 §3, F70, 2026-12-18) in `SPEC-443` Nr. 7: Maßgeblich ist `subjects` (`SPEC-440` Nr. 6
    e)). Das Löschen entzieht den Digest jeder Aufzeichnung des Mandanten, deren `subjects` das Objekt nennen, auch eines
    Altbestands ohne Wert des Objekts im Inhalt; eine Aufzeichnung eines anderen Mandanten mit derselben `objectId`
    behält ihren Digest. Der Fall trägt diese Stelle und bekommt den Gegenfall im anderen Mandanten.
 2. **Quelltyp ohne Profil:** `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen, bevor sie einen
    Wert belegen“ erwartet `OPERATOR_BINDING_INVALID` für eine Quellbindung mit unbekanntem `adapterType` (`ghost`).
    `SPEC-357` Nr. 2 nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler
-   der Komposition, weder diesen Fall noch den Code. Lesart A: Nr. 2 nennt den Fall mit Code. Lesart B: Der Fall bleibt
-   Ist ohne Tag. Dieselbe Nummer entscheidet
+   der Komposition, weder diesen Fall noch den Code. Dieselbe Nummer entscheidet
    [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) (Q1, Quellprofil unter der Kennung eines
    ausgelieferten Connectors); beide Entscheidungen fallen zusammen.
-   **Festgelegt** (slice-558 §3, F46, 2026-12-18): Lesart A mit `SPEC-357` Nr. 2. Eine Quellbindung, deren
+   **Festgelegt** (slice-558 §3, F46, 2026-12-18) in `SPEC-357` Nr. 2. Eine Quellbindung, deren
    `adapterType` weder `csv` noch `successfactors` ist und unter dem die Komposition kein Quellprofil übergibt, ist
    ungültig (`OPERATOR_BINDING_INVALID`); der Fall trägt den Tag. Q1: Ein Quellprofil unter der Kennung eines
    Connectors bleibt zulässig, weil eine Quellbindung nie einen Connector wählt.
@@ -86,18 +83,16 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    „verschiedene historische Versionen …“) hält fest, dass ein Ladeaufruf die Historie einer Version einmal liest,
    jeder Folgeaufruf neu liest und nach einer früh gescheiterten Unterschrift keine spätere Version gelesen wird.
    `SPEC-336` Nr. 4 nennt die Schlüsselhistorie („Entfernte Schlüssel bleiben in der Schlüsselhistorie“), keine Zahl der
-   Lesungen. Lesart A: Die Spezifikation nennt die Zahl. Lesart B: Die Fälle prüfen nur das Ergebnis
-   (`RULE_PACKAGE_INTEGRITY_FAILED`), nicht die Zahl.
-   **Festgelegt** (slice-558, 2026-12-18): Lesart B mit `SPEC-336` Nr. 4. Jeder Lade- oder Aktivierungsaufruf liest den
+   Lesungen.
+   **Festgelegt** (slice-558, 2026-12-18) in `SPEC-336` Nr. 4. Jeder Lade- oder Aktivierungsaufruf liest den
    übernommenen Stand in eigener Transaktion, die Zahl der Lesungen ist offen. Die Fälle prüfen das Ergebnis und dass
-   ein im Stand entfernter Schlüssel beim nächsten Aufruf wirkt, nicht die Zahl. Verworfen: Lesart A, weil die Zahl
-   der Lesungen innerhalb eines Aufrufs das Ergebnis nicht ändert.
+   ein im Stand entfernter Schlüssel beim nächsten Aufruf wirkt, nicht die Zahl.
 4. **Gewöhnliche Ausnahme des Adapters im Vertragsbericht:** `ContractReportTest` „ein Fall mit Ausnahme des Adapters
    ist FAIL mit dem Namen der Ausnahme“ trägt `@spec SPEC-087`. `SPEC-087` nennt `java.lang.Error` am Aufruf als
    `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
    Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
-   steht dort nicht. Lesart A: `SPEC-087` nennt sie. Lesart B: Der Fall verliert den Tag und bleibt Ist.
-   **Festgelegt** (slice-558 §3, F72, 2026-12-18): Lesart A mit `SPEC-087` und `SPEC-299` Nr. 2 d) (1): Nicht
+   steht dort nicht.
+   **Festgelegt** (slice-558 §3, F72, 2026-12-18) in `SPEC-087` und `SPEC-299` Nr. 2 d) (1): Nicht
    erreichbare Infrastruktur zeigen allein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, eine Ausnahme
    aus Fabrik oder Mittel des Aufrufers, das Ende einer Frist und die Probe der Testinstanz an (`ERROR`, die Probe auch
    statt `PASS`). Die Probe ist `ContractEnvironment.reachable()` am Aufbau; das Testkit ruft sie vor und nach dem Fall,
@@ -113,11 +108,10 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `PSEUDONYMIZATION_UNAVAILABLE`“; `SPEC-240` Nr. 1 verlangt `release` je Token jeder Version (den Erfolgsweg prüft
    der Fall nicht). Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` („Schlüssel oder Tresor
    nicht verfügbar“) und `SPEC-235` Nr. 4 („Ist die Pseudonymisierung nicht möglich, scheitert die Mutation …“); keine
-   der Stellen nennt den ungebundenen Tresor. Lesart A: Eine der Stellen nennt den ungebundenen Tresor als Ausfall.
-   Lesart B: Der Fall bleibt Ist ohne Tag.
-   **Festgelegt** (slice-558, 2026-12-18): Lesart A mit `SPEC-236` Nr. 5. Ein ungebundener Tresor, wo die Operation
+   der Stellen nennt den ungebundenen Tresor.
+   **Festgelegt** (slice-558, 2026-12-18) in `SPEC-236` Nr. 5. Ein ungebundener Tresor, wo die Operation
    einen braucht, ist ein fehlgeschlagener Aufruf: `PSEUDONYMIZATION_UNAVAILABLE`, Historie unverändert. Der Fall trägt
-   den Tag `SPEC-236`. Verworfen: Lesart B, weil sonst ein Löschen ohne Freigabe der Token durchginge.
+   den Tag `SPEC-236`.
    Dieselbe Stelle `SPEC-236` Nr. 5 entscheidet
    [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und Nr. 13,
    Tresor in den Objektpfaden der Engine); beide Entscheidungen fallen zusammen.
@@ -127,35 +121,30 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    `participantRequired` als Markierung des Zieltyps, `SPEC-253` Nr. 12 d) `@ParticipantRequired` für `identity`; eine
    Folge der Markierung für die Löschung nennt kein Satz (gesucht: `participantRequired`, Löschanbindung,
    Modulteilnehmer in `SPEC-440`, `SPEC-253`, `SPEC-341`, `SPEC-125`; `SPEC-253` Nr. 10 d) und `SPEC-341` Nr. 1 nennen
-   die Kennzeichnung `teilnehmerpflichtig` und die Initialisierung ohne Teilnehmer, nicht die Löschung). Lesart A: Die
-   Folge steht in der Festlegung. Lesart B: Der Fall bleibt Ist ohne Tag. Die Zeile von `wave-005-iam` der Roadmap führt
-   das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell als Bau-Aufgabe (Trigger: Start
-   des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung gehört vor diesen Bau.
-   **Festgelegt** (slice-558 §3, F47, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 i). Die Markierung weist keine
-   Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus, über
-   `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)) nach dem angenommenen
-   `ADR-0126`. <!-- d-check:ignore (abgelöste ADR) -->
-   Handelnde, Audit und Rückfluss in die Prüfung auf eigene Vorteile legt die angenommene
-   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) fest; bis zu ihrer
-   Annahme entsteht für `removing` kein Code;
-   beim Anwenden des Löschprotokolls läuft `removing` nicht (`SPEC-125` g) (1)). Der Fall mit Ziel F47 entfällt in
-   der Umzugsbilanz, und der Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
+   die Kennzeichnung `teilnehmerpflichtig` und die Initialisierung ohne Teilnehmer, nicht die Löschung). Die Zeile von
+   `wave-005-iam` der Roadmap führt das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell
+   als Bau-Aufgabe (Trigger: Start des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung
+   gehört vor diesen Bau. **Festgelegt** (slice-558 §3, F47, 2026-12-18) in `SPEC-440` Nr. 6 i). Die Markierung weist
+   keine Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus,
+   über `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)); Handelnde, Audit und Rückfluss in die
+   Prüfung auf eigene Vorteile legt
+   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) fest (`SPEC-440` Nr. 6 i)
+   (1) bis (6)); beim Anwenden des Löschprotokolls läuft `removing` nicht (`SPEC-125` g) (1)). Der Fall mit Ziel F47
+   entfällt in der Umzugsbilanz, und der Bau-Slice der Zeile `wave-005-iam` belegt die Löschung.
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
    des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
    der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
-   (`held == 0`), nennt kein Satz. Lesart A: `SPEC-455` Nr. 7 nennt die Folge nach dem Fall. Lesart B: Die Zusicherung
-   ist Ist des Doubles, der Tag trägt allein die erste. Denselben Fall macht
+   (`held == 0`), nennt kein Satz. Denselben Fall macht
    [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
    unter Last stabil, ohne die Zusicherung zu
    ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
-   **Festgelegt** (slice-558 §3, F73, 2026-12-18): Lesart A mit `SPEC-455` Nr. 7: „Keine Blockade“ heißt, kein Aufrufer
+   **Festgelegt** (slice-558 §3, F73, 2026-12-18) in `SPEC-455` Nr. 7: „Keine Blockade“ heißt, kein Aufrufer
    des Ports wartet auf Empfänger oder Puffer, auch nicht nach dem Ende des Falls.
 8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar
    und gegen das Double keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
    bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
-   wann ein `teil` steht. Lesart A: `SPEC-299` Nr. 2 c) nennt den Bericht des Doubles ohne `teil`. Lesart B: Der zweite
-   Teil ist Ist; der Tag trägt allein den ersten.
-   **Festgelegt** (slice-558 §3, F74, 2026-12-18): Lesart A mit `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
+   wann ein `teil` steht.
+   **Festgelegt** (slice-558 §3, F74, 2026-12-18) in `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
    genannten Bedingungen; ein Fall, der seine ganze Zeile prüft, und ein nicht ausführbarer Fall führen keines.
 9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) „Vormerkungsquelle
    liefert allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass `planned` eine `SCHEDULED`-Vormerkung
@@ -164,37 +153,39 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    Katalog und Prüfungen behandelten einen Datensatz mit `validTo` ≤ `now` als beendet; `SPEC-315` Nr. 6 nennt
    Berichte, Prüfungen der Schranke und die Sollzustandsberechnung. `planned` nennt keine der Stellen (Suche in
    `spec/specification.md` nach `planned`, `PlannedRelationSource`, `vorgemerkt`, `validTo`, `beendet`, `Vormerk`).
-   Lesart A: `SPEC-388` Nr. 1 e) (2) nennt das Ende: Eine Vormerkung mit `validTo` ≤ `now` liefert `planned` nicht; der
-   Katalog braucht dafür eine Uhr der Umsetzung oder einen Zeitpunkt. Lesart B: Der Fall ist Ist der ausgelieferten
-   Quelle ohne Tag; die Vormerkung bleibt bis zum Lauf der Zeitsteuerung in `planned`. Der Katalogfall `PRS-CT-01`
-   prüft allein den Zustand und entscheidet das nicht.
-   **Festgelegt** (slice-558 §3, F48, 2026-12-18): Lesart A mit `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`
-   (`RightsChange.at`); allein die Prüfung auf eigene Vorteile ruft `planned`, eine Entscheidung liest keinen
-   vorgemerkten Zugriff ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein
-   vorgemerkter Zugriff mit `validTo` ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`;
-   `RecordPlannedAccess` und der Fall der Quelle folgen.
+   Der Katalogfall `PRS-CT-01` prüft allein den Zustand und entscheidet das nicht.
+   **Festgelegt** (slice-558 §3, F48, 2026-12-18) in `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`; es rufen allein
+   die Prüfung auf eigene Vorteile mit `RightsChange.at` (`SPEC-386` Nr. 4 c)) und die Prüfung eigener Vorteile in
+   Zielen mit dem Prüfzeitpunkt, den `DerivedEffectGuard.check` einmal je Aufruf aus `Clock` liest (`SPEC-404` Nr. 3
+   a)). Eine Entscheidung liest keinen vorgemerkten Zugriff
+   ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein vorgemerkter Zugriff mit `validTo`
+   ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`; `RecordPlannedAccess` und der Fall der
+   Quelle folgen.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
     Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von
     `ProcessStepPort` mit vorgegebenen Antworten und Aufrufjournal, „der Aufrufer die Engine“, und in a) die
     Wartezeit; Neustart und Erreichbarkeit nennt kein Satz. `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7 führen die
-    Mittel ihrer Fälle. Lesart A: Nr. 12 nennt die beiden Mittel und ihre Wirkung, wie die Nachbarstellen. Lesart B:
-    Die Mittel sind Ist des Testkits; Nr. 12 verweist für sie auf die öffentliche Schnittstelle des Testkits.
+    Mittel ihrer Fälle.
     Register: `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
-    **Festgelegt** (slice-558 §3, F75, 2026-12-18): Lesart A mit dem neuen `SPEC-454` Nr. 12 f): Der Einstieg der Fälle
+    **Festgelegt** (slice-558 §3, F75, 2026-12-18) in dem neuen `SPEC-454` Nr. 12 f): Der Einstieg der Fälle
     verlangt `ProcessEngineFixture` mit `restart()` und `setReachable(erreichbar)`; ohne sie lässt er sich nicht rufen,
     die Signatur bleibt. Wirft ein Mittel, ist der Fall `ERROR` (nicht ausführbar, `SPEC-081`).
 
 Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
-die Entscheidung löst sie auf oder ergänzt die Nummer (Regel 7 des Eintrags „seit slice-424“ in
+die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
 `wave-011-testabdeckung` §5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
-  Slice den Tag, nicht den Fall.
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — sie steht je Nummer als Festlegung bei der Nummer
-  (slice-558).
+- Keine Fälle über die hinaus, die die Festlegung je Nummer nennt — bei Nr. 3 prüfen die Fälle das Ergebnis, nicht die
+  Zahl der Lesungen.
+- Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
+- Kein Code für `MutationParticipant.removing` (Nr. 6) — er gehört zum Bau-Slice der Zeile `wave-005-iam`, der das
+  Löschen einer Identität über ihr IAM-Modul baut; hier entfällt allein der Fall.
+- Kein Aufrufer `DerivedEffectGuard` von `planned` (Nr. 9) — ihn baut
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) mit der Signatur aus diesem
+  Slice.
 - Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
   [slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
 - Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
@@ -212,9 +203,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`, `SPEC-087`, `SPEC-236`,
       `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`, `SPEC-454`), ohne ADR und
       Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
-      den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
-      aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
+      der festgelegten Stelle, der Fall zu Nr. 6 entfällt mit Ziel F47 in der Umzugsbilanz. Eine Mutation je geänderter
+      Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -236,15 +227,21 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558) |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
-| `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/`, `blf/testing/blf-testing/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update (bedingt) | Nr. 10: KDoc von `ProcessEngineFixture` nennt die Festlegung nach der Lesart; die Signatur bleibt |
-| `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update (bedingt) | Nr. 9: Tag oder Anpassung je Lesart; bei Lesart A mit Uhr oder Zeitpunkt im Katalog |
+| `blf/core/blf-security/src/main/`, `blf/core/blf-catalog/src/main/`, `blf/core/blf-engine/src/main/` | read | Nr. 1, 2 und 5 bestätigen das Ist (F70, F46, `SPEC-236` Nr. 5); ein roter Fall ist eine Planänderung |
+| `blf/testing/blf-testing/src/testFixtures/` (Doubles, `MemoryAccessSources`) | update | Nr. 1 Gegenfall im anderen Mandanten, Nr. 7 kein gehaltener Aufrufer nach dem Fall, Nr. 8 kein `teil`, Nr. 9 `planned` mit `at` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update | Nr. 10: KDoc von `ProcessEngineFixture` nennt Pflicht und Wirkung der Mittel nach `SPEC-454` Nr. 12 f); die Signatur bleibt |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AccessSources.kt`, `tools/repo/ports/signaturstand.txt` | update | Nr. 9: `planned` nimmt `at` (`SPEC-388` Nr. 1 e) (2)); Signaturstand mit `make port-signaturen-schreiben` |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard`) | update | Nr. 9: ruft `planned` mit `RightsChange.at` (`SPEC-386` Nr. 4 c)) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PlannedRelationSourceContract.kt` | update | Nr. 9: `PRS-CT-01` mit `validTo` gleich `at` (nicht geliefert) und nach `at` (geliefert) |
+| `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update | Nr. 9: `RecordPlannedAccess` mit `at`, der Fall der Quelle mit Tag `SPEC-388` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
-| `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Vor dem Code: Die Festlegung je Nummer ist die Erwartung; wo slice-558 §3 eine rote Mutation nennt (F46 bis F48,
   F70, F72 bis F75), sieht der Lauf sie in einem eigenen Arbeitsbaum rot.
+- **Planänderung 2026-12-19** (Planner): Die Festlegungen aus slice-558 sind je Nummer eingearbeitet; die Lesarten
+  bei Aufnahme und die bedingten Zeilen in §3 entfallen, §3 nennt die Änderung je Nummer. Nr. 9 ändert die Signatur
+  von `planned` in `blf-api`; den zweiten Aufrufer baut slice-523.
 
 ## 4. Trigger
 
@@ -263,9 +260,10 @@ liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fal
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls nach sich; dann
-  trennt der Planner sie ab.
-- `in-progress` → `open` (blockiert): Eine Lesart verlangt eine Änderung des Lastenhefts (Change Request).
+- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls über die Signatur von
+  `planned` (Nr. 9) und `ContractEnvironment` (Nr. 4) hinaus nach sich; dann trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): Ein Fall widerspricht einer Festlegung so, dass sie eine Änderung des Lastenhefts
+  verlangt (Change Request).
 
 ## 5. Closure-Trigger
 

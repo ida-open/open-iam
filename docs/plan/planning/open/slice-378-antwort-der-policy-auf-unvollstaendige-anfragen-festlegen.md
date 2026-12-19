@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 c) · `SPEC-385` Nr. 3 und Nr. 7.
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 c), h) und Nr. 8 · `SPEC-385` Nr. 3 und Nr. 7 c).
 
 **Verantwortlich:** —
 
@@ -31,27 +31,19 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Spezifikation legt fest, was die Policy auf drei Anfragen antwortet, die etwas nennen, was Sicht oder
-Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Architect-Durchgang** drei Punkte fest:
+**Ziel:** Die Policy antwortet auf drei Anfragen, die etwas nennen, was Sicht oder Frage nicht tragen, nach den
+festgelegten Stellen (slice-558 §3, F38 bis F40); Code und Fälle in `blf-policy` folgen:
 
-- Eine Anfrage mit `active` wahr für eine Identität, die die Sicht nicht kennt. `SPEC-382` Nr. 1 c) setzt `active`
-  nur für eine vorhandene Identität.
-- `explicit` an einer Frage außerhalb von `attribute.*` und `relation.*`. `SPEC-385` Nr. 7 nennt es allein für
-  Attribute und Relationen; offen ist, ob es dort ohne Wirkung bleibt, die Anfrage abweist oder wirkt.
-- Eine Relationsfrage ohne Ziel oder mit einem Ziel, das die Sicht nicht kennt: `DENY` oder `FAILED`, mit welcher
-  Kennung.
-
-**Festgelegt** (slice-558 §3, F38, 2026-12-18): Der erste Punkt steht in `SPEC-382` Nr. 1 c) und Nr. 8 mit
-`POL-CT-24`: Eine Identität, die im Mandanten der Anfrage nicht vorhanden ist, auch eine, die allein in einem
-anderen Mandanten aktiv ist, wird bei jedem Wert von `active` verweigert, mit derselben Entscheidung wie eine, die
-in keinem Mandanten vorhanden ist; E07 wird rot.
-
-**Festgelegt** (slice-558 §3, F39 und F40, 2026-12-19): Der zweite und dritte Punkt stehen in `SPEC-382` Nr. 1 h) und
-Nr. 8 mit `POL-CT-25`, Verweis in `SPEC-385` Nr. 7 c). Eine `PolicyRequest` mit `explicit` bei einer Aktion außerhalb
-von `attribute.*` und `relation.*` und eine Frage `relation.*` ohne `relationTypeId` oder `targetId` lassen sich
-nicht bilden (`IllegalArgumentException`); E35 wird rot. Ein Ziel, das im Mandanten der Anfrage nicht vorhanden ist,
-auch allein in einem anderen Mandanten, verweigert jede Umsetzung (`DENY`) mit derselben Entscheidung wie ein Ziel in
-keinem Mandanten.
+- Identität: `SPEC-382` Nr. 1 c) und Nr. 8 mit `POL-CT-24`. Eine Identität, die im Mandanten der Anfrage nicht
+  vorhanden ist, auch eine, die allein in einem anderen Mandanten aktiv ist, wird bei jedem Wert von `active`
+  verweigert, mit derselben Entscheidung wie eine, die in keinem Mandanten vorhanden ist; E07 wird rot.
+- `explicit` und Relationsfrage: `SPEC-382` Nr. 1 h) und Nr. 8 mit `POL-CT-25`, Verweis in `SPEC-385` Nr. 7 c). Eine
+  `PolicyRequest` mit `explicit` bei einer Aktion außerhalb von `attribute.*` und `relation.*` und eine Frage
+  `relation.*` ohne `relationTypeId` oder `targetId` lassen sich nicht bilden (`IllegalArgumentException`); E35 wird
+  rot.
+- Unbekanntes Ziel: Ein Ziel, das im Mandanten der Anfrage nicht vorhanden ist, auch allein in einem anderen
+  Mandanten, verweigert jede Umsetzung (`DENY`) mit derselben Entscheidung wie ein Ziel in keinem Mandanten
+  (`SPEC-382` Nr. 1 h)).
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
@@ -64,8 +56,8 @@ unbekannt ohne `active`. `explicit` gesetzt und nicht gesetzt, je Art der Frage.
 fehlend und unbekannt. Je Zelle sind Ergebnis und Kennung erwartet, unter einer Erlaubnis und unter einem Verbot.
 
 **Bündelung:** Alle drei sind Lücken derselben Frage: Was antwortet die Policy, wenn die Anfrage etwas nennt, das
-Stand oder Sicht nicht tragen? Ein Architect-Durchgang über `SPEC-382` Nr. 1 und `SPEC-385` legt sie in einem Zug fest;
-die Fälle stehen in `ModelDecisionTest` und `TenantModelPolicyTest`. Kein vorhandener Slice trägt diese Stellen.
+Stand oder Sicht nicht tragen? `SPEC-382` Nr. 1 und Nr. 8 tragen die Antworten; die Fälle stehen in `ModelDecisionTest`
+und `TenantModelPolicyTest`. Kein vorhandener Slice trägt diese Stellen.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
 `MutationConditionReader` aus;
@@ -73,14 +65,15 @@ die Fälle stehen in `ModelDecisionTest` und `TenantModelPolicyTest`. Kein vorha
 Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses Slice an der
 Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung. Nicht
 mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle durch
-`RightsChangeGuard.check`. Ändert die Festlegung allein die Antwort auf die Anfrage und nicht die Auswertung einer
-Bedingung, entfällt der Abgleich; §7 nennt das.
+`RightsChangeGuard.check`. Ändert eine festgelegte Stelle allein die Antwort auf die Anfrage und nicht die Auswertung
+einer Bedingung, entfällt der Abgleich; §7 nennt das.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
   eine solche Anfrage stellen darf, ist nicht Gegenstand.
-- Keine Änderung am Lastenheft — alle drei Punkte sind technische Festlegungen.
+- Keine Änderung an Lastenheft und Spezifikation — alle drei Punkte sind festgelegt (`SPEC-382` Nr. 1 c), h) und
+  Nr. 8, `SPEC-385` Nr. 7 c)).
 - Kein Aufwand der Relationsauswertung — [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 
 ## 2. Definition of Done
@@ -90,13 +83,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Die Antwort zur Identität steht in `SPEC-382` Nr. 1 c) und Nr. 8 (`POL-CT-24`); die Antworten zu
-      `explicit` und zur Relationsfrage stehen in `SPEC-385`, festgelegt nach dem Merge von slice-556.
+- [ ] Vertragsfälle: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
+      `blf-policy`.
 - [ ] Fälle: Je Zelle der Matrix ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit
-      genau einer Erwartung nach der Festlegung, unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot.
-- [ ] Code: `blf-policy` folgt der Festlegung; jedes Glied der geänderten Bedingungen ist einzeln mutiert in einem
-      eigenen Arbeitsbaum (`AGENTS.md` §6).
+      genau einer Erwartung nach `SPEC-382` Nr. 1 c) oder h), unter einer Erlaubnis und einem Verbot; E07 und E35 sind
+      rot.
+- [ ] Code: `blf-policy` folgt `SPEC-382` Nr. 1 c) und h); jedes Glied der geänderten Bedingungen ist einzeln mutiert in
+      einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -122,9 +116,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | gelesen | `SPEC-382` Nr. 1 c) und Nr. 8 sind festgelegt; `SPEC-385` Nr. 3 und 7 nach dem Merge von slice-556 |
-| Policy-Vertragsfälle im Testkit | update | `POL-CT-24` |
-| `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `TenantModelPolicy`) | update | Antwort nach der Festlegung |
+| `spec/specification.md` (`SPEC-382` Nr. 1 c), h) und Nr. 8, `SPEC-385` Nr. 3 und Nr. 7 c)) | read | Constraint; festgelegt in slice-558 (F38 bis F40) |
+| Policy-Vertragsfälle im Testkit | update | `POL-CT-24`, `POL-CT-25` |
+| `blf/core/blf-policy/src/main/` (`ModelEvaluation`, `TenantModelPolicy`), `PolicyRequest` | update | Antwort nach `SPEC-382` Nr. 1 c) und h); `PolicyRequest` weist die unbildbaren Anfragen ab |
 | `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `TenantModelPolicyTest`) | update | Fälle je Zelle der Matrix |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -136,6 +130,9 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F38 bis F40) ist eingearbeitet; der
+  Liefer-Punkt „Festlegung“ wird zu „Vertragsfälle“ (`POL-CT-24`, `POL-CT-25`), die übrigen nennen die festgelegten
+  Stellen.
 
 ## 4. Trigger
 
@@ -145,8 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
 weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in
-`in-progress/`; aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`. `SPEC-385` nennt die Antworten zu
-`explicit` und zur Relationsfrage (F39, F40).
+`in-progress/`; aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

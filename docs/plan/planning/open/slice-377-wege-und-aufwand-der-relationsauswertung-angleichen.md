@@ -33,15 +33,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Bei `NEW` beginnt die Kette nach `SPEC-385` Nr. 8 c) mit jeder vorgeschlagenen Beziehung, die einen Anfang
 der Kette bildet. Ist der erste Schritt `ZERO_OR_MORE`, ist das auch eine Beziehung der Art des nächsten Schritts.
-Zuerst legt ein **Architect-Durchgang** in Nr. 6 fest, wie der Aufwand zählt: eine ruhende Beziehung, die der
-Durchlauf ohne die ruhenden (Nr. 9) liest und überspringt, und eine vorgeschlagene Beziehung, die nicht Anfang der
-Kette ist. Danach gleicht der Implementer Code und Fälle in `blf-policy` an.
-
-**Festgelegt** (slice-558 §3, F36 und F37, 2026-12-19): `SPEC-385` Nr. 6 zählt jede Beziehung, die die Auswertung
-liest und gegen einen Schritt hält: im Durchlauf ohne die ruhenden die übersprungene ruhende (V05 wird rot) und bei
-`NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die Kette nicht
-beginnen kann. Damit ist das Buchen jeder vorgeschlagenen Beziehung (V06) das Soll; rot werden muss das Buchen allein
-der Art eines möglichen Anfangs, wie es der Code tut.
+Den Aufwand legt `SPEC-385` Nr. 6 fest (slice-558 §3, F36 und F37): Er zählt jede Beziehung, die die Auswertung
+liest und gegen einen Schritt hält, im Durchlauf ohne die ruhenden (Nr. 9) auch die übersprungene ruhende (V05 wird
+rot), und bei `NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die
+Kette nicht beginnen kann. Das Buchen jeder vorgeschlagenen Beziehung (V06) ist damit das Soll; rot werden muss das
+Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Der Slice gleicht Code und Fälle in `blf-policy`
+an.
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
@@ -56,13 +53,13 @@ Beziehung aktiv oder ruhend im Durchlauf mit und ohne die ruhenden, und die vorg
 nicht. Je Zelle der Aufwand an der Grenze um eins.
 
 **Bündelung:** Abweichung und Lücken liegen in `ModelPath` und `ModelRelations` unter `SPEC-385` Nr. 6 und Nr. 8 c).
-Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; getrennt legte der Architect den Aufwand für eine
-Menge fest, die der nächste Slice ändert.
+Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; deshalb gehen beide in einen Diff.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung an der Tiefe auf dem kürzesten Weg und ihrer Schranke — slice-330 belegt sie (`SPEC-385` Nr. 5).
-- Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand ist offen.
+- Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand nach Nr. 6 ist Gegenstand.
+- Keine Änderung an Lastenheft und Spezifikation — `SPEC-385` Nr. 6 und Nr. 8 c) sind festgelegt.
 - Keine Relationsfrage ohne Ziel — [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md).
 
 ## 2. Definition of Done
@@ -72,14 +69,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Eine Entscheidung des Architects legt in `SPEC-385` Nr. 6 den Aufwand der ruhenden Beziehung im
-      Durchlauf ohne sie und der vorgeschlagenen Beziehung, die nicht Anfang ist, fest, mit Zeile in der Historie; eine
-      ADR nur, wenn der Weg Architektur-Wirkung hat, dann mit der Stelle in `Schärft:`.
 - [ ] Anfang der Kette: Fälle in `ModelPathDecisionTest` je Zelle der Matrix zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
       nach `SPEC-385` Nr. 8 c), mit `ALLOW` und `DENY`; die Probe aus slice-330 §6 entscheidet nach Nr. 8 c). Der Code
       folgt.
-- [ ] Aufwand: Fälle an der Grenze des Aufwands je Zelle nach der Festlegung; V05 und V06 sind rot, jedes Glied der
+- [ ] Aufwand: Fälle an der Grenze des Aufwands je Zelle nach `SPEC-385` Nr. 6; V05 und die Mutation „Buchen allein
+      der Art eines möglichen Anfangs“ sind rot, jedes Glied der
       geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
@@ -106,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-385` Nr. 6, Historie) | update | Festlegung des Architects |
+| `spec/specification.md` (`SPEC-385` Nr. 6 und Nr. 8 c)) | read | Constraint; festgelegt in slice-558 (F36, F37) |
 | `blf/core/blf-policy/src/main/` (`ModelPath`, `ModelRelations`) | update | Anfang der Kette und Aufwand |
 | `blf/core/blf-policy/src/test/` (`ModelPathDecisionTest`) | update | Fälle je Zelle der Matrix |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -119,6 +114,9 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F36, F37) ist eingearbeitet; der Liefer-Punkt
+  „Festlegung“ entfällt. V06 bucht jede vorgeschlagene Beziehung und ist damit das Soll; rot wird die Mutation, die
+  allein die Art eines möglichen Anfangs bucht.
 
 ## 4. Trigger
 

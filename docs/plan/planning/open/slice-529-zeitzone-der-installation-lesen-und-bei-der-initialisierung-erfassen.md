@@ -86,7 +86,8 @@ Konfiguration setzt der Hauptcode nicht um, und kein Slice trug ihn (slice-453 �
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (`SPEC-229` in seinen
   berührten Stellen).
 - Keine Änderung von Lastenheft und Spezifikation. Die Sätze 1 bis 6 sind festgelegt; eine Zelle der Matrix, die
-  keiner von ihnen entscheidet, geht vor dem Code an den Architect (§4); die Zelle „ohne Zeile“ ist festgelegt (§2).
+  keiner von ihnen entscheidet, geht vor dem Code als Frage an die Spezifikation (§4); die Zelle „ohne Zeile“ ist
+  festgelegt (§2).
 
 ## 2. Definition of Done
 
@@ -194,8 +195,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Schritt e) der Umsetzung aus slice-522 hat keine Stelle für
   Teilnehmer aus IAM-Modulen, und sie anzulegen ändert `blf-api`. Dann schneidet der Planner diese Stelle als eigenen
   Slice vor diesem ab.
-- `in-progress` → `open` (blockiert): Die Matrix in §2 enthält eine Zelle, die kein Satz entscheidet. Sie liegt beim
-  Architect, bis die Spezifikation sie festlegt.
+- `in-progress` → `open` (blockiert): Die Matrix in §2 enthält eine Zelle, die kein Satz entscheidet. Der Slice
+  wartet, bis die Spezifikation sie festlegt.
 
 ## 5. Closure-Trigger
 

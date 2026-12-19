@@ -39,7 +39,7 @@ Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-mo
 §6 (Verifikation
 A-2): Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
 `policy.model.simulate` an, kein `recordKind` und keine `records`. Die Mutationen C05 und C44 in slice-343 §3 blieben
-grün. Der Slice gleicht den Code an; kein Architect-Durchgang.
+grün. Der Slice gleicht den Code an; die Spezifikation bleibt.
 
 **Übernommen aus [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md)** (Review F-1):
 `SPEC-384` Nr. 4 e) (2) und (3) legen für die Ressource `RECORD` eines Prüffalls nichts fest, und (3) lässt offen, ob

@@ -42,7 +42,7 @@ Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-mo
 A-2): Der Parser des Ausdrucks weist die Namen ab, weil `IDENTIFIER` in `blf-model` (`RulePackage.kt`) keine
 Großbuchstaben zulässt; die Zweige in `ModelPackageReader` sind unerreichbar (Proben P77, P80, P81 in slice-343 §3
 grün). Das Code-Review von slice-343 nennt diese Abweichung die schwerste, weil ihre Ursache in `blf-model` liegt und
-sie das Modell der Installation nach Nr. 8 mitbetrifft. Der Slice gleicht den Code an; kein Architect-Durchgang.
+sie das Modell der Installation nach Nr. 8 mitbetrifft. Der Slice gleicht den Code an; die Spezifikation bleibt.
 
 **Bündelung:** „`systemRoles` ohne Wirkung“ aus slice-343 §6 ist Folge derselben Ursache: Ohne die Quelle kann keine
 Regel die Systemrollen beobachten. Beide Punkte schließt dieselbe Änderung.

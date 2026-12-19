@@ -105,9 +105,9 @@ Stelle in der Tabelle darunter
     `PERSISTENCE_UNAVAILABLE`“; `SPEC-236` Nr. 5 und Nr. 5 c) nennen den Ausfall des Tresors ausdrücklich: „Die
     erforderlichen Tresoroperationen bleiben Teil derselben Transaktion. Ihr Ausfall führt zu
     `PSEUDONYMIZATION_UNAVAILABLE`“. Die Engine bildet `UNAVAILABLE` des Tresors auf `PSEUDONYMIZATION_UNAVAILABLE` ab.
-    Lesart 1: Nr. 8 geht für den Tresor vor, Nr. 2 e) gilt für den Rest der Transaktion. Lesart 2: Nr. 2 e) gilt für
-    jeden Speicher, auch den Tresor. Lesart 3: Beide meinen verschiedene Fehlerwege (Ausnahme der Operation gegen
-    Ausfall der Transaktion). Keine ist entschieden; die Fälle von slice-334 prüfen allein, dass der Vorgang abbricht.
+    Die Fälle von slice-334 prüfen allein, dass der Vorgang abbricht. Festgelegt in der Tabelle oben, Nr. 13 (F16):
+    Eine Ausnahme der Tresoroperation ist `PSEUDONYMIZATION_UNAVAILABLE`, `TransactionFailed` folgt `SPEC-441` Nr. 2 e),
+    auch am Tresor.
 14. **Reihenfolge der Fragen und Zählungen:** Die Engine stellt `attribute.write` und `attribute.read` je Attribut
     nach Kennung geordnet (`SPEC-385` Nr. 7, `SPEC-440` Nr. 4 a)) und zählt die Token der Attribute einer Version nach
     Kennung geordnet (`SPEC-236` Nr. 2); keine Stelle nennt eine Reihenfolge.
@@ -130,7 +130,7 @@ Stelle in der Tabelle darunter
     Aufgenommen mit der Closure von slice-438 (Planänderung 2026-12-14, Planner).
 18. **Vergleichsinformation am `MutationGuard`** (N-4 aus
     [slice-439](../done/wave-011-testabdeckung/slice-439-loeschen-und-rechtepruefung-der-engine-zu-den-restlichen-zusagen-belegen.md)
-    §1 Nr. 3, Architect, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung,
+    §1 Nr. 3, 2026-12-14). `SPEC-366` Nr. 1 a) verlangt den Aufruf bei Anlage, Änderung und Löschung,
     jeweils nach Berechtigung und Versionsprüfung in der Transaktion. `SPEC-356` Nr. 7 bestimmt den Quellschutz und
     hält einen pseudonymisierten Wert für unverändert, wenn eine Gleichheitsform die gespeicherte Form ist.
     Der Wortlaut lässt den Inhalt der Vergleichsinformation in `change` offen. Im Bestand liefert die Engine
@@ -148,8 +148,8 @@ Stelle in der Tabelle darunter
 
 - Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — wo die Spezifikation das Ist
   bestätigt, bleibt der Code.
-- Keine Änderung der Spezifikation — die Stellen sind festgelegt; eine Lücke, die der Bau findet, geht als Frage an den
-  Architect, nicht in diesen Diff.
+- Keine Änderung der Spezifikation — die Stellen sind festgelegt; eine Lücke, die der Bau findet, geht als Frage an die
+  Spezifikation (Rückführung in §4), nicht in diesen Diff.
 - Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
   Begründung in slice-334 §3.
 - Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
@@ -185,7 +185,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
 | `blf/core/blf-engine/src/test/` | update | Fälle zu den festgelegten Reaktionen |
-| `blf/core/blf-engine/src/main/` | update (bedingt) | wo die Festlegung das Ist ändert |
+| `blf/core/blf-engine/src/main/` | update | Code nach der Spalte „Erwartung für den Bau“ der Tabelle in §1; eine Zeile, die das Ist bestätigt (etwa Nr. 1), ändert ihn nicht |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 **Bestandsfall zu Nr. 18** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen

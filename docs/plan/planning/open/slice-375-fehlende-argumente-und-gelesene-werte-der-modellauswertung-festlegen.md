@@ -32,50 +32,39 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Auswertung einer `condition` folgt bei einem fehlenden Argument und bei einem aus der Sicht gelesenen
-`DECIMAL` einer festgelegten Lesart. Zuerst legt ein **Architect-Durchgang** zwei Stellen fest:
+`DECIMAL` den festgelegten Stellen (slice-558 §3, F34 und F35):
 
-- Die Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ in `SPEC-385` Nr. 4. Als „nicht darin
-  geschachtelt“ fehlt das Ergebnis einer Funktion mit fehlendem Argument nach `SPEC-460` Nr. 10 a); `isNull` ist dann
-  wahr, und `coalesce` liefert das nächste Argument (Nr. 10 c)). Als „von einer anderen Funktion gebraucht“ ist ein
-  Vergleich mit fehlendem Argument unbekannt, auch unter `isNull` und `coalesce`.
-- Ob die Grenze von 38 Stellen aus `SPEC-460` Nr. 7 a), die ein Ergebnis betrifft, auch für einen gelesenen Wert gilt
-  und mit welchem Ergebnis.
+- `SPEC-385` Nr. 4: Ein fehlender Wert reicht durch jede Funktion bis zum Ergebnis der Bedingung, außer durch
+  `exists`, `isNull` und `coalesce`, auch geschachtelt; `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` sind
+  wahr (`SPEC-460` Nr. 10 a) und c)), E80 wird rot.
+- `SPEC-460` Nr. 7 a): Die Grenze von 38 Stellen gilt allein für Ergebnisse von Funktionen; ein gelesener `DECIMAL`
+  wird exakt gelesen und verglichen, `checkDigits` am gelesenen Wert entfällt, Q6 wird rot.
 
-**Festgelegt** (slice-558 §3, F34 und F35, 2026-12-19): Die erste Lesart („nicht darin geschachtelt“) steht in
-`SPEC-385` Nr. 4: Ein fehlender Wert reicht durch jede Funktion bis zum Ergebnis der Bedingung, außer durch `exists`,
-`isNull` und `coalesce`, auch geschachtelt; `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` sind wahr, E80
-wird rot. Die Grenze von 38 Stellen gilt nach `SPEC-460` Nr. 7 a) allein für Ergebnisse von Funktionen; ein
-gelesener `DECIMAL` wird exakt gelesen und verglichen, `checkDigits` am gelesenen Wert entfällt, Q6 wird rot.
-
-Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
+Der Slice gleicht Code und Fälle in `blf-policy` an diese Stellen an.
 
 Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
 F-5): `SPEC-460` Nr. 10 a) sagt allen Funktionen außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis zu,
 wenn ein Argument fehlt. `ExpressionValues` liefert es allein für Rechen- und Textfunktionen und `if`
 (`YIELDS_MISSING`). Vergleich (`eq`, `ne`, `lt`, `le`, `gt`, `ge`), Logik (`and`, `or`, `not`) und `containsItem` mit
 fehlendem Argument bleiben unbestimmt, also ist `isNull(eq(x, fehlend))` unbekannt statt wahr. Die Spezifikation ist
-das Zielbild. Trägt die Festlegung `SPEC-460` Nr. 10 a), folgt der Code für jede dieser Funktionen, auch für die
-Typen, die slice-364 neu annimmt (`UUID`, `DATE`, `ENUM`, Listen aus Zahlen). Ist Nr. 10 a) falsch, korrigiert der
-Architect den Satz, und der Kommentar an `YIELDS_MISSING` nennt die Stelle, die die Menge trägt.
+das Zielbild, und `SPEC-385` Nr. 4 bestätigt Nr. 10 a): Der Code folgt für jede dieser Funktionen, auch für die
+Typen, die slice-364 neu annimmt (`UUID`, `DATE`, `ENUM`, Listen aus Zahlen), und der Kommentar an `YIELDS_MISSING`
+nennt die Stelle, die die Menge trägt.
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
 r6, Auflage A-2). Abweichung A1: `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` mit fehlendem `rank` ergeben
-`DENY`, wo die erste Lesart `ALLOW` sagt; die Mutation E80 bleibt grün. Lücke: Der Code prüft jeden gelesenen Wert auf
+`DENY`, wo `SPEC-385` Nr. 4 `ALLOW` sagt; die Mutation E80 bleibt grün. Lücke: Der Code prüft jeden gelesenen Wert auf
 38 Stellen (`checkDigits`) und ergibt `FAILED`; die Mutation Q6 bleibt grün.
 
 **Zustandsraum:** Die Schachtelungsmatrix aus slice-330 §3 mit 14 inneren Funktionen unter `isNull`, `coalesce(innen,
 x)`, `coalesce(x, innen)` und `not`, je in den Ständen vorhanden, fehlt, unbestimmt und Fehler. slice-330 prüft 182
 Zellen und nimmt die 42 Zellen „fehlt“ unter `isNull` und `coalesce` aus (3 × 14). Dieser Slice gibt diesen 42 Zellen
-ihre Erwartung nach der Lesart. Für den gelesenen `DECIMAL` sind es die Stände 38 und 39 Stellen, je unter Vergleich,
-Rechenart und `isNull`.
+ihre Erwartung nach `SPEC-385` Nr. 4. Für den gelesenen `DECIMAL` sind es die Stände 38 und 39 Stellen, je unter
+Vergleich, Rechenart und `isNull`.
 
-**Bündelung:** Beide Punkte liegen in der Auswertung von `ModelEvaluation` unter `SPEC-460`, und beide brauchen vor dem
-Code dieselbe Art Entscheidung: Wie weit trägt eine Regel für Ergebnisse auch Argumente und gelesene Werte? Ein
-Architect-Durchgang legt sie in einem Zug fest, die Fälle stehen in derselben Matrix.
-[slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) passt nicht: Er gleicht ohne
-Architect-Durchgang
-an, was `SPEC-186` und `SPEC-460` schon festlegen.
+**Bündelung:** Beide Punkte liegen in der Auswertung von `ModelEvaluation` unter `SPEC-460`, und ihre Fälle stehen
+in derselben Matrix.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
 `MutationConditionReader` aus;
@@ -83,7 +72,7 @@ an, was `SPEC-186` und `SPEC-460` schon festlegen.
 Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses Slice an der
 Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung. Nicht
 mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle durch
-`RightsChangeGuard.check`. Betroffen sind die Lesart des fehlenden Arguments unter `exists`, `isNull` und `coalesce` und
+`RightsChangeGuard.check`. Betroffen sind das fehlende Argument unter `exists`, `isNull` und `coalesce` und
 die Grenze von 38 Stellen für gelesene Werte (`checkDigits`); ob der Vergleich diese Prüfung führt, legt Frage 1 von
 slice-391 fest.
 
@@ -93,8 +82,8 @@ slice-391 fest.
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Quellen `principal.*` — [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
-- Keine Änderung am Lastenheft — beide Punkte sind technische Festlegungen; verlangt die Lesart eine Änderung des
-  Lastenhefts, greift die Rückführung in §4.
+- Keine Änderung an Lastenheft und Spezifikation — beide Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
+  a)); eine Lücke, die der Bau findet, greift die Rückführung in §4.
 
 ## 2. Definition of Done
 
@@ -103,19 +92,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Festlegung: Eine Entscheidung des Architects legt die Lesart von `SPEC-385` Nr. 4 fest und in `SPEC-460` Nr. 7 a),
-      ob die 38 Stellen für einen gelesenen Wert gelten, je mit Zeile in der Historie; eine ADR nur, wenn der Weg
-      Architektur-Wirkung hat, dann mit der Stelle in `Schärft:`.
 - [ ] Fehlendes Argument: Die 42 Zellen „fehlt“ unter `isNull`, `coalesce(innen, x)` und `coalesce(x, innen)` tragen
-      in `ModelConditionNestingTest` ihre Erwartung nach der Lesart mit Spec-Stelle; die Ausnahme im Fall entfällt, und
-      er prüft 224 Zellen gegen die Zahl. Der Code folgt der Lesart, E80 ist rot, jedes Glied der geänderten Bedingung
-      ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Je eine Zelle unter `isNull` für Vergleich,
-      Logik und `containsItem` mit fehlendem Argument (Übernahme aus slice-364 in §1) folgt derselben Lesart, im
-      Entscheid und im Änderungsvergleich.
+      in `ModelConditionNestingTest` ihre Erwartung nach `SPEC-385` Nr. 4 mit Spec-Stelle; die Ausnahme im Fall
+      entfällt, und er prüft 224 Zellen gegen die Zahl. Der Code folgt `SPEC-385` Nr. 4, E80 ist rot, jedes Glied der
+      geänderten Bedingung ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Je eine Zelle unter
+      `isNull` für Vergleich, Logik und `containsItem` mit fehlendem Argument (Übernahme aus slice-364 in §1) folgt
+      derselben Stelle, im Entscheid und im Änderungsvergleich.
 - [ ] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
-      Erwartung nach der Festlegung zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); Q6 ist rot, oder
-      die Prüfung entfällt nach der Festlegung und ein Fall mit 39 Stellen belegt das.
+      Erwartung nach `SPEC-460` Nr. 7 a) zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `checkDigits` am gelesenen Wert
+      entfällt, ein Fall mit 39 Stellen liest und vergleicht exakt, Q6 ist rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -141,8 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7 a), Historie) | update | Festlegung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelEvaluation`) | update | fehlendes Argument und gelesener Wert nach der Festlegung |
+| `spec/specification.md` (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7 a) und Nr. 10) | read | Constraint; festgelegt in slice-558 (F34, F35) |
+| `blf/core/blf-policy/src/main/` (`ModelEvaluation`) | update | fehlendes Argument und gelesener Wert nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 7 a) |
 | `blf/core/blf-policy/src/test/` (`ModelConditionNestingTest`, `ModelDecisionTest`) | update | 42 Zellen, Fälle zu 38 und 39 Stellen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -155,6 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F34, F35) ist eingearbeitet; der Liefer-Punkt
+  „Festlegung“ entfällt, die übrigen nennen die festgelegten Stellen.
 
 ## 4. Trigger
 
@@ -168,10 +156,10 @@ weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Lesart verlangt eine Änderung außerhalb von
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): `SPEC-385` Nr. 4 verlangt eine Änderung außerhalb von
   `ModelEvaluation`, etwa im Parser von `blf-model`; dann teilt der Planner nach Stelle im Code.
-- `in-progress` → `open` (blockiert): Die Lesart braucht eine Änderung des Lastenhefts; dann wartet der Slice auf den
-  Change Request.
+- `in-progress` → `open` (blockiert): Eine Zelle der Matrix entscheidet keine der festgelegten Stellen; dann geht sie
+  vor dem Code als Frage an die Spezifikation.
 
 ## 5. Closure-Trigger
 
@@ -188,7 +176,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die erste Lesart ändert, wann ein Verbot mit `isNull` oder `coalesce` über einem Vergleich zutrifft; ein Verbot, das
+- `SPEC-385` Nr. 4 ändert, wann ein Verbot mit `isNull` oder `coalesce` über einem Vergleich zutrifft; ein Verbot, das
   heute bei fehlendem Argument zutrifft, träfe dann nicht mehr zu, und ein Recht würde gewährt. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen Fall unter einem Verbot.
 

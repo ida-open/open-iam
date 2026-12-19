@@ -145,14 +145,18 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | Feld- und Wegbelege der Prozessschreibung erzeugen (`SPEC-441` Nr. 4 f)) |
 | Handlerklasse der Objektbefehle aus slice-528 in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | gelesene Positionen und Bedingungen des Schritts an den Schreiber übergeben |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | update | `ProcessWriteProvenance` je Position, falls die Antwort zu Frage d) die Form erweitert; dann auch der Signaturstand der Ports |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson.kt` | update | Form der Belege, wenn sie sich ändert |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | read | `ProcessWriteProvenance` führt je `ProcessFieldProvenance` die `attributeId`; das trägt ein Feld `properties.<attributeId>` nach `SPEC-401` Nr. 1 e) (4) (slice-558 §3, F27), Form und Signaturstand bleiben |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson.kt` | read | Form der Belege bleibt (F27) |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | O um belegte Eigenänderungen ergänzen, `processBasis` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceIntegrationTest.kt` | update | Belege der Prozessschreibung nach dem Bereinigen der Outbox |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/` (Testklasse der Standwahl) | update | Fälle der Matrix zu a), b) und e) |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | K-2 und Eigenwirkung am produktiven `advance` |
 | `docs/user/regelpakete.md` | update | eigene Schreibung in der Ereignisgrundlage |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+- **Planänderung 2026-12-19** (Planner): Frage d) von slice-528 ist mit F27 in `SPEC-401` Nr. 1 e) (4) festgelegt; die
+  bedingten Zeilen zu `ObjectVersionProvenance.kt` und `ObjectVersionProvenanceJson.kt` werden zu „read“, weil die
+  Form schon je Attribut belegt.
 
 ## 4. Trigger
 
