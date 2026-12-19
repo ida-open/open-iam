@@ -84,10 +84,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-441` Nr. 4 g)); jeder angelegte Träger beginnt mit der Ersatzmenge nach `SPEC-402` Nr. 7 h); `PERS-CT-29`
       grün und rot unter Mutation.
 - [ ] Schritt: Jede Lesung bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N gleich; Regelresultate
-      tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl prüft; Ersatz bei
-      fehlendem Träger; `EventTrigger` liest bei `RelationChanged.v2` die Quelle (`SPEC-402` Nr. 7 d) bis i),
-      `SPEC-124`, `SPEC-465` Nr. 4). Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit
-      `RelationChanged.v2`, mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
+      tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl nach `SPEC-402` Nr. 7
+      f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei `RelationChanged.v2` die
+      Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Die Fälle `SEC-53` (`SPEC-057`), darunter
+      das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`, mit erzwungener Reihenfolge, je rot unter den
+      Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
       unter denen von `SEC-53` (a) bis (g), im Durchstich.
 - [ ] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
@@ -125,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api`, PostgreSQL- und In-Memory-Persistenz, Testkit der Persistenz | update | `StandCauseStore`, Pflichtangabe `causes` an `ObjectStore` und `RelationStore`, Entfernen der Träger beim Löschen, `PERS-CT-29` |
 | `blf-core` (`ObjectWriter`, Zurückschreiben, Löschen) | update | Vereinigung ohne Version, Mengen der Eingaben beim Zurückschreiben, Kantenmengen beim Löschen |
 | `open-iam-identity` (`DormantRelationWriter`) | update | einziger Schreibweg der Ruheeinträge `RELATION` |
-| `open-iam-access` (Zuweisungsschranke, Zugriffsschranke, Antrag) | update | Vereinigung in die Zuweisungslage, auch ohne Wirkung; Prüfungen mit den Mengen ihrer Stände nach `SPEC-402` Nr. 7 f) |
+| `open-iam-access` (Zuweisungsschranke, Antrag) | update | Vereinigung in die Zuweisungslage, auch ohne Wirkung; Prüfungen mit den Mengen der Stände nach `SPEC-402` Nr. 7 f) Einleitung (Kantenmenge, `$id`, Zuweisungslagen) und Antrag. Die Zugriffsschranke, die Prüfung geführter Attribute, die Policy-Bedingung, die Schreiber von `iam_access_grant` und `iam_source_link` sowie `Offers` und `Link` baut `slice-561`, die Schutzlage `slice-563` |
 | `blf-process` | update | Mengen je Lesung aus dem neuesten Stand, `results[].causes`, Urheber der Wirkung, Ersatz bei fehlendem Träger, `EventTrigger` bei `RelationChanged.v2` |
 | Upgrade der Einrichtung und Anwenderdokumentation | neu | `$id` mit `unknown`, Einrichtungsstand, `CAUSES_UNKNOWN` je Mandant; Folgen für Anwender |
 | Durchstich-Tests | neu | Fälle aus §2 |

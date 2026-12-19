@@ -161,7 +161,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - slice-534 baut das Anwenden der Einträge; schreibt er dabei `OPERATION` ohne `unknown`, ändert dieser Slice dessen
-  Code. Die Reihenfolge ist im Start-Trigger festgelegt; der Plan von slice-534 nennt den Nachfolger nicht.
+  Code. Die Reihenfolge ist im Start-Trigger festgelegt; der Plan von slice-534 nennt diesen Slice in §1 als Nachfolger.
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
