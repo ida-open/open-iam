@@ -75,6 +75,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Commit. Der PostgreSQL-Adapter merkt sich den Abbruch je Transaktion, weil PostgreSQL ein `COMMIT` nach einem
       Abbruch still zurückrollt und der Treiber das nicht meldet, und sichert `insert` und `reseal` des Tresors so ab,
       dass ihre Verletzung die Transaktion nicht abbricht; das gebundene Double hält denselben Zustand.
+      **Nachgezogen** (Architect, 2026-12-19, Satztabelle in §3): Auch ein `CONFLICT`, das ein Speicher oder der
+      `RecordStore` ohne Fehler der Datenhaltung selbst meldet, bricht die Transaktion ab (`SPEC-441` Nr. 2 a) (1)).
+      `PERS-CT-28` hat fünf Ausführungen: die dritte im Aufbau von `relation-store`, die fünfte im Aufbau von
+      `counter-store` mit einem gefangenen `CONFLICT` des Zählers.
 - [ ] Der Vertragsfall läuft in `make contract-test` grün gegen PostgreSQL und das gebundene Double; eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
@@ -109,6 +113,27 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich den Abbruch je Transaktion nach `RecordViolation`, `StoreViolation` eines Speichers und jedem Fehler der Datenhaltung (`SQLException` einer Anweisung, auch einer, die `work` fängt), wirft bei jeder weiteren Operation, die `tx` nimmt, und bei normaler Rückkehr von `work` statt festzuschreiben |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation`, nach `StoreViolation` von `ObjectStore` und `RelationStore` und nach dem Fehler der Datenhaltung, den `failNextWrite` auslöst, nicht nach der `StoreViolation` des Tresors; das Double setzt `ContractWriteFaults` um |
 | Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update | Menge nach dem Messbefehl, vor dem Code in §3 genannt; sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter. Gemessen beim Start (2026-12-19, `main` f19065cf5): kein Testquelltext trifft; der vierte Treffer, `MemoryObjectVault.kt` (`testFixtures`), fängt die `StoreViolation` des Tresors, die die Transaktion nicht abbricht (`SPEC-237` Nr. 4), und bleibt |
+
+**Satztabelle** (Architect, 2026-12-19, nach dem Spec-Commit zu den Fragen des Baus; Stellen in `SPEC-441`):
+
+| Stelle | Satz in Kurzform | Erwartung für den Bau | Rote Mutation |
+|---|---|---|---|
+| Nr. 2 a), Auslöser | Abgebrochen nach `RecordViolation`, `StoreViolation` eines Speichers, Fehler der Datenhaltung oder einem `CONFLICT`, das ein Speicher oder der `RecordStore` selbst meldet; nach der `StoreViolation` des Tresors fortsetzbar | Adapter und Double setzen den Abbruch an jeder Stelle, an der ein Speicher oder der `RecordStore` selbst `TransactionFailed` wirft. Bestand am 2026-12-19, PostgreSQL: `PostgresCounterStore.lock` (`expected`), `PostgresRecalculationStore.checkReplayedJobId`, `PostgresRecalculationStands.recordCompletedSequence`, `PostgresRecordLocks.page`, dazu jede `SQLException` einer Anweisung. Double: `MemoryCounterAndCommandStore` (`expected`), `MemoryRecalculationStoreJobs.insert`, `MemoryRecalculationStands`, nicht gewährte Sperre in `MemoryDatabase.acquire`. `StandCauseStore.confirm` hat noch keine Umsetzung; sie hält die Regel, wenn sie entsteht | Double ohne Abbruch nach dem `CONFLICT` des Zählers: fünfte Ausführung rot, `RIGHTS` von A steht auf 1; ebenso gegen PostgreSQL ohne Abbruch in `PostgresCounterStore` |
+| Nr. 2 a), Folge | Danach wirft jede Operation mit `tx`, die normale Rückkehr von `work` ist eine Ausnahme ohne Fehlercode, nichts ist festgeschrieben | unverändert gegenüber dem Start | `ABORT_NOT_KEPT` (bestehend) |
+| Nr. 2 a) (1) | Lesart: `CONFLICT` heißt nach d), dass nichts festgeschrieben ist; die Herkunft ändert daran nichts | keine eigene Stelle im Code, trägt die Zeile „Auslöser“ | — (Begründung) |
+| Nr. 9, `PERS-CT-28` Ausführungen 1, 2, 4 | Probetabellen: `RecordViolation` gefangen; gefangen und `get`; Fehler aus `failNextWrite` gefangen | wie gebaut, `record-store` | bestehend |
+| Nr. 9, `PERS-CT-28` Ausführung 3 | Im Aufbau von `relation-store`: Quelle und Ziel in eigener Transaktion, dann r1 und eine zweite Relation mit derselben `relationId`, `StoreViolation` gefangen; danach `find` von r1 | Eintrag `PERS-CT-28` in `RelationStoreContract` über `RelationStoreSubject`; `RecordStoreSubject` und die DDL-Vorlage `satztabellen` bleiben unverändert; jeder der drei Einträge nennt als `teil` die Ausführungen der anderen | Double ohne Abbruch nach der `StoreViolation` der Relation: r1 ist festgeschrieben, rot |
+| Nr. 9, `PERS-CT-28` Ausführung 5 | Im Aufbau von `counter-store`: `RIGHTS` von A nie erhöht, `ADVANCE` ohne `expected`, dann `ADVANCE` mit `expected` 0, `CONFLICT` gefangen; danach `READ` | Eintrag `PERS-CT-28` in `CounterStoreContract`; Orakel: Ausnahme ohne Fehlercode, weder `TransactionFailed` noch `BlfException`, `RIGHTS` von A auf 0 | wie Zeile „Auslöser“ |
+
+Verworfen, mit Grund: `RecordStoreSubject` um `RelationStore` und `ObjectStore` erweitern und `satztabellen` um Objekt-
+und Relationstabellen — der Aufbau von `relation-store` führt beide Speicher samt Schema schon, und der Zweck des Falls
+hängt nicht daran, dass die `StoreViolation` neben den Probetabellen entsteht. Abbruch allein nach einem Fehler der
+Datenhaltung — das Double meldet Fälle, die unter PostgreSQL ein Fehler der Datenhaltung sind (nicht gewährte Sperre,
+doppelte Auftragskennung), selbst; eine Unterscheidung nach Herkunft ließe die Bindungen an diesen Stellen
+auseinanderlaufen. Akzeptiertes Negativ: Ein `TransactionFailed`, das ein Modul in eigenem Code wirft (etwa
+`IdentityRevisions`), sieht keine Bindung; die Regel nennt deshalb allein Speicher und `RecordStore`. Grund: Kein
+Bestandscode fängt `TransactionFailed` innerhalb von `work` und arbeitet weiter (`git grep` am 2026-12-19: jeder Fänger
+in `src/main` und `testFixtures` steht außerhalb von `execute` oder wirft weiter).
 
 ## 4. Trigger
 
