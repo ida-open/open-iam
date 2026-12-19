@@ -229,6 +229,11 @@ internal object ObjectWriteScenarios {
         removesAndKeepsAtomic(context, source, link)
     }
 
+    /**
+     * Eine fehlende, fremde oder mandantenfremde Kennung in `removeRelations` beantwortet allein das Lesen des
+     * Quelltyps: mit ihm `OBJECT_NOT_FOUND`, auch ohne Recht zum Entfernen, mit Lesen einzelner Objekte
+     * `ACCESS_DENIED` (SPEC-440 Nr. 2 c) und Nr. 4 e), SPEC-126).
+     */
     private fun ObjectPortsSubject.removalKeepsUnknownRelationsNeutral(
         context: SecurityContext,
         source: UUID,
@@ -247,6 +252,9 @@ internal object ObjectWriteScenarios {
         )
         val relationIds = listOf(lowId(404), wrongSource.relationId, foreign.relationId)
         refusesUnknownRemovals(context, source, relationIds, ErrorCode.OBJECT_NOT_FOUND)
+        val reader = fixture.principal(A, "entfernt-ohne-relationsrecht-mit-typleserecht",
+            ObjectRights(readTypes = setOf(ITEM), update = setOf(ITEM)))
+        refusesUnknownRemovals(reader, source, relationIds, ErrorCode.OBJECT_NOT_FOUND)
         refusesUnknownRemovals(narrow, source, relationIds, ErrorCode.ACCESS_DENIED)
         oracle(relationsFrom(context, otherSource).single().relationId == wrongSource.relationId) {
             "update hat eine Relation einer anderen Quelle entfernt"
