@@ -6,7 +6,8 @@ je gelesenem Stand“) gegen Lastenheft, Spezifikation, die angenommenen ADRs un
 in slice-558 §3 und §6. Unabhängiger Lauf in frischem Kontext; vierte Runde zu dieser Entscheidung.
 
 **Gegenstand:** Commit `aa4ac2993` auf dem Zweig `slice-558` (liegt nicht auf `main`), gelesen mit `git show` am Stand
-`aa4ac2993`: ADR-0125 (`Proposed`), ADR-Index und slice-558 §3 (F01, F02) und §6 (F01/F02). Die Spezifikation ist am
+`aa4ac2993`: [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (`Proposed`),
+ADR-Index und slice-558 §3 (F01, F02) und §6 (F01/F02). Die Spezifikation ist am
 selben Commit gelesen; die ungesicherten Änderungen anderer Läufe im Arbeitsbaum sind nicht Gegenstand.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 12 (`3ec2742b8`) ·
@@ -117,7 +118,7 @@ abweichende Form fügt hinzu (Nr. 2 a)); U bleibt in jedem Fall. Q-3 ist geschlo
 | (1) fail-closed? | Befund | Ersetzen, Löschen, `DELETE_RELATION`, neue Objekte, Ruheeinträge, Regelresultate, Mandanten und Schlüssellagen: hält (A-1, A-4 bis A-7). Fail-open: Kandidat O über eine Eigenänderung (A-2, W-1) und gespeicherte berechnete Attribute (A-3, W-2). Lücken in der Festlegung: Lesereihenfolge der Kantenmenge (W-3), Durchsetzung am Ruheeintrag (W-4), Ausnahme des Befehls-Handlers (W-5). |
 | (2) Q-1 bis Q-10 | hält mit Rest | Q-1 (Nr. 3 und 3 b)), Q-2 (Nr. 4 a), §6 Quelle (3)), Q-3 (Nr. 2 a)), Q-4, Q-5 (Nr. 2 b)), Q-6, Q-7 (Nr. 4 b)) und Q-10 (Nr. 5 a)) sind geschlossen. Q-8 und Q-9 stehen in §6 F03 unverändert (W-9); die ADR verweist zu Recht auf die andere Frage. |
 | (3) wiederkehrende Klassen | Befund | Quantor enger als die Grundmenge: W-1 (O liest nicht die Version, die er verwendet), W-2 (Stand eines berechneten Attributs ohne seine Eingaben). Ausnahme weiter als ihre Begründung: W-5. Aufrufer, der den Vertrag nicht ruft: W-4. Schärft-Feld: W-7. Mandantenfall: ohne Befund (A-6). Lastenheft-Punkt: ohne Befund; zur Lesart W-8. |
-| (4) Schärfung von ADR-0098 | hält | Die ADR fügt den Urhebern beider Kandidaten Summanden hinzu und lässt Bildung, Wahl, hinzugekommene Identität, Fallback, Wegwechsel und Folgeinstanz unverändert. ADR-0098 nennt im Kontext die über Relationen gelesenen Objekte als „getrennte Regeln“ und schließt weitere Urheber nicht aus; keine ihrer Festlegungen wird aufgehoben. Die Wirkung (mehr Abweisungen von O) steht in den Konsequenzen und in §6 Frage 3. Kein Verstoß gegen §3.5. |
+| (4) Schärfung von [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) | hält | Die ADR fügt den Urhebern beider Kandidaten Summanden hinzu und lässt Bildung, Wahl, hinzugekommene Identität, Fallback, Wegwechsel und Folgeinstanz unverändert. [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) nennt im Kontext die über Relationen gelesenen Objekte als „getrennte Regeln“ und schließt weitere Urheber nicht aus; keine ihrer Festlegungen wird aufgehoben. Die Wirkung (mehr Abweisungen von O) steht in den Konsequenzen und in §6 Frage 3. Kein Verstoß gegen §3.5. |
 | (5) Fitness Function und Trigger | hält mit Befund | Die Targets bestehen (`make e2e-embedded`, `make contract-test`, `make test`), die Mutationen sind benannt, der Trigger ist beobachtbar. Es fehlen Fälle zu W-1 bis W-6 (dort genannt) und zum Entfernen eines Ruheeintrags ohne Bestätigen (W-4). |
 
 ## Findings
@@ -149,9 +150,9 @@ Jedes Finding folgt dem **§Output-Schema des Reviewer-Skills**. Quelle der Spal
 | Nr. 4 `unknown`, Weitergabe und Alarm | geprüft, ohne Befund: A-4; Alarm beim Entstehen und je Mandant beim Upgrade |
 | Nr. 5 a) Herkunft an jeder Version | geprüft, ohne Befund: die Zusage ist neu und am Port gefasst; `OPERATION` lässt leere `actors` zu, die Version hat dennoch eine Herkunft |
 | Mandantentrennung | geprüft, ohne Befund (A-6) |
-| Ausnahmen von g) (`onlyBy`, `checked`, `exemptAt`) | geprüft, ohne Befund: die Einträge wandern unverändert (`SPEC-402` Nr. 9 d)), die Geltung von `onlyBy` liest die Prüfung nach ADR-0124 |
+| Ausnahmen von g) (`onlyBy`, `checked`, `exemptAt`) | geprüft, ohne Befund: die Einträge wandern unverändert (`SPEC-402` Nr. 9 d)), die Geltung von `onlyBy` liest die Prüfung nach [ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h), i), l) und [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | geprüft, ohne Befund: die ADR ändert weder Prüfung noch Ausnahme von h), keine Mandantengrenze und keine Zusage zu Ereignissen; mehr Abweisungen widersprechen keinem Kriterium |
-| Verhältnis zu ADR-0046 und ADR-0098 | geprüft, ohne Befund: Schärfung, keine Ablösung (Frage 4) |
+| Verhältnis zu [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) und [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) | geprüft, ohne Befund: Schärfung, keine Ablösung (Frage 4) |
 | Alternativen A bis K | geprüft, ohne Befund: jede mit Trade-off; G und H mit CR-Pfad bzw. fail-open begründet |
 | Decken-Regel: Spec-Stellen dieses Commits | geprüft, ohne Befund: der Commit ändert kein Spec-Dokument |
 | Plan §3 F01/F02 gegen die ADR | geprüft, ohne Befund außer W-10: dieselben Regeln, dieselben Fälle, „neue Objekte nie `unknown`“ steht nicht mehr |
@@ -188,7 +189,9 @@ Wortlaut · Falsche Stelle zitiert (Wiederkehr aus Q-8) · Kennung doppelt beleg
   an der eine Menge zu einer anderen Version als der verwendeten gelesen wird.
 - W-3 bis W-6 sind Festlegungen derselben Entscheidung und gehen an den Architect vor der Vorlage; W-7 bis W-10 sind
   Korrekturen ohne Einfluss auf die Entscheidung.
-- Die Behauptung „Schärfung, keine Ablösung von ADR-0098“ hält. Fitness Function und Trigger sind prüfbar; ihnen fehlen
+- Die Behauptung „Schärfung, keine Ablösung von
+  [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md)“ hält. Fitness Function und Trigger
+  sind prüfbar; ihnen fehlen
   die Fälle zu W-1 bis W-6.
 
 **Übergabe:** Die Befunde gehen an den Architect von slice-558 (Rückkante Review → ADR); ob nach dieser Runde
