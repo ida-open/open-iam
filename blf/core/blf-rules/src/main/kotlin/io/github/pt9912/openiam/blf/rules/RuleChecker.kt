@@ -192,7 +192,7 @@ object RuleChecker {
                     }
                 }
                 is Step.ApplyCommand -> {
-                    val (properties, fields) = step.fields.entries.partition { it.key.startsWith(PROPERTY_PREFIX) }
+                    val (props, fields) = step.fields.entries.partition { it.key.startsWith(PROPERTY_PREFIX) }
                     fields.forEach { (name, expr) ->
                         val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
                             invalid("$stepPath.fields.$name$exprPath", reason)
@@ -205,9 +205,8 @@ object RuleChecker {
                         }
                     }
                     if (step.commandType in RulePackageReader.OBJECT_COMMANDS) {
-                        checkProperties(pkg, step, properties, snapshot, snapshots, choices) { at, reason ->
-                            invalid("$stepPath.fields.$at", reason)
-                        }
+                        val at = "$stepPath.fields."
+                        checkProperties(pkg, step, props, snapshot, snapshots, choices) { f, w -> invalid(at + f, w) }
                     }
                 }
                 is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
@@ -215,49 +214,40 @@ object RuleChecker {
         }
     }
 
-    /** Die Attribute aus `properties` eines Objektbefehls gegen den Snapshot von `typeId` (SPEC-401 Nr. 1 e)). */
+    /** Wirft den ersten Fehler aus [propertyError] über [invalid]. */
     private fun checkProperties(
-        pkg: RulePackage, step: Step.ApplyCommand, properties: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
+        pkg: RulePackage, step: Step.ApplyCommand, props: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
         snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, invalid: (String, String) -> Nothing,
     ) {
-        val target = propertyTarget(pkg, step, snapshots, invalid)
-        properties.forEach { (name, expr) ->
-            checkProperty(target, name.removePrefix(PROPERTY_PREFIX), expr, subject, snapshots, choices) { at, reason ->
-                invalid("$name$at", reason)
+        propertyError(pkg, step, props, subject, snapshots, choices, invalid)?.let { (at, why) -> invalid(at, why) }
+    }
+
+    /**
+     * Der erste Fehler der Attribute aus `properties` eines Objektbefehls als Feld und Grund, sonst `null`
+     * (SPEC-401 Nr. 1 e)). `typeId` ist ein Literal `TEXT` (SPEC-462 Nr. 4) eines Typs aus `schemaRefs` (SPEC-463
+     * Nr. 1 b)); registriert ist jeder Typ aus `schemaRefs`, das prüft das Paket vor den Prozessen. Jedes Attribut ist
+     * ein nicht berechnetes Attribut dieses Typs, und der Typ des Ausdrucks über das auslösende Objekt ist der des
+     * Attributs, `INTEGER` auch für `DECIMAL` (SPEC-461 Nr. 2). Einen Fehler im Ausdruck selbst meldet [invalid].
+     */
+    private fun propertyError(
+        pkg: RulePackage, step: Step.ApplyCommand, properties: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
+        snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, invalid: (String, String) -> Nothing,
+    ): Pair<String, String>? {
+        val typeId = ((step.fields[TYPE_ID] as? Expr.Literal)?.value as? TypedValue.Text)?.value
+            ?: return TYPE_ID to "kein Literal TEXT"
+        if (typeId !in pkg.schemaRefs) return TYPE_ID to "fehlt in schemaRefs"
+        val target = checkNotNull(snapshots(typeId))
+        for ((name, expr) in properties) {
+            val attributeId = name.removePrefix(PROPERTY_PREFIX)
+            val declaration = target.propertyDefinitions.firstOrNull { it.attributeId == attributeId }
+                ?: return name to "kein Attribut des Typs ${target.typeId}"
+            if (declaration.calculated) return name to "berechnetes Attribut"
+            val type = typeOf(expr, subject, snapshots, mutableSetOf(), choices) { at, why -> invalid("$name$at", why) }
+            if (!assignable(type, ValueType(declaration.dataType, declaration.elementType))) {
+                return name to "Typ passt nicht zum Attribut"
             }
         }
-    }
-
-    /**
-     * Der Snapshot des Typs `typeId` eines Objektbefehls (SPEC-401 Nr. 1 e)): `typeId` ist ein Literal `TEXT`
-     * (SPEC-462 Nr. 4) eines Typs aus `schemaRefs` (SPEC-463 Nr. 1 b)); registriert ist jeder Typ aus `schemaRefs`, das
-     * prüft das Paket vor den Prozessen.
-     */
-    private fun propertyTarget(
-        pkg: RulePackage, step: Step.ApplyCommand, snapshots: (String) -> SchemaSnapshot?,
-        invalid: (String, String) -> Nothing,
-    ): SchemaSnapshot {
-        val typeId = ((step.fields[TYPE_ID] as? Expr.Literal)?.value as? TypedValue.Text)?.value
-            ?: invalid(TYPE_ID, "kein Literal TEXT")
-        if (typeId !in pkg.schemaRefs) invalid(TYPE_ID, "fehlt in schemaRefs")
-        return checkNotNull(snapshots(typeId))
-    }
-
-    /**
-     * Ein Attribut aus `properties` (SPEC-401 Nr. 1 e)): ein nicht berechnetes Attribut von [target], und der Typ des
-     * Ausdrucks über das auslösende Objekt ist der des Attributs, `INTEGER` auch für `DECIMAL` (SPEC-461 Nr. 2).
-     */
-    private fun checkProperty(
-        target: SchemaSnapshot, attributeId: String, expr: Expr, subject: SchemaSnapshot,
-        snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, fail: (String, String) -> Nothing,
-    ) {
-        val declaration = target.propertyDefinitions.firstOrNull { it.attributeId == attributeId }
-            ?: fail("", "kein Attribut des Typs ${target.typeId}")
-        if (declaration.calculated) fail("", "berechnetes Attribut")
-        val type = typeOf(expr, subject, snapshots, mutableSetOf(), choices, fail)
-        if (!assignable(type, ValueType(declaration.dataType, declaration.elementType))) {
-            fail("", "Typ passt nicht zum Attribut")
-        }
+        return null
     }
 
     private fun checkRoleAssignmentTrigger(
