@@ -246,14 +246,15 @@ Aussagen-Berührung steht hier gar nicht.
   als sie. `SPEC-460` Nr. 3 d) nennt die Form von `name` ausdrücklich: `attributeId` nach `SPEC-253` Nr. 2
   (`[a-z][A-Za-z0-9_]*`, höchstens 40 Zeichen), Felder der Datensätze unverändert (`offerId`), bei `principal` und
   `call` Namen mit Stufen (`principalId`, `proof.attestation.keyBound`); eine `ENUM`-Konstante ist ein Literal vom Typ
-  `ENUM` (Nr. 4). Klasse: Dieselbe Enge trifft Attribute mit Großbuchstaben (etwa `approvalRequired` aus `SPEC-253`
+  `ENUM` (Nr. 4). Träger der Code-Folge ist [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) (§1
+  und DoD dort). Klasse: Dieselbe Enge trifft Attribute mit Großbuchstaben (etwa `approvalRequired` aus `SPEC-253`
   Nr. 10), `principal.principalId`, `principal.principalType`, `principal.systemRoles`, jeden Pfad unter `call.proof`
   (`SPEC-547` Nr. 2) und `attributeId` einer Wirkung einer Regel; `typeId` und Relationskennungen haben schon die
   Form ihrer Stelle. Ein Umbenennen der Felder (`offer_id`) behöbe allein die Felder und wiche von `SPEC-383` Nr. 2,
   `Resource.fields` und `RecordState.fields` ab; es ist verworfen. Code-Folge in `blf-model` (`RulePackage.kt`): `name`
-  eines `attr` nach der Form seiner Quelle, `attributeId` einer Wirkung nach `SPEC-253` Nr. 2. Das Literal `ENUM`
-  baut der offene [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md). Die zwei Zellen von G1 warten
-  auf beide Änderungen; dieser Slice ändert `blf-model` nicht.
+  eines `attr` nach der Form seiner Quelle, `attributeId` einer Wirkung nach `SPEC-253` Nr. 2, dazu das Literal `ENUM`;
+  beides und die zwei wartenden Zellen von G1 als Fälle in `blf-policy` baut slice-308. Dieser Slice ändert
+  `blf-model` nicht.
 
 ### Benannt statt gebaut
 
