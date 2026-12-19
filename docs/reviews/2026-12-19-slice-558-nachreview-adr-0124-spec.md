@@ -111,3 +111,50 @@ oder Lastenheft und gehen an den Verfasser oder einen Folge-Slice; B-6 bis B-8 a
 
 **Übergabe:** Findings gehen an den Architect als Verfasser der Sätze, B-8 an den Planner; die Finding-Klassen gehen
 in die Slice-Closure §7. Der Report ersetzt keine Verifikation.
+
+## Nachschau 2026-12-19
+
+**Gegenstand:** Commits `954159390`
+([ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) `Proposed` und ADR-Index) und
+`f000c7727` (Spezifikation, Sicht, Plan slice-558, slice-297, slice-528, slice-530) auf dem Zweig `slice-558` (liegt
+nicht auf `main`), gelesen mit `git show`. Eine Runde: Ausgang je Befund B-1 bis B-7, dazu die Prüfung
+der ADR gegen [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
+[ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md). Gleicher Skill, gleiches Modell.
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| B-1 | offen, HIGH bleibt | k) (2) nennt die Prüfung über jeden Stand jetzt „Lesart“ und sagt selbst, sie sei „enger als die Boundary“. Das macht den Widerspruch zu [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sichtbar, hebt ihn aber nicht auf: Eine Lesart wählt zwischen zwei Bedeutungen eines mehrdeutigen Satzes, die Boundary ist hier nicht mehrdeutig. Auflösbar allein durch die Annahme von [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) und den Satz zu k) (2) danach; weitere Arbeit am Text vorher verlangt der Befund nicht. |
+| B-2 | geschlossen | l) nimmt den Weg, wendet f), h), j) an und nennt jeden Aufrufer mit Kennung, auch `RightsChangeGuard` je `context` und `DerivedEffectGuard`; die Vertragszeile der Sicht ebenso. Die Abweichung trägt im Ergebnis: SPEC-388 Nr. 1 b) verweist auf Nr. 9, dort bindet l) den Guard. Die Begründung „außerhalb des `Schärft:`-Felds“ trägt dagegen nicht: Die Spezifikation ist ohne ADR fortschreibbar, das Feld begrenzt nur, was eine ADR für sich beansprucht. |
+| B-3 | offen, MEDIUM bleibt, nicht blockierend | Die Abweichung trägt: [ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 2 legt `false` bei fehlender Umsetzung fest, und eine `Accepted`-ADR löst nur eine Folge-ADR ab (AGENTS.md §3.5). Die Pflicht steht in [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 mit Fall und roter Mutation; bis zur Annahme bleibt k) (4) fail-closed. |
+| B-4 | geschlossen | SPEC-486 Nr. 5 b) zählt abschließend Einheiten auf, deren Ablauf der Lease als Versuch zählt; c) gilt für jede andere Einheit und nennt die Einheiten ohne Zählung in Arbeiten aus b). b) und c) sind so Komplemente über die Einheiten beider Tabellen; gegen SPEC-454 Nr. 3 c), Nr. 4, SPEC-236 Nr. 4, SPEC-359 Nr. 2, 3, 8 und SPEC-408 Nr. 7 d) (5) gelesen, ohne Lücke. ARC-008 zieht mit. |
+| B-5 | geschlossen | slice-528 und slice-297 führen `PseudonymizedValue` aus `StepInputs`, `UndeterminedValue` und `TypedValue.Integer` für `DECIMAL` je mit Fall und roter Mutation. |
+| B-6 | geschlossen | §6 nennt beide Richtungen und die Ablösung der ganzen Entscheidung. |
+| B-7 | geschlossen | Begründung im Plan; [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 übernimmt den Wortlaut von k) (4). |
+
+**Prüfung von [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md):**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| A-1 | MEDIUM (blockiert die Vorlage) | Nr. 3 lässt den Aufrufer die Ausnahmen f), h) und j) „nach seinem Weg auf das Ergebnis“ anwenden; SPEC-402 Nr. 9 l) aus `f000c7727` legt das Gegenteil fest: Die Auswahl nimmt den Weg und wendet sie an, und kein Aufrufer wendet f), h) oder j) selbst an. Nach Annahme stünden ADR und Satz gegeneinander, und zwei Bauten nach je einer Stelle wählten verschieden. | [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 3, SPEC-402 Nr. 9 l) | `docs/plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md` · „wendet der Aufrufer nach seinem Weg auf das Ergebnis an“ | nein | Widerspruch zwischen ADR und Spezifikation |
+| A-2 | MEDIUM | Die Fitness Function führt als Aufrufer Prozessbefehl, Zuweisungsschranke, `RightsChangeGuard` und `DerivedEffectGuard`; Nr. 3 und l) nennen außerdem Anfrage der Verarbeitung, Zugriffsschranke, Abgleichsmerkmal und `MutationGuard`. Für die Wege nach f), h) und j) nennt die ADR keinen Fall (die Matrix von slice-530 hat sie). Eine eigene Auswahl in einem der nicht genannten Aufrufer bliebe so grün. | [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Fitness Function | `docs/plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md` · „eine Matrix Aufrufer (Prozessbefehl, Zuweisungsschranke“ | ja — Matrix in `make test` über jeden Aufrufer aus l) | Quantor enger als seine Grundmenge |
+| A-3 | INFO | Die Pflicht nach Nr. 2 wird nach der Folgepflicht in k) (4) geschrieben; die Aufzählung der Orte der Pflichtverträge über der Sicht-Tabelle nennt SPEC-440 Nr. 6 g) und andere, nicht SPEC-402 Nr. 9. Das Feld deckt die Aufzählung („samt der Aufzählung der Pflichtverträge darüber“); sie muss k) (4) mit aufnehmen, sonst prüft ein Leser der Sicht den falschen Ort. | [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 | `spec/architecture.md` · „Welche Pflicht sind, steht in“ | nein | — |
+
+**Ohne Befund geprüft:**
+
+| Bereich | Ergebnis |
+|---|---|
+| [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) gegen [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Nr. 1 knüpft die Ausnahme allein an den aktivierten Stand; „Boundary (Aktivierung eines Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ und „Boundary (Abbildung für alle)“ gelten wörtlich; der Aktivierende bleibt gleichgültig wie in [ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) |
+| [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) gegen [ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) | `Supersedes` ganz, die übernommenen Teile sind benannt; Abweichungen allein Verweisform, Pflicht und Aufrufer; Index-Zeile `Proposed` |
+| `version` bestimmt den Stand | ja: Ein Stand ist `(scope, packageId, version, digest)` (SPEC-041 g) (1)); den Mandanten trägt `tenantId` von `holds`; nur eine Aktivierung setzt `ACTIVATION`, und nach ihr nimmt g) (3) zu dieser Version keinen anderen `digest` an |
+| Eintrag ohne `version` | fail-closed: Nr. 1 („gilt nicht“) und k) (4) („Angabe der Bedingung fehlt“ ergibt `false`, der Eintrag zählt); kein Bestand |
+| `Schärft:`-Feld | deckt Verweisform, b), e), k), l), SPEC-348 Nr. 4 und 11, SPEC-309, SPEC-401 Nr. 2, SPEC-388 Nr. 1 b), SPEC-404 Nr. 3, ARC-086 und die Sicht samt Pflichtverträgen; die übrigen Aufrufer erreicht es über SPEC-348 Nr. 11 |
+| Trigger | beobachtbar: CR zu g), neue Art, Formwechsel der Kennung eines Stands |
+| Decken-Regel in `f000c7727` | keine ADR-, Slice- oder Wellenkennung in `spec/`; k) (2) nennt die Ablösung ohne Kennung |
+| Wiederkehrende Klassen | „Aufrufer, der den Vertrag nicht ruft“ in l) und Sicht geschlossen, in der Fitness Function der ADR offen (A-2); „Quantor weiter als seine Grundmenge“ in SPEC-486 Nr. 5 geschlossen; Mandantenfall unverändert ohne Befund |
+
+**Verdikt der Nachschau:** Der Merge bleibt blockiert, allein wegen B-1. Das endet mit der Annahme von
+[ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) und dem Satz zu k) (2) danach.
+[ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist noch nicht vorlagefähig:
+A-1 widerspricht dem gerade geschriebenen l). Nach der Angleichung von Nr. 3 und, nicht blockierend, der Liste der
+Aufrufer in der Fitness Function (A-2) ist sie vorlagefähig. Nach dieser Runde wird nichts mehr korrigiert, was
+dieser Bericht prüft; Neues gehört in einen Folge-Slice.
