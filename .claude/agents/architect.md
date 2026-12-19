@@ -72,6 +72,13 @@ Legt eine Änderung der Spezifikation eine geschlossene Menge fest (Liste, Aufz�
 vor dem Text gegen den Bestand: jede Stelle, die die Menge trifft, mit ihrem Ausgang. Ein Befund an einem Element wird
 an der ganzen Menge geschlossen. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
 
+Bevor du einen Satz der Spezifikation änderst oder als Grundlage einer Entscheidung nimmst, durchsuchst du die ganze
+Spezifikation nach jeder Stelle, die dieselbe Festlegung trifft: ihre Kennung (`SPEC-<NNN>` mit Nummer, Fallkennung,
+Fehlercode, Aktion) und ihren Gegenstand (Port, Speicher, Befehl, Attribut, Feld). Jede Fundstelle liest du gegen den
+neuen Wortlaut; sagt sie Verschiedenes, gleichst du sie im selben Commit an oder nennst die Bedingung, unter der beide
+gelten. Dein Bericht nennt die Suchausdrücke und die gelesenen Stellen. · seit slice-365 — Durchsetzung: Review;
+permanent.
+
 Ein Re-Evaluierungs-Trigger einer ADR nennt ein Ereignis, das eintreten kann und nicht durch die Vorlage schon
 eingetreten ist; nennt er eine Messgröße, nennt er den Ort, an dem sie festgehalten wird. · seit wave-012-teststufen —
 Durchsetzung: Review; permanent.

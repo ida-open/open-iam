@@ -45,7 +45,7 @@ class RecordProbeTest {
         val report = RecordStoreContract.run(MemoryContracts.ADAPTER) {
             val subject = MemoryPersistence(timing = MemoryContracts.fastTiming.onManualClock()).recordStore()
             val recorder = Recorder(subject.store).also { recorders += it }
-            RecordStoreSubject(subject.unitOfWork, recorder, subject.table, subject.timing)
+            RecordStoreSubject(subject.unitOfWork, recorder, subject.table, subject.writeFaults, subject.timing)
         }
         report.assertPassed()
         val written = recorders.flatMap { it.written }.toSet()

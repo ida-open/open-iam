@@ -22,8 +22,8 @@ Boundary, Negative nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** `SPEC-337` Nr. 2 bis Nr. 7 · `SPEC-341` Nr. 1 c), Nr. 9 und Nr. 11 b) ·
-`SPEC-386` Nr. 2 und Nr. 6.
+**Berührte Spec-Stellen:** `SPEC-337` Nr. 2 bis Nr. 7 · `SPEC-341` Nr. 1 c), Nr. 9, Nr. 10 b) und Nr. 11 b) ·
+`SPEC-344` (`IDN-E2E-053`) · `SPEC-383` (`organisation.read`) · `SPEC-386` Nr. 2 und Nr. 6.
 
 **Verantwortlich:** —
 
@@ -41,7 +41,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die IAM-Komposition bindet die Organisationsbefehle mit ihren wirksamen Objekt- und Relationsänderungen
-und den dazugehörigen frühen Zählern in derselben Transaktion.
+und den dazugehörigen frühen Zählern in derselben Transaktion. Die Lesungen `units` und `identitiesWithoutManager`
+fragen `organisation.read` je Einheit bzw. mandantenweit (`SPEC-341` Nr. 10 b), `SPEC-383`).
 
 **Übernimmt:** Aus
 [slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
@@ -71,7 +72,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und `setManager` aus. Die Fälle beobachten Anlage und Löschung, wirksames Anlegen und Entfernen von
       Eltern-, Einheits- und Vorgesetztenkanten mit den fachlichen Versionen. Eine reine Umbenennung erhöht
       ausschließlich die Einheitsversion. Wiederholt angefordertes unverändertes Ziel und Replay schreiben keine
-      neuen Deltas oder Zähler.
+      neuen Deltas oder Zähler. `units` fragt `organisation.read` je Einheit und nennt und zählt allein erlaubte
+      Einheiten, `identitiesWithoutManager` fragt mandantenweit; `IDN-E2E-053` mit dem eingeschränkten und dem
+      mandantenweiten Principal und einem ohne `organisation.read` (`units` leer, `identitiesWithoutManager`
+      `ACCESS_DENIED`), rot unter „fragt je Identität“ und „`units` fragt mandantenweit“.
 - [ ] Wirksame Anlage, Löschung und Organisationskanten erhöhen den Organisationszähler nach Zugang und Ledger
       einmal vor dem ersten Fachlesen. Die tatsächlich betroffenen Identitätsenden erhalten vor den Prüfungen
       je eine `assignmentRevision` in vorzeichenloser UUID-Reihenfolge. Der Fall für `setManager` prüft auch

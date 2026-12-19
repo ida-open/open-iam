@@ -1192,14 +1192,23 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      zurückgerollt und der Fehler unverändert weitergegeben. `execute` führt `work` im Thread seines Aufrufers aus
      (`PERS-CT-27`) und kehrt erst nach bestätigtem Commit zurück. **Abgebrochen** ist eine Transaktion, bei jeder
      Bindung, sobald eine Operation in ihr mit einer `RecordViolation` (SPEC-446 Nr. 3 g)), einer `StoreViolation` eines
-     Speichers dieses Abschnitts (Nr. 4 c)) oder einem Fehler der Datenhaltung (d), h) (5)) endet; allein nach einer
-     `StoreViolation` des Tresors (SPEC-236 Nr. 8 c) und f)) bleibt sie fortsetzbar, weil SPEC-237 Nr. 4 in ihr ein
-     neues Token zieht (`VLT-CT-02`). In einer abgebrochenen Transaktion wirft jede weitere Operation, die `tx` nimmt
-     (die jedes Speichers dieses Abschnitts, des `RecordStore`, des Tresors, `PolicyDataSource.view` und jede Operation
-     in der Transaktion des Aufrufers nach b)), ohne die Datenhaltung zu erreichen, und eine normale Rückkehr von `work`
-     eine Ausnahme ohne Fehlercode (Programmfehler nach SPEC-446 Nr. 3 h)), weder `TransactionFailed` noch
-     `BlfException`; nichts wird festgeschrieben, auch kein Schreiben vor dem Abbruch, und nichts wiederholt
-     (`PERS-CT-28`).
+     Speichers dieses Abschnitts (Nr. 4 c)), einem Fehler der Datenhaltung (d), h) (5)) oder einem `CONFLICT` endet, das
+     ein Speicher dieses Abschnitts oder der `RecordStore` ohne Fehler der Datenhaltung selbst meldet (etwa bei
+     abweichendem `expected` nach Nr. 3 a) oder Nr. 4 g) (6)). Fortsetzbar bleibt sie allein nach einer
+     `StoreViolation` des Tresors (SPEC-236 Nr. 8 c) und f)), weil SPEC-237 Nr. 4 in ihr ein neues Token zieht
+     (`VLT-CT-02`), und nach einem Fehler der Datenhaltung in `withinPolicyBudget`, den der Adapter bis zum
+     Sicherungspunkt vor dem Lesen zurückrollt und als `POLICY_UNAVAILABLE` meldet (SPEC-388 Nr. 7 e)); jeder andere
+     Fehler der Datenhaltung in `withinPolicyBudget` bricht ab. Ein Fehler, den ein Speicher innerhalb seiner
+     Operation selbst auffängt, ohne dass sie mit ihm endet, ist kein Auslöser. In einer abgebrochenen Transaktion
+     wirft jede weitere Operation, die `tx` nimmt (die jedes Speichers dieses Abschnitts, des `RecordStore`, des
+     Tresors, `PolicyDataSource.view` und jede Operation in der Transaktion des Aufrufers nach b)), ohne die
+     Datenhaltung zu erreichen, und eine normale Rückkehr von `work` eine Ausnahme ohne Fehlercode (Programmfehler nach
+     SPEC-446 Nr. 3 h)), weder `TransactionFailed` noch `BlfException`; nichts wird festgeschrieben, auch kein
+     Schreiben vor dem Abbruch, und nichts wiederholt (`PERS-CT-28`).
+     - (1) **`CONFLICT` eines Speichers (Lesart der Spezifikation):** Nach d) heißt `CONFLICT`, dass nichts
+       festgeschrieben ist, und e) führt `work` erst nach dem Zurückrollen neu aus. Ein `work`, das ein `CONFLICT`
+       fängt und normal zurückkehrt, schriebe sonst fest. Ob die Datenhaltung oder der Speicher es meldet, ändert daran
+       nichts, und keine Bindung muss einen solchen Fall nach seiner Herkunft unterscheiden.
    - b) `Transaction` ist undurchsichtig, allein in `work` und im Thread des Aufrufers von `execute` gültig.
      Verschachtelte Aufrufe gibt es nicht. Operationen, die laut ihrem Abschnitt in der Transaktion
      des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr. 1 und
@@ -1821,7 +1830,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
-   | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der vier Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
+   | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
    | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
@@ -1833,6 +1842,17 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    Double in `make test` und gegen den Persistenzadapter in seiner Integrationseinheit (SPEC-542 Anm. 10 Nr. 2). Diese
    prüft vor dem ersten Fall, dass ihre Deklaration der Probetabellen der des Testkits gleicht; weicht sie ab, fährt
    sie keinen Fall und ist nicht `PASS`.
+
+   Zwei Stellen des Abbruchs nach einem `CONFLICT`, das ohne Fehler der Datenhaltung entsteht (Nr. 2 a)), führt
+   kein Port-Vertrag gezielt herbei: das `CONFLICT` des Adapters für PostgreSQL bei `RecordStore.find` mit Sperre, wenn
+   sich die gesperrten Schlüssel bei jedem Versuch ändern, und die Sperre, die das Double nach seiner Frist nicht
+   gewährt. Je ein Test der Bindung in `make test` fängt das `CONFLICT` in `work` nach einem Schreiben und erwartet
+   die Ausnahme ohne Fehlercode und nichts festgeschrieben. Die Fortsetzung nach dem Ablauf von `withinPolicyBudget`
+   (SPEC-388 Nr. 7 e)) hält ein Fall der Integrationseinheit des Adapters: In einer Transaktion schreibt er einen
+   Datensatz, lässt die Frist ablaufen, während eine zweite Verbindung eine gelesene Tabelle ausschließlich sperrt,
+   erhält `POLICY_UNAVAILABLE`, schreibt einen zweiten Datensatz und schreibt fest; beide sind festgeschrieben. Ein
+   zweiter Fall derselben Einheit hält einen anderen Lesefehler: Vor der Entscheidung benennt eine zweite Verbindung
+   eine Tabelle der Sicht um, das Lesen endet mit `42P01`; danach dasselbe Orakel, und die Tabelle wird zurückbenannt.
 
 10. **Teile eines Ports:** Hat ein Port mehr Operationen, als `MAX_FUNCTIONS_PER_INTERFACE` (SPEC-181) je Interface
     zulässt, besteht er aus Teil-Interfaces, deren Vereinigung der Port ist: ein Port nach Nr. 3 bis Nr. 8 in `blf-api`
@@ -5442,9 +5462,9 @@ Er fragt keine Policy (SPEC-556).
 | `process.read` | Prozessinstanzen lesen und auflisten (SPEC-491) | `T` |
 | `calculated.value.read` | unbestimmte Werte auflisten und Vorschau (SPEC-403) | `O` mit `attributeId` |
 | `calculated.value.confirm` (`E`) | unbestimmten Wert bestätigen (SPEC-403) | `O` mit `attributeId` |
-| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
-| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
-| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
+| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
+| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
+| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
 | `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten (SPEC-483), zusätzlich zu `object.read` | `O` Quellobjekt |
 | `provisioning.order.decide` (`E`, Identitäten eingebunden) | Entscheidung über quarantänierte Aufträge, Sammel-Wiederaufnahme, Neustellen verworfener (SPEC-119 Nr. 3) | `O` Quellobjekt |
 | `provisioning.order.read-held` | Zurückgehaltene Aufträge nach einem Restore abfragen (SPEC-989 Nr. 2) | `T` |
@@ -5455,7 +5475,7 @@ Er fragt keine Policy (SPEC-556).
 | `identity.responsible.assign` (`E` als Bestätigung, SPEC-340 Nr. 5) | Verantwortliche benennen | `O` Dienstidentität |
 | `identity.exit-due.read`, `identity.responsibility.read` | Listen nach SPEC-341 Nr. 2 | `T` |
 | `identity.dormancy.read`, `identity.dormancy.confirm` (`E`) | Ruheeinträge (SPEC-340) | `O` Identität |
-| `organisation.read`, `organisation.manage` | Einheiten, Zugehörigkeit, Vorgesetzte (SPEC-337); Liste ohne Vorgesetzte `T` | `O` Einheit bzw. Identität |
+| `organisation.read`, `organisation.manage` | Einheiten, Zugehörigkeit, Vorgesetzte (SPEC-337); Liste ohne Vorgesetzte | `O` Einheit bzw. Identität; `organisation.read` außerdem `T` für die Liste ohne Vorgesetzte |
 | `principal.link.manage` (`E` beim Anfordern), `principal.link.approve` (`E`), `principal.link.read` | Principal-Zuordnung (SPEC-346) | `T` |
 | `role.read`, `role.change.propose`, `role.change.approve` (`E`) | Rollenkatalog (SPEC-308) | `O` Rolle |
 | `role.assign`, `role.revoke` | direkt zuweisen und entziehen (SPEC-309) | `R(ASSIGNMENT)` |
@@ -5505,6 +5525,14 @@ Er fragt keine Policy (SPEC-556).
    `links { beneficiary, requestedTarget }` und zusätzlich `fields { offerId, relationTypeId }`, `ACCESS_REQUEST`
    außerdem mit `fields { kind, state }`; `CAMPAIGN` mit `fields { state }` und
    `links { reviewers[] { identityId, dormant } }`.
+   - a) **Typen der Felder** (SPEC-460 Nr. 4): `offerId` `UUID`, `relationTypeId` `TEXT`, `kind` und `state` `ENUM`
+     mit den Konstanten des Datensatzes: `kind` nach SPEC-310 Nr. 1, `state` bei `ACCESS_REQUEST` nach SPEC-310 Nr. 2,
+     bei `CAMPAIGN` nach SPEC-312 Nr. 1. Ein Wert steht in der Textform seines Typs, in einem Prüffall (SPEC-384 Nr. 4
+     a)) wie in `fields` von `Resource` (SPEC-382 Nr. 1) und von `RecordState` (SPEC-388 Nr. 1 b)). Ein Feld vom Typ
+     `ENUM` wird allein mit demselben Feld oder einer Konstante seiner Werteliste verglichen (SPEC-460 Nr. 5).
+   - b) Eine Bedingung liest ein Feld als `resource.<field>` (SPEC-384 Nr. 2 d)); `links` liest allein `path`. Liest
+     sie in `fields` einer Anfrage einen Wert außerhalb der Textform seines Typs, scheitert die Auswertung der Regel
+     (SPEC-385 Nr. 2) mit `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b)).
 3. **Relationen:** Wo ein Use Case eine Relation anlegt oder entfernt, auch eine verwaltete (`identity_unit`,
    `identity_manager`, `identity_responsible`, `org_unit_parent`) oder eine mit der Anlage eines Objekts entstehende,
    fragt er je Relation `relation.create` bzw. `relation.delete` mit Art und Ziel, zusätzlich zu seiner eigenen Aktion,
@@ -5560,7 +5588,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      `principal.principalId`, `principal.principalType`, `principal.systemRoles`, `call.time` und `call.permissions`,
      dazu die verifizierten Merkmale des Sicherheitskontexts
      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3.) mit Pfaden und Typen nach SPEC-547 Nr. 2. `attr`
-     liest dort keine Pfade; Beziehungen trägt allein `path`. Pseudonymisierte Attribute
+     liest dort keine Pfade; Beziehungen trägt allein `path`. `<field>` ist ein Feld in `fields`, das SPEC-383 Nr. 2
+     für die Art der Ressource `{ recordKind }` nennt, mit dem Typ nach SPEC-383 Nr. 2 a). Pseudonymisierte Attribute
      unterliegen SPEC-186 Nr. 5; Daten des Lebenszyklus sind keine Attribute und nicht lesbar.
    - e) `attributes` steht nur bei Regeln für `attribute.*`, `calculated.value.*` und `pseudonym.query`, `relationTypes`
      und `target` nur bei Regeln für `relation.*`; ohne `attributes` bzw. `relationTypes` gilt die Regel für jedes
@@ -5581,7 +5610,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      eine Regel mit `process` nicht. Die Erlaubnis gilt dem Prozess in jedem freigegebenen Stand, nicht einer Version:
      Wer das Paket freigibt, bestimmt damit, was sie deckt.
 3. **Prüfung des Inhalts** (`RULE_PACKAGE_REJECTED` mit Regel und Feldpfad ohne Wert): doppelte `ruleId`; eine Aktion
-   außerhalb von SPEC-383 oder eine, die nicht zur Ressource passt; unbekannte Typ-, Attribut- oder Relationskennung;
+   außerhalb von SPEC-383 oder eine, die nicht zur Ressource passt; unbekannte Typ-, Attribut- oder Relationskennung
+   und ein Feld, das SPEC-383 Nr. 2 für die Art der Ressource `{ recordKind }` nicht nennt;
    ein Pfad, dessen Schritte nicht zu den Typen passen oder der nie bei `identity` endet; `role_assignment` oder
    `account_of`; ein Ausdruck mit unzulässiger Funktion, ohne boolsches Ergebnis, tiefer als `MAX_EXPRESSION_DEPTH`
    (SPEC-006) oder mit pseudonymisiertem Attribut außerhalb von SPEC-186 Nr. 5; `path` oder `resource.*` bei der
@@ -5619,7 +5649,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    ```
 
    - a) Kennungen sind `UUID`, `attributes` und `proposed` Objekte von `attributeId` zu Werten in der Textform nach
-     SPEC-460 Nr. 4 mit dem Typ des Snapshots, `undetermined` die unbestimmten Attribute. Jede Identität ist ein Objekt
+     SPEC-460 Nr. 4 mit dem Typ des Snapshots, `fields` ein Objekt von Feld zu Wert in derselben Textform mit dem Typ
+     nach SPEC-383 Nr. 2 a), `undetermined` die unbestimmten Attribute. Jede Identität ist ein Objekt
      des Typs `identity`; `assignedTo` nennt die Identitäten, an denen die Rolle wirksam ist.
    - b) `fields` und `links` folgen SPEC-383 Nr. 2; `links` sind `beneficiary`, `requestedRole`, `requestedTarget` und
      `reviewers[] { identityId, dormant? }`. Ein Feld in `fields` oder `links`, das SPEC-383 Nr. 2 für die Art des
@@ -5713,9 +5744,9 @@ von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attrib
    `relation.*` gehört `target` zur Regel; ohne `target` bzw. mit `ANY` passt jedes Ziel. Bei der Frage eines Prozesses
    passen eine Erlaubnis nur mit gleichem `process` und ein Verbot ohne `process` oder mit gleichem; bei jeder anderen
    Frage passt keine Regel mit `process` (SPEC-384 Nr. 2 g)).
-2. **Entscheidung:** In dieser Reihenfolge: Scheitert die Auswertung einer Regel (Nr. 5, Nr. 6), `FAILED`, auch wenn
-   schon eine Erlaubnis gefunden war; trifft ein Verbot zu, `DENY`; trifft eine Erlaubnis zu, `ALLOW`; sonst `DENY`. Bei
-   `identity.active` falsch ist das Ergebnis `DENY`.
+2. **Entscheidung:** In dieser Reihenfolge: Scheitert die Auswertung einer Regel (Nr. 5, Nr. 6, SPEC-383 Nr. 2 b)),
+   `FAILED`, auch wenn schon eine Erlaubnis gefunden war; trifft ein Verbot zu, `DENY`; trifft eine Erlaubnis zu,
+   `ALLOW`; sonst `DENY`. Bei `identity.active` falsch ist das Ergebnis `DENY`.
 3. **Fehlende Quelle:** Ohne Identität treffen `path` und `permission` nicht zu, und jede Bedingung, die `subject.*`
    nennt, ist unbekannt. Ohne `call` ist jede Bedingung unbekannt, die `call.*` oder `principal.principalType` nennt,
    ohne `principal` jede, die `principal.*` nennt. Das gilt für den ganzen Ausdruck, auch für `exists`, `isNull` und
@@ -6182,8 +6213,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          (`….permissions[2]`, `….actions[2]`). Ein Eintrag von `protectedAttributes` mit demselben `typeId` und
          `attributeId` wie ein früherer nennt sich selbst (`$.policyModel.protectedAttributes[1]`).
          Ebenso nennt sich ein Eintrag eines Prüffalls selbst, der einem früheren derselben Liste in `issuer` und
-         `principalId` (`principals`), in `typeId` und `objectId` (`objects`) bzw. in `relationTypeId`, `sourceId` und
-         `targetId` (`relations`) gleicht (`….state.relations[1]`), und ein Eintrag in `objects` des Typs `identity`
+         `principalId` (`principals`), in `typeId` und `objectId` (`objects`), in `relationTypeId`, `sourceId` und
+         `targetId` (`relations`) bzw. in `recordKind` und `recordId` (`records`) gleicht (`….state.relations[1]`,
+         `….state.records[1]`), und ein Eintrag in `objects` des Typs `identity`
          mit der `identityId` einer Identität (SPEC-384 Nr. 4 e) (5)).
        - Eine Bedingung über mehrere Felder eines Objekts, die keines allein verletzt, nennt dieses Objekt: `request`,
          wenn es nicht genau eines von `principal` und `process` nennt oder `relationTypeId` ohne `targetRef` bzw.
@@ -6195,9 +6227,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          jede andere Funktion nennt ihren Knoten, auch bei Argumenten, die nur zusammen nicht passen, und bei einem
          Ergebnis, das nicht boolesch ist. Ein `attr` mit einer Quelle, die dort nicht gelesen werden darf, mit der
          Quelle `target` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat (SPEC-384 Nr. 2 f)),
-         mit einem unbekannten Attribut oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt
-         seinen Knoten (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den
-         ersten Knoten jenseits dieser Tiefe.
+         mit einem unbekannten Attribut oder Feld (SPEC-384 Nr. 3) oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5
+         es ausschließt, nennt seinen Knoten (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH`
+         (SPEC-006) nennt den ersten Knoten jenseits dieser Tiefe.
        - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form; ein doppelter Schlüssel nennt sein
          späteres Vorkommen. Ausgenommen ist ein Schlüssel außerhalb von `[A-Za-z0-9_]`: Er nennt das Objekt, das ihn
          führt.
@@ -6826,8 +6858,16 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      erhalten diese Bindung; ein Dekorator, der selbst blockierend zugreift, setzt sie auch über einer Sicht ohne sie
      um (b)). `withinPolicyBudget` führt die Entscheidung in derselben Transaktion aus und
      begrenzt jeden blockierenden Zugriff mit der Restfrist, einschließlich Katalog- und Metadatenabfragen.
-     Eine kürzere Frist des Aufrufers gilt weiter. Bei Ablauf liefert der Adapter `POLICY_UNAVAILABLE` und
-     stellt den SQL-Zustand sowie befristete Einstellungen für die weitere Transaktionsführung wieder her.
+     Eine kürzere Frist des Aufrufers gilt weiter. Bei Ablauf und bei jedem anderen Fehler der Datenhaltung beim
+     Lesen in der Frist, der weder die Verbindung noch den Zustand der Transaktion betrifft und kein `CONFLICT` nach
+     SPEC-441 Nr. 2 h) (5) ist, rollt der Adapter bis zum Sicherungspunkt vor dem Lesen zurück, stellt den SQL-Zustand
+     sowie befristete Einstellungen für die weitere Transaktionsführung wieder her und liefert `POLICY_UNAVAILABLE`.
+     Die Entscheidung ist dann `FAILED` (SPEC-382 Nr. 1 b)), und die Transaktion bleibt fortsetzbar (SPEC-441 Nr. 2
+     a)); so erhält jeder Eintrag von `check` und `simulate` sein Ergebnis (SPEC-387 Nr. 6). Für
+     `blf-persistence-postgresql` sind das `57014` und beim Lesen jeder SQL-Zustand außer denen der Klassen `08`, `25`,
+     `2D`, `3B`, `40` und `57`. Scheitert das Zurückrollen, gilt SPEC-441 Nr. 2 h) (5). Ein Fehler der Datenhaltung
+     außerhalb von `withinPolicyBudget` ist `TransactionFailed` nach SPEC-441 Nr. 2 und verlässt `work` (SPEC-382
+     Nr. 1 b)).
      Eine synchrone Sicht ohne blockierende Zugriffe kann `PolicyReadView` direkt umsetzen. Die fachlichen
      Aufwandsgrenzen gelten in beiden Fällen (SPEC-385 Nr. 6, SPEC-393).
    - f) **Vertragsfälle** (`portId` `policy-data-source`, SPEC-078; `make contract-test`):
@@ -6955,13 +6995,16 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit oder Ereignis.
 4. **Berechtigung** (Deny-by-default, SPEC-383): `causes.unknown.read` für `list` und `preview`,
    `causes.confirm.propose` (`E`) für `propose` und `withdraw`, `causes.confirm.approve` (`E`, `S`) für `approve` und
-   `reject`. Für Vorschau, `propose` und `approve` verlangt das Framework zusätzlich das Leserecht jeder gezeigten
-   Datenart: `object.read` am Objekt, an jedem Ziel einer Relation und an jedem Gegenstand eines vorgemerkten
-   Zugriffs; `attribute.read` für jedes geschützte Attribut; `identity.dormancy.read` für Ruheeinträge;
-   `access.report.read` an der Identität für Zuweisungen und Zugriffe; `source.report.read` für die Verknüpfung;
-   `access.offer.read` an jedem gezeigten Angebot; `audit.read` für die Herkunft der Versionen. Fehlt eines, ist das
-   `ACCESS_DENIED`; niemand bestätigt Ungesehenes. Ein Gegenstand eines anderen Mandanten ist `OBJECT_NOT_FOUND`
-   (SPEC-126).
+   `reject`. Gefragt wird je Gegenstand mit der Ressource nach SPEC-383: ein Objekt als `OBJECT`, eine Relationsart
+   als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und
+   `relationTypeId`; `list` nennt allein Gegenstände, an denen `causes.unknown.read` erlaubt ist, und bei
+   `approve`, `reject` und `withdraw` ist der Gegenstand der der Vorlage. Für Vorschau, `propose` und `approve`
+   verlangt das Framework zusätzlich das Leserecht jeder gezeigten Datenart: `object.read` am Objekt, an jedem Ziel
+   einer Relation und an jedem Gegenstand eines vorgemerkten Zugriffs; `attribute.read` für jedes geschützte Attribut;
+   `identity.dormancy.read` für Ruheeinträge; `access.report.read` an der Identität für Zuweisungen und Zugriffe;
+   `source.report.read` für die Verknüpfung; `access.offer.read` an jedem gezeigten Angebot; `audit.read` für die
+   Herkunft der Versionen. Fehlt eines, ist das `ACCESS_DENIED`; niemand bestätigt Ungesehenes. Ein Gegenstand eines
+   anderen Mandanten ist `OBJECT_NOT_FOUND` (SPEC-126).
 5. **Zwei Personen:** Die Vorlegende V ruft `propose`, die Freigebende F `approve`; F trägt die Systemrolle
    `security-officer`. Beide Handlungen sind entscheidende Handlungen (SPEC-348 Nr. 1 und Nr. 2). `FOUR_EYES_VIOLATION`
    (SPEC-348 Nr. 8) ist:
@@ -7020,6 +7063,7 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
 | `CNF-05` | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`; F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`; V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen; zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`; `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`; je Fall auditiert | eine Prüfung fehlt |
 | `CNF-06` | Dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert | `confirm` schreibt ohne Mandant |
 | `CNF-07` | Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | Zuweisung bleibt aus oder geschieht vor der Bestätigung |
+| `CNF-08` | Ein Modell erlaubt `causes.*` allein an der Ressource `{ typeId: document }`; mit `unknown` stehen ein Objekt vom Typ `document` und eines anderen Typs, eine Relationsart mit Quelltyp `document` und eine mit anderem, ein Mitglied von `document` und eines anderen Typs. Eine mitschreibende Policy hält jede Anfrage fest. `list` mit `limit` 1 über alle Seiten nennt genau die drei Gegenstände von `document`; jede Anfrage ist `OBJECT` mit `typeId` und `objectId` bzw. `ALL_OF_TYPE` mit dem Quelltyp der Relationsart bzw. dem `typeId` des Mitglieds, ohne `attributeId` und `relationTypeId`; `preview` und `propose` an den drei übrigen sind `ACCESS_DENIED`. Zu einer offenen Vorlage am Objekt von `document` aktiviert ein neuer Stand die Erlaubnis allein für einen anderen Typ: `approve`, `reject` und `withdraw` fragen mit dem Objekt der Vorlage und sind `ACCESS_DENIED`, die Vorlage bleibt offen | `list` ohne Filter; Anfrage mit `attributeId` bzw. `relationTypeId` aus `memberId`; Relationsart mit dem Zieltyp; `approve`, `reject` oder `withdraw` fragen `TENANT` statt des Gegenstands der Vorlage |
 
 ### SPEC-404 — Eigene Vorteile durch Konten und Zuordnungen in Zielen
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h).
@@ -8027,6 +8071,15 @@ Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribu
      Typprüfung ab (Nr. 5), weil eine Sammlung aus Listen kein Typ nach Nr. 4 ist. Die Ordnung hängt so von keiner
      Kennung ab, die nicht selbst der Wert ist. Erreichen unterschiedliche Wege dasselbe Objekt, trägt jeder Weg dessen
      Wert bei. Ein erreichtes Objekt ohne den Wert trägt kein Element bei. Nachweis: REG-E2E-016 (SPEC-466).
+   - d) **Form von `name`:** Bei `resource`, `subject` und `target` ist `name` eine `attributeId` in der Form nach
+     SPEC-253 Nr. 2 (`[a-z][A-Za-z0-9_]*`, höchstens `IDENTIFIER_MAX_LENGTH` Zeichen, SPEC-262), etwa
+     `approvalRequired`, oder ein Feld eines Datensatzes nach SPEC-383 Nr. 2 unverändert, etwa `offerId`; bei
+     `resource` in einer Regel und einer Prozessdefinition außerdem `$id` (a)), in einer Bedingung nicht (b)). Bei
+     `principal` und `call` ist `name` der Name hinter der Quelle nach b) und SPEC-547 Nr. 2, mit `.` zwischen den
+     Stufen (`principalId`, `proof.attestation.keyBound`). Eine `ENUM`-Konstante steht als Literal
+     `{ "op": "literal", "type": "ENUM", "value": <Name der Konstante> }` (Nr. 4); welche Werteliste gilt, folgt aus
+     dem Vergleich nach Nr. 5. Ein `name` außerhalb seiner Form weist die Übergabe ab (Nr. 2); ob er bekannt ist, prüft
+     die Typprüfung (Nr. 5, SPEC-384 Nr. 3).
 4. **Typen und Textform:** `value` eines Literals steht in der Textform seines Typs; dieselbe Textform gilt für
    Attributwerte in Prüffällen (SPEC-384 Nr. 4). Die Tabelle nennt die zulässige Eingabe; geschrieben wird ein Wert in
    der kanonischen Form nach SPEC-443 Nr. 3, dieselbe, die in den Inhalts-Digest eines `commandId` eingeht.
@@ -22317,8 +22370,11 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
     - a) **Ergebnisse:** Eine schreibende Operation liefert die Kennung des Geänderten und dessen `version` nach der
       Änderung (SPEC-337 Nr. 2, SPEC-338 Nr. 2 und Nr. 4), bei `setUnit` und `setManager` die `organisationVersion`;
       eine Wiederholung mit derselben `commandId` liefert dasselbe Ergebnis. `deleteUnit` und `confirm` liefern nichts.
-    - b) **Lesen:** `units` verlangt `organisation.read` und nennt je Einheit `unitId`, `name`, `parentId?` und
-      `version`; sie ist die Operation hinter der Abfrage der Einheiten in SPEC-342. `DormancyPort.list` nennt je
+    - b) **Lesen:** `units` fragt `organisation.read` je Einheit (`O` Einheit, SPEC-383) und nennt allein Einheiten,
+      an denen es erlaubt ist; `limit` und `nextCursor` zählen allein diese, wie bei den Listen nach SPEC-314 Nr. 8 e).
+      Je Einheit nennt sie `unitId`, `name`, `parentId?` und `version`; sie ist die Operation hinter der Abfrage der
+      Einheiten in SPEC-342. `identitiesWithoutManager` fragt `organisation.read` mandantenweit (`T`, SPEC-383).
+      `DormancyPort.list` nennt je
       Eintrag die Felder des Datensatzes (SPEC-340 Nr. 2) außer `keyId`, `principalKey` und `partyPersonIds`
       ([LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) und `relationExists` nach SPEC-340 Nr. 5.
       Alle Listen sind Seiten und ordnen aufsteigend nach der Kennung ihres Eintrags (`identityId`, `unitId`,
@@ -22422,7 +22478,7 @@ Zustände, Audit, Ereignisse und Zielzustand.
 | IDN-E2E-017 | Zwei Mandanten mit Einheiten, Vorgesetzten und Dienstidentitäten, Zugriff über die Grenze; Sperre von A über fällige Daten; Sicherung, in der ausgetretene Identitäten Wiedereintrittsdaten, eine `PLANNED`-Identität ein Eintrittsdatum, eine beurlaubte ein Rückkehrdatum und eine ein Austrittsdatum haben; danach ein Wiedereintrittsdatum entfernt, eine Einheit gelöscht, eine Beziehung bestätigt; Restore, Uhr über die Tage; in der Frist ein Datum entfernen und ein manuelles `DEACTIVATE`; Uhr auf den Ablauf der Frist; derselbe Aufbau mit Restore ohne `RestoreNotice` | Wie nicht vorhanden; Fälligkeiten ruhen und werden nachgeholt; nach dem Restore läuft der Austritt sofort, aktivierende und löschende Übergänge erst nach der Frist in der Reihenfolge der Fälligkeit; die Identität mit entferntem Datum ist zu keinem Zeitpunkt reaktiviert; die Einheit ist wieder gelöscht, Untereinheiten sind Wurzeln; die bestätigte Beziehung ruht wieder; ohne `RestoreNotice` laufen fällige aktivierende und löschende Übergänge ohne Aufschub |
 | IDN-E2E-051 | Befehle bei fälligem Austritt ([LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) c), SPEC-224 Nr. 3 nennt die Befehle): Identität A `ACTIVE` und Identität B unter `TEMPORARY_ABSENCE` mit Rückkehrdatum, beide mit fälligem, noch nicht vollzogenem Austritt (Uhr nach dem Austrittsdatum, Zeitsteuerung noch nicht gelaufen) und ohne Sperre; `DEACTIVATE` mit `TEMPORARY_ABSENCE` an A, `REACTIVATE` und `SET_RETURN_DATE` an B; Gegenprobe: dieselben Befehle an C `ACTIVE` und D unter `TEMPORARY_ABSENCE` ohne fälliges Austrittsdatum; an E `ACTIVE` mit fälligem Austritt `DEACTIVATE` mit `SECURITY_HOLD`, an F `ACTIVE` mit fälligem Austritt `DEACTIVATE` mit `LEFT`; danach der Lauf der Zeitsteuerung | An A und B jeder der drei Befehle `LIFECYCLE_TRANSITION_INVALID` ohne Änderung; an C und D zulässig; E und F zulässig, E bleibt unter der Sperre mit fälligem, unvollzogenem Austritt; der Lauf der Zeitsteuerung vollzieht den Austritt von A und B, nicht von E |
 | IDN-E2E-052 | Reihenfolge beim Anlegen einer Kampagne mit Dienstidentität als Prüfendem ([LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Negative „Principal mit Dienstidentität“, SPEC-312 Nr. 2 und Lesart zu Nr. 2 d)): Anlegende P mit `recertification.manage`, ihr Principal und der Principal einer von ihr verantworteten Dienstidentität S sowie der einer fremden Dienstidentität T, beiden erlaubt die Policy `recertification.decide`; je Fall P legt an mit T als Prüfender mit Frist in der Vergangenheit, S als Prüfender, T als Prüfender mit gültiger Frist, T als Prüfender ohne Erlaubnis `recertification.decide`, einem Principal ohne Zuordnung neben T, S und T zugleich, S als Prüfender mit Frist in der Vergangenheit | je Fall für die Anlegende P: `CAMPAIGN_INVALID`; `SELF_APPOINTMENT_REJECTED` (Lesart der Spezifikation); `ACCESS_DENIED`; `ACCESS_DENIED`, nicht `CAMPAIGN_INVALID` aus der Erlaubnis; `CAMPAIGN_INVALID`; `SELF_APPOINTMENT_REJECTED` (Lesart der Spezifikation); `CAMPAIGN_INVALID`, nicht `SELF_APPOINTMENT_REJECTED`; je Fall ohne Datensatz und als `RECERTIFICATION_CHANGE` mit `REJECTED` auditiert, `reasonCode` der Fehlercode |
-| IDN-E2E-053 | Lesen und Seiten: ein Baum aus drei Einheiten, fünf Identitäten ohne wirksame Vorgesetzte, eine ausgetretene Identität mit fünf Ruheeinträgen (Relationen und eine Stellung), je mit `limit` 2 über alle Seiten; ein Principal ohne `organisation.read` bzw. ohne `identity.dormancy.read`; eine Einheit und ein Ruheeintrag von B; Aufruf von `exitDue` und `responsibilityLosses` mit `limit` 1 | Jede Liste ergibt ihre Menge genau einmal, aufsteigend nach der Kennung (`responsibilityLosses` nach `occurredAt`), `nextCursor` steht nur, wo ein weiterer Eintrag folgt; `units` nennt `unitId`, `name`, `parentId?` und `version`; `DormancyEntryView` nennt weder `keyId` noch `principalKey` noch `partyPersonIds`; `ACCESS_DENIED` ohne Wirkung; nichts aus B |
+| IDN-E2E-053 | Lesen und Seiten: ein Baum aus drei Einheiten, fünf Identitäten ohne wirksame Vorgesetzte, eine ausgetretene Identität mit fünf Ruheeinträgen (Relationen und eine Stellung), je mit `limit` 2 über alle Seiten; ein Principal ohne `organisation.read` ruft `units` und `identitiesWithoutManager`, einer ohne `identity.dormancy.read` `DormancyPort.list` für die ausgetretene Identität; ein Principal, dem das Modell `organisation.read` allein an zwei der drei Einheiten und an den Identitäten erlaubt, nicht mandantenweit, ruft `units` mit `limit` 1 und `identitiesWithoutManager`; ein Principal, dem es `organisation.read` allein mandantenweit (`TENANT`) erlaubt, ruft beide; eine Einheit und ein Ruheeintrag von B; Aufruf von `exitDue` und `responsibilityLosses` mit `limit` 1 | Jede Liste ergibt ihre Menge genau einmal, aufsteigend nach der Kennung (`responsibilityLosses` nach `occurredAt`), `nextCursor` steht nur, wo ein weiterer Eintrag folgt; `units` nennt `unitId`, `name`, `parentId?` und `version`, beim eingeschränkten Principal genau die zwei erlaubten Einheiten auf zwei Seiten ohne leere Seite und `identitiesWithoutManager` `ACCESS_DENIED`, beim mandantenweiten die fünf Identitäten ohne wirksame Vorgesetzte und von `units` keine Einheit (Gegenprobe: eine Umsetzung, die `identitiesWithoutManager` je Identität oder `units` mandantenweit fragt, lässt den Fall fehlschlagen); `DormancyEntryView` nennt weder `keyId` noch `principalKey` noch `partyPersonIds`; ohne `organisation.read` liefert `units` eine leere Seite ohne `nextCursor` (Filter je Einheit nach SPEC-341 Nr. 10 b)), `identitiesWithoutManager` und ohne `identity.dormancy.read` `DormancyPort.list` sind `ACCESS_DENIED` ohne Wirkung; nichts aus B |
 
 - a) Jede Fixture trägt synthetische Personendaten in Identitätsattributen und Namen von Einheiten; ein Payload-Scanner
   über Audit-Ereignisse, Outbox, Logs, Telemetrie, Fehlerantworten und Berichte findet keinen Treffer, und die Daten des
@@ -28982,6 +29038,12 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Urheber der Schreibwege: Kantenmenge auch beim Entfallen eines Zugriffsdatensatzes, eine Kantenmenge (Quelle, R) mit `max` je Quelle, Wegelisten der Schreiber von Zugriffsdatensätzen und Verknüpfungen abschließend mit Anfragen, Lauf, Löschprotokoll und Mandant, `causes` als Parameter an `AccessGate`, `AssignmentGate`, `firstActivation` und `exit`, Zonen und Grenzen von `ARCH-NEG-41` und `ARCH-NEG-42`, Fälle `SEC-53` (g) und (h) und `PERS-CT-29` mit zwei Mandanten (SPEC-402 Nr. 7 b), f), i); SPEC-424 Nr. 1 e) und g); SPEC-362 Nr. 4 e); SPEC-309 Nr. 3 k); SPEC-341 Nr. 10 c); SPEC-082; SEC-53; SPEC-441 Nr. 9) |
 | 2026-12-19 | Bestätigen von Ständen mit unbekannten Urhebern: Port mit Liste, Vorschau, Vorlage, Freigabe, Ablehnen und Zurückziehen, Gegenstand Objekt, Relationsart oder geschütztes Mitglied, Vorschau mit Geschichte und Rechten je Datenart, zwei Personen mit Freigabe allein durch den Security Officer und Ausschluss der Betroffenen, Sperre der Träger mit `lockForConfirm` und Ersatz allein von `unknown` mit Vergleich, bestätigt ab Version, Audit `CAUSES_CONFIRMATION`, neue Aktionen und Fehlercodes, Fälle `CNF-01` bis `CNF-07`, `PERS-CT-29` und `CAU-E2E-22` (SPEC-994, SPEC-402 Nr. 2, 6, 7 b), d) und 8, SPEC-441 Nr. 4 g) und 9, SPEC-403 Nr. 4, SPEC-348 Nr. 1, 8 und 12, SPEC-383, SPEC-389, SPEC-129, SPEC-123, SPEC-279, SPEC-399) |
 | 2026-12-19 | Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale: Schreiber der Angebotslage abschließend mit Anwenden des Löschprotokolls und Einrichtung, Stand `Protection { typeId, memberId }` mit seinen Wegen, Leseform und Bestätigung als eigener Gegenstand, Kriterium je Grund einer Ausnahme, jedes Wiederanwenden eines Eintrags der Ablage mit `unknown`, Bindung des Löschprotokolls und des Einschränkungsprotokolls nach dem Modulverzeichnis `blf_installation_module` mit `keeps_restriction_log` und `keepsRestrictionLog`/`restrictionLogPending` im Vertrag der Teilnehmer, Typregel der Bindung gestrichen, Austragen eines Moduls, Löschlauf allein mit jedem Modul des Verzeichnisses samt Signal ab `deletionDueAt`, verlangte Ports je IAM-Teilnehmer über `requiredPorts`; Zonen von `ARCH-NEG-41` und `ARCH-NEG-42` als Paket des Schreibers und Schemaressource, allein Hauptquellen (SPEC-402 Nr. 2 und Nr. 7 a), b), f) bis l); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-423 Nr. 4 b); SPEC-365 Nr. 4 g); SPEC-125 g) (8) und (9); SPEC-428 Nr. 1 und Nr. 8 mit a) und b); SPEC-446 Nr. 1 und Nr. 5; SPEC-301 Nr. 5 b) und f); SPEC-984 Nr. 1 a) und Nr. 4; SPEC-982 Nr. 1; SPEC-983 Nr. 1; SPEC-411 Nr. 1; SPEC-366 Nr. 1; SPEC-341 Nr. 1 i); SPEC-362 Nr. 5 a); SPEC-994 Nr. 1, 2, 3, 5 und 9; SPEC-383; SPEC-082; SEC-53 (l) und (m)) |
+| 2026-12-19 | Aktionen und Felder der Datensätze im Modell: Typen und Textform der Felder in `fields`, `resource.<field>` allein mit Feldern der Art, Scheitern an einem Wert außerhalb seiner Textform, `organisation.read` auch mandantenweit für die Liste ohne Vorgesetzte, Ressource der Aktionen `causes.*` je Gegenstand ohne Attribut- und Relationsfrage samt Filter der Liste, Feldpfad eines doppelten Datensatzes |
+| 2026-12-19 | Ressource der Listen von Einheiten und Ständen mit unbekannten Urhebern: `units` je Einheit mit Filter und Zählung allein erlaubter Einheiten, Liste ohne Vorgesetzte mandantenweit, Pflichtfall der Anfragen, des Filters und des Gegenstands der Vorlage bei der Bestätigung von Ständen |
+| 2026-12-19 | Form von `name` eines `attr`: Attributkennungen und Felder der Datensätze in ihrer Form mit Großbuchstaben, Namen der Quellen `principal` und `call` mit Stufen, Schreibweise einer `ENUM`-Konstante als Literal |
+| 2026-12-19 | Form von `name` mit `$id` in Regel und Prozessdefinition; Fall der Liste ohne Vorgesetzte mandantenweit gegen die Liste der Einheiten je Einheit |
+| 2026-12-19 | Folge eines Principals ohne Leserecht je Liste: leere Liste der Einheiten, Verweigerung der Liste ohne Vorgesetzte und der Ruheeinträge |
+| 2026-12-19 | Persistenz und Testkit: Abbruch der Transaktion auch nach einem `CONFLICT`, das ein Speicher ohne Fehler der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)); Aufbau der Relation, des Zählers und der Neuberechnung im Fall der abgebrochenen Transaktion, Tests der Bindung und Integrationsfall der Frist (SPEC-441 Nr. 9, `PERS-CT-28`); fortsetzbar nach einem Fehler der Datenhaltung, den `withinPolicyBudget` bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, nicht nach einem intern aufgefangenen Fehler; Aufbau der sechsten Ausführung (SPEC-441 Nr. 2 a), SPEC-388 Nr. 7 e)) |
 | 2026-12-19 | Fallback-Probe der Standwahl: Abweisung von N und gleicher Commit wie die alleinige Ausführung von O für jede Befehlsart; `NO_EFFECT` ohne die Prüfung allein bei `ASSIGN_ROLE`, ein Objektbefehl ändert in N einen Wert (SPEC-401 Nr. 4 h)). |
 | 2026-12-19 | Abweisung eines Prozessbefehls: eine `StoreViolation` eines Speichers, an dem der Handler selbst schreibt, mit ihrem Code nach SPEC-441 Nr. 4 c); keine Abweisung sind eine `RecordViolation` und die Ausnahme auf ein `false` eines Speichers ohne Code nach SPEC-440 Nr. 3 (SPEC-401 Nr. 3 e)). |
 | 2026-12-19 | `UNIQUENESS_VIOLATED` an der Relation: `createRelation` meldet es bei einer im Mandanten vergebenen `relationId` in der Fehlertabelle der Objekt- und Relationsports (SPEC-440 Nr. 3) und im Fehlerkatalog, wie SPEC-441 Nr. 4 c) es verlangt. |

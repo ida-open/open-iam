@@ -18,7 +18,10 @@ import io.github.pt9912.openiam.blf.testing.OutboxRows
 import java.time.Instant
 import java.util.UUID
 
-internal fun Transaction.memory() = this as MemoryTransaction
+internal fun Transaction.memory() = (this as MemoryTransaction).also { it.requireOpen() }
+
+/** Bricht die Transaktion ab und liefert [failure], mit dem die Operation endet (SPEC-441 Nr. 2 a)). */
+internal fun <T : Throwable> Transaction.aborting(failure: T): T = (this as MemoryTransaction).abort(failure)
 
 /** `unhandled` kennt kein `after`; allein `limit` trägt eine eingespielte Verletzung. */
 private val UNHANDLED_PAGING = Paging(

@@ -94,6 +94,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   PostgreSQL-Lesebild beobachtet.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
   Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
+  Die Vertragsfälle `PERS-CT-28` laufen gegen PostgreSQL in den Aufbauten von Satz-, Relations-, Zähler- und
+  Neuberechnungsspeicher: Nach der Verletzung oder dem gemeldeten `CONFLICT` endet `execute` mit einer Ausnahme, und
+  nichts ist festgeschrieben. Die Fristfälle lassen den Lesegang der Policy an einer Sperre (`57014`) und an einer
+  umbenannten Tabelle (`42P01`) mit `POLICY_UNAVAILABLE` enden; die Transaktion schreibt danach fest.
 
 ## Grenze
 

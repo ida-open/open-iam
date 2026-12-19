@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.ProposedRelation
+import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -104,6 +105,66 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(tenantRule), request("schema.read", tenant)))
         assertEquals(Outcome.DENY, outcome(model(tenantRule), request("schema.read")))
         assertEquals(Outcome.DENY, outcome(model(readAll), request(resource = tenant)))
+    }
+
+    /**
+     * Eine Regel `{ recordKind }` passt allein auf einen Datensatz derselben Art (SPEC-385 Nr. 1, SPEC-384 Nr. 1);
+     * an einem Datensatz einer anderen Art, an einem Objekt und an der Frage nach dem Mandanten entscheidet sie nicht,
+     * und eine Regel des Mandanten passt nicht auf einen Datensatz.
+     *
+     * @spec SPEC-385 Nr. 1
+     * @spec SPEC-384 Nr. 1 Ressource recordKind
+     */
+    @Test
+    fun `Regel ueber Datensaetze passt allein auf ihre Art`() {
+        val assignRule = rule("assign", "role.assign", resource = mapOf("recordKind" to "ASSIGNMENT"))
+        fun record(kind: RecordKind) =
+            Resource(ResourceKind.RECORD, null, recordKind = kind, recordId = "00000000-0000-4000-8000-000000000061")
+        assertEquals(Outcome.ALLOW, outcome(model(assignRule), request("role.assign", record(RecordKind.ASSIGNMENT))))
+        for (other in listOf(RecordKind.ACCESS_REQUEST, RecordKind.CAMPAIGN)) {
+            assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", record(other))), "$other")
+        }
+        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign")))
+        val tenant = Resource(ResourceKind.TENANT, null)
+        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", tenant)))
+        val tenantRule = rule("tenant", "schema.read", resource = "TENANT")
+        assertEquals(Outcome.DENY, outcome(model(tenantRule), request("schema.read", record(RecordKind.ASSIGNMENT))))
+    }
+
+    /**
+     * Eine Bedingung liest `resource.<field>` aus `fields` der Anfrage (SPEC-383 Nr. 2 b), SPEC-385 Nr. 4): mit Wert
+     * `ALLOW`, ohne Feld `DENY`. Liest eine Regel einen Wert außerhalb der Textform seines Typs (keine Konstante der
+     * Art), scheitert sie mit `POLICY_UNAVAILABLE`, auch neben einer zutreffenden Erlaubnis (SPEC-385 Nr. 2); ein
+     * solcher Wert, den keine Regel liest, entscheidet nichts.
+     *
+     * Grenze: `resource.offerId` und `resource.relationTypeId` nimmt der Leser der Ausdrücke in `blf-model` nicht als
+     * `name`; die Fälle lesen `state`.
+     *
+     * @spec SPEC-383 Nr. 2 b) Wert außerhalb der Textform
+     * @spec SPEC-385 Nr. 2 und 4
+     */
+    @Test
+    fun `Bedingung liest fields der Anfrage und scheitert an fremder Textform`() {
+        val requests = mapOf("recordKind" to "ACCESS_REQUEST")
+        val state = attr("resource", "state")
+        val byState = rule("state", "access.request.read", resource = requests) +
+            ("condition" to op("eq", state, state))
+        val anyRequest = rule("any", "access.request.read", resource = requests)
+        fun asked(fields: Map<String, String>?) = request(
+            "access.request.read",
+            Resource(ResourceKind.RECORD, null, recordKind = RecordKind.ACCESS_REQUEST, recordId = RECORD_ID,
+                fields = fields),
+        )
+        assertEquals(Outcome.ALLOW, outcome(model(byState), asked(mapOf("state" to "APPROVED"))))
+        assertEquals(Outcome.DENY, outcome(model(byState), asked(mapOf("kind" to "ASSIGN"))))
+        assertEquals(Outcome.DENY, outcome(model(byState), asked(null)))
+        val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+        for (bad in listOf("approved", "RUNNING", "OFFEN")) {
+            val decision = decide(model(anyRequest, byState), asked(mapOf("state" to bad))).copy(model = null)
+            assertEquals(failed, decision, bad)
+        }
+        assertEquals(Outcome.ALLOW, outcome(model(byState), asked(mapOf("state" to "APPROVED", "kind" to "GRANT"))))
+        assertEquals(Outcome.ALLOW, outcome(model(anyRequest), asked(mapOf("state" to "OFFEN"))))
     }
 
     /**
@@ -741,5 +802,9 @@ class ModelDecisionTest {
         val reverse = state().link("document_editor", parent, IDENTITY)
         assertEquals(Outcome.ALLOW, create(proposed, reverse, createAll, upward(step("document_parent", "REVERSE"))))
         assertEquals(Outcome.DENY, create(proposed, reverse, createAll, upward(step("document_parent"))))
+    }
+
+    private companion object {
+        const val RECORD_ID = "00000000-0000-4000-8000-000000000061"
     }
 }

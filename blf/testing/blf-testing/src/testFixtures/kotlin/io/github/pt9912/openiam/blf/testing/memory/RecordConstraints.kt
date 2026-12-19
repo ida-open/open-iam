@@ -31,12 +31,12 @@ internal class RecordConstraints(private val defect: Defect?, private val declar
             .filterKeys { (ignoreTenant || it.tenant == tenantId?.value) && (it.id as Pair<*, *>).first == table }
 
     /** Jede Spalte mit `required` außerhalb des Schlüssels trägt einen Wert; der Name der Verletzung ist die Spalte. */
-    fun checkRequired(table: RecordTable, record: Record, skipped: Boolean) {
+    fun checkRequired(tx: Transaction, table: RecordTable, record: Record, skipped: Boolean) {
         if (skipped) return
         val missing = table.columns.entries.firstOrNull { (name, column) ->
             column.required && name != MemoryRecordStore.TENANT && name !in table.key && record.fields[name] == null
         }
-        if (missing != null) throw RecordViolation(table.name, missing.key)
+        if (missing != null) throw tx.aborting(RecordViolation(table.name, missing.key))
     }
 
     /** Ein Datensatz, auf den ein anderer desselben Mandanten verweist, bleibt stehen. */
@@ -47,7 +47,7 @@ internal class RecordConstraints(private val defect: Defect?, private val declar
             for (reference in referrer.references.filter { it.target == table.name }) {
                 val referenced = rows(tx, tenantId, referrer.name, false).values
                     .any { (it as Record).fields[reference.column] == own }
-                if (referenced) throw RecordViolation(referrer.name, reference.name)
+                if (referenced) throw tx.aborting(RecordViolation(referrer.name, reference.name))
             }
         }
     }
@@ -94,7 +94,7 @@ internal class RecordConstraints(private val defect: Defect?, private val declar
         }
         if (!clash) return
         val wrong = !index.equality && defect == Defect.RECORD_VIOLATION_WRONG_CONSTRAINT
-        throw RecordViolation(table.name, if (wrong) MemoryRecordStore.PRIMARY_KEY else index.name)
+        throw tx.aborting(RecordViolation(table.name, if (wrong) MemoryRecordStore.PRIMARY_KEY else index.name))
     }
 
     /** Ob der Datensatz [other] für den Vergleich mit [self] zählt. */

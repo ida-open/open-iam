@@ -129,10 +129,10 @@ vergessen wird.
 | [slice-362](done/slice-362-struktur-der-prueffaelle-festlegen.md) | Struktur der Prüffälle | SPEC-384 |
 | [slice-363](done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) | Jeden Verstoß und jedes Pflichtfeld des Modells melden | SPEC-387, SPEC-384 |
 | [slice-364](done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) | Ausdrücke und Werte des Modells | SPEC-384, SPEC-186, SPEC-460 |
-| [slice-365](in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen, Datensätze und Doppel eines Prüffalls im Modell (übernimmt slice-415) | SPEC-383, SPEC-384 |
+| [slice-365](done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen, Datensätze und Doppel eines Prüffalls im Modell (übernimmt slice-415) | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
-| [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente, gelesene Werte und unvollständige Anfragen der Policy (übernimmt slice-378) | SPEC-385, SPEC-460 |
+| [slice-375](in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente, gelesene Werte und unvollständige Anfragen der Policy (übernimmt slice-378) | SPEC-385, SPEC-460 |
 | [slice-376](done/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege, Aufwand und Ansatz eines Schritts der Relationsauswertung (übernimmt slice-452) | SPEC-385 |
 | [slice-378](done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen (aufgelöst in slice-375) | SPEC-382, SPEC-385 |
@@ -166,7 +166,7 @@ vergessen wird.
 | [slice-555](done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
 | [slice-556](done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
 | [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
-| [slice-557](in-progress/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) | Abbruchzustand nach RecordViolation im gebundenen Double | SPEC-446 Nr. 3 g), SPEC-441 Nr. 9 |
+| [slice-557](done/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) | Abbruchzustand nach RecordViolation im gebundenen Double | SPEC-446 Nr. 3 g), SPEC-441 Nr. 9 |
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |

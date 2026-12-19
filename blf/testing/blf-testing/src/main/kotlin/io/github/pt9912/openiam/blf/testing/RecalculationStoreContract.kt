@@ -46,6 +46,8 @@ object RecalculationStoreContract {
         ContractCase("ISO-02", ::selectionStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
         ContractCase("ISO-06", ::workersStayInTheTenant),
+        ContractCase("PERS-CT-28", AbortedTransactions::recalculationAfterConflict)
+            .partial(AbortedTransactions.PARTIAL_RECALCULATION),
     )
 
     /** `PERS-CT-25`: Schlüssel, Ordnung, Vermerke und Berechnungsstände. */

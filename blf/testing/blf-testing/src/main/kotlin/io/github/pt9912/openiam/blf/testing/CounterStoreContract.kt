@@ -41,6 +41,8 @@ object CounterStoreContract {
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsNeverCrossTenants),
         ContractCase("ISO-03", ::changesNeverCrossTenants),
+        ContractCase("PERS-CT-28", AbortedTransactions::counterAfterConflict)
+            .partial(AbortedTransactions.PARTIAL_COUNTER),
     )
 
     private fun CounterStoreSubject.stand(tenantId: TenantId, counter: CounterKey): Long =

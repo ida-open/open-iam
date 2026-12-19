@@ -79,7 +79,7 @@ class PostgresRecalculationStore internal constructor(
         if (existing.objectId != job.objectId || existing.ruleVersion != job.ruleVersion ||
             existing.cause != job.cause || existing.causeVersion != job.causeVersion
         ) {
-            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
         }
     }
 

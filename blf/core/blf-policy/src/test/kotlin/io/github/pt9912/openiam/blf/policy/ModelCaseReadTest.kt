@@ -623,7 +623,7 @@ class ModelCaseReadTest {
      * `action` (SPEC-384 Nr. 4 e) (3)): bei `TENANT` eine ohne `T`; bei einem Objekt mit `attributeId` eine ohne `O` mit
      * `attributeId` und `pseudonym.query` außer bei `ALL_OF_TYPE`, mit `relationTypeId` eine außer `relation.*`, ohne
      * beide eine allein mit `T`, `R(art)`, der Installation, `O` mit `attributeId` oder dem Quellobjekt einer Relation.
-     * Die Fälle, die passen, liegen im Profil des Lesers.
+     * Jede Aktion an jeder Art der Anfrage prüft `ModelActionsTest`.
      *
      * @spec SPEC-384 Nr. 4 e) (3)
      * @spec LH-FA-50 e)

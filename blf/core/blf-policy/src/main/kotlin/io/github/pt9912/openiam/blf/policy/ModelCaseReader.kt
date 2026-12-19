@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -23,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
@@ -82,24 +84,26 @@ internal class ModelCaseReader(
         return AskedRequest(subject, resource.resource, action)
     }
 
-    /** Ausgangslage; `objectKeys` und `identityKeys` sind `null`, wenn eine Kennung keinen Wert hat. */
+    /**
+     * Ausgangslage; `objectKeys`, `identityKeys` und `recordKeys` sind `null`, wenn eine Kennung keinen Wert hat.
+     * [records] nennt je Datensatz ohne Verstoß seine Felder und Verweise.
+     */
     private class CaseState(
         val objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
         val objectKeys: Set<Pair<String, UUID>>?,
         val identityKeys: Set<UUID>?,
         val principals: Map<Pair<String, String>, Subject>,
         val edges: List<CaseEdge>,
+        val records: Map<Pair<RecordKind, UUID>, CaseRecord>,
+        val recordKeys: Set<Pair<RecordKind, UUID>>?,
     )
 
     private fun state(state: ModelField): CaseState {
         state.only("identities", "principals", "objects", "relations", "roles", "records")
         val violations = state.violations
-        violations.attempt {
-            val records = state.required("records")
-            if (records.list().isNotEmpty()) malformed(records.path, "Datensätze im Profil unzulässig")
-        }
         val identities = identities(state)
-        val objects = objects(state)
+        val objectIds = mutableSetOf<UUID>()
+        val objects = objects(state, objectIds)
         for (id in identities.keys.keys) objects.keys["identity" to id]?.let { violations.add(REJECTED, it) }
         val all = LinkedHashMap(objects.values)
         for ((key, identity) in identities.values) all["identity" to key] = identity.attributes
@@ -108,8 +112,22 @@ internal class ModelCaseReader(
         } else null
         val identityKeys = if (identities.complete) identities.keys.keys else null
         val roles = roles(state, identityKeys)
-        val principals = principals(state, identities.values, identityKeys, roles)
-        return CaseState(all, objectKeys, identityKeys, principals, edges(state, objectKeys))
+        val roleKeys = if (roles.complete) roles.keys.keys else null
+        val principals = principals(state, identities.values, identityKeys, roles.values.values.toList())
+        val targets = identityKeys?.let { ids -> objectIds.takeIf { objectsComplete(state) }?.plus(ids) }
+        val reader = ModelCaseRecords(RecordReferences(identityKeys, roleKeys, targets))
+        val records = entries(state, "records", null, reader::entry)
+        val recordKeys = if (records.complete) records.keys.keys else null
+        return CaseState(
+            all, objectKeys, identityKeys, principals, edges(state, objectKeys), records.values, recordKeys,
+        )
+    }
+
+    /** Jeder Eintrag von `objects` führt eine `objectId` mit Wert. */
+    private fun objectsComplete(state: ModelField): Boolean {
+        val items = (state.child("objects")?.value as? JsonValue.Arr)?.items ?: return false
+        return items.indices.all { state.violations.clean("${state.path}.objects[$it].objectId") } &&
+            items.all { (it as? JsonValue.Obj)?.fields?.containsKey("objectId") == true }
     }
 
     /**
@@ -150,7 +168,7 @@ internal class ModelCaseReader(
     private fun identities(state: ModelField): Entries<UUID, CaseIdentity> =
         entries(state, "identities", "identityId") { entry ->
             entry.only("identityId", "kind", "active", "attributes")
-            val id = entry.field("identityId", ::uuid)
+            val id = entry.field("identityId", ::caseUuid)
             val kind = entry.field("kind") { kind ->
                 IdentityKind.entries.firstOrNull { it.name == kind.text() } ?: malformed(kind.path, "Identitätsart")
             }
@@ -162,11 +180,14 @@ internal class ModelCaseReader(
             id to identity
         }
 
-    private fun objects(state: ModelField): Entries<Pair<String, UUID>, Map<String, ObjectValue>> =
+    /** Objekte der Ausgangslage; jede `objectId` mit Wert kommt nach [ids]. */
+    private fun objects(
+        state: ModelField, ids: MutableSet<UUID>,
+    ): Entries<Pair<String, UUID>, Map<String, ObjectValue>> =
         entries(state, "objects", null) { entry ->
             entry.only("typeId", "objectId", "attributes", "undetermined")
             val snapshot = entry.field("typeId") { type(it.text(), it.path) }
-            val id = entry.field("objectId", ::uuid)
+            val id = entry.field("objectId", ::caseUuid)?.also { ids.add(it) }
             val values = entry.field("attributes") { attributes ->
                 if (snapshot == null) attributes.children().let { null } else attributes(attributes, snapshot)
             }?.toMutableMap()
@@ -185,21 +206,25 @@ internal class ModelCaseReader(
             key to values?.takeIf { undetermined != null }
         }
 
-    private fun roles(state: ModelField, identities: Set<UUID>?): List<CaseRole> =
+    /**
+     * Rollen; `permissions`, `assignedTo` und `owners` (nach `issuer` und `principalId`) sind Mengen, ein zweites
+     * gleiches Element ist ein Verstoß an ihm (SPEC-384 Nr. 4 e) (5)).
+     */
+    private fun roles(state: ModelField, identities: Set<UUID>?): Entries<UUID, CaseRole> =
         entries(state, "roles", "roleId") { entry ->
             entry.only("roleId", "permissions", "owners", "assignedTo")
-            val id = entry.field("roleId", ::uuid)
+            val id = entry.field("roleId", ::caseUuid)
             val permissions = entry.field("permissions") { list ->
                 val names = list.list().mapNotNull { permission -> permission.checked { permissionName(it) to it } }
                 val distinct = mutableSetOf<String>()
                 for ((name, item) in names) if (!distinct.add(name)) entry.violations.add(REJECTED, item.path)
                 distinct
             }
-            entry.field("owners") { list -> list.list().forEach { owner -> owner.checked(::owner) } }
+            entry.field("owners") { list -> list.distinct(::owner) }
             val assignedTo = entry.field("assignedTo") { list ->
-                list.list().mapNotNull { member ->
+                list.distinct { member ->
                     member.checked {
-                        uuid(it).also { identity ->
+                        caseUuid(it).also { identity ->
                             if (identities != null && identity !in identities) {
                                 malformed(it.path, "unbekannte Identität")
                             }
@@ -211,13 +236,28 @@ internal class ModelCaseReader(
                 CaseRole(RoleGrant(id.toString(), id.toString(), permissions), assignedTo)
             } else null
             id to role
-        }.values.values.toList()
+        }
 
-    private fun owner(owner: ModelField) {
+    /** Verantwortlicher einer Rolle; verglichen wird nach `issuer` und `principalId`, ohne Wert eines davon `null`. */
+    private fun owner(owner: ModelField): Pair<String, String>? {
         owner.only("issuer", "principalId", "dormant")
-        owner.field("issuer") { it.text() }
-        owner.field("principalId") { it.text() }
+        val issuer = owner.field("issuer") { it.text() }
+        val principalId = owner.field("principalId") { it.text() }
         owner.held("dormant") { it.boolean() }
+        return if (issuer != null && principalId != null) issuer to principalId else null
+    }
+
+    /**
+     * Elemente der Liste als Menge (SPEC-384 Nr. 4 e) (5)): [key] prüft ein Element und nennt, wonach es verglichen
+     * wird; ein späteres gleiches ist ein Verstoß an ihm, und ein Element ohne Vergleichswert vergleicht nichts.
+     */
+    private fun <K : Any> ModelField.distinct(key: (ModelField) -> K?): List<K> {
+        val seen = LinkedHashSet<K>()
+        for (item in list()) {
+            val compared = violations.attempt { key(item) } ?: continue
+            if (!seen.add(compared)) violations.add(REJECTED, item.path)
+        }
+        return seen.toList()
     }
 
     private fun principals(
@@ -228,12 +268,12 @@ internal class ModelCaseReader(
         val principalId = entry.field("principalId") { it.text() }
         val principalType = entry.held("principalType") { it.text() }
         val identityId = entry.held("identityId") { field ->
-            uuid(field).also {
+            caseUuid(field).also {
                 if (identityKeys != null && it !in identityKeys) malformed(field.path, "unbekannte Identität")
             }
         }
         val systemRoles = entry.field("systemRoles") { list ->
-            list.list().mapNotNull { role ->
+            list.distinct { role ->
                 role.checked {
                     SystemRole.entries.firstOrNull { known -> known.roleId == it.text() }
                         ?: malformed(it.path, "unbekannte Systemrolle")
@@ -268,44 +308,82 @@ internal class ModelCaseReader(
     /** Ressource der Anfrage; [resource] ist `null` ohne Wert, [shape] trägt, was die Aktion liest. */
     private class RequestResource(val resource: Resource?, val shape: Shape?)
 
-    /** Art der Ressource und ob die Anfrage `attributeId` bzw. `relationTypeId` nennt. */
-    private class Shape(val kind: ResourceKind, val attribute: Boolean, val relation: Boolean)
+    /**
+     * Art der Ressource, ob die Anfrage `attributeId` bzw. `relationTypeId` nennt, und bei `RECORD` die Art des
+     * Datensatzes.
+     */
+    private class Shape(
+        val kind: ResourceKind, val attribute: Boolean, val relation: Boolean, val record: RecordKind?,
+    )
 
     private fun resource(request: ModelField, state: CaseState?): RequestResource {
         val violations = request.violations
         val field = violations.attempt { request.required("resource").also { it.children() } }
             ?: return RequestResource(null, null)
-        field.only("kind", "typeId", "objectId", "proposed", "proposedRelations")
+        field.only("kind", "typeId", "objectId", "proposed", "proposedRelations", "recordKind", "recordId")
         val (kind, type) = kindAndType(field)
         val objects = state?.objectKeys
         val objectId = objectReference(field, kind, type, objects)
         val proposed = proposedValues(field, kind, type)
         val attribute = attributeQuestion(request, type)
         val (relation, targetId) = relationQuestion(request, type, objects)
+        if (kind == ResourceKind.RECORD) request.optional("targetRef")?.let { violations.add(REJECTED, it.path) }
         val proposedRelations = proposedRelations(field, kind, type, objects)
-        val shape = if (kind != null && attribute != null && relation != null) {
-            Shape(kind, attribute.value != null, relation.value != null)
-        } else null
-        val complete = kind != null && type != null && violations.clean(field.path)
-        val resource = if (complete && attribute != null && relation != null) {
+        val record = recordReference(field, kind, state?.recordKeys)
+        if (kind == null || attribute == null || relation == null) return RequestResource(null, null)
+        val shape = Shape(kind, attribute.value != null, relation.value != null, record.kind)
+            .takeIf { kind != ResourceKind.RECORD || record.kind != null }
+        val resource = if (type != null && violations.clean(field.path)) {
+            val stored = record.stored(state)
             Resource(kind, type.value?.typeId, objectId, proposed = proposed,
                 proposedRelations = proposedRelations, attributeId = attribute.value, relationTypeId = relation.value,
-                targetId = targetId)
+                targetId = targetId, recordKind = record.kind, recordId = record.id?.toString(),
+                fields = stored?.fields, links = stored?.links)
         } else null
         return RequestResource(resource, shape)
     }
 
+    /** `recordKind` und `recordId` der Ressource; jedes ist `null` ohne Wert. */
+    private class RecordRef(val kind: RecordKind?, val id: UUID?) {
+        /** Der genannte Datensatz in [state]; ohne Art, Kennung oder Eintrag `null`. */
+        fun stored(state: CaseState?): CaseRecord? =
+            kind?.let { recordKind -> id?.let { state?.records?.get(recordKind to it) } }
+    }
+
     /**
-     * `kind` und `typeId` der Ressource. Hat `kind` einen Wert, steht `typeId` genau dann, wenn sie nicht `TENANT`
-     * ist; ein Verstoß dagegen liegt an `typeId`, das danach keinen Wert hat.
+     * `recordKind` und `recordId` stehen genau bei `RECORD` (SPEC-384 Nr. 4 e) (2)); `recordKind` ist eine Art nach
+     * SPEC-383 Nr. 2, und `recordId` nennt einen Eintrag von `records` mit derselben Art (Nr. 4 d)). Ohne Wert von
+     * [records] oder `recordKind` entfällt der Verweis.
+     */
+    private fun recordReference(
+        resource: ModelField, kind: ResourceKind?, records: Set<Pair<RecordKind, UUID>>?,
+    ): RecordRef {
+        val violations = resource.violations
+        for (name in listOf("recordKind", "recordId")) {
+            if (kind != null && (resource.optional(name) != null) != (kind == ResourceKind.RECORD)) {
+                violations.add(REJECTED, "${resource.path}.$name")
+            }
+        }
+        val recordKind = resource.optional("recordKind")?.checked(::recordKind)
+        val idField = resource.optional("recordId")
+        val id = idField?.checked(::caseUuid)
+        if (id != null && recordKind != null && records != null && (recordKind to id) !in records) {
+            violations.add(REJECTED, checkNotNull(idField).path)
+        }
+        return RecordRef(recordKind, id)
+    }
+
+    /**
+     * `kind` und `typeId` der Ressource. Hat `kind` einen Wert, steht `typeId` genau dann, wenn sie weder `TENANT` noch
+     * `RECORD` ist; ein Verstoß dagegen liegt an `typeId`, das danach keinen Wert hat.
      */
     private fun kindAndType(field: ModelField): Pair<ResourceKind?, Held<SchemaSnapshot?>?> {
         val kind = field.field("kind") { kind ->
-            ResourceKind.entries.firstOrNull { it.name == kind.text() && it != ResourceKind.RECORD }
-                ?: malformed(kind.path, "Ressource im Profil unzulässig")
+            ResourceKind.entries.firstOrNull { it.name == kind.text() }
+                ?: malformed(kind.path, "unbekannte Art der Ressource")
         }
         val type = field.held("typeId") { type(it.text(), it.path) }
-        if (kind != null && (field.optional("typeId") == null) != (kind == ResourceKind.TENANT)) {
+        if (kind != null && (field.optional("typeId") == null) != (kind in UNTYPED)) {
             field.violations.add(REJECTED, "${field.path}.typeId")
             return kind to null
         }
@@ -325,7 +403,7 @@ internal class ModelCaseReader(
         resource: ModelField, kind: ResourceKind?, type: Held<SchemaSnapshot?>?, objects: Set<Pair<String, UUID>>?,
     ): UUID? {
         val field = resource.optional("objectId")
-        val objectId = field?.checked(::uuid)
+        val objectId = field?.checked(::caseUuid)
         if (kind != null && (field != null) != (kind == ResourceKind.OBJECT)) {
             resource.violations.add(REJECTED, "${resource.path}.objectId")
         }
@@ -357,7 +435,7 @@ internal class ModelCaseReader(
         val relation = request.held("relationTypeId") {
             if (type == null) it.text().let { null } else relations.outgoing(it, type.value?.typeId)
         }
-        val targetId = targetField?.checked(::uuid)
+        val targetId = targetField?.checked(::caseUuid)
         val relationId = relation?.value
         if (targetField != null && targetId != null && relationId != null && type != null && objects != null &&
             (relations.targetTypes[relationId] to targetId) !in objects
@@ -373,8 +451,22 @@ internal class ModelCaseReader(
             return null
         }
         field.checked { list ->
-            list.list().mapNotNull { entry -> entry.checked { proposedRelation(it, type, objects) } }
+            val read = list.list().mapNotNull { entry -> entry.checked { proposedRelation(it, type, objects) } }
+            list.distinct(::proposedKey)
+            read
         }
+    }
+
+    /**
+     * Wonach zwei vorgeschlagene Beziehungen verglichen werden: `relationTypeId` und `targetId`, je ohne Verstoß
+     * (SPEC-384 Nr. 4 e) (5), SPEC-387 Nr. 9 b) (4)).
+     */
+    private fun proposedKey(entry: ModelField): Pair<String, String>? {
+        val relation = entry.child("relationTypeId")?.takeIf { entry.violations.clean(it.path) }
+        val target = entry.child("targetId")?.takeIf { entry.violations.clean(it.path) }
+        val relationId = (relation?.value as? JsonValue.Str)?.value ?: return null
+        val targetId = (target?.value as? JsonValue.Str)?.value ?: return null
+        return relationId to targetId
     }
 
     private fun proposedRelation(
@@ -385,23 +477,30 @@ internal class ModelCaseReader(
             if (type == null) it.text().let { null } else relations.outgoing(it, type.value?.typeId)
         }
         val target = entry.optional("targetId")
-        val targetId = entry.field("targetId", ::uuid)
+        val targetId = entry.field("targetId", ::caseUuid)
         if (target != null && targetId != null && relationId != null && type != null && objects != null &&
             (relations.targetTypes[relationId] to targetId) !in objects
         ) entry.violations.add(REJECTED, target.path)
         return if (relationId != null && targetId != null) ProposedRelation(relationId, targetId) else null
     }
 
-    /** Die Aktion passt zur Ressource; ohne Wert von `kind`, `attributeId` oder `relationTypeId` entfällt sie. */
+    /**
+     * Die Aktion ist eine nach SPEC-383 und passt zur Ressource (SPEC-384 Nr. 4 e) (3)): `TENANT` mit `T`, `RECORD`
+     * mit `R(art)` derselben Art; ein Objekt mit `attributeId` mit `O` mit `attributeId` (`pseudonym.query` allein bei
+     * `ALL_OF_TYPE`), mit `relationTypeId` mit dem Quellobjekt einer Relation, ohne beide mit `O`. Ohne Wert von
+     * `kind`, `recordKind`, `attributeId` oder `relationTypeId` entfällt die Prüfung.
+     */
     private fun checkAction(field: ModelField, resource: RequestResource?) {
         val shape = resource?.shape ?: return
         val action = field.text()
+        val targets = ModelActions.resources[action].orEmpty()
         val valid = when {
-            shape.kind == ResourceKind.TENANT -> action in ModelPackageReader.TENANT_ACTIONS
-            shape.attribute -> action in ModelPackageReader.ATTRIBUTE_ACTIONS
-            shape.relation -> action in ModelPackageReader.RELATION_ACTIONS
-            else -> action in ModelPackageReader.OBJECT_ACTIONS &&
-                action !in ModelPackageReader.ATTRIBUTE_ACTIONS && action !in ModelPackageReader.RELATION_ACTIONS
+            shape.kind == ResourceKind.TENANT -> ActionResource.Tenant in targets
+            shape.kind == ResourceKind.RECORD -> shape.record?.let { ActionResource.Record(it) in targets } == true
+            shape.attribute -> ActionResource.Attribute in targets &&
+                (action != ModelActions.PSEUDONYM_QUERY || shape.kind == ResourceKind.ALL_OF_TYPE)
+            shape.relation -> ActionResource.Relation in targets
+            else -> ActionResource.Object in targets
         }
         if (!valid) malformed(field.path, "Aktion und Ressource passen nicht")
     }
@@ -428,8 +527,8 @@ internal class ModelCaseReader(
         edge.only("relationTypeId", "sourceId", "targetId", "dormant")
         val violations = edge.violations
         val type = edge.field("relationTypeId") { it.text() to relations.declared(it) }
-        val source = edge.field("sourceId", ::uuid)
-        val target = edge.field("targetId", ::uuid)
+        val source = edge.field("sourceId", ::caseUuid)
+        val target = edge.field("targetId", ::caseUuid)
         val dormant = edge.held("dormant") { it.boolean() }
         if (type != null && objects != null) {
             val (sourceType, targetType) = type.second
@@ -527,7 +626,7 @@ internal class ModelCaseReader(
         field.only("time", "permissions")
         val instant = field.field("time") { RulePackageReader.policyDateTime(it.text(), it.path).value }
         val permissions = field.field("permissions") { list ->
-            list.list().mapNotNull { permission -> permission.checked { it.text() } }.toSet()
+            list.distinct { permission -> permission.checked { it.text() } }.toSet()
         }
         return if (instant != null && permissions != null) Call(instant, permissions, id) else null
     }
@@ -535,15 +634,6 @@ internal class ModelCaseReader(
     /** Eine Bedingung über mehrere Felder dieses Objekts ist ein Verstoß an ihm (SPEC-387 Nr. 9 b) (1)). */
     private fun ModelField.violated() = violations.add(REJECTED, path)
 
-    private fun uuid(field: ModelField): UUID {
-        val text = field.text()
-        val id = try {
-            UUID.fromString(text)
-        } catch (_: IllegalArgumentException) {
-            malformed(field.path, "ungültige UUID")
-        }
-        return id.takeIf { it.toString() == text } ?: malformed(field.path, "nicht kanonische UUID")
-    }
     private data class CaseIdentity(val identity: CallerIdentity, val attributes: Map<String, ObjectValue>)
 
     private data class CaseRole(val grant: RoleGrant, val assignedTo: Set<UUID>)
@@ -551,7 +641,21 @@ internal class ModelCaseReader(
     private companion object {
         /** Felder, die ein Doppel zweier Beziehungen vergleicht (SPEC-387 Nr. 9 b) (4)). */
         val ENDS = listOf("relationTypeId", "sourceId", "targetId")
+
+        /** Arten der Ressource ohne `typeId` (SPEC-384 Nr. 4 e) (2)). */
+        val UNTYPED = setOf(ResourceKind.TENANT, ResourceKind.RECORD)
         val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         val DATE_FORM = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     }
+}
+
+/** Kennung eines Prüffalls als `UUID` in kanonischer Form (SPEC-384 Nr. 4 a)). */
+internal fun caseUuid(field: ModelField): UUID {
+    val text = field.text()
+    val id = try {
+        UUID.fromString(text)
+    } catch (_: IllegalArgumentException) {
+        malformed(field.path, "ungültige UUID")
+    }
+    return id.takeIf { it.toString() == text } ?: malformed(field.path, "nicht kanonische UUID")
 }
