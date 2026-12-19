@@ -453,3 +453,115 @@ dann [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlag
 - Quantor (Wiederholung; volle Abdeckung: jede abschließende Liste gegen ihren Obersatz)
 - Schärft-Feld deckt die bewegten Stellen nicht (Wiederholung, zweimal)
 - Kriterium mit unausgesprochener Voraussetzung
+
+---
+
+## Nachschau (eine Runde)
+
+**Gegenstand:** `f26d46921`
+([ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) und Entwurf),
+`0feecaccd` und `e2c468208` ([ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) und
+Entwurf), Lastenheft-Patch `scratchpad/lh/lastenheft-bestaetigung.patch` mit Stand 09:16 (Version 0.110.0). Gelesen mit
+`git show` am Stand `e2c468208`. Derselbe Skill, dasselbe Modell, frischer Durchgang gegen die Befunde oben.
+
+### Ausgang je Befund
+
+- **G1-H1 — offen (HIGH, blockiert
+  [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)):** siehe N-H1.
+- **G1-L1 — geschlossen:** SPEC-125 g) (2) nennt für die Zugriffsdatensätze den einzigen Schreiber.
+- **G2-H1 — geschlossen:** Die Zonen sind das Paket des Schreibers und genau die Ressource
+  `META-INF/open-iam/schema/open-iam-access.yaml` bzw. `open-iam-identity.yaml`. Ränder geprüft: Im Hauptquellsatz
+  nennen die Tabellennamen außer den beiden Ressourcen allein `RecordPlannedAccess.kt` und `RecordSourceAttributes.kt`;
+  beide sind Bauarbeit, kein Widerspruch der Regel. Fixtures unter `src/integration` und Durchstiche liegen ausdrücklich
+  außerhalb.
+- **G3-H1 — geschlossen:** `lockForConfirm` sperrt exklusiv in der Ordnung der Schlüssel, legt einen fehlenden Träger
+  mit der Ersatzmenge an und liefert die Mengen unter der Sperre. `unite`, `insert`, `update` und `delete` warten. Der
+  Digest wird aus diesen Mengen gebildet, `confirm` schreibt nur bei unverändertem `expected`, sonst `CONFLICT`.
+  - Fail-closed: Ein Schreiber vor der Sperre ändert die Menge, also folgt `CAUSES_CONFIRMATION_CHANGED`. Ein Schreiber
+    nach der Sperre wartet und vereinigt nach dem Commit. `unknown` kann so nur nachher neu entstehen.
+  - Verklemmung: Schreiber, die mehrere Träger in anderer Ordnung vereinigen, können gegen `approve` verklemmen. Der
+    Abbruch ist `CONFLICT` mit Wiederholung, also kein Hängen und kein Schreiben ohne Prüfung. Das genügt.
+  - Jeder Schreiber: Die Aufzählung in SPEC-441 Nr. 4 g) (1) nennt die Aufrufer, und jeder geht über die vier wartenden
+    Operationen. `recordSetup` legt nur fehlende Träger an; trifft es auf ein Anlegen durch `lockForConfirm`, ist das
+    `CONFLICT`.
+- **G3-H2 — geschlossen:** `CNF-01` bis `CNF-07` stehen in der ersten Spalte einer Tabelle in SPEC-994 Nr. 11 und sind
+  damit Katalog-Kennungen nach SPEC-545 Anm. 12 Nr. 1 a). `PERS-CT-29` nennt `confirm`, `lockForConfirm` und `expected`.
+  `CAU-E2E-22` ist ausgeschrieben.
+- **G3-H3 — geschlossen:** [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) nennt im Patch das Ende
+  des Schutzes eines Merkmals und die Einheit („beim Schutz den eines Merkmals“). Der Ausschluss („keine die Person
+  einer Identität, die das Merkmal trägt“) deckt sich mit
+  [ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) Nr. 1 c) und Nr. 5 b),
+  [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 d) und
+  SPEC-994 Nr. 5 b). Die drei Stellen widersprechen sich nicht mehr.
+- **G3-M1 — geschlossen:** Gruppe und Rolle entstehen nach der Inbetriebnahme, die Mitgliedschaft geht von X aus.
+  Nachgerechnet: Vor der Bestätigung trägt `$id` von X `unknown`, die Instanz endet `FAILED`, X erhält nichts. Danach
+  tragen die Stände von X Q und S statt `unknown`. Gruppe, Rolle und Kante tragen R bzw. ihre Anleger. Keine dieser
+  Personen gehört zu P, also erhält X die Rolle. Die Gegenproben trennen. Die Negative-Fälle mit T (Beziehung von X
+  zeigt auf T) und Q2 entsprechen SPEC-994 Nr. 5.
+- **G3-M2 — geschlossen:** Das `Schärft:`-Feld deckt die Stellen von `425425d27` und `e2c468208`.
+- **G3-L1 — geschlossen:** SPEC-348 Nr. 1 nennt Vorlegen und Freigeben.
+- **G4-M1 — geschlossen:** Die Aktivierung steht in der abschließenden Liste, mit `onlyBy` `ACTIVATION`, und hat einen
+  Einheitsfall.
+- **G4-M2 — geschlossen:** SPEC-383 hat einen Geltungsbereich für das Mitglied. SPEC-994 Nr. 7 nennt die Schutzlage.
+  Ordnung und Cursor von `list` sind für alle drei Arten von Gegenständen bestimmt.
+- **G4-M3 — geschlossen:** Das Feld nennt SPEC-365 Nr. 4 g), SPEC-125 g) (8) und SPEC-994.
+- **G4-L1 — geschlossen:** Der `Bezug:` nennt
+  [ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) mit der Reihenfolge der Annahme.
+
+### N-H1 — HIGH (blockierend: nicht umsetzbar, damit weiter fail-open)
+
+- **kategorie:** HIGH
+- **quelle:** [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr.
+  3 und Fitness Function „Initialisierungsfall, Bindung“;
+  [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
+- **pfad:** `spec/specification.md` · „Ob ein Datensatz besteht, liest das Framework je Tabelle der Schemadeklarationen
+  im Snapshot; kann es das für eine Tabelle nicht lesen, ist das Modul Pflicht.“ (SPEC-125 g) (8))
+- **befund:**
+  - Der Fall, um den es geht, ist ein Prozess **ohne** `open-iam-provisioning`. Dieser Prozess kennt die Tabellen des
+    Moduls nicht:
+    - Der Schema-Snapshot führt allein Typen (SPEC-002) und entsteht aus der eigenen Komposition (SPEC-255 Nr. 4).
+    - Die Schemadeklarationen liest der Adapter aus dem Classpath, und `RecordStore` bedient allein die dort
+      deklarierten Tabellen (SPEC-446 Nr. 2).
+    - Ein Verzeichnis der in der Datenhaltung angelegten Module oder Tabellen führt die Spezifikation nicht.
+  - Die Prüfung findet deshalb den offenen Auftrag nicht, und auch „kann es das nicht lesen“ greift nicht, denn der
+    Prozess weiß nicht, dass es die Tabelle gibt. Der Satz verlangt etwas, das der Prozess nicht weiß.
+  - Eine wörtliche Umsetzung prüft allein die Tabellen der eigenen Module. Das sind gerade die, die ohnehin gebunden
+    sind. Die Lücke aus G1-H1 bleibt fail-open: Werte bleiben im Auftrag, die Schutzlage verliert `unknown`.
+  - Der Fitness-Fall der ADR ist mit dem festgelegten Mechanismus nicht erfüllbar, außer über eine Quelle, die die
+    Spezifikation nicht nennt.
+- **verifizierbar:** ja — der Initialisierungsfall der ADR gegen eine Komposition, deren Classpath
+  `open-iam-provisioning` nicht enthält
+- **klasse:** Urheber gehen verloren · Aufrufer ohne Vertrag (Quelle der Prüfung liegt außerhalb dessen, was der
+  Prüfende kennt). Wiederholung von G1-H1; verlangt ist die Abdeckung jedes Moduls, das die prüfende Komposition nicht
+  enthält.
+- **Wege, die die Lücke schließen:**
+  - Die Datenhaltung führt je Mandant oder Installation die Module, deren Tabellen angelegt sind. Sie werden etwa bei
+    der Initialisierung eingetragen und nie still entfernt, und die Bindung liest dieses Verzeichnis.
+  - Oder der Eintrag des Löschprotokolls nennt die Teilnehmer, die beim Löschen Folgen getragen haben. Das Anwenden
+    verlangt diese.
+  - Die Wahl ist Sache des Architects.
+
+### Neue Befunde der Korrektur
+
+Außer N-H1 keine. Geprüft wurde auch der Widerspruch zwischen den Fassungen der
+[ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) aus `0feecaccd` („schließt b)
+niemanden aus“) und `e2c468208`. Der Stand `e2c468208` schließt aus wie
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) und SPEC-994,
+kein Befund. Decken-Regel: Die hinzugefügten Zeilen in `spec/` und im Patch nennen keine ADR, keinen Slice, keine Welle
+und keinen Commit, kein Befund.
+
+### Verdikt der Nachschau
+
+- Korrekturen zu [ADR-0130](../plan/adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (G2-H1, G1-L1):
+  geschlossen.
+- [ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) mit Entwurf: annahmefähig nach
+  Freigabe und Anwendung des Patches.
+- Lastenheft-Patch 0.110.0: freigabefähig.
+- [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) mit Entwurf:
+  nicht annahmefähig, allein wegen N-H1.
+
+Die Reihenfolge bleibt: erst der Patch, dann
+[ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), dann
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) nach Korrektur
+von N-H1. Für N-H1 genügt eine gezielte Prüfung des neuen Satzes und seines Falls. Eine weitere volle Runde ist nicht
+nötig.
