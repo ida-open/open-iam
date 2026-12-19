@@ -57,7 +57,7 @@ der Fall den Tag der festgelegten Stelle, oder er bleibt ohne Tag, wo die Festle
   (Nr. 2, 4, 13, 14, 15, 18) und
   [slice-570](slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
-  [slice-557](slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben Dateien
+  [slice-557](../next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben Dateien
   (`MemoryDatabase.kt`, `PostgresUnitOfWork.kt`, `PostgresUnitOfWorkTest.kt`) und läuft davor (§4).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-557](slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) liegt in `done/`; beide ändern
+[slice-557](../next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) liegt in `done/`; beide ändern
 `MemoryDatabase.kt`, `PostgresUnitOfWork.kt` und `PostgresUnitOfWorkTest.kt`. Kein Slice in `in-progress/` ändert
 Haupt- oder Testquelltext von `blf-persistence-postgresql` oder die Verträge `RecalculationStoreContract` und
 `TenantRegistryContract` (Ort: die Pläne in `in-progress/`).

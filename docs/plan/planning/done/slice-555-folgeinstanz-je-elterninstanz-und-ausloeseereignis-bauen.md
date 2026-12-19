@@ -226,7 +226,7 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
      Vertragsfall (gesucht in `open/`, `next/`, `in-progress/` nach Abbruchzustand, Rückrollen und `MemoryUnitOfWork`;
      [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
      betrifft die Fälle des PostgreSQL-Adapters, nicht das Double).
-     [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den Vertragsfall
+     [slice-557](../next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den Vertragsfall
      und den Abbruchzustand des Doubles; dieser Slice hängt nicht von ihm ab.
 4. **Kennung einer neuen Folgeinstanz.** **Entscheidung: bleibt abgeleitet** aus Mandant und neuem `start_key`
    (`UUID.nameUUIDFromBytes("<tenant>|<startKey>")`, Version 3). Die Spezifikation legt die Ableitung nicht fest; sie
@@ -481,7 +481,7 @@ Spezifikation.
 - Spec-Review F-5 (Zeitbezug statt Merkmal): behoben, `SPEC-124` nennt das Merkmal des Schlüssels.
 - Spec-Nachschau N-1 (gebundenes Double hält den Abbruchzustand nach `RecordViolation` nicht): *weiter offen*,
   außerhalb von §1 (Testkit); Träger
-  [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md), dessen Ziel den
+  [slice-557](../next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md), dessen Ziel den
   Vertragsfall zu `SPEC-446` Nr. 3 g) für Adapter und Double nennt; in
   [wave-004-kern](../wave-004-kern.md) §4 aufgenommen.
 - Spec-Nachschau N-2 (eigener Fake ohne Vermerk): behoben, §3 Teil A Frage 3 nennt Abweichung, Grund und Grenze.
@@ -515,7 +515,7 @@ Spezifikation.
   `RecordViolation` schreibt `execute` nichts fest —, und Adapter und gebundenes Double bestehen ihn. Ohne ihn besteht
   ein Modul, das die Verletzung fängt, `make test` gegen das Double, und unter PostgreSQL geht sein Commit verloren;
   hier fiel es nur auf, weil der eigene Ersatz-Speicher des Kerns den Abbruchzustand nachbilden musste. Träger
-  [slice-557](../open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md).
+  [slice-557](../next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md).
 
 **Beobachtungs-Register.** `evidence/slice-555.md` angelegt in:
 

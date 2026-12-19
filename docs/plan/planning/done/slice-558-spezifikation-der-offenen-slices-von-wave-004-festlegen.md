@@ -240,7 +240,7 @@ Nr. 7.
 
 **Messung des Bestands (2026-12-18, `main` auf `9471ccd59`):** Die Liste der offenen Slices liefert
 `grep -l '^\*\*Welle:\*\*.*wave-004-kern' docs/plan/planning/open/*.md` (36 Dateien), dazu
-`git show slice-555:docs/plan/planning/open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md`.
+`git show slice-555:docs/plan/planning/next/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md`.
 Gelesen sind §1, §2, §4 und §6 jedes Plans. Als Frage zählt eine Stelle, die der Plan selbst als offen,
 als Lesart, als Abweichung zwischen Spezifikation und Code oder als Teil des Architects vor dem Code nennt. Ein
 Risiko der Lieferung in §6 zählt nicht. Eine nummerierte Liste zählt je Nummer, Teile a) bis e) zählen je Teil.
