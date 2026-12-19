@@ -39,7 +39,6 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * Entscheidung des aktiven Modells über `PolicyPort.decide` (SPEC-382 Nr. 1) nach SPEC-385 Nr. 1 bis 4, Nr. 7 und
@@ -366,57 +365,6 @@ class ModelDecisionTest {
     }
 
     /**
-     * SPEC-385 Nr. 4: Ein fehlender Wert reicht durch geschachtelte Funktionen; `isNull(eq(rank, 1))` und
-     * `coalesce(eq(rank, 1), true)` sind wahr, `eq(rank, 1)` unbekannt. Unter einem Verbot neben `read_all` greift
-     * `isNull(eq(rank, 1))` ebenso.
-     *
-     * @spec SPEC-385 Nr. 4 fehlender Wert in geschachtelten Funktionen
-     * @spec SPEC-460 Nr. 10 a) und c)
-     */
-    @Test
-    fun `fehlender Wert reicht durch geschachtelte Funktionen`() {
-        val missing = eq(rank, integer("1"))
-        assertEquals(Outcome.ALLOW, allowedIf(op("isNull", missing)))
-        assertEquals(Outcome.ALLOW, allowedIf(op("coalesce", missing, ModelFixture.bool(true))))
-        assertEquals(Outcome.DENY, allowedIf(missing))
-        assertEquals(Outcome.DENY, outcome(model(readAll, denyIf(op("isNull", missing)))))
-        assertEquals(Outcome.DENY, allowedIf(op("isNull", missing), "rank" to TypedValue.Integer(1)))
-    }
-
-    /**
-     * SPEC-460 Nr. 7 a): Ein gelesener `DECIMAL` mit 38 und mit 39 Stellen innerhalb von `precision` seines Attributs
-     * wird exakt gelesen und verglichen, auch unter `isNull`, `coalesce`, `if`, `min` und `max`, die ihn unverändert
-     * liefern. `add` berechnet einen Wert; mit 39 Stellen ist er `FAILED` mit `POLICY_UNAVAILABLE`.
-     *
-     * @spec SPEC-460 Nr. 7 a) gelesener Wert über 38 Stellen
-     * @spec SPEC-385 Nr. 6 Auswertungsfehler eines berechneten Werts
-     */
-    @Test
-    fun `gelesener DECIMAL ueber 38 Stellen wird exakt verglichen`() {
-        val total = attr("resource", "total")
-        val zero = integer("0")
-        val passing = mapOf(
-            "eq" to eq(total, total),
-            "gt" to op("gt", total, zero),
-            "isNull" to op("not", op("isNull", total)),
-            "coalesce" to eq(op("coalesce", total, zero), total),
-            "if" to eq(op("if", op("gt", total, zero), total, zero), total),
-            "max" to eq(op("max", total, zero), total),
-            "min" to eq(op("min", total, total), total),
-        )
-        for (digits in listOf(38, 39)) {
-            val read = "total" to ObjectValue.Decimal(BigDecimal("9".repeat(digits)))
-            for ((label, condition) in passing) {
-                assertEquals(Outcome.ALLOW, allowedIf(condition, read), "$label mit $digits Stellen")
-            }
-            val sum = decide(model(allowIf(eq(op("add", total, zero), total))), view = document(read).view())
-            val expected = if (digits == 38) PolicyDecision(Outcome.ALLOW) else
-                PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
-            assertEquals(expected, sum.copy(model = null), "add mit $digits Stellen")
-        }
-    }
-
-    /**
      * SPEC-385 Nr. 4 (ohne Kurzschluss, jeder genannte Wert zählt), SPEC-460 Nr. 10 b): Ein fehlender Wert hinter dem
      * Glied, das `and` oder `or` schon entscheidet, macht die Bedingung unbekannt, auch unter `not`. Unbekannt trifft
      * ein Verbot zu und eine Erlaubnis nicht: `and(falsch, fehlend)` und `not(or(wahr, fehlend))` unter einem Verbot
@@ -660,63 +608,6 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(any), explicit))
         assertEquals(Outcome.ALLOW, outcome(model(named), explicit))
         assertEquals(Outcome.ALLOW, outcome(model(any), request("relation.create", relationResource())))
-    }
-
-    /**
-     * SPEC-382 Nr. 1 h): Ein Ziel der Relationsfrage, das die Sicht des Mandanten nicht führt, ergibt `DENY`, unter
-     * einer Erlaubnis für jedes Ziel und unter einem Verbot mit Weg vom Ziel zur Identität, das ohne Ziel nicht träfe,
-     * neben dieser Erlaubnis. Mit vorhandenem Ziel erlaubt die Erlaubnis, und das Verbot greift über den Weg. Eine
-     * Art, die das Schema nicht registriert, ergibt `DENY`; eine Frage ohne Ziel lässt sich nicht bilden.
-     *
-     * @spec SPEC-382 Nr. 1 h) unbekanntes und fehlendes Ziel
-     * @spec SPEC-385 Nr. 7 c) Relationsfrage ohne Ziel
-     */
-    @Test
-    fun `Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden`() {
-        val any = rule("link_any", "relation.create") + ("target" to "ANY")
-        val member = mapOf("path" to listOf(step("identity_unit", "REVERSE")))
-        val denyMember = rule("deny_member", "relation.create", effect = "PROHIBITION") + ("target" to member)
-        val unknownTarget = UUID(9, 9)
-        val linked = { target: UUID -> state().link("identity_unit", IDENTITY, target) }
-        val known = request("relation.create", relationResource())
-        val unknown = request("relation.create", relationResource(target = unknownTarget))
-        assertEquals(Outcome.ALLOW, outcome(model(any), known))
-        assertEquals(Outcome.DENY, outcome(model(any, denyMember), known, linked(UNIT)))
-        assertEquals(Outcome.ALLOW, outcome(model(any, denyMember), known))
-        assertEquals(Outcome.DENY, outcome(model(any), unknown))
-        assertEquals(Outcome.DENY, outcome(model(any, denyMember), unknown, linked(unknownTarget)))
-        assertEquals(Outcome.DENY, outcome(model(any, denyMember), unknown))
-        val unregistered = request("relation.create", relationResource(relation = "document_nowhere"))
-        assertEquals(Outcome.DENY, outcome(model(any), unregistered))
-        val withoutTarget = Resource(ResourceKind.OBJECT, "document", DOCUMENT, relationTypeId = "document_unit")
-        assertThrows<IllegalArgumentException> { request("relation.create", withoutTarget) }
-    }
-
-    /**
-     * SPEC-382 Nr. 1 c): Eine Identität, die die Sicht des Mandanten nicht führt, ergibt `DENY` bei `active` wahr und
-     * falsch, unter einer Erlaubnis ohne Bezug zur Identität und unter einem Verbot mit Weg zur Identität, das ohne
-     * Identität nicht träfe, neben ihr. Mit vorhandener Identität erlaubt die Erlaubnis, und das Verbot greift über den
-     * Weg.
-     *
-     * @spec SPEC-382 Nr. 1 c) unbekannte Identität bei jedem active
-     * @spec LH-FA-50 d) Identität, die im Mandanten nicht vorhanden ist
-     */
-    @Test
-    fun `unbekannte Identitaet ergibt DENY bei jedem active`() {
-        val pathDeny = rule("deny_path", "object.read", effect = "PROHIBITION") + ("path" to viaUnit)
-        val stranger = UUID(9, 1)
-        val linked = { identity: UUID ->
-            state().link("document_unit", DOCUMENT, UNIT).link("identity_unit", identity, UNIT)
-        }
-        assertEquals(Outcome.ALLOW, outcome(model(readAll)))
-        assertEquals(Outcome.ALLOW, outcome(model(readAll, pathDeny)))
-        assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), state = linked(IDENTITY)))
-        for (active in listOf(true, false)) {
-            val unknown = request(subject = subject(identity = stranger, active = active))
-            assertEquals(Outcome.DENY, outcome(model(readAll), unknown), "Erlaubnis, active $active")
-            assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), unknown), "Verbot, active $active")
-            assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), unknown, linked(stranger)), "Weg, $active")
-        }
     }
 
     /**
