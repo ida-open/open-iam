@@ -26,6 +26,7 @@ Träger nach
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
 · `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
 Festlegung aus slice-558 §3 (F58): `SPEC-222` Nr. 2 c) — gelesen, nicht geändert.
+Aus slice-557 §6 (F-6): `SPEC-441` Nr. 2 a) · `SPEC-388` Nr. 7 e) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -88,7 +89,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfpunkt noch `AUDIT_CHECKPOINT`; die Mutation „Prüfung nach `sign`“ ist in einem eigenen Arbeitsbaum rot.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
       laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
-      ohne Begründung mit eindeutiger Fehlerkennung ab.
+      ohne Begründung mit eindeutiger Fehlerkennung ab. Unter `withinPolicyBudget` laufen Anweisungen über die
+      unbeobachtete Verbindung des Budgets, und den Abbruch setzt allein die Art der Ausnahme, die das Budget verlässt
+      (`SPEC-441` Nr. 2 a), `SPEC-388` Nr. 7 e)): Kein Lesepfad, den die Umsetzung dort neu nimmt, übersetzt eine
+      `SQLException` in eine `RecordViolation`, eine `StoreViolation` oder ein Ergebnis; nimmt sie einen neuen Lesepfad
+      von `PostgresPolicyDataSource`, hält ein Fall in `PostgresAbortedTransactionTest` den Abbruch nach `40001` auf ihm
+      (slice-557 §6, Code-Review F-6).
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren

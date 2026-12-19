@@ -51,7 +51,7 @@ class MemoryPersistence(
 
     fun recalculationStoreTypedOnly() = RecalculationStoreSubject(unitOfWork, TypedOnlyRecalculationStore(jobs), timing)
 
-    fun recordStore() = RecordStoreSubject(unitOfWork, records, table, timing)
+    fun recordStore() = RecordStoreSubject(unitOfWork, records, table, database.writeFaults, timing)
 
     fun tenantRegistry() = TenantRegistrySubject(unitOfWork, tenants, timing)
 

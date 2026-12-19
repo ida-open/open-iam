@@ -45,11 +45,13 @@ data class RecordContractTable(
  * über `insert` her und liest ihn über `get` und `find`; der Aufrufer legt die Mandanten [ContractTenants.A] und
  * [ContractTenants.B] an. Der Speicher bedient die Tabellen der Probe-Deklaration
  * ([RecordStoreContract.probeDeclaration]) unter deren Namen; [table] nennt die Tabellen der Fälle darunter.
+ * [writeFaults] lässt das nächste Schreiben in der Datenhaltung des Aufrufers scheitern (`PERS-CT-28`).
  */
 class RecordStoreSubject(
     val unitOfWork: UnitOfWork,
     val store: RecordStore,
     val table: RecordContractTable,
+    val writeFaults: ContractWriteFaults,
     val timing: ContractTiming = ContractTiming(),
 )
 
@@ -80,6 +82,8 @@ object RecordStoreContract {
         ContractCase("ISO-02", RecordStoreIsolation::selectionStaysInTheTenant),
         ContractCase("ISO-03", RecordStoreIsolation::changesStayInTheTenant),
         ContractCase("ISO-04", RecordStoreIsolation::keysAreUniquePerTenant),
+        ContractCase("PERS-CT-28", RecordStoreAbort::abortedTransactionWritesNothing)
+            .partial(AbortedTransactions.PARTIAL_RECORD),
     )
 
     private fun key(id: String) = listOf<TypedValue>(recText(id))

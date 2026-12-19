@@ -86,7 +86,7 @@ class PseudonymViolationTest {
         v("pseudonym-vault", PseudonymDefect.VAULT_FAILURE_MESSAGE_LEAKS_SEALED, "VLT-CT-06", "ISO-03"),
         v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_UNKNOWN_THROWS, "VLT-CT-06", "ISO-03"),
         v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_IGNORES_ATTRIBUTE, "VLT-CT-06"),
-        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP, "VLT-CT-02", "VLT-CT-06"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_IGNORES_LIMIT, "VLT-CT-06"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT, "VLT-CT-05", "VLT-CT-06"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ONE_OVER_LIMIT, "VLT-CT-06"),

@@ -85,7 +85,9 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         own.lock(Key("job-cause", tenantId.value, cause), LockMode.EXCLUSIVE)
         val stored = own.get(jobKey) as RecalculationJob?
         if (stored != null && stored.causeKey() != cause) {
-            if (defect != Defect.JOB_ID_OVERWRITES_CAUSE) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            if (defect != Defect.JOB_ID_OVERWRITES_CAUSE) {
+                throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
+            }
         } else if (defect != Defect.JOB_REPLAY_DUPLICATES && jobsOf(tx, tenantId, false).any { it.causeKey() == cause }) {
             return
         }

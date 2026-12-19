@@ -308,6 +308,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PERS-CT-25](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-26](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-27](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
+| [PERS-CT-28](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 4 | 0 | 0 |
 | [PKP-CT-01](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
 | [PKP-CT-02](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
 | [PKP-CT-03](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 0 | 1 | 0 | 0 |
@@ -624,7 +625,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 98 | 0 | 0 | 5 |
 | [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 225 | 0 | 0 | 19 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 119 | 0 | 0 | 0 |
-| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 176 | 0 | 0 | 1 |
+| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 178 | 0 | 2 | 1 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
 | [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -644,7 +645,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 65 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 224 | 0 | 86 | 15 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 233 | 0 | 88 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |

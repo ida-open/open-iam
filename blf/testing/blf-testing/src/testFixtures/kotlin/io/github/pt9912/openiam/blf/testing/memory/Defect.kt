@@ -359,6 +359,9 @@ enum class Defect {
     /** Der Commit scheitert, `execute` kehrt dennoch mit dem Ergebnis zurück. */
     COMMIT_FAILURE_SWALLOWED,
 
+    /** Eine Verletzung oder ein Fehler der Datenhaltung bricht die Transaktion nicht ab; sie arbeitet weiter. */
+    ABORT_NOT_KEPT,
+
     /** Bei `UNAVAILABLE` sind die Schreibvorgänge dennoch festgeschrieben. */
     COMMIT_APPLIED_ON_UNAVAILABLE,
 
