@@ -326,7 +326,9 @@ data class Call(val time: Instant, val permissions: Set<String>, val correlation
 data class AssumedRelation(val kind: Kind, val campaignId: String, val identityId: String) {
 enum class Kind { REVIEWER }
 }
-data class PolicyRequest( val tenantId: TenantId, val action: String, val subject: Subject, val call: Call?, val resource: Resource, val assumed: List<AssumedRelation>? = null, )
+data class PolicyRequest( val tenantId: TenantId, val action: String, val subject: Subject, val call: Call?, val resource: Resource, val assumed: List<AssumedRelation>? = null, ) {
+init {}
+}
 data class InstallationPolicyRequest(val action: String, val principal: Principal, val call: Call)
 data class ModelStand(val packageId: String, val version: String, val sequence: Long)
 data class RejectedStand(val packageId: String, val version: String, val digest: String)
