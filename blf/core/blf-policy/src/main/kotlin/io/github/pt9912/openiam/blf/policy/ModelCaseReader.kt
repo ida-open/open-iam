@@ -331,22 +331,24 @@ internal class ModelCaseReader(
         if (kind == ResourceKind.RECORD) request.optional("targetRef")?.let { violations.add(REJECTED, it.path) }
         val proposedRelations = proposedRelations(field, kind, type, objects)
         val record = recordReference(field, kind, state?.recordKeys)
-        val shape = if (kind != null && attribute != null && relation != null &&
-            (kind != ResourceKind.RECORD || record.kind != null)
-        ) Shape(kind, attribute.value != null, relation.value != null, record.kind) else null
-        val complete = kind != null && type != null && violations.clean(field.path)
-        val resource = if (complete && attribute != null && relation != null) {
-            val key = record.kind?.let { recordKind -> record.id?.let { recordKind to it } }
+        if (kind == null || attribute == null || relation == null) return RequestResource(null, null)
+        val shape = Shape(kind, attribute.value != null, relation.value != null, record.kind)
+            .takeIf { kind != ResourceKind.RECORD || record.kind != null }
+        val resource = if (type != null && violations.clean(field.path)) {
             Resource(kind, type.value?.typeId, objectId, proposed = proposed,
                 proposedRelations = proposedRelations, attributeId = attribute.value, relationTypeId = relation.value,
                 targetId = targetId, recordKind = record.kind, recordId = record.id?.toString(),
-                links = key?.let { state?.records?.get(it) })
+                links = record.links(state))
         } else null
         return RequestResource(resource, shape)
     }
 
     /** `recordKind` und `recordId` der Ressource; jedes ist `null` ohne Wert. */
-    private class RecordRef(val kind: RecordKind?, val id: UUID?)
+    private class RecordRef(val kind: RecordKind?, val id: UUID?) {
+        /** Verweise des genannten Datensatzes in [state]; ohne Art, Kennung oder Eintrag `null`. */
+        fun links(state: CaseState?): RecordLinks? =
+            kind?.let { recordKind -> id?.let { state?.records?.get(recordKind to it) } }
+    }
 
     /**
      * `recordKind` und `recordId` stehen genau bei `RECORD` (SPEC-384 Nr. 4 e) (2)); `recordKind` ist eine Art nach
