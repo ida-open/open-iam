@@ -43,7 +43,7 @@ internal fun policybeleg(): String {
         }
     }
     // POL-CT-06 braucht die Identitätszuordnung und entscheidende Handlung des Autorisierungsschritts.
-    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" + listOf("ISO-01", "ISO-03")
+    val fixtures = numbered("POL-CT", 19) - "POL-CT-06" + listOf("POL-CT-24", "POL-CT-25", "ISO-01", "ISO-03")
     return beleg("OWN-ADAPTER-04", run(false), run(true), fixtures, "POL-CT-05")
 }
 
@@ -88,6 +88,7 @@ private class BeispielPolicy(
         if (!state.reachable) return unavailable()
         val model = state.model(request.tenantId)
         if (!acceptInactive && request.subject.identity?.active == false) return PolicyDecision(Outcome.DENY, model = model)
+        if (!present(view, request)) return PolicyDecision(Outcome.DENY, model = model)
         val matching = state.rules(request.tenantId).filter {
             matchesSubject(it, request) && matchesResource(it, request, view)
         }
@@ -107,6 +108,21 @@ private class BeispielPolicy(
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =
         requests.map { decide(view, it) }
+
+    /**
+     * Identität und Ziel einer Frage `relation.*` müssen im Mandanten der Anfrage bestehen. Eine Identität ist ein
+     * Objekt des Typs `identity`; die Beziehungen dieses Beispiels verbinden Objekte desselben Typs.
+     */
+    private fun present(view: PolicyReadView, request: PolicyRequest): Boolean {
+        val identity = request.subject.identity?.identityId
+        val identityKnown = identity == null ||
+            runCatching { UUID.fromString(identity) }.getOrNull()?.let { view.find("identity", it) } != null
+        val resource = request.resource
+        val target = resource.targetId
+        val targetKnown = !request.action.startsWith("relation.") ||
+            target != null && view.find(checkNotNull(resource.typeId), target) != null
+        return identityKnown && targetKnown
+    }
 
     override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision {
         if (view.scope != TransactionScope.Installation) throw ScopeViolation()

@@ -119,8 +119,12 @@ class PolicyViolationTest {
         v("policy", PolicyDefect.POLICY_VIEW_THROWS_ON_OUTAGE),
         v("policy", PolicyDefect.POLICY_THROWS_ON_OUTAGE),
         v("policy", PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS, "ISO-01"),
+        v("policy", PolicyDefect.POLICY_UNKNOWN_IDENTITY_ALLOWED, "POL-CT-24"),
+        v("policy", PolicyDefect.POLICY_IDENTITY_ACROSS_TENANTS, "POL-CT-24"),
+        v("policy", PolicyDefect.POLICY_UNKNOWN_TARGET_ALLOWED, "POL-CT-25"),
+        v("policy", PolicyDefect.POLICY_TARGET_ACROSS_TENANTS, "POL-CT-25"),
         v("policy", PolicyDefect.POLICY_REVOKE_ALL_TENANTS, "ISO-03"),
-        v("policy", PolicyDefect.VIEW_FIND_IGNORES_TENANT, "ISO-01"),
+        v("policy", PolicyDefect.VIEW_FIND_IGNORES_TENANT, "POL-CT-24", "POL-CT-25", "ISO-01"),
         m(
             "effective-role-source", PolicyDefect.EFFECTIVE_IGNORES_TENANT,
             "assignmentId=contract-extra-assignment", "ISO-01", "ERS-CT-01",

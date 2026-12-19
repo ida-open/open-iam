@@ -15,9 +15,9 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
-import io.github.pt9912.openiam.blf.testing.PolicyFixtures.IDENTITY_ID
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.TYPE
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.first
+import io.github.pt9912.openiam.blf.testing.PolicyFixtures.identityId
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.objectOf
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.person
 import io.github.pt9912.openiam.blf.testing.PolicyFixtures.principal
@@ -118,12 +118,12 @@ internal object PolicyEntryCases {
 
     /** Erlaubnisse für eine Identität mit `active` falsch: `DENY`, auch mit Rollen und `permissions`. */
     private fun deniesAnInactiveIdentity(subject: PolicySubject) = with(subject) {
-        determinations.determine(A, allow("object.read").copy(identityId = IDENTITY_ID))
+        determinations.determine(A, allow("object.read").copy(identityId = identityId))
         determinations.determine(B, allow("object.read"))
         val roles = listOf(RoleGrant("contract-role", "assignment-1", setOf("object.read")))
         for ((tenant, label) in listOf(A to "Erlaubnis für die Identität", B to "Erlaubnis für jeden")) {
             val active = person()
-            val identity = CallerIdentity(IDENTITY_ID, IdentityKind.PERSON, false)
+            val identity = CallerIdentity(identityId, IdentityKind.PERSON, false)
             val inactive = Subject(principal, emptySet(), identity, roles)
             val call = PolicyFixtures.call(setOf("object.read", "admin"))
             expect("$label, active wahr", request(tenant, "object.read", objectOf(), active), Outcome.ALLOW)
@@ -131,8 +131,13 @@ internal object PolicyEntryCases {
         }
     }
 
-    /** `attribute.write` bzw. `relation.create` mit `explicit` bei allein allgemeiner Erlaubnis: `DENY`. */
+    /**
+     * `attribute.write` bzw. `relation.create` mit `explicit` bei allein allgemeiner Erlaubnis: `DENY`. Das Ziel der
+     * Relationsfrage besteht in A (SPEC-382 Nr. 1 h)).
+     */
     private fun explicitNeedsADeterminationThatNamesIt(subject: PolicySubject) = with(subject) {
+        val stored = ObjectInstance(A, second, TYPE, OBJECT_SCHEMA, 1, mapOf("name" to TypedValue.Text("x")))
+        unitOfWork.inTenant(A) { tx -> seed.insert(tx, A, stored) }
         determinations.determine(A, allow("attribute.write"))
         determinations.determine(A, allow("relation.create"))
         val attribute = { explicit: Boolean ->

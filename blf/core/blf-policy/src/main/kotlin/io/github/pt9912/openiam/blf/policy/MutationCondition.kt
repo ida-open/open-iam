@@ -39,13 +39,13 @@ internal sealed interface MutationCondition {
  * Knoten zählt einen Schritt (SPEC-460 Nr. 10 b)). Sind alle Argumente bestimmt, rechnet [ExpressionValues] wie die
  * Entscheidung; `eq` und `ne` zweier pseudonymisierter Werte entscheidet [PseudonymEquality] mit den Formen aus
  * [pseudonyms], und mit einem Wert aus [PseudonymSource.Pending] bleibt der Aufruf offen. Mit einem offenen Teil macht
- * in `and` und `or` ein fehlender oder unbestimmter Wert das Ergebnis unbekannt, vor der Absorption nach den drei
- * Werten (SPEC-385 Nr. 4); in jeder anderen Funktion bleibt der Aufruf als Restausdruck stehen, außer ein Argument ist
- * unbestimmt oder fehlt außerhalb von `exists`, `isNull` und `coalesce` oder ist pseudonymisiert außerhalb von `eq` und
- * `ne`; dann ist das Ergebnis unbestimmt bzw. nach [ExpressionValues.YIELDS_MISSING] fehlend. Ein pseudonymisierter
- * Wert in `eq` oder `ne` neben einem offenen Teil steht als [MutationCondition.Pseudonym] im Restausdruck. Ein
- * bestimmter Aufruf aus [decimalChoices] trägt den Typ seines Knotens (SPEC-460 Nr. 5). [pseudonyms] nennt `null` für
- * einen Wert, der aus keinem Objekt der Lesesicht stammt.
+ * in `and` und `or` ein unbestimmter Wert das Ergebnis unbestimmt und sonst ein fehlender es fehlend, vor der
+ * Absorption nach den drei Werten (SPEC-385 Nr. 4, SPEC-460 Nr. 10 a) und b)); in jeder anderen Funktion bleibt der
+ * Aufruf als Restausdruck stehen, außer ein Argument ist unbestimmt oder pseudonymisiert außerhalb von `eq` und `ne`
+ * (Ergebnis unbestimmt) oder fehlt außerhalb von [ExpressionValues.DETERMINING] (Ergebnis fehlend). Ein
+ * pseudonymisierter Wert in `eq` oder `ne` neben einem offenen Teil steht als [MutationCondition.Pseudonym] im
+ * Restausdruck. Ein bestimmter Aufruf aus [decimalChoices] trägt den Typ seines Knotens (SPEC-460 Nr. 5).
+ * [pseudonyms] nennt `null` für einen Wert, der aus keinem Objekt der Lesesicht stammt.
  */
 internal class MutationConditionReader(
     private val values: (String) -> ObjectValue?,
@@ -88,9 +88,7 @@ internal class MutationConditionReader(
         if (known.any { it == UndeterminedValue || it is PseudonymizedValue && !comparison }) {
             return MutationCondition.Fixed(UndeterminedValue)
         }
-        if (null in known && op !in DETERMINING) {
-            return MutationCondition.Fixed(if (op in ExpressionValues.YIELDS_MISSING) null else UndeterminedValue)
-        }
+        if (null in known && op !in ExpressionValues.DETERMINING) return MutationCondition.Fixed(null)
         return MutationCondition.Call(op, args.mapIndexed { index, arg -> residual(call.args[index], arg) })
     }
 
@@ -120,7 +118,8 @@ internal class MutationConditionReader(
 
     private fun logical(op: String, args: List<MutationCondition>): MutationCondition {
         val known = args.filterIsInstance<MutationCondition.Fixed>().map { it.value }
-        if (known.any { it == null || it == UndeterminedValue }) return MutationCondition.Fixed(UndeterminedValue)
+        if (UndeterminedValue in known) return MutationCondition.Fixed(UndeterminedValue)
+        if (null in known) return MutationCondition.Fixed(null)
         if (known.any { it !is TypedValue.Bool }) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         val absorbing = fixed(op == "or")
         if (absorbing in args) return absorbing
@@ -129,8 +128,4 @@ internal class MutationConditionReader(
     }
 
     private fun fixed(value: Boolean) = MutationCondition.Fixed(TypedValue.Bool(value))
-
-    private companion object {
-        val DETERMINING = setOf("exists", "isNull", "coalesce")
-    }
 }

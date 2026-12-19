@@ -157,6 +157,18 @@ enum class PolicyDefect {
     /** Die Entscheidung hält ein gelesenes Objekt je Kennung ohne den Mandanten der Sicht. */
     POLICY_READS_OBJECT_ACROSS_TENANTS,
 
+    /** Eine Identität, die die Sicht des Mandanten nicht führt, entscheidet wie eine vorhandene. */
+    POLICY_UNKNOWN_IDENTITY_ALLOWED,
+
+    /** Eine Identität gilt als vorhanden, wenn irgendein Mandant sie führt. */
+    POLICY_IDENTITY_ACROSS_TENANTS,
+
+    /** Ein Ziel einer Frage `relation.*`, das die Sicht des Mandanten nicht führt, entscheidet wie ein vorhandenes. */
+    POLICY_UNKNOWN_TARGET_ALLOWED,
+
+    /** Ein Ziel einer Frage `relation.*` gilt als vorhanden, wenn irgendein Mandant es führt. */
+    POLICY_TARGET_ACROSS_TENANTS,
+
     /** Ein gewöhnlicher Lesefehler liefert `DENY`. */
     POLICY_READ_FAILURE_AS_DENY,
 

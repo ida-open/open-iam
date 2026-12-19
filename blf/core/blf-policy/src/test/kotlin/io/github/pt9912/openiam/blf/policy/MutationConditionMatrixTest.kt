@@ -34,6 +34,7 @@ class MutationConditionMatrixTest {
     )
     private val open = MutationCondition.Open("call.flag")
     private val unknown = MutationCondition.Fixed(UndeterminedValue)
+    private val missing = MutationCondition.Fixed(null)
 
     private fun call(op: String, vararg args: Expr) = Expr.Call(op, args.toList())
 
@@ -43,9 +44,13 @@ class MutationConditionMatrixTest {
 
     private fun dec(value: String) = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(value)))
 
-    /** Erwartung nach SPEC-385 Nr. 4 und SPEC-386 Nr. 4 a) für `and` bzw. `or` über die Stände [a] und [b]. */
+    /**
+     * Erwartung nach SPEC-385 Nr. 4, SPEC-460 Nr. 10 a) und SPEC-386 Nr. 4 a) für `and` bzw. `or` über die Stände [a]
+     * und [b].
+     */
     private fun expected(op: String, a: String, b: String): MutationCondition {
-        if (a in setOf("M", "U") || b in setOf("M", "U")) return unknown
+        if (a == "U" || b == "U") return unknown
+        if (a == "M" || b == "M") return missing
         val absorbing = if (op == "and") "F" else "W"
         if (a == absorbing || b == absorbing) return fixed(op == "or")
         return when (listOf(a, b).count { it == "O" }) {
@@ -57,10 +62,12 @@ class MutationConditionMatrixTest {
 
     /**
      * B1: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `and` und `or` über jedes Paar der fünf Stände in beiden
-     * Reihenfolgen: mit `M` oder `U` unbekannt, auch neben einem absorbierenden Glied; sonst nach den drei Werten.
+     * Reihenfolgen: mit `U` unbestimmt, sonst mit `M` fehlend, auch neben einem absorbierenden Glied; sonst nach den
+     * drei Werten.
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-385 Nr. 4
+     * @spec SPEC-460 Nr. 10 a) fehlendes Argument in and und or
      */
     @Test
     fun `and und or ueber jedes Paar der fuenf Staende`() {
@@ -71,8 +78,10 @@ class MutationConditionMatrixTest {
     }
 
     /**
-     * B2: SPEC-386 Nr. 4 a), SPEC-385 Nr. 4, SPEC-340 Nr. 7 — `not` über W, F, O, M, U.
+     * B2: SPEC-386 Nr. 4 a), SPEC-385 Nr. 4, SPEC-340 Nr. 7 — `not` über W, F, O, M, U; über `M` fehlt das Ergebnis
+     * (SPEC-460 Nr. 10 a)).
      *
+     * @spec SPEC-460 Nr. 10 a) fehlendes Argument in not
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-385 Nr. 4
      * @spec SPEC-340 Nr. 7 b)
@@ -81,7 +90,7 @@ class MutationConditionMatrixTest {
     fun `not ueber die fuenf Staende`() {
         val expected = mapOf(
             "W" to fixed(false), "F" to fixed(true), "O" to MutationCondition.Call("not", listOf(open)),
-            "M" to unknown, "U" to unknown,
+            "M" to missing, "U" to unknown,
         )
         for ((state, result) in expected) assertEquals(result, reader.read(call("not", states.getValue(state))), state)
     }
@@ -169,16 +178,16 @@ class MutationConditionMatrixTest {
     }
 
     /**
-     * B7: SPEC-460 Nr. 10 a) und e), SPEC-340 Nr. 7 — fehlt ein Argument der Arithmetik, fehlt ihr Ergebnis und der
-     * Vergleich ist unbekannt; ein unbestimmtes Argument macht ihn ebenso unbekannt.
+     * B7: SPEC-460 Nr. 10 a) und e), SPEC-340 Nr. 7 — fehlt ein Argument der Arithmetik, fehlt ihr Ergebnis und das des
+     * Vergleichs darüber; ein unbestimmtes Argument macht den Vergleich unbestimmt.
      *
      * @spec SPEC-460 Nr. 10 a) und e)
      * @spec SPEC-340 Nr. 7 b)
      */
     @Test
     fun `Arithmetik mit fehlendem oder unbestimmtem Argument ist unbekannt`() {
-        assertEquals(MutationCondition.Fixed(null), reader.read(call("add", Expr.Attr("m"), int(1))))
-        assertEquals(unknown, reader.read(call("gt", call("add", Expr.Attr("m"), int(1)), int(0))))
+        assertEquals(missing, reader.read(call("add", Expr.Attr("m"), int(1))))
+        assertEquals(missing, reader.read(call("gt", call("add", Expr.Attr("m"), int(1)), int(0))))
         assertEquals(unknown, reader.read(call("gt", call("mul", int(2), Expr.Attr("u")), int(0))))
     }
 
@@ -234,10 +243,10 @@ class MutationConditionMatrixTest {
 
     /**
      * SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 und SPEC-460 Nr. 10 a) — neben einem offenen Teil: `coalesce` über einen
-     * fehlenden Wert bleibt als Restausdruck stehen; ein fehlender Wert in der Arithmetik ergibt einen fehlenden, in
-     * `eq` einen unbekannten; ein unbestimmter macht jede Funktion unbekannt, auch `and` und `or` neben einem
-     * absorbierenden Glied (B1 mit drei Gliedern); ein bestimmtes Glied von `and`, das kein
-     * Wahrheitswert ist, ist ein Typfehler (SPEC-385 Nr. 6).
+     * fehlenden Wert bleibt als Restausdruck stehen; ein fehlender Wert ergibt in der Arithmetik, in `eq` und in `and`
+     * neben einem absorbierenden Glied einen fehlenden (B1 mit drei Gliedern); ein unbestimmter macht jede Funktion
+     * unbekannt, auch `or` neben einem absorbierenden Glied; ein bestimmtes Glied von `and`, das kein Wahrheitswert
+     * ist, ist ein Typfehler (SPEC-385 Nr. 6).
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-385 Nr. 4 übernommene Behandlung fehlender und unbestimmter Werte
@@ -249,11 +258,11 @@ class MutationConditionMatrixTest {
         val missing = Expr.Attr("m")
         val coalesced = MutationCondition.Call("coalesce", listOf(MutationCondition.Open("call.issuer"), MutationCondition.Fixed(null)))
         assertEquals(coalesced, reader.read(call("coalesce", issuer, missing)))
-        assertEquals(MutationCondition.Fixed(null), reader.read(call("add", call("toNumber", issuer), missing)))
-        assertEquals(unknown, reader.read(call("eq", issuer, missing)))
+        assertEquals(this.missing, reader.read(call("add", call("toNumber", issuer), missing)))
+        assertEquals(this.missing, reader.read(call("eq", issuer, missing)))
         assertEquals(unknown, reader.read(call("eq", issuer, Expr.Attr("u"))))
         val o = states.getValue("O")
-        assertEquals(unknown, reader.read(call("and", states.getValue("F"), o, Expr.Attr("m"))))
+        assertEquals(this.missing, reader.read(call("and", states.getValue("F"), o, Expr.Attr("m"))))
         assertEquals(unknown, reader.read(call("or", states.getValue("W"), o, Expr.Attr("u"))))
         values["t"] = TypedValue.Text("kein Wahrheitswert")
         val failure = assertThrows<BlfException> { reader.read(call("and", states.getValue("O"), Expr.Attr("t"))) }
@@ -262,10 +271,12 @@ class MutationConditionMatrixTest {
 
     /**
      * Die Probe liest direkt einen Wert. Text auf der Grenze bleibt ein Wert, darüber folgt `POLICY_LIMIT_EXCEEDED`
-     * (SPEC-385 Nr. 6). Bei 39 Stellen folgt für den gelesenen `DECIMAL` `EVALUATION_ERROR`. Die Festlegung für
-     * gelesene Zahlen gegenüber Rechenergebnissen in SPEC-460 Nr. 7 a) trägt slice-375.
+     * (SPEC-385 Nr. 6). Ein gelesener `DECIMAL` mit 38 und mit 39 Stellen bleibt ein Wert, auch im Vergleich und
+     * unter `isNull`, `coalesce`, `if`, `min` und `max`; `add` darüber berechnet einen Wert und ergibt bei 39 Stellen
+     * `EVALUATION_ERROR` (SPEC-460 Nr. 7 a)).
      *
      * @spec SPEC-385 Nr. 6 Grenze der Textgröße beim Lesen eines Knotens
+     * @spec SPEC-460 Nr. 7 a) gelesener Wert über 38 Stellen im Vergleich
      */
     @Test
     fun `Grenzen je Knoten gelten fuer gelesene Werte`() {
@@ -275,7 +286,20 @@ class MutationConditionMatrixTest {
         values["t2"] = TypedValue.Text("a".repeat(1_048_577))
         assertEquals(values["d38"], (reader.read(Expr.Attr("d38")) as MutationCondition.Fixed).value)
         assertEquals(values["t1"], (reader.read(Expr.Attr("t1")) as MutationCondition.Fixed).value)
-        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { reader.read(Expr.Attr("d39")) }.code)
+        for (name in listOf("d38", "d39")) {
+            val read = Expr.Attr(name)
+            assertEquals(values[name], (reader.read(read) as MutationCondition.Fixed).value, name)
+            val passing = listOf(
+                call("eq", read, read), call("gt", read, int(0)), call("not", call("isNull", read)),
+                call("eq", call("coalesce", read, int(0)), read),
+                call("eq", call("if", call("gt", read, int(0)), read, int(0)), read),
+                call("eq", call("max", read, int(0)), read), call("eq", call("min", read, read), read),
+            )
+            for (expression in passing) assertEquals(fixed(true), reader.read(expression), "$name: $expression")
+        }
+        assertEquals(fixed(true), reader.read(call("gt", call("add", Expr.Attr("d38"), int(0)), int(0))))
+        val sum = call("add", Expr.Attr("d39"), int(0))
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { reader.read(sum) }.code)
         assertEquals(ErrorCode.POLICY_LIMIT_EXCEEDED, assertThrows<BlfException> { reader.read(Expr.Attr("t2")) }.code)
     }
 }

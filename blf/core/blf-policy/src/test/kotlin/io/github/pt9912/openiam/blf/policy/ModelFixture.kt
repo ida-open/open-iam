@@ -67,7 +67,9 @@ internal object ModelFixture {
             "document", "",
             listOf(
                 textAttr("name"), textAttr("secret", true), PropertyDefinition("rank", DataType.INTEGER),
-                PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(10, 6)), PropertyDefinition("open", DataType.BOOLEAN),
+                PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(10, 6)),
+                PropertyDefinition("total", DataType.DECIMAL, decimal = DecimalDefinition(45, 0)),
+                PropertyDefinition("open", DataType.BOOLEAN),
                 PropertyDefinition("due", DataType.DATETIME),
                 PropertyDefinition("codes", DataType.LIST, DataType.INTEGER),
                 PropertyDefinition("rates", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(10, 6)),

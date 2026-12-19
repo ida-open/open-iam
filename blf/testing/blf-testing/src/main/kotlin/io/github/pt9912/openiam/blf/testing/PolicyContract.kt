@@ -88,7 +88,8 @@ fun interface ObjectSeed {
 /**
  * Aufbau der Fälle von `PolicyPort`: die Umsetzung, eine zweite Instanz mit demselben Bestand, die Mittel zum Setzen
  * der Festlegungen und die Datenhaltung der Lesesicht (`PolicyDataSource`, [ObjectSeed]). Der Aufrufer legt die
- * Mandanten [ContractTenants.A] und [ContractTenants.B] an.
+ * Mandanten [ContractTenants.A] und [ContractTenants.B] an. Vor jedem Fall legt der Lauf über [seed] in beiden die
+ * Identität der Anfragen als Objekt des Typs `identity` an, dessen Kennung die `identityId` ist (SPEC-382 Nr. 1 c)).
  */
 class PolicySubject(
     val policy: PolicyPort,
@@ -112,9 +113,15 @@ object PolicyContract {
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PolicySubject): ContractReport =
         runCases(
-            PORT_ID, adapterId, factory,
+            PORT_ID, adapterId, { factory().also(::seedIdentity) },
             PolicyEntryCases.cases + PolicyShapeCases.cases + PolicyIsolationCases.cases,
         )
+
+    private fun seedIdentity(subject: PolicySubject) = with(subject) {
+        for (tenant in listOf(ContractTenants.A, ContractTenants.B)) {
+            unitOfWork.inTenant(tenant) { tx -> seed.insert(tx, tenant, PolicyFixtures.identityIn(tenant)) }
+        }
+    }
 }
 
 /** Der Adapteraufruf in einem Fall für gewöhnlichen Ausfall ist bei einem `Error` unbeobachtbar (SPEC-087). */

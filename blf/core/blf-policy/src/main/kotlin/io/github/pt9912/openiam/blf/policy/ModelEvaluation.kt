@@ -61,6 +61,13 @@ internal data class ModelRules(
         return if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
     }
 
+    /**
+     * Eingaben der Entscheidung; ohne sie ist das Ergebnis `DENY`: bei `active` falsch (SPEC-385 Nr. 2), bei einer
+     * Identität, die die Sicht des Mandanten nicht führt (SPEC-382 Nr. 1 c)), bei einem `OBJECT`, das sie nicht führt,
+     * und bei einer Frage `relation.*` mit nicht registrierter Art oder einem Ziel, das sie nicht führt (SPEC-382
+     * Nr. 1 h)). Die Sicht liest allein den Mandanten der Anfrage (SPEC-385 Nr. 11), also gleicht ein Objekt eines
+     * anderen Mandanten einem, das in keinem besteht.
+     */
     private fun inputs(request: PolicyRequest, view: PolicyReadView): ModelInputs? {
         val caller = request.subject.identity
         if (caller?.active == false) return null
@@ -69,7 +76,7 @@ internal data class ModelRules(
         val resource = request.resource
         val resourceValues = resourceValues(view, resource) ?: return null
         val targetType = relationTargets[resource.relationTypeId]
-        if (request.action.startsWith("relation.") && (targetType == null || resource.targetId == null)) return null
+        if (request.action.startsWith("relation.") && targetType == null) return null
         val target = resource.targetId?.let { view.find(targetType ?: return null, it) ?: return null }
         return ModelInputs(identity, targetType, ModelValues(resourceValues, subject?.properties, target?.properties))
     }

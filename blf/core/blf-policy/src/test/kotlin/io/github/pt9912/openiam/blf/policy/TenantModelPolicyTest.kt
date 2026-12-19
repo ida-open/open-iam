@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -29,9 +30,11 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.model
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.objectResource
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.policy
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.ref
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.relationResource
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.request
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.stand
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.state
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.subject
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.tx
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
@@ -149,6 +152,55 @@ class TenantModelPolicyTest {
         )
         val byForeign = policy.decide(state().view(), request(resource = objectResource(id = foreign)))
         val byUnknown = policy.decide(state().view(), request(resource = objectResource(id = UUID(0x800, 2))))
+        assertEquals(PolicyDecision(Outcome.DENY, model = activeStand), byForeign)
+        assertEquals(byForeign, byUnknown)
+    }
+
+    /**
+     * `POL-CT-24` gegen `TenantModelPolicy` (SPEC-382 Nr. 1 c) und Nr. 8): Unter einer Erlaubnis für den Principal
+     * ohne Bezug zur Identität ergeben eine unbekannte Identität und eine, die allein der andere Mandant führt, `DENY`
+     * mit derselben ganzen Entscheidung; im anderen Mandanten erlaubt dieselbe Anfrage.
+     *
+     * @spec SPEC-382 Nr. 1 c) Identität, die der Mandant nicht führt
+     * @spec SPEC-382 Nr. 8 POL-CT-24
+     * @spec LH-QA-07 gleiche Entscheidung für fremde und unbekannte Identität
+     */
+    @Test
+    fun `POL-CT-24 fremde und unbekannte Identitaet ergeben dieselbe Verweigerung`() {
+        val foreign = UUID(0x800, 3)
+        val policy = policy(Catalog(mapOf(TENANT to active, OTHER_TENANT to active)))
+        val asForeign = subject(identity = foreign)
+        val inOther = state().put("identity", foreign).view(OTHER_TENANT)
+        assertEquals(Outcome.ALLOW, policy.decide(inOther, request(subject = asForeign, tenant = OTHER_TENANT)).outcome)
+        assertEquals(Outcome.ALLOW, policy.decide(state().view(), request()).outcome)
+        val byForeign = policy.decide(state().view(), request(subject = asForeign))
+        val byUnknown = policy.decide(state().view(), request(subject = subject(identity = UUID(0x800, 4))))
+        assertEquals(PolicyDecision(Outcome.DENY, model = activeStand), byForeign)
+        assertEquals(byForeign, byUnknown)
+    }
+
+    /**
+     * `POL-CT-25` gegen `TenantModelPolicy` (SPEC-382 Nr. 1 h) und Nr. 8): Unter einer Erlaubnis `relation.create`
+     * für jedes Ziel ergeben ein unbekanntes Ziel und eines, das allein der andere Mandant führt, `DENY` mit derselben
+     * ganzen Entscheidung; im anderen Mandanten erlaubt dieselbe Anfrage.
+     *
+     * @spec SPEC-382 Nr. 1 h) Ziel, das der Mandant nicht führt
+     * @spec SPEC-382 Nr. 8 POL-CT-25
+     * @spec LH-QA-07 gleiche Entscheidung für fremdes und unbekanntes Ziel
+     */
+    @Test
+    fun `POL-CT-25 fremdes und unbekanntes Ziel ergeben dieselbe Verweigerung`() {
+        val foreign = UUID(0x800, 5)
+        val link = stand(model(rule("link_any", "relation.create") + ("target" to "ANY")))
+        val policy = policy(Catalog(mapOf(TENANT to link, OTHER_TENANT to link)))
+        val create = { target: UUID, tenant: TenantId ->
+            request("relation.create", relationResource(target = target), tenant = tenant)
+        }
+        val inOther = state().put("org_unit", foreign).view(OTHER_TENANT)
+        assertEquals(Outcome.ALLOW, policy.decide(inOther, create(foreign, OTHER_TENANT)).outcome)
+        assertEquals(Outcome.ALLOW, policy.decide(state().view(), create(UNIT, TENANT)).outcome)
+        val byForeign = policy.decide(state().view(), create(foreign, TENANT))
+        val byUnknown = policy.decide(state().view(), create(UUID(0x800, 6), TENANT))
         assertEquals(PolicyDecision(Outcome.DENY, model = activeStand), byForeign)
         assertEquals(byForeign, byUnknown)
     }

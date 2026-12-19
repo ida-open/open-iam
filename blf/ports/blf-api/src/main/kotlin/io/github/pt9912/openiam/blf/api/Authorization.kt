@@ -86,6 +86,11 @@ data class AssumedRelation(val kind: Kind, val campaignId: String, val identityI
     enum class Kind { REVIEWER }
 }
 
+/**
+ * Frage an den Port (SPEC-382 Nr. 1). Eine Anfrage, deren [resource] `explicit` bei einer Aktion außerhalb von
+ * `attribute.*` und `relation.*` trägt oder der bei `relation.*` `relationTypeId` oder `targetId` fehlt, lässt sich
+ * nicht bilden (`IllegalArgumentException`, SPEC-382 Nr. 1 h)).
+ */
 data class PolicyRequest(
     val tenantId: TenantId,
     val action: String,
@@ -93,7 +98,17 @@ data class PolicyRequest(
     val call: Call?,
     val resource: Resource,
     val assumed: List<AssumedRelation>? = null,
-)
+) {
+    init {
+        val relation = action.startsWith("relation.")
+        require(!resource.explicit || relation || action.startsWith("attribute.")) {
+            "explicit allein bei attribute.* und relation.*"
+        }
+        require(!relation || resource.relationTypeId != null && resource.targetId != null) {
+            "relation.* nennt relationTypeId und targetId"
+        }
+    }
+}
 
 /** Frage der Installation (SPEC-382 Nr. 1): ohne Mandant, ohne Rollen und Identität. */
 data class InstallationPolicyRequest(val action: String, val principal: Principal, val call: Call)

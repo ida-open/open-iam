@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyRequest
@@ -12,13 +13,18 @@ import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.util.UUID
 
 /** Typ, Principal und Anfragen der Fälle von `PolicyPort`. */
 internal object PolicyFixtures {
     const val TYPE = "contract-type"
-    const val IDENTITY_ID = "identity-1"
+
+    /** Typ der Identitäten; eine Identität ist ein Objekt dieses Typs mit ihrer `identityId` als Kennung. */
+    const val IDENTITY_TYPE = "identity"
+    val identity: UUID = contractId(70)
+    val identityId: String = identity.toString()
     val principal = Principal("https://idp.contract.example", "principal-1", "USER")
     val first: UUID = contractId(1)
     val second: UUID = contractId(2)
@@ -27,10 +33,14 @@ internal object PolicyFixtures {
 
     /** Person mit zugeordneter Identität; [systemRoles] nennt allein, was der Provider zuteilt (SPEC-382 Nr. 3). */
     fun person(active: Boolean = true, systemRoles: Set<SystemRole> = emptySet()) = Subject(
-        principal, systemRoles, identity = CallerIdentity(IDENTITY_ID, IdentityKind.PERSON, active),
+        principal, systemRoles, identity = CallerIdentity(identityId, IdentityKind.PERSON, active),
     )
 
     fun objectOf(id: UUID = first) = Resource(ResourceKind.OBJECT, TYPE, id)
+
+    /** Identität [id] als Objekt des Mandanten [tenantId]. */
+    fun identityIn(tenantId: TenantId, id: UUID = identity) =
+        ObjectInstance(tenantId, id, IDENTITY_TYPE, OBJECT_SCHEMA, 1, mapOf("name" to TypedValue.Text("identity")))
 
     fun request(
         tenantId: TenantId,

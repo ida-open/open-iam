@@ -17,11 +17,11 @@ import java.math.BigDecimal
  * bestimmen einen fehlenden Wert. Ein pseudonymisierter Wert ist unter `exists` vorhanden und unter `isNull` nicht
  * fehlend; in jeder anderen Funktion macht er den Knoten unbestimmt (SPEC-186 Nr. 5, SPEC-238 Nr. 1). `eq` und `ne`
  * zweier pseudonymisierter Werte mit Herkunft aus Objekten der Sicht entscheidet der Aufrufer über ihre
- * Gleichheitsformen (SPEC-385 Nr. 4 a)), bevor er diese Funktion ruft. Die Funktionen in [YIELDS_MISSING]
- * ergeben aus einem fehlenden Wert einen fehlenden Wert, die übrigen einen unbestimmten. [step] zählt je Element von
- * `containsItem` einen Schritt. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL`
- * desselben Zahlenwerts zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer
- * zwei Zahlen, wirft eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
+ * Gleichheitsformen (SPEC-385 Nr. 4 a)), bevor er diese Funktion ruft. Fehlt ein Argument, fehlt das Ergebnis jeder
+ * Funktion außer denen in [DETERMINING] (SPEC-460 Nr. 10 a)). [step] zählt je Element von `containsItem` einen
+ * Schritt. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL` desselben Zahlenwerts
+ * zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft
+ * eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
  */
 internal class ExpressionValues(private val step: (Int) -> Unit) {
     fun operation(op: String, args: List<ObjectValue?>, decimal: Boolean): ObjectValue? {
@@ -30,19 +30,38 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
         if (op == "isNull") return TypedValue.Bool(args.single() == null)
         if (args.any { it is PseudonymizedValue }) return UndeterminedValue
         if (op == "coalesce") return chosen(args.firstOrNull { it != null }, decimal)
-        if (op in YIELDS_MISSING && args.any { it == null }) return null
+        if (args.any { it == null }) return null
+        if (op == "min" || op == "max") return extremum(op == "min", args.filterNotNull())
         if (op in NumericExpressions.arithmetic) return NumericExpressions.evaluate(op, args.filterNotNull())
         if (op in TextExpressions.operations) {
             return TextExpressions.evaluate(op, args.filterNotNull(), ::checkValueBytes)
         }
         if (op == "if") return chosen(if (bool(args[0])) args[1] else args[2], decimal)
-        if (args.any { it == null }) return UndeterminedValue
         return apply(op, args.filterNotNull())
     }
 
     private fun chosen(value: ObjectValue?, decimal: Boolean) = if (decimal) DecimalChoices.widened(value) else value
 
-    /** Grenze der Wertgröße (SPEC-385 Nr. 6) und der Stellen (SPEC-460 Nr. 7 a)) je ausgewertetem Knoten. */
+    /**
+     * `min` bzw. `max` liefern ein Argument bzw. ein Element unverändert, als `DECIMAL`, sobald eines `DECIMAL`
+     * ist, und fehlen bei einer leeren Sammlung (SPEC-460 Nr. 6, Nr. 7 a) und Nr. 10). Die Grenze der Stellen gilt
+     * für das Ergebnis nicht, weil die Funktion keinen Wert berechnet.
+     */
+    private fun extremum(min: Boolean, args: List<ObjectValue>): ObjectValue? {
+        val elements: List<ObjectValue> = when (val single = args.singleOrNull()) {
+            is ObjectValue.IntegerList -> single.values.map { TypedValue.Integer(it) }
+            is ObjectValue.DecimalList -> single.values.map { ObjectValue.Decimal(it) }
+            else -> args
+        }
+        val comparator = Comparator<ObjectValue> { left, right ->
+            NumericExpressions.compare(left, right) ?: throw typeError()
+        }
+        val picked = (if (min) elements.minWithOrNull(comparator) else elements.maxWithOrNull(comparator))
+            ?: return null
+        return if (elements.any { it is ObjectValue.Decimal }) DecimalChoices.widened(picked) else picked
+    }
+
+    /** Grenze der Wertgröße (SPEC-385 Nr. 6) je ausgewertetem Knoten. */
     fun checked(value: ObjectValue?): ObjectValue? {
         val bytes = when (value) {
             is TypedValue.Text -> value.value.toByteArray(Charsets.UTF_8).size.toLong()
@@ -53,7 +72,6 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
             else -> 0
         }
         checkValueBytes(bytes)
-        NumericExpressions.checkDigits(value)
         return value
     }
 
@@ -127,7 +145,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
     companion object {
         private const val MAX_VALUE_BYTES = 1_048_576
 
-        /** Funktionen, deren Ergebnis fehlt, wenn ein Argument fehlt (SPEC-460 Nr. 10 a)). */
-        val YIELDS_MISSING: Set<String> = NumericExpressions.arithmetic.keys + TextExpressions.operations.keys + "if"
+        /** Werten ein fehlendes Argument aus; in jeder anderen Funktion fehlt dann das Ergebnis (SPEC-460 Nr. 10). */
+        val DETERMINING: Set<String> = setOf("exists", "isNull", "coalesce")
     }
 }

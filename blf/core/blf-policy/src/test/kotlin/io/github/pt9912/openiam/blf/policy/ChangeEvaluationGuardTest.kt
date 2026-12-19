@@ -213,6 +213,47 @@ class ChangeEvaluationGuardTest {
         }
     }
 
+    /**
+     * SPEC-386 Nr. 4 a) mit SPEC-460 Nr. 10 a) und c) — unter `isNull` ist ein Vergleich, eine Verknüpfung und
+     * `containsItem` mit fehlendem `rank` wahr: Die Erlaubnis gilt mit fehlendem `rank` und nicht mit `rank` 2. Fehlt
+     * `rank` erst nachher, ist die Änderung ein Vorteil; fehlt er vorher, keiner.
+     *
+     * @spec SPEC-386 Nr. 4 a) fehlendes Argument im Vergleich vorher und nachher
+     * @spec SPEC-460 Nr. 10 a) und c) fehlendes Ergebnis unter isNull
+     */
+    @Test
+    fun `fehlendes Ergebnis unter isNull ist im Waechter wahr`() {
+        val rankIsOne = op("eq", attr("resource", "rank"), integer("1"))
+        val conditions = listOf(
+            op("isNull", rankIsOne),
+            op("isNull", op("and", rankIsOne, ModelFixture.bool(true))),
+            op("isNull", op("containsItem", attr("resource", "codes"), attr("resource", "rank"))),
+        )
+        val codes = "codes" to ObjectValue.IntegerList(listOf(1))
+        for (condition in conditions) {
+            val world = owned(condition)
+            assertEquals(ownAdvantage, world.check(edit(mapOf(codes, rank(2)), mapOf(codes)), OWN), "$condition")
+            assertEquals(allow, world.check(edit(mapOf(codes), mapOf(codes, rank(2))), OWN), "$condition")
+        }
+    }
+
+    /**
+     * SPEC-460 Nr. 7 a) im Wächter — ein gelesener `DECIMAL` mit 39 Stellen ist ein Wert: Die Erlaubnis
+     * `eq(total, total)` gilt vorher und nachher, ebenso mit `max`, und die Prüfung besteht; `add` darüber ist
+     * `Reject(POLICY_UNAVAILABLE)`.
+     *
+     * @spec SPEC-460 Nr. 7 a) gelesener Wert über 38 Stellen im Vergleich
+     */
+    @Test
+    fun `gelesener DECIMAL ueber 38 Stellen ist im Waechter ein Wert`() {
+        val total = "total" to ObjectValue.Decimal(BigDecimal("9".repeat(39)))
+        val change = edit(mapOf(total, name("a")), mapOf(total, name("b")))
+        val read = attr("resource", "total")
+        assertEquals(allow, owned(op("eq", read, read)).check(change, OWN))
+        assertEquals(allow, owned(op("eq", op("max", read, integer("0")), read)).check(change, OWN))
+        assertEquals(unavailable, owned(op("eq", op("add", read, integer("0")), read)).check(change, OWN))
+    }
+
     private val freeing = edit(mapOf(name("offen")), mapOf(name("frei")))
     private val free = op("eq", attr("resource", "name"), text("frei"))
 

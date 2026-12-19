@@ -78,8 +78,8 @@ class MutationConditionReaderTest {
 
     /**
      * L3: SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 — `exists`, `isNull` und `coalesce` bestimmen einen fehlenden Wert;
-     * außerhalb von ihnen ist eine Bedingung über ihn unbekannt. `exists` über eine leere Liste ist falsch
-     * (SPEC-460 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
+     * außerhalb von ihnen fehlt das Ergebnis (SPEC-460 Nr. 10 a)), und die Bedingung ist unbekannt. `exists` über eine
+     * leere Liste ist falsch (SPEC-460 Nr. 10 c)), über einen unbestimmten Wert unbekannt.
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-385 Nr. 4 Behandlung fehlender und unbestimmter Werte im Vergleich
@@ -92,7 +92,7 @@ class MutationConditionReaderTest {
         assertEquals(fixed(true), reader.read(call("isNull", missing)))
         val first = reader.read(call("coalesce", missing, literal("x")))
         assertEquals(MutationCondition.Fixed(TypedValue.Text("x")), first)
-        assertEquals(unknown, reader.read(call("eq", missing, literal("x"))))
+        assertEquals(MutationCondition.Fixed(null), reader.read(call("eq", missing, literal("x"))))
         values["codes"] = ObjectValue.TextList(emptyList())
         assertEquals(fixed(false), reader.read(call("exists", Expr.Attr("codes"))))
         values["name"] = UndeterminedValue

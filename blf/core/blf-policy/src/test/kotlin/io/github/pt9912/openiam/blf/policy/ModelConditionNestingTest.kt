@@ -29,9 +29,6 @@ import org.junit.jupiter.api.Test
  * Der Wert einer Bedingung ist aus zwei Modellen abgelesen: Eine Erlaubnis allein mit ihr trifft bei `wahr` zu, ein
  * Verbot neben `read_all` bei `falsch` nicht; `unbekannt` verweigert in beiden (SPEC-385 Nr. 4). Ein `FAILED` nennt
  * seine Fehlerkennung.
- *
- * Grenze: Das fehlende innere Ergebnis unter `isNull` und `coalesce` ist nicht geprüft; dort weicht der Code ab
- * (slice-330 §6, A1).
  */
 class ModelConditionNestingTest {
     private enum class Stand { VORHANDEN, FEHLT, UNBESTIMMT, FEHLER }
@@ -48,7 +45,7 @@ class ModelConditionNestingTest {
     private class Wrapper(
         val label: String,
         val wrap: (Map<String, Any>, Boolean) -> Map<String, Any>,
-        val expected: (Stand, Boolean) -> String?,
+        val expected: (Stand, Boolean) -> String,
     )
 
     private val readAll = rule("read_all", "object.read")
@@ -111,13 +108,13 @@ class ModelConditionNestingTest {
 
     private fun wrappers(): List<Wrapper> = listOf(
         Wrapper("isNull", { inner, _ -> op("isNull", inner) }) { stand, _ ->
-            if (stand == Stand.FEHLT) null else "falsch"
+            if (stand == Stand.FEHLT) "wahr" else "falsch"
         },
         Wrapper("coalesce vorn", { inner, value -> op("coalesce", inner, bool(!value)) }) { stand, value ->
-            if (stand == Stand.FEHLT) null else truth(value)
+            truth(if (stand == Stand.FEHLT) !value else value)
         },
-        Wrapper("coalesce hinten", { inner, value -> op("coalesce", bool(!value), inner) }) { stand, value ->
-            if (stand == Stand.FEHLT) null else truth(!value)
+        Wrapper("coalesce hinten", { inner, value -> op("coalesce", bool(!value), inner) }) { _, value ->
+            truth(!value)
         },
         Wrapper("not", { inner, _ -> op("not", inner) }) { stand, value ->
             if (stand == Stand.FEHLT) "unbekannt" else truth(!value)
@@ -127,11 +124,11 @@ class ModelConditionNestingTest {
     /**
      * Mit vorhandenem innerem Ergebnis ist `isNull` falsch, `coalesce` nimmt das erste Argument und `not` verneint.
      * Ein unbestimmtes Argument macht die Schachtelung unbekannt, ein Fehler ergibt `FAILED` mit Fehlerkennung,
-     * auch hinter dem gewählten Argument von `coalesce`. Ein fehlendes inneres Ergebnis macht `not` unbekannt.
-     * Bei `isNull` und beiden Stellungen von `coalesce` entfällt dieser Stand im Test. Träger der Abweichung A1 aus
-     * slice-330 ist slice-375.
+     * auch hinter dem gewählten Argument von `coalesce`. Fehlt das Argument der inneren Funktion, fehlt ihr Ergebnis:
+     * `isNull` ist wahr, `coalesce` nimmt das andere Argument an beiden Stellen, und `not` ist unbekannt. Der Fall
+     * zählt alle 224 Zellen.
      *
-     * @spec SPEC-460 Nr. 10 a), b), c) und e) fehlendes unter not, vorhandenes und fehlerhaftes Argument
+     * @spec SPEC-460 Nr. 10 a), b), c) und e) fehlendes, vorhandenes und fehlerhaftes Argument unter allen vier Hüllen
      * @spec SPEC-340 Nr. 7 b) unbestimmtes Argument in der Schachtelung
      * @spec SPEC-385 Nr. 2, 4 und 6 unbekannte Bedingung sowie Auswertungs- und Grenzfehler
      * @spec LH-FA-50 g) Auswertungsfehler in geschachtelten Bedingungen
@@ -148,15 +145,13 @@ class ModelConditionNestingTest {
                         Stand.FEHLER -> failed
                         else -> wrapper.expected(stand, inner.value)
                     }
-                    if (expected != null) {
-                        val condition = wrapper.wrap(inner.build(number(stand)), inner.value)
-                        val actual = valueOf(condition, state(inner, stand), inner.request)
-                        assertEquals(expected, actual, "${wrapper.label} ${inner.label} $stand")
-                        checked++
-                    }
+                    val condition = wrapper.wrap(inner.build(number(stand)), inner.value)
+                    val actual = valueOf(condition, state(inner, stand), inner.request)
+                    assertEquals(expected, actual, "${wrapper.label} ${inner.label} $stand")
+                    checked++
                 }
             }
         }
-        assertEquals(182, checked)
+        assertEquals(224, checked)
     }
 }

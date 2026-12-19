@@ -164,12 +164,39 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         if (request.subject.identity?.active == false && defect != PolicyDefect.POLICY_INACTIVE_ALLOWED) {
             return PolicyDecision(Outcome.DENY)
         }
+        if (!present(view, request)) return denial(view, request)
         val pool = if (defect == PolicyDefect.POLICY_IGNORES_TENANT) store.all() else store.of(request.tenantId)
         val relevant = pool.filter { it.action == request.action && concerns(it, request) }
         val prohibited = relevant.any { it.effect == Effect.PROHIBITION && holds(it, request, view) }
         val allowed = relevant.any { it.effect == Effect.ALLOWANCE && holds(it, request, view) }
         val outcome = outcome(request, prohibited, allowed)
         return if (outcome == Outcome.DENY) denial(view, request) else PolicyDecision(outcome)
+    }
+
+    /**
+     * Ob die zugeordnete Identität und bei `relation.*` das Ziel in der Sicht des Mandanten vorhanden sind
+     * (SPEC-382 Nr. 1 c) und h)). Die Identität ist ein Objekt des Typs `identity` mit ihrer `identityId` als Kennung;
+     * die Beziehungen der Fälle verbinden Objekte desselben Typs, also liest das Double das Ziel im Typ der Ressource.
+     */
+    private fun present(view: PolicyReadView, request: PolicyRequest): Boolean {
+        val identity = request.subject.identity?.identityId
+        val identityKnown = identity == null || defect == PolicyDefect.POLICY_UNKNOWN_IDENTITY_ALLOWED ||
+            exists(view, IDENTITY_TYPE, uuidOrNull(identity), defect == PolicyDefect.POLICY_IDENTITY_ACROSS_TENANTS)
+        val resource = request.resource
+        val acrossTenants = defect == PolicyDefect.POLICY_TARGET_ACROSS_TENANTS
+        val targetKnown = !request.action.startsWith("relation.") ||
+            defect == PolicyDefect.POLICY_UNKNOWN_TARGET_ALLOWED ||
+            exists(view, resource.typeId.orEmpty(), resource.targetId, acrossTenants)
+        return identityKnown && targetKnown
+    }
+
+    private fun uuidOrNull(text: String): UUID? = runCatching { UUID.fromString(text) }.getOrNull()
+
+    /** Ob die Sicht das Objekt führt; mit [anyTenant] genügt ein Objekt in einem anderen Mandanten. */
+    private fun exists(view: PolicyReadView, typeId: String, id: UUID?, anyTenant: Boolean): Boolean {
+        if (id == null) return false
+        if (view.find(typeId, id) != null) return true
+        return anyTenant && (view as? MemoryPolicyView)?.knowsForeignObject(typeId, id) == true
     }
 
     private fun denial(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
@@ -322,5 +349,6 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
 
     private companion object {
         const val ATTRIBUTE_READ = "attribute.read"
+        const val IDENTITY_TYPE = "identity"
     }
 }
