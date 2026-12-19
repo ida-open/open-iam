@@ -240,7 +240,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
-| `DecimalListEvaluationTest` „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ | `DecimalListEvaluationTest` „gelesene und durchgereichte 39 Stellen sind ein Wert, berechnete ueber 38 ein Fehler“ | Ziel hält das Schreiben von 38 Stellen und den berechneten Fehler; gelesene 39 Stellen und das Literal ändern die Erwartung nach `SPEC-460` Nr. 7 a) |
+| `DecimalListEvaluationTest` „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ | `DecimalListEvaluationTest` „gelesene und durchgereichte 39 Stellen sind ein Wert, berechnete ueber 38 ein Fehler“ | Ziel hält alles |
 
 ### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
 
