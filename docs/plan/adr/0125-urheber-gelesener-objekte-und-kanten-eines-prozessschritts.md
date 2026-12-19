@@ -1,6 +1,6 @@
 # ADR-0125: Wachsende Urhebermengen der Stände, die ein Prozessschritt liest
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
@@ -327,6 +327,7 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-19 | Proposed, neu entworfen nach der Abschlussprüfung (Operator-Wahl: einfacheres fail-closed-Modell): wachsende Menge je Stand ohne Ende, jede Lesung, Ruheeinträge, Weitergabe von `unknown` ausdrücklich, Alarm beim Entstehen; bisheriger Entwurf als Option B' | slice-558 |
 | 2026-12-19 | Proposed, nach der Prüfung des Neuentwurfs: Fortpflanzung für jeden Weg in einen Stand, auch ohne Änderung des Werts, Träger je Position statt Wertvergleich, Lesen aus dem Träger, Lesestand der Träger, Ruheeinträge und Zuweisungen am Port, Zuweisungslage als Stand statt Ausnahme des Befehls, neue Relationsart und neues Attribut ab der Aktivierung, Lesart auf beide Fälle von g), Vorentwurf als Option V | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachprüfung: Menge aus dem neuesten Stand des Trägers statt zur verwendeten Version, Ausnahmen der Befehlsprüfung vollständig mit Grund, Stellen der Funktionstrennung | slice-558 |
+| 2026-12-19 | Accepted | Annahme durch den Operator, mit Lesart (jede gelesene Änderung), Preis, Bestand ohne Übernahme und Schärfung von ADR-0098 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
