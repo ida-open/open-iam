@@ -154,23 +154,23 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
 
 ### Liefer-Punkte
 
-- [ ] **Prozesskern** (31 Fragen): entschieden, Herkunfts-Slices `slice-061`, `slice-290`, `slice-434`, `slice-528`,
+- [x] **Prozesskern** (31 Fragen): entschieden, Herkunfts-Slices `slice-061`, `slice-290`, `slice-434`, `slice-528`,
       `slice-530` und `slice-446` (Nr. 3 und 5) nachgezogen. `slice-297` und `slice-545` verweisen auf die Antworten
       zu `slice-528` b) und d), die sie als Eingang nehmen.
-- [ ] **Policy, Modell, Provisionierung und IAM** (20 Fragen): entschieden, Herkunfts-Slices `slice-315`, `slice-365`,
+- [x] **Policy, Modell, Provisionierung und IAM** (20 Fragen): entschieden, Herkunfts-Slices `slice-315`, `slice-365`,
       `slice-375`, `slice-377`, `slice-378`, `slice-415`, `slice-452`, `slice-435`, `slice-436`, `slice-529`,
       `slice-446` (Nr. 2, 6 und 9) und `slice-448` (Nr. 18) nachgezogen. `slice-412` verweist bei seiner ersten Frage
       auf die Stelle zu `slice-446` Nr. 2.
-- [ ] **Persistenz, API, Archiv und Testkit** (26 Fragen): entschieden, Herkunfts-Slices `slice-448` (alle Nummern
+- [x] **Persistenz, API, Archiv und Testkit** (26 Fragen): entschieden, Herkunfts-Slices `slice-448` (alle Nummern
       außer 18) und `slice-446` (Nr. 1, 4, 7, 8 und 10) nachgezogen. Die Festlegung zu `slice-557` steht in
       `SPEC-441` Nr. 9; seinen Plan zieht der Architect nach, sobald `slice-555` auf `main` liegt.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt nach dem letzten Spec-Commit jeden neuen oder geänderten Satz der Spezifikation und der
+- [x] Satztabelle: §3 nennt nach dem letzten Spec-Commit jeden neuen oder geänderten Satz der Spezifikation und der
       Sicht mit seinem Ausgang: Frage der Tabelle und Herkunfts-Slice, der ihn als Fall baut, oder Ausnahme mit Grund
       (etwa ein Satz, der allein klarstellt und keinen Fall verlangt).
-- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` allein in den Commits `cd577baff` und `8d9d10894` (Version
+- [x] Lastenheft: Der Diff ändert `spec/lastenheft.md` allein in den Commits `cd577baff` und `8d9d10894` (Version
       0.110.0, [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m)), mit dem Wortlaut, den der
       Operator freigegeben hat (Planänderung 2026-12-19, §1); `8d9d10894` setzt allein den Verweis der Historie-Zeile
@@ -178,7 +178,7 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
       bräuchte, den Wortlaut des Lastenhefts einschränkte oder ihm widerspräche, steht in §6 als Operator-Frage oder
       CR-Bedarf nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md), mit
       Herkunfts-Slice; ihre Festlegung folgt erst der Antwort des Operators.
-- [ ] ADR: Eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor, mit den Stellen in `Schärft:` und
+- [x] ADR: Eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor, mit den Stellen in `Schärft:` und
       einer Zeile im [ADR-Index](../../adr/README.md). Beispiele sind neue Felder in `blf-api`, ein Zugriff von
       `blf-catalog` auf das Schema, Übergänge der Zustandsmaschine des Auftrags oder eine Ziel-Schnittstelle mit
       Feldern. Der Spec-Satz entsteht nach der Annahme durch den Operator. Ein Herkunfts-Slice baut nie gegen eine
@@ -186,23 +186,23 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
       [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) ist der Spec-Entwurf
       vor der Annahme committet, ohne Historie-Zeile, und mit der ADR gemeinsam reviewt; die Historie-Zeile kam
       mit der Annahme (Regel in §7).
-- [ ] Spec-Review: Nach dem letzten Spec-Commit prüft ein unabhängiger Reviewer die geänderten Stellen nach
+- [x] Spec-Review: Nach dem letzten Spec-Commit prüft ein unabhängiger Reviewer die geänderten Stellen nach
       [MR-005](../../../../harness/conventions/MR-005-spec-review.md) (`.harness/skills/reviewer.md`); der Report liegt
       unter `docs/reviews/`. Es gibt höchstens eine Nachschau. Ein Befund, der danach bleibt, steht als benannte Frage
       mit Träger in §7. Kein Self-Review (Modul 8). Planänderung 2026-12-19: Je Liefer-Punkt und je ADR gab es eine
       Nachschau; zu [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wählte
       der Operator eine dritte Nachrunde, und für einzelne Befunde liefen gezielte
       Prüfungen. Der Ausgang steht in §6, Risiko 3.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
       nennt es eine, fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die bestehenden E2E-Targets nach Nr. 1 dort
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); nach §3 ändert er keinen.
-- [ ] Halt aufgehoben: Der Closure-Commit nimmt die Anschlussbedingung „Halt der Bau-Claims“ aus
+- [x] Halt aufgehoben: Der Closure-Commit nimmt die Anschlussbedingung „Halt der Bau-Claims“ aus
       [wave-004-kern](../wave-004-kern.md) §4 zurück.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -1279,8 +1279,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entwurf des Planners vom 2026-12-19, vor der Verifikation; die Kästchen der DoD setzt die Closure nach Bestätigung
-durch den Verifier.
+Closure-Notiz vom 2026-12-19. Verifikation: [erste Runde](../../../reviews/2026-12-19-slice-558-verifikation.md)
+NICHT BESTÄTIGT (V-1 bis V-9), [Nachrunde](../../../reviews/2026-12-19-slice-558-verifikation-2.md) BESTÄTIGT; ihre
+zwei LOW (V2-1, V2-2) sind ohne weitere Runde nachgezogen. Die Kästchen der DoD stehen nach dieser Bestätigung; die
+drei Paarungen prüft die Wellen-Closure.
 
 - **Was hat funktioniert:** Der Schnitt in drei Liefer-Punkte mit je eigenem Spec-Review und Nachschau hielt jeden
   Durchgang lesbar. Alle 77 Fragen der Fragentabelle tragen einen Ausgang. Die Fragen mit Architekturwirkung gingen als
@@ -1357,8 +1359,9 @@ durch den Verifier.
   drei Liefer-Punkte sowie `slice-297`, `slice-545`, `slice-412`, `slice-557`, `slice-315` und `slice-514` sind im Diff
   `git diff main...HEAD -- docs/plan/planning/open/` geändert. Die Reports liegen unter `docs/reviews/` mit dem Präfix
   `2026-12-1*-slice-558-`. Der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist in einem eigenen Commit
-  zurückgenommen und gilt mit dem Merge. Die Satztabelle zu F01 nennt die Sätze der fünf ADRs zu F01. Offen für die
-  Closure: `make gates` auf dem Stand nach dem Merge von `main`.
+  zurückgenommen und gilt mit dem Merge. Die Satztabelle zu F01 nennt die Sätze der fünf ADRs zu F01. `make gates` mit
+  `make stempel-check` ist grün auf dem Stand vor dem Merge. E2E an der Closure: nein, der Diff ändert keinen Auslöser
+  nach `SPEC-542` Anm. 10 Nr. 7.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
