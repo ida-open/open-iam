@@ -1480,7 +1480,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        unite(tx, tenantId, stand: StandKey, causes: CauseSet)
        read(tx, tenantId, stand: StandKey): CauseSet
        recordSetup(tx, tenantId, typeId, members: Set<attributeId | relationTypeId>)
-       confirm(tx, tenantId, stand: StandKey, actors: CauseSet, confirmedFrom)
+       lockForConfirm(tx, tenantId, keys: List<StandKey>): Map<StandKey, CauseSet>
+       confirm(tx, tenantId, stand: StandKey, actors: CauseSet, confirmedFrom, expected: CauseSet)
        eraseTenant(tx, tenantId, limit): Int
      }
      StandKey    = Position { typeId, objectId, attributeId? }  // ohne attributeId: $id
@@ -1495,13 +1496,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        danach: `unite`, `ObjectStore.update` nach (2), `RelationStore.insert` und `delete` nach (3), und damit jeder
        Aufrufer dieser Operationen (`ObjectWriter`, Zurückschreiben, `DormantRelationWriter`, Zuweisungsschranke, die
        Schreiber der Zugriffe und der Verknüpfungen, `APPLIED` eines Angebots, die Wege der Schutzlage).
-       `ObjectStore.insert` legt die Träger von
-       `$id` und jeder Position aus `causes` mit deren Einträgen an, ohne Ersatzmenge. Vereinigt wird nach SPEC-402 Nr.
-       1; kein Weg ersetzt oder entfernt einen Eintrag, außer `confirm`: Es ersetzt allein `unknown` durch `actors` und
-       setzt `confirmedFrom`, gerufen allein nach SPEC-994 Nr. 6. `recordSetup` schreibt für jedes Objekt des Typs ohne
-       Träger von `$id` diesen Träger mit `unknown` und kennzeichnet ihn als Träger der Einrichtung, und es hält im
-       selben Aufruf den Einrichtungsstand des Typs im Mandanten fest (SPEC-402 Nr. 7 j)); kein anderer Weg
-       kennzeichnet. Besteht der Einrichtungsstand des Typs schon, ändert ein Aufruf nichts.
+       `ObjectStore.insert` legt die Träger von `$id` und jeder Position aus `causes` mit deren Einträgen an, ohne
+       Ersatzmenge. Vereinigt wird nach SPEC-402 Nr. 1; kein Weg ersetzt oder entfernt einen Eintrag, außer `confirm`
+       nach (6). `recordSetup` schreibt für jedes Objekt des Typs ohne Träger von `$id` diesen Träger mit `unknown` und
+       kennzeichnet ihn als Träger der Einrichtung, und es hält im selben Aufruf den Einrichtungsstand des Typs im
+       Mandanten fest (SPEC-402 Nr. 7 j)); kein anderer Weg kennzeichnet. Besteht der Einrichtungsstand des Typs schon,
+       ändert ein Aufruf nichts.
      - (2) `ObjectStore.insert` und `update` vereinigen je Eintrag von `causes` den Träger dieser Position im selben
        Commit; `causes` nennt jede Position, die die Transaktion nennt, auch eine mit gleichem Wert, bei `insert`
        auch `$id`. Eine geschriebene Position ohne Eintrag ist ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446
@@ -1510,6 +1510,13 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        `(sourceId, relationTypeId)`.
      - (4) `ObjectStore.delete` entfernt jeden Träger, dessen Schlüssel die Kennung des Objekts nennt; `eraseTenant`
        zählt einen Träger als Datensatz nach d).
+     - (6) **Bestätigung:** `lockForConfirm` sperrt die genannten Träger exklusiv in der Ordnung ihrer Schlüssel, legt
+       einen fehlenden mit der Ersatzmenge an und liefert ihre Mengen unter der Sperre. Ein `unite`, `insert`, `update`
+       oder `delete` auf einen gesperrten Träger wartet bis zum Ende der sperrenden Transaktion; ein gleichzeitiges
+       Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`. `confirm` verlangt die Sperre in derselben Transaktion und
+       schreibt allein, wenn der Träger noch `expected` trägt: Es ersetzt `unknown` durch die Einträge von `actors`,
+       lässt jeden anderen Eintrag stehen und setzt `confirmedFrom`; sonst ist es `CONFLICT` ohne Schreiben. Beide
+       gelten im Mandanten der Transaktion (SPEC-441 Nr. 2 g)). Gerufen werden sie allein nach SPEC-994 Nr. 6.
      - (5) Nachweis: `PERS-CT-29` (Nr. 9).
 5. **Outbox:**
 
@@ -1815,7 +1822,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der vier Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
-   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
+   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -3910,7 +3917,7 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     Hindernis offener Anfragen weisen dabei nichts ab.
   - (2) Jede nicht beendete Zuweisung der Identität (`LIFECYCLE`) bzw. der Rolle (`REVOKED`) endet über die
     Zuweisungsschranke, jeder nicht beendete Zugriffsdatensatz der Identität (`LIFECYCLE`) bzw. zum Zielobjekt
-    (`TARGET_DELETED`) ebenso.
+    (`TARGET_DELETED`) über den einzigen Schreiber der Zugriffsdatensätze (SPEC-424 Nr. 1 g) (4)).
   - (3) Jede offene Zugriffsanfrage, die das Objekt als Begünstigten, Rolle, Angebot oder Zielobjekt nennt, geht nach
     `FAILED` (SPEC-310 Nr. 6 a), SPEC-425 Nr. 4).
   - (4) Jede übrige Relationsinstanz mit dem Objekt als Quelle oder Ziel, auch eine verwaltete, wird entfernt, je mit
@@ -4796,8 +4803,10 @@ Policy.
    die Zustimmende; bei `CAU-E2E-19`, mit Unterschriften zweier Personen mit Identität, gelingt die Zuweisung an eine
    allein durch die Aktivierung beteiligte U, und der Träger führt sie mit `onlyBy` (Nr. 9). Ebenso gelingt sie bei
    `CAU-E2E-02` für eine Zielfreigabe durch zwei Personen mit Identität. Bei `CAU-E2E-06` ohne früheren Auftrag und bei
-   `CAU-E2E-21` ohne bekannten Principal sind `actors` leer, die Zuweisung gelingt, und der Träger führt `origin`. Alle
-   Fälle laufen in jeder Komposition (SPEC-399).
+   `CAU-E2E-21` ohne bekannten Principal sind `actors` leer, die Zuweisung gelingt, und der Träger führt `origin`. Bei
+   `CAU-E2E-22` bestätigen V und F einen Stand einer Identität einer anderen Person; die Bestätigung erzeugt weder
+   Ereignis noch Auftrag, und ein Prozess, der den Stand danach liest, weist einer Identität von V die Rolle nicht zu
+   (SPEC-994 Nr. 8). Alle Fälle laufen in jeder Komposition (SPEC-399).
 7. **Felder:** Wo eine Zeile die Urheber später aus einem Datensatz liest, führt er sie als Feld: `dueCauses` am
    Datensatz des Lebenszyklus (SPEC-224), `origin.causes` jeder Zuweisung (SPEC-309) und jedes Zugriffs, `setters` des
    Zugriffs, `actors` der Herkunft einer Zielverantwortung (SPEC-424), `requester` und `approvals` der Anfrage
@@ -6929,21 +6938,22 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
 6. **Freigabe:** `approve` prüft in dieser Reihenfolge: Berechtigung nach Nr. 4, ob die Vorlage offen ist
    (`CAUSES_CONFIRMATION_INVALID`), Nr. 5. Dann nimmt es die Sperren in der Reihenfolge nach SPEC-386 Nr. 6: die des
    Objekts; bei einer Identität das Compare-and-Set auf ihre `assignmentRevision` (SPEC-309 Nr. 3 a), SPEC-341 Nr. 9);
-   zuletzt jeden Träger des Gegenstands exklusiv in `StandCauseStore`, in der Ordnung seiner Schlüssel, einen
-   fehlenden mit der Ersatzmenge angelegt (SPEC-441 Nr. 4 g) (1)). Jeder Schreiber eines Stands vereinigt in seiner
-   Transaktion in denselben Träger; die Sperre des Trägers serialisiert so jeden Schreiber gegen `approve`. Ein
-   gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird wiederholt. Erst danach
-   bildet es `previewDigest` neu; weicht er von dem der Vorlage ab, ist das `CAUSES_CONFIRMATION_CHANGED`, und die
-   Vorlage endet. Gelingt die Prüfung, ersetzt `StandCauseStore.confirm` in jedem Träger `unknown` durch die Einträge
-   von V und F, ohne `onlyBy`, `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7); jeden anderen Eintrag lässt
-   es stehen. Der Ursprung ist `CAUSES_CONFIRMATION` (SPEC-402 Nr. 2) mit den `actors` V und F. `confirm` ruft allein
+   zuletzt jeden Träger des Gegenstands mit `StandCauseStore.lockForConfirm` (SPEC-441 Nr. 4 g) (6)). Jeder Schreiber
+   eines Stands vereinigt in seiner Transaktion in denselben Träger und wartet an der Sperre; sie serialisiert so jeden
+   Schreiber gegen `approve`. Ein gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird
+   wiederholt. Erst danach bildet es `previewDigest` neu, mit den Mengen aus `lockForConfirm`; weicht er von dem der
+   Vorlage ab, ist das `CAUSES_CONFIRMATION_CHANGED`, und die Vorlage endet. Gelingt die Prüfung, ersetzt
+   `StandCauseStore.confirm` mit der gesperrten Menge als `expected` in jedem Träger `unknown` durch die Einträge von V
+   und F, ohne `onlyBy`, `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7); jeden anderen Eintrag lässt es
+   stehen. Der Ursprung ist `CAUSES_CONFIRMATION` (SPEC-402 Nr. 2) mit den `actors` V und F. `confirm` ruft allein
    dieser Anwendungsfall.
 7. **Bestätigt ab Version:** Der Träger einer bestätigten Position führt `confirmedFrom`, die Objektversion, die die
    Vorschau zeigte. Verwendet eine Lesung einen Wert einer älteren Version, etwa Kandidat O nach SPEC-401 Nr. 4 a) mit
    der Version eines früheren Ereignisses, vereinigt sie `unknown` in ihre Menge (SPEC-402 Nr. 7 d)). Kantenmengen,
-   Zuweisungslagen, Verknüpfungs- und Angebotslagen liest jede Leseform allein im aktuellen Stand in der Transaktion
-   des Schritts; für sie gilt dieselbe Regel, sobald eine Leseform einen älteren Stand verwendet, und bis dahin führt
-   ihr Träger `confirmedFrom` als Zeitpunkt der Bestätigung.
+   Zuweisungslagen, Verknüpfungs-, Angebots- und Schutzlagen liest jede Leseform allein im aktuellen Stand in der
+   Transaktion des Schritts; für sie gilt dieselbe Regel, sobald eine Leseform einen älteren Stand verwendet, und bis
+   dahin führt ihr Träger `confirmedFrom` als Zeitpunkt der Bestätigung. Eine Schutzlage liest ein Befehl eines
+   Prozesses für jedes Mitglied, das er schreibt (SPEC-402 Nr. 7 f)), stets im aktuellen Stand.
 8. **Danach:** Der Träger enthält die früheren bekannten Einträge und V und F. Beide sind auslösend für jede Wirkung,
    die einen dieser Stände ab `confirmedFrom` liest (SPEC-402 Nr. 7 e)); sie erhalten daraus für eine Identität der
    eigenen Person weder Recht noch Rolle noch Konto noch Zuordnung (SPEC-348 Nr. 11). Regelresultate laufender
@@ -6959,6 +6969,18 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    Nr. 2 g)). Nach einem Restore gelten Vorlagen und Träger im Stand der Sicherung; eine danach erfolgte Bestätigung
    ist verloren.
 10. Ohne eingebundene Identitätsverwaltung (SPEC-348 Nr. 3) bestätigt niemand.
+11. **Nachweis:** Die Fälle laufen als Fälle des Use Case mit `make test`, `CNF-07` mit `make e2e-embedded`; dazu
+    `PERS-CT-29` (SPEC-441 Nr. 9) und `CAU-E2E-22` (SPEC-402 Nr. 6).
+
+| Fall | Gegeben, Wenn, Dann | Rote Mutation |
+|---|---|---|
+| `CNF-01` | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger, an einer Kantenmenge mit bekanntem Eintrag W und einem vorgemerkten Zugriff, Identität mit `Link`; V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V nicht | `approve` entfernt W, `propose` ändert schon, Position ohne Träger, vorgemerkter Zugriff oder `Link` behält `unknown`, V und F gehen nicht ein |
+| `CNF-02` | `Offers { R }` mit `unknown` aus der Einrichtung, Bestätigung über `{ relationTypeId }`; Person einer Identität mit Beziehung der Art R ausgeschlossen. `Protection { typeId, memberId }` mit `unknown` aus dem Löschprotokoll: V mit einer Identität, die einen Wert des Attributs trägt, `FOUR_EYES_VIOLATION`; V und F ohne solche Identität bestätigen | Gegenstand verlangt ein Objekt, ein Ausschluss fehlt |
+| `CNF-03` | P setzt `wunschrolle = R` an I vor der Einrichtung (`unknown`); Ereignis mit Version e; W setzt `R2`; V und F bestätigen. Kandidat O mit R aus Version e: Menge mit `unknown`, keine Zuweisung an P; Kandidat N mit `R2`: Zuweisung ohne `unknown` | `confirmedFrom` nicht gelesen |
+| `CNF-04` | Zwischen Vorlage und Freigabe beendet ein zeitgesteuerter Übergang ohne Angabe eine Zuweisung der Identität bei offener Transaktion, `approve` läuft gleichzeitig: `approve` wartet am Träger und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt; zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt | Träger nicht gesperrt, Digest vor der Sperre gebildet |
+| `CNF-05` | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`; F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`; V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen; zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`; `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`; je Fall auditiert | eine Prüfung fehlt |
+| `CNF-06` | Dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert | `confirm` schreibt ohne Mandant |
+| `CNF-07` | Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | Zuweisung bleibt aus oder geschieht vor der Bestätigung |
 
 ### SPEC-404 — Eigene Vorteile durch Konten und Zuordnungen in Zielen
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h).
@@ -22587,7 +22609,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Zugriffsanfrage genehmigen und ablehnen, auch in Vertretung | SPEC-310 Nr. 4, SPEC-412 Nr. 6 |
    | Vertretung festlegen | SPEC-412 Nr. 3 |
    | unbestimmten berechneten Wert bestätigen | SPEC-403 Nr. 4 |
-   | Bestätigung von Ständen mit unbekannten Urhebern vorlegen, freigeben und ablehnen | SPEC-994 Nr. 5 |
+   | Bestätigung von Ständen mit unbekannten Urhebern vorlegen und freigeben | SPEC-994 Nr. 5 |
    | Rezertifizieren | SPEC-312 Nr. 3 |
    | dem Start einer Kampagne mit `autoRevoke` zustimmen und ihn ablehnen | SPEC-312 Nr. 7 |
    | Rollenänderung freigeben und ablehnen | SPEC-308 Nr. 3 |
