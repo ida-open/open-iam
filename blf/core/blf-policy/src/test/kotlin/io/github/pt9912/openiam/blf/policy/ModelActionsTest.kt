@@ -42,6 +42,7 @@ class ModelActionsTest {
             "access.report.read", "source.unlink", "inventory.assign", "pseudonym.reidentify.request",
             "pseudonym.reidentify.approve", "pseudonym.reidentify.target", "decision.delegate",
         ).forEach { put(it, O) }
+        put("organisation.read", O_AND_T)
         listOf("attribute.read", "attribute.write", "calculated.value.read", "calculated.value.confirm")
             .forEach { put(it, O_ATTRIBUTE) }
         put("pseudonym.query", O_ALL_OF_TYPE)
@@ -75,8 +76,8 @@ class ModelActionsTest {
 
     /** Die Ressourcen einer Regel und die Spalten, zu denen sie passen (SPEC-383, SPEC-384 Nr. 1). */
     private val ruleResources: List<Pair<Any, Set<String>>> = listOf(
-        typed("document") to setOf(O, O_ATTRIBUTE, O_ALL_OF_TYPE, RELATION),
-        "TENANT" to setOf(T),
+        typed("document") to setOf(O, O_AND_T, O_ATTRIBUTE, O_ALL_OF_TYPE, RELATION),
+        "TENANT" to setOf(T, O_AND_T),
     ) + KINDS.map { kind -> mapOf("recordKind" to kind) to setOf("R($kind)") }
 
     private fun withRule(rule: Map<String, Any>): ModelCheckReport = check(model(rules = listOf(readRule(), rule)))
@@ -87,8 +88,9 @@ class ModelActionsTest {
     /**
      * Je Aktion nach SPEC-383 und je Ressource einer Regel: Passt sie, ist die Regel ohne Verstoß, sonst ist die
      * Aktion ein Verstoß an ihrem Eintrag mit der Regel (SPEC-384 Nr. 3). `O` passt an jedem Typ, `R(art)` allein an
-     * `{ recordKind }` derselben Art, `T` allein an `TENANT`, die Installation (`tenant.manage`) an keiner Ressource
-     * eines Mandanten (SPEC-383 Nr. 1). Eine Aktion außerhalb der Menge passt nirgends.
+     * `{ recordKind }` derselben Art, `T` allein an `TENANT`, `organisation.read` an einem Typ und an `TENANT`, die
+     * Installation (`tenant.manage`) an keiner Ressource eines Mandanten (SPEC-383 Nr. 1). Eine Aktion außerhalb der
+     * Menge passt nirgends.
      *
      * @spec SPEC-383 Aktionen und ihre Ressourcen
      * @spec SPEC-383 Nr. 1
@@ -113,7 +115,8 @@ class ModelActionsTest {
     /**
      * Die Ressource `{ recordKind }` nennt eine Art nach SPEC-383 Nr. 2; eine andere ist ein Verstoß an `recordKind`.
      * Neben `typeId` ist die Ressource `{ typeId }` und `recordKind` ein unbekanntes Feld (SPEC-384 Nr. 1, Nr. 3,
-     * SPEC-387 Nr. 9 b) (1)).
+     * SPEC-387 Nr. 9 b) (1)). Die Ressource `{ recordKind }` führt allein `recordKind`; jedes weitere Feld, auch eines
+     * des Datensatzes wie `state`, ist ein Verstoß an ihm.
      *
      * @spec SPEC-384 Nr. 1 und 3
      * @spec SPEC-387 Nr. 9 b) (1)
@@ -124,6 +127,10 @@ class ModelActionsTest {
             .rejected("$RULE.resource.recordKind", "rec")
         withRule(rule("rec", "object.read", resource = mapOf("recordKind" to "CAMPAIGN", "typeId" to "document")))
             .rejected("$RULE.resource.recordKind", "rec")
+        withRule(rule("rec", "recertification.read", resource = mapOf("recordKind" to "CAMPAIGN", "foo" to "x")))
+            .rejected("$RULE.resource.foo", "rec")
+        val narrowed = mapOf("recordKind" to "ACCESS_REQUEST", "state" to "REQUESTED")
+        withRule(rule("rec", "access.request.read", resource = narrowed)).rejected("$RULE.resource.state", "rec")
     }
 
     /**
@@ -163,8 +170,8 @@ class ModelActionsTest {
     }
 
     /**
-     * Eine Regel über Datensätze mit `permission` und einer Bedingung über `subject.*` ist ohne Verstoß (SPEC-384 Nr. 1,
-     * Nr. 2 a) und d)).
+     * Eine Regel über Datensätze mit `permission` und einer Bedingung über `subject.*` ist ohne Verstoß
+     * (SPEC-384 Nr. 1, Nr. 2 a) und d)).
      *
      * @spec SPEC-384 Nr. 1 Ressource recordKind
      * @spec SPEC-384 Nr. 2 a) und d)
@@ -184,8 +191,12 @@ class ModelActionsTest {
 
     /** Anfragen eines Prüffalls je Ressourcenart, mit der Spalte, zu der sie passen. */
     private val requests: List<Triple<String, Map<String, Any>, Set<String>>> = listOf(
-        Triple("OBJECT", request(resource = objectResource()), setOf(O)),
-        Triple("OBJECT eines anderen Typs", request(resource = objectResource("org_unit", UNIT)), setOf(O)),
+        Triple("OBJECT", request(resource = objectResource()), setOf(O, O_AND_T)),
+        Triple(
+            "ALL_OF_TYPE", request(resource = mapOf("kind" to "ALL_OF_TYPE", "typeId" to "document")),
+            setOf(O, O_AND_T),
+        ),
+        Triple("OBJECT eines anderen Typs", request(resource = objectResource("org_unit", UNIT)), setOf(O, O_AND_T)),
         Triple(
             "OBJECT mit attributeId", request(resource = objectResource()) + ("attributeId" to "name"),
             setOf(O_ATTRIBUTE),
@@ -201,15 +212,16 @@ class ModelActionsTest {
                 mapOf("relationTypeId" to "document_unit", "targetRef" to UNIT.toString()),
             setOf(RELATION),
         ),
-        Triple("TENANT", request(resource = mapOf("kind" to "TENANT")), setOf(T)),
+        Triple("TENANT", request(resource = mapOf("kind" to "TENANT")), setOf(T, O_AND_T)),
     ) + KINDS.map { kind ->
         Triple("RECORD $kind", request(resource = recordResource(kind)), setOf("R($kind)"))
     }
 
     /**
      * Je Aktion nach SPEC-383 und je Art der Anfrage eines Prüffalls: Passt die Ressource der Aktion, liegt kein
-     * Verstoß an `action`, sonst ist es einer (SPEC-384 Nr. 4 e) (3)). `O` passt an einem Objekt jedes Typs ohne
-     * Frage, `O` mit `attributeId` mit `attributeId`, `pseudonym.query` allein bei `ALL_OF_TYPE`, das Quellobjekt mit
+     * Verstoß an `action`, sonst ist es einer (SPEC-384 Nr. 4 e) (3)). `O` passt an einem Objekt jedes Typs und an
+     * `ALL_OF_TYPE` ohne Frage (so `causes.*`), `organisation.read` auch an `TENANT`, `O` mit `attributeId` mit
+     * `attributeId`, `pseudonym.query` allein bei `ALL_OF_TYPE`, das Quellobjekt mit
      * `relationTypeId`, `T` an `TENANT`, `R(art)` an `RECORD` derselben Art; `tenant.manage` und eine Aktion außerhalb
      * der Menge passen nirgends.
      *
@@ -235,6 +247,7 @@ class ModelActionsTest {
 
     private companion object {
         const val O = "O"
+        const val O_AND_T = "O und T"
         const val O_ATTRIBUTE = "O mit attributeId"
         const val O_ALL_OF_TYPE = "O als ALL_OF_TYPE mit attributeId"
         const val RELATION = "Quellobjekt mit relationTypeId"

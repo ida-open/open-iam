@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordKind
-import io.github.pt9912.openiam.blf.api.RecordLinks
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -87,7 +86,7 @@ internal class ModelCaseReader(
 
     /**
      * Ausgangslage; `objectKeys`, `identityKeys` und `recordKeys` sind `null`, wenn eine Kennung keinen Wert hat.
-     * [records] nennt je Datensatz ohne Verstoß seine Verweise.
+     * [records] nennt je Datensatz ohne Verstoß seine Felder und Verweise.
      */
     private class CaseState(
         val objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
@@ -95,7 +94,7 @@ internal class ModelCaseReader(
         val identityKeys: Set<UUID>?,
         val principals: Map<Pair<String, String>, Subject>,
         val edges: List<CaseEdge>,
-        val records: Map<Pair<RecordKind, UUID>, RecordLinks>,
+        val records: Map<Pair<RecordKind, UUID>, CaseRecord>,
         val recordKeys: Set<Pair<RecordKind, UUID>>?,
     )
 
@@ -335,18 +334,19 @@ internal class ModelCaseReader(
         val shape = Shape(kind, attribute.value != null, relation.value != null, record.kind)
             .takeIf { kind != ResourceKind.RECORD || record.kind != null }
         val resource = if (type != null && violations.clean(field.path)) {
+            val stored = record.stored(state)
             Resource(kind, type.value?.typeId, objectId, proposed = proposed,
                 proposedRelations = proposedRelations, attributeId = attribute.value, relationTypeId = relation.value,
                 targetId = targetId, recordKind = record.kind, recordId = record.id?.toString(),
-                links = record.links(state))
+                fields = stored?.fields, links = stored?.links)
         } else null
         return RequestResource(resource, shape)
     }
 
     /** `recordKind` und `recordId` der Ressource; jedes ist `null` ohne Wert. */
     private class RecordRef(val kind: RecordKind?, val id: UUID?) {
-        /** Verweise des genannten Datensatzes in [state]; ohne Art, Kennung oder Eintrag `null`. */
-        fun links(state: CaseState?): RecordLinks? =
+        /** Der genannte Datensatz in [state]; ohne Art, Kennung oder Eintrag `null`. */
+        fun stored(state: CaseState?): CaseRecord? =
             kind?.let { recordKind -> id?.let { state?.records?.get(recordKind to it) } }
     }
 
@@ -493,14 +493,14 @@ internal class ModelCaseReader(
     private fun checkAction(field: ModelField, resource: RequestResource?) {
         val shape = resource?.shape ?: return
         val action = field.text()
-        val target = ModelActions.resources[action]
+        val targets = ModelActions.resources[action].orEmpty()
         val valid = when {
-            shape.kind == ResourceKind.TENANT -> target == ActionResource.Tenant
-            shape.kind == ResourceKind.RECORD -> target == shape.record?.let { ActionResource.Record(it) }
-            shape.attribute -> target == ActionResource.Attribute &&
+            shape.kind == ResourceKind.TENANT -> ActionResource.Tenant in targets
+            shape.kind == ResourceKind.RECORD -> shape.record?.let { ActionResource.Record(it) in targets } == true
+            shape.attribute -> ActionResource.Attribute in targets &&
                 (action != ModelActions.PSEUDONYM_QUERY || shape.kind == ResourceKind.ALL_OF_TYPE)
-            shape.relation -> target == ActionResource.Relation
-            else -> target == ActionResource.Object
+            shape.relation -> ActionResource.Relation in targets
+            else -> ActionResource.Object in targets
         }
         if (!valid) malformed(field.path, "Aktion und Ressource passen nicht")
     }

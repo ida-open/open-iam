@@ -97,7 +97,7 @@ internal class ModelPackageReader(
         val attributes = field.held("attributes") { attributes(it, actions, resource) }
         val choices = DecimalChoices.set()
         val condition = field.held("condition") {
-            condition(it, ExpressionSources(resource?.let { known -> Held(known.type) }), choices)
+            condition(it, ExpressionSources(resource?.let { known -> Held(known.conditionType) }), choices)
         }
         val effect = field.field("effect") { effect ->
             when (effect.text()) {
@@ -268,23 +268,30 @@ internal class ModelPackageReader(
         return if (empty && prohibited == null) null else empty
     }
 
-    /** Ressource einer Regel: [type] bei `{ typeId }`, [record] bei `{ recordKind }`, keines bei `TENANT`. */
+    /**
+     * Ressource einer Regel: [type] bei `{ typeId }`, [record] bei `{ recordKind }`, keines bei `TENANT`.
+     * [conditionType] ist, was `resource.*` einer Bedingung liest: der Typ, die Felder der Art (SPEC-384 Nr. 2 d)) bzw.
+     * bei `TENANT` nichts.
+     */
     private class RuleResource(val type: SchemaSnapshot?, val record: RecordKind? = null) {
         val kind: RuleResourceKind = when {
             record != null -> RuleResourceKind.Record(record)
             type != null -> RuleResourceKind.Object
             else -> RuleResourceKind.Tenant
         }
+        val conditionType: SchemaSnapshot? = type ?: record?.let(RecordFields::snapshot)
     }
 
     /**
      * `TENANT`, `{ recordKind }` mit einer Art nach SPEC-383 Nr. 2 oder `{ typeId }` mit bekanntem Typ. Ein Objekt mit
-     * `recordKind` und ohne `typeId` ist ein Datensatz; jedes andere Objekt führt allein `typeId`.
+     * `recordKind` und ohne `typeId` ist ein Datensatz und führt allein `recordKind`; jedes andere Objekt führt allein
+     * `typeId`. Ein weiteres Feld ist ein Verstoß an ihm (SPEC-387 Nr. 9 b) (1)).
      */
     private fun ruleResource(resource: ModelField): RuleResource? {
         if (resource.value == JsonValue.Str("TENANT")) return RuleResource(null)
         val children = resource.children()
         if ("recordKind" in children && "typeId" !in children) {
+            resource.only("recordKind")
             return resource.field("recordKind", ::recordKind)?.let { RuleResource(null, it) }
         }
         resource.only("typeId")

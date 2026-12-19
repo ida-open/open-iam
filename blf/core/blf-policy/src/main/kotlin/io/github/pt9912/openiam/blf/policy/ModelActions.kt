@@ -65,14 +65,19 @@ internal object ModelActions {
         ),
     )
 
-    /** Jede Aktion mit ihrer Ressource; eine Aktion außerhalb dieser Menge ist keine nach SPEC-383. */
-    val resources: Map<String, ActionResource> = buildMap {
+    /**
+     * Jede Aktion mit ihren Ressourcen; eine Aktion außerhalb dieser Menge ist keine nach SPEC-383. `organisation.read`
+     * passt zu `O` und mandantenweit zur Liste ohne Vorgesetzte.
+     */
+    val resources: Map<String, Set<ActionResource>> = buildMap<String, ActionResource> {
         objects.forEach { put(it, ActionResource.Object) }
         attribute.forEach { put(it, ActionResource.Attribute) }
         relation.forEach { put(it, ActionResource.Relation) }
         tenant.forEach { put(it, ActionResource.Tenant) }
         put("tenant.manage", ActionResource.Installation)
         records.forEach { (kind, actions) -> actions.forEach { put(it, ActionResource.Record(kind)) } }
+    }.mapValues { (action, resource) ->
+        if (action == ORGANISATION_READ) setOf(resource, ActionResource.Tenant) else setOf(resource)
     }
 
     /** Aktionen, bei denen `attributes` einer Regel stehen darf (SPEC-384 Nr. 2 e)). */
@@ -84,6 +89,8 @@ internal object ModelActions {
     /** `pseudonym.query` fragt allein `ALL_OF_TYPE` (SPEC-383, SPEC-384 Nr. 4 e) (3)). */
     const val PSEUDONYM_QUERY = "pseudonym.query"
 
+    private const val ORGANISATION_READ = "organisation.read"
+
     /** Jede Ressource zu einem Objekt (SPEC-383: `O` passt zu einem Objekt jedes Typs). */
     private val objectResources = setOf(ActionResource.Object, ActionResource.Attribute, ActionResource.Relation)
 
@@ -93,12 +100,12 @@ internal object ModelActions {
      * zu einer dieser drei Arten passt (SPEC-387 Nr. 9 b) (4)).
      */
     fun fitsRule(action: String, rule: RuleResourceKind?): Boolean {
-        val resource = resources[action] ?: return false
+        val targets = resources[action] ?: return false
         return when (rule) {
-            null -> resource != ActionResource.Installation
-            RuleResourceKind.Object -> resource in objectResources
-            RuleResourceKind.Tenant -> resource == ActionResource.Tenant
-            is RuleResourceKind.Record -> resource == ActionResource.Record(rule.kind)
+            null -> targets != setOf(ActionResource.Installation)
+            RuleResourceKind.Object -> targets.any { it in objectResources }
+            RuleResourceKind.Tenant -> ActionResource.Tenant in targets
+            is RuleResourceKind.Record -> ActionResource.Record(rule.kind) in targets
         }
     }
 }

@@ -10,7 +10,11 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.PERMISSION
 import io.github.pt9912.openiam.blf.policy.ModelFixture.REQUEST
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ROLE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.STATE
+import io.github.pt9912.openiam.blf.policy.ModelFixture.RULE
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
+import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
+import io.github.pt9912.openiam.blf.policy.ModelFixture.op
+import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
 import io.github.pt9912.openiam.blf.policy.ModelFixture.case
 import io.github.pt9912.openiam.blf.policy.ModelFixture.check
@@ -26,7 +30,6 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.state
 import io.github.pt9912.openiam.blf.policy.ModelFixture.violation
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -35,8 +38,8 @@ import org.junit.jupiter.api.Test
  * und Prüffälle, deren Regeln über Datensätze `ALLOW` und `DENY` ergeben (SPEC-385 Nr. 1 und Nr. 2).
  *
  * Grenze: Die eingebauten Schritte (`beneficiary`, `requestedRole`, `requestedTarget`, `reviewer`, `roleOwner`) wertet
- * das Modell nicht aus (Träger `wave-005-iam`); `links` sind hier allein gelesen und geprüft. Die Form eines Werts in
- * `fields` und sein Typ als `resource.<field>` sind nicht festgelegt (slice-365 §3, Frage G1); kein Fall prüft sie.
+ * das Modell nicht aus (Träger `wave-005-iam`); `links` sind hier allein gelesen und geprüft. Werte in `fields` folgen
+ * SPEC-383 Nr. 2 a); eine Bedingung liest sie als `resource.<field>`.
  */
 class ModelCaseRecordsTest {
     private val records = "$STATE.records"
@@ -72,19 +75,20 @@ class ModelCaseRecordsTest {
             record("ASSIGNMENT", links = mapOf("beneficiary" to "$IDENTITY", "requestedRole" to "$ROLE")),
             record("ASSIGNMENT"),
             record(
-                "ACCESS_REQUEST", fields = mapOf("kind" to "ASSIGN", "state" to "OPEN"),
+                "ACCESS_REQUEST", fields = mapOf("kind" to "ASSIGN", "state" to "REQUESTED"),
                 links = mapOf("beneficiary" to "$IDENTITY", "requestedRole" to "$ROLE"),
             ),
             record(
                 "ACCESS_REQUEST",
                 fields = mapOf(
-                    "offerId" to "o1", "relationTypeId" to "document_unit", "kind" to "ASSIGN", "state" to "OPEN",
+                    "offerId" to "$OFFER", "relationTypeId" to "document_unit", "kind" to "ASSIGN",
+                    "state" to "APPROVED",
                 ),
                 links = mapOf("beneficiary" to "$IDENTITY", "requestedTarget" to "$DOCUMENT"),
             ),
             record("ACCESS_REQUEST", links = mapOf("requestedTarget" to "$IDENTITY")),
             record(
-                "CAMPAIGN", fields = mapOf("state" to "OPEN"),
+                "CAMPAIGN", fields = mapOf("state" to "RUNNING"),
                 links = mapOf("reviewers" to listOf(reviewer(IDENTITY, true), reviewer(OTHER_IDENTITY))),
             ),
         )
@@ -139,7 +143,7 @@ class ModelCaseRecordsTest {
         val role = mapOf("requestedRole" to "$ROLE")
         val partners = listOf(
             emptyMap<String, Any>() to mapOf("requestedTarget" to "$DOCUMENT"),
-            mapOf("offerId" to "o1") to emptyMap(), mapOf("relationTypeId" to "document_unit") to emptyMap(),
+            mapOf("offerId" to "$OFFER") to emptyMap(), mapOf("relationTypeId" to "document_unit") to emptyMap(),
         )
         for ((fields, links) in partners) {
             fails("$fields $links") {
@@ -222,18 +226,16 @@ class ModelCaseRecordsTest {
     }
 
     /**
-     * Ein zweiter Datensatz mit demselben `recordKind` und `recordId` ist ein Verstoß im späteren Eintrag; dieselbe
-     * Kennung unter einer anderen Art ist keiner (SPEC-384 Nr. 4 e) (5)). Ob der Feldpfad den Eintrag oder `recordId`
-     * nennt, legt SPEC-387 Nr. 9 b) (1) nicht fest (slice-365 §3, Frage G4); der Fall prüft allein den Eintrag als Ort.
+     * Ein zweiter Datensatz mit demselben `recordKind` und `recordId` ist ein Verstoß, dessen Feldpfad den späteren
+     * Eintrag selbst nennt (SPEC-387 Nr. 9 b) (1)); dieselbe Kennung unter einer anderen Art ist keiner (SPEC-384
+     * Nr. 4 e) (5)).
      *
      * @spec SPEC-384 Nr. 4 e) (5) Datensatz mit demselben recordKind und recordId
+     * @spec SPEC-387 Nr. 9 b) (1) doppelter Datensatz nennt den Eintrag
      */
     @Test
     fun `zweiter Datensatz gleicher Art und Kennung ist ein Verstoss`() {
-        val report = withRecords(record("CAMPAIGN"), record("CAMPAIGN"))
-        val errors = report.contentErrors
-        assertEquals(1, errors.size, "$errors")
-        assertTrue(checkNotNull(errors.single().fieldPath).startsWith("$records[1]"), "$errors")
+        withRecords(record("CAMPAIGN"), record("CAMPAIGN")).rejected("$records[1]")
         withRecords(record("CAMPAIGN"), record("ASSIGNMENT")).accepted()
         withRecords(record("CAMPAIGN"), record("CAMPAIGN", id = OTHER_RECORD)).accepted()
     }
@@ -295,8 +297,10 @@ class ModelCaseRecordsTest {
 
     /**
      * Prüffälle mit `records` und `links`: Eine Erlaubnis über `{ recordKind }` mit `permission` ergibt `ALLOW` für
-     * die Identität mit der Rolle und `DENY` für einen Principal ohne sie und für einen Datensatz einer anderen Art
-     * (SPEC-385 Nr. 1, Nr. 2); jeder Fall besteht (SPEC-384 Nr. 4).
+     * die Identität mit der Rolle und `DENY` für einen Principal ohne sie (SPEC-385 Nr. 1, Nr. 2); jeder Fall besteht
+     * (SPEC-384 Nr. 4). Der Fall `other` fragt einen Datensatz einer anderen Art mit der Aktion dieser Art, weil eine
+     * Aktion allein zu ihrer Art passt (SPEC-384 Nr. 4 e) (3)); dass die Art allein die Regel trifft, prüft
+     * `ModelDecisionTest` an der Entscheidung.
      *
      * @spec SPEC-385 Nr. 1 und 2
      * @spec SPEC-384 Nr. 4 Prüffall mit Datensatz
@@ -308,7 +312,7 @@ class ModelCaseRecordsTest {
             ("permission" to PERMISSION)
         val base = state(principals = listOf(principal(), principal(null) + ("principalId" to "stranger")))
         val state = recordState(
-            record("ACCESS_REQUEST", fields = mapOf("state" to "OPEN"),
+            record("ACCESS_REQUEST", fields = mapOf("state" to "REQUESTED"),
                 links = mapOf("beneficiary" to "$IDENTITY", "requestedRole" to "$ROLE")),
             record("CAMPAIGN", links = mapOf("reviewers" to listOf(reviewer(IDENTITY)))),
             base = base,
@@ -326,10 +330,113 @@ class ModelCaseRecordsTest {
         assertEquals(listOf(false), results.map { it.passed })
     }
 
+    /**
+     * Ein Wert in `fields` steht in der Textform seines Typs (SPEC-384 Nr. 4 a), SPEC-383 Nr. 2 a)): `offerId` eine
+     * `UUID` in Kleinschreibung, `relationTypeId` ein Text, `kind` und `state` eine Konstante der Art (`state` bei
+     * `CAMPAIGN` nach SPEC-312 Nr. 1, bei `ACCESS_REQUEST` nach SPEC-310 Nr. 2). Ein anderer Wert ist ein Verstoß an
+     * seinem Feld. Ohne Wert von `recordKind` entfällt die Prüfung der Werte (SPEC-387 Nr. 9 b) (4)).
+     *
+     * @spec SPEC-384 Nr. 4 a) fields in Textform
+     * @spec SPEC-383 Nr. 2 a) Typen der Felder
+     * @spec SPEC-387 Nr. 9 b) (4) fields lesen recordKind
+     */
+    @Test
+    fun `Werte in fields stehen in der Textform ihres Typs`() {
+        val request = "ACCESS_REQUEST"
+        withRecords(record(request, fields = mapOf("relationTypeId" to "beliebig", "kind" to "REVOKE"))).accepted()
+        val wrong = listOf(
+            record(request, fields = mapOf("offerId" to "$OFFER".uppercase())) to "offerId",
+            record(request, fields = mapOf("offerId" to "o1")) to "offerId",
+            record(request, fields = mapOf("kind" to "GRANT")) to "kind",
+            record(request, fields = mapOf("state" to "RUNNING")) to "state",
+            record("CAMPAIGN", fields = mapOf("state" to "REQUESTED")) to "state",
+            record(request, fields = mapOf("state" to 1)) to "state",
+        )
+        for ((entry, name) in wrong) fails("$entry") { withRecords(entry).rejected("$records[0].fields.$name") }
+        withRecords(mapOf("recordKind" to "GRANT", "recordId" to "$RECORD", "fields" to mapOf("state" to "x")))
+            .rejected("$records[0].recordKind")
+    }
+
+    /**
+     * Eine Bedingung einer Regel `{ recordKind }` liest jedes Feld der Art als `resource.<field>` mit seinem Typ
+     * (SPEC-384 Nr. 2 d), SPEC-383 Nr. 2 a)); ein Feld, das die Art nicht nennt, ist ein Verstoß an seinem Knoten
+     * (SPEC-384 Nr. 3). Ein `ENUM`-Feld vergleicht sich mit demselben Feld, nicht mit einem `TEXT`-Literal (SPEC-460
+     * Nr. 5); der Verstoß nennt den Knoten des Vergleichs.
+     *
+     * Grenze: Der Leser der Ausdrücke in `blf-model` nimmt als `name` allein `[a-z][a-z0-9_]{0,39}` und als Literal
+     * kein `ENUM`. `resource.offerId` und `resource.relationTypeId` und der Vergleich mit einer Konstante haben deshalb
+     * keinen Fall.
+     *
+     * @spec SPEC-384 Nr. 2 d) resource.<field> eines Datensatzes
+     * @spec SPEC-384 Nr. 3 Feld außerhalb der Art
+     * @spec SPEC-460 Nr. 5 ENUM allein mit demselben Feld
+     */
+    @Test
+    fun `Bedingung liest die Felder der Art mit ihrem Typ`() {
+        fun ruled(kind: String, condition: Map<String, Any>): ModelCheckReport {
+            val actions = mapOf("CAMPAIGN" to READ_CAMPAIGN, "ACCESS_REQUEST" to READ_REQUEST)
+            val action = actions.getOrDefault(kind, "role.assign")
+            val rule = rule("rec", action, resource = mapOf("recordKind" to kind)) + ("condition" to condition)
+            return check(model(rules = listOf(readRule(), rule)))
+        }
+        val fitting = listOf(
+            "ACCESS_REQUEST" to op("eq", field("kind"), field("kind")),
+            "ACCESS_REQUEST" to op("ne", field("state"), field("state")),
+            "CAMPAIGN" to op("exists", field("state")),
+            "CAMPAIGN" to op("eq", field("state"), field("state")),
+        )
+        for ((kind, condition) in fitting) {
+            fails("$kind $condition") { clean(ruled(kind, condition)) }
+        }
+        val node = "$RULE.condition"
+        ruled("ASSIGNMENT", op("exists", field("state"))).rejected("$node.args[0]", "rec")
+        ruled("CAMPAIGN", op("exists", field("kind"))).rejected("$node.args[0]", "rec")
+        ruled("CAMPAIGN", op("exists", field("name"))).rejected("$node.args[0]", "rec")
+        ruled("ACCESS_REQUEST", op("eq", field("state"), text("REQUESTED"))).rejected(node, "rec")
+        ruled("CAMPAIGN", op("eq", field("state"), text("RUNNING"))).rejected(node, "rec")
+        ruled("ACCESS_REQUEST", op("eq", field("kind"), field("state"))).rejected(node, "rec")
+    }
+
+    /**
+     * Prüffälle mit einer Regel `{ recordKind: ACCESS_REQUEST }`, deren Bedingung `fields` des Datensatzes liest:
+     * mit Wert `ALLOW`, ohne Feld `DENY` (SPEC-385 Nr. 1 und Nr. 4, SPEC-383 Nr. 2 b)); jeder Fall besteht. `fields`
+     * des Datensatzes gehen in die Anfrage.
+     *
+     * Grenze: Gleicher und anderer Wert brauchen eine Konstante als Literal `ENUM` oder ein Feld vom Typ `TEXT` bzw.
+     * `UUID` als `name`; beides nimmt der Leser in `blf-model` nicht (siehe den Fall darüber).
+     *
+     * @spec SPEC-383 Nr. 2 b) Bedingung liest resource.<field>
+     * @spec SPEC-385 Nr. 4
+     * @spec SPEC-384 Nr. 4 Prüffall mit Datensatz
+     */
+    @Test
+    fun `Pruefaelle lesen fields des Datensatzes`() {
+        val byState = rule("state", READ_REQUEST, resource = mapOf("recordKind" to "ACCESS_REQUEST")) +
+            ("condition" to op("exists", field("state")))
+        val byKind = rule("kind", READ_REQUEST, resource = mapOf("recordKind" to "ACCESS_REQUEST")) +
+            ("condition" to op("eq", field("kind"), field("kind")))
+        fun asked(rule: Map<String, Any>, fields: Map<String, Any>?, expected: String) = check(model(
+            rules = listOf(rule),
+            cases = listOf(case(
+                expected = expected, state = recordState(record("ACCESS_REQUEST", fields = fields)),
+                request = request(READ_REQUEST, recordResource("ACCESS_REQUEST")),
+            )),
+        ))
+        asked(byState, mapOf("state" to "APPROVED"), "ALLOW").accepted()
+        asked(byState, mapOf("kind" to "ASSIGN"), "DENY").accepted()
+        asked(byState, null, "DENY").accepted()
+        asked(byKind, mapOf("kind" to "REVOKE"), "ALLOW").accepted()
+        asked(byKind, mapOf("state" to "APPROVED"), "DENY").accepted()
+        val wrong = asked(byState, mapOf("state" to "APPROVED"), "DENY")
+        assertEquals(listOf(false), wrong.testResults.map { it.passed })
+    }
+
     private companion object {
         val RECORD: UUID = UUID.fromString("00000000-0000-4000-8000-000000000061")
         val OTHER_RECORD: UUID = UUID.fromString("00000000-0000-4000-8000-000000000062")
         const val READ_CAMPAIGN = "recertification.read"
+        const val READ_REQUEST = "access.request.read"
+        val OFFER: UUID = UUID.fromString("0000000a-0000-4000-8000-0000000000ab")
 
         fun record(
             kind: String, id: UUID = RECORD, fields: Map<String, Any>? = null, links: Map<String, Any>? = null,
@@ -343,5 +450,8 @@ class ModelCaseRecordsTest {
             mapOf("kind" to "RECORD", "recordKind" to kind, "recordId" to "$RECORD")
 
         fun tenant() = mapOf("kind" to "TENANT")
+
+        /** `resource.<field>` einer Bedingung. */
+        fun field(name: String) = attr("resource", name)
     }
 }

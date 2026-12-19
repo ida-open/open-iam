@@ -19,25 +19,28 @@ internal class RecordReferences(val identities: Set<UUID>?, val roles: Set<UUID>
  * an `links.requestedRole`. Ein Verweis in `links` nennt eine geführte Identität, Rolle bzw. ein geführtes Objekt
  * oder eine geführte Identität, und `reviewers` nennt keine `identityId` zweimal.
  *
- * Grenze: Die Werte in `fields` prüft der Leser nicht und gibt sie nicht weiter; weder ihre Form im Prüffall noch ihr
- * Typ als `resource.<field>` ist festgelegt (slice-365 §3, Frage G1).
+ * Ein Wert in `fields` steht in der Textform seines Typs nach [RecordFields] (SPEC-384 Nr. 4 a), SPEC-383 Nr. 2 a));
+ * sonst ist er ein Verstoß an seinem Feld.
  */
 internal class ModelCaseRecords(private val refs: RecordReferences) {
-    /** Kennung (ohne Wert `null`) und Verweise des Eintrags (mit einem Verstoß darin `null`). */
-    fun entry(entry: ModelField): Pair<Pair<RecordKind, UUID>?, RecordLinks?> {
+    /** Kennung (ohne Wert `null`) und Felder mit Verweisen des Eintrags (mit einem Verstoß darin `null`). */
+    fun entry(entry: ModelField): Pair<Pair<RecordKind, UUID>?, CaseRecord?> {
         entry.only("recordKind", "recordId", "fields", "links")
         val kind = entry.field("recordKind", ::recordKind)
         val id = entry.field("recordId", ::caseUuid)
         val fieldsField = entry.optional("fields")
         val linksField = entry.optional("links")
         val fields = fieldsField?.let { named(it, FIELDS, kind) }
+        val values = fields?.let { named -> kind?.let { values(named, it) } }
         val links = linksField?.let { named(it, LINKS, kind) }
         val read = links?.let { readLinks(it) }
         if (kind == RecordKind.ACCESS_REQUEST && links != null && (fieldsField == null || fields != null)) {
             checkRequested(links, fields)
         }
         val key = if (kind != null && id != null) kind to id else null
-        val value = if (entry.violations.clean(entry.path)) read ?: RecordLinks() else null
+        val value = if (entry.violations.clean(entry.path)) {
+            CaseRecord(values.orEmpty(), read ?: RecordLinks())
+        } else null
         return key to value
     }
 
@@ -54,6 +57,16 @@ internal class ModelCaseRecords(private val refs: RecordReferences) {
         }
         return Named(children, children.keys) { children.filterValues { violations.clean(it.path) }.keys }
     }
+
+    /** Textformen der Felder der Art [kind]; ein Wert außerhalb seiner Textform ist ein Verstoß an ihm. */
+    private fun values(fields: Named, kind: RecordKind): Map<String, String> =
+        fields.children.filterKeys { it in RecordFields.names.getValue(kind) }.mapNotNull { (name, field) ->
+            field.checked {
+                it.text().also { text ->
+                    if (!RecordFields.accepts(kind, name, text)) malformed(it.path, "Wert außerhalb der Textform")
+                }
+            }?.let { name to it }
+        }.toMap()
 
     private fun readLinks(links: Named): RecordLinks {
         val children = links.children
@@ -97,11 +110,7 @@ internal class ModelCaseRecords(private val refs: RecordReferences) {
 
     private companion object {
         /** Felder in `fields` je Art (SPEC-383 Nr. 2). */
-        val FIELDS = mapOf(
-            RecordKind.ASSIGNMENT to emptySet(),
-            RecordKind.ACCESS_REQUEST to setOf("offerId", "relationTypeId", "kind", "state"),
-            RecordKind.CAMPAIGN to setOf("state"),
-        )
+        val FIELDS = RecordFields.names
 
         /** Felder in `links` je Art (SPEC-383 Nr. 2, SPEC-384 Nr. 4 b)). */
         val LINKS = mapOf(
@@ -111,3 +120,6 @@ internal class ModelCaseRecords(private val refs: RecordReferences) {
         )
     }
 }
+
+/** Datensatz eines Prüffalls: [fields] in der Textform ihres Typs und seine Verweise (SPEC-384 Nr. 4 b)). */
+internal data class CaseRecord(val fields: Map<String, String>, val links: RecordLinks)

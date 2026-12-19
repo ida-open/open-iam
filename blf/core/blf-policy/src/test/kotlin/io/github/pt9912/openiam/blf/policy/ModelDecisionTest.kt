@@ -125,9 +125,46 @@ class ModelDecisionTest {
             assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", record(other))), "$other")
         }
         assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign")))
-        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", Resource(ResourceKind.TENANT, null))))
+        val tenant = Resource(ResourceKind.TENANT, null)
+        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", tenant)))
         val tenantRule = rule("tenant", "schema.read", resource = "TENANT")
         assertEquals(Outcome.DENY, outcome(model(tenantRule), request("schema.read", record(RecordKind.ASSIGNMENT))))
+    }
+
+    /**
+     * Eine Bedingung liest `resource.<field>` aus `fields` der Anfrage (SPEC-383 Nr. 2 b), SPEC-385 Nr. 4): mit Wert
+     * `ALLOW`, ohne Feld `DENY`. Liest eine Regel einen Wert außerhalb der Textform seines Typs (keine Konstante der
+     * Art), scheitert sie mit `POLICY_UNAVAILABLE`, auch neben einer zutreffenden Erlaubnis (SPEC-385 Nr. 2); ein
+     * solcher Wert, den keine Regel liest, entscheidet nichts.
+     *
+     * Grenze: `resource.offerId` und `resource.relationTypeId` nimmt der Leser der Ausdrücke in `blf-model` nicht als
+     * `name`; die Fälle lesen `state`.
+     *
+     * @spec SPEC-383 Nr. 2 b) Wert außerhalb der Textform
+     * @spec SPEC-385 Nr. 2 und 4
+     */
+    @Test
+    fun `Bedingung liest fields der Anfrage und scheitert an fremder Textform`() {
+        val requests = mapOf("recordKind" to "ACCESS_REQUEST")
+        val state = attr("resource", "state")
+        val byState = rule("state", "access.request.read", resource = requests) +
+            ("condition" to op("eq", state, state))
+        val anyRequest = rule("any", "access.request.read", resource = requests)
+        fun asked(fields: Map<String, String>?) = request(
+            "access.request.read",
+            Resource(ResourceKind.RECORD, null, recordKind = RecordKind.ACCESS_REQUEST, recordId = RECORD_ID,
+                fields = fields),
+        )
+        assertEquals(Outcome.ALLOW, outcome(model(byState), asked(mapOf("state" to "APPROVED"))))
+        assertEquals(Outcome.DENY, outcome(model(byState), asked(mapOf("kind" to "ASSIGN"))))
+        assertEquals(Outcome.DENY, outcome(model(byState), asked(null)))
+        val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+        for (bad in listOf("approved", "RUNNING", "OFFEN")) {
+            val decision = decide(model(anyRequest, byState), asked(mapOf("state" to bad))).copy(model = null)
+            assertEquals(failed, decision, bad)
+        }
+        assertEquals(Outcome.ALLOW, outcome(model(byState), asked(mapOf("state" to "APPROVED", "kind" to "GRANT"))))
+        assertEquals(Outcome.ALLOW, outcome(model(anyRequest), asked(mapOf("state" to "OFFEN"))))
     }
 
     /**
@@ -765,5 +802,9 @@ class ModelDecisionTest {
         val reverse = state().link("document_editor", parent, IDENTITY)
         assertEquals(Outcome.ALLOW, create(proposed, reverse, createAll, upward(step("document_parent", "REVERSE"))))
         assertEquals(Outcome.DENY, create(proposed, reverse, createAll, upward(step("document_parent"))))
+    }
+
+    private companion object {
+        const val RECORD_ID = "00000000-0000-4000-8000-000000000061"
     }
 }

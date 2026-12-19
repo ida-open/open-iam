@@ -236,13 +236,19 @@ private class ModelEvaluation(
 
     /**
      * Ein pseudonymisierter Wert bleibt als Form stehen; `eq` und `ne` zweier solcher Werte entscheidet
-     * [pseudonymsEqual], jede andere Funktion [ExpressionValues].
+     * [pseudonymsEqual], jede andere Funktion [ExpressionValues]. Bei `RECORD` liest `resource.<field>` die `fields`
+     * der Anfrage nach [RecordFields.read].
      */
-    private fun readAttribute(name: String): ObjectValue? = when {
-        name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
-        name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
-        name in request.resource.proposedProtected.orEmpty() -> UndeterminedValue
-        else -> values.resource[name]
+    private fun readAttribute(name: String): ObjectValue? {
+        val resource = request.resource
+        return when {
+            name.startsWith("subject.") -> values.subject?.get(name.substringAfter('.'))
+            name.startsWith("target.") -> values.target?.get(name.substringAfter('.'))
+            resource.kind == ResourceKind.RECORD ->
+                resource.recordKind?.let { RecordFields.read(it, name, resource.fields) }
+            name in resource.proposedProtected.orEmpty() -> UndeterminedValue
+            else -> values.resource[name]
+        }
     }
 
     private fun operation(expr: Expr.Call, decimalChoices: Set<Expr>): ObjectValue? {
