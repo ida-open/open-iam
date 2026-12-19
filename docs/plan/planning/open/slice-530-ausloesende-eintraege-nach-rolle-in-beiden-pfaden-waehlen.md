@@ -20,7 +20,7 @@ Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
 **Berührte Spec-Stellen:** SPEC-402 Nr. 9 a), b), d), e), g) · SPEC-348 Nr. 5 · SPEC-386 Nr. 3 · SPEC-401 Nr. 3 e)
-(3) · SPEC-388 Nr. 1 a)
+(3) und die Menge der Abweisungen · SPEC-441 Nr. 4 c) · SPEC-388 Nr. 1 a)
 
 **Verantwortlich:** —
 
@@ -126,13 +126,21 @@ nach `retryPolicy`.
       Umsetzung ergibt `false`“ (k) (4)).
 - [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler ist nach SPEC-401
       Nr. 3 e) (3) ein gescheiterter Versuch nach `retryPolicy`; Fall in `make test` mit einem Handler, der den Code
-      als Ausnahme wirft, gegen `CommandRejected` mit demselben Code.
+      als Ausnahme wirft, gegen `CommandRejected` mit demselben Code. Eine `StoreViolation` an einer Operation, die
+      ihren Code nach SPEC-441 Nr. 4 c) meldet, ist nach SPEC-401 Nr. 3 e) `CommandRejected` mit diesem Code und ohne
+      Ereignis (SPEC-123 e) nennt die Codes nicht): `RELATION_INVALID` und `UNIQUENESS_VIOLATED` an
+      `relations.insert` in `AssignmentGate.write` und `UNIQUENESS_VIOLATED` an `RelationStore.insert` in
+      `ObjectRelationWriter.apply`, das heute allein `RELATION_INVALID` übersetzt. Je Code ein Fall mit einem Speicher,
+      der die Verletzung meldet; rot, wenn die `StoreViolation` unverändert durchgeht. Eine `RecordViolation` aus
+      `records.insert` und die Ausnahme auf ein `false` von `records.update` bzw. `relations.delete` bleiben
+      gescheiterte Versuche; je ein Fall hält das fest.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit die Matrix
       (Pfad × Art von `onlyBy` × Personenstand der Rollen × weitere Einträge der Person) und jeden Satz von SPEC-402
-      Nr. 9 a), b), e), g) und SPEC-401 Nr. 3 e) (3) mit Fall, Probe mit Träger oder Ausnahme mit Grund.
+      Nr. 9 a), b), e), g), SPEC-401 Nr. 3 e) mit (3) und SPEC-441 Nr. 4 c) mit Fall, Probe mit Träger oder
+      Ausnahme mit Grund.
 - [ ] Mutationen auf committetem Stand in einer Wegwerfkopie, je Pfad: Rolle übergangen (jedes Paar verglichen),
       Personenvergleich übergangen, `OWN_ASSIGNMENT` immer auslösend bzw. nie, g) übergangen; je mit dem Fall, der rot
       wird, in §3.

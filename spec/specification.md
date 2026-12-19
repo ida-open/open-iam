@@ -4595,10 +4595,15 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Prozesses weder die Ausnahme noch die Wiederholung nach `retryPolicy`; n) nennt allein die Wiederholung bei
      Ausfall der Erfassung, SPEC-442 Nr. 3). Jede Abweisung eines Befehls ist
      kein `CommandResult`, sondern die Ausnahme `CommandRejected` (`blf-api`): die der Bedingungen nach Nr. 2, die der
-     Ausführung nach Nr. 1 a) (`OBJECT_NOT_FOUND`) und die, die der Objekt- oder Relationsport des Handlers meldet
-     (SPEC-440 Nr. 3, etwa `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION`, `RELATION_INVALID`). Keine
-     Abweisung sind der Ausfall der Datenhaltung (`PERSISTENCE_UNAVAILABLE`) und `ACCESS_DENIED` nach Nr. 3 b) und d);
-     sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch (SPEC-462 Nr. 5 d)). Der Handler wirft
+     Ausführung nach Nr. 1 a) (`OBJECT_NOT_FOUND`), die, die der Objekt- oder Relationsport des Handlers meldet
+     (SPEC-440 Nr. 3, etwa `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION`, `RELATION_INVALID`), und eine
+     `StoreViolation` eines Speichers, an dem der Handler selbst schreibt, mit ihrem Code, wenn die Operation ihn nach
+     SPEC-441 Nr. 4 c) meldet (etwa `RELATION_INVALID` an `RelationStore.insert` der Zuweisungsschranke). Keine
+     Abweisung sind der Ausfall der Datenhaltung (`PERSISTENCE_UNAVAILABLE`), `ACCESS_DENIED` nach Nr. 3 b) und d),
+     eine `RecordViolation` (SPEC-446 Nr. 3 g)), die keinen Fehlercode trägt, und was ein Handler auf ein `false`
+     eines Speichers (SPEC-441 Nr. 4 b), SPEC-446 Nr. 3) wirft, wenn er daraus keinen Code nach SPEC-440 Nr. 3 bildet
+     (etwa `OBJECT_VERSION_CONFLICT`); sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch
+     (SPEC-462 Nr. 5 d)). Der Handler wirft
      `CommandRejected`, `ProcessCommands.execute` reicht sie unverändert an die Activity bzw. den Prozesskern.
      `reasonCode` ist der Code der Abweisung. `event` ist das Ereignis `REJECTED` der Aktion des Befehls (SPEC-123 e))
      mit `actor` nach SPEC-348 Nr. 11, `rulePackageId` und `rulePackageVersion` des Pakets der Instanz (SPEC-123 a)),
@@ -28978,3 +28983,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Bestätigen von Ständen mit unbekannten Urhebern: Port mit Liste, Vorschau, Vorlage, Freigabe, Ablehnen und Zurückziehen, Gegenstand Objekt, Relationsart oder geschütztes Mitglied, Vorschau mit Geschichte und Rechten je Datenart, zwei Personen mit Freigabe allein durch den Security Officer und Ausschluss der Betroffenen, Sperre der Träger mit `lockForConfirm` und Ersatz allein von `unknown` mit Vergleich, bestätigt ab Version, Audit `CAUSES_CONFIRMATION`, neue Aktionen und Fehlercodes, Fälle `CNF-01` bis `CNF-07`, `PERS-CT-29` und `CAU-E2E-22` (SPEC-994, SPEC-402 Nr. 2, 6, 7 b), d) und 8, SPEC-441 Nr. 4 g) und 9, SPEC-403 Nr. 4, SPEC-348 Nr. 1, 8 und 12, SPEC-383, SPEC-389, SPEC-129, SPEC-123, SPEC-279, SPEC-399) |
 | 2026-12-19 | Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale: Schreiber der Angebotslage abschließend mit Anwenden des Löschprotokolls und Einrichtung, Stand `Protection { typeId, memberId }` mit seinen Wegen, Leseform und Bestätigung als eigener Gegenstand, Kriterium je Grund einer Ausnahme, jedes Wiederanwenden eines Eintrags der Ablage mit `unknown`, Bindung des Löschprotokolls und des Einschränkungsprotokolls nach dem Modulverzeichnis `blf_installation_module` mit `keeps_restriction_log` und `keepsRestrictionLog`/`restrictionLogPending` im Vertrag der Teilnehmer, Typregel der Bindung gestrichen, Austragen eines Moduls, Löschlauf allein mit jedem Modul des Verzeichnisses samt Signal ab `deletionDueAt`, verlangte Ports je IAM-Teilnehmer über `requiredPorts`; Zonen von `ARCH-NEG-41` und `ARCH-NEG-42` als Paket des Schreibers und Schemaressource, allein Hauptquellen (SPEC-402 Nr. 2 und Nr. 7 a), b), f) bis l); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-423 Nr. 4 b); SPEC-365 Nr. 4 g); SPEC-125 g) (8) und (9); SPEC-428 Nr. 1 und Nr. 8 mit a) und b); SPEC-446 Nr. 1 und Nr. 5; SPEC-301 Nr. 5 b) und f); SPEC-984 Nr. 1 a) und Nr. 4; SPEC-982 Nr. 1; SPEC-983 Nr. 1; SPEC-411 Nr. 1; SPEC-366 Nr. 1; SPEC-341 Nr. 1 i); SPEC-362 Nr. 5 a); SPEC-994 Nr. 1, 2, 3, 5 und 9; SPEC-383; SPEC-082; SEC-53 (l) und (m)) |
 | 2026-12-19 | Fallback-Probe der Standwahl: Abweisung von N und gleicher Commit wie die alleinige Ausführung von O für jede Befehlsart; `NO_EFFECT` ohne die Prüfung allein bei `ASSIGN_ROLE`, ein Objektbefehl ändert in N einen Wert (SPEC-401 Nr. 4 h)). |
+| 2026-12-19 | Abweisung eines Prozessbefehls: eine `StoreViolation` eines Speichers, an dem der Handler selbst schreibt, mit ihrem Code nach SPEC-441 Nr. 4 c); keine Abweisung sind eine `RecordViolation` und die Ausnahme auf ein `false` eines Speichers ohne Code nach SPEC-440 Nr. 3 (SPEC-401 Nr. 3 e)). |
