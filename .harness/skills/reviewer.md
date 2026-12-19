@@ -169,6 +169,11 @@ ArchUnit-Pendant, das du nicht kennst").
   Gunsten), liest das Review jeden Weg, der die Regel nutzt — Antrag, Angebot, Entzug, Relation, später zugestelltes
   Ereignis —, auf Umgehung und auf Aussperrung eines gewöhnlichen Ablaufs; ein Weg ohne Fall oder benannte Grenze ist
   ein Befund. · seit wave-012-teststufen
+- Ändert ein Diff einen Satz der Spezifikation oder stützt sich Code auf einen, durchsucht das Review die ganze
+  Spezifikation nach jeder Stelle, die dieselbe Festlegung trifft: Kennung (`SPEC-<NNN>` mit Nummer, Fallkennung,
+  Fehlercode, Aktion) und Gegenstand (Port, Speicher, Befehl, Attribut, Feld), auch außerhalb des Diffs. Sagen zwei
+  Stellen Verschiedenes, ist das ein Befund mit der Klasse „zwei Stellen derselben Festlegung ohne Abgleich“. Der
+  Bericht nennt die Suchausdrücke und die gelesenen Stellen. · seit slice-365
 
 ## Was dieser Skill NICHT macht
 
