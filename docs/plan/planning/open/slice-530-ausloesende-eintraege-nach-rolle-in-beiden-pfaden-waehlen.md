@@ -129,11 +129,10 @@ nach `retryPolicy`.
       als Ausnahme wirft, gegen `CommandRejected` mit demselben Code. Eine `StoreViolation` an einer Operation, die
       ihren Code nach SPEC-441 Nr. 4 c) meldet, ist nach SPEC-401 Nr. 3 e) `CommandRejected` mit diesem Code und ohne
       Ereignis (SPEC-123 e) nennt die Codes nicht): `RELATION_INVALID` und `UNIQUENESS_VIOLATED` an
-      `relations.insert` in `AssignmentGate.write` und `UNIQUENESS_VIOLATED` an `RelationStore.insert` in
-      `ObjectRelationWriter.apply`, das heute allein `RELATION_INVALID` übersetzt. Je Code ein Fall mit einem Speicher,
-      der die Verletzung meldet; rot, wenn die `StoreViolation` unverändert durchgeht. Eine `RecordViolation` aus
-      `records.insert` und die Ausnahme auf ein `false` von `records.update` bzw. `relations.delete` bleiben
-      gescheiterte Versuche; je ein Fall hält das fest.
+      `relations.insert` in `AssignmentGate.write`; `UNIQUENESS_VIOLATED` in `ObjectRelationWriter.apply` ist erledigt
+      durch slice-528. Je Code ein Fall mit einem Speicher, der die Verletzung meldet; rot, wenn die `StoreViolation`
+      unverändert durchgeht. Eine `RecordViolation` aus `records.insert` und die Ausnahme auf ein `false` von
+      `records.update` bzw. `relations.delete` bleiben gescheiterte Versuche; je ein Fall hält das fest.
 
 ### Abnahme- und Closure-Pflichten
 
