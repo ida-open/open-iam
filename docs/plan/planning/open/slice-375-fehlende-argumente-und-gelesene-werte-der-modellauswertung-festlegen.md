@@ -1,4 +1,4 @@
-# Slice slice-375: Fehlende Argumente und gelesene Werte der Modellauswertung festlegen
+# Slice slice-375: Fehlende Argumente, gelesene Werte und unvollständige Anfragen der Policy angleichen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-385` Nr. 4 · `SPEC-460` Nr. 7 a) und Nr. 10 a), c).
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 7 a) und Nr. 10 a), c) · `SPEC-382`
+Nr. 1 c), h) und Nr. 8.
 
 **Verantwortlich:** —
 
@@ -40,7 +41,20 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - `SPEC-460` Nr. 7 a): Die Grenze von 38 Stellen gilt allein für Ergebnisse von Funktionen; ein gelesener `DECIMAL`
   wird exakt gelesen und verglichen, `checkDigits` am gelesenen Wert entfällt, Q6 wird rot.
 
-Der Slice gleicht Code und Fälle in `blf-policy` an diese Stellen an.
+Dazu antwortet die Policy auf drei Anfragen, die etwas nennen, was Sicht oder Frage nicht tragen, nach den
+festgelegten Stellen (slice-558 §3, F38 bis F40; Ziel, Zustandsraum und Herkunft in [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §1): eine Identität, die im
+Mandanten der Anfrage nicht vorhanden ist (`SPEC-382` Nr. 1 c) und Nr. 8, `POL-CT-24`, E07 wird rot); `explicit`
+außerhalb von `attribute.*` und `relation.*` und eine Relationsfrage ohne `relationTypeId` oder `targetId` lassen sich
+nicht bilden (`SPEC-382` Nr. 1 h) und Nr. 8, `POL-CT-25`, `SPEC-385` Nr. 7 c), E35 wird rot); ein Ziel, das im
+Mandanten der Anfrage nicht vorhanden ist, verweigert jede Umsetzung (`SPEC-382` Nr. 1 h)).
+
+Der Slice gleicht Code und Fälle in `blf-policy`, `PolicyRequest` in `blf-api` und die Policy-Vertragsfälle im Testkit
+an diese Stellen an.
+
+**Übernimmt:** [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelEvaluation` und
+`ModelDecisionTest` unter derselben Matrix der Auswertung; zusammen berühren sie elf Dateien (Messung in §3).
 
 Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
 F-5): `SPEC-460` Nr. 10 a) sagt allen Funktionen außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis zu,
@@ -81,9 +95,12 @@ slice-391 fest.
 - Keine Operatoren, Funktionen oder Typen des Profils —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Quellen `principal.*` — [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
+  eine solche Anfrage stellen darf, ist nicht Gegenstand.
+- Kein Aufwand der Relationsauswertung — [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
-- Keine Änderung an Lastenheft und Spezifikation — beide Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
-  a)); eine Lücke, die der Bau findet, greift die Rückführung in §4.
+- Keine Änderung an Lastenheft und Spezifikation — alle Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
+  a), `SPEC-382` Nr. 1 c), h) und Nr. 8); eine Lücke, die der Bau findet, greift die Rückführung in §4.
 
 ## 2. Definition of Done
 
@@ -102,6 +119,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Erwartung nach `SPEC-460` Nr. 7 a) zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `checkDigits` am gelesenen Wert
       entfällt, ein Fall mit 39 Stellen liest und vergleicht exakt, Q6 ist rot.
+- [ ] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
+      `blf-policy`; je Zelle der Matrix aus §1 von slice-378 ein Fall zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit genau einer Erwartung nach
+      `SPEC-382` Nr. 1 c) oder h), unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot; jedes Glied der
+      geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -127,14 +149,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7 a) und Nr. 10) | read | Constraint; festgelegt in slice-558 (F34, F35) |
-| `blf/core/blf-policy/src/main/` (`ModelEvaluation`) | update | fehlendes Argument und gelesener Wert nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 7 a) |
-| `blf/core/blf-policy/src/test/` (`ModelConditionNestingTest`, `ModelDecisionTest`) | update | 42 Zellen, Fälle zu 38 und 39 Stellen |
+| `spec/specification.md` (Stellen im Kopf) | read | Constraint; festgelegt in slice-558 (F34, F35, F38 bis F40) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | fehlendes Argument und gelesener Wert nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 7 a); Antwort nach `SPEC-382` Nr. 1 c) und h) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | `YIELDS_MISSING` für Vergleich, Logik und `containsItem` (Übernahme aus slice-364) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | unbekannte Identität und unbekanntes Ziel im Mandanten der Anfrage |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | nur, wenn slice-391 Frage 1 die Auswertung nicht mitbenutzt (§1, Gleichlauf) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PolicyRequest` weist die unbildbaren Anfragen ab (`IllegalArgumentException`) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyContract.kt` | update | `POL-CT-24`, `POL-CT-25` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | Katalog der Vertragsfälle, falls er die neuen Kennungen führt |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“ |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt` | update | Änderungsvergleich, falls nicht mitbenutzt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: §3 trägt die Matrix der 42 Zellen und der Stände des gelesenen `DECIMAL` mit der Erwartung je Zelle
-  und ihrer Spec-Stelle.
+- Vor dem Code: §3 trägt die Matrix der 42 Zellen, der Stände des gelesenen `DECIMAL` und der unvollständigen
+  Anfragen (Zustandsraum in §1 von slice-378) mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu die Satztabelle
+  der Stellen im Kopf.
+- Umfang der Zusammenlegung (2026-12-19): elf Dateien, 82 Fälle im Bestand; gemessen mit
+
+  ```bash
+  git ls-files blf/core/blf-policy blf/ports/blf-api/src/main blf/testing/blf-testing/src | grep -cE '/(ExpressionValues|ModelEvaluation|MutationCondition|TenantModelPolicy|Authorization|PolicyContract)\.kt$|/(ModelConditionNestingTest|ModelDecisionTest|MutationConditionReaderTest|TenantModelPolicyTest|ContractGateTest)\.kt$'
+  ```
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -149,15 +187,16 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
-weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in
-`in-progress/`; aus `wave-011-testabdeckung` hält slice-331 nicht `in-progress/`.
+**Start** (`next` → `in-progress`): [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) liegt in `done/`; beide ändern `ModelEvaluation` und `ModelDecisionTest`.
+Kein Slice, der `blf-policy`, `Authorization.kt` in `blf-api` oder `PolicyContract.kt` ändert, liegt in `in-progress/`
+(Ort: die Pläne in `in-progress/`).
+[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt schon in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): `SPEC-385` Nr. 4 verlangt eine Änderung außerhalb von
-  `ModelEvaluation`, etwa im Parser von `blf-model`; dann teilt der Planner nach Stelle im Code.
+  `ModelEvaluation`, etwa im Parser von `blf-model`, oder eine Antwort verlangt eine neue Fehlerkennung im Vertrag von
+  `PolicyPort`; dann teilt der Planner nach Stelle im Code bzw. nach Punkt.
 - `in-progress` → `open` (blockiert): Eine Zelle der Matrix entscheidet keine der festgelegten Stellen; dann geht sie
   vor dem Code als Frage an die Spezifikation.
 
@@ -179,6 +218,8 @@ dasteht.
 - `SPEC-385` Nr. 4 ändert, wann ein Verbot mit `isNull` oder `coalesce` über einem Vergleich zutrifft; ein Verbot, das
   heute bei fehlendem Argument zutrifft, träfe dann nicht mehr zu, und ein Recht würde gewährt. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen Fall unter einem Verbot.
+- Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
+  einen Fall unter einem Verbot (aus [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §6).
 
 ## 7. Closure-Notiz
 

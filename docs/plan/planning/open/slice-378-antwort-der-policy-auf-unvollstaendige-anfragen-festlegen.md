@@ -102,10 +102,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -168,6 +168,8 @@ dasteht.
 
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
   einen Fall unter einem Verbot.
+  — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
 
 ## 7. Closure-Notiz
 
@@ -183,7 +185,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+- **Gegenstand:** übernommen von
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
+  — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide ändern
+  `ModelEvaluation` und `ModelDecisionTest`, zusammen elf Dateien. Ziel, Zustandsraum und Herkunft bleiben in §1
+  dieses Plans, auf den slice-375 zeigt; Gegenstand, §3 und DoD stehen dort. Dieser Slice hat nichts geliefert, die
+  Liefer-Punkte der DoD bleiben leer.
+- **Was ging anders als geplant:** Die drei Liefer-Punkte dieses Slice sind in slice-375 einer, weil Vertragsfälle,
+  Fälle und Code dieselbe Matrix tragen.
+- **Steering-Loop-Eintrag:** Ein Schnitt ohne eigene Zusage und mit kleinem Diff geht in einen verwandten Slice
+  derselben Welle — gezählt, nicht verkörpert; die Regel steht schon in `.claude/agents/planner.md` · seit slice-326.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung folgt dem
+  freigegebenen Einordnungsbericht, kein Befund.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** jedes mit Ausgang *entfallen* in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
