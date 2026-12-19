@@ -373,3 +373,65 @@ Zeitzonenregeln (B-1, MEDIUM), und drei Annahmen sind nicht markiert (B-2 bis B-
 stehen oben; sie sind keine Befunde am Lastenheft.
 
 **Verdikt:** nicht freigabereif — Korrektur von N-1 bis N-3, danach eine Nachschau allein dieser drei.
+
+## Nachschau
+
+Eine gezielte Runde allein zu N-1 bis N-3. Dazu kam die Frage, ob die Korrektur etwas Neues widerspricht. Gegenstand
+sind die Commits `6a4bd2541` (Lastenheft) und `311a5b40e` (Bestandsbericht, nur als Eingang gelesen), Zweig
+`lh-nativ`, ohne Build. Suchregel im Lastenheft: `Basiskomposition|je Komposition|jede[rn]? (weitere )?Komposition`
+(78 Treffer, die Stellen mit einer Prüfung gelesen), `JVM-Prozess` (§1 c), Abschnitt Nutzung in einem
+JVM-Prozess, [LH-FA-16](../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) Happy Path,
+[LH-QA-09](../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur), Glossar),
+`Zeitzone` ([LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
+[LH-QA-44](../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)), `JDK-Version`.
+
+| Finding | Ausgang |
+|---|---|
+| N-1 | behoben: Die Gegenproben entfernen je eine Angabe zu Typdeklaration samt Pseudonymisierung, Name der Verletzung, Ressource und Proxy und verlangen einen Fehler statt eines Ergebnisses („Attribut im Klartext“ ist ausdrücklich rot). |
+| N-2 | behoben: c) ist auf den Truststore geschlossen und hat eine Gegenprobe zur Dokumentation und eine TLS-Gegenprobe; die Zeitzonen stehen unter b) mit Negative-Fall (unbekannte Zone, Zeitumstellung). Rest siehe NS-2. |
+| N-3 | behoben: Der „native Lauf“ ist ausdrücklich keine weitere Komposition, die Prüfungen je Komposition gelten für ihn nicht. Er heißt nicht Basiskomposition, daher bleibt das Glossar („alles in einem JVM-Prozess“) wahr. Die 78 Treffer nennen keine Prüfung, die ihn trotzdem erfasst. |
+
+### NS-1 — MEDIUM (blockierend): Die neue Ausnahme „kein Werkzeug“ hat keine Prüfform
+
+- **quelle:** [LH-QA-44](../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) Anforderung;
+  Prüffrage 4
+- **pfad:** `spec/lastenheft.md` · „gilt die Anforderung für sie nicht, und der Release-Nachweis weist das aus“
+- **befund:** Die Ausnahme ist neu und nimmt eine ganze JDK-Version aus dem Release-Gate. Keine Gegenprobe verlangt,
+  dass ein Release ohne nativen Lauf für eine unterstützte JDK-Version und ohne Ausweis scheitert. Ein Release kann
+  den Lauf für JDK 25 also auslassen, ohne dass etwas rot wird.
+- **verifizierbar:** nein (kein Kriterium)
+- **klasse:** Zusage ohne Prüfform (Ausnahme ohne geprüften Ausweis)
+
+### NS-2 — MEDIUM: „JVM derselben JDK-Version“ hat bei Zeitzonen zwei Lesarten
+
+- **quelle:** [LH-QA-44](../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) b);
+  [LH-RB-01](../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) („JDK-Version“ meint dort die
+  LTS-Version)
+- **pfad:** `spec/lastenheft.md` · „wie auf der JVM derselben JDK-Version; das gilt auch für Daten, die das Image beim
+  Bau aus dem JDK übernimmt“
+- **befund:** Die Zeitzonendaten ändern sich mit Patch-Versionen innerhalb einer LTS-Version. Ein Image, das mit
+  21.0.5 gebaut ist, weist eine Zone ab, die eine JVM 21.0.9 kennt. Nach der einen Lesart (gleiche LTS-Version) ist b)
+  dann gebrochen, nach der anderen (gleicher Build des JDK) nicht. Die Messmethode vergleicht im selben Lauf und
+  sieht den Unterschied nicht. Das ist keine Schutzwirkung, daher nicht blockierend.
+- **verifizierbar:** nein
+- **klasse:** zwei Lesarten der Reichweite
+
+### NS-3 — LOW: Version des Treibers ohne Prüfform
+
+- **quelle:** [LH-QA-44](../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) a)
+- **pfad:** `spec/lastenheft.md` · „in der Version, die die Anwenderdokumentation des Release nennt“
+- **befund:** Dass der native Lauf genau diese Version nutzt und dass die Dokumentation sie nennt, prüft keine
+  Gegenprobe. N-6 ist damit beantwortet.
+- **verifizierbar:** nein
+- **klasse:** Bezug ohne Abgleich
+
+Ohne Befund: e) (vorherige Kotlin-Version, Ressourcen der Anwendung, andere Treiberversion) passt zu a) und
+[LH-RB-01](../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle).
+Das Glossar „Natives Image“ ist korrigiert. b) „Fehler der Laufzeit im Sinn von
+[LH-QA-31](../../spec/lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen)“ widerspricht
+[LH-QA-31](../../spec/lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen)
+nicht. Der Verweis auf [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) trägt die Zeitzone der
+Installation.
+
+**Verdikt der Nachschau:** nicht freigabereif. Allein NS-1 blockiert; die Korrektur ist eine Gegenprobe. NS-2 und
+NS-3 gehen an den Verfasser. Nach der Regel des Spec-Reviews wird danach nichts mehr nachgeschaut.
