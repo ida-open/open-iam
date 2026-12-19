@@ -9,8 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Die Zuordnung trifft die Einsortierung der offenen Slices von `wave-004-kern` nach dem Merge
-von `slice-558`.
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c) (Löschen eines Mandanten),
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten);
@@ -54,7 +53,8 @@ hat. Danach baut der Slice den Weg mit Fall und roter Mutation.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Bau des Modulverzeichnisses und von `ModuleRegistry.deregister` selbst — sie gehören zum Bau nach
+- Kein Bau des Modulverzeichnisses und von `ModuleRegistry.deregister` selbst — sie baut
+  [slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) nach
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md); dieser Slice
   setzt sie voraus (§4).
 - Kein DDL beim Austragen — das Framework führt kein DDL aus (`SPEC-256`); die leeren Tabellen entfernt der Betreiber.
@@ -110,8 +110,9 @@ Die Datei-Tabelle schärft der Architect mit der Festlegung, vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `ModuleRegistry.deregister` liegt im Hauptquelltext von `blf/core/blf-engine`
-(`git grep -n 'deregister' -- blf/core/blf-engine/src/main` findet die Operation).
+**Start** (`next` → `in-progress`):
+[slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liegt in `done/`; mit ihm stehen
+das Modulverzeichnis und `ModuleRegistry.deregister` im Hauptquelltext von `blf/core/blf-engine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

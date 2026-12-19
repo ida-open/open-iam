@@ -224,6 +224,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/observations/BEO-ALL/` | neu / update | Closure: Register fortgeschrieben (§7) |
 | `.harness/skills/reviewer.md`, `.claude/agents/architect.md` | update | Closure: Steering-Loop-Eintrag (§7) |
 | `docs/plan/planning/open/slice-560-…` | neu | Closure: Träger für N-3 des CR-Abgleichs (§7) |
+| `docs/plan/planning/open/slice-561-…` bis `slice-565-…` | neu | Closure: Bau-Träger der ADRs zu F01b und F01c (§7) |
+| `slice-061`, `slice-315` in `docs/plan/planning/open/`, `wave-004-kern.md` §4 und §5 | update | Closure: Träger und Folge eingetragen |
 
 Kein Pfad unter `referenzanwendung/`, kein Code, kein Test: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10
 Nr. 7.
@@ -1247,11 +1249,28 @@ durch den Verifier.
 - **Folge-Slices:** [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) trägt N-3
   des CR-Abgleichs: technische Sperre beim Austragen eines Moduls gegen laufende Prozesse
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 und
-  Re-Evaluierungs-Trigger). Das Schneiden von F03 aus `slice-290` und die übrige Einsortierung der offenen Slices von
-  `wave-004-kern`, darunter die Bau-Träger der Bestätigung
-  ([ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)) und der Schutzlage (die ADR oben),
-  übernimmt nach dem Merge ein eigener
-  Planner-Auftrag auf `main`: Die Einsortierung liest den Stand, den dieser Slice nach `main` bringt, und ändert Pläne
+  Re-Evaluierungs-Trigger); er startet nach slice-564. Bau-Träger der Folgepflichten der angenommenen ADRs, je mit
+  den Fällen ihrer Fitness Function:
+  - [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md):
+    [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (vorhanden).
+  - [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md):
+    [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (vorhanden; Bindung jetzt nach dem
+    Modulverzeichnis, Start nach slice-564).
+  - [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md):
+    [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md), samt der Grenze von
+    `ARCH-NEG-41`/`-42` im Reviewer-Skill und in der Sensor-Beschreibung (INFO I-1).
+  - [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md):
+    [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  - [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md): Nr. 1 b)
+    und 2 [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), Nr. 3, 7 und
+    `requiredPorts` [slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md), Nr. 5
+    und 6
+    [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md)
+    (`wave-005-iam`, nach slice-534).
+
+  Die Folge steht in [wave-004-kern](../wave-004-kern.md) §5. Das Schneiden von F03 aus `slice-290` und die übrige
+  Einsortierung der offenen Slices von `wave-004-kern` übernimmt nach dem Merge ein eigener Planner-Auftrag auf
+  `main`: Die Einsortierung liest den Stand, den dieser Slice nach `main` bringt, und ändert Pläne
   außerhalb seiner Datei-Tabelle. Eingang ist der Einordnungsbericht des Koordinators vom 2026-12-19
   (`einordnung.md`, außerhalb des Repos).
 - **Risiken aus §6:** Risiko 1 entfallen, Risiko 2 entfallen, Risiko 3 eingetreten mit Träger `slice-560`, Risiko 4
@@ -1260,8 +1279,9 @@ durch den Verifier.
   Frage einen Ausgang; F01c ist mit der Annahme seiner ADR auf „festgelegt“ nachgezogen. Die Herkunfts-Slices der
   drei Liefer-Punkte sowie `slice-297`, `slice-545`, `slice-412`, `slice-557`, `slice-315` und `slice-514` sind im Diff
   `git diff main...HEAD -- docs/plan/planning/open/` geändert. Die Reports liegen unter `docs/reviews/` mit dem Präfix
-  `2026-12-1*-slice-558-`. Offen für die Closure: der Halt in [wave-004-kern](../wave-004-kern.md) §4, `make gates`
-  nach dem Merge des aktuellen `main` und die Prüfung der DoD-Zeile „Satztabelle“ gegen die Sätze der fünf ADRs zu
+  `2026-12-1*-slice-558-`. Der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist in einem eigenen Commit
+  zurückgenommen und gilt mit dem Merge. Offen für die Closure: `make gates` auf dem Stand nach dem Merge von `main`
+  und die Prüfung der DoD-Zeile „Satztabelle“ gegen die Sätze der fünf ADRs zu
   F01 (Was ging anders), die bisher nur die Festlegungszeilen F01, F01b, F01c und F77 nennen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

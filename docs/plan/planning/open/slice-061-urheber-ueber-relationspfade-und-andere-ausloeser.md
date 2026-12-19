@@ -64,6 +64,12 @@ der Relation als auslösendes Objekt, mit dem Typ aus `relationTypeId`, im Stand
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
+- Bedingungen außerhalb der Stände nach
+  [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber,
+  `Offers`, `Link`, Policy-Bedingung, `ARCH-NEG-41`/`-42`) —
+  [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); Schutzlage und Bestätigung —
+  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen Slice voraus.
 
 ## 2. Definition of Done
 
