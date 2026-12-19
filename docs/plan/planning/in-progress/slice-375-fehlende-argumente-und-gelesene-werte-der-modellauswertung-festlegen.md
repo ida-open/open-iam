@@ -14,8 +14,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 7 a) und Nr. 10 a), c) · `SPEC-382`
-Nr. 1 c), h) und Nr. 8.
+**Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 1, Nr. 7 a) und Nr. 10 a), c) ·
+`SPEC-382` Nr. 1 c), h) und Nr. 8 · `SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-126` (Existenzaussagen). Die Form der
+Vorhandenheit von Identität und Ziel in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63 fest (Review F-5).
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-375.
 
@@ -51,6 +52,19 @@ Mandanten der Anfrage nicht vorhanden ist, verweigert jede Umsetzung (`SPEC-382`
 
 Der Slice gleicht Code und Fälle in `blf-policy`, `PolicyRequest` in `blf-api` und die Policy-Vertragsfälle im Testkit
 an diese Stellen an.
+
+**Erweiterung nach dem Code-Review (2026-12-19, F-1 und F-3 des
+[Reviews](../../../reviews/2026-12-19-slice-375-review.md)):**
+
+- Erzeuger von Fragen: Weil `PolicyRequest` eine Relationsfrage ohne `targetId` nicht mehr bilden lässt, darf kein
+  Erzeuger von `Question` sie stellen. `ObjectRelationWriter.removal` stellt bei einer unbekannten Relation
+  (`deleteRelation` mit nicht vorhandener `relationId`, `update` mit einer `removeRelations`-Kennung, die nicht an
+  der Quelle hängt) keine Frage `relation.delete`; die Existenzaussage entscheidet allein die Typentscheidung
+  `object.read` auf `ALL_OF_TYPE` des Quelltyps (`SPEC-440` Nr. 4 e) und Nr. 2 c), `SPEC-126`). Die Suche nach
+  jedem Erzeuger steht in §3.
+- Engine: `SPEC-460` Nr. 7 a) gilt nach Nr. 1 auch für Regeln. `Evaluator` prüft die Stellen nicht mehr an jedem
+  Knoten, sondern allein `NumericExpressions` an berechneten Werten; `NumericExpressions.extremum` reicht ein Argument
+  von `min` und `max` ohne Stellenprüfung durch.
 
 **Übernimmt:** [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) —
 Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
@@ -97,8 +111,11 @@ slice-391 fest.
 - Keine Operatoren, Funktionen oder Typen des Profils —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Quellen `principal.*` — [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
-- Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
-  eine solche Anfrage stellen darf, ist nicht Gegenstand.
+- Keine Prüfung der Anfrage beim Aufrufer der Policy über die Erzeuger hinaus, die eine nicht mehr bildbare Frage
+  stellten (Erweiterung oben) — der Slice legt die Antwort der Policy fest; welche Fragen ein Aufrufer sonst stellt,
+  ist nicht Gegenstand.
+- Kein Läufer des Testkits gegen `blf-policy` — er betrifft alle `POL-CT`-Fälle und die Fitness Function von
+  [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md); offener Punkt in §6, den Träger legt die Closure an.
 - Kein Aufwand der Relationsauswertung —
   [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
@@ -121,12 +138,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
       Erwartung nach `SPEC-460` Nr. 7 a) zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `checkDigits` am gelesenen Wert
-      entfällt, ein Fall mit 39 Stellen liest und vergleicht exakt, Q6 ist rot.
+      entfällt, ein Fall mit 39 Stellen liest und vergleicht exakt, Q6 ist rot. In der Engine (`SPEC-460` Nr. 1) liest
+      ein Fall einen `DECIMAL` mit 39 Stellen innerhalb von `precision` und reicht ihn durch `if`, `coalesce`, `min` und
+      `max` ohne `EVALUATION_ERROR`; ein daraus berechneter Wert über 38 Stellen bleibt `EVALUATION_ERROR`. Die
+      Stellenprüfung am Knoten und am Ergebnis von `min`/`max` ist je einzeln mutiert und rot.
 - [ ] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
-      `blf-policy`; je Zelle der Matrix aus §1 von slice-378 ein Fall zu
+      das gebundene Double und das Verbraucher-Beispiel; gegen `TenantModelPolicy` stehen gleichwertige Fälle mit
+      Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest` (der Läufer der Fixture gegen
+      `blf-policy` ist offener Punkt in §6). Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
+      abweist: Je Weg der Matrix D in §3 ein Fall über `ObjectComponent` mit `DefaultAuthorizationStep` und
+      `TenantModelPolicy`, rot unter seiner Mutation. Je Zelle der Matrix aus §1 von slice-378 ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit genau einer Erwartung nach
       `SPEC-382` Nr. 1 c) oder h), unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot; jedes Glied der
-      geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum.
+      geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum. Je Zelle der Matrix C-Typ in §3 ein Fall,
+      rot unter `FIND-OHNE-TYP` bzw. `ZIELTYP-AUS-RESSOURCE`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -169,12 +194,18 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelFixture.kt` | update | Attribut `total` (`DECIMAL`, `precision` 45) am Dokument für gelesene Werte über 38 Stellen innerhalb von `precision` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“; die Zahl 182 im Fall wird 224 |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Der Fall „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ (`DENY` oder `FAILED`) geht in den Fall mit genauer Erwartung in `ModelInputDecisionTest.kt` auf (Fall → Ziel); die Klasse bleibt unter der Schwelle von `make solid-check` (`MAX_LINES_PER_CLASS`) |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelInputDecisionTest.kt` | create | Fälle zu fehlendem Wert in geschachtelten Funktionen, zu 38 und 39 Stellen und zu den Zellen der unvollständigen Anfragen; eigene Klasse, weil `ModelDecisionTest.kt` mit ihnen die Schwelle von `make solid-check` überschritt (erster Lauf von `make gates`). Die Mutationen liefen, als die Fälle noch in `ModelDecisionTest.kt` standen; ihr Wortlaut ist unverändert |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelInputDecisionTest.kt` | create | Fälle zu fehlendem Wert in geschachtelten Funktionen, zu 38 und 39 Stellen und zu den Zellen der unvollständigen Anfragen; eigene Klasse, weil `ModelDecisionTest.kt` mit ihnen die Schwelle von `make solid-check` überschritt (erster Lauf von `make gates`). Die Mutationen liefen, als die Fälle noch in `ModelDecisionTest.kt` standen; ihr Wortlaut ist unverändert; Matrix C-Typ (Objekt anderen Typs unter `identityId` bzw. `targetId`); KDoc der Fälle zum gelesenen `DECIMAL` nennt `isNull` nicht mehr unter den durchreichenden Funktionen (Review F-4) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `MutationConditionReaderTest.kt`, `ChangeEvaluationGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2, neben einem offenen Teil und unter `eq` im Leser folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und für den gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` in `ChangeEvaluationGuardTest.kt`, das die Zellen des Wächters über das Delta führt (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `RightsChangeGuardTest.kt` ändert sich nicht |
-| `docs/developer/bauen-und-testen.md` | update | Öffentlicher Vertrag des Testkits: Identität der Anfragen als Objekt des Typs `identity`, Ziel der Relationsfrage vom Typ der Ressource, `POL-CT-24` und `POL-CT-25` |
+| `docs/developer/bauen-und-testen.md` | update | Öffentlicher Vertrag des Testkits: Identität der Anfragen als Objekt des Typs `identity`, Ziel der Relationsfrage vom Typ der Ressource, `POL-CT-24` und `POL-CT-25`; die Relationsart der Fälle verbindet Objekte desselben Typs, ihr Zieltyp ist der Typ der Ressource (Form der Vorhandenheit nach 237921f63) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectRelationWriter.kt` | update | Review F-1: `removal` stellt `relation.delete` allein mit gefundener Relation; ohne sie entscheidet die Typfrage `object.read` auf `ALL_OF_TYPE` (`SPEC-440` Nr. 4 e), Nr. 2 c), `SPEC-126`). Diff allein in `removal`; slice-528 ändert in derselben Datei `INSERT_VIOLATIONS` |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Review F-3: `ExpressionBudget.value` prüft allein die Wertgröße; die Stellen prüft `NumericExpressions` an berechneten Werten (`SPEC-460` Nr. 7 a), Nr. 1) |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/NumericExpressions.kt` | update | Review F-3: `extremum` liefert das gewählte Argument, auch nach `DECIMAL` gewandelt, ohne Stellenprüfung |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/DecimalListEvaluationTest.kt` | update | Der Fall „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ prüft gelesene 39 Stellen und ein Literal mit 39 Stellen als `EVALUATION_ERROR`; nach `SPEC-460` Nr. 7 a) sind beide kein berechneter Wert. Er geht in einen Fall mit der Matrix E auf (Fall → Ziel) |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ModellWelt.kt` | update | Der Objektport bekommt einen Relationsspeicher und die Welt eine Ablage von Objekten und Relationen, damit `deleteRelation` und `update` mit `removeRelations` über `DefaultAuthorizationStep` und `TenantModelPolicy` laufen |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ModellRelationEntfernenTest.kt` | create | Matrix D: Entfernen einer unbekannten Relation über den Objektport mit der Policy des Mandanten |
 
 **Messung gegen den Ist-Stand am Start (2026-12-19, `main` auf 19b9dbe8a):**
 
@@ -205,6 +236,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
+| `DecimalListEvaluationTest` „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ | `DecimalListEvaluationTest` „gelesene und durchgereichte 39 Stellen sind ein Wert, berechnete ueber 38 ein Fehler“ | Ziel hält das Schreiben von 38 Stellen und den berechneten Fehler; gelesene 39 Stellen und das Literal ändern die Erwartung nach `SPEC-460` Nr. 7 a) |
 
 ### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
 
@@ -282,6 +314,64 @@ fremd; Ziel nicht geprüft (`?: return null` am Ziel entfernt): C3 unbekannt und
 (`explicit`, `relation.`, `attribute.` als Ausnahme, `relationTypeId`, `targetId`): C2 bzw. C3, darunter E35. Im
 Testkit je eingespielte Verletzung (Identität bzw. Ziel nicht geprüft) `POL-CT-24` bzw. `POL-CT-25` in
 `PolicyViolationTest`.
+
+**C-Typ — Typ des gefundenen Objekts** (`ModelInputDecisionTest`; `SPEC-382` Nr. 1 c) und h) in der Fassung von
+237921f63):
+
+| Teil | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| C1 Identität | kein Objekt `identity`, aber ein Objekt anderen Typs (`org_unit`) mit der `identityId` als Kennung | `DENY` wie nicht vorhanden, unter einer Erlaubnis ohne Bezug zur Identität | `SPEC-382` Nr. 1 c) |
+| C3 Ziel | `relation.create` mit Erlaubnis „Ziel jedes“; unter der `targetId` liegt ein Objekt vom Typ der Ressource (`document`), keins vom Zieltyp der Relationsart (`org_unit`) | `DENY` wie nicht vorhanden | `SPEC-382` Nr. 1 h) |
+
+Rot unter: `FIND-OHNE-TYP` (die Identität wird unter jedem Typ gesucht): C1; `ZIELTYP-AUS-RESSOURCE` (das Ziel wird
+unter `resource.typeId` statt unter dem Zieltyp der Relationsart gesucht): C3.
+
+**Suche nach jedem Erzeuger von Policy-Fragen (Review F-1, 2026-12-19):** `grep -rn "Question(" … src/main` außerhalb
+der Testkits und `grep` nach `"relation.create"`, `"relation.delete"`, `explicit` in `blf-engine`, `blf-security`,
+`blf-process`, `blf-catalog` und `iam`. Fragen `relation.*` stellt allein `ObjectRelationWriter`: `addition` stets mit
+`relationTypeId` und `targetId` aus dem Befehl, `removal` mit `targetId = relation?.targetId` — ohne gefundene Relation
+ohne Ziel. Diese Wege erreichen `removal` ohne Relation: `deleteRelation` mit unbekannter `relationId` und mit nicht
+deklarierter `relationTypeId`, `update` mit einer `removeRelations`-Kennung, die im Mandanten fehlt oder an einer
+anderen Quelle hängt. `explicit` setzt kein Erzeuger im Hauptquelltext (allein `CommandRecordJson` liest es aus einer
+Aufzeichnung zurück). Befehle eines Prozesses (`ObjectProcessRelationCommands`) fragen die Policy nicht. Die
+Wiederholung eines `commandId` (`ObjectCommandLedger`) fragt die aufgezeichneten Fragen erneut; aufgezeichnet wird nur
+ein erfolgreicher Befehl, und jeder Weg ohne Relation endet vorher mit einer Abweisung.
+
+**D — Entfernen einer unbekannten Relation** (`ModellRelationEntfernenTest`, `ObjectComponent` mit
+`DefaultAuthorizationStep` und `TenantModelPolicy`, Relation `document_unit` von `policy_document` nach `org_unit`).
+Je Weg drei Stände der Erlaubnis `object.read` am Quelltyp; `relation.delete` ist in jedem Stand erlaubt, damit die
+Antwort allein an der Typfrage hängt, und in einem weiteren Stand allein `relation.delete` ohne Lesen:
+
+| Weg | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| `deleteRelation`, unbekannte `relationId` | `object.read` am Typ ohne Bedingung | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 4 e), `SPEC-126` |
+| dto. | `object.read` am Typ mit Bedingung (eingeschränkt) | `ACCESS_DENIED` | `SPEC-126` |
+| dto. | kein `object.read`, nur `relation.delete` | `ACCESS_DENIED` | `SPEC-126` |
+| `deleteRelation`, nicht deklarierte `relationTypeId` | `object.read` und `relation.delete` an `policy_document` | `ACCESS_DENIED` (Typentscheidung über einen Typ ohne Erlaubnis, Deny-by-default) | `SPEC-126` |
+| `update` mit `removeRelations`, Kennung fehlt im Mandanten | `object.update` am Objekt, `object.read` am Typ ohne Bedingung | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 2 c), Nr. 4 e) |
+| dto., Relation hängt an einer anderen Quelle | dto. | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 2 c) |
+| dto., Kennung fehlt | `object.update`, kein `object.read` | `ACCESS_DENIED` | `SPEC-126` |
+| Gegenprobe: `deleteRelation` einer vorhandenen Relation | `object.read` an Quelle und Ziel, `relation.delete` | gelöscht; die Frage `relation.delete` nennt `targetId` | `SPEC-382` Nr. 1 h) |
+
+Rot unter: `LOESCHFRAGE-OHNE-ZIEL` (die Frage `relation.delete` auch ohne Relation, `targetId = null`): jede Zelle ohne
+Relation endet mit `IllegalArgumentException`. `TYPFRAGE-FEHLT` (keine Typfrage ohne Relation): die Zellen „kein
+`object.read`“ und „eingeschränkt“ ergeben `OBJECT_NOT_FOUND`.
+
+**E — gelesene und durchgereichte Werte der Engine** (`DecimalListEvaluationTest`, Liste über einen Pfad, Attribut
+`amounts` mit `precision` 39):
+
+| Ausdruck | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| gelesene Liste | 38 bzw. 39 Stellen | Wert; geschrieben in `precision` 39 | `SPEC-460` Nr. 7 a), c) |
+| Literal `DECIMAL` | 39 Stellen | Wert (kein berechneter Wert) | `SPEC-460` Nr. 7 a) |
+| `if(true, liste, liste)`, `coalesce(liste, liste)` | 39 Stellen | Wert | `SPEC-460` Nr. 7 a) |
+| `min(liste)`, `max(liste)` | 39 Stellen | Element als `DECIMAL` | `SPEC-460` Nr. 7 a) |
+| `max(Literal 39 Stellen, 1)` | mit `INTEGER` gemischt | `DECIMAL` mit 39 Stellen | `SPEC-460` Nr. 7 a) |
+| `add(max(liste), 0)`, `add(Literal, 0)` | 39 Stellen | `EVALUATION_ERROR` | `SPEC-460` Nr. 7 a) |
+
+Rot unter: `KNOTEN-STELLEN` (Stellenprüfung in `ExpressionBudget.value`): gelesene Liste, Literal, `if`, `coalesce`;
+`EXTREMUM-LISTE` (Element von `min`/`max` über `decimal`): `min(liste)`, `max(liste)`; `EXTREMUM-ARGUMENTE` (gemischtes
+Ergebnis über `decimal`): `max(Literal, 1)`.
 
 **Befund vor dem Code — „laufen gegen `blf-policy`“:** Die Fälle des Testkits für `PolicyPort` laufen gegen das
 gebundene Double und das Verbraucher-Beispiel; ein Läufer gegen `TenantModelPolicy` besteht im Repository für keinen
@@ -372,6 +462,12 @@ dasteht.
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
   einen Fall unter einem Verbot (aus
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §6).
+- Offener Punkt (Review F-2): Ein Läufer der `POL-CT`-Fixtures gegen `TenantModelPolicy` fehlt; die Fitness Function
+  von [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) („gegen jede Umsetzung“) hat für `blf-policy` keinen
+  Träger. Den Träger mit Kennung legt die Closure an.
+- Ohne die Frage `relation.delete` bei unbekannter Relation antwortet der Port einem Principal mit uneingeschränktem
+  Lesen des Typs und ohne `relation.delete` mit `OBJECT_NOT_FOUND` statt `ACCESS_DENIED`. Das folgt `SPEC-126`;
+  Matrix D hält beide Stände.
 
 ## 7. Closure-Notiz
 
