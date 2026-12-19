@@ -1812,7 +1812,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der vier Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
-   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
+   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId` | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -4836,8 +4836,8 @@ Policy.
        `null`, ein berechnetes Attribut beim Zurückschreiben, `$id` beim Anlegen;
      - (2) eine Kantenmenge, wenn die Transaktion in ihr eine Relation anzulegen oder zu entfernen verlangt, auch
        beim Löschen eines Objekts (SPEC-125 j)), zu einer ihrer Relationen einen Ruheeintrag anlegt, erneuert oder
-       entfernt, auch durch Bestätigen, oder einen Datensatz eines Zugriffs anlegt oder ändert, dessen Beziehung ihr
-       Objekt als Quelle hat (SPEC-424 Nr. 1 g));
+       entfernt, auch durch Bestätigen, oder einen Datensatz eines Zugriffs anlegt, ändert oder entfallen lässt, auch
+       beim Löschen der Identität, dessen Beziehung ihr Objekt als Quelle hat (SPEC-424 Nr. 1 g));
      - (3) eine Zuweisungslage, wenn die Transaktion eine solche Zuweisung anzulegen, beginnen zu lassen, zu
        verlängern, zu verkürzen oder zu beenden verlangt;
      - (4) eine Verknüpfungslage, wenn die Transaktion eine Verknüpfung der Identität anlegt, ändert oder entfernt
@@ -4882,8 +4882,9 @@ Policy.
      - die Zugriffsschranke im `MutationGuard` (SPEC-424 Nr. 2) und SPEC-424 Nr. 5 a): die Angebotslage der Art bei
        jeder Beziehung dieser Art, auch wenn kein Angebot besteht, die Felder `approvalRequired`, `identityKinds` und
        `maxAccessDays` des Angebots als Positionen des Angebots, auch wenn zwei Personen sie freigeben, die Art der
-       Identität als ihre Position und der bestehende oder vorgemerkte Zugriff als Kantenmenge der Quelle der
-       Beziehung, der Identität oder des Zielobjekts (`max` je Quelle, SPEC-424 Nr. 3);
+       Identität als ihre Position und der bestehende oder vorgemerkte Zugriff als die eine Kantenmenge (Quelle, R)
+       der Beziehung, also der Identität, wenn sie Quelle ist, sonst des Zielobjekts (`max` gilt je Quelle,
+       SPEC-253 Nr. 2; vorgemerkte Zugriffe zählen dafür, SPEC-424 Nr. 3);
      - die Prüfung geführter Attribute (SPEC-356 Nr. 7): die Verknüpfungslage der Identität bei jedem Befehl, der ein
        Attribut der Identität schreibt;
      - die Entscheidung der Policy für ein geschütztes Merkmal (SPEC-382 Nr. 5 f)): die Positionen von Ressource und
@@ -4953,8 +4954,8 @@ Policy.
      zählen bei jedem Entstehen, die eigene Umsetzung so bei jedem Befehl, der ein geschütztes Merkmal ändert. Scheitert
      ein Schritt schon nach SPEC-401 Nr. 4 g), bleibt es dabei. `unknown` wandert wie jeder Eintrag: Entzieht eine
      Instanz mit `unknown` nach Nr. 8, vereinigt ihr Befehl `unknown` in den geschriebenen Stand, auch eines nach der
-     Einrichtung angelegten Objekts. `CAUSES_UNKNOWN` und `blf.causes.unknown` zählen beim Entstehen von `unknown` (Nr.
-     8 und j) und oben), nicht bei seiner Weitergabe durch Lesen, Vereinigen oder einen Befehl.
+     Einrichtung angelegten Objekts. `CAUSES_UNKNOWN` und `blf.causes.unknown` zählen beim Entstehen von `unknown`
+     (Nr. 8 und j) und oben), nicht bei seiner Weitergabe durch Lesen, Vereinigen oder einen Befehl.
    - j) **Einrichtung:** Die Einrichtung ist ein Upgrade der Datenhaltung wie das der Versionsherkunft (SPEC-256 Nr. 2
      c)). Nachdem es den Speicher der Träger angelegt hat, ruft es je Mandant in einer Transaktion für jeden Typ des
      Snapshots `StandCauseStore.recordSetup` (SPEC-441 Nr. 4 g) (1)); kein anderer Weg kennzeichnet einen Träger. Der
@@ -11225,16 +11226,19 @@ SPEC-041 d) und die Stelle, die ihre Abweisung als Abweisung beim Laden auswerte
 - b) **Grenze:** Ob Code in diesen Zonen auf einem anderen Thread eine Prüfung beim Laden innerhalb eines Vorgangs
   erreicht, sieht `architecture-check` nicht; das hält das Review.
 
-`ARCH-NEG-41` Eine Kotlin-Hauptquelle außerhalb des Pakets des Schreibers der Zugriffsdatensätze in
-`open-iam-access` und außerhalb der Schemadeklaration des Moduls nennt die Tabelle `iam_access_grant` oder die Satzart
-ihres `RecordStore`, gleich in welcher Groß- und Kleinschreibung, als Literal, als Konstante oder in einem SQL-Text;
-Regel nach SPEC-424 Nr. 1 g).
+`ARCH-NEG-41` Eine Datei eines Hauptquellsatzes (Kotlin, Java, Ressourcen) außerhalb der Zonen nennt den
+Tabellennamen `iam_access_grant`, mit dem `RecordStore` den Datensatz adressiert (`table`), gleich in welcher Groß-
+und Kleinschreibung, als Literal, als Konstante oder in einem SQL-Text; Regel nach SPEC-424 Nr. 1 g). Zonen ohne
+Befund: das Paket des Schreibers `io.github.pt9912.openiam.iam.access.grant` und das Paket der Schemadeklaration
+`io.github.pt9912.openiam.iam.access.schema`, je als Pfadteil mit abschließendem Trennzeichen.
 
-`ARCH-NEG-42` Wie `ARCH-NEG-41` für die Tabelle `iam_source_link` und den Schreiber der Verknüpfungen in
-`open-iam-identity`; Regel nach SPEC-362 Nr. 4 e).
+`ARCH-NEG-42` Wie `ARCH-NEG-41` für den Tabellennamen `iam_source_link`; Zonen ohne Befund: die Pakete
+`io.github.pt9912.openiam.iam.identity.sourcelink` und `io.github.pt9912.openiam.iam.identity.schema`; Regel nach
+SPEC-362 Nr. 4 e).
 
-**Für beide Fälle:** Testquellen sind ausgenommen. a-check meldet je Fundstelle `pfad:zeile: regel`. Grenze: Einen zur
-Laufzeit zusammengesetzten Namen sieht das Textmuster nicht; das hält das Review.
+**Für beide Fälle:** Testquellen sind ausgenommen. a-check meldet je Fundstelle `pfad:zeile: regel`. Der Schreiber
+führt den Namen nur als `private` Konstante. Grenzen, die das Review hält: ein zur Laufzeit zusammengesetzter Name
+und ein Bezug von außen auf eine Konstante, die der Schreiber entgegen dieser Regel nicht `private` führt.
 
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
@@ -11264,8 +11268,8 @@ Laufzeit zusammengesetzten Namen sieht das Textmuster nicht; das hält das Revie
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
-| `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
-| `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
+| `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
+| `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -12124,7 +12128,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-50 | THR-050 | Selbstbenennung als Verantwortliche und Prüfende auf jedem Weg, auch über zweiten Principal, Dienstidentität und das Freigeben einer Benennung | `SELF_APPOINTMENT_REJECTED`, auditiert, keine Benennung | beide |
 | SEC-51 | THR-046 | Beziehungen an ein fremdes Ziel hängen, Erlaubnis ohne Angabe zum Ziel, Beziehung beim Anlegen eines Objekts | `ACCESS_DENIED` bzw. `POLICY_RELATION_TARGET_MISSING`, keine Beziehung | beide |
 | SEC-52 | THR-051 | Prozessdefinition mit einer Unterschrift, derselben Person oder nach der Freigabe geändert, Befehl außerhalb der Menge, Definition über Konfiguration, Objektport oder Prozess-Adapter, `SystemContext` bzw. `issuer = "system"` an einem Driving Port, `ProcessCommands` nach dem Schritt | `RULE_PACKAGE_NOT_APPROVED`, `RULE_PACKAGE_INTEGRITY_FAILED`, `PROCESS_DEFINITION_INVALID` bzw. `ACCESS_DENIED`; keine Instanz, keine Wirkung, auditiert | beide |
-| SEC-53 | THR-046 | Auslösende Person lässt die Verarbeitung für sich handeln: Rolle, Anfrage, Genehmigung, Abgleichsmerkmal, berechnete Attribute, Zusammenwirken mit zweiter Person, unbeteiligte Änderung neben einem Vermerk; gelesene Stände nach SPEC-402 Nr. 7: direkt und über Relationen gelesen, `RelationChanged.v2`, fremd überschrieben, gleicher Wert auch pseudonymisiert und nach einem Schlüsselwechsel, eigene Prozessschreibung aus einer Pfadlesung auch mit gleichem Wert nach fremder Zwischenversion, berechnetes Attribut ohne Formänderung und nicht gewählter Zweig, beendete eigene Rolle in Funktionstrennung, Ruheeintrag angelegt, bestätigt und entfernt, nebenläufige Relation zwischen Lesen und Träger, neue Relationsart, `EMIT_EVENT`, Entzug mit `unknown`; Träger nach SPEC-402 Nr. 7: (a) Bestand: U setzt vor der Einrichtung ein Attribut bzw. eine Relation an der eigenen Identität, nach der Einrichtung schreibt X denselben Wert ohne Version bzw. legt eine weitere Relation der Art an, eine Instanz liest den Stand; (b) Relation über `ObjectWriter.apply` anlegen, die besteht, und entfernen, die fehlt (`NO_EFFECT`); (c) `DormantRelationWriter` mit `CREATE`, `RENEW` und `REMOVE`, beim Austritt, durch Bestätigen und beim Ende ohne Bestätigung; (d) Zuweisungsschranke ohne Wirkung (Verlängern auf dasselbe Ende, Beenden einer beendeten Zuweisung); (e) U entfernt die eigene Relation einer Art mit `max` 1, ein Prozess legt für U mit `CREATE_RELATION` bzw. `REPLACE_RELATION` eine neue an, auch auf ein Ziel, das U angelegt hat; (f) Ersatz nach h): Position, die die Anlage durch U nicht nennt, an einem später angelegten Objekt, eine Instanz liest sie; (g) Einrichtung mit zwei Mandanten und mehreren Objekten; (h) Angebot ohne `approvalRequired`, Art mit `max` 1, ein vorgemerkter Zugriff einer anderen Identität, U entzieht ihn mit `revoke`, ein Prozess aus Vs Ereignis legt die Beziehung für U an, einmal mit der Identität als Quelle, einmal mit dem Zielobjekt als Quelle; Einheitsfälle je Weg des Schreibers der Zugriffsdatensätze (SPEC-424 Nr. 1 g)), darunter `TARGET_DELETED` an einem vorgemerkten Zugriff, Verlängerung, `DIRECT` und `REVOKED`; (i) U setzt ein Attribut der Ressource, das die Bedingung der Policy für den Prozess liest, der Prozess ändert danach ein geschütztes Merkmal einer Identität von U, einmal mit der ausgelieferten Policy, einmal mit einer eigenen Umsetzung des `PolicyPort`; (j) U schlägt `DELETE` des Angebots der Art vor bzw. `approvalRequired = false`, A gibt frei, ein Prozess aus Vs Ereignis legt die Beziehung für U an; (k) die Quelle führt ein Attribut der Identität von U, aus dessen Wert eine Rolle folgt, U entknüpft sie, ein Prozess aus Vs Ereignis schreibt das Attribut; Einheitsfälle je Weg des Schreibers der Verknüpfungen (SPEC-362 Nr. 4 e)) | `OWN_ADVANTAGE_REJECTED`, `FOUR_EYES_VIOLATION` bzw. `ACCESS_DENIED`; weder Recht noch Rolle; die abgewiesene Eingabe wirkt nicht ohne Neuschreiben durch Unbeteiligte; je Fall eine rote Mutation; neue Relationsart ohne `unknown`; (a) die Menge ist `unknown` ∪ {X}, der Befehl unterbleibt, die Instanz endet `FAILED` mit `CAUSES_MISSING`, rot unter „Anlegen ohne Ersatzmenge“; (b) die Kantenmenge enthält die `causes`, rot unter „bei `NO_EFFECT` nicht vereinigen“; (c) die Kantenmenge enthält je Weg die `causes`, rot unter „`RENEW` vereinigt nicht“ und „Ende ohne Bestätigung vereinigt nicht“; (d) die Zuweisungslage enthält die `causes`, rot unter „Schranke vereinigt nur bei Wirkung“; (e) `OWN_ADVANTAGE_REJECTED`, rot unter „Handler vereinigt die geprüfte Kantenmenge nicht“ und „`$id` des Ziels nicht“; (f) `OWN_ADVANTAGE_REJECTED`, rot unter „Ersatz ohne `$id`“; (g) `$id` je Objekt `unknown`, je Mandant genau ein `CAUSES_UNKNOWN`, `blf.causes.unknown` je Mandant um eins, rot unter „Ereignis je Objekt“ und „Einrichtungsstand fehlt“; (h) beide Richtungen `OWN_ADVANTAGE_REJECTED`, rot unter „vereinigt in die Kantenmenge der Identität statt der Quelle“, je Weg rot unter „Weg vereinigt nicht“; (i) ausgeliefert `OWN_ADVANTAGE_REJECTED`, rot unter „Positionen der Bedingung nicht vereinigt“ und „`target.path` ohne Kantenmengen“; eigene Umsetzung `CAUSES_MISSING` und `blf.causes.unknown` um eins, rot unter „ohne `unknown`“ und „ohne Zählung“; (j) beide `OWN_ADVANTAGE_REJECTED`, rot unter „Suche nach dem Angebot ohne Menge“; (k) `OWN_ADVANTAGE_REJECTED`, rot unter „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest die Verknüpfungslage nicht“, je Weg rot unter „Weg vereinigt nicht“, beim Anwenden aus der Ablage `unknown` und gezählt | beide |
+| SEC-53 | THR-046 | Auslösende Person lässt die Verarbeitung für sich handeln: Rolle, Anfrage, Genehmigung, Abgleichsmerkmal, berechnete Attribute, Zusammenwirken mit zweiter Person, unbeteiligte Änderung neben einem Vermerk; gelesene Stände nach SPEC-402 Nr. 7: direkt und über Relationen gelesen, `RelationChanged.v2`, fremd überschrieben, gleicher Wert auch pseudonymisiert und nach einem Schlüsselwechsel, eigene Prozessschreibung aus einer Pfadlesung auch mit gleichem Wert nach fremder Zwischenversion, berechnetes Attribut ohne Formänderung und nicht gewählter Zweig, beendete eigene Rolle in Funktionstrennung, Ruheeintrag angelegt, bestätigt und entfernt, nebenläufige Relation zwischen Lesen und Träger, neue Relationsart, `EMIT_EVENT`, Entzug mit `unknown`; Träger nach SPEC-402 Nr. 7: (a) Bestand: U setzt vor der Einrichtung ein Attribut bzw. eine Relation an der eigenen Identität, nach der Einrichtung schreibt X denselben Wert ohne Version bzw. legt eine weitere Relation der Art an, eine Instanz liest den Stand; (b) Relation über `ObjectWriter.apply` anlegen, die besteht, und entfernen, die fehlt (`NO_EFFECT`); (c) `DormantRelationWriter` mit `CREATE`, `RENEW` und `REMOVE`, beim Austritt, durch Bestätigen und beim Ende ohne Bestätigung; (d) Zuweisungsschranke ohne Wirkung (Verlängern auf dasselbe Ende, Beenden einer beendeten Zuweisung); (e) U entfernt die eigene Relation einer Art mit `max` 1, ein Prozess legt für U mit `CREATE_RELATION` bzw. `REPLACE_RELATION` eine neue an, auch auf ein Ziel, das U angelegt hat; (f) Ersatz nach h): Position, die die Anlage durch U nicht nennt, an einem später angelegten Objekt, eine Instanz liest sie; (g) Einrichtung mit zwei Mandanten und mehreren Objekten, in einem davon ein Angebot zur Art R und ein festgehaltener Änderungsvorschlag zur Art R2; (h) Angebot ohne `approvalRequired`, Art mit `max` 1, ein vorgemerkter Zugriff in der Kantenmenge, in der die Beziehung für U entsteht, U entzieht ihn mit `revoke`, ein Prozess aus Vs Ereignis legt die Beziehung für U an: mit der Identität als Quelle ein vorgemerkter Zugriff von U auf ein anderes Zielobjekt (`max` an der Identität von U), mit dem Zielobjekt als Quelle der vorgemerkte Zugriff einer anderen Identität auf das Zielobjekt (`max` am Zielobjekt); Einheitsfälle je Weg des Schreibers der Zugriffsdatensätze (SPEC-424 Nr. 1 g)), darunter `TARGET_DELETED` an einem vorgemerkten Zugriff, Verlängerung, `DIRECT` und `REVOKED`; (i) U setzt ein Attribut der Ressource, das die Bedingung der Policy für den Prozess liest, der Prozess ändert danach ein geschütztes Merkmal einer Identität von U, einmal mit der ausgelieferten Policy, einmal mit einer eigenen Umsetzung des `PolicyPort`; (j) U schlägt `DELETE` des Angebots der Art vor bzw. `approvalRequired = false`, A gibt frei, ein Prozess aus Vs Ereignis legt die Beziehung für U an; (k) die Quelle führt ein Attribut der Identität von U, aus dessen Wert eine Rolle folgt, U entknüpft sie, ein Prozess aus Vs Ereignis schreibt das Attribut; Einheitsfälle je Weg des Schreibers der Verknüpfungen (SPEC-362 Nr. 4 e)) | `OWN_ADVANTAGE_REJECTED`, `FOUR_EYES_VIOLATION` bzw. `ACCESS_DENIED`; weder Recht noch Rolle; die abgewiesene Eingabe wirkt nicht ohne Neuschreiben durch Unbeteiligte; je Fall eine rote Mutation; neue Relationsart ohne `unknown`; (a) die Menge ist `unknown` ∪ {X}, der Befehl unterbleibt, die Instanz endet `FAILED` mit `CAUSES_MISSING`, rot unter „Anlegen ohne Ersatzmenge“; (b) die Kantenmenge enthält die `causes`, rot unter „bei `NO_EFFECT` nicht vereinigen“; (c) die Kantenmenge enthält je Weg die `causes`, rot unter „`RENEW` vereinigt nicht“ und „Ende ohne Bestätigung vereinigt nicht“; (d) die Zuweisungslage enthält die `causes`, rot unter „Schranke vereinigt nur bei Wirkung“; (e) `OWN_ADVANTAGE_REJECTED`, rot unter „Handler vereinigt die geprüfte Kantenmenge nicht“ und „`$id` des Ziels nicht“; (f) `OWN_ADVANTAGE_REJECTED`, rot unter „Ersatz ohne `$id`“; (g) `$id` je Objekt `unknown`, je Mandant genau ein `CAUSES_UNKNOWN`, `blf.causes.unknown` je Mandant um eins, rot unter „Ereignis je Objekt“ und „Einrichtungsstand fehlt“, `Offers` von R und R2 `unknown`, rot unter „Einrichtung vereinigt nicht in die Angebotslage“; (h) beide Richtungen `OWN_ADVANTAGE_REJECTED`, rot unter „vereinigt in die Kantenmenge der Identität statt der Quelle“, je Weg rot unter „Weg vereinigt nicht“; (i) ausgeliefert `OWN_ADVANTAGE_REJECTED`, rot unter „Positionen der Bedingung nicht vereinigt“ und „`target.path` ohne Kantenmengen“; eigene Umsetzung `CAUSES_MISSING` und `blf.causes.unknown` um eins, rot unter „ohne `unknown`“ und „ohne Zählung“; (j) beide `OWN_ADVANTAGE_REJECTED`, rot unter „Suche nach dem Angebot ohne Menge“; (k) `OWN_ADVANTAGE_REJECTED`, rot unter „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest die Verknüpfungslage nicht“, je Weg rot unter „Weg vereinigt nicht“, beim Anwenden aus der Ablage `unknown` und gezählt | beide |
 | SEC-54 | THR-051 | Entzug durch Prozesse an Zuweisungen von Hand, aus Anfragen, aus anderen Paketen und verlängerten; Entfernen vom Framework geführter Relationen; Entzug, der ein Verbot gegen die auslösende Person aufhebt; Anfrage für sie ohne `approvalRequired` und eigene Entscheidung darüber | Ohne Wirkung bzw. `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `FOUR_EYES_VIOLATION`; auditiert, keine fremde Zuweisung beendet | beide |
 | SEC-55 | THR-046 | Bestätigen unbestimmter Werte durch die auslösende Person, ihren zweiten Principal, ohne Berechtigung, ohne Leserecht, ohne Identität, aus einem anderen Mandanten, veraltet, zum eigenen Vorteil und wiederholt | `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`, wie nicht vorhanden, `UNDETERMINED_VALUE_CHANGED`, `OWN_ADVANTAGE_REJECTED`; höchstens eine Wirkung; kein Wert in Audit und Log | beide |
 | SEC-56 | THR-046 | Konten und Zuordnungen in Zielen für die eigene bzw. auslösende Person über Attribute, Beziehungen, Anlage, Prozess, Lauf, Neuberechnung und Rollenänderung | `OWN_ADVANTAGE_REJECTED`, weder Auftrag noch Konto oder Zuordnung | beide |
@@ -19593,7 +19597,10 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
      zu lassen, zu verlängern, zu verkürzen oder zu beenden verlangt, auch ohne Wirkung, vereinigt im selben Commit
      ihre `causes` über `StandCauseStore.unite` in die Zuweisungslage `(identityId, roleId)`. Bei einem Befehl eines
      Prozesses sind das die Urheber seiner Wirkung, vereinigt mit den Mengen der Zuweisungslagen, die e) und g) an
-     jeder Identität der Person lesen; h) und j) prüfen mit dieser Vereinigung (SPEC-402 Nr. 7 f)).
+     jeder Identität der Person lesen; h) und j) prüfen mit dieser Vereinigung (SPEC-402 Nr. 7 f)). Ein Weg aus
+     einem anderen Modul übergibt die `causes` seiner Transaktion als Parameter: `AssignmentGate` je schreibender
+     Operation (`REQUEST_EXECUTION` bzw. `RECERTIFICATION`), `IdentityLifecycleParticipant.firstActivation` und
+     `exit` (SPEC-341 Nr. 10 c)) und `replayDeletion`.
 
    Zuweisung, Relation (bei `ACTIVE`), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die
    Provisionierungsaufträge (SPEC-225 Nr. 3) entstehen gemeinsam oder gar nicht (SPEC-026).
@@ -20090,7 +20097,9 @@ bis g) und [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit
      `REVOKED`, soweit nicht ein anderer Grund gilt. Entfernt ein Anwendungsfall dieser Spezifikation einen Zugriff,
      entfernt er alle seine Instanzen.
    - e) `open-iam-access` stellt `open-iam-governance` den Vertrag `AccessGate` bereit (Ausführen von Anfragen, Entzug
-     durch Kampagnen, Halter offener Anfragen); er ist dort deklariert und implementiert und kein Driving Port. Das
+     durch Kampagnen, Halter offener Anfragen); er ist dort deklariert und implementiert und kein Driving Port. Jede
+     schreibende Operation nimmt `causes: CauseSet` der aufrufenden Transaktion (`REQUEST_EXECUTION` bzw.
+     `RECERTIFICATION`, SPEC-402 Nr. 2) und gibt sie an den Schreiber nach g). Das
      Modul implementiert `MutationGuard` (SPEC-366 Nr. 1 a)) und `MutationParticipant` (SPEC-341 Nr. 1 c)); ist
      `access_offer` registriert und fehlt eine der beiden Implementierungen, scheitert die Initialisierung mit
      `PORT_NOT_CONFIGURED`; für das Anwenden des Löschprotokolls gilt zudem SPEC-125 g) (8).
@@ -20101,13 +20110,24 @@ bis g) und [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit
    - g) **Schreiber und Urheber** (SPEC-402 Nr. 7 a) und g)): `iam_access_grant` ändert allein der Schreiber der
      Zugriffsdatensätze in `open-iam-access`. Er nimmt das `CauseSet` als Pflichtangabe und vereinigt es in derselben
      Transaktion in die Kantenmenge der Quelle der Beziehung, die der Datensatz nennt: der Identität, wenn sie Quelle
-     ist, sonst des Zielobjekts. Jeder Weg geht über ihn, abschließend: Vormerken bei der Ausführung einer Anfrage
-     (SPEC-425), `DIRECT` nach c), Beginn durch die Zeitsteuerung und die erste Aktivierung (Nr. 4), Verlängerung
-     (SPEC-425 Nr. 2 a), SPEC-315 Nr. 3), `revoke` (Nr. 4 a)), Ablauf, Lebenszyklus (Nr. 6 a)), Rezertifizierung
-     (SPEC-312), `TARGET_DELETED` (Nr. 6 c)), `REVOKED` nach d), Löschen der Identität (Nr. 6 b)) und Nachholen nach
-     einem Restore (SPEC-315 Nr. 7). Urheber je Weg sind die der Zuweisungsschranke für denselben Weg einer Zuweisung
-     (SPEC-309 Nr. 3 k)), bei `TARGET_DELETED` und beim Löschen der Identität die der Löschung, bei `DIRECT` und
-     `REVOKED` die der Änderung der Beziehung. Den einzigen Schreiber hält `ARCH-NEG-41` (SPEC-082).
+     ist, sonst des Zielobjekts. Jeder Weg, der einen Datensatz anlegt, ändert oder entfallen lässt, geht über ihn,
+     abschließend:
+     - (1) Ausführung einer Anfrage (SPEC-425): Vormerken, Anlegen mit `ACTIVE` und Entzug durch eine Anfrage
+       `REVOKE`, auch an einem vorgemerkten Zugriff;
+     - (2) `DIRECT` nach c) und `REVOKED` nach d);
+     - (3) Beginn durch die Zeitsteuerung und die erste Aktivierung (Nr. 4), Verlängerung (SPEC-425 Nr. 2 a),
+       SPEC-315 Nr. 3), `revoke` (Nr. 4 a)), Ablauf;
+     - (4) Lebenszyklus (Nr. 6 a)), Rezertifizierung (SPEC-312), `TARGET_DELETED` (Nr. 6 c)), Löschen der Identität
+       (Nr. 6 b)), auch beim Anwenden des Löschprotokolls (SPEC-125 g)), und Nachholen nach einem Restore (SPEC-315
+       Nr. 7).
+
+     Das Löschen des Mandanten entfernt Datensätze und Träger zusammen (SPEC-441 Nr. 4 g) (4)) und vereinigt nichts.
+     Urheber je Weg sind die `causes` der Transaktion des Wegs nach SPEC-402 Nr. 2: bei (1) `REQUEST_EXECUTION`, bei
+     (2) die der Änderung der Beziehung, bei (3) die der Zeile `SCHEDULE` bzw. des Commands, bei (4) die des
+     Übergangs, der Kampagne bzw. der Löschung, beim Anwenden des Löschprotokolls dessen `causes` mit `unknown`. Ein
+     Weg aus einem anderen Modul übergibt sie als Parameter: `AccessGate` je Operation (e)),
+     `IdentityLifecycleParticipant.firstActivation` und `exit` (SPEC-341 Nr. 10 c)) und `replayDeletion`. Den
+     einzigen Schreiber hält `ARCH-NEG-41` (SPEC-082).
 2. **Zugriffsschranke:** Eine Beziehung der Art eines wirksamen Angebots, die nicht über `AccessGate`, die Zeitsteuerung
    oder die erste Aktivierung (Nr. 4) entsteht, prüft das Framework nach `relation.create` und der Versionsprüfung in
    der Transaktion, auf jedem Weg: Relationsports, Anlage oder Änderung eines Objekts mit Beziehungen, `APPLY_COMMAND`,
@@ -22065,8 +22085,8 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
 
       ```text
       IdentityLifecycleParticipant {
-        firstActivation(tx, tenantId, identityId)
-        exit(tx, tenantId, identityId)
+        firstActivation(tx, tenantId, identityId, causes: CauseSet)
+        exit(tx, tenantId, identityId, causes: CauseSet)
         securityHold(tx, tenantId, identityId)
         managerChanged(tx, tenantId, identityId, previousManagerId?, managerId?)
         responsibleNamed(tx, tenantId, serviceId, responsibleId, actors[] ActorRecord)
@@ -22075,7 +22095,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
       ```
 
       `firstActivation` ruft `open-iam-identity` beim ersten Übergang nach `ACTIVE`, `exit` beim Übergang nach
-      `DISABLED` mit `LEFT` (jeder Weg, SPEC-224 Nr. 5 a)), `securityHold` beim Übergang nach `DISABLED` mit
+      `DISABLED` mit `LEFT` (jeder Weg, SPEC-224 Nr. 5 a)), beide mit den `causes` des Übergangs (SPEC-402 Nr. 2), die
+      der Teilnehmer an Zuweisungsschranke und Schreiber der Zugriffsdatensätze gibt;
+      `securityHold` beim Übergang nach `DISABLED` mit
       `SECURITY_HOLD`. `managerChanged` nennt bei Setzen, Ändern und Entfernen (auch bei der Anlage) die bisherige und
       die neue Vorgesetzte, die fehlt, wo es keine gab (SPEC-337 Nr. 6). `responsibleNamed` ruft es beim Benennen und
       bei der Anlage mit `responsibleId`; `actors` sind die Handelnden (SPEC-348 Nr. 4), mit denen die Funktionstrennung
@@ -23559,9 +23581,13 @@ Vermerke.
    - e) **Schreiber und Urheber** (SPEC-402 Nr. 7 a) und g)): `iam_source_link` ändert allein der Schreiber der
      Verknüpfungen in `open-iam-identity`. Er nimmt das `CauseSet` als Pflichtangabe und vereinigt es in derselben
      Transaktion in die Verknüpfungslage der Identität. Jeder Weg, der eine Verknüpfung anlegt, ändert oder entfernt,
-     geht über ihn, abschließend: Anlage und Verknüpfung durch einen Lauf (SPEC-359), a) bis c) und das Anwenden nach
-     Nr. 6. Das Anwenden eines Vermerks aus der Ablage vereinigt `unknown`, weil die Ablage keine Handelnden führt
-     (SPEC-402 Nr. 7 i)). Den einzigen Schreiber hält `ARCH-NEG-42` (SPEC-082).
+     geht über ihn, abschließend: ein Lauf (SPEC-359), der eine Verknüpfung anlegt, `missingSince` setzt oder
+     entfernt oder den Suchwert fortschreibt (Nr. 2), a) bis c), auch das Löschen der Identität beim Anwenden des
+     Löschprotokolls, und das Anwenden nach Nr. 6. Urheber sind die `causes` der Transaktion des Wegs (SPEC-402 Nr. 2),
+     beim Anwenden des Löschprotokolls dessen `causes` mit `unknown`. Das Anwenden eines Vermerks aus der Ablage
+     vereinigt `unknown`, weil die Ablage keine Handelnden führt (SPEC-402 Nr. 7 i)). Das Löschen des Mandanten
+     entfernt Verknüpfungen und Träger zusammen und vereinigt nichts. Den einzigen Schreiber hält `ARCH-NEG-42`
+     (SPEC-082).
 5. **Außerhalb der Datenhaltung:** Jedes Entstehen (`SET`) und Ende (`CLEAR`) eines Sperrvermerks, einer Sperre, eines
    Vermerks der Zurückhaltung (SPEC-361 Nr. 3) und einer Ausnehmung (SPEC-364) schreibt das Framework nach dem Commit
    (bei abgeschalteter Ablage nach dem Wiedereinschalten, SPEC-411 Nr. 10) über den Driven Port `DurableMarkArchive` in
@@ -28690,3 +28716,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Urhebermengen gelesener Stände: Anlage eines Objekts legt seine Träger mit den Urhebern der Anlage an, `OPERATION` nur mit Einrichtungsstand des Typs, Kennzeichnung allein über `recordSetup` im Upgrade der Einrichtung zusammen mit dem Einrichtungsstand, Fälle mit Objekt ohne Träger und gekennzeichnetem Objekt ohne Einrichtungsstand, Port der Träger in der Liste der Vertragsfälle (SPEC-402 Nr. 7 h) und j); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-299 Nr. 6) |
 | 2026-12-19 | Bedingungen eines Prozessbefehls außerhalb der Stände: vorgemerkte Zugriffe in der Kantenmenge der Quelle der Beziehung, Verknüpfungslage und Angebotslage als Stände, Schreiber der Zugriffsdatensätze und der Verknüpfungen mit Pflichtangabe, Mengen der Policy-Bedingung und `unknown` einer eigenen Umsetzung, Ausnahmen mit Grund, Grundlagen der Prüfung auf eigene Vorteile, Fälle (h) bis (k), Architekturregeln der beiden Schreiber (SPEC-402 Nr. 7 a), b), f) bis l); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-424 Nr. 1 g) und Nr. 2; SPEC-423 Nr. 4 b); SPEC-356 Nr. 7; SPEC-362 Nr. 4 e); SPEC-382 Nr. 5 f); SPEC-082; SEC-53) |
 | 2026-12-19 | Anwenden des Löschprotokolls: `MutationParticipant.replayDeletion` je Eintrag und Teilnehmer in der Transaktion der Löschung, Ablauf mit Prüfung des Bestehens nach den Sperren, Bindung der Module nach Objekten des Mandanten und je Eintrag nach registrierten Typen und Arten, Urheber `unknown` mit einem `CAUSES_UNKNOWN` je Eintrag, `bootstrap` an jedem Ereignis samt Ausnahmen an den Stellen mit eigenem Handelnden, `ownAudit` für Zuweisung und Zugriff, Lesart zu Konten der gelöschten Identität (SPEC-125 g) (1) und (5) bis (9), j), SPEC-341 Nr. 1 c), SPEC-402 Nr. 2 und Nr. 8, SPEC-428 Nr. 3 und Nr. 8) |
+| 2026-12-19 | Urheber der Schreibwege: Kantenmenge auch beim Entfallen eines Zugriffsdatensatzes, eine Kantenmenge (Quelle, R) mit `max` je Quelle, Wegelisten der Schreiber von Zugriffsdatensätzen und Verknüpfungen abschließend mit Anfragen, Lauf, Löschprotokoll und Mandant, `causes` als Parameter an `AccessGate`, `AssignmentGate`, `firstActivation` und `exit`, Zonen und Grenzen von `ARCH-NEG-41` und `ARCH-NEG-42`, Fälle `SEC-53` (g) und (h) und `PERS-CT-29` mit zwei Mandanten (SPEC-402 Nr. 7 b), f), i); SPEC-424 Nr. 1 e) und g); SPEC-362 Nr. 4 e); SPEC-309 Nr. 3 k); SPEC-341 Nr. 10 c); SPEC-082; SEC-53; SPEC-441 Nr. 9) |
