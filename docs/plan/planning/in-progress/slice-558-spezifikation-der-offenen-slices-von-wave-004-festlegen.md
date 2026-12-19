@@ -47,8 +47,8 @@ Aus diesem Slice, angenommen:
 **Berührte Spec-Stellen** (gegen `git diff main...HEAD` am 2026-12-19 gehalten; je Frage nennt die Spalte
 „Spec-Stelle“ der Fragentabelle in §3 die Nummer):
 
-- Lastenheft 0.110.0: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j),
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) mit Kriterien, Glossar, Historie.
+- Lastenheft 0.110.0: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) mit Kriterien, Glossar, Historie.
 - Spezifikation: `SPEC-004`, `SPEC-057`, `SPEC-082` (`ARCH-NEG-41`, `-42`), `SPEC-085`, `SPEC-087`, `SPEC-107`,
   `SPEC-113`, `SPEC-119`, `SPEC-123` bis `SPEC-125`, `SPEC-128`, `SPEC-129`, `SPEC-137`, `SPEC-172`, `SPEC-204`,
   `SPEC-222`, `SPEC-235`, `SPEC-236`, `SPEC-239`, `SPEC-240`, `SPEC-253`, `SPEC-256`, `SPEC-279`, `SPEC-280`,
@@ -57,10 +57,9 @@ Aus diesem Slice, angenommen:
   `SPEC-365`, `SPEC-366`, `SPEC-368`, `SPEC-382` bis `SPEC-389`, `SPEC-391`, `SPEC-392`, `SPEC-399`, `SPEC-401` bis
   `SPEC-404`, `SPEC-406`, `SPEC-411`, `SPEC-412`, `SPEC-423` bis `SPEC-425`, `SPEC-428`, `SPEC-440`, `SPEC-441`,
   `SPEC-443`, `SPEC-445`, `SPEC-446`, `SPEC-454`, `SPEC-455`, `SPEC-457`, `SPEC-460` bis `SPEC-462`, `SPEC-483`,
-  `SPEC-486`, `SPEC-500`, `SPEC-501`, `SPEC-531`, `SPEC-982` bis `SPEC-984`, `SPEC-992`, `SPEC-993`, `SPEC-994`
-  (neu, mit `CNF-01` bis `CNF-07`), Bedrohungsregister `THR-046` und `SEC-53`, Historie.
-- Sicht: `ARC-002`, `ARC-004`, `ARC-008`, `ARC-060`, `ARC-081`, `ARC-086` bis `ARC-088`, Vertragstabelle und
-  Pflichtverträge.
+  `SPEC-486`, `SPEC-500`, `SPEC-501`, `SPEC-531`, `SPEC-532` Anm. 7 Nr. 1, `SPEC-982` bis `SPEC-984`, `SPEC-992`,
+  `SPEC-993`, `SPEC-994` (neu, mit `CNF-01` bis `CNF-07`), Bedrohungsregister `THR-046` und `SEC-53`, Historie.
+- Sicht: `ARC-002`, `ARC-004`, `ARC-008`, `ARC-086`, `ARC-088`, Vertragstabelle und Pflichtverträge.
 - Gelesen, nicht geändert: `SPEC-465` Nr. 4 (F02), `SPEC-061` (Modul-Abhängigkeitsregeln, CR-Abgleich).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-558`
@@ -87,10 +86,10 @@ nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) mit höchst
 schreibt keinen Code.
 
 **Anlass:** Entscheidung des Operators vom 2026-12-18: Die Spezifikation ist Zielbild, der Code folgt ihr. Die offenen
-Slices der Welle tragen 75 Fragen an die Spezifikation (Tabelle in §3): Lesarten A/B oder 1 bis 3, Stellen, zu denen
-die Spezifikation schweigt, Abweichungen zwischen Spezifikation und Code, Architect-Teile vor dem Code und
-Startbedingungen der Form „der Architect hat die Lesart genannt“. Bisher fiel jede Antwort erst im Bau-Slice; ein
-Durchgang legt sie jetzt vor dem Bau fest.
+Slices der Welle tragen 77 Fragen an die Spezifikation (Tabelle in §3; F76 und F77 kamen im Durchgang hinzu):
+Lesarten A/B oder 1 bis 3, Stellen, zu denen die Spezifikation schweigt, Abweichungen zwischen Spezifikation und Code,
+Architect-Teile vor dem Code und Startbedingungen der Form „der Architect hat die Lesart genannt“. Bisher fiel jede
+Antwort erst im Bau-Slice; ein Durchgang legt sie jetzt vor dem Bau fest.
 
 **Gegenstand:** Gelesen sind die 36 offenen Slices der Welle in `open/` und
 `slice-557` auf dem Zweig `slice-555` (Messbefehl in §3). 17 von ihnen tragen mindestens eine Frage, 20 keine (Liste
@@ -153,13 +152,13 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
 
 ### Liefer-Punkte
 
-- [ ] **Prozesskern** (30 Fragen): entschieden, Herkunfts-Slices `slice-061`, `slice-290`, `slice-434`, `slice-528`,
+- [ ] **Prozesskern** (31 Fragen): entschieden, Herkunfts-Slices `slice-061`, `slice-290`, `slice-434`, `slice-528`,
       `slice-530` und `slice-446` (Nr. 3 und 5) nachgezogen. `slice-297` und `slice-545` verweisen auf die Antworten
       zu `slice-528` b) und d), die sie als Eingang nehmen.
-- [ ] **Policy, Modell, Provisionierung und IAM** (19 Fragen): entschieden, Herkunfts-Slices `slice-365`, `slice-375`,
-      `slice-377`, `slice-378`, `slice-415`, `slice-452`, `slice-435`, `slice-436`, `slice-529`, `slice-446` (Nr. 2,
-      6 und 9) und `slice-448` (Nr. 18) nachgezogen. `slice-412` verweist bei seiner ersten Frage auf die Stelle zu
-      `slice-446` Nr. 2.
+- [ ] **Policy, Modell, Provisionierung und IAM** (20 Fragen): entschieden, Herkunfts-Slices `slice-315`, `slice-365`,
+      `slice-375`, `slice-377`, `slice-378`, `slice-415`, `slice-452`, `slice-435`, `slice-436`, `slice-529`,
+      `slice-446` (Nr. 2, 6 und 9) und `slice-448` (Nr. 18) nachgezogen. `slice-412` verweist bei seiner ersten Frage
+      auf die Stelle zu `slice-446` Nr. 2.
 - [ ] **Persistenz, API, Archiv und Testkit** (26 Fragen): entschieden, Herkunfts-Slices `slice-448` (alle Nummern
       außer 18) und `slice-446` (Nr. 1, 4, 7, 8 und 10) nachgezogen. Die Festlegung zu `slice-557` steht in
       `SPEC-441` Nr. 9; seinen Plan zieht der Architect nach, sobald `slice-555` auf `main` liegt.
@@ -169,10 +168,13 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
 - [ ] Satztabelle: §3 nennt nach dem letzten Spec-Commit jeden neuen oder geänderten Satz der Spezifikation und der
       Sicht mit seinem Ausgang: Frage der Tabelle und Herkunfts-Slice, der ihn als Fall baut, oder Ausnahme mit Grund
       (etwa ein Satz, der allein klarstellt und keinen Fall verlangt).
-- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` nicht. Eine Frage, deren Antwort eine neue Zusage bräuchte, den
-      Wortlaut des Lastenhefts einschränkte oder ihm widerspräche, steht in §6 als Operator-Frage oder CR-Bedarf nach
-      [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md), mit Herkunfts-Slice. Ihre
-      Festlegung folgt erst der Antwort des Operators.
+- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` allein im Commit `cd577baff` (Version 0.110.0,
+      [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m)), mit dem Wortlaut, den der
+      Operator freigegeben hat (Planänderung 2026-12-19, §1). Jede weitere Frage, deren Antwort eine neue Zusage
+      bräuchte, den Wortlaut des Lastenhefts einschränkte oder ihm widerspräche, steht in §6 als Operator-Frage oder
+      CR-Bedarf nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md), mit
+      Herkunfts-Slice; ihre Festlegung folgt erst der Antwort des Operators.
 - [ ] ADR: Eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor, mit den Stellen in `Schärft:` und
       einer Zeile im [ADR-Index](../../adr/README.md). Beispiele sind neue Felder in `blf-api`, ein Zugriff von
       `blf-catalog` auf das Schema, Übergänge der Zustandsmaschine des Auftrags oder eine Ziel-Schnittstelle mit
@@ -226,6 +228,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/open/slice-560-…` | neu | Closure: Träger für N-3 des CR-Abgleichs (§7) |
 | `docs/plan/planning/open/slice-561-…` bis `slice-565-…` | neu | Closure: Bau-Träger der ADRs zu F01b und F01c (§7) |
 | `slice-061`, `slice-315` in `docs/plan/planning/open/`, `wave-004-kern.md` §4 und §5 | update | Closure: Träger und Folge eingetragen |
+| `slice-534` in `docs/plan/planning/open/` | update | Abgrenzung gegen die Bau-Slices der ADRs zu F01b und F01c |
+| `slice-315`, `slice-365`, `slice-366`, `slice-375`, `slice-377`, `slice-378`, `slice-434` bis `slice-436`, `slice-446`, `slice-448`, `slice-452`, `slice-523`, `slice-529`, `slice-545`, `slice-557`, `slice-561` in `docs/plan/planning/open/` | update | Nachzug nach der Verifikation (V-1): offene Wahl, Architect-Teil und bedingte Zeilen durch die festgelegten Stellen ersetzt |
+| `docs/reviews/2026-12-19-slice-558-einordnung-wave-004.md` | neu | Einordnungsbericht des Koordinators als Eingang der Einsortierung nach dem Merge (§7) |
 
 Kein Pfad unter `referenzanwendung/`, kein Code, kein Test: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10
 Nr. 7.
@@ -445,8 +450,8 @@ in der Spezifikation und der Sicht: Verweisform mit `version`, Bedingung am Stan
 Nr. 3, `OnlyByCondition` unter den Pflichtverträgen. Die Lesart über jeden Stand entfällt; der Fall in `slice-530` ist
 umgedreht. F29 und die Operator-Frage in §6 sind angenommen und erledigt.
 
-**Zählung je Gebiet:** PK 30 · PM 12 · PI 7 · PAA 22 · SO 4, zusammen 75. Liefer-Punkt 1 trägt PK (30), Liefer-Punkt 2
-PM und PI (19), Liefer-Punkt 3 PAA und SO (26).
+**Zählung je Gebiet:** PK 31 · PM 12 · PI 8 · PAA 22 · SO 4, zusammen 77. Liefer-Punkt 1 trägt PK (31), Liefer-Punkt 2
+PM und PI (20), Liefer-Punkt 3 PAA und SO (26).
 
 **Herkunfts-Slices ohne offene Spec-Frage (20):** `slice-073`, `slice-168`, `slice-279`, `slice-280`, `slice-289`,
 `slice-296`, `slice-297`, `slice-302`, `slice-303`, `slice-304`, `slice-305`, `slice-308`, `slice-309`, `slice-312`,
@@ -814,7 +819,9 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Jede Frage der Tabelle in §3 hat eine festgelegte Stelle oder eine Antwort des Operators, jede ADR aus diesem Slice ist
 angenommen oder mit neuer Festlegung abgelehnt, und kein Herkunfts-Slice nennt noch einen Architect-Teil (Suche nach
-„Architect“ in §1, §2 und §4 der Pläne der Welle in `open/`). Das Spec-Review liegt mit höchstens einer Nachschau vor,
+„Architect“ in §1, §2 und §4 der Pläne der Welle in `open/`; ausgenommen
+[slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), der die neue offene Frage N-3
+mit Festlegung vor dem Bau trägt und kein Herkunfts-Slice ist). Das Spec-Review liegt mit höchstens einer Nachschau vor,
 `make gates` ist grün, der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist zurückgenommen, und §7 enthält den
 Lerneintrag.
 
@@ -834,7 +841,7 @@ dasteht.
   (`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`). Deshalb nennt jede Festlegung die verworfene
   Lesart mit Grund (DoD). **Ausgang:** entfallen — jede Festlegungstabelle in §3 führt die Spalte „Verworfen, mit
   Grund“; wo der Code galt, nennt die Zeile die verworfene Lesart, und die Reviews je Liefer-Punkt prüften das.
-- 75 Fragen in einem Durchgang ergeben viele Review-Befunde, und es gibt höchstens eine Nachschau. Ein Befund, der
+- 77 Fragen in einem Durchgang ergeben viele Review-Befunde, und es gibt höchstens eine Nachschau. Ein Befund, der
   danach bleibt, darf nicht als neuer Architect-Teil in einen Herkunfts-Slice zurückfallen. Er bekommt einen Träger
   mit Kennung (§7). **Ausgang:** eingetreten — es gab mehr Runden als eine Nachschau (Planänderung an der DoD-Zeile
   „Spec-Review“). Jeder Befund ist vor der Annahme seiner ADR geschlossen, bis auf N-3 des CR-Abgleichs (Sperre beim
@@ -1265,7 +1272,7 @@ Entwurf des Planners vom 2026-12-19, vor der Verifikation; die Kästchen der DoD
 durch den Verifier.
 
 - **Was hat funktioniert:** Der Schnitt in drei Liefer-Punkte mit je eigenem Spec-Review und Nachschau hielt jeden
-  Durchgang lesbar. Alle 75 Fragen der Fragentabelle tragen einen Ausgang. Die Fragen mit Architekturwirkung gingen als
+  Durchgang lesbar. Alle 77 Fragen der Fragentabelle tragen einen Ausgang. Die Fragen mit Architekturwirkung gingen als
   ADR an den Operator, statt als Satz in die Spezifikation; angenommen sind
   [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) bis
@@ -1279,9 +1286,12 @@ durch den Verifier.
   vier ab der Folgen der Löschung, oben verlinkt): Jede Runde fand einen weiteren Weg, auf dem Urheber verloren gehen.
   Statt „höchstens einer Nachschau“ liefen je ADR Review und Nachschau, zur ersten dieser ADRs eine dritte Nachrunde
   nach Wahl des Operators und gezielte Prüfungen einzelner Befunde. Der Slice änderte das Lastenheft (0.110.0,
-  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j),
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m)), freigegeben vom Operator in einem
-  eigenen Commit. Beides steht als Planänderung an den DoD-Zeilen „Lastenheft“, „ADR“ und „Spec-Review“.
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m)), freigegeben vom Operator in einem
+  eigenen Commit (`cd577baff`). Die Änderung steht als Planänderung in §1 und an der DoD-Zeile „Lastenheft“, die
+  ADR-Folge an den DoD-Zeilen „ADR“ und „Spec-Review“. Die Verifikation fand die Herkunfts-Slices nur teilweise
+  nachgezogen: Meist stand ein Absatz „Festgelegt“ neben der alten offenen Wahl. Der Nachzug ersetzte sie in jedem
+  offenen Plan der Welle, den der Diff berührt.
 - **Steering-Loop-Eintrag:** Eine ADR geht erst zur Annahme an den Operator, wenn ADR und Spec-Entwurf gemeinsam
   reviewt sind; der Entwurf ist ohne Historie-Zeile committet, parallele ADRs werden gegeneinander gelesen, danach eine
   Nachschau; die Historie-Zeile kommt mit der Annahme
@@ -1325,8 +1335,10 @@ durch den Verifier.
   Die Folge steht in [wave-004-kern](../wave-004-kern.md) §5. Das Schneiden von F03 aus `slice-290` und die übrige
   Einsortierung der offenen Slices von `wave-004-kern` übernimmt nach dem Merge ein eigener Planner-Auftrag auf
   `main`: Die Einsortierung liest den Stand, den dieser Slice nach `main` bringt, und ändert Pläne
-  außerhalb seiner Datei-Tabelle. Eingang ist der Einordnungsbericht des Koordinators vom 2026-12-19
-  (`einordnung.md`, außerhalb des Repos).
+  außerhalb seiner Datei-Tabelle. Eingang ist der
+  [Einordnungsbericht des Koordinators](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md) vom 2026-12-19;
+  die dort vorgeschlagenen Zusammenführungen (slice-365 mit slice-415, slice-375 mit slice-378, slice-377 mit
+  slice-452, slice-308 mit slice-309) gehören zur Einsortierung, nicht zu diesem Slice.
 - **Risiken aus §6:** Risiko 1 entfallen, Risiko 2 entfallen, Risiko 3 eingetreten mit Träger `slice-560`, Risiko 4
   entfallen; die Ausgänge stehen in §6.
 - **Belege der Liefer-Punkte** (Behauptung des Planners, geprüft vom Verifier): Die Festlegungstabellen in §3 tragen je
@@ -1334,9 +1346,8 @@ durch den Verifier.
   drei Liefer-Punkte sowie `slice-297`, `slice-545`, `slice-412`, `slice-557`, `slice-315` und `slice-514` sind im Diff
   `git diff main...HEAD -- docs/plan/planning/open/` geändert. Die Reports liegen unter `docs/reviews/` mit dem Präfix
   `2026-12-1*-slice-558-`. Der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist in einem eigenen Commit
-  zurückgenommen und gilt mit dem Merge. Offen für die Closure: `make gates` auf dem Stand nach dem Merge von `main`
-  und die Prüfung der DoD-Zeile „Satztabelle“ gegen die Sätze der fünf ADRs zu
-  F01 (Was ging anders), die bisher nur die Festlegungszeilen F01, F01b, F01c und F77 nennen.
+  zurückgenommen und gilt mit dem Merge. Die Satztabelle zu F01 nennt die Sätze der fünf ADRs zu F01. Offen für die
+  Closure: `make gates` auf dem Stand nach dem Merge von `main`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
