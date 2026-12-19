@@ -29,25 +29,22 @@ entfernt einen bekannten Eintrag.
 [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md),
 [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md).
 
-**Schärft:**
+**Schärft:** (deckungsgleich mit den Spec-Sätzen dieser ADR)
 [`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern) (neu, trägt
-Nr. 1 bis Nr. 11 dieser ADR),
-[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (neue Zeile),
-Nr. 7 a), b), d), g), h), i) und k) und Nr. 8,
-[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 4 a) und b),
-[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 f), Nr. 4 g) und
-Nr. 9,
+Nr. 1 bis Nr. 11 dieser ADR und den Nachweis),
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (neue Zeile), Nr. 6,
+Nr. 7 b) und d) und Nr. 8,
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
+(`PERS-CT-29`),
 [`SPEC-403`](../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) Nr. 4,
-[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 1, Nr. 2,
-Nr. 8 und Nr. 12,
-[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen) (Aktionen),
-`SPEC-386` Nr. 6, `SPEC-309` Nr. 3 a), `SPEC-341` Nr. 9, `SPEC-362`, `SPEC-423`, `SPEC-424` Nr. 1,
-[`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1,
-[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
-[`SPEC-126`](../../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute),
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 1, Nr. 8 und
+Nr. 12,
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen),
 [`SPEC-389`](../../../spec/specification.md#spec-389--fehlercodes-der-autorisierung),
-[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
-[`ARC-002`](../../../spec/architecture.md#arc-002),
+[`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) (Driving Ports),
+[`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) (`CAU-E2E-22`),
 [`ARC-088`](../../../spec/architecture.md#arc-088) (Port).
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -86,6 +83,9 @@ ist; sie begründet die Zusage nicht.
      vorgemerkten Zugriffen (ADR-0130 Nr. 1), bei einer Identität ihre Zuweisungslagen und ihre Verknüpfungslage
      `Link { I }` (ADR-0130 Nr. 4).
    - b) **Relationsart:** die Angebotslage `Offers { R }` (ADR-0130 Nr. 3); sie gehört keinem Objekt.
+   - c) **Mitglied:** die Schutzlage `Protection { typeId, memberId }`
+     ([ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2); sie gehört
+     keinem Objekt.
 
    Eine Bestätigung umfasst jeden Stand ihres Gegenstands, der `unknown` trägt, mit eigenem Träger oder über die
    Ersatzmenge (SPEC-402 Nr. 7 h)), zusammen oder keinen. Kommt eine Art von Stand hinzu, ordnet die Änderung sie einem
@@ -93,9 +93,9 @@ ist; sie begründet die Zusage nicht.
    Sie behalten ihre Menge und enden mit Instanz bzw. Vermerk; ein unbestimmter Wert wird nach der Bestätigung seiner
    Eingaben mit einer neuen Berechnung bestätigbar.
 2. **Port.** Der Driving Port `UnknownCausesPort` (`blf-api`, Umsetzung `blf-engine`) bietet `list` (Gegenstände mit
-   `unknown`, seitenweise), `preview(subject)`, `propose(subject, previewDigest, commandId)`,
-   `approve(confirmationId, previewDigest, commandId)`, `reject(confirmationId, commandId)` und
-   `withdraw(confirmationId, commandId)`; `subject` ist `{ objectId }` oder `{ relationTypeId }`.
+   `unknown`, seitenweise), `preview(subject)`, `propose(subject, previewDigest, commandId)`, `approve(confirmationId,
+   previewDigest, commandId)`, `reject(confirmationId, commandId)` und `withdraw(confirmationId, commandId)`; `subject`
+   ist `{ objectId }`, `{ relationTypeId }` oder `{ typeId, memberId }`.
 3. **Vorschau.** Sie zeigt je Stand nach Nr. 1, der `unknown` trägt:
    - eine Position mit ihrem Wert und der gespeicherten Versionshistorie: je Version Wert und Herkunft (SPEC-441 Nr. 4
      f)), soweit vorhanden;
@@ -126,8 +126,10 @@ ist; sie begründet die Zusage nicht.
    (SPEC-348 Nr. 8, neue Zeile) wird:
    - a) F, wenn F dieselbe Person ist wie V (SPEC-348 Nr. 5);
    - b) V bzw. F, wenn eine Identität der eigenen Person das Objekt ist, Quelle oder Ziel einer gezeigten Relation,
-     eines Ruheeintrags oder eines vorgemerkten Zugriffs, oder bei `Offers { R }` Quelle oder Ziel einer Beziehung
-     oder eines vorgemerkten Zugriffs der Art R oder Verantwortliche eines gezeigten Angebots.
+     eines Ruheeintrags oder eines vorgemerkten Zugriffs, oder bei `Offers { R }` Quelle oder Ziel einer Beziehung oder
+     eines vorgemerkten Zugriffs der Art R oder Verantwortliche eines gezeigten Angebots. Bei `Protection` schließt b)
+     niemanden aus: V und F werden Urheber des Stands, und kein Prozess ändert das Mitglied danach an einer Identität
+     ihrer Person (SPEC-365 Nr. 4, ADR-0132 Nr. 2 d)).
 
    Nr. 5 b) schließt die unmittelbar Begünstigten aus. Wer über einen längeren Pfad aus dem Stand gewinnen könnte, ist
    nach Nr. 7 geschützt, weil V und F danach auslösend sind. Bei `approve` gilt SPEC-348 Nr. 12: Ist die Identität von V
@@ -137,19 +139,23 @@ ist; sie begründet die Zusage nicht.
    (`CAUSES_CONFIRMATION_INVALID`), Nr. 5. Dann nimmt es die Sperren nach SPEC-386 Nr. 6:
    - die des Objekts;
    - bei einer Identität das Compare-and-Set auf ihre `assignmentRevision` (SPEC-309 Nr. 3 a), SPEC-341 Nr. 9);
-   - zuletzt jeden Träger des Gegenstands exklusiv in `StandCauseStore`, in der Ordnung seiner Schlüssel. Einen
-     fehlenden Träger legt es mit der Ersatzmenge an.
+   - zuletzt jeden Träger des Gegenstands mit `StandCauseStore.lockForConfirm(tx, tenantId, keys): Map<StandKey,
+     CauseSet>`: Die Operation sperrt die Träger exklusiv in der Ordnung ihrer Schlüssel, legt einen fehlenden mit der
+     Ersatzmenge an und liefert ihre Mengen unter der Sperre. Ein `unite` auf einen gesperrten Träger wartet bis zum
+     Ende der Transaktion von `approve`.
 
    Jeder Schreiber eines Stands vereinigt in denselben Träger in seiner Transaktion (ADR-0125 Nr. 4). Die Sperre des
    Trägers serialisiert so jeden Schreiber gegen `approve`, gleich welche fachliche Sperre er sonst nimmt. Ein
-   gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird wiederholt. Erst danach
-   bildet es `previewDigest` neu. Weicht er von dem der Vorlage ab, ist das `CAUSES_CONFIRMATION_CHANGED`, und die
-   Vorlage endet.
+   gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird wiederholt. Erst danach bildet
+   es `previewDigest` neu, mit den Mengen aus `lockForConfirm`. Weicht er von dem der Vorlage ab, ist das
+   `CAUSES_CONFIRMATION_CHANGED`, und die Vorlage endet.
 
-   Gelingt die Prüfung, ersetzt `StandCauseStore.confirm` (SPEC-441 Nr. 4 g)) in jedem Träger `unknown` durch die
-   Einträge von V und F, ohne `onlyBy`, `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7). Jeden anderen
-   Eintrag lässt es stehen. Der Ursprung ist eine neue Zeile `CAUSES_CONFIRMATION` in SPEC-402 Nr. 2 mit den `actors`
-   V und F. `confirm` ruft allein dieser Anwendungsfall; `unite` entfernt weiter nichts.
+   Gelingt die Prüfung, ersetzt `StandCauseStore.confirm(tx, tenantId, stand, actors, confirmedFrom, expected)`
+   (SPEC-441 Nr. 4 g)) in jedem Träger `unknown` durch die Einträge von V und F, allein wenn der Träger noch die
+   gesperrte Menge `expected` trägt, sonst `CONFLICT` ohne Schreiben (fail-closed); ohne `onlyBy`, `checked` und
+   `exemptAt`, und setzt `confirmedFrom` (Nr. 7). Jeden anderen Eintrag lässt es stehen. Der Ursprung ist eine neue
+   Zeile `CAUSES_CONFIRMATION` in SPEC-402 Nr. 2 mit den `actors` V und F. `confirm` ruft allein dieser Anwendungsfall,
+   und allein nach `lockForConfirm` in derselben Transaktion; `unite` entfernt weiter nichts.
 7. **Bestätigt ab Version.** Der Träger einer bestätigten Position führt `confirmedFrom`, die Objektversion, die die
    Vorschau zeigte. Verwendet eine Lesung einen Wert einer älteren Version, etwa Kandidat O nach SPEC-401 Nr. 4 a) mit
    der Version eines früheren Ereignisses, vereinigt sie `unknown` in ihre Menge (SPEC-402 Nr. 7 d)). Kantenmengen,
@@ -231,14 +237,15 @@ Restrisiko ist angenommen. Die Annahme dieser ADR wartet allein auf die Freigabe
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Fall im Use Case, Bestätigung | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger, an einer Kantenmenge mit bekanntem Eintrag W und einem vorgemerkten Zugriff, Identität mit `Link`. V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V wird sie abgewiesen. Rot, wenn `approve` W entfernt, wenn `propose` schon ändert, wenn die Position ohne Träger, der vorgemerkte Zugriff oder `Link` `unknown` behält oder wenn V und F nicht eingehen | `make test` |
-| Fall im Use Case, Angebotslage | `Offers { R }` mit `unknown` aus der Einrichtung: Bestätigung über `{ relationTypeId }`; eine Beziehung der Art R wird danach angelegt. Ausschluss der Person einer Identität mit Beziehung der Art R. Rot, wenn der Gegenstand ein Objekt verlangt oder der Ausschluss fehlt | `make test` |
-| Fall im Use Case, bestätigt ab Version | P setzt `wunschrolle = R` an I vor der Einrichtung (`unknown`); Ereignis mit Version e; W setzt `R2`; V und F bestätigen. Die Instanz zum Ereignis wählt Kandidat O mit R aus Version e: Menge mit `unknown`, keine Zuweisung von R an P. Kandidat N mit `R2`: Zuweisung ohne `unknown`. Rot, wenn `confirmedFrom` nicht gelesen wird | `make test` |
-| Fall im Use Case, Nebenläufigkeit | Zwischen Vorlage und Freigabe: Ein zeitgesteuerter Übergang ohne Angabe beendet eine Zuweisung der Identität und hält die Transaktion offen, `approve` läuft gleichzeitig. Ergebnis: `approve` wartet am Träger und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt. Zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt. Rot, wenn `approve` den Träger nicht sperrt oder den Digest vor der Sperre bildet | `make test` |
-| Fall im Use Case, Ausschlüsse und Rechte | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`. F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`. V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen. Zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`. `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`. Je Fall auditiert. Rot, wenn eine Prüfung fehlt | `make test` |
-| Fall im Use Case, Mandant | dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert. Rot, wenn `confirm` ohne Mandant schreibt | `make test` |
-| Vertragsfall `StandCauseStore` | `confirm` ersetzt allein `unknown`, setzt `confirmedFrom` und entfernt keinen anderen Eintrag; `unite` entfernt nichts, auch nicht `unknown`; `lock` auf einen Träger wartet auf einen offenen `unite` | `make test` |
-| Durchstich | Restore mit angewandtem Löschprotokoll, danach Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | `make e2e-embedded` |
+| `CNF-01` Fall im Use Case, Bestätigung | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger, an einer Kantenmenge mit bekanntem Eintrag W und einem vorgemerkten Zugriff, Identität mit `Link`. V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V wird sie abgewiesen. Rot, wenn `approve` W entfernt, wenn `propose` schon ändert, wenn die Position ohne Träger, der vorgemerkte Zugriff oder `Link` `unknown` behält oder wenn V und F nicht eingehen | `make test` |
+| `CNF-02` Fall im Use Case, Angebots- und Schutzlage | `Offers { R }` mit `unknown` aus der Einrichtung: Bestätigung über `{ relationTypeId }`; eine Beziehung der Art R wird danach angelegt. Ausschluss der Person einer Identität mit Beziehung der Art R. Ebenso `Protection { typeId, memberId }` mit `unknown` aus dem Löschprotokoll: Bestätigung ohne Ausschluss, danach ändert ein Prozess das Mitglied an einer Identität von V nicht. Rot, wenn der Gegenstand ein Objekt verlangt oder ein Ausschluss fehlt bzw. bei `Protection` greift | `make test` |
+| `CNF-03` Fall im Use Case, bestätigt ab Version | P setzt `wunschrolle = R` an I vor der Einrichtung (`unknown`); Ereignis mit Version e; W setzt `R2`; V und F bestätigen. Die Instanz zum Ereignis wählt Kandidat O mit R aus Version e: Menge mit `unknown`, keine Zuweisung von R an P. Kandidat N mit `R2`: Zuweisung ohne `unknown`. Rot, wenn `confirmedFrom` nicht gelesen wird | `make test` |
+| `CNF-04` Fall im Use Case, Nebenläufigkeit | Zwischen Vorlage und Freigabe: Ein zeitgesteuerter Übergang ohne Angabe beendet eine Zuweisung der Identität und hält die Transaktion offen, `approve` läuft gleichzeitig. Ergebnis: `approve` wartet am Träger und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt. Zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt. Rot, wenn `approve` den Träger nicht sperrt oder den Digest vor der Sperre bildet | `make test` |
+| `CNF-05` Fall im Use Case, Ausschlüsse und Rechte | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`. F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`. V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen. Zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`. `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`. Je Fall auditiert. Rot, wenn eine Prüfung fehlt | `make test` |
+| `CNF-06` Fall im Use Case, Mandant | dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert. Rot, wenn `confirm` ohne Mandant schreibt | `make test` |
+| `PERS-CT-29` Vertragsfall `StandCauseStore` | `confirm` ersetzt allein `unknown`, lässt W stehen, setzt `confirmedFrom` und bleibt im Mandanten; `unite` entfernt nichts, auch nicht `unknown`; `lockForConfirm` wartet auf einen offenen `unite`, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben. Rot, wenn die Sperre nicht exklusiv ist, wenn `confirm` ohne Vergleich schreibt oder W verliert | `make test` |
+| `CNF-07` Durchstich | Restore mit angewandtem Löschprotokoll, danach Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | `make e2e-embedded` |
+| `CAU-E2E-22` Urheber der Bestätigung (SPEC-402 Nr. 6) | V und F bestätigen einen Stand einer Identität X einer anderen Person; ein Prozess, der den Stand danach liest, weist einer Identität von V die Rolle nicht zu (`OWN_ADVANTAGE_REJECTED`, auditiert), der Träger führt `CAUSES_CONFIRMATION` mit V und F; kein Ereignis und kein Auftrag entstehen aus der Bestätigung. Rot, wenn V nicht eingeht | `make e2e-embedded` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -256,3 +263,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Überarbeitet nach Review T-1 bis T-10 | slice-558 |
 | 2026-12-19 | Nachschau N-1 und N-2 | slice-558 |
 | 2026-12-19 | Freigabe allein beim Security Officer und Restrisiko vom Operator entschieden | Operator |
+| 2026-12-19 | Nach gemeinsamem Review: Sperre im Port, Kennungen der Fälle, Schutzlage, Schärft-Feld deckungsgleich | slice-558 |
