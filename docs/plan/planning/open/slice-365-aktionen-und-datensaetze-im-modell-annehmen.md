@@ -1,4 +1,4 @@
-# Slice slice-365: Aktionen und Datensätze im Modell annehmen
+# Slice slice-365: Aktionen, Datensätze und Doppel eines Prüffalls im Modell annehmen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-383` · `SPEC-384` Nr. 1, Nr. 2 e) und Nr. 4 b).
+**Berührte Spec-Stellen:** `SPEC-383` · `SPEC-384` Nr. 1, Nr. 2 e), Nr. 4 b) und Nr. 4 e) (5) · `SPEC-387` Nr. 9 b)
+(1) und (4).
 
 **Verantwortlich:** —
 
@@ -33,7 +34,15 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Modell nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, auch `calculated.value.*` und
 `pseudonym.query` nach `SPEC-384` Nr. 2 e), die Ressource `{ recordKind }` einer Regel und `records` der
-Ausgangslage mit `fields` und `links` nach Nr. 4 b); die Auswertung entscheidet über sie.
+Ausgangslage mit `fields` und `links` nach Nr. 4 b); die Auswertung entscheidet über sie. Der Leser der Prüffälle
+folgt dem Satz zu Doppeln innerhalb eines Eintrags (`SPEC-384` Nr. 4 e) (5), `SPEC-387` Nr. 9 b) (4)): Die sieben dort
+genannten Listen sind Mengen, ein zweites gleiches Element ist ein Verstoß mit dem Feldpfad des späteren, und gleiche
+Elemente im Wert eines `LIST`-Attributs bleiben zulässig (Festlegung F41 in [slice-415](slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §1).
+
+**Übernimmt:** [slice-415](slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelCaseReader` und
+`ModelCaseReadTest`; zusammen berühren sie acht Dateien in `blf-policy` (Messung in §3).
 
 Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
 §6 (Verifikation
@@ -85,6 +94,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Lesen: `ModelPackageReader` nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, und die Ressource
       `{ recordKind }`; `ModelCaseReader` liest `records` mit `fields` und `links`; je Aktion und Ressourcenart ein Fall
       zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit Gegenfall unpassender Ressource.
+      Doppel: je der sieben Listen aus §1 ein Fall mit Verstoß und Feldpfad und ein Fall mit gleichen Elementen im Wert
+      eines `LIST`-Attributs ohne Verstoß; je Glied eine rote Mutation in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Auswertung: Regeln über Datensätze entscheiden nach `SPEC-385`; Prüffälle mit `records` und `links` mit
       `ALLOW` und `DENY` über `checkCandidate`; die Proben C05 und C44 aus slice-343 §3 werden rot; jedes Glied einzeln
       mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
@@ -114,12 +125,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelCaseReader`, `ModelEvaluation`) | update | Aktionen, Ressource `{ recordKind }`, Datensätze |
-| `blf/core/blf-policy/src/test/` | update | Fälle |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Aktionen nach `SPEC-383`, Ressource `{ recordKind }` |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReader.kt` | update | `records` mit `fields` und `links`; jedes Doppel in den sieben Listen abweisen, statt zusammenzulegen |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Entscheidung über Datensätze nach `SPEC-385` |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | nur, wenn [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) Frage 1 die Auswertung nicht mitbenutzt (§1, Gleichlauf) |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReadTest.kt` | update | Fälle zu Aktionen und Ressourcen |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReadTest.kt` | update | Fälle zu `records` und zu den Doppeln |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Entscheidung über Datensätze, Proben C05 und C44 |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt` | update | Felder eines Datensatzes im Vergleich, falls nicht mitbenutzt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 - Beim Start misst der Lauf, welche Teile die Auswertung schon trägt; §3 nennt sie, bevor Code entsteht.
+- Umfang der Zusammenlegung (2026-12-19): acht Dateien, 109 Fälle im Bestand; gemessen mit
+
+  ```bash
+  git ls-files blf/core/blf-policy | grep -cE '/(ModelCaseReader|ModelEvaluation|ModelPackageReader|MutationCondition)\.kt$|/(ModelCaseReadTest|ModelDecisionTest|ModelPackageReadTest|MutationConditionReaderTest)\.kt$'
+  ```
+
+- Vor dem ersten Fall nennt §3 die Matrix der Stände (Aktion × Ressourcenart × passend · unpassend; Liste × einfach ·
+  doppelt · im Wert eines `LIST`-Attributs) mit Erwartung und Mutation je Zelle und die Satztabelle der Stellen im Kopf.
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -134,8 +159,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
-weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-policy` ändert, liegt in
-`in-progress/`; aus `wave-011-testabdeckung` hält weder slice-330 noch slice-331 `in-progress/`.
+weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht, und
+[slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) liegt in `done/`. Kein Slice, der `blf-policy`
+ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -161,6 +187,8 @@ dasteht.
 
 - Neue Aktionen erweitern, was ein Modell erlauben kann; ein Fehler gewährt ein Recht. Jede Aktion braucht einen
   `DENY`-Fall.
+- Eine Zusage, die ein Doppel abweist, kann Prüffälle ausgelieferter Modelle ungültig machen; der Plan sucht vor dem
+  Code nach Modellen im Repo, die solche Fälle tragen (aus [slice-415](slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §6).
 
 ## 7. Closure-Notiz
 
