@@ -861,6 +861,21 @@ Prozesskern (Architect, 2026-12-18):
   Lesen über das Ziel) und die geführten bzw. geschützten Attribute aus Quellen- und Zielkonfiguration
   (`SPEC-356` Nr. 7, `SPEC-365` Nr. 4); dem Koordinator gemeldet, nicht festgelegt.
   Den Bau trägt `slice-061`. **Ausgang:** erledigt bis auf die drei offenen Zuordnungen.
+  Folge-Entscheidung: [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
+  (`Proposed`, löst [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
+  Nr. 1 b) und die Liste in Nr. 5 c) ab) ordnet die drei Lesungen zu und eine vierte aus der
+  Suche über alle Bedingungen von `SPEC-401` Nr. 2: die Entscheidung der Policy, wenn ein Prozessbefehl ein geschütztes
+  Merkmal ändert (`SPEC-382` Nr. 5 f)). Jede übrige Bedingung liest Stände, ist eine genannte Ausnahme oder ist die
+  Prüfung auf eigene Vorteile selbst. **Empfehlung an den Operator:** annehmen. (1) Vorgemerkte Zugriffe gehören zur
+  Kantenmenge der Identität und ihrer Art; jeder Schreibweg eines Zugriffs vereinigt, weil eine entzogene Vormerkung
+  einen Platz unter `max` freigibt. (2) Keine neue Leseform: Kein Befehl liest die Verantwortlichen über das Ziel.
+  (3) Geführte und geschützte Attribute sind eine Ausnahme, weil sie nur verhindern und ihre Grundlagen allein ihr Use
+  Case mit Freigabe durch eine zweite Person bzw. Prüfung gegen die getroffene Identität ändert. (4) Die Bedingung
+  der Policy bringt die Mengen ihrer Positionen und Pfade mit; eine eigene Umsetzung des `PolicyPort` ergibt `unknown`.
+  **Fragen an den Operator:** Annahme wie vorgeschlagen? Gilt die Folge aus (4), dass mit einer eigenen Umsetzung des
+  `PolicyPort` ein Prozess ein geschütztes Merkmal nur entziehen kann, oder soll der Vertrag des Ports die gelesenen
+  Daten melden (Alternative B4, Änderung jeder Umsetzung)? Die Spec-Sätze und `SEC-53` (h), (i) folgen nach der
+  Annahme; den Bau trägt weiter `slice-061`.
 - **F29/F30** (`slice-530`), Annahme von `ADR-0124`, abgelöst durch <!-- d-check:ignore (abgelöste ADR) -->
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
