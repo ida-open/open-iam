@@ -170,15 +170,14 @@ vergessen wird.
 | [slice-556](done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
 | [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
 | [slice-557](open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) | Abbruchzustand nach RecordViolation im gebundenen Double | SPEC-446 Nr. 3 g), SPEC-441 Nr. 9 |
+| [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
+| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+| [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
+| [slice-564](open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
+| [slice-560](open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) | Austragen eines Moduls gegen laufende Prozesse sperren | SPEC-428 Nr. 8 b), [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 |
 
 ### Anschlussbedingungen aus der Roadmap
 
-- **Halt der Bau-Claims:** Kein weiterer Bau-Slice dieser Welle geht nach `in-progress/`, bevor
-  [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/` liegt; er
-  legt
-  die Spezifikation für alle offenen Slices der Welle fest (Entscheidung des Operators vom 2026-12-18: Die
-  Spezifikation ist Zielbild, der Code folgt ihr). `slice-555` und `slice-556` laufen weiter. Die Closure von
-  slice-558 nimmt diese Bedingung zurück.
 - Für `CO-008` R-19 liefern [Slice 302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
@@ -389,6 +388,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Die Aufwandsgrenze beim Löschen vieler Relationen aus Slice 321 misst der für `wave-005-iam` vorgesehene
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.
+- Die Bau-Träger der Urheber-Entscheidungen aus
+  [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
+  [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)
+  ([ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
+  [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+  ([ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
+  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
+  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
+  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+  ([ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)).
+  [slice-564](open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+  ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
+  slice-315 und [slice-560](open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
+  slice-315 trägt [ADR-0129](../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md). Nr. 5
+  und 6 der ADR zu slice-564 trägt
+  [slice-565](open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md) in
+  `wave-005-iam`, weil er das Einschränkungsprotokoll aus slice-534 voraussetzt.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefern slice-543 bis slice-545 die
   produktive Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
 - Die Standwahl ist aus slice-057 zerlegt und läuft in Folge: slice-057 (Felder der Instanz, `start_key`, R-15) →

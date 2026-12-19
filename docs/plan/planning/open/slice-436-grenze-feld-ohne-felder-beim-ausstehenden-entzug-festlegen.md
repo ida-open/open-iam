@@ -42,22 +42,20 @@ Entzug. Die Fälle:
 - `FehlerwegeKontoTest`: „Grenze - ein Wert, der aus einem Feld fällt, hält den Auftrag nach einer verbotenen Zuordnung
   nicht offen“ (ohne Tag, weil kein Satz ihn trägt).
 
-Die Spezifikation sagt weder, dass die Grenze gilt, noch, was an ihrer Stelle gilt. Drei Lesarten stehen zur Wahl; der
-Architect entscheidet:
-
-1. **Spezifikation gilt:** Der Code hält den Auftrag nach einer verbotenen Zuordnung offen, solange ein Wert aus einem
-   Feld fällt; die Fälle ändern sich.
-2. **Code gilt:** Die Spezifikation nennt die Grenze (kein Entzug aus einem Feld, solange das Ziel keine Felder liefert)
-   und ihren Auflösungs-Trigger.
-3. **Entscheidung mit Architektur-Wirkung:** Reicht die Grenze in die Ziel-Schnittstelle (`TargetObject` mit Feldern),
-   steht sie in einer ADR.
+Die Stellen sind festgelegt (slice-558 §3, F44): `SPEC-137` Nr. 11 a), c) (1) und f) gelten, wie sie stehen. Das
+Ziel führt die Felder mit den Werten des Objekts, und das Entfernen eines Werts aus einem freigeschalteten Feld, das
+nicht in `restrictingFields` steht, ist ein Entzug, der in `pending` zählt
+([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)); die Änderung eines einschränkenden Felds
+ist ein neues Recht (`SPEC-137` Nr. 11 e), f)). Der Slice gleicht den Code an: Er hält den Auftrag nach einer
+verbotenen Zuordnung offen, solange ein Wert aus einem Feld fällt, und die zwei Fälle ändern sich mit Tag.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten — Sache des Architects.
 - Keine Änderung von `SPEC-253` Nr. 10 c) und seiner Fälle — dort liegt ein anderer Gegenstand, getragen von
   [slice-435](../open/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md).
-- Kein neuer Fall und keine geänderte Assertion außerhalb dessen, was die Entscheidung verlangt.
+- Kein neuer Fall und keine geänderte Assertion außerhalb dessen, was `SPEC-137` Nr. 11 c) (1) und f) verlangen.
+- Keine Änderung an Lastenheft, Spezifikation und Ziel-Schnittstelle — die Stellen sind festgelegt, `attributes` an
+  `TargetObject` baut slice-554.
 
 ## 2. Definition of Done
 
@@ -66,9 +64,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt eine der drei Lesarten fest; die Grenze steht in der Spezifikation (oder der Code
-  entspricht ihr), und der Satz zu ihrem Wegfall steht dabei.
-- [ ] Angleichung: Code und die zwei Fälle stimmen mit der Entscheidung überein; die Mutation „Wert aus einem Feld zählt
+- [ ] Angleichung: Code und die zwei Fälle stimmen mit `SPEC-137` Nr. 11 c) (1) und f) überein, beide Fälle tragen
+  den Tag; die Mutation „Wert aus einem Feld zählt
   nicht als Entzug“ wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -89,26 +86,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-137` Nr. 11, Historie) | update | je nach Lesart: Grenze oder Regel genannt |
-| `iam/application/open-iam-provisioning/src/main/` (`Revocations`) | update | nur bei Lesart 1 oder 3 |
+| `spec/specification.md` (`SPEC-137` Nr. 11) | read | Constraint; festgelegt in slice-558 (F44) |
+| `iam/application/open-iam-provisioning/src/main/` (`Revocations`) | update | Wegfall eines Werts aus einem Feld zählt in `pending` |
 | `iam/application/open-iam-provisioning/src/test/` (`RevocationsTest`, `FehlerwegeKontoTest`) | update | die zwei Fälle und ihre Tags |
-| `docs/plan/adr/` | neu | nur bei Lesart 3 |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben.
+- Vor dem Code: `Revocations.goal` setzt die Felder, `pending` zählt Wertentfernungen.
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F44) ist eingearbeitet; die Lesarten bei
+  Aufnahme und die von ihnen abhängigen Zeilen entfallen, der Liefer-Punkt bleibt.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-423` ist geschlossen; der Architect hat die Lesart genannt.
+**Start** (`next` → `in-progress`): `slice-423` ist geschlossen, und `slice-554` liegt in `done/` (es baut
+`attributes` an `TargetObject` nach `SPEC-450` Nr. 2).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Lesart 3 zieht eine Änderung der Ziel-Schnittstelle nach sich; dann trennt der
-  Planner sie ab.
-- `in-progress` → `open` (blockiert): Die Lesart verlangt eine Änderung des Lastenhefts.
+- `in-progress` → `next` (zu groß): Die Angleichung braucht eine Änderung der Ziel-Schnittstelle über `attributes`
+  hinaus; dann trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): slice-554 liegt nicht in `done/`.
 
 ## 5. Closure-Trigger
 
@@ -125,8 +124,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Träger ist ein eigener Gegenstand neben slice-435; fasst der Architect beide zusammen, geht diese Datei nach
-  `done/` mit der Zeile `Gegenstand:` in §7.
+- Der Träger ist ein eigener Gegenstand neben slice-435; beide sind getrennt festgelegt (F43, F44). Ausgang: entfallen.
 
 ## 7. Closure-Notiz
 

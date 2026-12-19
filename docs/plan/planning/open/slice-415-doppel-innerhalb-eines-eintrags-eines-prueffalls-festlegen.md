@@ -31,18 +31,25 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-384` Nr. 4 e) legt fest, was ein Doppel innerhalb eines Eintrags eines Prüffalls bedeutet, und
-`ModelCaseReader` folgt dem Satz: eine Identität zweimal in `assignedTo` einer Rolle, eine Systemrolle zweimal in
-`systemRoles` eines Principals, ein Verantwortlicher zweimal in `owners`, eine Berechtigung zweimal in `permissions`
-von `call` und eine vorgeschlagene Beziehung zweimal in `proposedRelations`.
+**Ziel:** `ModelCaseReader` und die Fälle folgen dem Satz zu Doppeln innerhalb eines Eintrags eines Prüffalls
+(`SPEC-384` Nr. 4 e) (5), `SPEC-387` Nr. 9 b) (4)) an allen sieben Listen, die er nennt: ein zweites gleiches Element in
+`assignedTo`, `permissions` oder `owners` einer Rolle, in `systemRoles` eines Principals, in `reviewers` eines
+Datensatzes, in `permissions` von `call` oder in `proposedRelations` der Ressource ist ein Verstoß mit dem Feldpfad
+des späteren. Gleiche Elemente im Wert eines `LIST`-Attributs in `attributes` oder `proposed` bleiben zulässig.
 
 Herkunft: [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md) §3 („Benannt statt gebaut“).
-Der Leser legt die ersten drei Listen und `permissions` von `call` zu Mengen zusammen bzw. liest `owners` allein auf
-die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das. Die doppelte Berechtigung einer
-Rolle trägt schon `SPEC-308` Nr. 1 a).
+Der Leser legt `assignedTo` einer Rolle, `systemRoles` eines Principals und `permissions` von `call` zu Mengen
+zusammen, liest `owners` allein auf die Form, und er nimmt doppelte vorgeschlagene Beziehungen an; kein Satz sagt das.
+Die doppelte Berechtigung einer Rolle trägt schon `SPEC-308` Nr. 1 a).
 
-Zuerst ein **Architect-Durchgang** über die fünf Listen (Zusage oder ausdrücklich die Freiheit je Liste), danach
-folgen Leser und Fälle dem Satz.
+**Festgelegt** (slice-558 §3, F41, 2026-12-18) in `SPEC-384` Nr. 4 e) (5) und `SPEC-387` Nr. 9 b) (4): Die dort
+genannten Listen innerhalb eines Eintrags sind Mengen: `assignedTo`, `permissions` und `owners` einer Rolle,
+`systemRoles` eines Principals, `reviewers` eines Datensatzes, `permissions` von `call` und `proposedRelations` der
+Ressource. Der Wert eines `LIST`-Attributs in `attributes` oder `proposed` ist keine dieser Listen; gleiche Elemente
+sind dort zulässig, und ein Fall belegt das. In den genannten Listen ist ein zweites gleiches Element ein
+Verstoß mit dem Feldpfad des späteren (`owners` gleich nach `issuer` und `principalId`, `proposedRelations` nach
+`relationTypeId` und `targetId`). Der Leser legt nicht mehr zusammen und nimmt kein Doppel an; Leser und Fälle folgen
+dem Satz.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,10 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung des Architects legt in `SPEC-384` Nr. 4 e) je Liste aus §1 eine Zusage oder ausdrücklich die
-      Freiheit fest, mit Zeile in der Historie.
-- [ ] Leser und Fälle folgen dem Satz: je Liste ein Fall zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und je Glied eine rote Mutation in
+- [ ] Leser und Fälle folgen dem Satz: je der sieben Listen aus §1 ein Fall mit Verstoß und Feldpfad und ein Fall mit
+      gleichen Elementen im Wert eines `LIST`-Attributs ohne Verstoß, zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), und je Glied eine rote Mutation in
       einem eigenen Arbeitsbaum (`AGENTS.md` §6).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
@@ -86,8 +92,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-384` Nr. 4 e), Historie) | update | Entscheidung des Architects |
-| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update, falls ein Satz vom Code abweicht | Leser folgt dem Satz |
+| `spec/specification.md` (`SPEC-384` Nr. 4 e) (5)) | gelesen | festgelegt |
+| `blf/core/blf-policy/src/main/` (`ModelCaseReader`) | update | Leser weist jedes Doppel ab, statt zusammenzulegen |
 | `blf/core/blf-policy/src/test/` (`ModelCaseReadTest`) | update | Fälle zum Satz |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |

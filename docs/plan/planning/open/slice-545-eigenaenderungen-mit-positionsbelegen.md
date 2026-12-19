@@ -46,17 +46,18 @@ Wegbeleg nach `SPEC-441` Nr. 4 f), und O nimmt nach
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 2 allein die so belegten
 Eigenänderungen derselben Instanz auf, während N die über sie gelangte Fremdherkunft bis zur Wirkung führt.
 
-Abgleich mit [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md): Dessen Frage d) entscheidet, ob ein
-Attribut von `properties` ein eigenes Feld nach `SPEC-401` Nr. 4 und in `fieldDependencies` nach `SPEC-457` Nr. 5 ist.
-Diese Antwort ist der Eingang dieses Slice: Sie legt fest, was eine Attributposition ist und welche gelesenen
-Positionen ein Beleg nennt. Die Handler von `CREATE_OBJECT` und `UPDATE_OBJECT` baut slice-528; dieser Slice ergänzt
+Abgleich mit [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md): Dessen Frage d) ist in `SPEC-401` Nr. 1
+e) (4) beantwortet: Jedes Attribut von `properties` ist ein eigenes Feld `properties.<attributeId>`, als Position nach
+`SPEC-401` Nr. 4 und in `fieldDependencies` nach `SPEC-457` Nr. 5. Diese Stelle ist der Eingang dieses Slice: Sie legt
+fest, was eine Attributposition ist und welche gelesenen Positionen ein Beleg nennt. Die Handler von `CREATE_OBJECT`
+und `UPDATE_OBJECT` baut slice-528; dieser Slice ergänzt
 an ihnen die Belege.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Objektbefehle selbst, Werttypen und die Antwort auf Frage d) —
-  [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md); dieser Slice übernimmt die Antwort, er gibt sie
-  nicht.
+- Objektbefehle selbst und Werttypen —
+  [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md); die Antwort auf Frage d) steht in `SPEC-401` Nr. 1
+  e) (4), dieser Slice übernimmt sie.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass
@@ -81,7 +82,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Positions- und Wegbelege der Prozessschreibung.** Jede Schreibung eines Objektbefehls am auslösenden Objekt
       legt je geänderter Attributposition `ProcessWriteProvenance` nach `SPEC-441` Nr. 4 f) im Commit der Version ab:
       schreibender Schritt, gelesene Positionen, verwendete Regelresultate und Verzweigungen, gebunden an Instanz,
-      Belegversionen und festgeschriebenen Befehl, nach der Antwort von slice-528 zu Frage d). Ein Fall in
+      Belegversionen und festgeschriebenen Befehl, je Feld `properties.<attributeId>` (`SPEC-401` Nr. 1 e) (4)).
+      Ein Fall in
       `make integration-test-blf-persistence-postgresql` hält die Belege nach dem Bereinigen der Outbox lesbar.
 - [ ] **O mit Eigenänderungen in `make test`.** Nach `SPEC-401` Nr. 4 a) kommen in Commit-Reihenfolge allein die je
       Position auch auf O belegten Eigenänderungen hinzu (Bedingung in O erfüllt, gleiche typisierte Wirkung
@@ -143,14 +145,18 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | Feld- und Wegbelege der Prozessschreibung erzeugen (`SPEC-441` Nr. 4 f)) |
 | Handlerklasse der Objektbefehle aus slice-528 in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | gelesene Positionen und Bedingungen des Schritts an den Schreiber übergeben |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | update | `ProcessWriteProvenance` je Position, falls die Antwort zu Frage d) die Form erweitert; dann auch der Signaturstand der Ports |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson.kt` | update | Form der Belege, wenn sie sich ändert |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | read | `ProcessWriteProvenance` führt je `ProcessFieldProvenance` die `attributeId`; das trägt ein Feld `properties.<attributeId>` nach `SPEC-401` Nr. 1 e) (4) (slice-558 §3, F27), Form und Signaturstand bleiben |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson.kt` | read | Form der Belege bleibt (F27) |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | O um belegte Eigenänderungen ergänzen, `processBasis` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceIntegrationTest.kt` | update | Belege der Prozessschreibung nach dem Bereinigen der Outbox |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/` (Testklasse der Standwahl) | update | Fälle der Matrix zu a), b) und e) |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | K-2 und Eigenwirkung am produktiven `advance` |
 | `docs/user/regelpakete.md` | update | eigene Schreibung in der Ereignisgrundlage |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+- **Planänderung 2026-12-19** (Planner): Frage d) von slice-528 ist mit F27 in `SPEC-401` Nr. 1 e) (4) festgelegt; die
+  bedingten Zeilen zu `ObjectVersionProvenance.kt` und `ObjectVersionProvenanceJson.kt` werden zu „read“, weil die
+  Form schon je Attribut belegt.
 
 ## 4. Trigger
 
@@ -164,8 +170,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Belege verlangen eine neue Form von
   `ProcessWriteProvenance` mit Upgrade gespeicherter Herkunft; das wird ein eigener Slice davor.
-- `in-progress` → `open` (blockiert — Carveout?): Nach der Antwort von slice-528 zu Frage d) ist ein Attribut von
-  `properties` keine eigene Position, und die Spezifikation sagt nicht, worauf sich ein Positionsbeleg dann bezieht.
 
 ## 5. Closure-Trigger
 

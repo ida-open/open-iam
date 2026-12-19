@@ -109,7 +109,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 `ProcessDeclarations` ergänzt die Activity-Signaturen beim Prozess-Teilnehmer. `StepEvaluation`, `StepRef`
-und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem lesenden `blf-engine`. Der
+und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem lesenden `blf-engine`. Ruft eine
+Activity `CREATE_OBJECT` oder `UPDATE_OBJECT`, nennt `ProcessCommand.fields` jedes Attribut als eigenes Feld
+`properties.<attributeId>` (`SPEC-401` Nr. 1 e) (4)); die Werttypen dieser Übergabe stehen in `SPEC-401` Nr. 1 e) (5)
+(festgelegt 2026-12-19,
+[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F25):
+`ProcessCommand.fields` ist `Map<name, ObjectValue>`, und Text in der Textform eines anderen Typs, etwa
+`TypedValue.Text("1.50")` für ein `DECIMAL`, passt nicht; ebenso ein `PseudonymizedValue` aus `StepInputs` an
+`UPDATE_OBJECT` eines anderen Attributs und ein `UndeterminedValue`, je mit Fall und roter Mutation „als Wert
+annehmen“. Ohne Übergabe prüft die
+Objektkomponente `ProcessCommand.fields` bei der Ausführung: kein Feld `properties.*`, ein unbekanntes oder berechnetes
+Attribut, ein Feld ohne Wert, ein fremdes Feld oder ein unpassender Typ sind `CommandRejected` mit
+`SCHEMA_VALIDATION_FAILED` (`SPEC-401` Nr. 1 e)), mit Weg und Folge nach `SPEC-401` Nr. 3 e) (1) und (3), also ein
+gescheiterter Versuch nach `retryPolicy`, auch wenn die Activity die Ausnahme fängt; dieser Slice belegt je Verstoß
+einen Fall ohne Wirkung. Der
 Aufruf erfolgt im Prozess, der den `advance`- bzw. lokalen Worker bindet. Die Befehlsfähigkeit wird allein
 aus dem laufenden Schritt erteilt. Sie verwendet die bestehenden Handler und die `CommandLedger`-Semantik.
 Der gesperrte Paketstand, die aktuelle Lease und die zeitliche Schrittgrenze schützen den Commit. Start,

@@ -108,6 +108,12 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
 - Bindung der Wiederanwendung von Löschprotokoll und Vermerken in der Initialisierung —
   [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
   voraus und fügt den Schritt des Protokolls an.
+- Wiederanwenden der Einträge mit `unknown` in `causes` und Bindung des Protokolls nach dem Modulverzeichnis
+  ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6,
+  `SPEC-402` Nr. 7 i), `SPEC-984` Nr. 1 a) und Nr. 4) — Nachfolger
+  [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md) in
+  `wave-005-iam`. Er startet nach diesem Slice und ändert dessen Code, wo das Anwenden `OPERATION` ohne `unknown`
+  schreibt; dieser Slice muss das nicht vorwegnehmen.
 - Einschränkungen auf Wegen, die am Start noch nicht in `src/main` liegen (Fristende und Zugriffe aus Angeboten
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Rezertifizierung
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)) — sie schreiben ihren Eintrag mit

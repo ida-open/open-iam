@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Spezifikation und, wo die Entscheidung das Ist
-ändert, Hauptcode und Double wie die übrigen Träger der Welle (etwa
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Hauptcode und Double nach den Festlegungen wie
+die übrigen Träger der Welle (etwa
 [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -47,7 +47,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung des Architects: Die Spezifikation legt die
+**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die
 Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
 Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-419 aufgefallen (Abweichungen 1 bis 6 des
 Reviews, V-2 bis V-5 der Verifikation); dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die
@@ -67,6 +67,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    nichts“, (3) ein Argument mit eigenem Mandanten. Lesart A: (3) betrifft Argumente; der Entwurf kommt aus `seal`, die
    Spezifikation schweigt, der Fall bleibt Ist ohne Tag. Lesart B: Das Ergebnis von `seal` gilt als Mandant im
    Argument; dann weichen Ausnahmetyp und Zeitpunkt der Prüfung ab.
+   **Festgelegt** (slice-558 §3, F50, 2026-12-18): Lesart B, angepasst, mit `SPEC-441` Nr. 7. Das Ereignis aus `seal`
+   gehört zur Kette von `scope`; sonst wirft `append` nach `seal` und vor dem Schreiben von Ereignis und Kopf
+   `ScopeViolation`, die Ausnahme steht an Nr. 2 g) (2). `PERS-CT-18` nennt drei `append` mit fremdem Ereignis. Der Fall
+   erwartet `ScopeViolation` statt `IllegalStateException`; die zwei Statements davor rollen zurück.
 2. **`typeId` je Art und Typ bei `TENANT` und `RECORD`:** `ResourceTest` (zwei Fälle mit Tag): `OBJECT`, `NEW`,
    `ALL_OF_TYPE` und `ANY_OF_TYPE` ohne `typeId` ergeben `IllegalArgumentException` (`SPEC-382` Nr. 1 h)); `TENANT`
    und `RECORD` mit `typeId` oder `objectId` ebenso (Tag `SPEC-383`). `SPEC-382` Nr. 1 führt `typeId?` wahlfrei;
@@ -75,12 +79,17 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    Pflicht je Art folgt aus der Art, die Abweisung im API-Typ steht in der Spezifikation. Lesart B: Die
    Spezifikation schweigt zur Abweisung im API-Typ; der erste Fall behält den Tag für die Arten, der zweite verliert
    `SPEC-383`.
+   **Festgelegt** (slice-558 §3, F51, 2026-12-18): Lesart A mit `SPEC-382` Nr. 1 h): `typeId` genau bei `OBJECT`, `NEW`,
+   `ALL_OF_TYPE` und `ANY_OF_TYPE`, `objectId` Pflicht bei `OBJECT`, wahlfrei bei `NEW`, sonst nicht; eine andere Form
+   ist `IllegalArgumentException` beim Bilden. Beide Fälle tragen `SPEC-382` Nr. 1 h) statt `SPEC-383`.
 3. **Rollback und Prüfung beim Verleihen:** `PostgresConnectionPoolTest` (zwei Fälle mit Tag `Nr. 2 h) (2)`): ein
    scheiterndes Rollback bei der Rückgabe und eine Ausnahme der Prüfung machen die Verbindung unbrauchbar.
    `SPEC-441` Nr. 2 h) (2): „eine, die die Prüfung nicht besteht, deren letzte Verwendung mit einem Fehler der
    Verbindung endete …, schließt er und verleiht eine neu geöffnete“. Lesart A: Ein Rollback-Fehler ist ein „Fehler
    der Verbindung“, eine Ausnahme der Prüfung „nicht bestanden“; der Wortlaut trägt beide. Lesart B: Der Wortlaut meint
    Fehler der Verwendung und ein Ergebnis `false`; die Fälle halten das Ist und verlieren den Tag.
+   **Festgelegt** (slice-558 §3, F52, 2026-12-18): Lesart A, ausdrücklich in `SPEC-441` Nr. 2 h) (2): Ein scheiterndes
+   Zurückrollen bei der Rückgabe ist ein Fehler der Verbindung, eine Ausnahme der Prüfung heißt nicht bestanden.
 4. **Textform der Typen des Einlesens:** `EntryTypesTest` „die Textform der Vorschau nennt weder Wert noch
    `previewDigest`“ (Tag `SPEC-403` Nr. 3, trägt den Teil „Wert“) und „die Textform der Eingaben der Laufzeit nennt
    keinen Wert“ (ohne Tag). `SPEC-403` Nr. 3: „Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder
@@ -88,6 +97,9 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    tragen keine Attributwerte (nur Kennungen)“. Lesart A: `toString` ist ein Weg ins Log; die Sätze tragen beide Fälle.
    Lesart B: `toString` ist kein genannter Weg, die Spezifikation schweigt; beide Fälle bleiben Ist, der Tag am ersten
    Fall entfällt.
+   **Festgelegt** (slice-558 §3, F53, 2026-12-18): Lesart A mit `SPEC-128`: Die Textform von `ValidationRequest`,
+   `EvaluationRequest` samt `change`, `AttributeQuery` und `UndeterminedPreview` nennt weder Attributwert noch
+   `previewDigest`. Beide Fälle tragen `SPEC-128`.
 5. **`limit` unter 1 beim Löschen des Mandanten:** `RecordErasureTest` „limit 0 und darunter ist ein Programmfehler
    vor jedem Zugriff“ (ohne Tag). `SPEC-441` Nr. 4 d): „`eraseTenant` jedes Speichers entfernt höchstens `limit`
    Datensätze des Mandanten und nennt ihre Zahl“; `SPEC-236` g) (Tresor): „`eraseTenant` verlangt `limit` größer als
@@ -95,6 +107,9 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    Nr. 3 i) für den Satzspeicher nennt kein Minimum. Lesart A: Der Satz des Tresors gilt für jeden Speicher („jedes
    Speichers“), der Fall trägt `SPEC-441` Nr. 4 d). Lesart B: Er steht nur im Abschnitt des Tresors; für den
    Satzspeicher schweigt die Spezifikation, „höchstens 0“ wäre gültig, der Fall bleibt Ist.
+   **Festgelegt** (slice-558 §3, F54, 2026-12-18): Lesart A mit `SPEC-441` Nr. 4 d): `limit` größer als 0 bei
+   `eraseTenant` jedes Speichers, des `RecordStore` und des Tresors sowie bei `removeForms`, `purgeSent` und `purge`; 0
+   und negativ sind `IllegalArgumentException` vor jedem Zugriff. Lesende Operationen mit `limit` sind ausgenommen.
 6. **Abweisung unbestimmter und pseudonymisierter Werte beim Binden:** `BindTest` „ein unbestimmter und ein
    pseudonymisierter Wert werden abgewiesen, ohne zu binden“ (ohne Tag) erwartet `IllegalArgumentException`.
    `SPEC-256` Nr. 2: Bei einem Typ mit berechneten Attributen steht ein unbestimmter Wert als `NULL` in der
@@ -102,20 +117,39 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    Lesart A: Die Abbildung auf `NULL` bzw. die Form geschieht vor `bind`, und `bind` weist allein ab, was dort nicht
    ankommen darf; der Fall bleibt Ist. Lesart B: `SPEC-446` Nr. 3 h) trägt die Abweisung für den Weg des
    Satzspeichers; der Fall bekommt den Tag.
+   **Festgelegt** (slice-558 §3, F55, 2026-12-18): Lesart A für die Stelle, Lesart B für den Fall. `SPEC-441` Nr. 4 a)
+   (3) nennt den unbestimmten Wert, die Form bei einem Attribut ohne `TOKENIZED` und einen Klartext bei einem Attribut
+   mit `TOKENIZED` als Programmfehler vor jedem Zugriff; bei `TOKENIZED` vergleicht `COLUMN` die Formen aus
+   `equalityForms`. Die Stelle trägt `PERS-CT-21` über `pageByValue`. `BindTest` prüft das interne `bind`, das jede Form
+   abweist, weil `pageByValue` sie vorher in Text umsetzt; er ruft den Vertrag nicht und bleibt ohne Tag, wie der Fall
+   in Nr. 16.
 7. **Schemaergänzung ohne Tabelle:** `PostgresSchemaTest` „Eine Schemaergänzung braucht mindestens eine Tabelle“ (ohne
    Tag) fordert das für `PostgresSchema.deriveExtension`. `SPEC-470` Nr. 2 trägt „`tables` … mindestens eine“ für die
    Schemadatei; `deriveExtension` und „Schemaergänzung“ nennt die Spezifikation nicht. Lesart A: Die Ergänzung ist eine
    Schemadatei desselben Formats, Nr. 2 trägt den Fall. Lesart B: Die Spezifikation schweigt zur Ableitung der
    Ergänzung; der Fall bleibt Ist.
+   **Festgelegt** (slice-558 §3, F56, 2026-12-18): Lesart A mit dem neuen `SPEC-256` Nr. 1 a): Die Schemaergänzung ist
+   eine Schemadatei nach `SPEC-470` Nr. 2 mit mindestens einer Tabelle; ohne Tabelle, mit unbekannter Tabelle oder mit
+   einer Modulressource, die eine Tabelle des Grundschemas deklariert, entsteht keine Datei
+   (`IllegalArgumentException`).
 8. **Bereichsregeln der Outbox-Spalten:** `PostgresSchemaTest` „Outbox-Bereichsregeln bleiben in Vollschema und
    Schemaergänzung erhalten“ (ohne Tag) erwartet je Zeitspalte `handled_at`, `occurred_at`, `sent_at` die Prüfung
    `<Spalte>_submicro BETWEEN 0 AND 999` in beiden Ableitungen. Das Wort `submicro` steht in `spec/specification.md`
    nirgends. Lesart A: Die Spezifikation legt die Teilspalte und ihren Bereich fest (Ergänzung an `SPEC-256`). Lesart
    B: Die Form der Spalten ist Sache des Adapters; der Fall bleibt Ist ohne Tag.
+   **Festgelegt** (slice-558 §3, F57, 2026-12-18): Lesart B für die Form der Spalten, mit `SPEC-441` Nr. 5 für den Wert:
+   Die Zeitpunkte der Outbox kommen auf die Nanosekunde unverändert zurück (`PERS-CT-13`); Teilspalte und Bereich wählt
+   der Adapter. Dass die Ergänzung dieselben Bereichsregeln führt wie die volle Datei, trägt `SPEC-256` Nr. 1 a) (F56).
 9. **Long-Darstellung der Prüfpunkte:** `AuditCheckpointSignaturesTest` „Unterschiede in exakter Long-Darstellung und
    ungültiger Unicode werden sichtbar“ (Tag `SPEC-222` Nr. 2 c)) erwartet für unzulässige Zeichenketten eine
    `IllegalArgumentException`; `SPEC-222` Nr. 2 c) nennt „abgewiesen“, nicht die Art. Lesart A: Die Spezifikation nennt
    die Ausnahme. Lesart B: Der Fall prüft nur die Abweisung; die Art bleibt Ist.
+   **Festgelegt** (slice-558 §3, F58, 2026-12-18): Lesart A mit `SPEC-222` Nr. 2 c): Bei der Erzeugung ist die Abweisung
+   `IllegalArgumentException` vor `sign`; es entstehen weder Signatur noch Prüfpunkt noch `AUDIT_CHECKPOINT`. Der Fall
+   ruft allein die kanonische Form (`AuditCheckpointSignatures.bytes`): Der Tag trägt die Long-Darstellung, das KDoc
+   nennt die `IllegalArgumentException` der kanonischen Form, die der Fall prüft, und keine Abweisung bei der Erzeugung.
+   Diese belegt ein Fall über die Erzeugung eines Prüfpunkts (kein Aufruf von `sign`, kein Prüfpunkt, kein Ereignis);
+   ihn baut slice-514 mit der Erzeugung, die es bisher nicht gibt.
 10. **I-JSON-Werte, Kettengeltungsraum und `before`/`after` des Audits:** `ChainedAuditWriterTest` „Audit prüft alle
     I-JSON-Werte vor dem ersten Append eines Pakets“ (Tag `SPEC-123` Manipulationserkennung a) (1) bis (3)), „der
     übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion“ (`SPEC-441` Nr. 2 g): Ereignis eines
@@ -124,17 +158,26 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     „Kennungen, codierte Werte, Kennzeichen und Zeitpunkte“. Lesart A: Die Sätze tragen Abweisung, Ausnahmetyp und
     Zeitpunkt vor dem ersten Append. Lesart B: Die Fälle prüfen die Abweisung; Typ und Zeitpunkt bleiben Ist.
     Entscheidet zusammen mit Nr. 1.
+    **Festgelegt** (slice-558 §3, F59, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 d) und `SPEC-314` Nr. 4 c):
+    `AuditWriter.append` prüft jedes Ereignis vor dem ersten Anfügen, ein fremder Mandant ist `ScopeViolation` (nicht
+    `IllegalArgumentException`), ein Wert außerhalb I-JSON `IllegalArgumentException`; `before` und `after` führen
+    allein JSON-Werte ohne Zyklus und Bruchzahl.
 11. **Feldwerte des Abbruchs im Log:** `SecurityTest` „Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert
     und tragen die Korrelations-ID im Log“ (Tags `SPEC-382` Nr. 1 b), `SPEC-128`) erwartet `outcome` und `result`
     `ABORTED` und `code` ohne Wert; die Spezifikation nennt, dass das Log den Abbruch mit `correlationId` nennt, keine
     Werte dieser Felder. Lesart A: Die Spezifikation nennt die Werte. Lesart B: Der Fall prüft die `correlationId`; die
     Werte bleiben Ist.
+    **Festgelegt** (slice-558 §3, F60, 2026-12-18): Lesart A mit `SPEC-382` Nr. 1 b): Der Logeintrag des Abbruchs trägt
+    die Felder nach `SPEC-128`, `outcome` und `result` `ABORTED`, `code` ohne Wert, und weder Typ noch Meldung noch
+    Stapel des Fehlers.
 12. **Werfender Handler des Loggers:** `SecurityTest` „Abweisung inaktiver Identitaet wird auch ohne Policyfrage
     korreliert protokolliert“ und „Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft“ (Tags
     `SPEC-382` Nr. 2 c), `SPEC-128`): Ein werfender Handler des JDK-Loggers ändert die Abweisung nicht; die
     Spezifikation nennt für den Empfänger des Observability-Ports „keine Ausnahme, keine Blockade“ (OBS-CT-03), nicht
     für den Handler. Lesart A: Der Satz gilt für den Handler. Lesart B: Der Fall hält das Ist und verliert den Tag für
     diesen Teil.
+    **Festgelegt** (slice-558 §3, F61, 2026-12-18): Lesart A, eng, mit `SPEC-382` Nr. 2 f): Wirft das Schreiben des
+    Logeintrags eines Schritts, bleiben Abweisung, Code und Entscheidung unverändert. Die Fälle tragen diese Stelle.
 13. **JVM-Konstruktoren der Audit-Typen:** vier Fälle ohne Tag, `AuditEventDraftTest` „der vollständige bisherige
    JVM-Konstruktor bleibt für Java sichtbar“ und „die bisherige Installationsform bleibt über ihre JVM-Konstruktoren
    verwendbar“, `AuditIdentityChangesTest` „frühere JVM-Konstruktoren und beide neuen Defaultmasken bleiben
@@ -143,6 +186,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
    port-signaturen-check` ist keine Kompatibilitätsaussage. Lesart A: Die Spezifikation sagt zu, dass die früheren
    Konstruktoren für Java-Aufrufer bleiben; die Fälle bekommen den Tag. Lesart B: Die Spezifikation sagt nichts für
    Java-Aufrufer; die Fälle bleiben Ist ohne Tag.
+    **Festgelegt** (slice-558 §3, F62, 2026-12-18): Lesart B mit `SPEC-532` Anm. 7 Nr. 1: Vor dem ersten Release sagt
+    die Spezifikation keinen früheren Konstruktor, keine frühere Signatur und keine frühere Voreinstellung der
+    Port-Module zu, auch nicht für Java-Aufrufer; ab dem Release gilt `SPEC-079`. Die vier Fälle entfallen mit Ziel F62
+    in der Umzugsbilanz oder bleiben ohne Tag.
 14. **Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`:** vier Fälle ohne Tag. `CauseSetTest`
     „gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge“: `SPEC-402` Nr. 1 nennt das
     Vereinigen, nicht die Gleichheit. `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und
@@ -156,6 +203,10 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     (Gleichheit, Namensform mit Träger, Standardmeldung, Bindung der Ursache an das Paket); die Fälle bekommen den Tag.
     Lesart B: Die Sätze bleiben offen; die Fälle bleiben Ist, die Namensform in `SPEC-204` Nr. 2 verliert oder erhält
     ihren Träger.
+    **Festgelegt** (slice-558 §3, F63, 2026-12-18): Lesart A: `SPEC-402` Nr. 1 nennt die Gleichheit von `CauseSet`
+    (Mengen und `unknown`); `SPEC-204` Nr. 2 nennt `ErrorCode` mit Muster und Träger in `make test` und die Meldung
+    einer `BlfException` ohne eigene; `SPEC-004` i) bindet einen Auftrag aus einer Aktivierung an das Paket seiner
+    `ruleVersion`. Der Fall zum Muster prüft `[A-Z][A-Z0-9_]*`.
 15. **Ist-Anteile getaggter Audit-Fälle:** Die Tags tragen den genannten Teil, das KDoc nennt den Rest „gilt so im
     Code“. `AuditIdentityChangesTest` „Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei
     Migration“: `grantId` fehlt bei `TARGET_APPLY` und `MIGRATION`, `SPEC-239` Nr. 5 nennt `grantId?` ohne Bedingung;
@@ -168,6 +219,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     und Abweisung“: `actor` ist nicht der Systemkontext, `SPEC-483` Nr. 9 d) nennt `confirmedBy`. Lesart A: Die
     Spezifikation nennt jeden Rest; der Tag deckt ihn. Lesart B: Der Rest bleibt Ist; das KDoc nennt die Nummer dieses
     Slice, bis die Entscheidung steht.
+    **Festgelegt** (slice-558 §3, F64, 2026-12-18): Lesart A: `SPEC-239` Nr. 5 (`grantId` allein bei `REQUESTED`,
+    `APPROVED`, `REJECTED`, `EXECUTED`), `SPEC-501` Nr. 7 a) und `SPEC-483` Nr. 9 d) (`actor` ist der Aufrufer, bei
+    `STARTED`, `COMPLETED` bzw. `EXECUTED` nie ein Systemkontext; die Abweisung eines Systemkontexts trägt ihn als
+    `actor`), `SPEC-366` Nr. 3 e) (eigene Kopie der Bytes) und c) (Ausgänge `EXECUTED` oder `REJECTED` für die genannten
+    Ereignisse).
 16. **Einstellungen, Einrichtung und Bindung der Persistenz:** fünf Fälle ohne Tag. `PersistenceSettingsTest` „die
     Meldung nennt den Wert, der ungueltig ist“ und im KDoc des getaggten Falls „die Untergrenzen sind gueltig …“ die
     Ausnahme `IllegalArgumentException` mit dem Code am Anfang der Meldung: `SPEC-514`, `SPEC-515` und `SPEC-530` nennen
@@ -177,6 +233,13 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     werden gebunden“: Die Bindung der JDBC-Werte steht nicht dort; verwandt mit Nr. 6 (`SPEC-446` Nr. 3 h)). Lesart A:
     Die Spezifikation legt die Form fest; die Fälle bekommen den Tag. Lesart B: Die Form ist Sache des Adapters; die
     Fälle bleiben Ist ohne Tag.
+    **Festgelegt** (slice-558 §3, F65, 2026-12-18): Lesart A für Ausnahme und Bezeichner, Lesart B für die Meldung.
+    `SPEC-441` Nr. 2 h) (1): ein ungültiger Wert des Vorrats ist `InitializationFailed` mit
+    `INSTALLATION_CONFIGURATION_INVALID` und dem Namen in `parameter`; der Inhalt der Meldung ist nicht zugesagt. Die
+    Fälle rufen `PersistenceSettings`, die öffentliche Eingabe der Komposition an den Adapter, und tragen die Stelle für
+    Ausnahme und `parameter`, nicht für die Meldung. `SPEC-256` Nr. 7: Bezeichner `[a-z][a-z0-9_]{0,62}`, verschiedene
+    Rollen, Quellschema außerhalb des Tresors; die drei Fälle rufen den Text der Anlage und tragen die Stelle. Der Fall
+    „Text, Zahl und Wahrheitswert“ bleibt ohne Tag (internes `bind`, über `PERS-CT-20` sichtbar).
 17. **Vorrat und Transaktionsträger der Persistenz:** `PostgresConnectionPoolTest`, acht Fälle ohne Tag (zweites
     `close` derselben Leihe, Rückgabe nach fehlschlagendem `abort`, Leihe nach `close`, Unterbrechung beim Warten,
     Öffnen der Ersatzverbindung scheitert, Öffnen beim Bau scheitert, Rückgabe nach dem Schließen, Ausnahme der
@@ -186,8 +249,14 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Code; die Stelle nennt die Ursachen, nicht die Zustände. Lesart A: `SPEC-441` Nr. 2 nennt die Zweige und die
     Zustände; die Fälle bekommen den Tag. Lesart B: Die Zweige und Zustände sind Sache des Adapters; die acht Fälle
     bleiben ohne Tag, das KDoc des getaggten nennt den Rest mit der Nummer dieses Slice.
+    **Festgelegt** (slice-558 §3, F66, 2026-12-18): Lesart A mit `SPEC-441` Nr. 2 h) (4) Randformen des Vorrats und (5)
+    Einstufung nach SQL-Zustand. Die acht Fälle rufen den Vorrat und tragen (4). Der getaggte Fall trägt (5), wenn er
+    `23505` an einer Operation, die einen gelesenen, vom Aufrufer bestimmten Schlüssel anlegt (`TenantRegistry.insert`,
+    Zähler, `RecalculationStore.insert`, `insertActivation`, `CommandStore.put`), als `CONFLICT` erwartet und einen
+    anderen `23505` als `UNAVAILABLE`. Zwei gleichzeitige `insert` desselben Mandantensatzes prüft `PERS-CT-11`
+    (`TenantRegistryContract`) gegen Adapter und Double; die zweite endet mit `CONFLICT`.
 
-18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (Frage an den Architect):**
+18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (festgelegt, F49):**
     `JavaCallersTest` `keineOperationTraegtEineVoreinstellung` (`open-iam-api`) prüft vierzehn Ports, für die ein Satz
     „ohne Voreinstellung“ im Wortlaut steht (`SPEC-301` Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10). `SPEC-349` Nr. 7
     und `SPEC-366` Nr. 10 verlangen für `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` samt drei Teilen,
@@ -196,6 +265,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Schleife alle Ports von `PORTS`. Lesart B: Der Verweis nennt nur Typen und Kennungen; dann bleibt eine
     Voreinstellung an diesen Ports zulässig und der Fall prüft nur die vierzehn. `SPEC-366` Nr. 10 verweist selbst auf
     `SPEC-441` Nr. 10 und `SPEC-181`, was für B spricht (vgl. slice-440 Nr. 7).
+    **Festgelegt** (slice-558 §3, F49, 2026-12-18): Lesart A mit `SPEC-341` Nr. 10. Keine Operation der Ports und
+    Verträge in `open-iam-api` trägt eine Voreinstellung, auch wo ihre Signaturen allein Typen und Kennungen nach
+    dieser Nummer nennen; die Prüfung erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, und `PORTS`
+    führt sie alle. Lesart B ist verworfen: Kotlin- und
+    Java-Aufrufer sähen verschiedene Verträge.
 
 19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter
     Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation
@@ -207,6 +281,11 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
     [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
     §7 und Verifikation A-2.
+    **Festgelegt** (slice-558 §3, F67, 2026-12-18): Lesart B mit `SPEC-441` Nr. 4 c): Eine zweite Relation mit derselben
+    `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` mit `relationTypeId`; die Zusage gilt am registrierten Pfad,
+    eine Bindung ohne registrierte Typen ist keine Bindung nach `SPEC-256` Nr. 3. Der Fall auf der Altform bleibt ohne
+    Tag; ein Fall über den registrierten Pfad trägt die Stelle, mit derselben `relationId` in einem zweiten Mandanten
+    als Gegenfall.
 
 20. **Zeile `PERS-CT-12` des Pflichtfall-Katalogs ohne `due`:** Die Zeile `PERS-CT-12` in `SPEC-441` nennt
     `RecalculationStore` mit offenen Einträgen, `unattachedCauses`, `list`, `countQuarantined` und den
@@ -216,6 +295,9 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Absatz zu `due`. Lesart A: Die Zeile nennt `due` mit Aufbau (Fälligkeit, Reihenfolge, Grenze, fremde Sperre,
     eigene Änderung derselben Transaktion) und Orakel nach `SPEC-441` Nr. 6. Lesart B: `due` bekommt eine eigene Zeile
     im Katalog. Eingang: slice-454, Review 2 F-6.
+    **Festgelegt** (slice-558 §3, F68, 2026-12-18): Lesart A mit `SPEC-441` Nr. 6: Die Zeile `PERS-CT-12` nennt `due`
+    mit Aufbau und Orakel; fällig heißt `nextRunAt` ≤ `now`, abgelaufen `leaseUntil` ≤ `now`, ein gesperrter Auftrag
+    wird nicht geliefert; Nr. 6 g) nennt `PERS-CT-12`.
 
 21. **Ende erschöpfter Wiederholungen und zweite Verwendung von `TRANSACTION_MAX_ATTEMPTS`:** `SPEC-401` Nr. 3 c)
     lässt eine Ausführung, die mehr als `TRANSACTION_MAX_ATTEMPTS` Wechsel der Sperre verlangt, „ohne Wirkung mit
@@ -225,12 +307,15 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     `CONFLICT`“, nicht die Grenze der Wechsel. Lesart A: Nr. 2 e) und die Zeile von `SPEC-445` nennen die Grenze der
     Wechsel und ihr Ende mit `CONFLICT`. Lesart B: Nr. 3 c) endet mit dem Code von Nr. 2 e), der Kern folgt. Eingang:
     slice-444, Nachschau F-1 und F-2.
+    **Festgelegt** (slice-558 §3, F69, 2026-12-18): Lesart A mit `SPEC-441` Nr. 2 e) und der Zeile von `SPEC-445`:
+    Derselbe Wert begrenzt die Wechsel der Sperre; ihr Ende ist `CONFLICT` ohne Wirkung und ein gescheiterter Versuch
+    nach `retryPolicy`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle für neue Festlegungen über die hinaus, die eine Entscheidung verlangt — wo die Lesart B gilt, ändert der
-  Slice den Tag, nicht den Fall.
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
+- Keine Fälle über die hinaus, die die Festlegung je Nummer nennt (slice-558 §3, F49 bis F69, Spalte „Erwartung für
+  den Bau“).
+- Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
 - Kein Tag für Bestandsfälle ohne Kennung, die ein Satz der Spezifikation trägt — das trägt
   [slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md).
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
@@ -251,13 +336,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt je Nummer 1 bis 21 eine der Lesarten fest; wo die Spezifikation die Reaktion
-      nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
+- [x] Entscheidung: Je Nummer 1 bis 21 steht eine Festlegung in slice-558 §3 (F49 bis F69); wo die Spezifikation die
+      Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`, `SPEC-401`, `SPEC-445`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Entscheidung überein; je Nummer trägt der Fall den Tag nur für
-      den Teil, den die Festlegung nennt, oder die Abweichung steht im KDoc mit der Nummer dieses Slice, bis sie
-      aufgelöst ist. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
+      der festgelegten Stelle, oder er entfällt bzw. bleibt ohne Tag, wo die Festlegung es nennt (Nr. 13 nach F62,
+      Nr. 19 nach F67). Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -277,18 +362,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`, `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-401`, `SPEC-445`, Historie) | update | je Lesart: Reaktion genannt |
+| `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558 §3, F49 bis F69) |
 | `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 13 bis 15, ihre KDocs und Tags |
 | `blf/core/blf-security/src/test/` (`AuditCheckpointSignaturesTest`, `ChainedAuditWriterTest`, `SecurityTest`) | update | die Fälle der Nummern 9 bis 12, ihre KDocs und Tags |
 | `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`) | update | die Fälle der Nummern 1 und 3 bis 8, 16 und 17, ihre KDocs und Tags |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update (bedingt) | Nr. 19, Orakel des direkten Ports und Abgrenzung der Altform nach der Entscheidung |
-| `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update (bedingt) | nur wo die Entscheidung das Ist ändert |
-| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update (bedingt) | der Fall der Nummer 18, sein KDoc und Tag |
-| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update (bedingt) | Nr. 20, Kennung der Fälle zu `due` und ihre Tags nach der Entscheidung |
-| `docs/plan/adr/` | neu (bedingt) | nur bei einer Entscheidung mit Architektur-Wirkung |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update | Nr. 19 (F67): Fall über den registrierten Pfad beider Bindungen mit Gegenfall im zweiten Mandanten; der Fall auf der Altform bleibt ohne Tag |
+| `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F49 bis F69 in slice-558 §3 (etwa `Resource` nach F51, `AuditLog.append` nach F50); vor dem Code nennt §3 je Nummer die Datei |
+| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Nr. 18 (F49): `keineOperationTraegtEineVoreinstellung` erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, `PORTS` führt sie alle; KDoc und Tag `SPEC-341` Nr. 10 |
+| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update | Nr. 20 (F68): die Fälle zu `due` tragen `PERS-CT-12` nach `SPEC-441` Nr. 6 |
+| `blf/testing/blf-testing/src/main/` (`TenantRegistryContract.kt`), `blf/testing/blf-testing/src/testFixtures/` (Double des Mandantensatzes) | update | Nr. 17, zwei gleichzeitige `insert` desselben Mandantensatzes in `PERS-CT-11` (slice-558 §3, F66) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet je Nummer; der Plan wird um die Lesarten fortgeschrieben.
+- Vor dem Code: Die Festlegungen F49 bis F69 in slice-558 §3 sind je Nummer die Erwartung; die roten Mutationen dort
+  sieht der Lauf in einem eigenen Arbeitsbaum rot.
 
 ## 4. Trigger
 
@@ -305,9 +391,10 @@ Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, 
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls nach sich; dann
-  trennt der Planner sie ab.
-- `in-progress` → `open` (blockiert): Eine Lesart verlangt eine Änderung des Lastenhefts (Change Request).
+- `in-progress` → `next` (zu groß): Eine Nummer zieht eine Änderung der Schnittstelle eines Moduls über die
+  Prüfungen im Konstruktor (F51) hinaus nach sich; dann trennt der Planner sie ab.
+- `in-progress` → `open` (blockiert): Ein Fall widerspricht einer Festlegung so, dass sie eine Änderung des
+  Lastenhefts verlangt (Change Request).
 
 ## 5. Closure-Trigger
 
@@ -325,9 +412,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1, 2, 3, 5 oder 6, Lesart A mit anderem Verhalten); dann ändern
-  sich die Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt, und die drei
-  Integrationsstempel.
+- Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F51, F52, F55); dann ändern sich die Stempel der Einheit
+  des Moduls und jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel.
 - `blf-api` ist Eingang jeder Test-Einheit; eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert alle
   Stempel der Test-Einheiten.
 
@@ -362,7 +448,7 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Spezifikation, Testquellen von `blf-api` und `blf-persistence-postgresql`, bedingt Hauptcode, Stempel und die Matrix
+Testquellen und Hauptcode von `blf-api` und `blf-persistence-postgresql`, Stempel und die Matrix
 dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:

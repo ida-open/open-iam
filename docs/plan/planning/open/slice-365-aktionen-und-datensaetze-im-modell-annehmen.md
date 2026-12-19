@@ -39,15 +39,19 @@ Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-mo
 §6 (Verifikation
 A-2): Der Code nimmt nur `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*` und
 `policy.model.simulate` an, kein `recordKind` und keine `records`. Die Mutationen C05 und C44 in slice-343 §3 blieben
-grün. Der Slice gleicht den Code an; kein Architect-Durchgang.
+grün. Der Slice gleicht den Code an; die Spezifikation bleibt.
 
 **Übernommen aus [slice-362](../done/slice-362-struktur-der-prueffaelle-festlegen.md)** (Review F-1):
 `SPEC-384` Nr. 4 e) (2) und (3) legen für die Ressource `RECORD` eines Prüffalls nichts fest, und (3) lässt offen, ob
 eine Aktion, deren Ressource in `SPEC-383` ein Objekt einer bestimmten Art ist (`O` Identität, Rolle, Einheit, Angebot,
-Auftrag), allein an einem Typ dieser Art passt. Der Slice legt beides fest: welche Felder die Ressource `RECORD` führt
-(`recordKind`, `recordId` und ob `typeId`, `objectId`, `proposed` und `proposedRelations` dort stehen), welche
-Aktion zu ihr passt (`R(art)` der genannten Art), und die Art-Frage; der Leser folgt, je Glied ein Fall mit roter
-Mutation.
+Auftrag), allein an einem Typ dieser Art passt. Festgelegt (slice-558 §3, F31 bis F33, 2026-12-18) in
+`SPEC-383` (Passung), `SPEC-384` Nr. 4 d) und e) (2), (3), (5) und `SPEC-387` Nr. 9 b) (4): `RECORD` führt
+`recordKind` und `recordId`, keines von `typeId`, `objectId`, `proposed`, `proposedRelations` und in der Anfrage
+`attributeId`, `relationTypeId`, `targetRef`; zu ihr passt allein `R(art)` mit `art` gleich `recordKind`; `O` passt
+bei jedem Typ. `fields` und `links` eines Datensatzes führen allein die Felder seiner Art nach `SPEC-383` Nr. 2,
+ein fehlendes hat keinen Wert, und die Kennungen in `links` verweisen nach `SPEC-384` Nr. 4 d) auf geführte
+Identitäten, Rollen und Objekte (`SPEC-384` Nr. 4 b)). Der Leser folgt, je Glied ein Fall mit roter
+Mutation (Erwartung und Mutation je Frage in der Tabelle „Festlegungen Policy/Modell/IAM“).
 
 **Bündelung:** Aktionen und Datensätze gehören zusammen: Eine Regel über `{ recordKind }` braucht die Aktionen dieser
 Datensätze, und ein Prüffall zu ihr braucht `records` in der Ausgangslage. Aus demselben Punkt „Profil des Modells“ in

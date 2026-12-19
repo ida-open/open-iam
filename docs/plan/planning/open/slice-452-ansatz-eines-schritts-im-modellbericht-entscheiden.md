@@ -36,33 +36,29 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Für den Ansatz eines Schritts eines Wegs (`path[i].relation` einer Regel) steht danach eine Entscheidung
-des Architects, welche Felder desselben Schritts er liest. Die Stelle ist beim Review (F-2) und in der Verifikation von
-slice-433 aufgefallen: Kein offener Slice trägt `SPEC-387` Nr. 9 b) (4); der Plan von slice-433 führte sie als
-Abweichung ohne Träger und ließ die Closure den Slice anlegen.
+**Ziel:** Der Ansatz eines Schritts eines Wegs (`path[i].relation` einer Regel) liest nach `SPEC-387` Nr. 9 b) (4)
+den Typ am Beginn, die Schritte davor und `direction` des eigenen Schritts (slice-558 §3, F42); Code und Fälle folgen.
+Die Stelle ist beim Review (F-2) und in der Verifikation von slice-433 aufgefallen: Kein offener Slice trägt `SPEC-387`
+Nr. 9 b) (4); der Plan von slice-433 führte sie als Abweichung ohne Träger und ließ die Closure den Slice anlegen.
 
 **Die Abweichung:** Der Code liest für den Ansatz eines Schritts den ganzen eigenen Schritt (`ModelRelations.path`,
 `step.checked`): `direction`, `repeat` und jedes unbekannte Feld desselben Schritts. (4) nennt für den Ansatz allein
 den Typ am Beginn des Wegs und die Schritte davor; für `direction`, `repeat` und unbekannte Felder des eigenen Schritts
-nennt (4) nichts. Der Satz „jede andere liest allein das Feld, an dem sie steht“ trägt die Lesart nicht.
+nennt (4) bei Aufnahme nichts.
 
-- Lesart A: Der Ansatz liest nur den Typ am Beginn und die Schritte davor, wie (4) sagt. Der Code liest zu viel; die
-  Entscheidung verlangt eine Änderung von `ModelRelations` (Hauptcode) und je Feld des eigenen Schritts einen Fall, in
-  dem der Ansatz einen Wert trägt, während `direction`, `repeat` oder ein unbekanntes Feld daneben einen Verstoß hat.
-- Lesart B: Der Ansatz liest auch `direction` des eigenen Schritts, weil er an ihr hängt (die Richtung bestimmt, ob
-  Quelle oder Ziel der Relation der Anfang ist), ohne `repeat` und ohne unbekannte Felder. (4) nennt `direction` dann
-  als Leser; `repeat` und unbekannte Felder des eigenen Schritts lesen den Ansatz nicht, und der Code ändert sich dafür.
-- Beide Lesarten sind Fragen an den Architect; dieser Plan entscheidet keine. Eine dritte Antwort (Lesart C: der Code
-  bleibt und (4) nennt „den ganzen eigenen Schritt“) ist ebenfalls Sache des Architects.
+**Festgelegt** (slice-558 §3, F42, 2026-12-18) in `SPEC-387` Nr. 9 b) (4): Der Ansatz liest den Typ am Beginn, die
+Schritte davor und `direction` des eigenen Schritts (die Richtung bestimmt, ob Quelle oder Ziel der Relation der
+Anfang ist), nicht `repeat` und kein anderes Feld; ohne Wert von `direction` entfällt er. Der Code liest zu viel und
+ändert sich: `repeat` und unbekannte Felder des eigenen Schritts lesen den Ansatz nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects.
 - Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
   [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt
   selbst ist dort Ausnahme 2, die Schritte dahinter sind dort Nachbarn und bleiben es.
-- Keine Änderung der Reihenfolge der Prüfungen nach Nr. 10 c) — sie hängt nicht an der Lesart.
-- Keine Änderung des Lastenhefts — keine Lesart steht dort; ein Widerspruch wäre ein Change Request.
+- Keine Änderung der Reihenfolge der Prüfungen nach Nr. 10 c) — sie hängt nicht am Ansatz.
+- Keine Änderung an Lastenheft und Spezifikation — `SPEC-387` Nr. 9 b) (4) ist festgelegt; ein Widerspruch zum
+  Lastenheft wäre ein Change Request.
 
 ## 2. Definition of Done
 
@@ -71,12 +67,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung: Der Architect legt eine der Lesarten fest; die Festlegung steht in `spec/specification.md`
-      (`SPEC-387` Nr. 9 b) (4)), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode (`ModelRelations`) und Fälle stimmen mit der Entscheidung überein; je Feld des eigenen
-      Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein Fall mit Wert am
-      Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt nicht vom Feld
-      ab“ wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
+- [ ] Angleichung: Hauptcode (`ModelRelations`) und Fälle stimmen mit `SPEC-387` Nr. 9 b) (4) überein; je Feld des
+      eigenen Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein Fall mit
+      Wert am Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt nicht vom
+      Feld ab“ wird in einem eigenen Arbeitsbaum rot gesehen (`AGENTS.md` §6).
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -96,12 +90,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4), Historie) | update | je Lesart: die Felder des eigenen Schritts, die der Ansatz liest |
-| `blf/core/blf-policy/src/main/` (`ModelRelations`, `ModelPackageReader`) | update (bedingt) | nur wo die Entscheidung das Ist ändert (Lesart A oder B) |
+| `spec/specification.md` (`SPEC-387` Nr. 9 b) (4)) | gelesen | festgelegt in slice-558 (F42) |
+| `blf/core/blf-policy/src/main/` (`ModelRelations`, `ModelPackageReader`) | update | der Ansatz liest `direction`, nicht den ganzen Schritt |
 | `blf/core/blf-policy/src/test/` (`ModelRuleReadingTest`, `ModelReadings`, `ModelNeighbors`) | update | Fälle für `direction`, `repeat` und ein unbekanntes Feld des eigenen Schritts; in `ModelNeighbors` der Nachbar im selben Schritt |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: der Architect entscheidet; der Plan wird um die Lesart fortgeschrieben (Fälle und Mutationen je Feld).
+- Vor dem Code: §3 nennt je Feld des eigenen Schritts Fall und Mutation nach `SPEC-387` Nr. 9 b) (4).
+- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F42) ist eingearbeitet; die Lesarten bei
+  Aufnahme entfallen.
 - Die Fälle gehören in die Zellen R16 und R19 der Matrix von slice-433 (Weg einer Regel); der Schritt dahinter bleibt
   Nachbar.
 
@@ -110,15 +106,16 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Architect hat eine Lesart zu `SPEC-387` Nr. 9 b) (4) für den Ansatz eines
-Schritts festgelegt, und slice-433 ist auf `main` gemergt; kein Slice in `in-progress/` ändert `blf-policy` (Ort: die
+**Start** (`next` → `in-progress`): slice-433 ist auf `main` gemergt; kein Slice in `in-progress/` ändert
+`blf-policy` (Ort: die
 Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Entscheidung zieht eine Änderung weiterer Lese-Regeln nach sich; dann trennt
+- `in-progress` → `next` (zu groß): Die Angleichung zieht eine Änderung weiterer Lese-Regeln nach sich; dann trennt
   der Planner sie ab.
-- `in-progress` → `open` (blockiert): Eine Lesart verlangt eine Änderung des Lastenhefts (Change Request).
+- `in-progress` → `open` (blockiert): `SPEC-387` Nr. 9 b) (4) widerspricht einer Zusage des Lastenhefts (Change
+  Request).
 
 ## 5. Closure-Trigger
 
@@ -126,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Lesart des Architects steht in der Spezifikation, Hauptcode und Fälle entsprechen ihr, `make gates` ist grün.
+Hauptcode und Fälle entsprechen `SPEC-387` Nr. 9 b) (4), `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
@@ -135,9 +132,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Lesart A oder B ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit `blf-policy` und
-  jeder Einheit, die sie im Klassenpfad nennt.
-- Die Entscheidung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
+- `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit
+  `blf-policy` und jeder Einheit, die sie im Klassenpfad nennt.
+- Die Angleichung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
   Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung.
 
 ## 7. Closure-Notiz
@@ -171,10 +168,11 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Spezifikation, `blf-policy` (bedingt Hauptcode), Stempel und die Matrix dieser einen Sub-Area.
+`blf-policy` (Hauptcode und Tests), Stempel und die Matrix dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-14 durchgegangen. Treffer:
 `BEO-ALL/spec-luecke-ohne-traeger` — die Klasse dieses Slice (Träger der Lücke aus slice-433);
-`BEO-ALL/tragende-stelle-ohne-fall` — jede Lesart braucht je Feld einen Fall, der unter der Mutation rot wird.
+`BEO-ALL/tragende-stelle-ohne-fall` — die festgelegte Stelle braucht je Feld einen Fall, der unter der Mutation rot
+wird.
 
 Alle berührten Sub-Areas GF.

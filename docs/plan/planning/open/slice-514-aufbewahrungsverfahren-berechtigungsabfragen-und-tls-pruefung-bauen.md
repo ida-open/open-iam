@@ -25,6 +25,7 @@ Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
 · `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
+Festlegung aus slice-558 §3 (F58): `SPEC-222` Nr. 2 c) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -49,6 +50,9 @@ dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die Gl
 Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der Erklärung, (d) Ausfall von `keys` in der
 Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
+Mit der Erzeugung eines Prüfpunkts entsteht ein Fall über sie, der die Abweisung nach `SPEC-222` Nr. 2 c) belegt
+(slice-558 §3, F58): Eine unzulässige Zeichenkette ergibt `IllegalArgumentException` vor `sign`, der Signierer wird
+nicht gerufen, und es entsteht weder Prüfpunkt noch `AUDIT_CHECKPOINT`.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -79,6 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `AuditRetention` hat eine Umsetzung, die der Worker des Kerns fällig ausführt; die Vertragsfälle des Testkits
       laufen gegen sie, und jeder Lauf löst einen Prüfpunkt aus.
+- [ ] Die Erzeugung eines Prüfpunkts hat einen Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58): Eine unzulässige
+      Zeichenkette ergibt `IllegalArgumentException` vor `sign`, der Signierer wird nicht gerufen, und es entsteht weder
+      Prüfpunkt noch `AUDIT_CHECKPOINT`; die Mutation „Prüfung nach `sign`“ ist in einem eigenen Arbeitsbaum rot.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
       laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
       ohne Begründung mit eindeutiger Fehlerkennung ab.

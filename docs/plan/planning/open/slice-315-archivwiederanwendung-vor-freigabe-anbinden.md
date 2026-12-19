@@ -53,6 +53,20 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
   Slice baut die Wiederanwendung von Löschprotokoll und Vermerken so, dass slice-534 einen weiteren Schritt vor
   `READY` anfügen kann; slice-534 startet erst nach diesem Slice.
+- Beim Anwenden einer Löschung aus dem Löschprotokoll läuft `MutationParticipant.removing` nicht (`SPEC-440` Nr. 6
+  i)); Umfang und Folgen stehen in `SPEC-125` g) (1) bis (6). Über welchen Vertrag `open-iam-access`,
+  `open-iam-governance` und `open-iam-provisioning` dort g) (2), (3) und (5) ausführen, steht im folgenden Absatz
+  (F77).
+
+**Angenommen, Spec-Sätze geschrieben** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
+[ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Accepted`):
+`MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ, mit
+den Urhebern `unknown` und der Bindung der Module nach Objekten des Mandanten; die Fälle mit roten Mutationen stehen
+in der Zeile F77 von slice-558 §3. Die Spec-Sätze stehen an `SPEC-125` g) (1) bis (9). Die Bindung der Module
+folgt dem Modulverzeichnis nach
+[ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3
+(`SPEC-125` g) (8)), nicht den Objekten des Mandanten; das Verzeichnis und die Prüfung der Bindung baut
+[slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md), dieser Slice wendet danach an.
 
 ## 2. Definition of Done
 
@@ -119,6 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der bestehende PostgreSQL-Archivadapter und der lokale Lösch-Cleanup
 sind verfügbar. Die Bindung der Identity-Pflichtports aus Slice 301 und die echte Zuweisungsschranke aus
 Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
+[slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liegt in `done/`.
 
 **Rückführungen**
 

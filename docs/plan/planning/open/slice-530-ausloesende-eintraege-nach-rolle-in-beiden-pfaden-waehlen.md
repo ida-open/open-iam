@@ -90,13 +90,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
+**Festgelegt vor dem Code**
+([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
+a) und b) legt [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) fest (angenommen
+2026-12-19; die Sätze stehen in SPEC-402 Nr. 9, b), e), k) und l)): Die Geltung von `onlyBy` liest die Prüfung beim
+Bezug zur Prüfzeit, bei `ACTIVATION` allein am Stand ihrer `version`; ein Vertrag in `blf-api` mit Umsetzungen in
+`blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, Pflicht, sobald das Modul komponiert ist; eine
+Auswahl in `blf-api` für alle Aufrufer; keine Rolle am Eintrag, gespeicherte `causes` mit `OWN_ASSIGNMENT` und
+`TARGET_CHANGE` bleiben unverändert, `ACTIVATION` erhält `version`. c) steht in SPEC-401 Nr. 3 e) (3): Allein
+`CommandRejected` ist eine Abweisung; eine andere Ausnahme mit dem Code einer Abweisung ist ein gescheiterter Versuch
+nach `retryPolicy`.
+
 ### Liefer-Punkte
 
-- [ ] **Entscheidung des Architects vor dem Code**, festgehalten in der Spezifikation, mit ADR und `Schärft:`, wo sie
-      `blf-api` ändert: woher eine Auswahl die Rolle eines Eintrags zum Bezug von `onlyBy` kennt (Ersteller,
-      Freigebender, Unterzeichnender, Aktivierender, Vorlegender, Antragsteller, Zustimmende) — als Feld am Eintrag
-      bzw. an `OnlyBy` oder als Lesen beim Bezug (Paket, Zieländerung, Anfrage) —, und dass Handler und
-      Zuweisungsschranke dieselbe Auswahl lesen. Die verworfene Alternative steht mit Grund daneben.
 - [ ] **Eine Auswahl, zwei Pfade.** `ObjectProcessRelationCommands` und `AssignmentGate` wählen die auslösenden
       Einträge über dieselbe Stelle nach SPEC-402 Nr. 9 e) und g) für `OWN_ASSIGNMENT`, `ACTIVATION` und
       `TARGET_CHANGE`; die Fälle folgen der Matrix in §3, je Pfad. Darunter: Aktivierender und Ersteller sind dieselbe
@@ -104,10 +110,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Erstellers tritt ein; Ersteller und Freigebender sind nach dem Stand der Prüfung dieselbe Person — die Einträge
       zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller —
       `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
-- [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler folgt SPEC-401
-      Nr. 3 e) (3): Entweder ist sie ein gescheiterter Versuch nach `retryPolicy`, oder die Spezifikation nennt den Weg
-      ausdrücklich; Fall in `make test` mit einem Handler, der den Code als Ausnahme wirft, gegen `CommandRejected` mit
-      demselben Code.
+      Nach dem Nachreview (2026-12-19,
+      [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die
+      Auswahl nach SPEC-402 Nr. 9 l) nimmt den Weg und wendet f), h) und j) an; die Matrix in §3 führt jeden dort
+      genannten Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit
+      `checked`, Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer
+      eigenen Auswahl in einem Aufrufer. Aufrufer außerhalb der zwei Pfade dieses Slice bekommen ihren Fall mit ihrem
+      Bau. Stand nach k) (2): Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die Ausnahme aus
+      Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“.
+      `ACTIVATION` mit `version` geht durch den Codec hin und zurück, ohne `version` gilt es nicht. Komposition mit
+      `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`, rot unter „fehlende
+      Umsetzung ergibt `false`“ (k) (4)).
+- [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler ist nach SPEC-401
+      Nr. 3 e) (3) ein gescheiterter Versuch nach `retryPolicy`; Fall in `make test` mit einem Handler, der den Code
+      als Ausnahme wirft, gegen `CommandRejected` mit demselben Code.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -147,20 +163,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-Reihenfolge: erst die Entscheidung (Liefer-Punkt 1) als eigener Commit, dann Matrix und Satztabelle hier, dann Code.
-Die Tabelle nennt die Dateien nach dem Stand der Frage; die Entscheidung kann Zeilen streichen oder ergänzen, und das
-ist eine Planänderung vor dem Code.
+Reihenfolge: erst Matrix und Satztabelle hier gegen
+[ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) und ihre Spec-Sätze, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Entscheidung zu a) an SPEC-402 Nr. 9 und gegebenenfalls zu c) an SPEC-401 Nr. 3 e) (3); Historie-Zeile |
-| `docs/plan/adr/` | neu, falls nötig | ADR mit `Schärft:`, wenn die Rolle in `blf-api` kommt |
-| `blf/ports/blf-api/…/Causes.kt`, `CauseSetCodec.kt` | update, falls die Entscheidung es verlangt | Rolle am Eintrag bzw. an `OnlyBy` und ihre Kodierung |
-| `tools/repo/ports/signaturstand.txt` | update, falls `blf-api` sich ändert | Textstand (`make port-signaturen-schreiben`) |
+| `spec/specification.md` (SPEC-402 Nr. 9 e), k), l) nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
+| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); `OnlyBy.Activation` und `CauseSetCodec.kt` erhalten `version` |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
-| gemeinsame Auswahl (Ort nach der Entscheidung, etwa `blf-engine` oder ein Teil, den beide Pfade schon lesen) | neu | eine Stelle für beide Pfade |
-| `referenzanwendung/…/komposition/Basiskomposition.kt` | update, falls nötig | Bindung der Quelle der Rollen |
+| Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 |
+| `referenzanwendung/…/komposition/Basiskomposition.kt` | update | Bindung der Umsetzungen |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
 | `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessKernelTest` | update | Fälle der Matrix und Liefer-Punkt 3 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
@@ -177,17 +191,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
 [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
 Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
-`done/`. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
+`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren
+Sätzen in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
 diesen Slice heraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Entscheidung zu a) verlangt eine Lesesicht der Rollen
-  über Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die
-  Art ohne Quelle, und dieser behält die übrigen.
-- `in-progress` → `open` (blockiert): Die Entscheidung braucht eine Zusage, die das Lastenheft nicht trägt; dann
-  wartet der Slice auf den Change Request nach
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung):
+  [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) verlangt eine Lesesicht der Personen über
+  Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die Art ohne
+  Quelle, und dieser behält die übrigen.
+- `in-progress` → `open` (blockiert): [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) wird
+  abgelehnt, oder die Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf die neue
+  Festlegung bzw. den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
 
 ## 5. Closure-Trigger

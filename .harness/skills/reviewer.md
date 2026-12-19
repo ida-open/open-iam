@@ -274,6 +274,11 @@ Finding seine Kategorie, nennt den Slice und blockiert den laufenden Review-Slic
 6. Befunde außerhalb des Gebiets behalten ihre Kategorie und stehen im Bericht gesondert mit dem zuständigen Gebiet.
 7. Die Closure jedes Slice hält Aufwand und Ertrag gegen die Schätzung fest.
 
+**ADR mit Spec-Entwurf:** Eine ADR geht erst zur Annahme an den Operator, wenn ADR und Spec-Entwurf gemeinsam reviewt
+sind. Der Entwurf ist ohne Historie-Zeile committet; die Zeile kommt mit der Annahme. Parallele ADRs desselben Slice
+liest das Review gegeneinander, das `Schärft:`-Feld gegen den Diff des Entwurfs. Danach gibt es eine Nachschau.
+· seit slice-558 — Durchsetzung: Review; permanent.
+
 ## Pflege (Steering-Loop)
 
 Bei dreimaligem Auftreten desselben Findings:

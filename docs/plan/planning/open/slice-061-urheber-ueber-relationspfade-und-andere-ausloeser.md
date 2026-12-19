@@ -15,9 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) (Scope);
 [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md),
-[ADR-0021](../../adr/0021-workflow-engine.md).
+[ADR-0021](../../adr/0021-workflow-engine.md),
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md).
 
-**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-465` · `SPEC-402` · `SPEC-309` · `ARC-004` · `ARC-087`
+**Berührte Spec-Stellen:** `SPEC-402` Nr. 7 und 8 · `SPEC-004` j) · `SPEC-057` (`SEC-53`) · `SPEC-124` · `SPEC-125` j) ·
+`SPEC-309` Nr. 3 k) · `SPEC-340` Nr. 1 und 5 c) · `SPEC-386` Nr. 8 und 9 · `SPEC-401` Nr. 2 bis 4 · `SPEC-406` ·
+`SPEC-440` Nr. 2, 3 und 6 k) · `SPEC-441` Nr. 4 g) · `SPEC-462` · `SPEC-465` · `ARC-004` · `ARC-087`
 
 **Verantwortlich:** —
 
@@ -44,11 +47,15 @@ Objekts. Beispiel: Die Regel liest die Abteilung über die Relation `x_abteilung
 Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den Urhebern {P1} eine Rolle zu.
 
 **Ziel:** Die Urheber, die eine Instanz bei ihrer Wirkung trägt, umfassen auch die Urheber der Objekte und Beziehungen,
-die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, entscheidet eine Folge-Entscheidung zur
-Entscheidung über das auslösende Objekt; bis dahin ist der Ausgang dieser Bedrohung *offen*. Dazu gehört der Auslöser
-`RelationChanged.v2`: `EventTrigger` liest dort kein auslösendes Objekt, die Tabelle von `SPEC-465` Nr. 4 nennt
-`sourceId`; die Entscheidung legt fest, ob und als was die Instanz die Quelle der Relation liest, und der Fall der DoD
-mit `RelationChanged.v2` prüft es (Eingang: slice-444 §1).
+die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, legt
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) fest (angenommen am
+2026-12-19, Ausgang *gemindert*): Jede Position, Kantenmenge und Zuweisungslage hat eine Urhebermenge, die nur wächst
+und die jeder Schreibweg vereinigt; jede Lesung eines Schritts bringt sie aus dem neuesten Stand mit, für O und N
+gleich; Bestand ohne Träger ist `unknown`, ohne Übernahme. Die Sätze stehen in `SPEC-402` Nr. 7 und den Stellen
+oben. Dazu gehört der Auslöser `RelationChanged.v2`: Die Instanz liest die Quelle
+der Relation als auslösendes Objekt, mit dem Typ aus `relationTypeId`, im Stand beim Schritt (`SPEC-465` Nr. 4,
+`SPEC-462` Nr. 2 b) und c)); `EventTrigger` liest sie heute nicht und folgt diesen Stellen. Der Fall der DoD mit
+`RelationChanged.v2` prüft es (Eingang: slice-444 §1).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,6 +64,12 @@ mit `RelationChanged.v2` prüft es (Eingang: slice-444 §1).
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
+- Bedingungen außerhalb der Stände nach
+  [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber,
+  `Offers`, `Link`, Policy-Bedingung, `ARCH-NEG-41`/`-42`) —
+  [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); Schutzlage und Bestätigung —
+  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen Slice voraus.
 
 ## 2. Definition of Done
 
@@ -65,9 +78,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Entscheidung zu Urhebern über Relationspfade und andere Auslöser liegt vor (ADR oder Spec-Stelle).
-- [ ] Das Beispiel aus §1 endet mit `OWN_ADVANTAGE_REJECTED`; dazu ein Fall mit `RelationChanged.v2` als Auslöser;
-      beide mit erzwungener Reihenfolge, rot unter Mutation, im Durchstich.
+- [ ] Träger: `StandCauseStore` mit beiden Persistenzadaptern; `causes` als Pflichtangabe an `ObjectStore.insert` und
+      `update`, `RelationStore.insert` und `delete`; Vereinigung ohne Version in `ObjectWriter.apply` und beim
+      Zurückschreiben, über `DormantRelationWriter` und in der Zuweisungsschranke (`SPEC-402` Nr. 7 b), c), g),
+      `SPEC-441` Nr. 4 g)); jeder angelegte Träger beginnt mit der Ersatzmenge nach `SPEC-402` Nr. 7 h); `PERS-CT-29`
+      grün und rot unter Mutation.
+- [ ] Schritt: Jede Lesung bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N gleich; Regelresultate
+      tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl nach `SPEC-402` Nr. 7
+      f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei `RelationChanged.v2` die
+      Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Die Fälle `SEC-53` (`SPEC-057`), darunter
+      das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`, mit erzwungener Reihenfolge, je rot unter den
+      Mutationen der Fitness Function von
+      [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+      unter denen von `SEC-53` (a) bis (g), im Durchstich.
+- [ ] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
+      ein `CAUSES_UNKNOWN` je Mandant, `blf.causes.unknown` zählt einmal (`SPEC-402` Nr. 7 j), `SPEC-406`); die
+      Anwenderdokumentation nennt die Folgen nach `SPEC-402` Nr. 7 k).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -96,8 +122,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Entscheidung (ADR) und Spezifikation | neu / update | Urheber gelesener Objekte und Beziehungen, andere Auslöser |
-| `blf-process` | update | Vereinigung der Urheber vor dem Schritt |
+| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) stehen |
+| `blf-api`, PostgreSQL- und In-Memory-Persistenz, Testkit der Persistenz | update | `StandCauseStore`, Pflichtangabe `causes` an `ObjectStore` und `RelationStore`, Entfernen der Träger beim Löschen, `PERS-CT-29` |
+| `blf-core` (`ObjectWriter`, Zurückschreiben, Löschen) | update | Vereinigung ohne Version, Mengen der Eingaben beim Zurückschreiben, Kantenmengen beim Löschen |
+| `open-iam-identity` (`DormantRelationWriter`) | update | einziger Schreibweg der Ruheeinträge `RELATION` |
+| `open-iam-access` (Zuweisungsschranke, Antrag) | update | Vereinigung in die Zuweisungslage, auch ohne Wirkung; Prüfungen mit den Mengen der Stände nach `SPEC-402` Nr. 7 f) Einleitung (Kantenmenge, `$id`, Zuweisungslagen) und Antrag. Die Zugriffsschranke, die Prüfung geführter Attribute, die Policy-Bedingung, die Schreiber von `iam_access_grant` und `iam_source_link` sowie `Offers` und `Link` baut `slice-561`, die Schutzlage `slice-563` |
+| `blf-process` | update | Mengen je Lesung aus dem neuesten Stand, `results[].causes`, Urheber der Wirkung, Ersatz bei fehlendem Träger, `EventTrigger` bei `RelationChanged.v2` |
+| Upgrade der Einrichtung und Anwenderdokumentation | neu | `$id` mit `unknown`, Einrichtungsstand, `CAUSES_UNKNOWN` je Mandant; Folgen für Anwender |
 | Durchstich-Tests | neu | Fälle aus §2 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -107,21 +138,29 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planänderung 2026-12-19** (Architect): Nach der Annahme von
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) trägt der Slice ihren Bau;
+  §2 nennt dafür drei Liefer-Punkte statt einem, §3 die berührten Module. Der Port in `blf-api` steht damit fest
+  (Rückführung „zu groß“ in §4). Ob der Slice vor dem Start geschnitten wird, etwa Träger und Einrichtung vor den
+  Schritt, entscheidet der Planner.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`.
-Die Folge-Entscheidung erweitert die Standwahl am auslösenden Objekt samt Eigenänderungen und Positionsbelegen; erst
-mit slice-545 ist sie vollständig.
+**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`,
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist angenommen, und ihre Sätze
+stehen in der Spezifikation. Die Entscheidung erweitert die Standwahl am auslösenden Objekt samt Eigenänderungen und
+Positionsbelegen; erst mit slice-545 ist sie vollständig.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Die Urheber gelesener Objekte verlangen eine Änderung an einem Port in `blf-api`;
   die gehört dann in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert): Die Entscheidung ist nicht getroffen.
+- `in-progress` → `open` (blockiert):
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wird abgelehnt; dann folgt
+  eine neue Festlegung vor dem Bau.
 
 ## 5. Closure-Trigger
 
