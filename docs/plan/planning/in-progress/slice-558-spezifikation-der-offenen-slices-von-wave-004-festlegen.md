@@ -863,19 +863,23 @@ Prozesskern (Architect, 2026-12-18):
   Den Bau trägt `slice-061`. **Ausgang:** erledigt bis auf die drei offenen Zuordnungen.
   Folge-Entscheidung: [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
   (`Proposed`, löst [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
-  Nr. 1 b) und die Liste in Nr. 5 c) ab) ordnet die drei Lesungen zu und eine vierte aus der
-  Suche über alle Bedingungen von `SPEC-401` Nr. 2: die Entscheidung der Policy, wenn ein Prozessbefehl ein geschütztes
-  Merkmal ändert (`SPEC-382` Nr. 5 f)). Jede übrige Bedingung liest Stände, ist eine genannte Ausnahme oder ist die
-  Prüfung auf eigene Vorteile selbst. **Empfehlung an den Operator:** annehmen. (1) Vorgemerkte Zugriffe gehören zur
-  Kantenmenge der Identität und ihrer Art; jeder Schreibweg eines Zugriffs vereinigt, weil eine entzogene Vormerkung
-  einen Platz unter `max` freigibt. (2) Keine neue Leseform: Kein Befehl liest die Verantwortlichen über das Ziel.
-  (3) Geführte und geschützte Attribute sind eine Ausnahme, weil sie nur verhindern und ihre Grundlagen allein ihr Use
-  Case mit Freigabe durch eine zweite Person bzw. Prüfung gegen die getroffene Identität ändert. (4) Die Bedingung
-  der Policy bringt die Mengen ihrer Positionen und Pfade mit; eine eigene Umsetzung des `PolicyPort` ergibt `unknown`.
-  **Fragen an den Operator:** Annahme wie vorgeschlagen? Gilt die Folge aus (4), dass mit einer eigenen Umsetzung des
-  `PolicyPort` ein Prozess ein geschütztes Merkmal nur entziehen kann, oder soll der Vertrag des Ports die gelesenen
-  Daten melden (Alternative B4, Änderung jeder Umsetzung)? Die Spec-Sätze und `SEC-53` (h), (i) folgen nach der
-  Annahme; den Bau trägt weiter `slice-061`.
+  Nr. 1, die Ausnahmen in Nr. 5 c) und die Schreiber in Nr. 6 d) teils ab), nach dem Review überarbeitet
+  (`docs/reviews/2026-12-19-slice-558-review-adr-0130.md`, S-1 bis S-9). Sie ordnet jede Bedingung, jede Suche nach
+  Wert und jede Lesung über ein Ziel eines Befehls zu; die drei Angriffe des Reviews enden je mit
+  `OWN_ADVANTAGE_REJECTED`. **Empfehlung an den Operator:** annehmen. (1) Vorgemerkte Zugriffe gehören zur
+  Kantenmenge der Quelle der Beziehung, auch wenn die Identität Ziel ist; ein einziger Schreiber der Zugriffsdatensätze
+  vereinigt mit Pflichtangabe, jeder Weg mit Fall. (2) Neuer Stand `Offers { R }`: Freigaben von Anlegen, Ändern und
+  Löschen eines Angebots vereinigen; Löschen und `approvalRequired = false` verhalten sich gleich. (3) Neuer Stand
+  `Link { I }`: Entknüpfen, Entfernen der Quelle und jeder andere Weg vereinigen; geführte Attribute sind keine
+  Ausnahme mehr. (4) Geschützte Attribute bleiben Ausnahme, weil der Schutz nur über eine freigegebene Abbildung endet.
+  (5) Die Bedingung der Policy bringt die Mengen ihrer Positionen und Pfade mit; eine eigene Umsetzung des
+  `PolicyPort` ergibt `unknown` und zählt den Alarm je Befehl. **Fragen an den Operator:** Annahme wie
+  vorgeschlagen? Gilt mit einer eigenen Umsetzung des `PolicyPort`, dass ein Prozess ein geschütztes Merkmal nur
+  entzieht, dass der entziehende Befehl `unknown` dauerhaft in den geschriebenen Stand trägt und jeder solche Befehl
+  den Alarm zählt, oder soll der Vertrag des Ports die gelesenen Daten melden (Alternative B7)? Gilt, dass in einem
+  Mandanten, der bei der Einrichtung bestand, ein Prozess eine Beziehung einer damals angebotenen Art nur noch
+  entziehend anlegt? Die Spec-Sätze, darunter die Korrektur der Kantenmenge auf die Quelle, und die Fälle folgen nach
+  der Annahme; den Bau trägt weiter `slice-061`.
 - **F29/F30** (`slice-530`), Annahme von `ADR-0124`, abgelöst durch <!-- d-check:ignore (abgelöste ADR) -->
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und

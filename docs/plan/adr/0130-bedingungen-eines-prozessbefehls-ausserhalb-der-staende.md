@@ -6,25 +6,42 @@
 
 **Autor:** Claude (Architect)
 
-**Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils: Nr. 1 b)
-(die Kantenmenge enthält auch die vorgemerkten Zugriffe) und die Liste der Ausnahmen in Nr. 5 c). Die übrige
-Entscheidung gilt unverändert: Wachsen, Fortpflanzung, Lesen, Ersatzmenge und Einrichtung. Ergänzen reicht nicht, weil
-Nr. 1 die Stände und Nr. 5 c) die Prüfungen ohne Stand abschließend und je mit Grund aufzählen; jeder neue Eintrag
-ändert eine dieser Listen.
+**Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils: Nr. 1 (zwei
+neue Stände und die Kantenmenge mit den vorgemerkten Zugriffen), die Liste der Ausnahmen in Nr. 5 c) und die Liste der
+Schreiber in Nr. 6 d). Die übrige Entscheidung gilt unverändert: Wachsen, Fortpflanzung, Lesen, Ersatzmenge und
+Einrichtung. Ergänzen reicht nicht, weil Nr. 1 die Stände, Nr. 5 c) die Prüfungen ohne Stand und Nr. 6 d) die
+Schreiber abschließend aufzählen; jeder neue Eintrag ändert eine dieser Listen.
 
 **Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
 [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
+[`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
 [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md).
 
-**Schärft:**
-[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 f),
+**Schärft:** Stände, Schreibwege und Lesungen:
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 a), b), f), g), h),
+i), j) und Nr. 8,
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
+(`PERS-CT-29`),
 [`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 2,
+[`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 4,
 [`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)
-Nr. 3 und Nr. 4,
-[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g),
+Nr. 1, 2, 3, 4, 5 a) und 6 a) bis c),
+[`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 2 a) (Verlängerung),
+[`SPEC-315`](../../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 3 und 7,
+[`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) (Ende eines Zugriffs),
+[`SPEC-356`](../../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 7,
+[`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
+Nr. 4 und 6,
 [`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5 f),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`).
+Gründe der Ausnahmen, deren Wortlaut bleibt:
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4,
+[`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 1
+und 6,
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 5, 8 und 9,
+[`SPEC-346`](../../../spec/specification.md#spec-346--zuordnung-der-principals),
+[`SPEC-337`](../../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) Nr. 3.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR).
@@ -35,133 +52,187 @@ Nr. 3 und Nr. 4,
 
 ADR-0125 lässt einen Prozessbefehl die Stände, die er vor der Wirkung prüft, mit ihrer Urhebermenge lesen und nimmt in
 Nr. 5 c) Prüfungen aus, die keinen Stand lesen, je mit Grund. Der Abgleich der Bedingungen nach SPEC-401 Nr. 2 gegen
-diese Zuordnung fand drei Lesungen, die weder Stand noch genannte Ausnahme sind; ihr Re-Evaluierungs-Trigger („ein
-Befehl prüft einen Zustand außerhalb von Nr. 1 und der Ausnahme in Nr. 5 c)“) lag damit schon bei der Annahme vor.
-Eine aktive Suche über alle Bedingungen von SPEC-401 Nr. 2 fand eine vierte und ordnet die übrigen zu
-(Vollständigkeit unten). Gelesen am Stand der Spezifikation vom 2026-12-19:
+diese Zuordnung fand Lesungen, die weder Stand noch genannte Ausnahme sind; der Re-Evaluierungs-Trigger der
+Vorgängerin lag damit schon bei ihrer Annahme vor. Gelesen am Stand der Spezifikation vom 2026-12-19:
 
 1. **Vorgemerkte Zugriffe** (SPEC-424 Nr. 1, Nr. 2 e), Nr. 3): Ein `AccessGrant` in `SCHEDULED` macht das Anlegen der
-   Beziehung zu `ASSIGNMENT_ALREADY_EXISTS` und zählt für `max` (`RELATION_INVALID`). Er ist ein Datensatz in
-   `open-iam-access`, keine Relation, und deshalb nicht im Träger der Kantenmenge. Er entsteht aus einer genehmigten
-   Anfrage (SPEC-425) und endet über `AccessGrantPort.revoke` (eine Person mit `relation.delete`), die Zeitsteuerung
-   oder den Lebenszyklus (SPEC-424 Nr. 4).
-2. **Verantwortliche des Zielobjekts** (SPEC-424 Nr. 5): Wirksam ist, wer über die `responsibleRelationTypeId` mit dem
-   Ziel verbunden ist; die Lesung geht über das Ziel. Gelesen wird sie bei Anfragen auf Zugriffe
-   (`TARGET_RESPONSIBLE_MISSING`, Stufe `OWNERS`, SPEC-425) und beim Entscheiden. Ein Prozessbefehl stellt keine
-   Anfrage auf einen Zugriff (SPEC-425 Nr. 2: „Anfragen der Verarbeitung auf Zugriffe gibt es nicht“). Im
-   `MutationGuard` eines Prozessbefehls liest die Zugriffsschranke allein, ob ein wirksames Angebot die Art als
-   `responsibleRelationTypeId` nennt (Position des Angebots), und die Person der Identität der neuen Beziehung
-   (SPEC-424 Nr. 5 a)).
-3. **Geführte und geschützte Attribute** (SPEC-356 Nr. 7, SPEC-365 Nr. 4): Ob ein Attribut geführt ist, folgt aus der
-   Verknüpfung der Identität mit einer Quelle und der wirksamen Quellenkonfiguration; ob es geschützt ist, aus den
-   Abbildungen der Ziele und nicht abgeschlossener Aufträge. Beide Prüfungen weisen allein ab
-   (`ATTRIBUTE_SOURCE_MANAGED`) bzw. verlangen eine zusätzliche Erlaubnis. Quellenkonfiguration und Abbildung werden
-   erst mit der Freigabe durch eine zweite Person wirksam (SPEC-348 Nr. 8: Zeile „Lauf, Quellenkonfiguration, Konto“
-   mit SPEC-356 Nr. 4 b) und Zeile „Zielkonfiguration“ mit SPEC-408 Nr. 1 und Nr. 6).
-4. **Entscheidung der Policy für geschützte Merkmale** (SPEC-382 Nr. 5 f), SPEC-365 Nr. 4 c)): Ändert ein Prozessbefehl
-   ein geschütztes Merkmal, fragt das Framework die Policy mit `explicit` und `process`. Deren Bedingungen lesen
-   Attribute von Ressource und Ziel und einen `target.path` (SPEC-384 Nr. 2 d) und f)). Ein `ALLOW` ermöglicht die
-   Wirkung; anders als 1 bis 3 weist diese Prüfung nicht nur ab.
+   Beziehung zu `ASSIGNMENT_ALREADY_EXISTS` und zählt für `max` (`RELATION_INVALID`). `max` gilt je Quelle (`@Relation`
+   am Quelltyp, SPEC-253 Nr. 2), und nach SPEC-423 Nr. 1 a) ist die Identität Quelle oder Ziel der angebotenen Art. Der
+   Datensatz liegt in `open-iam-access`, nicht im Träger einer Kantenmenge.
+2. **Angebot einer Art** (SPEC-424 Nr. 2 und Nr. 5 a)): Ob die Zugriffsschranke für eine Beziehung der Art R gilt,
+   entscheidet die Suche nach einem wirksamen Angebot mit `relationTypeId` = R; ob Nr. 5 a) gilt, die Suche nach einem
+   mit `responsibleRelationTypeId` = R. Das ist eine Suche nach Wert, keine Position eines bekannten Angebots. Wird
+   das Angebot gelöscht, entfällt sein Träger mit ihm.
+3. **Verantwortliche des Zielobjekts** (SPEC-424 Nr. 5): Die Lesung geht über das Ziel. Kein Befehl eines Prozesses
+   stellt eine Anfrage auf einen Zugriff (SPEC-401 Nr. 1, SPEC-425 Nr. 2), und nur dort wird sie gelesen.
+4. **Geführte Attribute** (SPEC-356 Nr. 7): Ob ein Attribut geführt ist, folgt aus der Verknüpfung der Identität mit
+   einer Quelle (SPEC-362). Sie endet mit `source.unlink`, auch an der eigenen Identität (SPEC-361 Nr. 6), und mit
+   `source.remove`; beides handelt eine Person allein.
+5. **Geschützte Attribute** (SPEC-365 Nr. 4 b)): Sie folgen aus den Abbildungen der Ziele und offener Aufträge.
+6. **Entscheidung der Policy für geschützte Merkmale** (SPEC-382 Nr. 5 f)): Ändert ein Prozessbefehl ein geschütztes
+   Merkmal, fragt das Framework die Policy mit `explicit` und `process`; ihre Bedingungen lesen `resource.*` und
+   `target.*` (SPEC-384 Nr. 2 d) und f)). Ein `ALLOW` ermöglicht die Wirkung.
 
-Die Bedrohung ist die der ADR-0125 (Grenze `ARC-004` mit `ARC-087`, Fall `SEC-53` zu `THR-046`): Eine Person setzt
+Die Bedrohung ist die der ADR-0125 (Grenze `ARC-004` mit `ARC-087`, Fall `SEC-53` zu `THR-046`): Eine Person ändert
 einen Zustand, den die Prüfung eines Befehls liest, und die Verarbeitung wirkt für sie, ohne dass ihre Änderung als
-auslösend zählt.
+auslösend zählt. Drei Angriffe im Wortlaut:
+
+- **A1:** Die Quelle führt `x_kostenstelle` an der Identität I von U, und eine Rolle folgt aus dem Wert. U entknüpft I.
+  Ein Prozess aus einem Ereignis von V schreibt danach `x_kostenstelle` an I.
+- **A2:** Angebot ohne `approvalRequired`, R von `fahrzeug` zu `identity` mit `max` 1. Die Identität von X hat einen
+  vorgemerkten Zugriff von T. U entzieht ihn mit `revoke`; ein Prozess aus Vs Ereignis legt R von T zur Identität von
+  U an.
+- **A3:** U schlägt `DELETE` des Angebots zu R vor, A gibt frei. Ein Prozess aus Vs Ereignis legt R für die Identität
+  von U an; ohne Angebot greift die Zugriffsschranke nicht.
 
 ## Entscheidung
 
-Wir wählen je Lesung die Option mit dem geringsten Bau, die die Zusage hält:
+1. **Vorgemerkte Zugriffe gehören zur Kantenmenge der Quelle.** Ein vorgemerkter Zugriff der Art R gehört zur
+   Kantenmenge (Quelle, R) der Beziehung, die er vormerkt: (I, R), wenn die Identität I Quelle ist, (T, R), wenn das
+   Zielobjekt T Quelle ist. Bestehen und `max` lesen diese Kantenmenge schon (ADR-0125 Nr. 5 c)). SPEC-402 Nr. 7 f)
+   („bestehender Zugriff als Kantenmenge der Identität“) wird mit den Spec-Sätzen auf die Quelle korrigiert.
+2. **Ein Schreiber je Datensatz am Stand, wie die Zuweisungsschranke.** `iam_access_grant` ändert allein ein Schreiber
+   in `open-iam-access`; er nimmt das `CauseSet` als Pflichtangabe und vereinigt den Träger der Kantenmenge nach 1 in
+   derselben Transaktion, so wie ADR-0125 Nr. 6 d) die Zuweisungslage allein der Zuweisungsschranke gibt. Die
+   Vereinigung liegt nicht an `RecordStore`, weil dieser Port die Bedeutung eines Datensatzes nicht kennt; sie liegt am
+   einzigen Schreiber, und jeder Weg geht über ihn. Die Wege sind abschließend: Vormerken bei der Ausführung einer
+   Anfrage, Beginn durch Zeitsteuerung und erste Aktivierung, Verlängerung, `revoke`, Ablauf, Lebenszyklus (`LEFT`),
+   Rezertifizierung, `TARGET_DELETED`, Löschen der Identität und Nachholen nach einem Restore (SPEC-315 Nr. 7). Die
+   Urheber je Weg sind die der Zuweisungsschranke für denselben Weg einer Zuweisung, bei `TARGET_DELETED` und beim
+   Löschen der Identität die der Löschung; beim Anwenden des Löschprotokolls gilt, was ADR-0129 dafür festlegt.
+3. **Angebotslage der Art als Stand.** Neuer Stand `Offers { relationTypeId }`: die wirksamen Angebote, die R als
+   `relationTypeId` oder `responsibleRelationTypeId` nennen. `APPLIED` eines `CREATE`, `UPDATE` oder `DELETE`
+   (SPEC-423 Nr. 4), der einzige Weg, der ein Angebot wirksam macht, ändert oder löscht, vereinigt Vorschlagende und
+   Freigebende in den Stand jeder Art, die das Angebot vorher oder nachher nennt. Die Zugriffsschranke und SPEC-424
+   Nr. 5 a) lesen `Offers { R }` bei jeder Beziehung der Art R, auch wenn kein Angebot besteht. Ersatzmenge eines
+   fehlenden Trägers: `{ origins: [OPERATION], actors: [] }`; die Einrichtung schreibt den Träger mit `unknown` für
+   jede Art, die ein Angebot oder ein festgehaltener Änderungsvorschlag (`iam_access_offer_change`) dann nennt. So
+   verhalten sich Löschen und `approvalRequired = false` gleich: Beide vereinigen U in `Offers { R }`.
+4. **Verbindung der Identität mit einer Quelle als Stand.** Neuer Stand `Link { identityId }`. Jeder Weg, der eine
+   Verknüpfung anlegt oder entfernt (Lauf, `source.unlink`, `source.remove`, Löschen der Identität, Anwenden eines
+   Vermerks nach SPEC-362 Nr. 6), vereinigt in derselben Transaktion; ihn hat allein der Schreiber von
+   `iam_source_link` in `open-iam-identity`, mit dem `CauseSet` als Pflichtangabe. Das Anwenden eines Vermerks aus der
+   Ablage nach einem Restore vereinigt `unknown`, weil die Ablage keine Handelnden führt; das zählt als Entstehen.
+   Die Prüfung geführter Attribute liest `Link { I }` bei jedem Befehl, der ein Attribut der Identität I schreibt.
+   Ersatzmenge: die Menge von `$id` der Identität.
+5. **Geschützte Attribute bleiben Ausnahme.** Sie weisen allein ab bzw. verlangen eine Erlaubnis zusätzlich. Ein
+   Attribut verliert den Schutz nur, wenn die aktuelle Abbildung eines Ziels es nicht mehr nennt, und jede Änderung
+   einer Abbildung wird erst mit der Freigabe durch einen anderen Principal wirksam (SPEC-408 Nr. 1 und 6); die
+   Abbildungen offener Aufträge sind frühere freigegebene Abbildungen. Das Korrelationsmerkmal bleibt nach dem
+   Entknüpfen geschützt (SPEC-365 Nr. 4 e)). Die Konfiguration einer Quelle (welches Attribut sie führt) ist ebenso
+   Ausnahme: Vorschlag und Freigabe durch zwei Personen (SPEC-348 Nr. 8, SPEC-356 Nr. 4 b)).
+6. **Verantwortliche des Zielobjekts: keine Leseform eines Befehls.** Kein Befehl liest sie über das Ziel; die
+   Zugriffsschranke liest dafür allein `Offers { R }` nach 3 und die Person der neuen Beziehung.
+7. **Entscheidung der Policy: die gelesenen Stände zählen.** Fragt ein Prozessbefehl die Policy nach SPEC-382 Nr. 5 f),
+   bringen die Urheber seiner Wirkung die Mengen der Positionen von Ressource und Ziel, die eine Bedingung des aktiven
+   Modells für die Aktion nennt, und der Kantenmengen jedes `target.path` dieser Regeln mit. Bei einer eigenen
+   Umsetzung des `PolicyPort`, deren Bedingungen das Framework nicht kennt, ist die Menge `unknown`. Das ist eine
+   Quelle von `unknown` neben denen der Vorgängerin und zählt bei jedem solchen Befehl als Entstehen
+   (`CAUSES_UNKNOWN`, `blf.causes.unknown`, SPEC-402 Nr. 7 i), Nr. 8): Die Installation erfährt so, dass ihre Policy
+   die Prüfung blind macht.
+8. **Vollständige Zuordnung.** Jede Bedingung nach SPEC-401 Nr. 2 und jede Suche nach Wert oder Lesung über ein Ziel,
+   die ein Befehl ausführt, liest einen Stand (Menge zählt), ist eine Ausnahme mit Grund oder ist die Prüfung auf
+   eigene Vorteile selbst:
+   - Stände: Kantenmenge mit vorgemerkten Zugriffen (1), `Offers` (3), `Link` (4), Positionen und Kantenmengen der
+     Policy-Bedingung (7), Felder des Angebots, Art der Identität, Zuweisungslagen und Vorgesetzte wie in ADR-0125 und
+     SPEC-402 Nr. 7 f);
+   - Ausnahmen ohne Stand, je mit dem, der ihre Grundlage ändert: verwaltete Typen, Schema und Typzugehörigkeit
+     (Deklaration im Code, Initialisierung); Mandantentrennung und Zustand des Mandanten (kein Mandant ändert sie für
+     sich); Eindeutigkeit und offene Anfrage (ADR-0125, verhindern nur; eine Anfrage begünstigt erst nach Zustimmung
+     anderer); Kataloge, gültige Ausnahmen der Funktionstrennung, Zustand der Identität (ADR-0125); geschützte
+     Attribute und Quellenkonfiguration (5);
+   - Prüfung auf eigene Vorteile (SPEC-348 Nr. 5 und 11, `RightsChangeGuard`, `DerivedEffectGuard`): Sie liest die
+     Person der Handelnden und Betroffenen. Deren Grundlagen ändert keine Person allein für sich: die Zuordnung eines
+     Principals gibt eine zweite Person frei (SPEC-346, SPEC-348 Nr. 8), Art und Verantwortliche einer Identität und
+     Vorgesetzte ändern allein ihre Use Cases mit der Prüfung gegen die betroffene Identität (SPEC-348 Nr. 9, SPEC-337
+     Nr. 3); Konten und Zuordnungen in Zielen folgen den freigegebenen Abbildungen (SPEC-404, SPEC-408). Was das System
+     nicht als dieselbe Person erkennt, bleibt die Grenze aus SPEC-425 Nr. 3 h).
 
-1. **Vorgemerkte Zugriffe gehören zur Kantenmenge.** Ein vorgemerkter Zugriff der Identität I mit der Art R zählt für
-   `max` wie eine Beziehung (SPEC-424 Nr. 3), und `max` gilt je Quelle (SPEC-125 a)). Er gehört deshalb zur Kantenmenge
-   (I, R), die ADR-0125 Nr. 5 c) für `max` und Bestehen schon liest. Jeder Schreibweg eines `AccessGrant` (Vormerken,
-   Beginn, `revoke`, Ablauf, Lebenszyklus, Rezertifizierung, `TARGET_DELETED`) vereinigt die Urheber seiner Transaktion
-   in den Träger dieser Kantenmenge, wie das Anlegen oder Entfernen einer Beziehung auf demselben Weg (ADR-0125 Nr. 3).
-   Kein neuer Stand-Typ, keine neue Leseform. Die Ausnahme „weist allein ab“ trägt hier nicht: Wer eine Vormerkung
-   entzieht, gibt einen Platz unter `max` frei, und das ist derselbe Weg, den ADR-0125 bei der Kantenmenge zählt.
-2. **Verantwortliche des Zielobjekts: keine neue Leseform.** Ein Prozessbefehl liest sie nicht über das Ziel; er liest
-   die Position `responsibleRelationTypeId` des Angebots und die Identität der neuen Beziehung samt ihrer Person, und
-   beide zählen nach ADR-0125 Nr. 5 c) (Position) bzw. sind Teil der Prüfung auf eigene Vorteile (SPEC-348 Nr. 5). Die
-   Lesung über das Ziel bleibt Anfragen von Principals und dem Entscheiden vorbehalten, die keine Verarbeitung sind.
-3. **Geführte und geschützte Attribute: Ausnahme** mit dem Grund, den ADR-0125 Nr. 5 c) für den Zustand der Identität
-   gibt, gestützt wie die Kataloge. Beide Prüfungen weisen allein ab (`ATTRIBUTE_SOURCE_MANAGED`) bzw. verlangen eine
-   Erlaubnis zusätzlich; sie bestimmen weder Wert noch Identität. Ihre Grundlagen ändert kein Prozess (SPEC-348 Nr. 9),
-   sondern allein ihr Use Case: Quellenkonfiguration und Abbildung mit der Freigabe durch eine zweite Person
-   (SPEC-348 Nr. 8, SPEC-356 Nr. 4 b), SPEC-408 Nr. 1 und Nr. 6), Verknüpfung und Ausnehmen mit der Prüfung gegen die
-   getroffene Identität (SPEC-364). Die Verknüpfung setzt eine Person allein; als reine Kataloge-Ausnahme trüge der
-   Punkt deshalb nicht, mit „verhindert nur“ und der Prüfung gegen die getroffene Identität schon.
-4. **Entscheidung der Policy: die gelesenen Stände zählen.** Fragt ein Prozessbefehl die Policy nach SPEC-382 Nr. 5 f),
-   bringen die Urheber seiner Wirkung (ADR-0125 Nr. 5 a)) die Mengen der Positionen von Ressource und Ziel, die eine
-   Bedingung des aktiven Modells für die Aktion nennt, und der Kantenmengen jedes `target.path` dieser Regeln mit, aus
-   dem neuesten Stand ihrer Träger. Bei einer eigenen Umsetzung des `PolicyPort` (SPEC-382), deren Bedingungen das
-   Framework nicht kennt, ist die Menge `unknown`; der Befehl wirkt dann nur, wenn er entzieht (SPEC-402 Nr. 8).
-5. **Vollständige Zuordnung der Bedingungen nach SPEC-401 Nr. 2.** Jede Bedingung liest Stände (Menge zählt), ist eine
-   Ausnahme mit Grund (ADR-0125 Nr. 5 c) und Nr. 1 und 3 oben) oder gehört zur Prüfung auf eigene Vorteile selbst:
-   - verwaltete Typen und Relationen (`MANAGED_TYPE_WRITE_REJECTED`): Deklaration im Code, mit der Initialisierung
-     wirksam, weist allein ab; Ausnahme;
-   - Mandantentrennung und Zustand des Mandanten: Kennung der Transaktion, weist allein ab; Ausnahme;
-   - Zugriffsschranke (SPEC-424 Nr. 2): Felder des Angebots, Art der Identität und bestehender oder vorgemerkter
-     Zugriff (nach 1) als Stände, `responsibleRelationTypeId` nach 2;
-   - Zuweisungsschranke und Antrag (SPEC-309 Nr. 3, SPEC-310 Nr. 3): wie ADR-0125 Nr. 5 c), die Vorgesetzte als
-     Kantenmenge `identity_manager` samt den Positionen ihres Ziels;
-   - Abgleichsmerkmal und geführte Attribute (`MutationGuard`): nach 3, die Policy-Frage dazu nach 4;
-   - Person und dieselbe Person (SPEC-348 Nr. 5 und Nr. 11), `RightsChangeGuard` und `DerivedEffectGuard` (SPEC-388
-     Nr. 1 b), SPEC-404): Sie sind die Prüfung auf eigene Vorteile, keine Bedingung der Wirkung; was sie lesen,
-     bestimmt, wer begünstigt ist, nicht, ob die Wirkung möglich ist.
-
-   Kommt eine Bedingung hinzu, wird sie in dieselbe Liste eingeordnet, bevor Code entsteht; passt sie in keine Gruppe,
-   ist das der Trigger.
+   Lesungen über ein Ziel hat ein Befehl sonst keine: Ein Prozess löscht kein Objekt (SPEC-401 Nr. 1), `max` gilt je
+   Quelle, und ein `target.path` ohne Identität des Handelnden trifft nicht zu und zählt nach 7 dennoch.
 
 ## Verglichene Alternativen
 
 | Punkt | Option | Pro | Contra |
 |---|---|---|---|
-| 1 | A1 — Ausnahme „weist allein ab“ wie die offene Anfrage | kein Bau | wer eine Vormerkung entzieht, gibt einen Platz unter `max` frei; ADR-0125 zählt denselben Weg bei der Kantenmenge |
-| 1 | **B1 — vorgemerkte Zugriffe gehören zur Kantenmenge (I, R), jeder Schreibweg eines `AccessGrant` vereinigt** | gleich behandelt wie Beziehungen; kein neuer Stand-Typ, keine neue Leseform | ein Aufruf von `StandCauseStore.unite` je Schreibweg in `open-iam-access` |
-| 1 | C1 — eigener Stand „Vormerkungslage“ je Identität und Art | trennt Datensatz und Relation | neuer Stand-Typ, neuer Träger, gleiche Wirkung wie B1 |
-| 1 | D1 — `unknown` bei jeder Prüfung mit vorgemerkten Zugriffen | kein Bau | jeder Prozessbefehl auf eine Angebotsart wirkt nur noch entziehend, weil die Prüfung immer läuft |
-| 2 | **A2 — keine neue Leseform; Position des Angebots und Prüfung auf eigene Vorteile** | kein Bau; entspricht dem, was ein Befehl liest | hängt an „keine Anfrage der Verarbeitung auf Zugriffe“ (Trigger) |
-| 2 | B2 — eingehende Kantenmenge je Ziel und Art als neuer Stand | deckt auch eine spätere Lesung über das Ziel | neuer Stand-Typ und zweiter Träger je Relation, für eine Lesung, die kein Befehl hat |
-| 2 | C2 — Träger jeder gelesenen Quelle | kein neuer Stand-Typ | eine Lesung über das Ziel nennt die Quellen erst nach dem Lesen; ein Anlegen einer neuen Quelle bliebe ungesehen |
-| 2 | D2 — `unknown` | kein Bau | trifft Befehle, die nichts über das Ziel lesen |
-| 3 | **A3 — Ausnahme „verhindert nur“, gestützt auf die Freigaben und die Prüfung gegen die getroffene Identität** | kein Bau; Gründe stehen in SPEC-348 Nr. 8 und 9 | gilt nur, solange diese Bedingungen bestehen (Trigger) |
-| 3 | A3' — Ausnahme allein wie die Kataloge | kurz | trägt die Verknüpfung nicht, die eine Person allein setzt (SPEC-364) |
-| 3 | B3 — Quellenkonfiguration und Abbildung als Stände mit Träger | genau | zwei neue Stand-Typen, Träger in zwei IAM-Modulen, für Prüfungen, die nur abweisen |
-| 3 | C3 — `unknown` für jedes geführte oder geschützte Attribut | kein Bau | jede Prozessschreibung an einer verknüpften Identität wirkt nur entziehend |
-| 4 | **A4 — Mengen der Positionen und Pfade, die das aktive Modell nennt; eigene Umsetzung `unknown`** | genau für das ausgelieferte Modell, fail-closed sonst | eine eigene Umsetzung kann geschützte Merkmale aus Prozessen nur entziehen |
-| 4 | B4 — die Policy meldet ihre Lesungen in der Entscheidung | genau auch für eigene Umsetzungen | ändert den Vertrag des `PolicyPort` und jede Umsetzung |
-| 4 | C4 — Mengen aller Positionen und Kantenmengen von Ressource und Ziel | ohne Blick ins Modell | zu weit, und Pfade über mehr als eine Kante bleiben ungesehen |
-| 4 | D4 — Ausnahme wie das Regelpaket, weil das Modell zwei Personen freigeben | kein Bau | das Modell ist freigegeben, die Daten seiner Bedingungen nicht; ein `ALLOW` ermöglicht die Wirkung |
+| 1 | **A1 — Kantenmenge der Quelle der Beziehung** | dieselbe Kantenmenge, die Bestehen und `max` lesen | — |
+| 1 | B1 — Kantenmenge der Identität | einfach | falsch, wenn die Identität Ziel ist (A2 käme durch) |
+| 1 | C1 — Ausnahme „weist allein ab“ | kein Bau | ein entzogener Platz unter `max` begünstigt |
+| 2 | **A2 — ein Schreiber mit Pflichtangabe, wie die Zuweisungsschranke** | ein Ort, jeder Weg mit Fall | eigene Klasse in `open-iam-access` |
+| 2 | B2 — Vereinigung an `RecordStore` | am Port der Persistenz | `RecordStore` kennt Art und Quelle eines Datensatzes nicht |
+| 2 | C2 — Aufruf je Weg beim Aufrufer | kein neuer Typ | widerspricht ADR-0125 Nr. 6 d); ein vergessener Weg bleibt still |
+| 3 | **A3 — Stand `Offers { R }`** | Löschen und Lockern verhalten sich gleich; deckt beide Suchen | neuer Stand, Einrichtung je Art |
+| 3 | B3 — Ausnahme wie die Kataloge | kein Bau | dann zählten auch die Felder eines Angebots nicht; A3 käme durch |
+| 3 | C3 — `unknown` bei jeder Suche | kein Bau | jeder Prozess, der eine Beziehung anlegt, wirkte nur noch entziehend |
+| 3 | D3 — Positionen aller Angebote | ohne neuen Stand | ein gelöschtes Angebot hat keine Position mehr |
+| 4 | **A4 — Stand `Link { I }`** | A1 wird abgewiesen; eine Leseform für geführte Attribute | neuer Stand |
+| 4 | B4 — Vereinigung in den Träger von `$id` der Identität | kein neuer Stand | trägt das Entknüpfen in die Ersatzmenge jeder ungeschriebenen Position |
+| 4 | C4 — `unknown` für jedes geführte Attribut | kein Bau | jede Prozessschreibung an einer verknüpften Identität wirkte nur entziehend |
+| 4 | D4 — Ausnahme, Grund „Prüfung gegen die getroffene Identität“ | kein Bau | die Prüfung gibt es für `source.unlink` nicht (SPEC-361 Nr. 6) |
+| 5 | **A5 — Ausnahme, Schutz endet nur über eine freigegebene Abbildung** | kein Bau | gilt, solange SPEC-408 zwei Personen verlangt (Trigger) |
+| 5 | B5 — Abbildungen als Stand | genau | zwei Stände für eine Prüfung, deren Lockerung schon zwei Personen braucht |
+| 6 | **A6 — keine Leseform** | kein Bau | hängt an der Befehlsmenge (Trigger) |
+| 6 | B6 — eingehende Kantenmenge je Ziel | deckt eine spätere Lesung | neuer Stand für eine Lesung, die kein Befehl hat |
+| 7 | **A7 — Mengen der genannten Positionen und Pfade; eigene Umsetzung `unknown` mit Alarm** | genau für das ausgelieferte Modell, fail-closed sonst | eine eigene Umsetzung kann geschützte Merkmale nur entziehen, und der Alarm schlägt je Befehl an |
+| 7 | B7 — die Policy meldet ihre Lesungen | genau auch für eigene Umsetzungen | ändert den Vertrag jeder Umsetzung |
+| 7 | C7 — `unknown` ohne Zählung | kein Alarm je Befehl | `unknown` entsteht unbemerkt |
+| 7 | D7 — Ausnahme wie das Regelpaket | kein Bau | das Modell ist freigegeben, die Daten seiner Bedingungen nicht |
+
+## Nachgerechnet
+
+- **A1:** `source.unlink` vereinigt U in `Link { I }`. Der Befehl schreibt ein Attribut von I und liest `Link { I }`;
+  U ist Urheber, und I gehört zur Person von U: `OWN_ADVANTAGE_REJECTED`.
+- **A2:** `revoke` vereinigt U über den Schreiber in die Kantenmenge (T, R), weil T Quelle ist. Der Befehl legt R von T
+  an und liest (T, R) für Bestehen und `max`; U ist Urheber, die Identität der Beziehung gehört zu U:
+  `OWN_ADVANTAGE_REJECTED`.
+- **A3:** `APPLIED` des `DELETE` vereinigt U und A in `Offers { R }`. Der Befehl legt R an und liest `Offers { R }` für
+  die Zugriffsschranke, auch ohne Angebot; U ist Urheber: `OWN_ADVANTAGE_REJECTED`. Mit `approvalRequired = false`
+  statt `DELETE` ebenso.
 
 ## Konsequenzen
 
-- Positiv: Jede Bedingung nach SPEC-401 Nr. 2 hat eine Zuordnung; zwei Bauten behandeln sie gleich.
-- Positiv: Für 2 und 3 entsteht kein Bau. Für 1 ein Aufruf je Schreibweg eines Zugriffs in `open-iam-access`, für 4
-  ein Abschnitt im Autorisierungsschritt der Prozessbefehle.
-- Negativ: Mit einer eigenen Umsetzung des `PolicyPort` ändert kein Prozess ein geschütztes Merkmal, außer er entzieht.
-  Die Anwenderdokumentation nennt das.
-- Grenze: Was eine Activity aus einer Abweisung schließt, sieht die Regel nicht, wie in ADR-0125 für die offene
-  Anfrage. Eine Abweisung nach 3 kann den weiteren Weg einer Activity bestimmen.
-- Folgepflicht nach Annahme: Spec-Sätze an den Stellen aus `Schärft:`, Fälle in `SEC-53`, danach der Bau.
+- Positiv: Jede Bedingung und jede Suche nach Wert eines Befehls hat eine Zuordnung; die drei Angriffe enden mit
+  Abweisung.
+- Bau: zwei neue Stände (`Offers`, `Link`) in `StandCauseStore` mit Fall in `PERS-CT-29`; ein Schreiber der
+  Zugriffsdatensätze und einer der Verknüpfungen mit Pflichtangabe; ein Abschnitt im Autorisierungsschritt der
+  Prozessbefehle.
+- Negativ: Mit einer eigenen Umsetzung des `PolicyPort` ändert ein Prozess ein geschütztes Merkmal nur entziehend. Der
+  entziehende Befehl vereinigt `unknown` nach ADR-0125 Nr. 6 a) dauerhaft in den geschriebenen Stand; danach endet jede
+  Instanz, die diesen Stand liest und nicht entzieht, mit `CAUSES_MISSING`. Jeder solche Befehl zählt
+  `blf.causes.unknown`. Die Anwenderdokumentation nennt das.
+- Negativ: In einem Mandanten, der bei der Einrichtung bestand, ist `Offers { R }` für jede damals genannte Art
+  `unknown`; ein Prozess legt eine Beziehung dieser Art nur noch entziehend an. Das entspricht dem Bestand der
+  Vorgängerin, deren Objekte der Einrichtung ebenso `unknown` tragen.
+- Grenze, akzeptiertes Negativ: Ein Angebot, das vor der Einrichtung gelöscht wurde und dessen Änderungsvorschlag
+  nicht mehr besteht, hinterlässt keinen Träger; vor der Einrichtung zählte kein Urheber, wie bei jeder Änderung vor
+  ihr in der Vorgängerin. Was eine Activity aus einer Abweisung schließt, sieht die Regel nicht.
+- Folgepflicht nach Annahme: Spec-Sätze an den Stellen aus `Schärft:`, darunter die Korrektur von SPEC-402 Nr. 7 f) auf
+  die Quelle; Fälle in `SEC-53` und `PERS-CT-29`; danach der Bau.
 
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Fall `SEC-53` (h) im Durchstich | Relation R mit `max` 1 je Identität; I hat einen vorgemerkten Zugriff auf T1; U entzieht ihn; ein Prozess legt danach R von I nach T2 an, weil I keinen hat; I gehört zur Person von U: `OWN_ADVANTAGE_REJECTED`. Rot unter „`revoke` vereinigt nicht“ und „Ablauf durch den Worker vereinigt nicht“ (je eine Variante mit vorgemerktem Ende) | `make e2e-embedded` |
-| Prüfung der Befehlsmenge | Die Arten von `ProcessCommand` sind die geschlossene Menge nach SPEC-401 Nr. 1; keine stellt eine Anfrage auf einen Zugriff. Rot, sobald ein Handler eine Art mit einer Zugriffsanfrage anmeldet; dann gilt der Trigger | `make test` |
-| bestehende Fälle `SEC-43`, `SEC-77` und die Prüfung gegen die getroffene Identität (SPEC-364) | tragen den Grund der Ausnahme nach 3; jeder ist rot, wenn eine Person allein freigibt oder sich selbst verknüpft | `make test` |
-| Fall `SEC-53` (i) im Durchstich | U setzt ein Attribut der Ressource, das die Bedingung der Policy für den Prozess liest; der Prozess ändert danach ein geschütztes Merkmal einer Identität von U: `OWN_ADVANTAGE_REJECTED`. Rot unter „Positionen der Bedingung nicht vereinigt“ und „`target.path` ohne Kantenmengen“; mit eigener Umsetzung des `PolicyPort` `CAUSES_MISSING`, rot unter „eigene Umsetzung ohne `unknown`“ | `make e2e-embedded` |
+| `SEC-53` (h) im Durchstich | A2 in beiden Richtungen: Identität als Quelle (`max` an I) und als Ziel (`max` an T); je `OWN_ADVANTAGE_REJECTED`. Rot unter „vereinigt in die Kantenmenge der Identität statt der Quelle“ | `make e2e-embedded` |
+| Einheitsfälle des Schreibers der Zugriffsdatensätze | je Weg aus Entscheidung Nr. 2 ein Fall, dass der Träger der Kantenmenge der Quelle die Urheber enthält, darunter `TARGET_DELETED` an einem vorgemerkten Zugriff und die Verlängerung; je rot unter „Weg vereinigt nicht“. Eine Architekturregel weist jeden Schreibzugriff auf `iam_access_grant` außerhalb des Schreibers ab | `make test`, `make architecture-check` |
+| `SEC-53` (j) im Durchstich | A3 mit `DELETE` und mit `approvalRequired = false`: je `OWN_ADVANTAGE_REJECTED`. Rot unter „Suche nach dem Angebot ohne Menge“ | `make e2e-embedded` |
+| `SEC-53` (k) im Durchstich | A1: `OWN_ADVANTAGE_REJECTED`. Rot unter „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest `Link` nicht“; je ein Einheitsfall für `source.remove` und das Löschen der Identität | `make e2e-embedded`, `make test` |
+| `PERS-CT-29` | `Offers` und `Link`: Vereinigen, Lesen, Ersatzmenge (mit und ohne Einrichtung), zwei Mandanten | `make test` |
+| Prüfung der Befehlsmenge | Die Arten von `ProcessCommand` sind die geschlossene Menge nach SPEC-401 Nr. 1; keine stellt eine Anfrage auf einen Zugriff. Rot, sobald ein Handler eine solche Art anmeldet | `make test` |
+| `SEC-53` (i) im Durchstich | U setzt ein Attribut der Ressource, das die Bedingung der Policy für den Prozess liest; der Prozess ändert danach ein geschütztes Merkmal einer Identität von U: `OWN_ADVANTAGE_REJECTED`. Rot unter „Positionen der Bedingung nicht vereinigt“ und „`target.path` ohne Kantenmengen“. Mit eigener Umsetzung des `PolicyPort`: `CAUSES_MISSING` und `blf.causes.unknown` um eins; rot unter „ohne `unknown`“ und „ohne Zählung“ | `make e2e-embedded` |
+| bestehende Fälle `SEC-43`, `SEC-77` und die Fälle zur Freigabe der Zielkonfiguration (SPEC-408 Nr. 6) | tragen den Grund der Ausnahmen nach Nr. 5; je rot, wenn eine Person allein freigibt | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
-SPEC-401 Nr. 2 erhält eine Bedingung, die in keine Gruppe von Nr. 5 passt; die Befehle eines Prozesses (SPEC-401
-Nr. 1) erhalten eine Anfrage auf Zugriffe; eine Zeile „Lauf, Quellenkonfiguration, Konto“ oder „Zielkonfiguration“ in
-SPEC-348 Nr. 8 entfällt oder lässt eine Person allein freigeben, oder SPEC-348 Nr. 9 lässt einen Prozess
-Konfigurationen, Verknüpfungen oder Zugriffsdatensätze ändern; oder der Vertrag des `PolicyPort` erhält eine Angabe der
-gelesenen Daten (dann B4 statt `unknown` für eigene Umsetzungen).
+SPEC-401 Nr. 2 erhält eine Bedingung oder ein Befehl eine Suche nach Wert, die in keine Gruppe von Nr. 8 passt; die
+Befehle eines Prozesses (SPEC-401 Nr. 1) erhalten eine Anfrage auf Zugriffe; SPEC-408 oder die Zeile
+„Lauf, Quellenkonfiguration, Konto“ in SPEC-348 Nr. 8 lässt eine Person allein freigeben; die Zuordnung eines
+Principals braucht keine zweite Person mehr; ein Weg ändert `iam_access_grant` oder `iam_source_link` außerhalb seines
+Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen Daten (dann B7).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-19 | Proposed, aus dem Nachreview der Sätze zu ADR-0125 (drei Lesungen außerhalb von Nr. 5 c)) und einer aktiven Suche über SPEC-401 Nr. 2 | slice-558 |
+| 2026-12-19 | Proposed, aus dem Nachreview der Sätze zu ADR-0125 und einer Suche über SPEC-401 Nr. 2 | slice-558 |
+| 2026-12-19 | Proposed, nach dem Review: Verknüpfung und Angebotslage als Stände, Kantenmenge der Quelle, Schreiber mit Pflichtangabe, Alarm bei `unknown` der Policy, Grundlagen der Prüfung auf eigene Vorteile, `Schärft:` vollständig | slice-558 |
