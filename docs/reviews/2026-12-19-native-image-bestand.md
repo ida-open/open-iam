@@ -38,6 +38,11 @@ grep -rnE '(Signature|KeyFactory|KeyStore|MessageDigest|Cipher|SSLContext|TrustM
 '\.getInstance\(' <modul>/src/main
 grep -rnE 'jdk\.jfr|System\.getProperty' <modul>/src/main
 
+# Daten des JDK, virtuelle Threads, Normalisierung, Initialisierung statischer Felder
+grep -rnE 'ZoneId\.|ofVirtual|Normalizer\.normalize|SecureRandom\(' <modul>/src/main --include=*.kt
+grep -rn 'companion object' <modul>/src/main --include=*.kt | wc -l
+grep -rn 'by lazy' <modul>/src/main --include=*.kt | wc -l
+
 # Bibliotheken: native-image-Metadaten in den Jars des Gradle-Caches des Repos
 C=.cache-gradle/caches/modules-2/files-2.1
 unzip -l $C/org.postgresql/postgresql/42.7.7/*/postgresql-42.7.7.jar | grep -E 'META-INF/(native-image|services)'
@@ -66,12 +71,12 @@ Keycloak-Connector nutzt allein `java.net.http`, kein Client-Jar.
 |---|---|---|---|---|
 | Stiller Fehlschlag: Ursachen (S1, S6) | 2 | 0 | 0 | 2 |
 | davon Folgestellen von S1 (S2 bis S5) | 4 | 0 | 0 | 4 |
-| Kann ohne Fehler anders laufen (A1 bis A4) | 4 | 1 | 0 | 5 |
+| Kann ohne Fehler anders laufen (A1 bis A5) | 5 | 2 | 0 | 7 |
 | Lauter Fehlschlag (L1 bis L17, R1, R2) | 17 | 0 | 13 | 30 |
 | Ziele der Typregistratur (Typmodule mit Provider-Eintrag) | 0 | 1 | 0 | 1 |
 | Diagnose (JFR), meldet sich als ungültig (D1, D2) | 2 | 0 | 0 | 2 |
 
-A3 zählt in `blf/` (Archiv) und in `iam/` (Keycloak) je einmal. R1 sind fünf Ressourcenzugriffe, R2 acht Aufrufe
+A3 und A5 zählen in `blf/` und in `iam/` je einmal. R1 sind fünf Ressourcenzugriffe, R2 acht Aufrufe
 von `DriverManager`.
 
 Gezählt ist je Zeile der Tabellen unten; eine Zeile fasst Aufrufe einer Datei mit demselben Ziel zusammen (die
@@ -80,9 +85,22 @@ Annotationszugriffe in `ClassReader.kt` sind eine), R1 und R2 zählen je Aufruf.
 Eigenschaftsreferenzen `KProperty1` in `blf-api` (`AuditOrganisationFields.kt:57-77`, ohne `kotlin-reflect`),
 `System.getLogger` und die Sicherheitsdienste mit festem Algorithmusnamen.
 
-**Dynamische Klassen:** keine. Kein `defineClass`, kein `MethodHandle`, kein `LambdaMetafactory` von Hand, keine
-Java-Serialisierung (`ObjectInputStream`/`Serializable` ohne Treffer), kein `Class.forName` im eigenen Code,
-`kotlin-reflect` steht in keinem Hauptquellsatz.
+**Dynamische Klassen:** keine im eigenen Code. Kein `defineClass`, kein `MethodHandle`, kein `LambdaMetafactory` von
+Hand, keine Java-Serialisierung (`ObjectInputStream`/`Serializable` ohne Treffer), kein `Class.forName` im eigenen
+Code, `kotlin-reflect` steht in keinem Hauptquellsatz. **Annahme:** Die `invokedynamic`-Aufrufe, die der
+Kotlin-Compiler für Lambdas und das Verketten von Text erzeugt, löst das Werkzeug beim Bau auf; sonst scheitert der
+Bau oder der Aufruf laut.
+
+**Weitere Annahmen ohne eigene Zählung:**
+
+- **Initialisierung:** Klassen werden zur Laufzeit initialisiert. Initialisiert der Bau sie, stehen Werte statischer
+  Felder im Image, etwa der `SecureRandom` in `KeycloakTarget.kt:654`; die Hauptquellen führen 145 `companion object`
+  und 17 `by lazy`. Ein beim Bau festgehaltener Zufallszustand wäre still derselbe in jedem Start.
+- **Virtuelle Threads:** `Thread.ofVirtual` in `blf-security` (`KeysWithinDeadline.kt:25`,
+  `SystemRolesAtDecision.kt:36`) läuft im Image wie auf der JVM; sonst laut beim Start des Threads.
+- **Normalisierung:** `Normalizer.normalize` mit den Unicode-Daten des JDK (`ObjectCommandContent.kt:79`,
+  `PseudonymEqualityForms.kt:153` auf dem Weg der Pseudonymisierung, `KeycloakTarget.kt:730`) liefert im Image
+  dieselbe Form wie auf der JVM derselben JDK-Version; fehlen die Daten, wäre das Ergebnis still ein anderes.
 
 ## Stellen mit stillem Fehlschlag
 
@@ -109,10 +127,15 @@ Framework noch der Treiber mitbringt (unten, Bibliotheken).
 | A2 | `ClassShape.kt:79`, `:90`; `ClassReader.kt:79-107` | Annotationen an Klasse, Konstruktorparameter, Feld und Recordkomponente tragen `typeId`, `@Unique`, `@Indexed`, `@Size`, `@Range`, `@Decimal`, `@Calculated`, `@Pseudonymized`, `@Attribute`, `@Managed` | **Annahme:** Annotationen stehen je registriertem Element ganz oder gar nicht zur Verfügung. Fehlt die Klassenannotation, scheitert die Registrierung laut; fehlen nur Parameter- oder Feldannotationen, entsteht still ein anderer Snapshot, bis hin zu einem Attribut ohne Pseudonymisierung |
 | A3 | `blf-archive-postgresql` `ArchiveTlsProfile.kt:58`; `iam` Keycloak `RevocationCheck.kt:50` | `TrustManagerFactory.init(null)` liest den Truststore der Plattform | **Annahme** nach der GraalVM-Dokumentation zur Zertifikatsverwaltung: Der Standard-Truststore wird beim Bau übernommen und lässt sich zur Laufzeit nur über `javax.net.ssl.trustStore` ersetzen. Dann gilt der Zertifikatsstand des Bau-JDK, nicht der des Rechners |
 | A4 | `blf-catalog` `TypeRegistry.kt:36` | `ServiceLoader<TypeModuleProvider>` | **Annahme:** Native Image übernimmt die Einträge unter `META-INF/services` der Jars im Bau. Fehlt ein Eintrag, ist die Registratur leer, ohne Fehler beim Laden |
+| A5 | `blf-model` `AuditIdentitySupplement.kt:53`; `open-iam-identity` `RecordIdentityDirectory.kt:111` | `ZoneId.of` mit gespeicherten Namen; die Regeln der Zeitzonen liest das JDK | **Annahme:** Das Image übernimmt die Zeitzonenregeln des Bau-JDK und ersetzt sie zur Laufzeit nicht. Gegen die JVM derselben JDK-Version gleich; ein Name, den erst ein neueres JDK kennt, wird im Image abgewiesen, auf der neueren JVM nicht |
 
 ## Stellen mit lautem Fehlschlag
 
-Ziel bestimmbar heißt: Die Menge der Ziele steht beim Bau des Images fest.
+Ziel bestimmbar heißt: Die Menge der Ziele steht beim Bau des Images fest. **Annahme für alle Zeilen dieses
+Abschnitts** (L1 bis L17, R1, R2): Eine fehlende Angabe endet im Image mit einer Ausnahme oder einem Fehler; gemessen
+ist das nicht. Erkennt das Werkzeug ein festes Ziel selbst, braucht die Stelle keine Angabe. Für L14 und R2 heißt das:
+Nimmt das Werkzeug `META-INF/services/java.sql.Driver` des Treibers selbst auf (wie in A4 angenommen), findet
+`DriverManager` den Treiber, und es gibt keinen Fehlschlag.
 
 ### `blf/` — Typregistratur (`blf-catalog`)
 
@@ -158,11 +181,15 @@ Die drei SQL-Ressourcen `postgresql-process-start-key.sql`, `postgresql-process-
 
 ### `iam/`
 
-Der eigene Code braucht keine Reflection. Bedarf entsteht an zwei Stellen:
+Der eigene Code braucht keine Reflection. Bedarf entsteht an drei Stellen:
 
 - Die drei Typmodule registrieren ihre Provider unter `META-INF/services` und nennen fünf Typklassen (`Role`,
   `AccessOffer`, `Identity`, `OrgUnit`, `Account`); gelesen werden sie von der Typregistratur (L1 bis L6, A1, A2, A4).
   Das ist die eine gezählte Stelle.
+- `open-iam-identity`, `open-iam-access` und `open-iam-provisioning` liefern je
+  `META-INF/open-iam/schema/<artefakt>.yaml`; die Persistenz liest sie über L11. Sie zählen in den Ressourcen der
+  Umfangstabelle und brauchen im Image eine Angabe zu Ressourcen.
+- `open-iam-identity` liest gespeicherte Zeitzonen (A5).
 - Der Keycloak-Connector liest den Truststore der Plattform (A3). `java.net.http`, `SSLContext` und
   `Locale.forLanguageTag("tr")` beim Vergleich von Schreibweisen brauchen nach Lesart des Quelltexts nichts;
   **Annahme:** Die Groß- und Kleinschreibung nach Gebietsschema läuft ohne Sprachdaten im Image.
@@ -200,3 +227,6 @@ von GraalVM), ist ohne Netz nicht prüfbar und hier nicht festgestellt. `kotlin-
   Fremdbibliotheken sind nicht gemessen; ihr Bedarf entsteht mit ihrem Code.
 - Die Typklassen einer Anwendung sind nicht Teil des Bestands; sie laufen durch dieselbe Registratur und haben
   denselben Bedarf wie die fünf IAM-Typen.
+- Die Basiskomposition registriert ihre Typen direkt (`TypeRegistry.register`), nicht über den `ServiceLoader`, den
+  die Spezifikation für die Initialisierung festlegt (SPEC-253 Nr. 4). Den Dienstweg (A4) prüft ein Lauf der
+  Basiskomposition deshalb nicht; die Abweichung gehört zum Gebiet der Typdeklaration und ist hier nur genannt.
