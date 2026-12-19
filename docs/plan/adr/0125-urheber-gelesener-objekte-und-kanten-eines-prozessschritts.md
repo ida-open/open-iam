@@ -25,7 +25,12 @@ c) und d) und Nr. 9 a),
 [`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 2, Nr. 3 und Nr. 4 a), b) und d),
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 und 8,
 [`SPEC-406`](../../../spec/specification.md#5-metriken-und-tracing-felder),
-[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4,
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 und Nr. 9
+(`PERS-CT-29`),
+[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 1 (Zeile `StandCauseStore`),
+[`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) Nr. 6 (Liste der Ports),
+[`SPEC-280`](../../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) Nr. 3 (Zeile
+[LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)),
 [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2, 3 und 6,
 [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen),
 [`SPEC-340`](../../../spec/specification.md#spec-340--ruhende-beziehungen) Nr. 1 und 5 c),
@@ -335,6 +340,7 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-19 | Referenz-Nachzug: Die Zuweisungslage der Rolle liest SPEC-309 Nr. 3 e), nicht a) (Nr. 5 c)); die Entscheidung bleibt | slice-558 |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0130 (Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)); die übrige Entscheidung gilt | [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 6 in der Fassung von ADR-0130: jedes Wiederanwenden eines Eintrags der Ablage ergibt `unknown`); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
+| 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-441` Nr. 9, `SPEC-446` Nr. 1, `SPEC-299` Nr. 6 und `SPEC-280` Nr. 3 ergänzt, die der Diff für diese Entscheidung bewegt; Entscheidung unverändert | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

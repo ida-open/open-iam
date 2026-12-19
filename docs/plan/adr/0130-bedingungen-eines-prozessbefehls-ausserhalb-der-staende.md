@@ -23,20 +23,19 @@ festlegen; jeder neue Eintrag ändert eine dieser Stellen.
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md).
 
 **Schärft:** Stände, Schreibwege und Lesungen:
-[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 a), b), f), g), h),
-i), j) und Nr. 8,
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 a), b) und f) bis l),
 [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
 (`PERS-CT-29`),
-[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 2,
 [`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 4,
 [`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)
-Nr. 1, 2, 3, 4, 5 a) und 6 a) bis c),
-[`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 2 a) (Verlängerung),
-[`SPEC-315`](../../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 3 und 7,
-[`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) (Ende eines Zugriffs),
+Nr. 1 und 2,
 [`SPEC-356`](../../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 7,
 [`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
-Nr. 4 und 6,
+Nr. 4,
+[`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3 k),
+[`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 10 c),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (2),
 [`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5 f),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
 [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) (je eine neue Zeile
@@ -266,6 +265,7 @@ Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen 
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Antworten (2) und (3): mit eigener Umsetzung des `PolicyPort` gilt Entscheidung Nr. 7, B7 verworfen; der Altbestand aus der Einrichtung wird hingenommen, der Ausweg ist die Bestätigung nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | 2026-12-19 | Referenz-Nachzug: Die Zeilen `ARCH-NEG-*` stehen im Katalog SPEC-082, nicht in SPEC-081 (`Schärft:` und Nr. 2); die Entscheidung bleibt | slice-558 |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 3 Schreiber der Angebotslage, Nr. 5 geschützte Attribute, Nr. 8 Zuordnung der Ausnahmen); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
+| 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-402` Nr. 7 k) und l), `SPEC-309` Nr. 3 k), `SPEC-341` Nr. 10 c) und `SPEC-125` g) (2) ergänzt; `SPEC-402` Nr. 8, `SPEC-401` Nr. 2, `SPEC-424` Nr. 3 bis 6, `SPEC-425` Nr. 2 a), `SPEC-315`, `SPEC-312` und `SPEC-362` Nr. 6 gestrichen, die der Diff für diese Entscheidung nicht bewegt; Entscheidung unverändert | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

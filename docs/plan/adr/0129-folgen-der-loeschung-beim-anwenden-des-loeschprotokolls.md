@@ -23,18 +23,18 @@
 [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
 
 **Schärft:**
-[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (1) bis (6) und j),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (1), (5) bis (9) und j),
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (Zeilen `DELETION` und
-`OPERATION`), Nr. 7 und Nr. 8,
+`OPERATION`) und Nr. 8,
 [`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)
-Nr. 1, Nr. 1 c), Nr. 3 c), Nr. 7 und Nr. 8,
-`SPEC-338` Nr. 5, `SPEC-346` Nr. 5 g) und Nr. 7, `SPEC-349` Nr. 3 a), `SPEC-360` Nr. 10, `SPEC-386` Nr. 6,
+Nr. 1 c), Nr. 3 c) und Nr. 8,
+`SPEC-338` Nr. 5, `SPEC-346` Nr. 7, `SPEC-349` Nr. 3 a), `SPEC-360` Nr. 10, `SPEC-386` Nr. 6,
 [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 h) und Nr. 6 i) (5),
 [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 a) und f), Nr. 5 und
 Nr. 8,
-[`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 1 c), Nr. 3, Nr. 5 und
+[`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 1 c), Nr. 5 und
 Nr. 6,
-[`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 6 a) und d),
+[`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 6 d),
 [`SPEC-314`](../../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz)
 Nr. 4,
 [`SPEC-311`](../../../spec/specification.md#spec-311--funktionstrennung-und-ausnahmen) Nr. 4 e),
@@ -294,3 +294,4 @@ sodass es Urheber führt; oder eine neue Leseform von Ständen nach
 | 2026-12-19 | Proposed | slice-558 |
 | 2026-12-19 | Accepted, U1 (`unknown`) ohne Change Request; Lesart zu Konten bestätigt | Operator |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 7 a): Bindung nach den Modulen der Datenhaltung statt nach Objekttypen); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
+| 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-125` g) (7) bis (9) ergänzt; `SPEC-125` g) (2) bis (4), `SPEC-402` Nr. 7, `SPEC-341` Nr. 1 und Nr. 7, `SPEC-346` Nr. 5 g), `SPEC-309` Nr. 3 und `SPEC-310` Nr. 6 a) gestrichen, die der Diff für diese Entscheidung nicht bewegt; Entscheidung unverändert | slice-558 |

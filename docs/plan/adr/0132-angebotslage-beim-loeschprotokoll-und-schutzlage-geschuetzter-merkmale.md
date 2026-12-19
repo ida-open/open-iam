@@ -52,8 +52,8 @@ Nr. 1,
 [`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4 g),
 [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (8) und (9),
 [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 1 und Nr. 8 mit a) und b),
-[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 5,
-[`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 5 b),
+[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 1 und Nr. 5,
+[`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 5 b) und f),
 [`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern)
 Nr. 1, 2, 3, 5 und 9,
 [`SPEC-383`](../../../spec/specification.md#spec-383--aktionen) (Geltungsbereich der
@@ -312,3 +312,4 @@ oder ein laufender Prozess lässt sich technisch gegen das Austragen sperren.
 | 2026-12-19 | Proposed, nach der Nachschau: Einschränkungsprotokoll im Kern ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, Pflicht der Ablage-Ports über `requiredPorts` (N-1), Austragen in Nr. 3, Negativ je Installation, Grenze des Austragens mit Träger | slice-558 |
 | 2026-12-19 | Proposed, Formnachzug nach der Prüfung (N-5, N-6): `Schärft:` um die Aufzählung der verlangten Ports je IAM-Teilnehmer und `DurableMarkLedger`, Initialisierungsfall der verlangten Ports | slice-558 |
 | 2026-12-19 | Accepted, mit den Antworten (1) Option A, Schutzlage je Mitglied, und (2) Schutz vor der Einrichtung als Negativ hingenommen | Operator |
+| 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-446` Nr. 1 und `SPEC-301` Nr. 5 f) ergänzt, die der Diff für diese Entscheidung bewegt; Entscheidung unverändert | slice-558 |

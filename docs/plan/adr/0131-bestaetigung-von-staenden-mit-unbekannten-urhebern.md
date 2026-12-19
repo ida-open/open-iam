@@ -43,6 +43,12 @@ Nr. 12,
 [`SPEC-389`](../../../spec/specification.md#spec-389--fehlercodes-der-autorisierung),
 [`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes),
 [`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix) (Umsetzung in `blf-engine`),
+[`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)
+Nr. 1 b),
+[`SPEC-280`](../../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) Nr. 3 (Zeilen
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)),
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) (Driving Ports),
 [`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) (`CAU-E2E-22`),
 [`ARC-088`](../../../spec/architecture.md#arc-088) (Port).
@@ -267,3 +273,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Nach gemeinsamem Review: Sperre im Port, Kennungen der Fälle, Schutzlage, Schärft-Feld deckungsgleich | slice-558 |
 | 2026-12-19 | Abgrenzung zur Sicherheitssperre nach dem Abgleich mit den Change Requests | slice-558 |
 | 2026-12-19 | Accepted: Lastenheft 0.110.0 freigegeben; Freigabe allein durch den Security Officer, Restrisiko aus Komplizin und getäuschtem Security Officer hingenommen | Operator |
+| 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-107`, `SPEC-222` Nr. 1 b) und `SPEC-280` Nr. 3 ergänzt, die der Diff für diese Entscheidung bewegt; Entscheidung unverändert | slice-558 |
