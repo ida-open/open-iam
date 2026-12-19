@@ -234,8 +234,8 @@ Aussagen-Berührung steht hier gar nicht.
   `in targets`, `ModelCaseReader.kt` und `ModelActions.kt`) und 13 neue: `organisation.read` allein `O`;
   `organisation.manage` auch `T`; `causes.*` als `O` mit `attributeId`; Feldprüfung je Art in der Bedingung; `state` als
   `TEXT`; Wertprüfung von `fields`; Konstanten von `ACCESS_REQUEST` bei `CAMPAIGN`; `fields` nicht in die Anfrage;
-  fehlendes Feld mit Wert; Wert außerhalb der Textform als fehlend; Pfad des Doppels auf `recordId`; `only("recordKind")`
-  der Regel-Ressource entfernt (Review F-1); Auswertung liest `fields` nicht.
+  fehlendes Feld mit Wert; Wert außerhalb der Textform als fehlend; Pfad des Doppels auf `recordId`;
+  `only("recordKind")` der Regel-Ressource entfernt (Review F-1); Auswertung liest `fields` nicht.
 - Grenze der Zellen G1 (gemeldet, nicht entschieden): Der Leser der Ausdrücke in `blf-model` nimmt als `name` eines
   `attr` allein `[a-z][a-z0-9_]{0,39}` und als Literal kein `ENUM`. `resource.offerId` und `resource.relationTypeId`
   sind damit in keiner Bedingung lesbar, und ein `ENUM`-Feld vergleicht sich allein mit sich selbst oder mit `exists`.
