@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -42,6 +43,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -49,13 +51,13 @@ import java.util.UUID
 /**
  * Modellkatalog über der Datenhaltung im Speicher ([SatzWelt]): `RulePackageCatalog` mit `TenantModelPolicy` als
  * Compiler und Quelle der Entscheidungen, die Freigeberliste `TenantAllowlist`, der Schemaport `SchemaQuery` und der
- * Objektport `ObjectComponent`. Autorisiert wird über `DefaultAuthorizationStep` mit `decideForAuthorization` der
- * Policy; einen Kontext mit Identität weist [OhneIdentitaet] ohne Audit mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit
- * Vertragsfällen kommen aus den Test-Fixtures; ein Anhängen an die Kette, das [scheitertAuditBei] trifft, scheitert
- * mit dessen Fehler. Jeder Fall bekommt mit [tenant] einen eigenen aktiven Mandanten. Der Katalog fragt den Compiler
- * über einen Vertreter, dessen `check` mit [inhaltsfehlerBeiCheck] andere `contentErrors` nennt und dessen
- * `checkCandidate` mit [scheitertCheckCandidate] scheitert; sein `get` auf einer Tabelle scheitert mit
- * [scheitertLesenBei].
+ * Objektport `ObjectComponent` mit einem Relationsspeicher; [put] legt Objekte und Relationen an. Autorisiert wird
+ * über `DefaultAuthorizationStep` mit `decideForAuthorization` der Policy; einen Kontext mit Identität weist
+ * [OhneIdentitaet] ohne Audit mit `IDENTITY_CONTEXT_MISMATCH` ab. Ports mit Vertragsfällen kommen aus den
+ * Test-Fixtures; ein Anhängen an die Kette, das [scheitertAuditBei] trifft, scheitert mit dessen Fehler. Jeder Fall
+ * bekommt mit [tenant] einen eigenen aktiven Mandanten. Der Katalog fragt den Compiler über einen Vertreter, dessen
+ * `check` mit [inhaltsfehlerBeiCheck] andere `contentErrors` nennt und dessen `checkCandidate` mit
+ * [scheitertCheckCandidate] scheitert; sein `get` auf einer Tabelle scheitert mit [scheitertLesenBei].
  */
 internal class ModellWelt {
     val now: Instant = Instant.parse("2099-01-01T00:00:00Z")
@@ -63,6 +65,7 @@ internal class ModellWelt {
     val welt = SatzWelt(KatalogWelt.INSTALLATION, clock)
     val unit get() = welt.unit
     private val objects = MemoryObjectStore(null)
+    private val relations = MemoryRelationStore(null)
 
     var scheitertAuditBei: ((AuditEventDraft) -> RuntimeException?)? = null
     private val audit = object : AuditWriter {
@@ -111,6 +114,7 @@ internal class ModellWelt {
     val objectPort = ObjectComponent(
         unit, objects, OutboxEventWriter(MemoryOutboxStore(welt.database)), authorization, audit, catalog,
         emptyList(), clock, ledger = DefaultCommandLedger(MemoryCommandStore(null), clock), counters = welt.counters,
+        relations = relations,
     )
 
     private fun candidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =
@@ -133,6 +137,14 @@ internal class ModellWelt {
     fun seed(scope: TransactionScope.Tenant) = unit.execute(scope) { tx ->
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
         objects.insert(tx, scope.tenantId, ObjectInstance(scope.tenantId, OBJECT_ID, TYPE, snapshot.version, 1, PROPERTIES))
+    }
+
+    /** Legt [instances] und [links] im Mandanten von [scope] an, ohne Regeln und ohne Prüfung. */
+    fun put(
+        scope: TransactionScope.Tenant, instances: List<ObjectInstance>, links: List<RelationInstance> = emptyList(),
+    ) = unit.execute(scope) { tx ->
+        instances.forEach { objects.insert(tx, scope.tenantId, it) }
+        links.forEach { relations.insert(tx, scope.tenantId, it) }
     }
 
     fun submit(scope: TransactionScope.Tenant, freigabe: Freigabe, bytes: ByteArray): RuleStand =

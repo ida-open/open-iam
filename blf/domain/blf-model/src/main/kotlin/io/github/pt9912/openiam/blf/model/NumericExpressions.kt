@@ -122,17 +122,22 @@ object NumericExpressions {
         return decimal(BigDecimal(text))
     }
 
+    /**
+     * Liefert eines der Argumente bzw. Elemente, auch nach `DECIMAL` gewandelt; es ist kein berechneter Wert, also
+     * ohne Prüfung der 38 Stellen (SPEC-460 Nr. 7 a)).
+     */
     private fun extremum(args: List<ObjectValue>, min: Boolean): ObjectValue? {
         when (val list = args.singleOrNull()) {
             is ObjectValue.IntegerList -> return (if (min) list.values.minOrNull() else list.values.maxOrNull())
                 ?.let { TypedValue.Integer(it) }
             is ObjectValue.DecimalList -> return (if (min) list.values.minOrNull() else list.values.maxOrNull())
-                ?.let(::decimal)
+                ?.let { ObjectValue.Decimal(it) }
             else -> Unit
         }
         val values = args.map { checkNotNull(number(it)) }
         val value = if (min) values.min() else values.max()
-        return represent(value, integer = args.all { it is TypedValue.Integer })
+        return if (args.all { it is TypedValue.Integer }) TypedValue.Integer(value.longValueExact())
+        else ObjectValue.Decimal(value)
     }
 
     private fun roundOrAbsolute(op: String, args: List<ObjectValue>): ObjectValue {

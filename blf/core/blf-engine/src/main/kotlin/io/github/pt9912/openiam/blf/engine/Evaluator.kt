@@ -187,9 +187,12 @@ internal class ExpressionBudget(
         if (inputBytes > maxInputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
     }
 
+    /**
+     * Prüft die Größe jedes Werts eines Knotens. Die 38 Stellen prüft allein `NumericExpressions` an einem berechneten
+     * Wert; ein gelesener, ein literaler und ein durchgereichter Wert bleiben ausgenommen (SPEC-460 Nr. 7 a)).
+     */
     fun value(value: ObjectValue?, uuid: Boolean = false) {
         if (value != null) valueBytes(sizeOf(value, uuid))
-        NumericExpressions.checkDigits(value)
     }
 
     fun valueBytes(bytes: Long) {

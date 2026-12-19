@@ -196,8 +196,9 @@ internal object ObjectRelationWriteScenarios {
 
     /**
      * `deleteRelation`: die Version der Löschung ist die letzte plus 1; die erwartete Version ist eine Grenze; eine
-     * fehlende Relation ist mit dem Recht `OBJECT_NOT_FOUND`, ohne es `ACCESS_DENIED`; die Objekte behalten ihre
-     * Version (SPEC-440 Nr. 2 a) und b), Nr. 4 e), SPEC-126).
+     * fehlende Relation entscheidet allein das Lesen des Quelltyps: mit ihm `OBJECT_NOT_FOUND`, auch ohne Recht zum
+     * Entfernen, ohne es `ACCESS_DENIED`, auch mit diesem Recht; die Objekte behalten ihre Version (SPEC-440 Nr. 2 a)
+     * und b), Nr. 4 e), SPEC-126, SPEC-383 Nr. 3).
      */
     private fun deletesARelation(subject: ObjectPortsSubject) = with(subject) {
         declareObjectModel()
@@ -230,8 +231,12 @@ internal object ObjectRelationWriteScenarios {
             commands.deleteRelation(context, RelationDeletion(commandId(), LINK, inB.relationId, 1))
         }
         val reader = fixture.principal(A, "reader", ObjectRights(readTypes = setOf(ITEM)))
-        expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation einer fehlenden Relation ohne Recht") {
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "deleteRelation einer fehlenden Relation mit Lesen ohne Entfernen") {
             commands.deleteRelation(reader, RelationDeletion(commandId(), LINK, lowId(404), 1))
+        }
+        val remover = fixture.principal(A, "remover", ObjectRights(deleteRelation = setOf(LINK)))
+        expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation einer fehlenden Relation mit Entfernen ohne Lesen") {
+            commands.deleteRelation(remover, RelationDeletion(commandId(), LINK, lowId(404), 1))
         }
     }
 

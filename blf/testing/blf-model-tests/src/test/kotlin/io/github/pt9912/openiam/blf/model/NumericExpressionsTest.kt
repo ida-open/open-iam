@@ -330,7 +330,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 7 a): Die Grenze von 38 Stellen gilt für jedes `DECIMAL`-Ergebnis. `toNumber` liest einen Text mit 39
      * Stellen nicht; führende und abschließende Nullen zählen nicht mit. `div` mit 21 Vorkommastellen ergibt mit 18
-     * Nachkommastellen 39 Stellen; `min` und `max` einer Sammlung liefern ihr Element nur mit höchstens 38 Stellen.
+     * Nachkommastellen 39 Stellen. `min` und `max` liefern ein Argument bzw. Element, auch nach `DECIMAL` gewandelt, ohne
+     * Stellengrenze; erst ein daraus berechneter Wert hält sie.
      *
      * @spec SPEC-460 Nr. 7 a)
      */
@@ -347,7 +348,12 @@ class NumericExpressionsTest {
         evaluationError { eval("div", dec("1${"0".repeat(21)}"), int(3)) }
 
         val wide = ObjectValue.DecimalList(listOf(BigDecimal("1"), BigDecimal("1".repeat(39))))
-        evaluationError { eval("max", wide) }
+        val digits39 = dec("1".repeat(39))
+        assertEquals(digits39, eval("max", wide))
         assertEquals(dec("1"), eval("min", wide))
+        assertEquals(digits39, eval("min", ObjectValue.DecimalList(listOf(digits39.value))))
+        assertEquals(digits39, eval("max", digits39, int(1)))
+        assertEquals(dec("-${"1".repeat(39)}"), eval("min", int(1), dec("-${"1".repeat(39)}")))
+        evaluationError { eval("add", checkNotNull(eval("max", wide)), int(0)) }
     }
 }

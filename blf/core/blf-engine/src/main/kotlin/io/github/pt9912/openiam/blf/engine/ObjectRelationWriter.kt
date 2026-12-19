@@ -59,13 +59,16 @@ internal class ObjectRelationWriter(
         val target = if (declaration != null && relation != null) {
             targetRead(tx, caller, declaration, relation.targetId)
         } else null
+        // Ohne Relation entscheidet allein die Typfrage über die Existenzaussage (SPEC-440 Nr. 4 e), SPEC-126);
+        // eine Frage relation.* ohne targetId lässt PolicyRequest nicht bilden (SPEC-382 Nr. 1 h)).
         val questions = buildList {
             if (target != null) add(target)
             if (relation == null) add(Question(
                 ObjectComponent.OBJECT_READ, Resource(ResourceKind.ALL_OF_TYPE, checkNotNull(source.typeId)),
             ))
-            val resource = source.copy(relationTypeId = relationTypeId, targetId = relation?.targetId)
-            add(Question("relation.delete", resource))
+            else add(Question(
+                "relation.delete", source.copy(relationTypeId = relationTypeId, targetId = relation.targetId),
+            ))
         }
         val remaining = if (target == null) questions else questions.drop(1)
         authorization.authorize(tx, caller, remaining)

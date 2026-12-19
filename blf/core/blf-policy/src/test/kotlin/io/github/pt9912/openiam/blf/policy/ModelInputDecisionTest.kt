@@ -73,8 +73,8 @@ class ModelInputDecisionTest {
 
     /**
      * SPEC-460 Nr. 7 a): Ein gelesener `DECIMAL` mit 38 und mit 39 Stellen innerhalb von `precision` seines Attributs
-     * wird exakt gelesen und verglichen, auch unter `isNull`, `coalesce`, `if`, `min` und `max`, die ihn unverändert
-     * liefern. `add` berechnet einen Wert; mit 39 Stellen ist er `FAILED` mit `POLICY_UNAVAILABLE`.
+     * wird exakt gelesen und verglichen, auch unter `not(isNull(total))` und unter `coalesce`, `if`, `min` und `max`,
+     * die ihn unverändert liefern. `add` berechnet einen Wert; mit 39 Stellen ist er `FAILED` mit `POLICY_UNAVAILABLE`.
      *
      * @spec SPEC-460 Nr. 7 a) gelesener Wert über 38 Stellen
      * @spec SPEC-385 Nr. 6 Auswertungsfehler eines berechneten Werts
@@ -159,5 +159,29 @@ class ModelInputDecisionTest {
             assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), unknown), "Verbot, active $active")
             assertEquals(Outcome.DENY, outcome(model(readAll, pathDeny), unknown, linked(stranger)), "Weg, $active")
         }
+    }
+
+    /**
+     * SPEC-382 Nr. 1 c) und h): Vorhanden ist allein ein Objekt des verlangten Typs. Liegt unter der `identityId` ein
+     * Objekt anderen Typs (`org_unit`) und kein Objekt `identity`, ergibt die Erlaubnis ohne Bezug zur Identität `DENY`
+     * wie für eine nicht vorhandene Identität. Liegt unter der `targetId` einer Frage `relation.create` ein Objekt vom
+     * Typ der Ressource (`document`) und keins vom Zieltyp der Relationsart (`org_unit`), ergibt die Erlaubnis für
+     * jedes Ziel `DENY`; mit einem Objekt des Zieltyps erlaubt sie.
+     *
+     * @spec SPEC-382 Nr. 1 c) Objekt anderen Typs unter der identityId
+     * @spec SPEC-382 Nr. 1 h) Objekt anderen Typs unter der targetId
+     */
+    @Test
+    fun `ein Objekt anderen Typs mit derselben Kennung ist weder Identitaet noch Ziel`() {
+        val foreignIdentity = state().apply { objects.remove("identity" to IDENTITY) }.put("org_unit", IDENTITY)
+        assertEquals(Outcome.ALLOW, outcome(model(readAll)))
+        assertEquals(Outcome.DENY, outcome(model(readAll), state = foreignIdentity))
+
+        val any = rule("link_any", "relation.create") + ("target" to "ANY")
+        val other = UUID(9, 5)
+        val target = request("relation.create", relationResource(target = other))
+        val asDocument = state().put("document", other, "name" to TypedValue.Text("anderes"))
+        assertEquals(Outcome.DENY, outcome(model(any), target, asDocument))
+        assertEquals(Outcome.ALLOW, outcome(model(any), target, state().put("org_unit", other)))
     }
 }

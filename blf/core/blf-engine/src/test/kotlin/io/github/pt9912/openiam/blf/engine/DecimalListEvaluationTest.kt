@@ -46,15 +46,42 @@ class DecimalListEvaluationTest {
         assertEvaluationError { component(4, 2, maxItems = 1).calculatedChange(root, mapOf("amounts" to input)) }
     }
 
+    /**
+     * Gelesene Listen mit 38 und 39 Stellen sind Werte und werden in `precision` 39 geschrieben; ebenso ein Literal mit
+     * 39 Stellen und was `if`, `coalesce`, `min` und `max` daraus unverändert liefern, auch nach `DECIMAL` gewandelt.
+     * Ein daraus berechneter Wert über 38 Stellen ist `EVALUATION_ERROR`.
+     *
+     * @spec SPEC-460 Nr. 7 a) gelesene, literale und durchgereichte Werte ohne Grenze, berechnete mit
+     * @spec SPEC-460 Nr. 7 c)
+     */
     @Test
-    fun `38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze`() {
+    fun `gelesene und durchgereichte 39 Stellen sind ein Wert, berechnete ueber 38 ein Fehler`() {
         val writer = component(39, 0)
         val valid = "9".repeat(38)
-        val changed = writer.calculatedChange(root, mapOf("amounts" to evaluate(valid)))
-        assertEquals(decimals(valid), changed?.properties?.get("amounts"))
-        assertEvaluationError { writer.calculatedChange(root, mapOf("amounts" to evaluate("9".repeat(39)))) }
+        val wide = "9".repeat(39)
+        for (digits in listOf(valid, wide)) {
+            val changed = writer.calculatedChange(root, mapOf("amounts" to evaluate(digits)))
+            assertEquals(decimals(digits), changed?.properties?.get("amounts"))
+        }
+
+        val image = related(wide)
+        val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
+        for (passed in listOf(Expr.Call("if", listOf(yes, read, read)), Expr.Call("coalesce", listOf(read, read)))) {
+            assertEquals(decimals(wide), Evaluator.evaluate(passed, root, image))
+        }
+        for (op in listOf("min", "max")) {
+            val chosen = Evaluator.evaluate(Expr.Call(op, listOf(read)), root, image)
+            assertEquals(ObjectValue.Decimal(BigDecimal(wide)), chosen)
+        }
         val literal = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("8".repeat(39))))
-        assertEvaluationError { Evaluator.evaluate(literal, root, emptyMap()) }
+        val one = Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(1))
+        assertEquals(literal.value, Evaluator.evaluate(literal, root, emptyMap()))
+        assertEquals(literal.value, Evaluator.evaluate(Expr.Call("max", listOf(literal, one)), root, emptyMap()))
+
+        val zero = Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(0))
+        assertEvaluationError { Evaluator.evaluate(Expr.Call("add", listOf(literal, zero)), root, emptyMap()) }
+        val computed = Expr.Call("add", listOf(Expr.Call("max", listOf(read)), zero))
+        assertEvaluationError { Evaluator.evaluate(computed, root, image) }
     }
 
     @Test
@@ -80,13 +107,14 @@ class DecimalListEvaluationTest {
         }
     }
 
-    private fun evaluate(vararg strings: String): ObjectValue? {
+    private fun evaluate(vararg strings: String): ObjectValue? = Evaluator.evaluate(read, root, related(*strings))
+
+    private fun related(vararg strings: String): Map<List<String>, ResolvedRelationPath> {
         val targets = strings.mapIndexed { index, text ->
             root.copy(typeId = "end", id = UUID(0, 2L + index),
                 properties = mapOf("amount" to ObjectValue.Decimal(BigDecimal(text))))
         }
-        val related = mapOf(read.path to ResolvedRelationPath(targets, targets.size * 8L, collectionEnd = ends))
-        return Evaluator.evaluate(read, root, related)
+        return mapOf(read.path to ResolvedRelationPath(targets, targets.size * 8L, collectionEnd = ends))
     }
 
     private fun component(precision: Int, scale: Int, maxItems: Int? = null): ObjectComponent {

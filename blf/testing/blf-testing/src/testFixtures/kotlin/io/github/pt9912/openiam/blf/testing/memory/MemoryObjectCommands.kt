@@ -398,8 +398,12 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         relation
     }
 
+    /**
+     * Eine fehlende oder fremde Relation einer deklarierten Art beantwortet allein das Lesen des Quelltyps (SPEC-440
+     * Nr. 4 e), SPEC-126); eine Frage `relation.delete` ohne Ziel gibt es nicht (SPEC-382 Nr. 1 h)).
+     */
     private fun rejectEmbeddedRemoval(grants: Grants, removal: RelationToRemove, stored: RelationInstance?): Nothing {
-        requireRelationDeleteRight(grants, removal.relationTypeId)
+        if (removal.relationTypeId !in w.declarations) requireRelationDeleteRight(grants, removal.relationTypeId)
         val sourceTypeId = declaration(removal.relationTypeId).sourceTypeId
         val detail = if (stored != null && d(CMD_REMOVE_MESSAGE_REVEALS_OTHER_SOURCE)) {
             "${removal.relationId} (${stored.sourceId})"
@@ -578,7 +582,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val relation = w.relationsOf(tenantId)[command.relationId]
             ?.takeIf { it.relationTypeId == command.relationTypeId }
         if (relation == null) {
-            requireRelationDeleteRight(grants, command.relationTypeId)
+            if (command.relationTypeId !in w.declarations) requireRelationDeleteRight(grants, command.relationTypeId)
             if (d(CMD_RELATION_MISSING_DENIED)) denied()
             missingRemoval(grants, declaration(command.relationTypeId).sourceTypeId)
         }
