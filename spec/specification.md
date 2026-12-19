@@ -4786,8 +4786,12 @@ Policy.
        des Pakets bei seiner Aktivierung ein `ACTIVATION` zu ihm gesetzt hat (seine `causes` in
        `RulePackageLifecycle`, SPEC-027) und in jedem solchen Stand Ersteller und Freigebender jeder festgehaltenen
        Unterschrift und der Aktivierung (SPEC-041 c) und g) (2)) je eine zugeordnete Identität haben und nicht dieselbe
-       Person sind. Die Verweisform nennt keinen Stand; die Bedingung gilt deshalb für jeden Stand, der den Bezug
-       gesetzt hat.
+       Person sind. Lesart der Spezifikation zu
+       [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) „Boundary (Aktivierung eines Regelpakets)“: Die
+       Verweisform nennt keinen Stand, deshalb gilt die Bedingung für jeden Stand, der den Bezug gesetzt hat. Das ist
+       enger als die Boundary, die allein an den aktivierten Stand knüpft: Sind Ersteller und Freigebender eines Stands
+       dieselbe Person, auch erst nach einer Zusammenführung, gilt kein `ACTIVATION` des Pakets, auch nicht der eines
+       anderen Stands mit verschiedenen Personen. Die Lesart gilt, bis die Verweisform den Stand nennt.
      - (3) `TARGET_CHANGE` (`open-iam-provisioning`): wahr, wenn die Zieländerung `changeId` im Mandanten besteht und
        Vorlegender und Freigebender (SPEC-408) je eine Identität tragen und nicht dieselbe Person sind.
      - (4) Ein Bezug, der im Mandanten nicht besteht, ein Bezug, dem eine Angabe der Bedingung fehlt, und eine Art,
@@ -4795,10 +4799,16 @@ Policy.
        Ein Bezug eines anderen Mandanten besteht im Mandanten nicht (SPEC-300 Nr. 5). Ein `tenantId`, der nicht der
        Mandant der Transaktion ist, ist `ScopeViolation`; ein Ausfall eines Speichers ist ein Ausfall der Transaktion
        nach SPEC-441, kein `false`.
-   - l) **Auswahl:** Die Auswahl der auslösenden Urheber nach e) und g) ist eine Funktion in `blf-api` über die
-     Einträge und die Antworten nach k). Jede Stelle, die auslösende Urheber nach dieser Nummer bestimmt, ruft sie,
-     darunter die Befehle eines Prozesses (SPEC-401 Nr. 2) und die Zuweisungsschranke (SPEC-309 Nr. 3 h) und j));
-     keine wählt selbst.
+   - l) **Auswahl:** Die Auswahl der auslösenden Urheber ist eine Funktion in `blf-api` über die Einträge, die Identität
+     `i`, den Weg der Prüfung und die Antworten nach k). Sie wendet e) und g) an und je Weg die Ausnahmen: beim
+     Zurückschreiben berechneter Werte f), beim Entscheiden über eine Anfrage der Verarbeitung und beim Bestätigen h),
+     also jeden Eintrag ohne Auswahl, und für eine Erlaubnis, die der Aufrufer im Umfang von SPEC-425 Nr. 3 f) (1) und
+     (2) mit Identität und Beziehung nennt, j). Jede Stelle, die auslösende Urheber nach dieser Nummer bestimmt, ruft
+     sie, und keine wählt selbst oder wendet f), h) oder j) selbst an. Aufrufer sind jede Regel, die nach SPEC-348
+     Nr. 11 einen Handelnden ausschließt, darunter die Befehle eines Prozesses (SPEC-401 Nr. 2), die Zuweisungsschranke
+     (SPEC-309 Nr. 3 h) und j)), die Anfrage der Verarbeitung (SPEC-310 Nr. 3), die Zugriffsschranke (SPEC-424 Nr. 2)
+     und das Abgleichsmerkmal (SPEC-365 Nr. 4), außerdem `RightsChangeGuard` in jedem `context` samt dem
+     Zurückschreiben (SPEC-388 Nr. 1 b)) und `DerivedEffectGuard` (SPEC-404 Nr. 3).
 
 ### SPEC-382 — Policy-Port und Autorisierungsschritt
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a), d), g), i) und j) und
@@ -14402,14 +14412,20 @@ WorkResult     { processed: Int, more: Boolean }
      Komposition reicht. Die Referenzanwendung beendet darin die JVM mit `Runtime.halt(1)`, ohne Shutdown-Hooks; neu
      starten muss sie die Überwachung des Betreibers. Das Framework beendet selbst keine JVM; ohne Rückruf endet
      allein der Worker.
-   - b) Jeder andere `Error` bei einer Arbeit mit Zählung, abschließend `RECALCULATION` (SPEC-004 b) und d)),
-     `PROCESS_STEP` und `PROCESS_WAKE` (SPEC-454 Nr. 3 c)), `PSEUDONYMIZATION_RUN` (SPEC-241 Nr. 2 a)),
-     `PROVISIONING_ORDER` (SPEC-119, SPEC-210), `TARGET_DERIVATION` (SPEC-408 Nr. 7 d) (5)) und `SOURCE_RUN`
-     (SPEC-359 Nr. 8): Der Worker schreibt die Zeile nach d) und setzt die Arbeit nach seiner Wartezeit in einem neuen
-     Faden fort. Die Einheit kommt nach dem Ablauf ihrer Lease wieder und endet über ihre Zählung.
-   - c) Jeder andere `Error` bei jeder anderen Arbeit der beiden Tabellen: Der Worker hält diese Arbeit im Replikat an
-     und nimmt für sie keine Einheit mehr an; er schreibt die Zeile nach d), und `blf.work.halted` (SPEC-992) bzw.
-     `iam.work.halted` (SPEC-993) nennt die Arbeit mit 1. Die übrigen Arbeiten laufen weiter. Ein anderes Replikat
+   - b) Jeder andere `Error` bei einer Einheit mit Zählung, deren Lease nach ihrem Ablauf als Versuch zählt,
+     abschließend ein Recalculation-Auftrag (`RECALCULATION`, SPEC-004 b) und d)), ein Schritt mit Lease einer
+     Prozessinstanz (`PROCESS_STEP`, SPEC-454 Nr. 3 c)), ein Pseudonymisierungslauf (`PSEUDONYMIZATION_RUN`,
+     SPEC-241 Nr. 2 a)), ein Provisionierungsauftrag (`PROVISIONING_ORDER`, SPEC-119, SPEC-210), eine Gruppe oder ein
+     Paar einer Neuableitung (`TARGET_DERIVATION`, SPEC-408 Nr. 7 d) (5)) und ein Quellenlauf mit Lease
+     (`SOURCE_RUN`, SPEC-359 Nr. 8): Der Worker schreibt die Zeile nach d) und setzt die Arbeit nach seiner Wartezeit in
+     einem neuen Faden fort. Die Einheit kommt nach dem Ablauf ihrer Lease wieder und endet über ihre Zählung.
+   - c) Jeder andere `Error` bei jeder anderen Einheit der Arbeiten beider Tabellen, auch einer Einheit ohne Zählung in
+     einer Arbeit aus b): `BRANCH` und Warteschritte (SPEC-454 Nr. 3 c)), der wiederholte Aufruf von `wake`
+     (`PROCESS_WAKE`, SPEC-454 Nr. 4), der Abgleich des Schlüsselbestands (SPEC-236 Nr. 4), Beginn eines Quellenlaufs
+     zu einem fälligen Zeitpunkt vor seiner Lease und ein Probelauf (SPEC-359 Nr. 2 und Nr. 3). Der Worker hält diese
+     Arbeit im Replikat an und nimmt für sie keine Einheit mehr an; er schreibt die Zeile nach d), und
+     `blf.work.halted` (SPEC-992) bzw. `iam.work.halted` (SPEC-993) nennt die Arbeit mit 1. Die übrigen Arbeiten
+     laufen weiter. Ein anderes Replikat
      nimmt die Einheit nach dem Ablauf ihrer Lease, ohne Lease sofort, und hält die Arbeit ebenso an, höchstens einmal
      je Replikat. Erst ein Neustart des Replikats nimmt sie wieder auf.
    - d) Die Zeile im Log (SPEC-128) trägt in `operation` den Namen der Arbeit und in `error` `VIRTUAL_MACHINE_ERROR`
@@ -28289,3 +28305,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit über `OnlyByCondition` und eine Auswahl der auslösenden Urheber, die jede Stelle ruft (SPEC-402 Nr. 9 e), k), l); SPEC-401 Nr. 2, SPEC-309 Nr. 3 h) und j)); `Error` im Worker: Rückruf bei `VirtualMachineError`, Fortsetzen bei Arbeiten mit Zählung, sonst Anhalten im Replikat (SPEC-486 Nr. 5, SPEC-531 Nr. 5, SPEC-128, SPEC-992, SPEC-993); Ablauf der Lease eines Quellenlaufs als Versuch (SPEC-359 Nr. 8); Reihenfolge der Fragen und der Tokenzählung je Attribut (SPEC-385 Nr. 7 d), SPEC-440 Nr. 4 a), SPEC-236 Nr. 2); `INTEGER` für ein berechnetes `DECIMAL` (SPEC-461 Nr. 2); Elementtypen einer Sammlung über einen Pfad (SPEC-460 Nr. 3 c)); Werttypen der Felder `properties.<attributeId>` (SPEC-401 Nr. 1 e) (5), SPEC-457) |
 | 2026-12-19 | Vorbedingung von `beforeEqualityForms` am Guard: außerhalb seiner Form `IllegalArgumentException` (SPEC-388 Nr. 1 b)) | — |
 | 2026-12-19 | Löschen mit Teilnehmer, nachgeschärft: Vereinigung mit Abbruch auch in der Wirkung von `open-iam-identity` (SPEC-341 Nr. 1 c) (4), Nr. 10 d), SPEC-440 Nr. 6 i) (2)); entfernte Objekte und Relationen gehören zur Änderung an `apply` (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 l), Nr. 6 i) (3)), kein Auftrag daraus (SPEC-125 i)); Stand und Gleichheitsformen des Vorher vor dem Entfernen gelesen, `beforeEqualityForms` (SPEC-440 Nr. 5 g), Nr. 6 i) (4), SPEC-388 Nr. 1 b)); `lifecycle-scheduler` beim Löschen (SPEC-440 Nr. 6 i) (5), SPEC-311 Nr. 4 e), SPEC-412 Nr. 7); `auditEvents` als `AuditEventDraft`; durchreichende Funktionen ohne Stellengrenze (SPEC-460 Nr. 7 a)); Lastenheft-Punkte zum Ziel einer Frage `relation.*` (SPEC-382 Nr. 1 h)) | — |
+| 2026-12-19 | Lesart der Bedingung bei `ACTIVATION` über jeden Stand des Pakets (SPEC-402 Nr. 9 k) (2)); Auswahl mit Weg und den Ausnahmen beim Zurückschreiben, Entscheiden, Bestätigen und bei Zugriffen, alle Aufrufer genannt (SPEC-402 Nr. 9 l)); `Error` im Worker je Einheit: Fortsetzen allein bei Zählung, sonst Anhalten (SPEC-486 Nr. 5 b), c)) |

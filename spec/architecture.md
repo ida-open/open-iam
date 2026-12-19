@@ -444,7 +444,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung ([`ARC-082`](#arc-082) bis [`ARC-085`](#arc-085)) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
 | `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
-| `OnlyByCondition` | `blf-api` | `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | Auswahl der auslösenden Urheber in `blf-api` ([`ARC-086`](#arc-086)) für die Prozessbefehle und `AssignmentGate` |
+| `OnlyByCondition` | `blf-api` | `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | Auswahl der auslösenden Urheber in `blf-api` ([`ARC-086`](#arc-086)) für jede Regel, die einen Handelnden ausschließt: Prozessbefehle, `AssignmentGate`, Anfrage der Verarbeitung, Zugriffsschranke, Abgleichsmerkmal, `RightsChangeGuard` samt Zurückschreiben und `DerivedEffectGuard` |
 | `IdentityDirectory`, `AssignmentRevision`, `DormancyRecorder` | `open-iam-api` | `open-iam-identity` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` |
 | `IdentityLifecycleParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance` | `open-iam-identity` |
 | `IdentityRemovalParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | `open-iam-identity` |
@@ -1342,7 +1342,8 @@ IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines ander
 Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
 Ein `java.lang.Error` aus `runDue` erreicht den Worker: Bei einem `VirtualMachineError` endet er und übergibt den
 Fehler einem Rückruf, den ihm die Komposition reicht; die Referenzanwendung beendet darin die JVM. Bei jedem anderen
-`Error` setzt er eine Arbeit mit Zählung in einem neuen Faden fort und hält jede andere im Replikat an
+`Error` setzt er die Arbeit einer Einheit mit Zählung in einem neuen Faden fort und hält sie bei jeder anderen Einheit
+im Replikat an
 ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 5).
 Den Ablauf von `DRIFT_CHECK` zeigt die Sequenz
 [Drift-Prüfung und Drift-Policy](#use-case-lh-fa-05--drift-prüfung-und-drift-policy).

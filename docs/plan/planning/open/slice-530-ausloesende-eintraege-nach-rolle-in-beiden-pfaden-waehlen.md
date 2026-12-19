@@ -110,6 +110,15 @@ nach `retryPolicy`.
       Erstellers tritt ein; Ersteller und Freigebender sind nach dem Stand der Prüfung dieselbe Person — die Einträge
       zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller —
       `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
+      Nach dem Nachreview (2026-12-19,
+      [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die
+      Auswahl nach SPEC-402 Nr. 9 l) nimmt den Weg und wendet f), h) und j) an; die Matrix in §3 führt jeden dort
+      genannten Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit
+      `checked`, Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer
+      eigenen Auswahl in einem Aufrufer. Aufrufer außerhalb der zwei Pfade dieses Slice bekommen ihren Fall mit ihrem
+      Bau. Lesart k) (2) über jeden Stand: Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die
+      Ausnahme aus Stand 1 gilt nicht, bis [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md)
+      entschieden ist; nach ihrer Annahme kehrt sich der Fall um.
 - [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler ist nach SPEC-401
       Nr. 3 e) (3) ein gescheiterter Versuch nach `retryPolicy`; Fall in `make test` mit einem Handler, der den Code
       als Ausnahme wirft, gegen `CommandRejected` mit demselben Code.

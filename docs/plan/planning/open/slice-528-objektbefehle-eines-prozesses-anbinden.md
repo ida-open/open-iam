@@ -105,7 +105,10 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
   (SPEC-401 Nr. 1 e) (4)). Werttypen (festgelegt 2026-12-19, slice-558 §3 F25): SPEC-401 Nr. 1 e) (5); der Wert ist
   ein `ObjectValue` in der Form nach SPEC-001 für den Datentyp des Attributs, `StepInputs.values` und
   `ProcessCommand.fields` sind `Map<name, ObjectValue>`, `TypedValue.Integer` für `DECIMAL` gilt als derselbe
-  Zahlenwert, `FieldDeclaration` und `AttributeType` bleiben.
+  Zahlenwert, `FieldDeclaration` und `AttributeType` bleiben. Fälle: ein `PseudonymizedValue` aus `StepInputs` an
+  `UPDATE_OBJECT` eines anderen Attributs und ein `UndeterminedValue` sind abgewiesen, rot unter „als Wert annehmen“;
+  `TypedValue.Integer(2)` für ein `DECIMAL` ist gegen einen gespeicherten `2.0` `NO_EFFECT`, rot unter „`Integer` für
+  `DECIMAL` abweisen“.
 - c) SPEC-401 Nr. 1 e) (1) bis (3): kein Entfernen, fehlender Wert `EVALUATION_ERROR`; berechnetes Attribut
   `PROCESS_DEFINITION_INVALID`; pseudonymisiert zulässig und nie `NO_EFFECT`; `expectedVersion` unter der
   Objektsperre, `schemaVersion` des Snapshots; Wertgleichheit des Typs.

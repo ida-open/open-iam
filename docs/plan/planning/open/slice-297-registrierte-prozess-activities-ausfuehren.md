@@ -115,7 +115,9 @@ Activity `CREATE_OBJECT` oder `UPDATE_OBJECT`, nennt `ProcessCommand.fields` jed
 (festgelegt 2026-12-19,
 [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F25):
 `ProcessCommand.fields` ist `Map<name, ObjectValue>`, und Text in der Textform eines anderen Typs, etwa
-`TypedValue.Text("1.50")` für ein `DECIMAL`, passt nicht. Ohne Übergabe prüft die
+`TypedValue.Text("1.50")` für ein `DECIMAL`, passt nicht; ebenso ein `PseudonymizedValue` aus `StepInputs` an
+`UPDATE_OBJECT` eines anderen Attributs und ein `UndeterminedValue`, je mit Fall und roter Mutation „als Wert
+annehmen“. Ohne Übergabe prüft die
 Objektkomponente `ProcessCommand.fields` bei der Ausführung: kein Feld `properties.*`, ein unbekanntes oder berechnetes
 Attribut, ein Feld ohne Wert, ein fremdes Feld oder ein unpassender Typ sind `CommandRejected` mit
 `SCHEMA_VALIDATION_FAILED` (`SPEC-401` Nr. 1 e)), mit Weg und Folge nach `SPEC-401` Nr. 3 e) (1) und (3), also ein
