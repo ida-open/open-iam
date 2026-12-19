@@ -134,8 +134,8 @@ auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags �
    **Festgelegt** (slice-558 §3, F47, 2026-12-18): Lesart A mit `SPEC-440` Nr. 6 i). Die Markierung weist keine
    Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus, über
    `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)) nach dem angenommenen
-   [ADR-0126](../../adr/0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md).
-   Handelnde, Audit und Rückfluss in die Prüfung auf eigene Vorteile legt die vorgeschlagene
+   `ADR-0126`. <!-- d-check:ignore (abgelöste ADR) -->
+   Handelnde, Audit und Rückfluss in die Prüfung auf eigene Vorteile legt die angenommene
    [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) fest; bis zu ihrer
    Annahme entsteht für `removing` kein Code;
    beim Anwenden des Löschprotokolls läuft `removing` nicht (`SPEC-125` g) (1)). Der Fall mit Ziel F47 entfällt in

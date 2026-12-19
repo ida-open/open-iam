@@ -6,7 +6,7 @@
 
 **Autor:** Claude (Architect)
 
-**Supersedes:** [ADR-0126](0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md) ganz. Ihre
+**Supersedes:** ADR-0126 ganz. Ihre
 Entscheidung gilt hier fort. Geändert sind die Signaturen von `removing` und `removeIdentity`, der Rückfluss ihrer
 Wirkung in die Prüfung auf eigene Vorteile und das Audit des Commands und der Schreiber der Objekte und Beziehungen, die
 beim Löschen mitgehen. Dazu kommen die Abgrenzung zum Löschprotokoll und ein `Schärft:`-Feld, das alle bewegten Stellen
@@ -17,7 +17,7 @@ nennt.
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
-[ADR-0126](0126-loeschung-teilnehmerpflichtiger-typen-ueber-den-modulteilnehmer.md).
+ADR-0126.
 
 **Schärft:**
 [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 h), Nr. 5 g), h), k), l) und n)
