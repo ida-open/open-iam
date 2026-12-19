@@ -309,10 +309,10 @@ Was der Plan als vorhanden annimmt, im Code aber fehlt:
    eines Prozesses an einer Attributposition des auslösenden Objekts. `ProcessWriteProvenance` hat damit keinen
    Erzeuger. Die Gegenfälle K-2 und Eigenwirkung aus Liefer-Punkt 1 und die Prozessbelege der eigenen Mutation sind ohne
    Objektbefehl nicht aufbaubar. Den Objektbefehl trägt
-   [Slice 528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) in `open/`. Dessen erster Liefer-Punkt ist
-   eine offene Entscheidung des Architects, darunter d): ob ein Attribut von `properties` ein eigenes Feld nach
-   SPEC-401 Nr. 4 und in `fieldDependencies` nach SPEC-457 Nr. 5 ist. Die Kandidatenauswertung dieses Slice hängt an
-   genau dieser Antwort.
+   [Slice 528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) in `open/`. Dessen erster
+   Liefer-Punkt ist eine offene Entscheidung des Architects, darunter d): ob ein Attribut von `properties` ein eigenes
+   Feld nach SPEC-401 Nr. 4 und in `fieldDependencies` nach SPEC-457 Nr. 5 ist. Die Kandidatenauswertung dieses Slice
+   hängt an genau dieser Antwort.
 2. **Felder der Instanz und Startschlüssel.** `ProcessInstance` führt weder `triggerObjectVersion`, `triggerCauses`,
    `pathChanges`, `branchReturns`, `followUpOf` noch `results[].processBasis` (SPEC-124). `start_key` und das Upgrade
    der bestehenden Zeilen nach SPEC-454 Nr. 11 fehlen. Die Eindeutigkeit folgt heute allein aus der `instanceId`, die

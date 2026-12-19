@@ -425,10 +425,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) folgt auf Slice 323 und
   bindet
   die Relationsbefehle eines Prozesses an die Objektkomponente.
-  [slice-528](in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) folgt auf slice-380; der Architect entscheidet
-  dort zuerst Form, Typen und Auswertung von `properties`, dann bindet der Slice `CREATE_OBJECT` und `UPDATE_OBJECT`.
-  [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) gehört zu `wave-005-iam`:
-  Er startet mit dem ersten Slice, der in einem Hauptquelltext `onlyBy` setzt, und Kandidat ist neben
+  [slice-528](in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) folgt auf slice-380; der Architect
+  entscheidet dort zuerst Form, Typen und Auswertung von `properties`, dann bindet der Slice `CREATE_OBJECT` und
+  `UPDATE_OBJECT`. [slice-530](open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) gehört zu
+  `wave-005-iam`: Er startet mit dem ersten Slice, der in einem Hauptquelltext `onlyBy` setzt, und Kandidat ist neben
   [slice-324](open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) der Antragsweg dieser Welle.
   [slice-531](done/slice-531-stand-und-code-fremder-ausnahmen-an-den-fangstellen-ausserhalb-des-ladens.md) folgt
   auf slice-376 und startet, wenn slice-376 in `done/` liegt und slice-454 nicht in `in-progress/`. Er schließt die

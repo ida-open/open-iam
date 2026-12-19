@@ -584,8 +584,9 @@ dasteht.
 
 - Die Sperre des Objekts beim Befehl erzeugt Konflikte mit Mutationen desselben Objekts unter Last — **Ausgang:** bei
   Closure, mit dem beobachteten Wert.
-- Landet [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile, die eine
-  Attributposition des auslösenden Objekts schreiben, bis dahin mit `PROVENANCE_MISSING` — **Ausgang:** bei Closure.
+- Landet [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) vor slice-545, enden Profile,
+  die eine Attributposition des auslösenden Objekts schreiben, bis dahin mit `PROVENANCE_MISSING` — **Ausgang:** bei
+  Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 - Mit `prepare` und `apply` laufen in der Referenzkomposition auch `END_ASSIGNMENT` und die Relationsbefehle über die
@@ -670,8 +671,8 @@ ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung“ (`A
    Träger ist [slice-552](../open/slice-552-konflikte-der-objektsperre-am-prozessbefehl-messen.md) mit der Messung
    und der Entscheidung über eine Grenze.
 2. `PROVENANCE_MISSING` für Profile mit Eigenänderungen, wenn slice-528 vor slice-545 landet: *weiter offen*, so
-   geplant. [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in §1,
-   [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
+   geplant. [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in
+   §1, [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
 3. Sicherung ohne Fall: *eingetreten* und im Slice geschlossen. Laufzeitwächter (F-4, Entscheidung Nr. 6) und
    Fehlerweg über `execute` (N-2) haben je einen Fall, der unter der Mutation rot wird.
 4. Durchstiche des Entzugs erst an der Closure: *entfallen*, `ProzessRechtePostgresTest` ist im E2E-Lauf grün.

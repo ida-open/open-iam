@@ -442,8 +442,8 @@ dasteht.
     Nr. 4 verlangt es unter `properties`.
   Betroffen: SPEC-401 Nr. 1 und Nr. 3, SPEC-457 Nr. 1, Nr. 3 und Nr. 5, SPEC-460, SPEC-462 Nr. 4, SPEC-440 Nr. 2 c),
   d), g), SPEC-253, E2E-055; im Code `FieldDeclaration`, `AttributeType`, `TypedValue`, `RulePackage.commandStep`,
-  `RuleChecker`, `StepInputs`. Träger: [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) mit
-  einer Architect-Entscheidung vor dem Code. Ausgang bei der Closure dieses Slice: weiter offen, mit slice-528 als
+  `RuleChecker`, `StepInputs`. Träger: [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+  mit einer Architect-Entscheidung vor dem Code. Ausgang bei der Closure dieses Slice: weiter offen, mit slice-528 als
   Träger.
 
 ## 7. Closure-Notiz

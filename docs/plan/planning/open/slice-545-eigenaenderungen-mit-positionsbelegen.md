@@ -46,18 +46,18 @@ Wegbeleg nach `SPEC-441` Nr. 4 f), und O nimmt nach
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 2 allein die so belegten
 Eigenänderungen derselben Instanz auf, während N die über sie gelangte Fremdherkunft bis zur Wirkung führt.
 
-Abgleich mit [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md): Dessen Frage d) ist in `SPEC-401` Nr. 1
-e) (4) beantwortet: Jedes Attribut von `properties` ist ein eigenes Feld `properties.<attributeId>`, als Position nach
-`SPEC-401` Nr. 4 und in `fieldDependencies` nach `SPEC-457` Nr. 5. Diese Stelle ist der Eingang dieses Slice: Sie legt
-fest, was eine Attributposition ist und welche gelesenen Positionen ein Beleg nennt. Die Handler von `CREATE_OBJECT`
-und `UPDATE_OBJECT` baut slice-528; dieser Slice ergänzt
+Abgleich mit [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md): Dessen Frage d) ist in
+`SPEC-401` Nr. 1 e) (4) beantwortet: Jedes Attribut von `properties` ist ein eigenes Feld `properties.<attributeId>`,
+als Position nach `SPEC-401` Nr. 4 und in `fieldDependencies` nach `SPEC-457` Nr. 5. Diese Stelle ist der Eingang dieses
+Slice: Sie legt fest, was eine Attributposition ist und welche gelesenen Positionen ein Beleg nennt. Die Handler von
+`CREATE_OBJECT` und `UPDATE_OBJECT` baut slice-528; dieser Slice ergänzt
 an ihnen die Belege.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Objektbefehle selbst und Werttypen —
-  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md); die Antwort auf Frage d) steht in `SPEC-401` Nr. 1
-  e) (4), dieser Slice übernimmt sie.
+  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md); die Antwort auf Frage d) steht in
+  `SPEC-401` Nr. 1 e) (4), dieser Slice übernimmt sie.
 - Kandidaten ohne Eigenänderungen, Wahl, Fallback und `PROVENANCE_MISSING` —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md); Wegwechsel und Rückwechselgrenze —
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md). Hier kommt allein der Fall hinzu, dass

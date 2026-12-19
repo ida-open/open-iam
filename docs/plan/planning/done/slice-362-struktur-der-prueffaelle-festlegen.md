@@ -65,7 +65,8 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 - Keine Struktur der Regeln — [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
 - Keine Datensätze (`records`, `recordKind`) im Prüffall —
-  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
+  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4
+  b) an.
 - Keine Wahrheitswerte und Wertformen nach `SPEC-460` Nr. 4 — die Abweichung trägt
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Prüffälle.
@@ -136,8 +137,8 @@ Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` in `SPEC-38
 
 Abweichung, die der Satz nicht schließt: Der Leser nimmt in e) (3) nur die Aktionen seines Profils an
 (`object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*`, `policy.model.simulate`); sie trägt
-[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md). Ebenso `RECORD` und `recordKind`, sodass
-e) (2) für `RECORD` keinen Fall hat.
+[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md). Ebenso `RECORD` und `recordKind`,
+sodass e) (2) für `RECORD` keinen Fall hat.
 
 **Matrix der Stände** (Erwartung aus dem Satz, nicht aus dem Ist; `C` = `$.policyModel.testCases`, `S` =
 `C[0].state`, `Q` = `C[0].request`; A = keine Verstöße, V = genau die genannten Verstöße). Der Testaufbau bekommt für
@@ -231,10 +232,10 @@ Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfa
   Quellobjekt mit `relationTypeId` und `targetId` ist. Ob eine Aktion, deren Ressource ein Objekt bestimmter Art ist
   (`O` Identität, Rolle, Einheit, Angebot, Auftrag), allein an einem Typ dieser Art passt, legt (3) nicht fest. Diese
   Frage und die Struktur der Ressource `RECORD` (Felder, passende Aktionen `R(art)`) trägt
-  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md), sein §1 nennt sie. Einen Fall für
-  `RECORD` gibt es nicht: Der Leser weist `RECORD` an `kind` ab, das ist die Abweichung im Profil, und danach hat `kind`
-  keinen Wert, sodass er aus (2) und (3) nichts prüft. `SPEC-387` Nr. 9 b) (1) und die Nutzerdoku ziehen die Arten
-  nach.
+  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md), sein §1 nennt sie. Einen Fall
+  für `RECORD` gibt es nicht: Der Leser weist `RECORD` an `kind` ab, das ist die Abweichung im Profil, und danach hat
+  `kind` keinen Wert, sodass er aus (2) und (3) nichts prüft. `SPEC-387` Nr. 9 b) (1) und die Nutzerdoku ziehen die
+  Arten nach.
 - F-2: Fälle D8 bis D10 für die Richtung, in der eine Kennung ohne Wert das Doppel nicht aufhebt.
 - F-3: K2 nennt U+2029, U+000B, U+000C, U+000D und U+001C.
 - I-1: [slice-411](../done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md)

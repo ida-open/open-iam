@@ -52,8 +52,8 @@ Slice gleicht den Code an die Spezifikation an; kein Architect-Durchgang.
 **Bündelung:** Alle Punkte liegen in der Typprüfung des Ausdrucks in `ModelPackageReader`, in der Auswertung in
 `ModelEvaluation` und im Lesen der Werte nach `SPEC-460` Nr. 4 in `ModelCaseReader`, über dieselbe Tabelle aus Typen und
 Signaturen. Aus demselben Punkt „Profil des Modells“ in slice-343 §6 trägt
-[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) die Aktionen und Datensätze, weil sie die
-Struktur
+[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) die Aktionen und Datensätze, weil
+sie die Struktur
 der Regel nach `SPEC-383` betreffen, nicht den Ausdruck; die Quellen `principal.*` trägt
 [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md), weil ihre Ursache im Parser von `blf-model`
 liegt.

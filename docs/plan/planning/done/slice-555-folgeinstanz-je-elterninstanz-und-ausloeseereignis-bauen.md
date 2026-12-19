@@ -226,8 +226,8 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
      Vertragsfall (gesucht in `open/`, `next/`, `in-progress/` nach Abbruchzustand, Rückrollen und `MemoryUnitOfWork`;
      [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
      betrifft die Fälle des PostgreSQL-Adapters, nicht das Double).
-     [slice-557](../in-progress/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den Vertragsfall
-     und den Abbruchzustand des Doubles; dieser Slice hängt nicht von ihm ab.
+     [slice-557](../in-progress/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den
+     Vertragsfall und den Abbruchzustand des Doubles; dieser Slice hängt nicht von ihm ab.
 4. **Kennung einer neuen Folgeinstanz.** **Entscheidung: bleibt abgeleitet** aus Mandant und neuem `start_key`
    (`UUID.nameUUIDFromBytes("<tenant>|<startKey>")`, Version 3). Die Spezifikation legt die Ableitung nicht fest; sie
    sagt allein, dass die Kennung nicht über das Bestehen entscheidet und eine übernommene Bestandszeile ihre behält.
