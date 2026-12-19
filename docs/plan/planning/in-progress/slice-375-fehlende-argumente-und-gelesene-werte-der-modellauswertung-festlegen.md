@@ -206,6 +206,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/DecimalListEvaluationTest.kt` | update | Der Fall „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ prüft gelesene 39 Stellen und ein Literal mit 39 Stellen als `EVALUATION_ERROR`; nach `SPEC-460` Nr. 7 a) sind beide kein berechneter Wert. Er geht in einen Fall mit der Matrix E auf (Fall → Ziel) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ModellWelt.kt` | update | Der Objektport bekommt einen Relationsspeicher und die Welt eine Ablage von Objekten und Relationen, damit `deleteRelation` und `update` mit `removeRelations` über `DefaultAuthorizationStep` und `TenantModelPolicy` laufen |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ModellRelationEntfernenTest.kt` | create | Matrix D: Entfernen einer unbekannten Relation über den Objektport mit der Policy des Mandanten |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/NumericExpressionsTest.kt` | update | Review F-3: Der Fall „jedes DECIMAL-Ergebnis haelt die 38 Stellen“ erwartet für `min` und `max` das gewählte Argument mit 39 Stellen statt `EVALUATION_ERROR`; eine Rechnung auf diesem Ergebnis bleibt ein Fehler (`SPEC-460` Nr. 7 a)) |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryObjectCommands.kt` | update | Das Double der Objektports folgt Matrix D: Eine fehlende oder fremde Relation einer deklarierten Art beantwortet allein das Lesen des Quelltyps, ohne vorher `relation.delete` zu verlangen; bei nicht deklarierter Art bleibt die Reihenfolge |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ObjectRelationWriteScenarios.kt` | update | `OCP-SC-09` erwartete für eine fehlende Relation mit Lesen des Typs und ohne `relation.delete` `ACCESS_DENIED`. Nach `SPEC-440` Nr. 4 e), `SPEC-126` und `SPEC-382` Nr. 1 h) ist es `OBJECT_NOT_FOUND`; dazu der Stand „`relation.delete` ohne Lesen“ mit `ACCESS_DENIED`. Rot am Kern vor der Angleichung, das Double danach angeglichen |
 
 **Messung gegen den Ist-Stand am Start (2026-12-19, `main` auf 19b9dbe8a):**
 
@@ -340,22 +343,27 @@ ein erfolgreicher Befehl, und jeder Weg ohne Relation endet vorher mit einer Abw
 **D — Entfernen einer unbekannten Relation** (`ModellRelationEntfernenTest`, `ObjectComponent` mit
 `DefaultAuthorizationStep` und `TenantModelPolicy`, Relation `document_unit` von `policy_document` nach `org_unit`).
 Je Weg drei Stände der Erlaubnis `object.read` am Quelltyp; `relation.delete` ist in jedem Stand erlaubt, damit die
-Antwort allein an der Typfrage hängt, und in einem weiteren Stand allein `relation.delete` ohne Lesen:
+Antwort allein an der Typfrage hängt, und in einem weiteren Stand allein `relation.delete` ohne Lesen. Der Stand
+„Lesen ohne `relation.delete`“ zeigt, dass keine Frage `relation.delete` gestellt wird:
 
 | Weg | Stand | Erwartung | Stelle |
 |---|---|---|---|
 | `deleteRelation`, unbekannte `relationId` | `object.read` am Typ ohne Bedingung | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 4 e), `SPEC-126` |
+| dto. | `object.read` am Typ ohne Bedingung, kein `relation.delete` | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 4 e), `SPEC-382` Nr. 1 h) |
 | dto. | `object.read` am Typ mit Bedingung (eingeschränkt) | `ACCESS_DENIED` | `SPEC-126` |
 | dto. | kein `object.read`, nur `relation.delete` | `ACCESS_DENIED` | `SPEC-126` |
 | `deleteRelation`, nicht deklarierte `relationTypeId` | `object.read` und `relation.delete` an `policy_document` | `ACCESS_DENIED` (Typentscheidung über einen Typ ohne Erlaubnis, Deny-by-default) | `SPEC-126` |
 | `update` mit `removeRelations`, Kennung fehlt im Mandanten | `object.update` am Objekt, `object.read` am Typ ohne Bedingung | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 2 c), Nr. 4 e) |
 | dto., Relation hängt an einer anderen Quelle | dto. | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 2 c) |
+| dto., Kennung fehlt und fremde Quelle | `object.update`, `object.read` am Typ, kein `relation.delete` | `OBJECT_NOT_FOUND`, Audit `REJECTED` | `SPEC-440` Nr. 2 c), `SPEC-382` Nr. 1 h) |
 | dto., Kennung fehlt | `object.update`, kein `object.read` | `ACCESS_DENIED` | `SPEC-126` |
-| Gegenprobe: `deleteRelation` einer vorhandenen Relation | `object.read` an Quelle und Ziel, `relation.delete` | gelöscht; die Frage `relation.delete` nennt `targetId` | `SPEC-382` Nr. 1 h) |
+| Gegenprobe: `deleteRelation` einer vorhandenen Relation | `object.read` an Quelle und Ziel, kein `relation.delete` | `ACCESS_DENIED`, kein Audit `REJECTED` | `SPEC-383` Nr. 3 |
+| dto. | `object.read` an Quelle und Ziel, `relation.delete` | die Frage `relation.delete` mit `targetId` besteht; danach `POLICY_UNAVAILABLE` mit Audit, weil die Welt keine Prüfung auf eigene Vorteile bindet | `SPEC-382` Nr. 1 h), `SPEC-440` Nr. 5 k) |
 
 Rot unter: `LOESCHFRAGE-OHNE-ZIEL` (die Frage `relation.delete` auch ohne Relation, `targetId = null`): jede Zelle ohne
 Relation endet mit `IllegalArgumentException`. `TYPFRAGE-FEHLT` (keine Typfrage ohne Relation): die Zellen „kein
-`object.read`“ und „eingeschränkt“ ergeben `OBJECT_NOT_FOUND`.
+`object.read`“ und „eingeschränkt“ ergeben `OBJECT_NOT_FOUND`. `LOESCHRECHT-ZUERST` (das Double verlangt
+`relation.delete` vor der Typfrage): `OCP-SC-09` am Double, Stand „Lesen ohne `relation.delete`“.
 
 **E — gelesene und durchgereichte Werte der Engine** (`DecimalListEvaluationTest`, Liste über einen Pfad, Attribut
 `amounts` mit `precision` 39):
