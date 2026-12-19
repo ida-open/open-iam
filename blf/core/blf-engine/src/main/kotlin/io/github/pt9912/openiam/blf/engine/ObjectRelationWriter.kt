@@ -123,8 +123,7 @@ internal class ObjectRelationWriter(
                     try {
                         requiredStore().insert(tx, tenantId, relation)
                     } catch (conflict: StoreViolation) {
-                        if (conflict.code != StoreViolationCode.RELATION_INVALID) throw conflict
-                        throw BlfException(ErrorCode.RELATION_INVALID)
+                        throw BlfException(INSERT_VIOLATIONS[conflict.code] ?: throw conflict)
                     }
                     added += relation
                 }
@@ -268,6 +267,12 @@ internal class ObjectRelationWriter(
 
     private companion object {
         const val SCAN_SIZE = 100
+
+        /** Codes, die `RelationStore.insert` nach SPEC-441 Nr. 4 c) meldet, und der Code, den [apply] daraus wirft. */
+        val INSERT_VIOLATIONS = mapOf(
+            StoreViolationCode.RELATION_INVALID to ErrorCode.RELATION_INVALID,
+            StoreViolationCode.UNIQUENESS_VIOLATED to ErrorCode.UNIQUENESS_VIOLATED,
+        )
     }
 }
 

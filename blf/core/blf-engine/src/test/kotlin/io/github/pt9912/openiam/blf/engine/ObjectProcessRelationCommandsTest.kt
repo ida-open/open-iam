@@ -133,10 +133,10 @@ internal class ObjectProcessRelationCommandsTest {
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
 
     /**
-     * Mit [insertViolation] meldet `insert` eine Verletzung `RELATION_INVALID`, mit [deleteConflict] `delete` einen
+     * Mit [insertViolation] meldet `insert` eine Verletzung mit diesem Code, mit [deleteConflict] `delete` einen
      * Versionskonflikt.
      */
-    private var insertViolation = false
+    private var insertViolation: StoreViolationCode? = null
     private var deleteConflict = false
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
@@ -150,9 +150,7 @@ internal class ObjectProcessRelationCommandsTest {
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
             requireOwnTenant(tx, tenantId)
-            if (insertViolation) {
-                throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
-            }
+            insertViolation?.let { throw StoreViolation(it, relationTypeId = relation.relationTypeId) }
             relationRows[relation.relationId] = relation
         }
 
@@ -333,13 +331,31 @@ internal class ObjectProcessRelationCommandsTest {
      */
     @Test
     fun `eine Verletzung beim Einfuegen ist RELATION_INVALID als Abweisung ohne Ereignis`() {
-        insertViolation = true
+        insertViolation = StoreViolationCode.RELATION_INVALID
         val missing = UUID(0, 77)
         for ((commandType, previous) in listOf(CREATE to null, REPLACE to missing)) {
             val rejection = rejected(commandType, fields(LINK, n.id, p.id, previous))
             assertEquals("RELATION_INVALID", rejection.reasonCode, commandType)
             assertNull(rejection.event, commandType)
         }
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Einfügen `UNIQUENESS_VIOLATED` (dieselbe `relationId` im Mandanten), weist
+     * `CREATE_RELATION` mit [CommandRejected] `UNIQUENESS_VIOLATED` ohne Ereignis ab, ohne Relation und Audit. Der
+     * Fall stellt die Verletzung mit dem Speicher-Double.
+     *
+     * @spec SPEC-401 Nr. 3 e) StoreViolation eines selbst schreibenden Handlers
+     * @spec SPEC-441 Nr. 4 c)
+     */
+    @Test
+    fun `eine doppelte relationId beim Einfuegen ist UNIQUENESS_VIOLATED als Abweisung ohne Ereignis`() {
+        insertViolation = StoreViolationCode.UNIQUENESS_VIOLATED
+
+        val rejection = rejected(CREATE, fields(LINK, n.id, p.id))
+
+        assertEquals("UNIQUENESS_VIOLATED", rejection.reasonCode)
+        assertNull(rejection.event)
     }
 
     /**
