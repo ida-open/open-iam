@@ -565,3 +565,53 @@ Die Reihenfolge bleibt: erst der Patch, dann
 [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) nach Korrektur
 von N-H1. Für N-H1 genügt eine gezielte Prüfung des neuen Satzes und seines Falls. Eine weitere volle Runde ist nicht
 nötig.
+
+---
+
+## Gezielte Prüfung von N-H1 (`5eb373c27`)
+
+**Gegenstand:** das Modulverzeichnis `blf_installation_module`. Geprüft sind SPEC-125 g) (8), SPEC-428 Nr. 8 a),
+SPEC-446 Nr. 1 und Nr. 5, SPEC-301 Nr. 5 b) und
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 mit
+ihren beiden Fitness-Fällen und dem akzeptierten Negativ.
+
+**Ergebnis: N-H1 ist geschlossen.**
+
+Nachgerechnet:
+
+- **Mandant ohne `account` mit offenem Auftrag:** Der Prozess, der den Auftrag angelegt hat, hatte
+  `open-iam-provisioning` in der Komposition. Seine Initialisierung hat das Modul vor dem ersten Schreiben eingetragen.
+  Ein Prozess ohne das Modul liest das Verzeichnis, nicht die Tabellen, die er nicht kennt. Er scheitert mit
+  `PORT_NOT_CONFIGURED`, ohne zu schreiben. Das gilt auch ohne jeden Datensatz des Moduls im Mandanten; das ist
+  strenger, nicht offener.
+- **Verzeichnis nicht lesbar:** Die Initialisierung scheitert, der Löschlauf schreibt nichts und meldet `WARN`.
+  Fail-closed.
+- **Restore setzt das Verzeichnis zurück:** Verzeichnis und Datensätze liegen in derselben Datenhaltung und kehren
+  gemeinsam auf den Stand der Sicherung zurück. Fehlt das Modul im wiederhergestellten Verzeichnis, wurde es erst nach
+  der Sicherung eingetragen. Dann hat es vor der Sicherung nicht geschrieben, und seine Daten sind mit dem Restore
+  ebenfalls fort. Es bleibt kein Datensatz ohne Eintrag zurück.
+- **Löschlauf des Mandanten:** Nur ein Prozess, der jedes Modul des Verzeichnisses bindet, führt den Lauf aus. Das
+  gilt auch für die Fortsetzung nach einem Abbruch. `eraseTenant` erreicht damit jede Tabelle jedes Moduls, das Daten
+  schreiben konnte. Richtig gesperrt.
+- **Widersprüche:** keine. SPEC-428 Nr. 8 nimmt das Löschprotokoll schon aus dem Grundsatz „wartet nicht auf andere
+  Prozesse“ aus; das Verzeichnis ändert nur, wer Pflicht ist. SPEC-301 Nr. 5 a) bis f) bleiben verträglich. Das
+  Verzeichnis ist installationsweit und hat keinen Mandanten, `eraseTenant` entfernt es also nicht. Die Zeile in
+  SPEC-446 Nr. 5 nennt `blf-engine` als Eigentümer.
+- **Akzeptiertes Negativ:** Es betrifft eine Datenhaltung, die schon vor dem Verzeichnis Daten eines Moduls führte.
+  Ohne produktive Installation vor dem ersten Release ist das tragbar.
+
+Findings:
+
+- **N-L1 — LOW (Signal):** Ein Prozess ohne jedes Modul des Verzeichnisses führt den Löschlauf nicht aus, schreibt
+  dazu aber weder einen Logeintrag noch eine Metrik. Die Metrik nach SPEC-301 Nr. 5 f) setzt `erasureStartedAt`
+  voraus. Laufen nur unvollständige Prozesse, bleibt der Mandant nach `deletionDueAt` still `DELETION_PENDING`. Das ist
+  fail-closed, aber ohne Signal. Vorschlag: denselben `WARN` mit Ursache wie beim nicht lesbaren Verzeichnis.
+  Satzarbeit, nicht blockierend.
+- **N-L2 — LOW (Text):** Der Fitness-Fall „Initialisierungsfall, Bindung“ in
+  [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) nennt
+  „Löschprotokoll mit O, Löschprotokoll mit O“ doppelt.
+
+**Verdikt:** N-H1 ist geschlossen, und kein Befund blockiert mehr.
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) ist
+annahmefähig, nach dem Patch und nach
+[ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
