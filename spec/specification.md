@@ -3942,10 +3942,14 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     der Wirkung außerhalb des Mandanten bricht ab. Ohne Berechtigung, `MutationGuard`, Validierung und Prüfung auf
     eigene Vorteile weist ein Hindernis wie `ROLE_IN_USE` nichts ab.
   - (8) **Bindung:** Ist im Mandanten mindestens ein Eintrag anzuwenden, prüft das Framework vor dem ersten: Führt die
-    Datenhaltung des Mandanten ein Objekt vom Typ `role` oder `access_offer`, ist `MutationParticipant` von
-    `open-iam-access` und von `open-iam-governance` Pflicht; führt sie eines vom Typ `account`, der von
-    `open-iam-provisioning`; führt sie eines vom Typ `identity`, der von `open-iam-identity` und der von
-    `open-iam-governance`. Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`, prüft es, ob der Typ des
+    Datenhaltung des Mandanten einen Datensatz einer Tabelle, die die Schemadeklaration eines Moduls nennt (SPEC-446
+    Nr. 2), etwa einen offenen Provisionierungsauftrag, eine `AccountCreation` oder eine Freigabe zum Löschen, oder ein
+    Objekt eines Typs, den es registriert, ist `MutationParticipant` dieses Moduls Pflicht. Zusätzlich gilt: Führt sie
+    ein Objekt vom Typ `role` oder `access_offer`, sind die von `open-iam-access` und von `open-iam-governance` Pflicht;
+    führt sie eines vom Typ `identity`, die von `open-iam-identity` und von `open-iam-governance`. Ob ein Datensatz
+    besteht, liest das Framework je Tabelle der Schemadeklarationen im Snapshot; kann es das für eine Tabelle nicht
+    lesen, ist das Modul Pflicht.
+    Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`, prüft es, ob der Typ des
     Objekts und die Art jeder Relation mit ihm als Quelle oder Ziel in der Komposition registriert sind. Fehlt etwas,
     endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed` `PORT_NOT_CONFIGURED`, mit dem
     Namen des Vertrags und `tenantId` bzw. der Kennung des Typs oder der Art in `parameter`. Ein Prozess, der nach
@@ -5390,9 +5394,9 @@ Er fragt keine Policy (SPEC-556).
 | `process.read` | Prozessinstanzen lesen und auflisten (SPEC-491) | `T` |
 | `calculated.value.read` | unbestimmte Werte auflisten und Vorschau (SPEC-403) | `O` mit `attributeId` |
 | `calculated.value.confirm` (`E`) | unbestimmten Wert bestätigen (SPEC-403) | `O` mit `attributeId` |
-| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O` bzw. Relationsart |
-| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O` bzw. Relationsart |
-| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O` bzw. Relationsart |
+| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
+| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
+| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
 | `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten (SPEC-483), zusätzlich zu `object.read` | `O` Quellobjekt |
 | `provisioning.order.decide` (`E`, Identitäten eingebunden) | Entscheidung über quarantänierte Aufträge, Sammel-Wiederaufnahme, Neustellen verworfener (SPEC-119 Nr. 3) | `O` Quellobjekt |
 | `provisioning.order.read-held` | Zurückgehaltene Aufträge nach einem Restore abfragen (SPEC-989 Nr. 2) | `T` |
@@ -6884,7 +6888,9 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    CauseSubject = { objectId } | { relationTypeId } | { typeId, memberId }
    ```
 
-   `list` liefert die Gegenstände mit `unknown` seitenweise (SPEC-288), geordnet wie SPEC-403 Nr. 2 a). Je Gegenstand
+   `list` liefert die Gegenstände mit `unknown` seitenweise (SPEC-288), zuerst Objekte, dann Relationsarten, dann
+   Mitglieder, je aufsteigend nach `objectId`, `relationTypeId` bzw. `typeId` und `memberId`; der Cursor nennt Art und
+   Schlüssel des letzten gelieferten Gegenstands. Je Gegenstand
    ist höchstens eine Vorlage offen; eine zweite `propose` ist `CAUSES_CONFIRMATION_OPEN`. `previewDigest` und
    `commandId` sind Pflicht (SPEC-443).
 3. **Vorschau:** Sie zeigt je Stand nach Nr. 1, der `unknown` trägt: eine Position mit ihrem Wert und der
@@ -6915,8 +6921,8 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    - b) bei `propose` bzw. `approve`, wenn eine Identität der eigenen Person das Objekt ist, Quelle oder Ziel einer
      gezeigten Relation, eines Ruheeintrags oder eines vorgemerkten Zugriffs, oder bei `Offers { relationTypeId }`
      Quelle oder Ziel einer Beziehung oder eines vorgemerkten Zugriffs der Art oder Verantwortliche eines gezeigten
-     Angebots. Bei einer Schutzlage gilt b) nicht: V und F werden Urheber des Stands (Nr. 8), und kein Prozess
-     schreibt das Mitglied danach an einer Identität ihrer Person (SPEC-402 Nr. 7 k)).
+     Angebots, oder bei `Protection { typeId, memberId }`, wenn eine Identität der eigenen Person das Mitglied trägt,
+     einen Wert des Attributs bzw. eine Beziehung der Art (SPEC-348 Nr. 6).
 
    Bei `approve` gilt SPEC-348 Nr. 12: Ist die Identität von V oder ihre Person `DISABLED` mit `SECURITY_HOLD`, `LEFT`,
    `DELETED` oder hat sie einen fälligen Austritt, ist das `ACCESS_DENIED`, und die Vorlage bleibt offen.
@@ -11351,12 +11357,15 @@ SPEC-041 d) und die Stelle, die ihre Abweisung als Abweisung beim Laden auswerte
 `ARCH-NEG-41` Eine Datei eines Hauptquellsatzes (Kotlin, Java, Ressourcen) außerhalb der Zonen nennt den
 Tabellennamen `iam_access_grant`, mit dem `RecordStore` den Datensatz adressiert (`table`), gleich in welcher Groß-
 und Kleinschreibung, als Literal, als Konstante oder in einem SQL-Text; Regel nach SPEC-424 Nr. 1 g). Zonen ohne
-Befund: das Paket des Schreibers `io.github.pt9912.openiam.iam.access.grant` und das Paket der Schemadeklaration
-`io.github.pt9912.openiam.iam.access.schema`, je als Pfadteil mit abschließendem Trennzeichen.
+Befund, die einzigen Orte, an denen die Spezifikation den Namen im Hauptquellsatz vorsieht: das Paket des Schreibers
+`io.github.pt9912.openiam.iam.access.grant` (Pfadteil mit abschließendem Trennzeichen; Lesen geht ebenfalls über
+dieses Paket) und die Schemadeklaration des Moduls, die Ressource
+`META-INF/open-iam/schema/open-iam-access.yaml` (SPEC-446 Nr. 2, genau diese Datei). Andere Quellsätze als die
+Hauptquellsätze (Test, Integration, Durchstich) prüft die Regel nicht.
 
-`ARCH-NEG-42` Wie `ARCH-NEG-41` für den Tabellennamen `iam_source_link`; Zonen ohne Befund: die Pakete
-`io.github.pt9912.openiam.iam.identity.sourcelink` und `io.github.pt9912.openiam.iam.identity.schema`; Regel nach
-SPEC-362 Nr. 4 e).
+`ARCH-NEG-42` Wie `ARCH-NEG-41` für den Tabellennamen `iam_source_link`; Zonen ohne Befund: das Paket
+`io.github.pt9912.openiam.iam.identity.sourcelink` und die Ressource `META-INF/open-iam/schema/open-iam-identity.yaml`;
+Regel nach SPEC-362 Nr. 4 e).
 
 **Für beide Fälle:** Testquellen sind ausgenommen. a-check meldet je Fundstelle `pfad:zeile: regel`. Der Schreiber
 führt den Namen nur als `private` Konstante. Grenzen, die das Review hält: ein zur Laufzeit zusammengesetzter Name
@@ -11390,8 +11399,8 @@ und ein Bezug von außen auf eine Konstante, die der Schreiber entgegen dieser R
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
-| `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
-| `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und die Schemadeklaration bleiben ohne Befund |
+| `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen, eine zweite YAML-Datei unter `META-INF/open-iam/schema/` mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und `open-iam-access.yaml` mit Tabelle und Indexnamen bleiben ohne Befund |
+| `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und `open-iam-identity.yaml` bleiben ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -24051,8 +24060,11 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
      Transaktion und liest den des anderen nicht. Die Wege, abschließend: Freigabe einer Abbildung (SPEC-408),
      Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines Auftrags, Freigabe einer
      Quellenkonfiguration (SPEC-356 Nr. 4 c)), `source.remove` (SPEC-356 Nr. 6), Ende eines Laufs auf jedem Weg, das
-     Anwenden des Löschprotokolls (dessen `causes` mit `unknown`) und eine Initialisierung, deren Schema die Eingaben
-     eines berechneten Merkmals ändert (`OPERATION`). Ein Befehl eines Prozesses liest die Schutzlage nach
+     Anwenden des Löschprotokolls (dessen `causes` mit `unknown`), die Aktivierung eines Regelpakets, deren
+     `dependencyGraph` die Eingaben eines berechneten Merkmals ändert (a), SPEC-041 f); `causes` der Zeile `ACTIVATION`
+     mit `onlyBy`, SPEC-402 Nr. 2 und 9), und eine Initialisierung, deren Schema die Eingaben eines berechneten Merkmals
+     ändert (`OPERATION`). Ein Restore setzt Beiträge und Träger gemeinsam auf den Stand der Sicherung; er ist keine
+     Transaktion eines Mandanten. Ein Befehl eines Prozesses liest die Schutzlage nach
      SPEC-402 Nr. 7 f); c) prüft unverändert.
 5. **Bestätigte Zuordnung** trägt genau die gezeigten Änderungen:
    - a) Sie gilt allein ihrem Auftrag `orderId`. Ändert sich der abgeleitete Sollzustand des Paars, bevor das Konto

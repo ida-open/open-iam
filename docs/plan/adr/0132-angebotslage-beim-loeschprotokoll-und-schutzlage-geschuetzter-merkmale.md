@@ -8,16 +8,20 @@
 
 **Supersedes:** [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) teils: Nr. 3 (die
 Schreiber der Angebotslage sind nicht allein `APPLIED`), Nr. 5 (geschützte Attribute sind keine Ausnahme mehr, sondern
-lesen einen Stand) und Nr. 8 (Zuordnung der Ausnahmen, mit einem Kriterium für jeden Grund einer Ausnahme). Die übrige
-Entscheidung gilt unverändert. Ergänzen reicht nicht, weil Nr. 3 die Schreiber der Angebotslage und Nr. 5 die
-geschützten Attribute als Ausnahme abschließend festlegen; beide Aussagen ändern sich.
+lesen einen Stand) und Nr. 8 (Zuordnung der Ausnahmen, mit einem Kriterium für jeden Grund einer Ausnahme);
+[ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) teils: Nr. 7 a) (Bindung nach den
+Datensätzen eines Moduls statt nach Objekttypen). Die übrige Entscheidung beider gilt unverändert. Ergänzen reicht
+nicht, weil Nr. 3 die Schreiber der Angebotslage, Nr. 5 die geschützten Attribute als Ausnahme und Nr. 7 a) die
+Pflicht zur Bindung abschließend festlegen; alle drei Aussagen ändern sich.
 
-**Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
+**Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m),
 [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
 [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
-[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) j),
+[`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md),
-[ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md).
+[ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md),
+[ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) (Nr. 2 d) setzt ihre Annahme voraus).
 
 **Schärft:**
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 a), b), f), g), h),
@@ -25,19 +29,13 @@ k) und l),
 [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
 (`PERS-CT-29`),
 [`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 4 b),
-[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4 c) und e),
-[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 12
-(`MatchAttributeDirectory`),
-[`SPEC-356`](../../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 4 c)
-und 6,
-[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4,
-[`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
-(Freigabe einer Abbildung),
-[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (9),
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4 g),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (8) und (9),
 [`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern)
-Nr. 1 bis 3, 5 und 9,
-[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
-[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) (`ARCH-NEG-41`, `ARCH-NEG-42`);
+Nr. 1, 2, 3, 5 und 9,
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen) (Geltungsbereich der
+Aktionen `causes.*`),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53` (l) und (m));
 Sicht [`ARC-004`](../../../spec/architecture.md#arc-004) (Stände der Urhebermengen).
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -93,8 +91,11 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
      Beitrag weiter schützt, bekommt so auch Urheber; das ist enger, nicht offener. Die Wege, abschließend:
      Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines
      Auftrags, Freigabe einer Quellenkonfiguration (SPEC-356 Nr. 4 c)), `source.remove` (SPEC-356 Nr. 6), Ende eines
-     Laufs auf jedem Weg, das Anwenden des Löschprotokolls (`causes` mit `unknown`) und eine Initialisierung, deren
-     Schema die Eingaben eines berechneten Merkmals ändert (`OPERATION`).
+     Laufs auf jedem Weg, das Anwenden des Löschprotokolls (`causes` mit `unknown`), die Aktivierung eines
+     Regelpakets, deren `dependencyGraph` die Eingaben eines berechneten Merkmals ändert (`causes` der Zeile
+     `ACTIVATION` mit `onlyBy`; wer ein Paket von zwei Personen unterschreibt oder aktiviert, gilt für dessen Wirkung
+     nicht als auslösend), und eine Initialisierung, deren Schema die Eingaben ändert (`OPERATION`). Ein Restore setzt
+     Beiträge und Träger gemeinsam zurück und ist keine Handlung einer Person.
    - b) **Lesen:** Ein Befehl eines Prozesses, der ein Attribut oder eine Beziehung eines Objekts schreibt, liest
      `Protection` für jedes Mitglied, das er schreibt, gleich ob es jetzt geschützt ist. An einer Identität liest er
      außerdem `Link { I }`, weil Nr. 4 e) nur an einer mit keiner Quelle verknüpften Identität gilt.
@@ -102,13 +103,25 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
      Weg den Schutz des Mitglieds beendet. Die Einrichtung schreibt keinen Träger `Protection`.
    - d) **Bestätigung:** `unknown` in der Schutzlage (aus dem Löschprotokoll) bestätigen zwei Personen wie jeden
      anderen Stand nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md); die Schutzlage ist
-     ein eigener Gegenstand `{ typeId, memberId }`, der keinem Objekt gehört. Ein Ausschluss eigener Personen entfällt
-     dort, weil Vorlegende und Freigebende Urheber des Stands werden und kein Prozess das Mitglied danach an einer
-     Identität ihrer Person schreibt.
+     ein eigener Gegenstand `{ typeId, memberId }`, der keinem Objekt gehört. Ausgeschlossen sind wie bei einem Objekt
+     die eigenen Personen: Vorlegende und Freigebende, wenn eine Identität ihrer Person das Mitglied trägt, einen Wert
+     des Attributs bzw. eine Beziehung der Art. Das folgt dem Wortlaut von
+     [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m), der das Ende des Schutzes eines
+     Merkmals zu den bestätigbaren Angaben zählt; ohne diesen Wortlaut ist die Schutzlage nicht bestätigbar und
+     `unknown` bleibt.
    - e) Die Prüfung selbst (SPEC-365 Nr. 4 c), SPEC-382 Nr. 5 f)) bleibt, wie sie ist: Ein geschütztes Mitglied
      verlangt die ausdrückliche Erlaubnis. Die Menge aus `Protection` geht in die Prüfung auf eigene Vorteile ein wie
      jede andere Menge eines gelesenen Stands.
-3. **Kriterium für jeden Grund einer Ausnahme.** Eine Prüfung ohne Stand bleibt Ausnahme nur, wenn jeder Weg, der ihre
+3. **Bindung beim Anwenden des Löschprotokolls.** Die Pflicht zur Bindung eines Moduls knüpft an seine eigenen
+   Datensätze: Führt die Datenhaltung des Mandanten einen Datensatz einer Tabelle aus der Schemadeklaration eines
+   Moduls (etwa offene Provisionierungsaufträge, `AccountCreation`, Freigaben zum Löschen) oder ein Objekt eines
+   Typs, den es registriert, ist sein Teilnehmer Pflicht; die Pflichten aus
+   [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 7 a) gelten zusätzlich. Kann das
+   Framework das für eine Tabelle nicht lesen, ist das Modul Pflicht (fail-closed). Sonst verwirft ein Prozess ohne
+   `open-iam-provisioning` den offenen Auftrag einer gelöschten Identität nicht: Ihre Werte blieben im Auftrag
+   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)), und ein späteres Ende des
+   Auftrags vereinigte in die Schutzlage nicht `unknown`, sondern seine eigenen Urheber.
+4. **Kriterium für jeden Grund einer Ausnahme.** Eine Prüfung ohne Stand bleibt Ausnahme nur, wenn jeder Weg, der ihre
    Grundlage beendet oder lockert, eine zweite Person braucht, allein verhindert oder selbst einen Stand schreibt, den
    die Prüfung liest. Sonst bekommt sie einen Stand. Geprüft gegen jeden beendenden Weg:
    - geschützte Attribute: `source.remove`, Ende eines Laufs, Abschluss oder Verwerfen eines Auftrags und Entfernen
@@ -166,18 +179,22 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | `SEC-53` (l) im Durchstich | H-1: Restore mit Löschprotokoll, das ein Angebot löscht; danach legt ein Prozess aus Vs Ereignis R für U an: `FAILED` mit `CAUSES_MISSING`. Rot unter „Anwenden vereinigt nicht in die Angebotslage“ | `make e2e-embedded` |
+| Einheitsfall Aktivierung | Aktivierung eines Regelpakets, die eine Eingabe eines berechneten Abgleichsmerkmals streicht: `Protection` enthält die `causes` mit `onlyBy`. Rot unter „Aktivierung vergleicht nicht“ | `make test` |
 | `SEC-53` (m) im Durchstich | H-4 mit `source.remove`: `OWN_ADVANTAGE_REJECTED`; Gegenprobe mit X statt U zulässig. Rot unter „`source.remove` vereinigt nicht in `Protection`“ und „Befehl liest `Protection` nur am geschützten Mitglied“ | `make e2e-embedded` |
 | Einheitsfälle der Schutzlage | je Weg aus 2 a) ein Fall, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag verlässt, und unverändert bleibt, wenn nicht; je rot unter „Weg vereinigt nicht“ | `make test` |
+| Initialisierungsfall, Bindung | Mandant ohne `account` mit offenem Provisionierungsauftrag zu O, Löschprotokoll mit O, Komposition ohne `open-iam-provisioning`: `InitializationFailed` `PORT_NOT_CONFIGURED` ohne Schreiben; ebenso mit einer `AccountCreation`. Rot, wenn die Bindung allein nach Objekttypen prüft | `make test` |
 | `PERS-CT-29` | `Protection`: Vereinigen, Lesen, Ersatzmenge `OPERATION`, zwei Mandanten mit derselben Kennung | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
 SPEC-365 Nr. 4 erhält eine weitere Grundlage des Schutzes; ein Weg ändert einen Beitrag nach 2 a), ohne in dessen
 Liste zu stehen; ein Angebot wird auf einem Weg außer 1 a) bis c) gelöscht; oder SPEC-401 Nr. 2 erhält eine Prüfung,
-deren Grund das Kriterium nach 3 nicht trägt.
+deren Grund das Kriterium nach 4 nicht trägt; oder ein Modul führt Daten außerhalb der Tabellen seiner
+Schemadeklaration.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-19 | Proposed, aus dem Nachreview der Spec-Sätze zu ADR-0130 (H-1, H-4, M-4) | slice-558 |
+| 2026-12-19 | Proposed, nach dem gemeinsamen Review: Bindung nach den Datensätzen eines Moduls (Supersedes ADR-0129 teils), Aktivierung als Weg der Schutzlage, Ausschluss eigener Personen bei ihrer Bestätigung, `Bezug:` und `Schärft:` | slice-558 |
