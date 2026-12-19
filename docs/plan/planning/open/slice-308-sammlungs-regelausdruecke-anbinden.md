@@ -82,24 +82,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typprüfung: Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
-      `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
-      des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
-      an einer Sammlungsposition werden an der Typprüfung abgewiesen. `DATE` und `DATETIME` sind typgeprüfte Literale
-      und Operanden; `dateAdd` und `dateDiff` prüfen literal angegebene Einheiten je Typ, eine ungültige Form oder
-      Einheit liefert den verorteten Paketfehler. Das gilt auch in der Bedingung eines Berechtigungsmodells
-      (Übernahme aus slice-364 in §1): `ModelPackageReader` nimmt `in`, `size`, `isEmpty`, `distinct`, `dateAdd`,
-      `dateDiff` und die Literale `ENUM`, `DATE` und `LIST<…>` an, und je Funktion und Literal belegt ein Prüffall über
-      `checkCandidate` `ALLOW` und `DENY`. Namensform nach SPEC-460 Nr. 3 d) (Übernahme aus slice-365 in §1): je Quelle
-      `resource`, `subject`, `target`, `principal` und `call` ein Fall mit einem Namen, den `IDENTIFIER` abweist
-      (`approvalRequired`, `offerId`, `principalId`, `proof.attestation.keyBound`), und ein Fall außerhalb der Form mit
-      Feldpfad `….name`; `attributeId` einer Wirkung mit Großbuchstaben angenommen. Rot unter „zurück auf
-      `IDENTIFIER`“ je Stelle (Z. 438, Z. 253). In `blf-policy` der Fall „Feld eines Datensatzes gegen eine
-      Konstante“ (`resource.state` gegen `APPROVED` bei `ACCESS_REQUEST`: `ALLOW` bei gleichem, `DENY` bei anderem
-      Wert), dazu die zwei offenen Zellen von G1: `resource.offerId` und `resource.relationTypeId` mit gleichem Wert
-      `ALLOW`, mit anderem `DENY`; ein `ENUM`-Feld gegen eine Konstante außerhalb seiner Werteliste (`CAMPAIGN` mit
-      `REQUESTED`) ist ein Verstoß am Knoten. Rot unter „Konstante ohne Werteliste des Felds prüfen“ und „Feld nicht
-      in die Anfrage“.
+- [ ] Typprüfung: Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`, `distinct`
+      sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste des registrierten
+      Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert an einer Sammlungsposition werden an
+      der Typprüfung abgewiesen. `DATE` und `DATETIME` sind typgeprüfte Literale und Operanden; `dateAdd` und `dateDiff`
+      prüfen literal angegebene Einheiten je Typ, eine ungültige Form oder Einheit liefert den verorteten Paketfehler.
+      Das gilt auch in der Bedingung eines Berechtigungsmodells (Übernahme aus slice-364 in §1): `ModelPackageReader`
+      nimmt `in`, `size`, `isEmpty`, `distinct`, `dateAdd`, `dateDiff` und die Literale `ENUM`, `DATE` und `LIST<…>` an,
+      und je Funktion und Literal belegt ein Prüffall über `checkCandidate` `ALLOW` und `DENY`. Namensform nach SPEC-460
+      Nr. 3 d) (Übernahme aus slice-365 in §1): je Quelle `resource`, `subject`, `target`, `principal` und `call` ein
+      Fall mit einem Namen, den `IDENTIFIER` abweist (`approvalRequired`, `offerId`, `principalId`,
+      `proof.attestation.keyBound`), und ein Fall außerhalb der Form mit Feldpfad `….name`; `$id` bei `resource` in
+      Regel und Prozessdefinition angenommen, in einer Bedingung eines Berechtigungsmodells abgewiesen, je mit Fall;
+      `attributeId` einer Wirkung mit Großbuchstaben angenommen. Rot unter „zurück auf `IDENTIFIER`“ je Stelle (Z. 438,
+      Z. 253). In `blf-policy` der Fall „Feld eines Datensatzes gegen eine Konstante“ (`resource.state` gegen `APPROVED`
+      bei `ACCESS_REQUEST`: `ALLOW` bei gleichem, `DENY` bei anderem Wert), dazu die zwei offenen Zellen von G1:
+      `resource.offerId` und `resource.relationTypeId` mit gleichem Wert `ALLOW`, mit anderem `DENY`; ein `ENUM`-Feld
+      gegen eine Konstante außerhalb seiner Werteliste (`CAMPAIGN` mit `REQUESTED`) ist ein Verstoß am Knoten. Rot unter
+      „Konstante ohne Werteliste des Felds prüfen“ und „Feld nicht in die Anfrage“.
 - [ ] Auswertung: Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen. `in` und
       `containsItem` nehmen `INTEGER` und `DECIMAL` gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5,

@@ -273,7 +273,9 @@ Nr. 2, `links` liest allein `path`. Über die Tabelle hinaus (Review S-2): Von d
 legte allein `OrganisationPort.units` die Form nicht fest; sie fragt jetzt je Einheit mit Filter und Zählung allein
 erlaubter Einheiten (`SPEC-341` Nr. 10 b), `IDN-E2E-053`), wie die Listen nach `SPEC-314` Nr. 8 e), der Neuberechnung,
 der Provisionierungsaufträge und der unbestimmten Werte. Mandantenweit fragt allein die Liste ohne Vorgesetzte, die die
-Tabelle mit `T` nennt (G2). Die Ressource der Bestätigung von Ständen prüft `CNF-08` (`SPEC-994` Nr. 11).
+Tabelle mit `T` nennt (G2). Beide Lesungen baut
+[slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) mit `IDN-E2E-053`. Die Ressource der
+Bestätigung von Ständen prüft `CNF-08` (`SPEC-994` Nr. 11).
 
 - **G1** (Code ändern): `SPEC-383` Nr. 2 a) nennt die Typen der Felder (`offerId` `UUID`, `relationTypeId` `TEXT`,
   `kind` und `state` `ENUM` mit den Konstanten des Datensatzes) und ihre Textform nach `SPEC-460` Nr. 4, in Prüffall,
