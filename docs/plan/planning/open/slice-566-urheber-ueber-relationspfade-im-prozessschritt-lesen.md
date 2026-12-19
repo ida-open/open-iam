@@ -53,7 +53,11 @@ Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den 
 
 **Ziel:** Jede Lesung eines Schritts bringt die Urhebermenge aus dem neuesten Stand ihres Trägers mit, für O und N
 gleich; Regelresultate tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl nach
-`SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; ein fehlender Träger liefert die Ersatzmenge. Beim Auslöser
+`SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; ein fehlender Träger liefert die Ersatzmenge. Das gilt ausdrücklich
+auch für die Objektbefehle in `blf-engine`: `UPDATE_OBJECT` vereinigt die Menge der Position `$id` des Zielobjekts,
+gelesen aus ihrem Träger unter der Objektsperre nach dem Wert (`SPEC-402` Nr. 7 d) und f)), mit den Urhebern der
+Wirkung, die der Schritt übergibt; Objektereignis und Audit tragen diese Vereinigung statt allein der `causes` der
+Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung. Beim Auslöser
 `RelationChanged.v2` liest `EventTrigger` die Quelle der Relation als auslösendes Objekt, mit dem Typ aus
 `relationTypeId`, im Stand beim Schritt (`SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c)). So legt es
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) fest; die Sätze stehen in
@@ -87,7 +91,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei
       `RelationChanged.v2` die Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Je Glied ein Fall
       in `blf-process` zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) mit
-      roter Mutation in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+      roter Mutation in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Objektbefehle: Objektereignis und Audit von
+      `UPDATE_OBJECT` tragen die Vereinigung der Menge von `$id` des Zielobjekts mit den Urhebern der Wirkung, die von
+      `CREATE_OBJECT` die Urheber der Wirkung; je ein Fall in `ObjectProcessObjectCommandsTest` mit einem Urheber, der
+      allein in der Menge von `$id` steht, rot unter der Mutation „Handler übernimmt allein die übergebenen Urheber“.
 - [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
@@ -125,11 +132,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Urheber der Wirkung umfassen die nach `SPEC-402` Nr. 7 f) geprüften Stände |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | `RelationChanged.v2` liest die Quelle der Relation als auslösendes Objekt |
 | `blf/core/blf-process/src/test/` | update | Fälle zum Liefer-Punkt „Lesungen“ |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code nennt §3 die Testklassen in `blf-process` und die Matrix der Lesungen (Objekt, Kante, Zuweisungslage ·
-  Träger vorhanden oder fehlend · O und N) mit Erwartung und Mutation je Zelle.
+- Vor dem Code nennt §3 die Testklassen in `blf-process` und `blf-engine` und die Matrix der Lesungen (Objekt, Kante,
+  Zuweisungslage · Träger vorhanden oder fehlend · O und N; Objektbefehl `CREATE_OBJECT` oder `UPDATE_OBJECT`) mit
+  Erwartung und Mutation je Zelle.
 
 ## 4. Trigger
 
@@ -139,7 +149,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegt
 in `done/`; mit ihm stehen `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
 slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert
-`ProcessKernel.kt` oder `ProcessCommandStep.kt` (Ort: die Pläne in `in-progress/`).
+`ProcessKernel.kt`, `ProcessCommandStep.kt` oder `ObjectProcessObjectCommands.kt` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
