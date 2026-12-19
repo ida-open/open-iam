@@ -61,9 +61,9 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 
 **Vorgelegt** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
 [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Proposed`):
-`MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ; die Fälle
-mit roten Mutationen stehen in der Zeile F77 von slice-558 §3. Bis zur Annahme und den Spec-Sätzen startet dieser
-Slice nicht.
+`MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ, mit
+den Urhebern `unknown` und der Bindung der Module nach Objekten des Mandanten; die Fälle mit roten Mutationen stehen
+in der Zeile F77 von slice-558 §3. Bis zur Annahme und den Spec-Sätzen startet dieser Slice nicht.
 
 ## 2. Definition of Done
 
