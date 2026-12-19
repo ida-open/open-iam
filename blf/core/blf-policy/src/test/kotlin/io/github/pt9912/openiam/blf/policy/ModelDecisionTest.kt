@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.ProposedRelation
+import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -104,6 +105,29 @@ class ModelDecisionTest {
         assertEquals(Outcome.ALLOW, outcome(model(tenantRule), request("schema.read", tenant)))
         assertEquals(Outcome.DENY, outcome(model(tenantRule), request("schema.read")))
         assertEquals(Outcome.DENY, outcome(model(readAll), request(resource = tenant)))
+    }
+
+    /**
+     * Eine Regel `{ recordKind }` passt allein auf einen Datensatz derselben Art (SPEC-385 Nr. 1, SPEC-384 Nr. 1);
+     * an einem Datensatz einer anderen Art, an einem Objekt und an der Frage nach dem Mandanten entscheidet sie nicht,
+     * und eine Regel des Mandanten passt nicht auf einen Datensatz.
+     *
+     * @spec SPEC-385 Nr. 1
+     * @spec SPEC-384 Nr. 1 Ressource recordKind
+     */
+    @Test
+    fun `Regel ueber Datensaetze passt allein auf ihre Art`() {
+        val assignRule = rule("assign", "role.assign", resource = mapOf("recordKind" to "ASSIGNMENT"))
+        fun record(kind: RecordKind) =
+            Resource(ResourceKind.RECORD, null, recordKind = kind, recordId = "00000000-0000-4000-8000-000000000061")
+        assertEquals(Outcome.ALLOW, outcome(model(assignRule), request("role.assign", record(RecordKind.ASSIGNMENT))))
+        for (other in listOf(RecordKind.ACCESS_REQUEST, RecordKind.CAMPAIGN)) {
+            assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", record(other))), "$other")
+        }
+        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign")))
+        assertEquals(Outcome.DENY, outcome(model(assignRule), request("role.assign", Resource(ResourceKind.TENANT, null))))
+        val tenantRule = rule("tenant", "schema.read", resource = "TENANT")
+        assertEquals(Outcome.DENY, outcome(model(tenantRule), request("schema.read", record(RecordKind.ASSIGNMENT))))
     }
 
     /**

@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
@@ -114,12 +115,16 @@ internal class ModelPackageReader(
         }
         if (!field.violations.clean(field.path) || resource == null || actions == null || effect == null) return null
         return ModelRule(resource.type?.typeId, actions, attributes?.value, effect, condition?.value,
-            permission?.value, path?.value.orEmpty(), relationTypes?.value, target?.value, process?.value, choices)
+            permission?.value, path?.value.orEmpty(), relationTypes?.value, target?.value, process?.value, choices,
+            resource.record)
     }
 
-    /** Weg der Regel; ohne Wert von `resource` hat er keinen Wert. */
+    /**
+     * Weg der Regel; ohne Wert von `resource` hat er keinen Wert. An einem Datensatz beginnt kein Schritt einer
+     * Relation des Schemas, sodass der erste Schritt ein Verstoß ist.
+     */
     private fun rulePath(field: ModelField, resource: RuleResource?): List<ModelPathStep>? {
-        if (resource != null && resource.type == null) malformed(field.path, "Pfad bei TENANT")
+        if (resource?.kind == RuleResourceKind.Tenant) malformed(field.path, "Pfad bei TENANT")
         val path = relations.path(field, resource?.let { setOfNotNull(it.type?.typeId) })
         return path.takeIf { resource != null }
     }
@@ -263,27 +268,42 @@ internal class ModelPackageReader(
         return if (empty && prohibited == null) null else empty
     }
 
-    /** Ressource einer Regel: [type] ist `null` bei `TENANT`. */
-    private class RuleResource(val type: SchemaSnapshot?)
-
-    private fun ruleResource(resource: ModelField): RuleResource {
-        if (resource.value == JsonValue.Str("TENANT")) return RuleResource(null)
-        resource.only("typeId")
-        return RuleResource(resource.field("typeId") { type(it.text(), it.path) })
+    /** Ressource einer Regel: [type] bei `{ typeId }`, [record] bei `{ recordKind }`, keines bei `TENANT`. */
+    private class RuleResource(val type: SchemaSnapshot?, val record: RecordKind? = null) {
+        val kind: RuleResourceKind = when {
+            record != null -> RuleResourceKind.Record(record)
+            type != null -> RuleResourceKind.Object
+            else -> RuleResourceKind.Tenant
+        }
     }
 
-    private fun actions(field: ModelField, resource: RuleResource?): Set<String> {
-        val supported = when {
-            resource == null -> TENANT_ACTIONS + OBJECT_ACTIONS
-            resource.type == null -> TENANT_ACTIONS
-            else -> OBJECT_ACTIONS
+    /**
+     * `TENANT`, `{ recordKind }` mit einer Art nach SPEC-383 Nr. 2 oder `{ typeId }` mit bekanntem Typ. Ein Objekt mit
+     * `recordKind` und ohne `typeId` ist ein Datensatz; jedes andere Objekt führt allein `typeId`.
+     */
+    private fun ruleResource(resource: ModelField): RuleResource? {
+        if (resource.value == JsonValue.Str("TENANT")) return RuleResource(null)
+        val children = resource.children()
+        if ("recordKind" in children && "typeId" !in children) {
+            return resource.field("recordKind", ::recordKind)?.let { RuleResource(null, it) }
         }
+        resource.only("typeId")
+        return resource.field("typeId") { type(it.text(), it.path) }?.let { RuleResource(it) }
+    }
+
+    /**
+     * Aktionen der Regel; eine Aktion außerhalb von SPEC-383 oder eine, die nicht zur Ressource passt, ist ein Verstoß
+     * an ihrem Eintrag, ohne Wert von `resource` allein eine, die zu keiner Art passt (SPEC-387 Nr. 9 b) (4)).
+     */
+    private fun actions(field: ModelField, resource: RuleResource?): Set<String> {
         val entries = field.list()
         if (entries.isEmpty()) malformed(field.path, "leere Aktionsliste")
         val actions = mutableSetOf<String>()
         for (entry in entries) {
             val action = entry.checked {
-                it.text().also { action -> if (action !in supported) malformed(it.path, "Aktion im Profil unzulässig") }
+                it.text().also { action ->
+                    if (!ModelActions.fitsRule(action, resource?.kind)) malformed(it.path, "Aktion passt nicht")
+                }
             } ?: continue
             if (!actions.add(action)) field.violations.add(REJECTED, entry.path)
         }
@@ -292,7 +312,9 @@ internal class ModelPackageReader(
 
     /** `attributes`; ohne Wert von `resource` oder `actions` entfällt die Attributfrage, und es hat keinen Wert. */
     private fun attributes(field: ModelField, actions: Set<String>?, resource: RuleResource?): Set<String>? {
-        if (actions != null && resource != null && (resource.type == null || !ATTRIBUTE_ACTIONS.containsAll(actions))) {
+        if (actions != null && resource != null &&
+            (resource.type == null || !ModelActions.attributeActions.containsAll(actions))
+        ) {
             malformed(field.path, "Attributfrage erwartet")
         }
         return field.list().mapNotNull { entry ->
@@ -308,16 +330,14 @@ internal class ModelPackageReader(
 
     companion object {
         private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
-        internal val ATTRIBUTE_ACTIONS = setOf("attribute.read", "attribute.write")
-        internal val RELATION_ACTIONS = setOf("relation.create", "relation.delete")
+        private val RELATION_ACTIONS = ModelActions.relationActions
         private val PROCESS_ACTIONS = RELATION_ACTIONS + "attribute.write"
-        internal val OBJECT_ACTIONS =
-            ATTRIBUTE_ACTIONS + RELATION_ACTIONS +
-                setOf("object.read", "object.create", "object.update", "object.delete")
-        internal val TENANT_ACTIONS =
-            setOf("schema.read", "rulepackage.submit", "rulepackage.activate", "policy.model.simulate")
     }
 }
+
+/** Art eines Datensatzes nach SPEC-383 Nr. 2; jede andere ist ein Verstoß am Feld. */
+internal fun recordKind(field: ModelField): RecordKind =
+    RecordKind.entries.firstOrNull { it.name == field.text() } ?: malformed(field.path, "unbekannte Datensatzart")
 
 internal class MissingRelationTarget(val path: String) : RuntimeException(path)
 

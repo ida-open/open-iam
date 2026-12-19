@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -24,7 +25,10 @@ import java.util.UUID
  */
 internal class PolicyLimitExceeded : BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
 
-/** Regel eines Modells; [decimalChoices] sind die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` ihrer Bedingungen. */
+/**
+ * Regel eines Modells; [decimalChoices] sind die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` ihrer Bedingungen. Die
+ * Ressource ist `{ typeId }` mit [typeId], `{ recordKind }` mit [recordKind], ohne beide `TENANT`.
+ */
 internal data class ModelRule(
     val typeId: String?,
     val actions: Set<String>,
@@ -37,6 +41,7 @@ internal data class ModelRule(
     val target: ModelTarget?,
     val process: PolicyProcess?,
     val decimalChoices: Set<Expr> = emptySet(),
+    val recordKind: RecordKind? = null,
 )
 
 internal data class ModelTarget(val typeId: String?, val path: List<ModelPathStep>, val condition: Expr?)
@@ -121,9 +126,15 @@ internal data class ModelRules(
         return if (!prohibited) Outcome.ALLOW else if (reading) Outcome.HIDE else Outcome.DENY
     }
 
-    private fun matchesResource(rule: ModelRule, request: PolicyRequest): Boolean =
-        if (rule.typeId == null) request.resource.kind == ResourceKind.TENANT
-        else rule.typeId == request.resource.typeId
+    /** `{ typeId }` passt bei gleichem Typ, `{ recordKind }` bei einem Datensatz gleicher Art (SPEC-385 Nr. 1). */
+    private fun matchesResource(rule: ModelRule, request: PolicyRequest): Boolean {
+        val resource = request.resource
+        return when {
+            rule.recordKind != null -> resource.kind == ResourceKind.RECORD && resource.recordKind == rule.recordKind
+            rule.typeId == null -> resource.kind == ResourceKind.TENANT
+            else -> rule.typeId == resource.typeId
+        }
+    }
 }
 
 private data class ModelInputs(val identity: UUID?, val targetType: String?, val values: ModelValues)
