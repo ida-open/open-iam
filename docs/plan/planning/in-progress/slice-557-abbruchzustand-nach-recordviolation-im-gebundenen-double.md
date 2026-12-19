@@ -12,9 +12,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (Scope);
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (Fortsetzung nach `POLICY_UNAVAILABLE`);
 [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) Nr. 3.
 
-**Berührte Spec-Stellen:** `SPEC-446` Nr. 3 g) (gelesen) · `SPEC-441` Nr. 9 (Vertragsfälle der Persistenz-Ports).
+**Berührte Spec-Stellen:** geändert: `SPEC-441` Nr. 2 a) mit (1) und Nr. 9 (`PERS-CT-28`, Absatz nach der Tabelle) ·
+`SPEC-388` Nr. 7 e) · Historie; in der DoD zitiert, gelesen: `SPEC-446` Nr. 3 g) · `SPEC-236` Nr. 8 c) · `SPEC-237`
+Nr. 4 · `SPEC-299` Nr. 2 d) (3).
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-557
 
@@ -123,6 +127,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `PseudonymViolationTest.kt`, `ContractGateTest.kt`, `ContractViolationTest.kt`, `RecordProbeTest.kt`, `MemoryLockAbortTest.kt` neu (`blf-testing`, Test-Task) | update | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP` färbt jetzt auch `VLT-CT-02` rot; `PERS-CT-28` in den Listen von `record-store`, `relation-store`, `counter-store` und `recalculation-store`, als Teil-Fall in allen vier und in den Mengen der roten Fälle; Aufbau mit `writeFaults`; Bindung an `MemoryLocks.acquire`: zweite Transaktion hält h1, die Uhr überschreitet die Frist, `CONFLICT` nach dem Schreiben von d1 gefangen, Ausnahme ohne Fehlercode, d1 nicht festgeschrieben |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt`, `MemoryCounterAndCommandStore.kt`, `MemoryRecalculationStoreJobs.kt`, `MemoryRecalculationStands.kt`, `Defect.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation`, nach `StoreViolation` von `ObjectStore` und `RelationStore`, nach dem Fehler der Datenhaltung, den `failNextWrite` auslöst, nach einer nicht gewährten Sperre und nach jedem selbst gemeldeten `CONFLICT` des Zählers, der Aufträge und der Berechnungsstände, nicht nach der `StoreViolation` des Tresors; das Double setzt `ContractWriteFaults` um; Defekt `ABORT_NOT_KEPT` färbt `PERS-CT-28` in allen vier Aufbauten rot |
 | Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update | Menge nach dem Messbefehl, vor dem Code in §3 genannt; sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter. Gemessen beim Start (2026-12-19, `main` f19065cf5): kein Testquelltext trifft; der vierte Treffer, `MemoryObjectVault.kt` (`testFixtures`), fängt die `StoreViolation` des Tresors, die die Transaktion nicht abbricht (`SPEC-237` Nr. 4), und bleibt |
+| `spec/specification.md` (`SPEC-441` Nr. 2 a) mit (1) und Nr. 9, `SPEC-388` Nr. 7 e), Historie) | update | Abbruch auch nach selbst gemeldetem `CONFLICT`, Ausführungen 3 und 5 bis 7 von `PERS-CT-28`, Tests der Bindung, Fortsetzung nach `POLICY_UNAVAILABLE` (Satztabelle unten) |
+| `harness/README.md` §Sensors, `harness/sensors/integration-test.md` | update | Zeile und Beschreibung von `make integration-test-blf-persistence-postgresql` nennen `PERS-CT-28` und die Fälle der Frist (`AGENTS.md` §4) |
+| `stempel/` | update | Stempel aus `make test`, `make gates` und den Integrationseinheiten von Persistenz, Archiv und Keycloak-Connector |
 
 **Satztabelle** (Architect, 2026-12-19, nach dem Spec-Commit zu den Fragen des Baus, nachgezogen nach dem Review
 `docs/reviews/2026-12-19-slice-557-review-spec.md`; Stellen in `SPEC-441`, wo nicht anders genannt):
