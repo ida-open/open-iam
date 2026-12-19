@@ -26,8 +26,10 @@ class PostgresPolicyDataSource internal constructor(
     private val types = snapshots.map { it.typeId }.toSet()
     private val relationTypes = snapshots.flatMap { it.relationDefinitions }.map { it.relationId }.toSet()
 
+    /** Nach dem Abbruch der Transaktion endet `view` mit einer `IllegalStateException` (SPEC-441 Nr. 2 a)). */
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView {
         if (tx.scope != scope) throw ScopeViolation()
+        (tx as? JdbcTransaction)?.requireOpen()
         return View(tx, restricted)
     }
 

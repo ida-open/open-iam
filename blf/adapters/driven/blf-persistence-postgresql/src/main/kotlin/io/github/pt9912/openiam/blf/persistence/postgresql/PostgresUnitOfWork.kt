@@ -6,15 +6,14 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
 import java.lang.reflect.Proxy
-import java.sql.CallableStatement
 import java.sql.Connection
-import java.sql.DatabaseMetaData
-import java.sql.PreparedStatement
-import java.sql.ResultSet
 import java.sql.SQLException
-import java.sql.Statement
+import java.sql.SQLFeatureNotSupportedException
+import java.sql.Wrapper
 
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
@@ -138,12 +137,12 @@ class PostgresUnitOfWork private constructor(
 
 /**
  * Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. Sie ist abgebrochen ([aborted], SPEC-441
- * Nr. 2 a)), auch wenn `work` den Fehler fängt, nach einer `SQLException` an der Verbindung, einer Anweisung oder einem
- * Ergebnis (daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet
- * ([aborting]), und wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet. Was der
- * Lesegang bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (SPEC-388 Nr. 7 e)).
- * Danach erreicht keine Operation die Datenhaltung: [connectionFor], [withinPolicyBudget] und jede Anweisung über eine
- * schon übergebene Verbindung enden mit einer `IllegalStateException`.
+ * Nr. 2 a)), auch wenn `work` den Fehler fängt: nach einer `SQLException` aus einem beobachteten Objekt ([observe];
+ * daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet ([aborting]), und
+ * wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet. Was der Lesegang bis zum
+ * Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (SPEC-388 Nr. 7 e)). Danach enden
+ * [connectionFor], [withinPolicyBudget] und jeder Aufruf an einem beobachteten Objekt außer dem Schließen mit einer
+ * `IllegalStateException`, ohne die Verbindung zu erreichen.
  */
 internal class JdbcTransaction(
     override val scope: TransactionScope,
@@ -160,7 +159,9 @@ internal class JdbcTransaction(
     var aborted = false
         private set
 
-    private val observed: Connection by lazy(LazyThreadSafetyMode.NONE) { observe(Connection::class.java, connection) }
+    private val observed: Connection by lazy(LazyThreadSafetyMode.NONE) {
+        Connection::class.java.cast(observe(listOf(Connection::class.java), connection))
+    }
 
     fun requireOpen() = check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
 
@@ -198,39 +199,64 @@ internal class JdbcTransaction(
     }
 
     /**
-     * Reicht jeden Aufruf an [target] weiter; eine `SQLException` bricht die Transaktion ab. Anweisungen, Ergebnisse
-     * und Metadaten, die der Aufruf liefert, werden ebenso beobachtet. Anweisung und Savepoint entstehen, und eine
-     * Anweisung führt aus, allein in einer Transaktion, die nicht abgebrochen ist.
+     * Reicht jeden Aufruf an [target] weiter, beobachtete Argumente als ihr Ziel. Endet er mit einer `SQLException`,
+     * ist die Transaktion abgebrochen. Ein Ergebnis, das eine Schnittstelle aus `java.sql` trägt (Anweisung, Ergebnis,
+     * Metadaten aller Art, Array, LOB, Savepoint, auch über `unwrap` und `getObject`), wird ebenso beobachtet; die
+     * Verbindung selbst ist [observed]. `unwrap` auf einen Typ außerhalb von `java.sql` ist abgewiesen. Nach dem
+     * Abbruch endet jeder Aufruf außer [RELEASING] und den Methoden von `Object` mit einer `IllegalStateException`.
      */
-    private fun <T> observe(type: Class<T>, target: T): T =
-        type.cast(Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, arguments ->
-            val reaches = if (target is Connection) method.name in REACHING else method.name.startsWith("execute")
-            if (reaches) requireOpen()
+    private fun observe(types: List<Class<*>>, target: Any): Any =
+        Proxy.newProxyInstance(types.first().classLoader, types.toTypedArray(), Observer(target))
+
+    private inner class Observer(val target: Any) : InvocationHandler {
+        override fun invoke(proxy: Any, method: Method, arguments: Array<out Any?>?): Any? {
+            if (method.declaringClass != Any::class.java && method.name !in RELEASING) requireOpen()
+            val values = arguments.orEmpty().map(::unobserved).toTypedArray()
+            if (method.name == "unwrap") requireSql(values.single() as Class<*>)
             val result = try {
-                method.invoke(target, *(arguments ?: emptyArray()))
+                method.invoke(target, *values)
             } catch (failure: InvocationTargetException) {
                 val cause = failure.targetException
                 if (cause is SQLException) aborted = true
                 throw cause
             }
-            observed(method.returnType, result)
-        })
+            return observed(result)
+        }
+    }
 
-    private fun observed(type: Class<*>, result: Any?): Any? = when {
+    private fun observed(result: Any?): Any? = when {
         result == null -> null
         result is Connection -> observed
-        type == CallableStatement::class.java -> observe(CallableStatement::class.java, result as CallableStatement)
-        type == PreparedStatement::class.java -> observe(PreparedStatement::class.java, result as PreparedStatement)
-        type == Statement::class.java -> observe(Statement::class.java, result as Statement)
-        type == ResultSet::class.java -> observe(ResultSet::class.java, result as ResultSet)
-        type == DatabaseMetaData::class.java -> observe(DatabaseMetaData::class.java, result as DatabaseMetaData)
-        else -> result
+        else -> SQL_INTERFACES.get(result.javaClass).takeIf { it.isNotEmpty() }?.let { observe(it, result) } ?: result
+    }
+
+    private fun unobserved(argument: Any?): Any? {
+        if (argument == null || !Proxy.isProxyClass(argument.javaClass)) return argument
+        return (Proxy.getInvocationHandler(argument) as? Observer)?.target ?: argument
+    }
+
+    private fun requireSql(type: Class<*>) {
+        if (!isSql(type)) throw SQLFeatureNotSupportedException("unwrap auf ${type.name} ist abgewiesen")
     }
 
     private companion object {
-        val REACHING = setOf(
-            "createStatement", "prepareStatement", "prepareCall", "setSavepoint", "rollback", "releaseSavepoint",
-        )
+        val RELEASING = setOf("close", "isClosed", "free")
+
+        fun isSql(type: Class<*>) = type.isInterface && type.packageName == "java.sql"
+
+        /** Die Schnittstellen aus `java.sql`, die eine Klasse trägt, ohne `Wrapper`; je Klasse einmal bestimmt. */
+        val SQL_INTERFACES = object : ClassValue<List<Class<*>>>() {
+            override fun computeValue(type: Class<*>): List<Class<*>> {
+                val found = LinkedHashSet<Class<*>>()
+                val open = ArrayDeque<Class<*>>()
+                generateSequence(type) { it.superclass }.forEach { open.addAll(it.interfaces) }
+                while (open.isNotEmpty()) {
+                    val next = open.removeFirst()
+                    if (found.add(next)) open.addAll(next.interfaces)
+                }
+                return found.filter { isSql(it) && it != Wrapper::class.java }
+            }
+        }
     }
 }
 

@@ -143,9 +143,9 @@ class PostgresRecordQueryTest {
     }
 
     /**
-     * Bindung des Abbruchs an `find` mit Sperre: Die Schlüssel ändern sich bei jedem der drei Versuche, `find` meldet
-     * `CONFLICT`, `work` fängt es und kehrt normal zurück. `execute` endet mit einer Ausnahme ohne Fehlercode, und die
-     * Verbindung sieht kein `commit`.
+     * Bindung des Abbruchs an `find` mit Sperre: `work` schreibt den Satz w, danach ändern sich die Schlüssel bei jedem
+     * der drei Versuche, `find` meldet `CONFLICT`, `work` fängt es und kehrt normal zurück. `execute` endet mit einer
+     * Ausnahme ohne Fehlercode, und die Verbindung sieht kein `commit`: Auch w ist nicht festgeschrieben.
      *
      * @spec SPEC-441 Nr. 2 a)
      * @spec SPEC-441 Nr. 9
@@ -153,11 +153,17 @@ class PostgresRecordQueryTest {
     @Test
     fun `instabile gesperrte Seite bricht die Transaktion ab, auch wenn work das CONFLICT faengt`() {
         val events = mutableListOf<String>()
-        expectKey()
+        expectConstraintName()
         expectColumns()
+        expectKey()
+        sql.expectAdvisory("pg_advisory_xact_lock", "rot w")
+        sql.expectUpdate(
+            "INSERT INTO $TABLE (tenant_id, id, group_key, rank) VALUES (?, ?, ?, ?)", listOf("rot", "w", "team", 1L), 1,
+        )
         repeat(3) { expectAttempt("a", "b") }
         assertThrows<IllegalStateException> {
             PostgresUnitOfWork({ connection(events) }).execute(TransactionScope.Tenant(tenant)) { transaction ->
+                store.insert(transaction, tenant, TABLE, record("w", "team", 1))
                 val conflict = assertThrows<TransactionFailed> {
                     store.find(transaction, tenant, TABLE, RecordQuery(limit = 2, lock = LockMode.SHARED))
                 }
@@ -232,6 +238,13 @@ class PostgresRecordQueryTest {
     private fun expectIndex() {
         sql.expectQuery(INDEX_SQL, listOf(TABLE, INDEX),
             RecordRowsProbe(emptyList(), listOf(listOf("tenant_id"), listOf("group_key"), listOf("rank"))))
+    }
+
+    private fun expectConstraintName() {
+        sql.expectQuery(
+            "SELECT conname FROM pg_constraint WHERE conrelid = to_regclass(?) AND contype = 'p'",
+            listOf(TABLE), RecordRowsProbe(emptyList(), listOf(listOf("probe_pk"))),
+        )
     }
 
     private fun expectKey() {

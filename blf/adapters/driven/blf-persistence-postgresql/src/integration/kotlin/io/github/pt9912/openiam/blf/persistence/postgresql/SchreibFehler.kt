@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.testing.ContractWriteFaults
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import java.sql.CallableStatement
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
@@ -12,9 +13,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Fehlerinjektion am Schreiben (SPEC-087, `ContractWriteFaults`): [verbindung] ist die Quelle der Verbindungen zur
- * Datenbank [url]. Nach `failNextWrite` setzt die nächste Anweisung, die eine Verbindung dieser Quelle ausführt, vorher
- * `SET TRANSACTION READ ONLY` in ihrer Transaktion. PostgreSQL weist das nächste Schreiben dieser Transaktion selbst mit
- * SQLState `25006` ab und bricht sie ab; die folgende Transaktion ist wieder regulär.
+ * Datenbank [url]. Nach `failNextWrite` setzt die nächste Anweisung, die eine Verbindung dieser Quelle ausführt,
+ * vorher `SET TRANSACTION READ ONLY` in ihrer Transaktion. PostgreSQL weist das nächste Schreiben dieser Transaktion
+ * selbst mit SQLState `25006` ab und bricht sie ab; die folgende Transaktion ist wieder regulär.
  */
 internal class SchreibFehler(private val url: String) : ContractWriteFaults {
     private val scharf = AtomicBoolean(false)
@@ -25,6 +26,7 @@ internal class SchreibFehler(private val url: String) : ContractWriteFaults {
         val verbindung = DriverManager.getConnection(url)
         return Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Connection::class.java)) { _, methode, argumente ->
             when (val ergebnis = aufrufen(verbindung, methode, argumente)) {
+                is CallableStatement -> anweisung(CallableStatement::class.java, ergebnis, verbindung)
                 is PreparedStatement -> anweisung(PreparedStatement::class.java, ergebnis, verbindung)
                 is Statement -> anweisung(Statement::class.java, ergebnis, verbindung)
                 else -> ergebnis
