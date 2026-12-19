@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.109.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.110.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-17
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-19
 
 ---
 
@@ -1379,7 +1379,8 @@ nachvollziehbar auditierbar.
   Änderung ihrer Konfiguration (LH-FA-45 k)), das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`)
   und die Zustimmung zu ihrem gemeinsamen Aufheben (LH-FA-55 e)), das Ändern oder Entfernen eines fälligen
   Austrittsdatums (LH-FA-48 d)), das Bestätigen ruhender Beziehungen und Stellungen (LH-FA-32), das Bestätigen eines
-  unbestimmten berechneten Werts (LH-FA-50 l)), das Zuordnen oder Ausnehmen eines Kontos in der Bestandsaufnahme
+  unbestimmten berechneten Werts (LH-FA-50 l)), das Vorlegen und Freigeben der Bestätigung von Angaben mit nicht
+  feststellbarem Auslöser (LH-FA-50 m)), das Zuordnen oder Ausnehmen eines Kontos in der Bestandsaufnahme
   (LH-FA-46), das Anfordern, Zustimmen und Ablehnen beim zustimmungspflichtigen Zuordnen, Ändern und Lösen eines
   Principals (LH-FA-24 f)), das Festlegen einer Vertretung (LH-FA-39 l)), das Bestätigen, eine Identität trotz nicht
   bestätigt deaktivierter Konten an entfernten Zielen zu löschen (LH-FA-02), das Freigeben zurückgehaltener Aufträge
@@ -1415,13 +1416,14 @@ nachvollziehbar auditierbar.
   aktivierte Berechtigungsmodell ändern sich allein über ihre Anwendungsfälle mit deren Bedingungen. Kein anderer Weg,
   auch nicht die Objektverwaltung (LH-FA-02), umgeht sie.
 - m) Offene Änderungen Gesperrter und Ausgetretener: Eine offene Änderung einer Rolle (LH-FA-38 f)), eines
-  Zugriffsangebots (LH-FA-52 b)), der Abbildung oder Erstübernahme eines Ziels (LH-FA-05 l)) und der Konfiguration einer
-  führenden Quelle (LH-FA-45 k)) wird nicht freigegeben, solange die vorlegende Person unter Sicherheitssperre steht
-  oder ausgetreten ist; ein fälliger, noch nicht vollzogener Austritt zählt als Austritt. Die Freigabe wird mit einer
-  eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert, die Änderung bleibt offen, und Ablehnen und
-  Zurückziehen bleiben möglich. Ebenso wird dem Start einer Rezertifizierungskampagne (LH-FA-42 h)) nicht zugestimmt,
-  solange die anlegende oder die vorlegende Person so gesperrt oder ausgetreten ist. Maßgeblich ist der Zeitpunkt der
-  Freigabe bzw. Zustimmung. Wo die Identitätsverwaltung nicht eingebunden ist, gilt das nicht.
+  Zugriffsangebots (LH-FA-52 b)), der Abbildung oder Erstübernahme eines Ziels (LH-FA-05 l)), der Konfiguration einer
+  führenden Quelle (LH-FA-45 k)) und eine vorgelegte Bestätigung nach LH-FA-50 m) wird nicht freigegeben, solange die
+  vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ein fälliger, noch nicht vollzogener Austritt
+  zählt als Austritt. Die Freigabe wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und
+  auditiert, die Änderung bzw. Bestätigung bleibt offen, und Ablehnen und Zurückziehen bleiben möglich. Ebenso wird dem
+  Start einer Rezertifizierungskampagne (LH-FA-42 h)) nicht zugestimmt, solange die anlegende oder die vorlegende Person
+  so gesperrt oder ausgetreten ist. Maßgeblich ist der Zeitpunkt der Freigabe bzw. Zustimmung. Wo die
+  Identitätsverwaltung nicht eingebunden ist, gilt das nicht.
 - n) Audit einer Abweisung: Verlangt eine Anforderung für eine abgewiesene Operation ein Audit-Ereignis und kann es
   nicht erfasst werden, hat die Operation keine Wirkung, und die Antwort nennt statt der fachlichen Fehlerkennung eine
   Fehlerkennung der Datenhaltung. Eine Verarbeitung ohne Aufrufer wird wiederholt. Nicht zugesagt ist das Ereignis, wenn
@@ -5538,22 +5540,25 @@ Beziehungen und Bedingungen entscheidet.
   was die Verarbeitung allein wegen dessen Aktivierung bewirkt, sofern zwei verschiedene Personen mit Identität es
   unterschrieben haben; über Zugriffsanfragen, die daraus entstehen, entscheidet er weiterhin nicht. Dasselbe gilt für
   Vorlegende und Freigebende einer Änderung der Abbildung oder der Erstübernahme eines Ziels (LH-FA-05 l)), für das, was
-  die Verarbeitung allein wegen ihrer Freigabe bewirkt. Das Zusammenwirken solcher Zuweisungen, Aktivierungen und
-  Zieländerungen untereinander und mit vorhandenen Angaben hebt keine dieser Ausnahmen auf, und das Ergebnis hängt,
-  außer im unten nicht zugesagten Fall, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als
-  auslösende Person. Nicht zugesagt ist, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst
-  gepflegten Attribut zusammen mit der genehmigten Rolle folgt. Nicht zugesagt ist ferner, dass vom Zeitpunkt der
-  Verarbeitung unabhängig ist, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt, wenn
-  ein Prozess auf einen berechneten Wert reagiert, in den selbst gesetzte Angaben gemeinsam eingehen, oder eine frühere
-  eigene Änderung nicht auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie
-  auch dann nicht. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein
-  Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
-  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung
-  (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das
-  Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es
-  genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61
-  k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden
-  und heben kein Verbot auf.
+  die Verarbeitung allein wegen ihrer Freigabe bewirkt. Ebenso gilt eine Person, deren Handlung an einer Angabe sich
+  nicht feststellen lässt, nach der Bestätigung der Angabe (m)) für das, was die Verarbeitung aus den bestätigten Werten
+  bewirkt, weder als auslösende Person noch als Handelnde nach h); Vorlegende und Freigebende der Bestätigung gelten
+  dafür als auslösende. Das Zusammenwirken solcher Zuweisungen, Aktivierungen, Zieländerungen und Bestätigungen
+  untereinander und mit vorhandenen Angaben hebt keine dieser Ausnahmen auf, und das Ergebnis hängt, außer im unten
+  nicht zugesagten Fall, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als auslösende Person.
+  Nicht zugesagt ist, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst gepflegten Attribut
+  zusammen mit der genehmigten Rolle folgt. Nicht zugesagt ist ferner, dass vom Zeitpunkt der Verarbeitung unabhängig
+  ist, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt, wenn ein Prozess auf einen
+  berechneten Wert reagiert, in den selbst gesetzte Angaben gemeinsam eingehen, oder eine frühere eigene Änderung nicht
+  auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann nicht. Wer
+  eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle
+  noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein
+  Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht
+  keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das Anwenden des
+  Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es genügt die
+  Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61 k) und ein
+  Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden und heben
+  kein Verbot auf.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -5593,6 +5598,26 @@ Beziehungen und Bedingungen entscheidet.
   etwas gewinnt. Das Bestätigen ist eine entscheidende Handlung (LH-FA-06 j)), und h) gilt für die bestätigende Person
   selbst. Vorher zeigt das Framework ihr den Wert; haben sich seine Eingaben seither geändert, wird die Bestätigung
   abgewiesen. Sie ist ohne Attributwerte auditiert, und die unbestimmten Werte sind für Berechtigte abrufbar.
+- m) Nicht feststellbarer Auslöser: Lässt sich für eine Angabe nicht feststellen, wessen Handlungen sie bewirkt haben
+  (ein Attribut oder das Bestehen eines Objekts, eine Beziehung, ein vorgemerkter Zugriff, die Zuweisungen einer
+  Identität, ihre Verknüpfung mit einer führenden Quelle nach LH-FA-45, die Zugriffsangebote einer Beziehungsart nach
+  LH-FA-52 oder das Ende des Schutzes eines Merkmals nach LH-FA-05 j)), etwa für Angaben, die schon vor der
+  Inbetriebnahme bestanden, oder für Änderungen, deren Urheber mit einem Restore (LH-QA-08) verloren sind, kann jede
+  Person auslösend sein (g)). Zwei Personen können diese Angaben gemeinsam bestätigen, je Objekt alle zusammen, bei
+  Zugriffsangeboten die einer Beziehungsart, beim Schutz den eines Merkmals: Eine legt die Bestätigung vor, ein Security
+  Officer einer anderen Person (LH-FA-06 k)) gibt sie frei. Beide sind berechtigt (Deny-by-default, LH-FA-06) und dürfen
+  alles lesen, was das Framework ihnen dafür zeigt; keine ist die Person einer Identität, die das Objekt ist, die an
+  einer gezeigten Beziehung oder einem gezeigten vorgemerkten Zugriff beteiligt ist oder die als Verantwortliche eines
+  gezeigten Zugriffsangebots benannt ist. Beim Schutz eines Merkmals ist keine die Person einer Identität, die das
+  Merkmal trägt. Vorher zeigt das Framework die Angaben, ihre gespeicherte Geschichte und dass ihr früherer Auslöser
+  nicht feststellbar ist; haben sie sich seit der Vorlage geändert, wird die Freigabe abgewiesen. Mit der Freigabe
+  gelten Vorlegende und Freigebende für die bestätigten Werte als auslösende Personen, die nicht feststellbaren nicht
+  mehr (g)); eine nicht feststellbare auslösende Person kann dadurch ein Recht, eine Rolle, ein Konto oder eine
+  Zuordnung in einem Ziel gewinnen. Für einen früheren Wert bleibt der Auslöser nicht feststellbar. Vorlegen und
+  Freigeben sind entscheidende Handlungen (LH-FA-06 j)) und ohne Attributwerte auditiert; die Angaben mit nicht
+  feststellbarem Auslöser sind für Berechtigte abrufbar. Ohne Bestätigung bleibt der Auslöser nicht feststellbar. Den
+  Auslöser einer Sicherheitssperre (LH-FA-32, LH-FA-55 b) und e)) bestimmt m) nicht; eine Sperre heben allein die Wege
+  nach LH-FA-32 und LH-FA-55 e) auf.
 
 **Akzeptanzkriterien:**
 
@@ -5727,6 +5752,32 @@ Beziehungen und Bedingungen entscheidet.
   die unbeteiligte Person den Wert bestätigen, die letzte auch nach einer zwischenzeitlichen Änderung der Eingaben.
   Dann: greift bis dahin das Verbot; die ersten beiden und die veraltete Bestätigung werden abgewiesen und auditiert,
   die aktuelle übernimmt den Wert.
+- **Boundary (nicht feststellbarer Auslöser):** Gegeben: Eine Identität X der Person P besteht seit vor der
+  Inbetriebnahme; wer ihre Beziehungen bewirkt hat, lässt sich nicht feststellen. Nach der Inbetriebnahme entstehen eine
+  Gruppe und eine Rolle ohne Genehmigungspflicht, und eine berechtigte Person R ohne Identität an X nimmt X in die
+  Gruppe auf; die Mitgliedschaft ist eine Beziehung, die von X ausgeht. Ein Prozess weist Mitgliedern der Gruppe die
+  Rolle zu; Q ist berechtigt, S ist Security Officer, beide ohne Identität an X oder an der Gruppe. Wenn: der Prozess
+  vor der Bestätigung läuft, Q die Angaben von X vorlegt, S sie freigibt und der Prozess erneut läuft. Dann: erhält X
+  vor der Bestätigung keine Rolle und danach die Rolle; die Vorschau zeigte die gespeicherte Geschichte und den nicht
+  feststellbaren früheren Auslöser; Vorlage und Freigabe stehen mit Q und S, ohne Attributwerte, im Audit.
+- **Negative (Bestätigung durch Betroffene oder dieselbe Person):** Gegeben: Der Fall von „Boundary (nicht
+  feststellbarer Auslöser)“; Q2 ist ein weiterer Principal der Person von Q mit der Systemrolle, P ist berechtigt, T ist
+  Security Officer und Person einer Identität, auf die eine Beziehung von X zeigt, und U ist berechtigt, aber kein
+  Security Officer. Wenn: Q vorlegt und Q2 freigibt, P vorlegt oder freigibt, T freigibt, U freigibt, eine Person ohne
+  die Berechtigung vorlegt, Q vorlegt und danach gesperrt wird und S freigibt, oder Q vorlegt, die Mitgliedschaft danach
+  geändert wird und S freigibt. Dann: wird jede dieser Handlungen abgewiesen und auditiert; der Auslöser der Angaben von
+  X bleibt nicht feststellbar, und X erhält keine Rolle. Gegenprobe: Eine Umsetzung, die allein Principals vergleicht
+  oder die Angaben bei der Freigabe nicht erneut vergleicht, lässt den Nachweis fehlschlagen.
+- **Negative (früherer Wert):** Gegeben: Ein Attribut von X mit nicht feststellbarem Auslöser, aus dessen Wert A ein
+  Prozess X eine Rolle zuweist; ein Ereignis zu A, danach ändert eine andere Person den Wert auf B, und zwei Personen
+  bestätigen B. Wenn: der Prozess zum Ereignis mit A arbeitet. Dann: weist er X aus A keine Rolle zu. Gegenprobe: Eine
+  Umsetzung, die die Bestätigung auf jeden Wert des Attributs anwendet, lässt den Nachweis fehlschlagen.
+- **Negative (Sicherheitssperre):** Gegeben: Eine Identität X steht nach einem Restore unter Sicherheitssperre, deren
+  Angabe zum Auslöser ungültig ist (LH-FA-55 e)); ihre übrigen Angaben haben einen nicht feststellbaren Auslöser. Wenn:
+  zwei Personen die Angaben von X nach m) bestätigen. Dann: bleibt die Sperre bestehen, und ihr Auslöser gilt weiter als
+  nicht prüfbar; die Sperre heben allein zwei Security Officer verschiedener Personen nach LH-FA-55 e) gemeinsam auf.
+  Gegenprobe: Eine Umsetzung, die mit der Bestätigung die Sperre oder ihre Angabe zum Auslöser ändert, lässt den
+  Nachweis fehlschlagen.
 - **Boundary (eigene genehmigte Anfrage):** Gegeben: Eine Person beantragt für sich eine Rolle, eine andere genehmigt;
   ein Prozess gibt jeder Person mit dieser Rolle eine Rolle ohne Genehmigungskennzeichen, und ein berechneter Wert aus
   den Rollen verlangt eine Zuordnung im Ziel. Wenn: die Zuweisung ausgeführt wird, auch in einem zweiten Fall, in dem
@@ -7660,7 +7711,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-vertretung"></a>Vertretung | Befristet festgelegte andere Person, die für eine genehmigende oder prüfende Person Zugriffsanfragen entscheidet und rezertifiziert (LH-FA-39 l)); davon verschieden ist die benannte Vertretung des Security Officers |
 | <a id="glossar-verwaistes-konto"></a>Verwaistes Konto | Konto in einem Ziel, das das System nicht verwaltet und dessen Abgleichsmerkmal keine Identität trifft (LH-FA-46) |
 | <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems nachweislich angelegt hat (LH-FA-05 k)) oder die das System nach der Erstübernahme (durch einen Auftrag oder auf Anforderung, LH-FA-46) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
-| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32); ist die Angabe zu ihrem Auslöser nach einem Restore ungültig oder fehlt ihr Schlüssel endgültig, heben zwei Security Officer verschiedener Personen sie gemeinsam auf, und ob einer von ihnen der Auslöser ist, bleibt dann ungeprüft; bei einem nur zeitweise nicht erreichbaren Schlüssel wird das Aufheben bis zu seiner Rückkehr abgewiesen (LH-FA-55 e)). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung und das Einschalten der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)), und über einen Provisionierungsauftrag zu einer Identität der eigenen Person entscheidet niemand selbst (LH-FA-05 d)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage und weist die nur durch sie zulässige Rolle nicht zu (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Dem Start einer Rezertifizierungskampagne mit automatischem Entzug stimmt eine andere Person als die anlegende und die vorlegende zu (LH-FA-42 h)). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
+| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32); ist die Angabe zu ihrem Auslöser nach einem Restore ungültig oder fehlt ihr Schlüssel endgültig, heben zwei Security Officer verschiedener Personen sie gemeinsam auf, und ob einer von ihnen der Auslöser ist, bleibt dann ungeprüft; bei einem nur zeitweise nicht erreichbaren Schlüssel wird das Aufheben bis zu seiner Rückkehr abgewiesen (LH-FA-55 e)). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung und das Einschalten der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)), die Bestätigung von Angaben mit nicht feststellbarem Auslöser ein Security Officer einer anderen Person als der vorlegenden, und keine der beiden ist die Person einer Identität an diesen Angaben (LH-FA-50 m)), und über einen Provisionierungsauftrag zu einer Identität der eigenen Person entscheidet niemand selbst (LH-FA-05 d)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage und weist die nur durch sie zulässige Rolle nicht zu (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Dem Start einer Rezertifizierungskampagne mit automatischem Entzug stimmt eine andere Person als die anlegende und die vorlegende zu (LH-FA-42 h)). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
 | <a id="glossar-vorgesetzte"></a>Vorgesetzte | Höchstens eine Identität der Art `PERSON` desselben Mandanten, die einer Identität zugeordnet ist und für eine Rolle genehmigen kann; ausgetreten, `DELETED` oder gelöscht ist sie nicht wirksam, nach einer Rückkehr erst wieder mit Bestätigung; bei einer Dienstidentität tritt an ihre Stelle die Vorgesetzte der verantwortlichen Identität (LH-FA-47, LH-FA-49) |
 | <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
 | <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
@@ -7806,3 +7857,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.108.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 erhält „Negative (Bedingungen jeder Zustimmung)“; e) nennt als Grenze, dass keine zwei Personen die Bedingungen erfüllen; LH-FA-06 j) nennt die Zustimmung zum gemeinsamen Aufheben als entscheidende Handlung; LH-FA-32 nennt die Grenze, dass der Auslöser beim gemeinsamen Aufheben ungeprüft bleibt | Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“ |
 | 0.109.0 | 2026-12-17 | Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre: Der Ausweg mit zwei Security Officern verschiedener Personen gilt allein bei ungültiger Angabe zum Auslöser oder endgültig fehlendem Schlüssel, endgültig fehlend, wenn die Schlüsselverwaltung erreichbar ist und ihn nicht mehr führt; ist die Schlüsselverwaltung nicht erreichbar, wird das Aufheben durch einen wie durch zwei Security Officer ohne Zustandsänderung, auditiert und mit einer Fehlerkennung abgewiesen, nach der der Aufruf wiederholt werden darf, und nach ihrer Rückkehr gilt die Regel für eine prüfbare Angabe (LH-FA-55 e)); neue Kriterien „Negative (Schlüssel zeitweise nicht erreichbar)“ und „Boundary (Schlüssel wieder erreichbar)“, „Negative (Auslöser nicht prüfbar)“ und „Boundary (gemeinsames Aufheben)“ auf ungültige Angabe und endgültig fehlenden Schlüssel beschränkt; Folgeänderungen in LH-FA-32 (`SECURITY_HOLD`), LH-QA-32 (Pflichtfall) und im Glossar (Vier-Augen-Regel, dort auch die Grenze des ungeprüften Auslösers) | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
 | 0.109.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 e) nennt ausdrücklich, dass weder Zeitablauf noch die Zahl der Versuche aus dem Ausfall ein endgültiges Fehlen machen, und verweist nicht mehr auf das Stratum darunter; neues Kriterium „Negative (Ausfall ohne Frist)“; „Boundary (gemeinsames Aufheben)“ verlangt je Fall einen Lauf | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
+| 0.110.0 | 2026-12-19 | Angaben mit nicht feststellbarem Auslöser: Eine berechtigte Person legt die Bestätigung der Angaben eines Objekts, der Zugriffsangebote einer Beziehungsart bzw. des Schutzes eines Merkmals vor, ein Security Officer einer anderen Person gibt sie frei, beide nicht betroffen; danach gelten sie für die bestätigten Werte als auslösende Personen, und die nicht feststellbaren weder als auslösende noch als Handelnde nach h); für frühere Werte bleibt der Auslöser nicht feststellbar (LH-FA-50 m), neue Ausnahme in g)); beim Schutz eines Merkmals ist keine der beiden die Person einer Identität, die das Merkmal trägt; Vorlegen und Freigeben sind entscheidende Handlungen (LH-FA-06 j)), eine vorgelegte Bestätigung einer gesperrten oder ausgetretenen Person wird nicht freigegeben (LH-FA-06 m)); den Auslöser einer Sicherheitssperre bestimmt die Bestätigung nicht; neue Kriterien „Boundary (nicht feststellbarer Auslöser)“, „Negative (Bestätigung durch Betroffene oder dieselbe Person)“, „Negative (früherer Wert)“ und „Negative (Sicherheitssperre)“; Folgeänderung im Glossar (Vier-Augen-Regel) | Änderung „Bestätigung von Angaben mit nicht feststellbarem Auslöser“ |
