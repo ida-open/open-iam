@@ -203,3 +203,80 @@ Objektfälle enden gerechnet rot. Die Korrektur gehört in diesen Slice (Impleme
 ganze Klasse, also jede Erwartung der neuen Durchstich-Fälle auf Bestand des Aufbaus. V-2 ist Closure-Pflicht
 (`make integration-test`, Stempel im Commit), V-3 geht an den Planner, V-4 an den Implementer; V-5 und V-6 ohne
 erwartete Aktion. Die Frage zu `StoreViolation` in `AssignmentGate` geht an den Architect und blockiert nicht.
+
+## Nachprüfung
+
+**Gegenstand:** Endstand `704de0829` (`make gates` mit `rc=0` auf `8dc974b36` laut Log `gates12` des Implementers;
+danach
+ändert allein die Matrix). Neu seit `981569b79`: `b06bd197f` (V-1, V-4), `153da6a3b` und `459e6e17b`
+(`UNIQUENESS_VIOLATED` aus `RelationStore.insert`), `4d58de999`, `da93c250f`, `de1513e20` (Portfall H26), die
+Spec-Commits `3260fe871` und `02cd63117` (SPEC-401 Nr. 3 e)) und das Zweitlesen `541cc046a`.
+
+**Lauf:** einer, in einer Wegwerfkopie auf `704de0829` (danach samt Zweig entfernt), unter `systemd-run`
+`MemoryMax=8G`, neben einem laufenden `make gates`. Mutation V14: `INSERT_VIOLATIONS` in `ObjectRelationWriter`
+bildet `UNIQUENESS_VIOLATED` auf `RELATION_INVALID` ab. `:blf-engine:test` mit `ObjectRelationUniquenessTest` und
+`ObjectProcessRelationCommandsTest`: 23 Fälle, genau die zwei neuen rot (H25, H26), die übrigen grün. M25 (Verletzung
+roh durchgereicht) und M26 (`UNIQUENESS_VIOLATED` nicht ohne Ereignis) aus den Logs des Implementers: beide Fälle rot,
+H26 auch nach dem Umzug in die eigene Testklasse.
+
+### V-1, nachgerechnet
+
+Bestand vor dem Fall, aus `seed()` und `prepareObjectBackground`: `seed()` legt fünf Objekte über den Objektport an
+(vier Identitäten, `resource` vom Prüftyp mit `name` `vorher`), also fünfmal `OBJECT_CREATE` `EXECUTED` und kein
+`OBJECT_UPDATE`. `prepareObjectBackground` schreibt Rolle, Zuweisungen, Principal, Prüfobjekt P (`vorher`) und `LINK`
+am Port vorbei und aktiviert Modell und Paket; das ergibt kein Audit `OBJECT_*`. `before.names` ist damit
+`{resource: vorher, P: vorher}`.
+
+| Fall | Erwartung im Code | gerechnet |
+|---|---|---|
+| `other` | `after.names` auf den Schlüsseln von vorher gleich `before.names` mit P auf `TEAM_VALUE` | `resource` bleibt `vorher`, P wird `TEAM_VALUE` durch `UPDATE_OBJECT`: gleich |
+| `other` | neue Schlüssel: genau `[angelegt]` | `CREATE_OBJECT` legt ein Objekt an: gleich |
+| `other` | Zuwachs `OBJECT_UPDATE` dreimal `EXECUTED` | Befehl an `other`, Rückschreiben von `x_display_name`, `UPDATE_OBJECT` an P: gleich |
+| `other` | Zuwachs `OBJECT_CREATE` einmal `EXECUTED` | sechs nachher gegen fünf vorher: gleich |
+| `own` | `before.names[P]` ist `vorher`; `after.names` gleich `before.names` | `UPDATE_OBJECT` mit `OWN_ADVANTAGE_REJECTED`, O gleich N, `CREATE_OBJECT` nicht erreicht: gleich |
+| `own` | Zuwachs `OBJECT_UPDATE` sortiert: zweimal `EXECUTED`, einmal `REJECTED` mit `OWN_ADVANTAGE_REJECTED` | Befehl, Rückschreiben, Abweisung mit Ereignis (SPEC-123 e) über `MutationGuard`/eigener Vorteil): gleich |
+| `own` | Zuwachs `OBJECT_CREATE` leer | fünf vorher, fünf nachher: gleich |
+
+`added()` zieht jeden Eintrag von vorher einmal ab und bricht mit `check`, wenn einer nachher fehlt. Audits werden
+nicht gelöscht, also hält der `check`; er kann den Fall nur rot machen, nie grün. Die Multimenge ist richtig gewählt,
+weil die Uhr fest steht und `ORDER BY occurred_at, audit_id` bei gleicher Zeit nach Zufallskennung ordnet. Die übrigen
+Erwartungen (`calculateAll`, `objectInstances`) hängen nicht am Bestand des Aufbaus; die Klasse „Bestand statt
+Zuwachs“ ist in beiden Fällen vollständig abgedeckt. Die Rechnung in §3 des Plans deckt sich mit meiner.
+`compileDurchstichKotlin` lief in `gates12`. **V-1 geschlossen.** Grüne Bestätigung bleibt `make e2e-embedded` an der
+Closure.
+
+### V-4 und Plan gegen Diff
+
+§1 nennt jetzt den Typwechsel an `AssignmentGate`, §3 die Liefer-Punkte mit ihren Namen. **V-4 geschlossen.** Kopf,
+§1 und §3 decken den neuen Diff: Die Datei-Tabelle nennt `ObjectRelationWriter.kt` und
+`ObjectRelationUniquenessTest.kt`,
+die Matrix H25 und H26. Die Kürzung in slice-530 nennt `ObjectRelationWriter.apply` als erledigt und behält
+`AssignmentGate.write` mit Fall und Gegenfall. Das ist kein Zuwachs gegen „Ausdrücklich NICHT“.
+
+### Neue Code-Stellen gegen die Spezifikation
+
+| Stelle | Ergebnis |
+|---|---|
+| SPEC-441 Nr. 4 c) | stimmt; `RelationStore.insert` meldet `UNIQUENESS_VIOLATED` bei doppelter `relationId`, und der Aufrufer gibt ihn mit gleichem Code weiter, ausdrücklich auch die Ports und die Befehle eines Prozesses. `INSERT_VIOLATIONS` führt genau die zwei Codes, die `insert` meldet; jeder andere geht roh durch (vertragswidrig nach Nr. 1 a)). |
+| SPEC-401 Nr. 3 e) | stimmt; der Code eines Speichers, an dem der Handler schreibt, ist eine Abweisung. `02cd63117` macht die Zuordnung des Beispiels eindeutig (Z-1 des Zweitlesens). |
+| SPEC-123 e) | stimmt; die Liste nennt `UNIQUENESS_VIOLATED` nicht, also ohne Ereignis. `WITHOUT_EVENT` des Relationshandlers führt ihn, das KDoc nennt ihn. |
+| SPEC-440 Nr. 3 | Tabelle nennt `UNIQUENESS_VIOLATED` für `create` und `update`, für `createRelation` nicht. Nach SPEC-441 Nr. 4 c) gilt er auch dort; H26 belegt ihn an `createRelation`. Siehe V-7. |
+| Decken-Regel, Lastenheft | gehalten; kein ADR-, Slice- oder Wellenbezug unter `spec/`. Gegen [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) kein neues Versprechen. |
+| Tags und KDoc | stimmen; H25 prüft über `rejected()` auch „ohne Relation und Audit“, H26 Objekte, Outbox und Befehlsaufzeichnung. |
+
+### Befunde der Nachprüfung
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar |
+|---|---|---|---|---|---|
+| V-7 | LOW | Die Fehlertabelle in SPEC-440 Nr. 3 nennt `UNIQUENESS_VIOLATED` in der Zeile `createRelation`, `deleteRelation` nicht, obwohl SPEC-441 Nr. 4 c) ihn für die Relationsports verlangt und H26 ihn an `createRelation` belegt. Der Code folgt Nr. 4 c); die Tabelle ist unvollständig. Frage an den Architect, nicht blockierend. | SPEC-440 Nr. 3 | `spec/specification.md` · Zeile „`createRelation`, `deleteRelation`“ | ja — Lesung |
+
+Offen bleiben aus der ersten Runde: V-2 (Closure-Pflicht; `gates12` nennt dieselben drei Integrationseinheiten mit
+ungültigem Stempel) und V-3 (an den Planner; slice-317, slice-308 und die Roadmap-Zeile sind unverändert).
+V-5 und V-6 bleiben INFO.
+
+### Verdikt der Nachprüfung
+
+**BESTÄTIGT.** V-1 und V-4 sind geschlossen, die neuen Stellen folgen SPEC-401 Nr. 3 e), SPEC-441 Nr. 4 c) und
+SPEC-123 e), und ihre Fälle werden unter M25, M26 und V14 rot. Nicht blockierend: V-7 an den Architect, V-3 an den
+Planner. An der Closure: `make integration-test` mit Stempeln (V-2), Matrix nach dem Merge von `main`, dann
+`make e2e-embedded` und `make keycloak-e2e-embedded`.
