@@ -5238,10 +5238,13 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      Entscheidung wie für eine Identität, die in keinem Mandanten vorhanden ist
      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a) und d),
      [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)). Vorhanden heißt vorhanden im
-     Mandanten der Anfrage, nicht in einem eigenen Bestand der Umsetzung. `roles` nennt
-     jede nicht beendete Zuweisung, deren Gültigkeit den Zeitpunkt der
-     Entscheidung enthält, gleich ob ein zeitgesteuerter Übergang gelaufen ist, mit den freigegebenen Berechtigungen der
-     Rolle (Vertrag `EffectiveRoleSource`, SPEC-388). Zuweisungen stehen nur dort, nie als Beziehung.
+     Mandanten der Anfrage, nicht in einem eigenen Bestand der Umsetzung. In der Lesesicht (SPEC-388 Nr. 7) ist eine
+     Identität ein Objekt des Typs `identity` mit der `identityId` als Kennung; vorhanden ist sie, wenn
+     `find("identity", identityId)` es liefert. Die Sicht führt dieses Objekt wie jedes andere; ein Objekt eines anderen
+     Typs mit derselben Kennung macht die Identität nicht vorhanden. `roles` nennt jede nicht beendete Zuweisung, deren
+     Gültigkeit den Zeitpunkt der Entscheidung enthält, gleich ob ein zeitgesteuerter Übergang gelaufen ist, mit den
+     freigegebenen Berechtigungen der Rolle (Vertrag `EffectiveRoleSource`, SPEC-388). Zuweisungen stehen nur dort, nie
+     als Beziehung.
    - d) `permissions` des Sicherheitskontexts stehen allein in `call`; sie sind Eingabe und erlauben selbst nichts.
      Ebenso trägt `call` die verifizierten Merkmale des Sicherheitskontexts (SPEC-042), die Bedingungen lesen und die
      in jede Entscheidung eingehen ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3.,
@@ -5272,6 +5275,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      ist, verweigert jede Umsetzung (`DENY`), gleich welche Festlegung zutrifft, mit derselben Entscheidung wie für ein
      Ziel, das in keinem Mandanten vorhanden ist ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a) und i),
      [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)).
+     Vorhanden ist das Ziel, wenn `find` der Lesesicht mit dem Zieltyp, den die Relationsart deklariert (SPEC-253
+     Nr. 2), und `targetId` ein Objekt liefert; ein Objekt eines anderen Typs mit derselben Kennung zählt nicht, und
+     zu einer nicht registrierten Relationsart ist kein Ziel vorhanden.
    - i) `process` steht allein in der Frage eines Prozesses nach Nr. 5 f); `principal`, `identity`, `roles`,
      `systemRoles` und `call` fehlen dann.
    - j) **Frage über eine vertretene Person** (SPEC-412 Nr. 6 c)): `subject` führt den Principal der vertretenen Person,
@@ -29037,3 +29043,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Form von `name` mit `$id` in Regel und Prozessdefinition; Fall der Liste ohne Vorgesetzte mandantenweit gegen die Liste der Einheiten je Einheit |
 | 2026-12-19 | Folge eines Principals ohne Leserecht je Liste: leere Liste der Einheiten, Verweigerung der Liste ohne Vorgesetzte und der Ruheeinträge |
 | 2026-12-19 | Persistenz und Testkit: Abbruch der Transaktion auch nach einem `CONFLICT`, das ein Speicher ohne Fehler der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)); Aufbau der Relation, des Zählers und der Neuberechnung im Fall der abgebrochenen Transaktion, Tests der Bindung und Integrationsfall der Frist (SPEC-441 Nr. 9, `PERS-CT-28`); fortsetzbar nach einem Fehler der Datenhaltung, den `withinPolicyBudget` bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, nicht nach einem intern aufgefangenen Fehler; Aufbau der sechsten Ausführung (SPEC-441 Nr. 2 a), SPEC-388 Nr. 7 e)) |
+| 2026-12-19 | Policy-Port: vorhanden heißt in der Lesesicht ein Objekt des Typs `identity` mit der `identityId` als Kennung bzw. ein Objekt des Zieltyps der Relationsart mit der `targetId`, nicht ein Objekt anderen Typs mit derselben Kennung; zu einer nicht registrierten Relationsart kein Ziel (SPEC-382 Nr. 1 c) und h)) |
