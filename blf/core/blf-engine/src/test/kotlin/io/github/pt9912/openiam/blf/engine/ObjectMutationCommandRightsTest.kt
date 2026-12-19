@@ -155,6 +155,9 @@ internal class ObjectMutationCommandRightsTest {
 
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
     private val readRelations = mutableSetOf<RelationInstance>()
+
+    /** Verletzung, die `insert` des Relationsspeichers meldet (`SPEC-441` Nr. 4 c)); ohne sie schreibt er. */
+    private var insertFailure: StoreViolation? = null
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
             relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
@@ -170,6 +173,7 @@ internal class ObjectMutationCommandRightsTest {
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
             requireOwnTenant(tx, tenantId)
             phase("Schreiben")
+            insertFailure?.let { throw it }
             relationRows[relation.relationId] = relation
         }
 
@@ -617,6 +621,38 @@ internal class ObjectMutationCommandRightsTest {
         deleteFailure = StoreViolation(StoreViolationCode.OBJECT_REFERENCED, "note")
         assertEquals(ErrorCode.OBJECT_REFERENCED, assertThrows<BlfException> { deleteNote() }.code)
         assertTrue(Triple(tenant, "note", n.id) in state.objects)
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Einfügen `UNIQUENESS_VIOLATED` (dieselbe `relationId` im Mandanten), endet
+     * `createRelation`, `update` mit hinzugefügter und `create` mit eingebetteter Relation mit dem Fehlercode
+     * `UNIQUENESS_VIOLATED` des Objektports. Relationen, Objekte, Outbox und Befehlsaufzeichnung behalten ihren Stand.
+     *
+     * @spec SPEC-440 Nr. 3 UNIQUENESS_VIOLATED aus dem Einfügen einer Relation
+     * @spec SPEC-441 Nr. 4 c)
+     */
+    @Test
+    fun `eine doppelte relationId beim Einfuegen ist UNIQUENESS_VIOLATED des Objektports`() {
+        prepared()
+        insertFailure = StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = LINK)
+        val writer = caller.copy(permissions = caller.permissions + setOf("object.create", "object.update"))
+        val rowsBefore = relationRows.toMap()
+        val objectsBefore = state.objects.toMap()
+        val outboxBefore = state.outbox.toList()
+        val attempts = listOf<() -> Any>(
+            { createLink() },
+            { port.update(writer, ObjectUpdate("update-dup", "note", n.id, 1, mapOf("title" to TypedValue.Text("D")),
+                addRelations = listOf(RelationAddition(LINK, q.id)))) },
+            { port.create(writer, ObjectCreation("create-dup", "note", mapOf("title" to TypedValue.Text("D")),
+                relations = listOf(RelationAddition(LINK, p.id)))) },
+        )
+        for ((index, attempt) in attempts.withIndex()) {
+            assertEquals(ErrorCode.UNIQUENESS_VIOLATED, assertThrows<BlfException> { attempt() }.code, "$index")
+        }
+        assertEquals(rowsBefore, relationRows)
+        assertEquals(objectsBefore, state.objects)
+        assertEquals(outboxBefore, state.outbox)
+        assertEquals(emptyMap<Any, Any>(), state.commands)
     }
 
     @Test
