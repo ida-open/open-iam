@@ -27,6 +27,15 @@ fun interface ContractFaults {
     fun failNextCommit(kind: TransactionFailed.Kind)
 }
 
+/**
+ * Fehlerinjektion des Aufrufers am Schreiben (SPEC-087, SPEC-299 Nr. 2 d)): Das nächste Schreiben eines Speichers in
+ * der Datenhaltung scheitert mit einem Fehler der Datenhaltung, der die Transaktion abbricht (SPEC-441 Nr. 2 a));
+ * danach arbeitet der Adapter regulär.
+ */
+fun interface ContractWriteFaults {
+    fun failNextWrite()
+}
+
 /** Ein Schreibvorgang einer Transaktion, die danach abbrechen soll. */
 internal class AbortedWork(message: String) : RuntimeException(message)
 

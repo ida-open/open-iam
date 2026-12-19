@@ -105,12 +105,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Vertragsfälle des `RecordStore` in `blf/testing/blf-testing/src/main/kotlin/` | update | `PERS-CT-28` über die Probetabellen, vier Ausführungen |
+| Vertragsfälle des `RecordStore` in `blf/testing/blf-testing/src/main/kotlin/` (`RecordStoreAbort.kt` neu, Eintrag in `RecordStoreContract.kt`) | update | `PERS-CT-28` über die Probetabellen; gebaut sind die Ausführungen 1, 2 und 4, die dritte (Relation) steht als `teil` im Bericht, bis der Architect ihren Aufbau festlegt (Anfrage vom 2026-12-19: `RecordStoreSubject` ohne `RelationStore`, `satztabellen` ohne Relationstabellen) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractSupport.kt`, `RecordStoreContract.kt` | update | neues Mittel `fun interface ContractWriteFaults { fun failNextWrite() }`: das nächste Schreiben eines Speichers in der Transaktion scheitert mit einem Fehler der Datenhaltung, danach arbeitet der Adapter regulär; `RecordStoreSubject` trägt es als Pflicht (`SPEC-299` Nr. 2 d) (3)) |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`, neben `CommitFehler.kt`) | update | Integrationsaufbau setzt `ContractWriteFaults` so um, dass PostgreSQL die nächste Schreibanweisung selbst mit einem Fehler beantwortet und die Transaktion abbricht, nicht ein Wrapper ohne Serverfehler |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`, `SchreibFehler.kt` neu neben `CommitFehler.kt`) | update | Integrationsaufbau setzt `ContractWriteFaults` so um, dass PostgreSQL die nächste Schreibanweisung selbst mit einem Fehler beantwortet und die Transaktion abbricht, nicht ein Wrapper ohne Serverfehler: `SET TRANSACTION READ ONLY` vor der nächsten Anweisung, das Schreiben endet mit `25006` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PseudonymVaultContract.kt` | update | `VLT-CT-02`: `insert` und Commit nach jeder Verletzung |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresPseudonymVault`) | update | `insert` und `reseal` brechen die Transaktion bei einer Verletzung nicht ab (`VLT-CT-02`); hält der Code das schon, bleibt er und §7 nennt den Fall, der es belegt |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresPseudonymVault`) | keine Änderung | `insert` und `reseal` brechen die Transaktion bei einer Verletzung nicht ab: `blf_vault.insert_entry` und `blf_vault.reseal_entry` in `postgresql-vault.sql` fangen `unique_violation` in einem `EXCEPTION`-Block und liefern `false`; `VLT-CT-02` gegen PostgreSQL belegt es |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich den Abbruch je Transaktion nach `RecordViolation`, `StoreViolation` eines Speichers und jedem Fehler der Datenhaltung (`SQLException` einer Anweisung, auch einer, die `work` fängt), wirft bei jeder weiteren Operation, die `tx` nimmt, und bei normaler Rückkehr von `work` statt festzuschreiben |
+| `MemoryObjectAndRelationStores.kt`, `MemoryRecordStore.kt`, `RecordConstraints.kt`, `MemoryStores.kt`, `MemoryPersistence.kt` (`testFixtures`) | update | jede `RecordViolation` und jede `StoreViolation` von `ObjectStore` und `RelationStore` bricht die Transaktion an ihrer Stelle ab; eine zweite Relation mit derselben `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` (`SPEC-441` Nr. 4 c)), das Double überschrieb sie; `recordStore()` trägt `writeFaults` |
+| `PseudonymViolationTest.kt`, `ContractGateTest.kt`, `ContractViolationTest.kt`, `RecordProbeTest.kt` (`blf-testing`, Test-Task) | update | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP` färbt jetzt auch `VLT-CT-02` rot; `PERS-CT-28` in der Liste von `record-store` und in den Mengen der roten Fälle; Aufbau mit `writeFaults` |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation`, nach `StoreViolation` von `ObjectStore` und `RelationStore` und nach dem Fehler der Datenhaltung, den `failNextWrite` auslöst, nicht nach der `StoreViolation` des Tresors; das Double setzt `ContractWriteFaults` um |
 | Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update | Menge nach dem Messbefehl, vor dem Code in §3 genannt; sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter. Gemessen beim Start (2026-12-19, `main` f19065cf5): kein Testquelltext trifft; der vierte Treffer, `MemoryObjectVault.kt` (`testFixtures`), fängt die `StoreViolation` des Tresors, die die Transaktion nicht abbricht (`SPEC-237` Nr. 4), und bleibt |
 
@@ -165,6 +167,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bestehende Fälle gegen das Double werden rot, weil sie eine Verletzung abfangen — **Ausgang:** bei Closure.
+
+**E2E-Auslöser (geprüft beim Start, 2026-12-19):** Der Diff setzt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Er
+ändert `PostgresUnitOfWork.kt` unter `blf/adapters/driven/blf-persistence-postgresql/src/main/`, Integrationsquellen
+desselben Moduls und `blf-testing` (`src/main`, `testFixtures`); keine Datei unter `referenzanwendung/`, keine Datei
+des Rahmens nach `SPEC-513` Anm. 6 Nr. 3 (`build-logic/`, Wurzel-Builddateien, `gradle/`, `gradlew`,
+`tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`) und kein Skript eines E2E-Targets. Die E2E-Targets laufen an der
+Closure dieses Slice nicht; berührte Integrationseinheit ist allein die von `blf-persistence-postgresql`.
 
 ## 7. Closure-Notiz
 

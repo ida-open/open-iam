@@ -113,7 +113,7 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
         }
         val self = stored(tenantId, table, key)
         if (taken) return occupied(tx, table, record, stored(tenantId, table, key, caseless), self, ifAbsent)
-        constraints.checkRequired(table, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_INSERT)
+        constraints.checkRequired(tx, table, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_INSERT)
         if (defect != Defect.RECORD_FK_NOT_ENFORCED_ON_INSERT) checkReferences(tx, tenantId, table, record)
         val unchecked = defect == Defect.RECORD_UNIQUE_NOT_ENFORCED_ON_INSERT ||
             (ifAbsent && defect == Defect.RECORD_INSERT_IF_ABSENT_IGNORES_UNIQUE)
@@ -138,7 +138,7 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
             }
             return false
         }
-        if (defect != Defect.RECORD_PK_NOT_ENFORCED) throw RecordViolation(table.name, PRIMARY_KEY)
+        if (defect != Defect.RECORD_PK_NOT_ENFORCED) throw tx.aborting(RecordViolation(table.name, PRIMARY_KEY))
         tx.memory().put(self, record)
         return true
     }
@@ -149,7 +149,7 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
             val value = record.fields[reference.column] ?: continue
             val target = declarations.tables.getValue(reference.target)
             if (tx.memory().get(stored(tenantId, target, listOf(value))) == null) {
-                throw RecordViolation(table.name, reference.name)
+                throw tx.aborting(RecordViolation(table.name, reference.name))
             }
         }
     }
@@ -192,7 +192,7 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
         val merged = current.fields.toMutableMap()
         changed.fields.forEach { (column, value) -> if (value == null) merged.remove(column) else merged[column] = value }
         val record = Record(merged)
-        constraints.checkRequired(declared, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_UPDATE)
+        constraints.checkRequired(tx, declared, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_UPDATE)
         if (defect != Defect.RECORD_FK_NOT_ENFORCED_ON_UPDATE) checkReferences(tx, tenantId, declared, record)
         val check = UniqueCheck(
             includeSelf = defect == Defect.RECORD_UNIQUE_COLLIDES_WITH_SELF,

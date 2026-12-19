@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.blf.testing.ContractFaults
+import io.github.pt9912.openiam.blf.testing.ContractWriteFaults
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 
@@ -33,6 +34,12 @@ class MemoryDatabase(
 
     val faults = ContractFaults { kind -> nextCommitFault = kind }
 
+    @Volatile
+    private var nextWriteFault = false
+
+    /** Das nächste Schreiben einer Transaktion endet mit `UNAVAILABLE` und bricht sie ab (SPEC-441 Nr. 2 a)). */
+    val writeFaults = ContractWriteFaults { nextWriteFault = true }
+
     fun committedValue(key: Key): Any? = synchronized(monitor) { committed[key] }
 
     fun committedEntries(kind: String): Map<Key, Any> =
@@ -44,20 +51,44 @@ class MemoryDatabase(
 
     internal fun takeFault(): TransactionFailed.Kind? = nextCommitFault.also { nextCommitFault = null }
 
+    internal fun takeWriteFault(): Boolean = nextWriteFault.also { nextWriteFault = false }
+
     private companion object {
         const val DEFAULT_LOCK_TIMEOUT_SECONDS = 5L
     }
 }
 
-/** Transaktion im Speicher: Schreibvorgänge liegen in einer Überlagerung bis zum Commit. */
+/**
+ * Transaktion im Speicher: Schreibvorgänge liegen in einer Überlagerung bis zum Commit. Nach [abort] ist sie
+ * abgebrochen (SPEC-441 Nr. 2 a)): Jeder weitere Zugriff ist ein Programmfehler (`IllegalStateException`), und
+ * `MemoryUnitOfWork` schreibt nichts fest.
+ */
 class MemoryTransaction(override val scope: TransactionScope, val database: MemoryDatabase) : Transaction {
     internal val writes = LinkedHashMap<Key, Any>()
 
-    fun get(key: Key): Any? =
-        if (key in writes) writes[key].takeUnless { it === Removed } else database.committedValue(key)
+    @Volatile
+    var aborted = false
+        private set
+
+    /**
+     * Bricht die Transaktion ab und liefert [failure]: eine `RecordViolation`, eine `StoreViolation` von `ObjectStore`
+     * oder `RelationStore` oder ein Fehler der Datenhaltung, mit dem eine Operation endet.
+     */
+    fun <T : Throwable> abort(failure: T): T {
+        if (database.defect != Defect.ABORT_NOT_KEPT) aborted = true
+        return failure
+    }
+
+    internal fun requireOpen() = check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
+
+    fun get(key: Key): Any? {
+        requireOpen()
+        return if (key in writes) writes[key].takeUnless { it === Removed } else database.committedValue(key)
+    }
 
     /** Alle Datensätze einer Art, wie diese Transaktion sie sieht. */
     fun entries(kind: String): Map<Key, Any> {
+        requireOpen()
         val merged = LinkedHashMap(database.committedEntries(kind))
         writes.filterKeys { it.kind == kind }.forEach { (key, value) ->
             if (value === Removed) merged.remove(key) else merged[key] = value
@@ -66,16 +97,31 @@ class MemoryTransaction(override val scope: TransactionScope, val database: Memo
     }
 
     fun put(key: Key, value: Any) {
+        write()
         writes[key] = value
         if (database.defect == Defect.NO_ROLLBACK) database.apply(mapOf(key to value))
     }
 
     fun remove(key: Key) {
+        write()
         writes[key] = Removed
         if (database.defect == Defect.NO_ROLLBACK) database.apply(mapOf(key to Removed))
     }
 
-    fun lock(key: Key, mode: LockMode) = database.locks.acquire(this, key, mode)
+    /** Eine Sperre, die nicht gewährt wird, endet mit `CONFLICT` und bricht die Transaktion ab. */
+    fun lock(key: Key, mode: LockMode) {
+        requireOpen()
+        try {
+            database.locks.acquire(this, key, mode)
+        } catch (failure: TransactionFailed) {
+            throw abort(failure)
+        }
+    }
+
+    private fun write() {
+        requireOpen()
+        if (database.takeWriteFault()) throw abort(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))
+    }
 }
 
 /**
@@ -147,12 +193,17 @@ class MemoryLocks(private val defect: Defect?, private val clock: ContractClock,
     }
 }
 
-/** `UnitOfWork` im Speicher; die Verletzungen des Commits und des Abbruchs spielt [Defect] ein. */
+/**
+ * `UnitOfWork` im Speicher; die Verletzungen des Commits und des Abbruchs spielt [Defect] ein. Kehrt `work` in einer
+ * abgebrochenen Transaktion normal zurück, endet `execute` mit einer `IllegalStateException` und schreibt nichts fest
+ * (SPEC-441 Nr. 2 a)).
+ */
 class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
         val tx = MemoryTransaction(scope, database)
         try {
             val result = if (movedToOtherThread(scope)) elsewhere { work(tx) } else work(tx)
+            tx.requireOpen()
             commit(tx)
             return result
         } catch (failure: TransactionFailed) {

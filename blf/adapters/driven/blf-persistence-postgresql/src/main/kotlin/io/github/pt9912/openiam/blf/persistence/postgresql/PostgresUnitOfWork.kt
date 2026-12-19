@@ -6,8 +6,15 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.sql.CallableStatement
 import java.sql.Connection
+import java.sql.DatabaseMetaData
+import java.sql.PreparedStatement
+import java.sql.ResultSet
 import java.sql.SQLException
+import java.sql.Statement
 
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
@@ -17,7 +24,9 @@ import java.sql.SQLException
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
  * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
- * Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
+ * Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in einer
+ * abgebrochenen Transaktion ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer
+ * `IllegalStateException` (SPEC-441 Nr. 2 a)).
  */
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
@@ -59,6 +68,7 @@ class PostgresUnitOfWork private constructor(
                 connection.createStatement().use { statement -> statement.execute(sql) }
             }
             val result = work(tx)
+            tx.requireOpen()
             commit(connection)
             return result
         } catch (failure: Throwable) {
@@ -126,7 +136,13 @@ class PostgresUnitOfWork private constructor(
     }
 }
 
-/** Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. */
+/**
+ * Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. Endet ein Aufruf an der Verbindung, einer
+ * Anweisung oder einem Ergebnis oder der Lesegang der Policy mit einer `SQLException`, ist sie abgebrochen ([aborted],
+ * SPEC-441 Nr. 2 a)), auch wenn `work` den Fehler fängt; die Verletzungen der Speicher folgen aus solchen Fehlern.
+ * Danach erreicht keine Operation die Datenhaltung: [connectionFor], [withinPolicyBudget] und jede Anweisung über eine
+ * schon übergebene Verbindung enden mit einer `IllegalStateException`.
+ */
 internal class JdbcTransaction(
     override val scope: TransactionScope,
     private val connection: Connection,
@@ -138,12 +154,24 @@ internal class JdbcTransaction(
     var closed = false
     private var policyBudget: PostgresPolicyBudget? = null
 
+    @Volatile
+    var aborted = false
+        private set
+
+    private val observed: Connection by lazy(LazyThreadSafetyMode.NONE) { observe(Connection::class.java, connection) }
+
+    fun requireOpen() = check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
+
     fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
         check(!closed && policyBudget == null)
+        requireOpen()
         val budget = PostgresPolicyBudget(connection, timeoutMillis)
         policyBudget = budget
         try {
             return budget.read(work)
+        } catch (failure: SQLException) {
+            aborted = true
+            throw failure
         } finally {
             policyBudget = null
         }
@@ -155,8 +183,45 @@ internal class JdbcTransaction(
      */
     fun connectionFor(tenantId: TenantId?): Connection {
         check(!closed) { "die Transaktion ist beendet" }
+        requireOpen()
         scope.requireTenant(tenantId)
-        return policyBudget?.statements ?: connection
+        return policyBudget?.statements ?: observed
+    }
+
+    /**
+     * Reicht jeden Aufruf an [target] weiter; eine `SQLException` bricht die Transaktion ab. Anweisungen, Ergebnisse
+     * und Metadaten, die der Aufruf liefert, werden ebenso beobachtet. Anweisung und Savepoint entstehen, und eine
+     * Anweisung führt aus, allein in einer Transaktion, die nicht abgebrochen ist.
+     */
+    private fun <T> observe(type: Class<T>, target: T): T =
+        type.cast(Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, arguments ->
+            val reaches = if (target is Connection) method.name in REACHING else method.name.startsWith("execute")
+            if (reaches) requireOpen()
+            val result = try {
+                method.invoke(target, *(arguments ?: emptyArray()))
+            } catch (failure: InvocationTargetException) {
+                val cause = failure.targetException
+                if (cause is SQLException) aborted = true
+                throw cause
+            }
+            observed(method.returnType, result)
+        })
+
+    private fun observed(type: Class<*>, result: Any?): Any? = when {
+        result == null -> null
+        result is Connection -> observed
+        type == CallableStatement::class.java -> observe(CallableStatement::class.java, result as CallableStatement)
+        type == PreparedStatement::class.java -> observe(PreparedStatement::class.java, result as PreparedStatement)
+        type == Statement::class.java -> observe(Statement::class.java, result as Statement)
+        type == ResultSet::class.java -> observe(ResultSet::class.java, result as ResultSet)
+        type == DatabaseMetaData::class.java -> observe(DatabaseMetaData::class.java, result as DatabaseMetaData)
+        else -> result
+    }
+
+    private companion object {
+        val REACHING = setOf(
+            "createStatement", "prepareStatement", "prepareCall", "setSavepoint", "rollback", "releaseSavepoint",
+        )
     }
 }
 

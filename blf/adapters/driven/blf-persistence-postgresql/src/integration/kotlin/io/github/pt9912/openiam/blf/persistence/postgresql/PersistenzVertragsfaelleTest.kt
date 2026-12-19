@@ -275,7 +275,12 @@ class PersistenzVertragsfaelleTest {
         assertTrue(worker === caller) { "work lief im Faden ${worker.name}, nicht im Aufrufer ${caller.name}" }
     }
 
-    /** @spec SPEC-441 Nr. 9 · UTF-8-Text der Modulressource gleicht der Probe-Deklaration des Testkits */
+    /**
+     * Die Fälle des `RecordStore` laufen über eine Verbindungsquelle mit [SchreibFehler]; `PERS-CT-28` lässt damit
+     * PostgreSQL das nächste Schreiben abweisen.
+     *
+     * @spec SPEC-441 Nr. 9 · UTF-8-Text der Modulressource gleicht der Probe-Deklaration des Testkits
+     */
     @Test
     fun `RecordStore erfüllt den Persistenzvertrag auf den Tabellen der Modulressource`() {
         val module = DdlFixtureQuellen.modulKopien(SATZTABELLEN)
@@ -285,7 +290,8 @@ class PersistenzVertragsfaelleTest {
         }
         val store = PostgresRecordStore(module, listOf(DdlFixtureQuellen.RECORD_MODUL))
         bericht(RecordStoreContract.run("postgresql") {
-            RecordStoreSubject(unit(umgebung.datenbank(SATZTABELLEN)), store, RecordContractTable.PROBE)
+            val fehler = SchreibFehler(umgebung.datenbank(SATZTABELLEN))
+            RecordStoreSubject(PostgresUnitOfWork(fehler::verbindung), store, RecordContractTable.PROBE, fehler)
         }).assertPassed()
     }
 

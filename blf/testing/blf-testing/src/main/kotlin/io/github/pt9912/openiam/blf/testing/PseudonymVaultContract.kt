@@ -101,7 +101,12 @@ object PseudonymVaultContract {
         context: AttributeContext,
         work: (PseudonymVault, Transaction) -> Unit,
     ) {
-        val failure = runCatching { unitOfWork.inTenant(tenantId) { tx -> work(vault, tx) } }.exceptionOrNull()
+        checkUniqueness(what, context, runCatching { unitOfWork.inTenant(tenantId) { tx -> work(vault, tx) } })
+    }
+
+    /** Wie [expectUniqueness], für den Ausgang [outcome] eines Aufrufs. */
+    private fun checkUniqueness(what: String, context: AttributeContext, outcome: Result<Unit>) {
+        val failure = outcome.exceptionOrNull()
         val found = failure?.let { it::class.java.simpleName } ?: "kein Fehler"
         val violation = failure as? StoreViolation ?: throw ContractViolation("$what: $found statt StoreViolation")
         oracle(violation.code == StoreViolationCode.UNIQUENESS_VIOLATED) { "$what: Code ${violation.code}" }
@@ -129,20 +134,47 @@ object PseudonymVaultContract {
     }
 
     /**
-     * Zweiter Eintrag mit gleichem `(context, token)` bzw. gleichem Suchschlüssel: abgewiesen, der erste unverändert.
+     * In einer Transaktion ein zweiter Eintrag mit gleichem `(context, token)`, einer mit gleichem Suchschlüssel und
+     * `reseal` eines anderen Eintrags auf den Suchschlüssel des ersten: je `StoreViolation` `UNIQUENESS_VIOLATED` mit
+     * dem Kontext. Nach jeder Verletzung gelingt in derselben Transaktion ein `insert` mit neuem Token und neuem
+     * Suchschlüssel, und der Commit gelingt (SPEC-441 Nr. 2 a)). Danach sind der erste und der andere Eintrag
+     * unverändert, der abgewiesene fehlt, und `get` liefert jeden folgenden Eintrag. Dasselbe Token in einem anderen
+     * Kontext wird angenommen und dort ein zweites Mal abgewiesen.
      */
     private fun rejectsADuplicate(subject: PseudonymVaultSubject) = with(subject) {
         val first = entry(A, "t1", "m1")
-        insert(A, first)
-        expectUniqueness("insert mit gleichem Token", A, context(A)) { v, tx ->
-            v.insert(tx, A, entry(A, "t1", "m2", sealed = "zweiter"))
+        val other = entry(A, "t3", "m3")
+        insert(A, first, other)
+        val violations = listOf<Pair<String, (Transaction) -> Unit>>(
+            "insert mit gleichem Token" to { tx -> vault.insert(tx, A, entry(A, "t1", "m2", sealed = "zweiter")) },
+            "insert mit gleichem Suchschlüssel" to { tx -> vault.insert(tx, A, entry(A, "t2", "m1")) },
+            "reseal auf den Suchschlüssel des ersten" to { tx ->
+                vault.reseal(tx, A, context(A), "t3", "vk-2", bytes("neu"), listOf(VaultLookup("k1", bytes("m1"))))
+            },
+        )
+        val followers = listOf(entry(A, "n1", "f1"), entry(A, "n2", "f2"), entry(A, "n3", "f3"))
+        val committed = runCatching {
+            unitOfWork.inTenant(A) { tx ->
+                violations.zip(followers).forEach { (violation, follower) ->
+                    val (what, work) = violation
+                    checkUniqueness(what, context(A), runCatching { work(tx) })
+                    val inserted = runCatching { vault.insert(tx, A, follower) }.exceptionOrNull()
+                    oracle(inserted == null) {
+                        "insert nach $what in derselben Transaktion: ${inserted?.let { it::class.java.simpleName }}"
+                    }
+                }
+            }
+        }.exceptionOrNull()
+        if (committed is ContractViolation || committed is ContractError) throw committed
+        oracle(committed == null) {
+            "der Commit nach den Verletzungen des Tresors endet mit ${committed?.let { it::class.java.simpleName }}"
         }
-        expectUniqueness("insert mit gleichem Suchschlüssel", A, context(A)) { v, tx ->
-            v.insert(tx, A, entry(A, "t2", "m1"))
-        }
-        expectEntry("get nach den Abweisungen", first, get(A, context(A), "t1"))
-        expectEntry("find nach den Abweisungen", first, find(A, context(A), "k1", "m1"))
+        expectEntry("get des ersten nach den Abweisungen", first, get(A, context(A), "t1"))
+        expectEntry("find des ersten nach den Abweisungen", first, find(A, context(A), "k1", "m1"))
+        expectEntry("get des anderen nach dem abgewiesenen reseal", other, get(A, context(A), "t3"))
+        expectEntry("find des anderen nach dem abgewiesenen reseal", other, find(A, context(A), "k1", "m3"))
         oracle(get(A, context(A), "t2") == null) { "der abgewiesene Eintrag t2 ist sichtbar" }
+        followers.forEach { expectEntry("get nach dem Commit", it, get(A, it.context, it.token)) }
         insert(A, entry(A, "t1", "m1", attribute = "attr-2"))
         oracle(get(A, context(A, "attr-2"), "t1") != null) { "dasselbe Token in einem anderen Kontext wird abgewiesen" }
         expectUniqueness("insert mit gleichem Token im Kontext attr-2", A, context(A, "attr-2")) { v, tx ->

@@ -264,7 +264,8 @@ class ContractViolationTest {
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_ATTRIBUTE, "PERS-CT-25"),
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_RELATION, "PERS-CT-25"),
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_TARGET, "PERS-CT-25"),
-        v("record-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18"),
+        v("record-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18", "PERS-CT-28"),
+        v("record-store", Defect.ABORT_NOT_KEPT, "PERS-CT-28"),
         v("record-store", Defect.STALE_VERSION_ACCEPTED, "PERS-CT-09", "PERS-CT-10"),
         v("record-store", Defect.UPDATE_CREATES_RECORD, "PERS-CT-09"),
         v("record-store", Defect.LOCK_NOT_HELD, "PERS-CT-09"),
@@ -286,7 +287,7 @@ class ContractViolationTest {
         v("record-store", Defect.ERASE_IGNORES_LIMIT, "PERS-CT-10"),
         v("record-store", Defect.ERASE_COUNT_IS_LIMIT, "PERS-CT-01", "PERS-CT-10", "ISO-03"),
         v("record-store", Defect.RECORD_PK_NOT_ENFORCED, "PERS-CT-09", "PERS-CT-10", "ISO-04"),
-        v("record-store", Defect.RECORD_UNIQUE_NOT_ENFORCED_ON_INSERT, "PERS-CT-09", "ISO-04"),
+        v("record-store", Defect.RECORD_UNIQUE_NOT_ENFORCED_ON_INSERT, "PERS-CT-09", "ISO-04", "PERS-CT-28"),
         v("record-store", Defect.RECORD_UNIQUE_NOT_ENFORCED_ON_UPDATE, "PERS-CT-09"),
         v(
             "record-store", Defect.RECORD_UNIQUE_NULLS_COLLIDE,

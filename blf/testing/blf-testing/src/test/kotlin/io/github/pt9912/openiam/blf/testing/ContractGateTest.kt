@@ -89,7 +89,7 @@ class ContractGateTest {
             ),
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
-                "ISO-04",
+                "ISO-04", "PERS-CT-28",
             ),
             "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "PERS-CT-18", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
@@ -187,7 +187,8 @@ class ContractGateTest {
         )
         assertTrue(partial.containsAll(requiredPartial.intersect(observed)), "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
-        assertTrue(report.cases.none { it.portId == "record-store" && it.partial != null }, "$partial")
+        val recordPartial = report.cases.filter { it.portId == "record-store" && it.partial != null }
+        assertEquals(listOf("PERS-CT-28"), recordPartial.map { it.fixtureId }.distinct(), "$partial")
         val outboxAndJobs = listOf("outbox-store", "recalculation-store")
         assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
