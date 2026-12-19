@@ -158,3 +158,40 @@ der ADR gegen [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
 A-1 widerspricht dem gerade geschriebenen l). Nach der Angleichung von Nr. 3 und, nicht blockierend, der Liste der
 Aufrufer in der Fitness Function (A-2) ist sie vorlagefähig. Nach dieser Runde wird nichts mehr korrigiert, was
 dieser Bericht prüft; Neues gehört in einen Folge-Slice.
+
+## Nachschau 2026-12-19, nach Annahme von ADR-0128
+
+**Gegenstand:** Commit `b5dac1cd0` auf dem Zweig `slice-558` (liegt nicht auf `main`), gelesen mit `git show`:
+Sätze der angenommenen
+[ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md)
+in `spec/specification.md`, `spec/architecture.md`, Plan slice-558 (F29, Satztabelle, §6) und slice-530; dazu die
+ADR selbst nach `f599a1d6f` und `4a3fb582a`. Gelesen gegen die gleichzeitig geschriebenen Sätze zu
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (`fd5f7a0d4`) und gegen
+[ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md).
+Eine Runde, gleicher Skill, gleiches Modell. Die fehlende Angabe `exemptAt` in der
+Typzeile `ActorRecord` zieht der Architect nach; sie ist hier kein Befund.
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| B-1 | geschlossen | k) (2) prüft allein den Stand aus `packageId` und `version`; „Andere Stände desselben Pakets gehen nicht ein“. Die Lesart über jeden Stand ist entfallen, b) setzt `version` an der Aktivierung, und die Verweisform in Nr. 9 und SPEC-348 Nr. 4 trägt sie. „Boundary (Aktivierung eines Regelpakets)“ in [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) gilt damit wörtlich; der Fall in slice-530 ist umgedreht und rot unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“. |
+| B-3 | geschlossen | k) (4): Ist ein Modul komponiert, das eine Art setzt, ist ihre Umsetzung Pflicht, sonst `PORT_NOT_CONFIGURED`; `false` bleibt allein für fehlenden Bezug, fehlende Angabe und nicht komponiertes Modul. Fall mit roter Mutation „fehlende Umsetzung ergibt `false`“ in slice-530. |
+| A-1 | geschlossen | [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 3 lässt jetzt die Auswahl f), h) und j) anwenden, wie l). |
+| A-2 | geschlossen | Die Fitness Function der ADR und die Matrix in slice-530 führen jeden Aufrufer aus l). |
+| A-3 | geschlossen | Die Aufzählung über der Vertragstabelle der Sicht nennt SPEC-402 Nr. 9 k) (`OnlyByCondition`). |
+
+**Ohne Befund geprüft:**
+
+| Bereich | Ergebnis |
+|---|---|
+| Treue zu [ADR-0128](../plan/adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 1 bis 4 | Verweisform mit `version`, Bedingung allein am Stand mit `version` nach SPEC-041 g) (3), ohne `version` fehlende Angabe und damit fail-closed; Pflicht beim Start; Auswahl mit Weg und f), h), j), jeder Aufrufer genannt, auch `MutationGuard`; Kodierung von `OWN_ASSIGNMENT` und `TARGET_CHANGE` unverändert |
+| `Schärft:`-Feld gegen die bewegten Stellen | SPEC-402 Nr. 9 (Verweisform, b), k), l)), SPEC-348 Nr. 4 und 11, SPEC-388 Nr. 1 b), SPEC-404 Nr. 3, Sicht samt Pflichtverträgen — jede liegt im Feld |
+| Weitere Stellen mit der Verweisform | keine zweite Kodierung von `onlyBy` in Spezifikation oder Sicht; ARC-086 bleibt gültig |
+| Gegen [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (`fd5f7a0d4`) | gelesene Stände tragen `onlyBy` unverändert weiter (Nr. 9 d)), also mit `version`; SPEC-309 Nr. 3 k) prüft h) und j) mit der Vereinigung, beide nach l) ausgewählt; SPEC-388 Nr. 1 b) und SPEC-401 Nr. 2 bis 4 ohne Widerspruch zur Auswahl |
+| Gegen [ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) | die Handelnden beim Löschen berühren `onlyBy` und die Auswahl nicht |
+| Pflichtverträge an anderer Stelle | SPEC-440 Nr. 6 g) zählt nicht abschließend auf; kein Widerspruch zu k) (4) |
+| Decken-Regel in `b5dac1cd0` | keine ADR-, Slice- oder Wellenkennung in `spec/`, kein Commit-Hash |
+| Wiederkehrende Klassen | Aufrufer, Ausnahme an der allgemeinen Regel, Quantor und Mandantenfall ohne neuen Fund |
+
+**Verdikt dieser Nachschau:** Der Merge ist nicht mehr blockiert. B-1 und B-3 sind geschlossen, A-1 bis A-3 ebenso;
+neue Findings gibt es nicht. Offen aus diesem Bericht bleiben allein INFO B-8 beim Planner und die angekündigte
+Ergänzung von `exemptAt` in `ActorRecord`.
