@@ -1,4 +1,4 @@
-# Slice slice-448: Abweichungen zwischen Fällen und Festlegungen von API, Persistenz und Archiv entscheiden
+# Slice slice-448: Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -311,8 +311,18 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Derselbe Wert begrenzt die Wechsel der Sperre; ihr Ende ist `CONFLICT` ohne Wirkung und ein gescheiterter Versuch
     nach `retryPolicy`.
 
+**Schnitt** (2026-12-19, Planner, Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md); Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-448): Die Entscheidung
+ist erledigt; die Angleichung über drei Modulgruppen ist zu groß für einen Lauf. Dieser Slice gleicht die Nummern der
+Port-Module an, **Nr. 2, 4, 13, 14, 15 und 18** (`blf-api`, `open-iam-api`); [slice-570](slice-570-abweichungen-von-blf-security-angleichen.md) die Nr. 9 bis 12 (`blf-security`),
+[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) die Nr. 1, 3, 5 bis 8, 16, 17 und 19 bis 21 (Persistenz, Testkit-Verträge, Kern). Die Liste oben bleibt hier
+vollständig, weil beide Folge-Slices auf sie zeigen.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Nummern 9 bis 12 — [slice-570](slice-570-abweichungen-von-blf-security-angleichen.md); die Nummern 1, 3, 5 bis 8, 16, 17 und 19 bis 21 — [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md). Schnitt vom 2026-12-19,
+  je Modulgruppe ein Lauf.
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt (slice-558 §3, F49 bis F69, Spalte „Erwartung für
   den Bau“).
 - Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
@@ -340,10 +350,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`, `SPEC-401`, `SPEC-445`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
-      der festgelegten Stelle, oder er entfällt bzw. bleibt ohne Tag, wo die Festlegung es nennt (Nr. 13 nach F62,
-      Nr. 19 nach F67). Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
+- [ ] Angleichung: Hauptcode und Fälle stimmen für Nr. 2, 4, 13, 14, 15 und 18 mit der Festlegung je Nummer überein;
+      je Nummer trägt der Fall den Tag der festgelegten Stelle, oder er entfällt bzw. bleibt ohne Tag, wo die
+      Festlegung es nennt (Nr. 13 nach F62; ein entfallender Fall steht in „Fall → Ziel“ dieses Plans,
+      [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md)). Eine Mutation je geänderter Reaktion wird in einem eigenen
+      Arbeitsbaum rot gesehen.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+      `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
+      `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -364,24 +379,21 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558 §3, F49 bis F69) |
 | `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 13 bis 15, ihre KDocs und Tags |
-| `blf/core/blf-security/src/test/` (`AuditCheckpointSignaturesTest`, `ChainedAuditWriterTest`, `SecurityTest`) | update | die Fälle der Nummern 9 bis 12, ihre KDocs und Tags |
-| `blf/adapters/driven/blf-persistence-postgresql/src/test/` (`PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`) | update | die Fälle der Nummern 1 und 3 bis 8, 16 und 17, ihre KDocs und Tags |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`ObjektUndRelationsspeicherIntegrationTest`) | update | Nr. 19 (F67): Fall über den registrierten Pfad beider Bindungen mit Gegenfall im zweiten Mandanten; der Fall auf der Altform bleibt ohne Tag |
-| `blf/ports/blf-api/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F49 bis F69 in slice-558 §3 (etwa `Resource` nach F51, `AuditLog.append` nach F50); vor dem Code nennt §3 je Nummer die Datei |
+| `blf/ports/blf-api/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F51, F53, F62, F63 und F64 in slice-558 §3 (etwa `Resource` nach F51); vor dem Code nennt §3 je Nummer die Datei |
 | `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Nr. 18 (F49): `keineOperationTraegtEineVoreinstellung` erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, `PORTS` führt sie alle; KDoc und Tag `SPEC-341` Nr. 10 |
-| `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`), `blf/testing/blf-testing/src/test/` (`ContractGateTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (`PersistenzVertragsfaelleTest.kt`) | update | Nr. 20 (F68): die Fälle zu `due` tragen `PERS-CT-12` nach `SPEC-441` Nr. 6 |
-| `blf/testing/blf-testing/src/main/` (`TenantRegistryContract.kt`), `blf/testing/blf-testing/src/testFixtures/` (Double des Mandantensatzes) | update | Nr. 17, zwei gleichzeitige `insert` desselben Mandantensatzes in `PERS-CT-11` (slice-558 §3, F66) |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: Die Festlegungen F49 bis F69 in slice-558 §3 sind je Nummer die Erwartung; die roten Mutationen dort
-  sieht der Lauf in einem eigenen Arbeitsbaum rot.
+- Vor dem Code: Die Festlegungen F49, F51, F53, F62, F63 und F64 in slice-558 §3 sind je Nummer die Erwartung; die
+  roten Mutationen dort sieht der Lauf in einem eigenen Arbeitsbaum rot.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
+**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`
+— beide ändern den Hauptquelltext von `blf-api`, und eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert die
+Stempel jeder Test-Einheit (§6); kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`. Dazu:
 [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
 `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
@@ -402,7 +414,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Jede der einundzwanzig Nummern hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm,
+Jede der Nummern 2, 4, 13, 14, 15 und 18 hat einen Träger außerhalb des Codes, Hauptcode und Fälle entsprechen ihm,
 `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
@@ -412,10 +424,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F51, F52, F55); dann ändern sich die Stempel der Einheit
-  des Moduls und jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel.
+- Die Festlegungen ändern das Ist des Hauptcodes (etwa F51); dann ändern sich die Stempel der Einheit des Moduls und
+  jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel. — **Ausgang:** bei Closure.
 - `blf-api` ist Eingang jeder Test-Einheit; eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert alle
-  Stempel der Test-Einheiten.
+  Stempel der Test-Einheiten. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -448,7 +460,7 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Testquellen und Hauptcode von `blf-api` und `blf-persistence-postgresql`, Stempel und die Matrix
+Testquellen und Hauptcode von `blf-api`, Testquellen von `open-iam-api`, Stempel und die Matrix
 dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
