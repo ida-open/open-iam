@@ -22293,10 +22293,12 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    Principal als den anfordernden bzw. vorlegenden (SPEC-239 Nr. 3 c), SPEC-408 Nr. 6 b)). Die Freigabe einer
    Änderung der Vertrauenskonfiguration ist keine entscheidende Handlung; sie vergleicht nach Nr. 5 die Person, ohne
    Identitätsverwaltung den Principal (SPEC-554 Nr. 4 b)).
-4. **Stand einer Handlung:** `ActorRecord { issuer, principalId, identityId?, personId?, causes[]?, onlyBy?, checked? }`
-   hält in der Transaktion der Handlung den Principal, die ihm zugeordnete Identität und deren Person; `causes` steht
-   allein bei Handlungen der Verarbeitung (Nr. 11). `onlyBy` und `checked` folgen SPEC-402 Nr. 9, `onlyBy` in seiner
-   Verweisform, bei `ACTIVATION` mit `version`. Ein Bezug auf einen Betroffenen hält entsprechend dessen Person.
+4. **Stand einer Handlung:**
+   `ActorRecord { issuer, principalId, identityId?, personId?, causes[]?, onlyBy?, checked?, exemptAt? }` hält in der
+   Transaktion der Handlung den Principal, die ihm zugeordnete Identität und deren Person; `causes` steht allein bei
+   Handlungen der Verarbeitung (Nr. 11). `onlyBy`, `checked` und `exemptAt` folgen SPEC-402 Nr. 9, `onlyBy` in seiner
+   Verweisform, bei `ACTIVATION` mit `version`, `exemptAt` nach dort j). Ein Bezug auf einen Betroffenen hält
+   entsprechend dessen Person.
 5. **Person und dieselbe Person:** Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität
    das Ziel von `identity_responsible`, auch während die Verantwortung nicht wirksam ist, ohne diese Relation sie
    selbst. Zur Person gehören alle Identitäten mit derselben Person und alle ihnen zugeordneten Principals. Zwei
@@ -28502,3 +28504,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Lesart der Bedingung bei `ACTIVATION` über jeden Stand des Pakets (SPEC-402 Nr. 9 k) (2)); Auswahl mit Weg und den Ausnahmen beim Zurückschreiben, Entscheiden, Bestätigen und bei Zugriffen, alle Aufrufer genannt (SPEC-402 Nr. 9 l)); `Error` im Worker je Einheit: Fortsetzen allein bei Zählung, sonst Anhalten (SPEC-486 Nr. 5 b), c)) |
 | 2026-12-19 | Urhebermengen gelesener Stände: Lesart zu den auslösenden Personen, Stände, Wachsen auch ohne Änderung, Fortpflanzung über jeden Schreibweg, Lesen aus dem neuesten Stand für O und N, Prüfungen eines Befehls mit ihren Ausnahmen, `StandCauseStore` und Pflichtangaben der Schreibwege, fehlender Träger, Einrichtung (SPEC-402 Nr. 7 und 8; SPEC-004 j), SPEC-124, SPEC-125 j), SPEC-309 Nr. 3 k), SPEC-340 Nr. 1 und 5 c), SPEC-386 Nr. 8 b) bis d) und Nr. 9 a), SPEC-401 Nr. 2, 3 a) und 4 a), b), d), SPEC-406, SPEC-440 Nr. 2, 3 und 6 k), SPEC-441 Nr. 4 g), SPEC-462 Nr. 2 und 3, SEC-53, THR-046) | — |
 | 2026-12-19 | `onlyBy` der Aktivierung am aktivierten Stand: Verweisform `ACTIVATION` mit `version`, Bedingung allein an diesem Stand (SPEC-402 Nr. 9, b), k) (2)); `OnlyByCondition` Pflicht, sobald ein Modul komponiert ist, das die Art setzt, sonst `PORT_NOT_CONFIGURED` (k) (4)); `MutationGuard` unter den Aufrufern der Auswahl (l)); die Auswahl nennen `ActorRecord` und die auslösenden Urheber (SPEC-348 Nr. 4 und Nr. 11), `RightsChangeGuard` (SPEC-388 Nr. 1 b)) und `DerivedEffectGuard` (SPEC-404 Nr. 3) |
+| 2026-12-19 | `ActorRecord` führt `exemptAt` in seiner Typzeile (SPEC-348 Nr. 4) |
