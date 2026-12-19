@@ -4062,7 +4062,8 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
    (SPEC-982) umsetzt; ein Anwender kann statt
    dessen eigene Adapter schreiben (SPEC-299). Außer bei abgeschalteter Ablage (Nr. 10) ist `DeletionLogArchive` immer
    Pflicht, `DurableMarkArchive`, sobald ein Teilnehmer ihn über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der
-   von `open-iam-identity` (SPEC-341 Nr. 1) und der von `blf-security` nach SPEC-557 Nr. 1 c); fehlt ein nötiger Port,
+   von `open-iam-identity` (SPEC-341 Nr. 1 i)) und der von `blf-security` nach SPEC-557 Nr. 1 c); fehlt ein
+   nötiger Port,
    scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)).
 2. **Ausstehende Einträge:** Das Framework speichert jeden Eintrag in der Transaktion seines Anlasses in der
    Datenhaltung und schreibt ihn nach dem Commit in die Ablage; erst der bestätigte `append` entfernt den ausstehenden
@@ -4201,7 +4202,7 @@ für das Einschränkungsprotokoll. Das Führen steht in SPEC-983, das Anwenden i
    `kind` und `reasonCode` sind Werte nach Nr. 2, `payload` ist das kanonische JSON (RFC 8785) nach Nr. 2 als Text;
    `cursor`, `limit` und `ArchivePage` gelten wie in SPEC-411 Nr. 1. `append` ist erst mit dem Commit in der Ablage
    erfolgreich. Außer bei abgeschalteter Ablage (SPEC-411 Nr. 10) ist der Port Pflicht, sobald ein Teilnehmer ihn
-   über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der von `open-iam-identity` (SPEC-341 Nr. 1), oder das
+   über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der von `open-iam-identity` (SPEC-341 Nr. 1 i)), oder das
    Modulverzeichnis ein Modul mit `keeps_restriction_log` führt (SPEC-428 Nr. 8 a)); fehlt er, scheitert die
    Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)). Für einen eigenen Ablage-Adapter
    ist er eine inkompatible Änderung nach
@@ -4265,7 +4266,7 @@ in der Datenhaltung.
 
    Ihn rufen `open-iam-identity` (Lebenszyklus, Zuordnungen) und `open-iam-access` (Zuweisungen, Zugriffe) in der
    Transaktion der Einschränkung. Ist der Typ `identity` registriert, verlangt ihn der Teilnehmer von
-   `open-iam-access` über `requiredPorts` (SPEC-428 Nr. 1; `PORT_NOT_CONFIGURED`). `trigger` steht allein bei
+   `open-iam-access` über `requiredPorts` (SPEC-341 Nr. 1 i); `PORT_NOT_CONFIGURED`). `trigger` steht allein bei
    `SECURITY_HOLD` und ist der `ActorRecord` des Auslösers (SPEC-348 Nr. 4).
 2. **In der Transaktion der Einschränkung** schreibt `record` mit einer neuen `entryId` und `occurredAt` = `now` der
    Transaktion. Bei `SECURITY_HOLD`, `HOLD_RELEASE` und `LEFT` vergleicht `record` mit dem letzten Eintrag derselben
@@ -22126,6 +22127,27 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
    `LookupKeyProvider`, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-101; `DurableMarkArchive` nicht
    bei abgeschalteter Ablage, SPEC-411 Nr. 10), bevor eine Anfrage angenommen wird; dasselbe gilt für die fehlenden
    Verträge der IAM-Module.
+   - i) **Verlangte Ports je Teilnehmer:** Jedes IAM-Modul nennt über `requiredPorts` seines Teilnehmers (SPEC-428
+     Nr. 1) abschließend diese Ports und Verträge; die Bedingung wertet der Teilnehmer selbst, der Kern prüft allein
+     die Bindung der genannten Namen. „Ablage“ heißt: außer bei abgeschalteter Ablage (SPEC-411 Nr. 10).
+
+     | Teilnehmer | Bedingung | `requiredPorts` |
+     |---|---|---|
+     | `open-iam-identity` | immer | `MutationGuard` der Identitäten, `PrincipalIdentity`, `LookupKeyProvider` |
+     | `open-iam-identity` | Ablage | `DurableMarkArchive` (SPEC-411 Nr. 1), `RestrictionLogArchive` (SPEC-982 Nr. 1) |
+     | `open-iam-identity` | `account` registriert | `DesiredStateParticipant` (SPEC-451 Nr. 6) |
+     | `open-iam-access` | immer | `IdentityDirectory`, `AssignmentRevision` |
+     | `open-iam-access` | `identity` registriert | `IamRestrictionLedger` (SPEC-983 Nr. 1) |
+     | `open-iam-access` | `account` registriert | `MultiUserTargetPermissions`, `DesiredStateParticipant` |
+     | `open-iam-governance` | immer | `IdentityDirectory`, `AssignmentRevision`, `AccessGate` (SPEC-424 Nr. 1 e)) |
+     | `open-iam-provisioning` | `identity` registriert | `DurableMarkLedger` (SPEC-362 Nr. 5 a)) |
+     | `open-iam-provisioning` | `role` registriert | `UnapprovedAssignments` (SPEC-309) |
+     | `open-iam-provisioning` | `account` registriert | `MutationGuard` der Provisionierung, `DerivedEffectGuard` |
+
+     Optional bleiben `IdentitySource` und `MatchAttributeDirectory` (SPEC-366 Nr. 1). Fehlt ein genannter Port,
+     endet die Initialisierung mit `PORT_NOT_CONFIGURED` und seinem Namen in `InitializationFailed.port`. Nachweis: je
+     Zeile ein Initialisierungsfall ohne einen ihrer Ports, darunter `open-iam-identity` mit Ablage ohne
+     `DurableMarkArchive` und ohne `RestrictionLogArchive`.
 2. **Berechtigungen** (je Mandant, Deny-by-default, SPEC-126; zeitgesteuerte Übergänge brauchen keine, SPEC-226 Nr. 3):
 
    | Berechtigung | Wirkung | Zuteilung |
@@ -23819,8 +23841,9 @@ Vermerke.
      `open-iam-identity`):
      `record(tx, tenantId, entry: MarkEntry)` in der Transaktion des Anlasses (`payload` ist ein Text oder fehlt,
      SPEC-411 Nr. 1), bei `CLEAR` samt `ClosedMark`, und
-     `closed(tx, tenantId, category, markId): Boolean`. Ist der Typ `identity` registriert, ist er für
-     `open-iam-provisioning` Pflicht (`PORT_NOT_CONFIGURED`). Die Ausnehmungen wendet `open-iam-provisioning` selbst an
+     `closed(tx, tenantId, category, markId): Boolean`. Ist der Typ `identity` registriert, verlangt ihn der
+     Teilnehmer von `open-iam-provisioning` über `requiredPorts` (SPEC-341 Nr. 1 i); `PORT_NOT_CONFIGURED`).
+     Die Ausnehmungen wendet `open-iam-provisioning` selbst an
      (Nr. 6): Es liest die Kategorie `ACCOUNT_EXEMPTION` aus der Ablage und fragt `closed`.
 6. **Anwenden:** Bei jeder Initialisierung (SPEC-428 Nr. 3 f)), vor der Annahme von Anfragen und vor jedem Lauf,
    wendet das Framework je Mandant nach dem Löschprotokoll alle Einträge an, außer die Ablage ist abgeschaltet: Bei
@@ -24212,7 +24235,7 @@ Technische Ausführung der gemeinsamen Regeln von
    Ist der Typ `identity` registriert, sind `MutationGuard` der Identitäten und, außer bei abgeschalteter Ablage,
    `DurableMarkArchive` Pflicht, bei
    `account` der `MutationGuard` der Provisionierung und `DerivedEffectGuard` (`PORT_NOT_CONFIGURED`, SPEC-101).
-   Diese Pflichten verlangen die Teilnehmer der IAM-Module über `requiredPorts` (SPEC-428 Nr. 1); der Kern prüft
+   Diese Pflichten verlangen die Teilnehmer der IAM-Module über `requiredPorts` (SPEC-341 Nr. 1 i)); der Kern prüft
    allein deren Bindung.
    `IdentitySource` ist optional.
 2. **Berechtigungen** (je Mandant, Deny-by-default, SPEC-126):

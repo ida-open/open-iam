@@ -38,6 +38,10 @@ Nr. 7 a), b), f), g), h), i), k) und l),
 Nr. 1 a) und Nr. 4,
 [`SPEC-982`](../../../spec/specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) Nr. 1,
 [`SPEC-983`](../../../spec/specification.md#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung) Nr. 1,
+[`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 1 i),
+[`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)
+Nr. 5 a),
 [`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter)
 Nr. 1,
 [`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
@@ -279,6 +283,7 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
 | Löschlauf, Verzeichnis | Mandant `DELETION_PENDING` nach `deletionDueAt`, Verzeichnis mit einem Modul außerhalb der Komposition: Der Lauf schreibt nichts, der Mandant bleibt `DELETION_PENDING`, ein Logeintrag `WARN` nennt das fehlende Modul, und `iam.tenant.erasure.pending` meldet den Mandanten; mit vollständiger Komposition wird er `DELETED`. Rot unter „Löschlauf ohne Prüfung des Verzeichnisses“ und „Auslassen ohne Signal“ | `make test` |
 | Einheitsfälle Wiederanwenden | je Art der Ablage (Löschprotokoll, jede `kind` des Einschränkungsprotokolls, jede Kategorie der Vermerke, Vertrauensstand) ein Fall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END` im Verlustfenster mit Prozess für P: `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“ | `make test` |
 | Initialisierungsfall, Einschränkungsprotokoll | ausstehendes `ASSIGNMENT_END`, Komposition ohne `open-iam-access`: `PORT_NOT_CONFIGURED` ohne Schreiben, kein Auftrag aufgenommen; ohne `open-iam-identity` ebenso; nach dem Anwenden durch eine vollständige Komposition initialisiert sie. Rot unter „Bindung allein beim Löschprotokoll“ und „ohne führenden Teilnehmer nichts ausstehend“ | `make test` |
+| Initialisierungsfall, verlangte Ports | `open-iam-identity` mit eingeschalteter Ablage ohne `DurableMarkArchive` bzw. ohne `RestrictionLogArchive`: `PORT_NOT_CONFIGURED` mit dem Namen des Ports; je weitere Zeile der Aufzählung ein Fall ohne einen ihrer Ports. Rot unter „Teilnehmer nennt den Ablage-Port nicht in `requiredPorts`“ | `make test` |
 | Einheitsfall im Kern, generisch | `blf-engine` mit einem Test-Teilnehmer ohne IAM, der `keepsRestrictionLog` bejaht und einen Eintrag meldet: `PORT_NOT_CONFIGURED` für ein fehlendes Modul des Verzeichnisses; Verzeichnis mit `keeps_restriction_log` und ungebundenem Port: `PORT_NOT_CONFIGURED`. Rot unter „Kern prüft einen Modul- oder Typnamen“ | `make test` |
 | Austragen | Modul mit einem Datensatz in einem Mandanten: `IN_USE`, Eintrag bleibt; ohne Datensatz: `DEREGISTERED`, danach läuft der Löschlauf eines Mandanten ohne das Modul durch. Rot unter „Austragen ohne Prüfung der Tabellen“ | `make test` |
 | `PERS-CT-29` | `Protection`: Vereinigen, Lesen, Ersatzmenge `OPERATION`, zwei Mandanten mit derselben Kennung | `make test` |
@@ -301,3 +306,4 @@ oder ein laufender Prozess lässt sich technisch gegen das Austragen sperren.
 | 2026-12-19 | Proposed, Bindung nach dem Modulverzeichnis der Datenhaltung statt nach Datensätzen je Tabelle (N-H1), Löschlauf liest dasselbe Verzeichnis | slice-558 |
 | 2026-12-19 | Proposed, nach dem Abgleich mit den Change Requests: Wiederanwenden aus der Ablage mit `unknown` (Supersedes ADR-0125 teils), Bindung auch beim Einschränkungsprotokoll, Austragen eines Moduls, Typregel aus ADR-0129 Nr. 7 a) gestrichen | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachschau: Einschränkungsprotokoll im Kern ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, Pflicht der Ablage-Ports über `requiredPorts` (N-1), Austragen in Nr. 3, Negativ je Installation, Grenze des Austragens mit Träger | slice-558 |
+| 2026-12-19 | Proposed, Formnachzug nach der Prüfung (N-5, N-6): `Schärft:` um die Aufzählung der verlangten Ports je IAM-Teilnehmer und `DurableMarkLedger`, Initialisierungsfall der verlangten Ports | slice-558 |
