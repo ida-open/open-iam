@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
@@ -243,6 +244,47 @@ internal class ProcessStepEvaluationTest {
             )
         }
         assertFailure(step, partial, ErrorCode.EVALUATION_ERROR)
+    }
+
+    /**
+     * Ein unbestimmter oder pseudonymisierter Wert in einem Feld außerhalb von `properties` (hier `roleId` von
+     * `ASSIGN_ROLE`) ist `EVALUATION_ERROR`, am gespeicherten Objekt wie am Kandidaten; ebenso ein Wert in Listenform,
+     * den das Objekt entgegen seinem Schema trägt. In einem Feld `properties.<attributeId>` bleibt derselbe Wert
+     * unverändert stehen; über ihn entscheidet der Handler.
+     *
+     * @spec SPEC-401 Nr. 1 e) (5)
+     * @spec SPEC-462 Nr. 4
+     * @spec SPEC-457 Nr. 5
+     */
+    @Test
+    fun `unbestimmter, pseudonymisierter oder Listenwert ausserhalb von properties ist ein Auswertungsfehler`() {
+        val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
+        val forms = listOf(
+            UndeterminedValue, PseudonymizedValue("pseudonym:v1:abc"),
+            ObjectValue.TextList(listOf(UUID(0, 1).toString())),
+        )
+        for (value in forms) {
+            val id = UUID.randomUUID()
+            val properties = mapOf("role" to value, "amount" to value, "rank" to value)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, properties))
+            }
+            val assign = ref(bound, "ohne_eingabe", "assign")
+            assertFailure(assign, id, ErrorCode.EVALUATION_ERROR)
+            val candidate = CandidateSubject(ObjectInstance(TENANT, id, TYPE, "", 2, properties), 2)
+            assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
+                world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                    candidates.evaluate(tx, TENANT, assign, candidate, emptyMap(), "c")
+                }
+            }.code)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                val values = run(tx, ref(objekt, "pflege", "update"), id).values
+                assertEquals(
+                    mapOf("properties.amount" to value, "properties.rank" to value),
+                    values.filterKeys { it.startsWith("properties.") },
+                )
+            }
+        }
     }
 
     private fun subject(eligible: ObjectValue): UUID = UUID.randomUUID().also { id ->

@@ -59,9 +59,10 @@ import java.util.UUID
  *
  * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)). Ein Ereignis `REJECTED` tragen `CAUSES_MISSING`,
  * `MANAGED_TYPE_WRITE_REJECTED`, `OBJECT_NOT_FOUND`, ein unbekannter Typ, ein unbekanntes oder berechnetes Attribut,
- * die Abweisung eines Guards und die Prüfung auf Vorteile (SPEC-123 e)). Keines trägt `SCHEMA_VALIDATION_FAILED` für
- * Felder außerhalb der Form und für Werte, die nicht zum Attribut passen.
- * `PSEUDONYMIZATION_UNAVAILABLE`, `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` reichen unverändert durch.
+ * die Abweisung eines Guards und die Prüfung auf Vorteile (SPEC-123 e)). Ohne Ereignis weisen ab:
+ * `SCHEMA_VALIDATION_FAILED` für Felder außerhalb der Form und für Werte, die nicht zum Attribut passen, sowie
+ * `UNIQUENESS_VIOLATED` und `PSEUDONYMIZATION_UNAVAILABLE`, die der Objektport beim Prüfen oder Schreiben meldet
+ * (SPEC-440 Nr. 3). `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
  * hier nicht.
@@ -279,7 +280,9 @@ class ObjectProcessObjectCommands internal constructor(
         )
 
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */
-        private val WITHOUT_EVENT = setOf(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        private val WITHOUT_EVENT = setOf(
+            ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.UNIQUENESS_VIOLATED, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
+        )
 
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
         private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")

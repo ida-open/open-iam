@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -27,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OnlyBy
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -45,6 +47,8 @@ import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -87,6 +91,7 @@ internal class ObjectProcessObjectCommandsTest {
         PropertyDefinition("rates", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(10, 2)),
         PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
         PropertyDefinition("summary", DataType.TEXT, calculated = true),
+        PropertyDefinition("code", DataType.TEXT, unique = true),
     ), emptyList())
     private val person = SchemaSnapshot("person", "1", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
     private val stub = StubCatalog(listOf(note, person))
@@ -119,7 +124,29 @@ internal class ObjectProcessObjectCommandsTest {
         rightsGuard,
     ) { _, _, relations -> relations.map { false } }
 
-    private val objects = InMemoryObjects(state)
+    private val memoryObjects = InMemoryObjects(state)
+
+    /** Der Speicher meldet `UNIQUENESS_VIOLATED`, wenn ein anderes Objekt des Typs denselben Wert von `code` trägt. */
+    private val objects = object : ObjectStore by memoryObjects {
+        override fun insert(
+            tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+            equalityForms: Map<String, List<EqualityForm>>,
+        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms)
+
+        override fun update(
+            tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+            equalityForms: Map<String, List<EqualityForm>>,
+        ) = memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms)
+
+        private fun unique(instance: ObjectInstance): ObjectInstance {
+            val code = instance.properties["code"] ?: return instance
+            val taken = state.objects.values.any {
+                it.typeId == instance.typeId && it.id != instance.id && it.properties["code"] == code
+            }
+            if (taken) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId, "code")
+            return instance
+        }
+    }
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
             error("Der Prozesskern hält den Rechtezähler")
@@ -366,9 +393,10 @@ internal class ObjectProcessObjectCommandsTest {
     /**
      * Ein pseudonymisiertes Attribut zählt stets als Änderung: Mit dem gespeicherten Wert schreibt `UPDATE_OBJECT` eine
      * neue Version mit der gespeicherten Form, nie `NO_EFFECT`. Einen neuen Wert eines pseudonymisierten Attributs
-     * schreibt der Befehl nicht.
+     * schreibt der Befehl nicht: `PSEUDONYMIZATION_UNAVAILABLE` ist eine Abweisung ohne Ereignis.
      *
      * @spec SPEC-401 Nr. 1 e) (2)
+     * @spec SPEC-401 Nr. 3 e)
      * @spec SPEC-440 Nr. 2 d)
      */
     @Test
@@ -385,9 +413,38 @@ internal class ObjectProcessObjectCommandsTest {
             run(UPDATE, update("secret" to TypedValue.Text("geheim"), "title" to TypedValue.Text("t"))).outcome)
         assertEquals(3L, current().version)
 
-        val failure = assertThrows<BlfException> { run(UPDATE, update("secret" to TypedValue.Text("anders"))) }
-        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, failure.code)
+        val failure = rejected(UPDATE, update("secret" to TypedValue.Text("anders")))
+        assertEquals("PSEUDONYMIZATION_UNAVAILABLE", failure.reasonCode)
+        assertNull(failure.event)
         assertEquals(3L, current().version)
+    }
+
+    /**
+     * Ein Wert eines eindeutigen Attributs, den ein anderes Objekt des Typs trägt, meldet der Objektport als
+     * `UNIQUENESS_VIOLATED`; der Handler weist bei beiden Befehlen mit [CommandRejected] ohne Ereignis ab, ohne Objekt,
+     * Ausgang und Audit. Derselbe Wert am Objekt, das ihn trägt, ist keine Verletzung.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `ein vergebener eindeutiger Wert ist UNIQUENESS_VIOLATED als Abweisung ohne Ereignis`() {
+        seed("note", stored.id, mapOf("code" to TypedValue.Text("A-1")))
+        val holder = seed("note", UUID(0, 5), mapOf("code" to TypedValue.Text("B-2")))
+        val outbox = state.outbox.size
+
+        for ((commandType, fields) in listOf(
+            CREATE to create("code" to TypedValue.Text("A-1")),
+            UPDATE to update("code" to TypedValue.Text("A-1"), id = holder.id),
+        )) {
+            val rejection = rejected(commandType, fields)
+            assertEquals("UNIQUENESS_VIOLATED", rejection.reasonCode, commandType)
+            assertNull(rejection.event, commandType)
+        }
+        assertEquals(outbox, state.outbox.size)
+
+        val result = run(UPDATE, update("code" to TypedValue.Text("A-1"), "title" to TypedValue.Text("neu")))
+        assertEquals(CommandResult(CommandResult.Outcome.APPLIED, stored.id), result)
     }
 
     /**

@@ -78,7 +78,9 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) und
   [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
-  (Lesungen des Schritts), wie bei den Relationsbefehlen.
+  (Lesungen des Schritts), wie bei den Relationsbefehlen. slice-566 trägt auch die Vereinigung der Stände, die ein
+  Objektbefehl vor der Wirkung prüft (`$id` des Zielobjekts, SPEC-402 Nr. 7 f)), mit den Urhebern der Wirkung; bis
+  dahin tragen Objektereignis und Audit die `causes` der Instanz nach SPEC-402 Nr. 7 e).
 - Formaler Bericht zu E2E-055 im E2E-Katalog —
   [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) schneidet die formalen
   Nachweise der Prozessfälle zu. E2E-055 nennt nach e) `title` unter `properties`; dieser Slice belegt die Abweisung
@@ -139,9 +141,9 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       Objekt an, das danach in PostgreSQL steht. Der Fall nutzt den Aufbau von `MutationRightsBackgroundPostgresTest`
       ohne eigene Datenbank, und §3 nennt seine Dauer mit Stand. Übernommen aus
       [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md): Die Fallback-Probe nach SPEC-401
-      Nr. 4 h) letzter Satz mit `UPDATE_OBJECT` zeigt, dass der Commit bei den Tresorreferenzen der alleinigen
-      Ausführung von O entspricht; die Probe schreibt ein pseudonymisiertes Attribut, das nach SPEC-401 Nr. 1 e) (2)
-      zulässig ist.
+      Nr. 4 h) (Satz zur Fallback-Probe, Form mit Objektbefehl) mit `UPDATE_OBJECT` zeigt, dass der Commit
+      bei den Tresorreferenzen der alleinigen Ausführung von O entspricht; die Probe schreibt ein pseudonymisiertes
+      Attribut, das nach SPEC-401 Nr. 1 e) (2) zulässig ist.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -184,13 +186,14 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt`, `Catalog.kt` | update | `properties` als Teil der Befehlsform ohne Eintrag in `fields` (a)); `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
-| Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-engine` `ObjectProcessRelationCommands.kt`, `ProcessStepEvaluation.kt` samt `ObjectProcessRelationCommandsTest.kt`; `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt`, `ProcessStepEvaluationTest.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt`, `AssignmentGateTest.kt`; `referenzanwendung/src/durchstich/…/ProzessTest.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
+| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht, SPEC-401 Nr. 4 h) schärft der Architect auf diesem Zweig |
+| `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt` | update | `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
+| Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-engine` `ObjectProcessRelationCommands.kt` samt `ObjectProcessRelationCommandsTest.kt`; `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
+| `blf/core/blf-engine/…/ProcessStepEvaluation.kt` samt `blf-testing` `ProcessStepEvaluationTest.kt` (Test-Task) | update | gibt einem Feld `properties.<attributeId>` jeden Wert, jedem anderen Feld allein ein `TypedValue` ohne unbestimmten oder pseudonymisierten Wert, sonst `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (5), SPEC-462 Nr. 4) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`) |
 | `blf/domain/blf-model/…/RulePackage.kt` | update | `commandStep` liest `CREATE_OBJECT` und `UPDATE_OBJECT` |
 | `blf/core/blf-rules/…/RuleChecker.kt` | update | Übergabeprüfung von `properties` gegen Attribute und Typen von `typeId` (SPEC-401 Nr. 1 a)) |
-| `blf/core/blf-catalog/…/RulePackageCatalog.kt` | update | Prüfung bei Aktivierung gegen den Snapshot von `typeId` mit `blf-rules` (SPEC-401 Nr. 1 e)) |
+| `blf/core/blf-catalog/…/RulePackageCatalog.kt` | read | prüft bei Aktivierung schon mit `blf-rules` gegen die Snapshots aus `schemaRefs` (SPEC-401 Nr. 1 e)); U13 belegt es |
 | `blf/core/blf-engine/…/ObjectProcessObjectCommands.kt` | neu | Handler `CREATE_OBJECT` und `UPDATE_OBJECT` mit der Prüfung nach SPEC-401 Nr. 2, Muster `ObjectProcessRelationCommands` |
 | `blf/core/blf-engine/…/ObjectComponent.kt` | update | allein Weitergabe an die neue Klasse (Grenze `LargeClass`, §6) |
 | `blf/core/blf-engine/…/ObjectProcessCommands.kt` samt `ObjectProcessRelationCommandsTest.kt` | neu | hält Relations- und Objektbefehle; `ObjectComponent` führt eine Eigenschaft statt zweier und bleibt unter `LargeClass` |
@@ -200,10 +203,10 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | bindet die Handler |
 | `referenzanwendung/src/test/…/ProzessBefehleKompositionTest.kt`, `blf/core/blf-engine/src/test/…/InMemory.kt` | update | K2; Aktivierung im Double mit Deklarationen für U12 |
 | `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt 2 ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
-| `blf/core/blf-rules/src/test/…/RuleCheckerTest.kt`, `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
+| `blf/core/blf-rules/src/test/…/ObjectCommandCheckTest.kt` (neu), `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt 3 |
 | `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt 3) |
-| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md` | update | Nutzerdoku, Grenze des Durchstichs, Matrix |
+| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
 Felder weiter), mit
@@ -242,6 +245,7 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | A1 | Auswertung `APPLY_COMMAND` | je Attribut `properties.<attributeId>` in `values`, `DECIMAL` als `ObjectValue.Decimal` | SPEC-401 Nr. 1 e) (4), (5), SPEC-457 Nr. 1 |
 | A2 | Kandidatenauswertung | `fieldDependencies` je `properties.<attributeId>` | SPEC-401 Nr. 1 e) (4), SPEC-457 Nr. 5 |
 | A3 | Wert eines Attributs fehlt | `EVALUATION_ERROR` | SPEC-401 Nr. 1 e) (1), SPEC-462 Nr. 4 |
+| A4 | Feld außerhalb von `properties` (`roleId`) unbestimmt, pseudonymisiert oder in Listenform; gespeichertes Objekt und Kandidat | `EVALUATION_ERROR`; derselbe Wert in `properties.<attributeId>` bleibt unverändert | SPEC-401 Nr. 1 e) (5), SPEC-462 Nr. 4, SPEC-457 Nr. 5 |
 | H1 | C wirkt | Objekt Version 1 mit `schemaVersion` des Snapshots, `ObjectChanged.v2` `CREATED`, Audit `EXECUTED`, Ergebnis `APPLIED` mit Kennung | SPEC-401 Nr. 1, e) (3) |
 | H2 | U wirkt | Version + 1, nicht genannte Attribute bleiben, `UPDATED`, `EXECUTED`, Ergebnis mit `objectId` | SPEC-401 Nr. 1, SPEC-440 Nr. 2 c) |
 | H3 | U, Werte gleich den gespeicherten | `NO_EFFECT` ohne Version, Ereignis und Audit | SPEC-401 Nr. 1, SPEC-440 Nr. 2 d) |
@@ -249,7 +253,8 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | H5 | unzulässige Form: `Text` mit Großbuchstaben an `UUID`, `Text("2")` an `INTEGER`, `Text` an `DATE`, `ENUM` außerhalb der Werteliste, `IntegerList` an `LIST<DECIMAL>` | `SCHEMA_VALIDATION_FAILED` ohne Wirkung und ohne Audit | SPEC-401 Nr. 1 e) (5), Nr. 3 e) |
 | H6 | `PseudonymizedValue` an ein anderes Attribut, `UndeterminedValue` | `SCHEMA_VALIDATION_FAILED` ohne Wirkung | SPEC-401 Nr. 1 e) (5) |
 | H7 | U nennt ein pseudonymisiertes Attribut mit gleichem Wert | `APPLIED`, neue Version mit gespeicherter Form, nie `NO_EFFECT` | SPEC-401 Nr. 1 e) (2), SPEC-440 Nr. 2 d) |
-| H8 | U nennt ein pseudonymisiertes Attribut mit neuem Wert | `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung (Writer: slice-317) | SPEC-401 Nr. 1 e) (2) |
+| H8 | U nennt ein pseudonymisiertes Attribut mit neuem Wert | `CommandRejected` `PSEUDONYMIZATION_UNAVAILABLE` ohne Ereignis und ohne Wirkung (Writer: slice-317) | SPEC-401 Nr. 1 e) (2), Nr. 3 e) |
+| H21 | Wert eines eindeutigen Attributs ist an einem anderen Objekt vergeben, C und U | `CommandRejected` `UNIQUENESS_VIOLATED` ohne Ereignis und ohne Wirkung; am Objekt, das ihn trägt, wirkt U | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3 |
 | H9 | verwalteter Typ, C und U | `MANAGED_TYPE_WRITE_REJECTED` mit Audit, ohne Wirkung | SPEC-401 Nr. 2, SPEC-123 e) |
 | H10 | U, `objectId` fehlt oder gehört zu einem anderen Typ | `OBJECT_NOT_FOUND` mit Audit | SPEC-401 Nr. 1 a), SPEC-123 e) |
 | H11 | unbekannter `typeId`; unbekanntes oder berechnetes Attribut | `SCHEMA_VALIDATION_FAILED` mit Audit | SPEC-401 Nr. 1 e), SPEC-123 e) |

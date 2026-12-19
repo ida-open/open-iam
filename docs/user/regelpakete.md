@@ -327,7 +327,10 @@ wahlfreies Feld.
   Ausführung nicht zu `typeId`, ist das `OBJECT_NOT_FOUND`.
 - `properties` ist bei `CREATE_OBJECT` und `UPDATE_OBJECT` Pflicht und nennt mindestens ein Attribut. Es nennt kein
   berechnetes Attribut; ein Ausdruck vom Typ `INTEGER` passt auch zu einem Attribut vom Typ `DECIMAL`. Bei einem
-  anderen Befehl gibt es `properties` nicht. `typeId` steht in `schemaRefs`.
+  anderen Befehl gibt es `properties` nicht. `typeId` ist ein Literal vom Typ `TEXT` und steht in `schemaRefs`; ein
+  anderer Ausdruck an `typeId` ist `PROCESS_DEFINITION_INVALID`.
+- Attribute vom Typ `DATE`, `DATETIME` und `ENUM` setzt `properties` noch nicht: Kein Ausdruck eines Regelpakets hat
+  einen dieser Typen, und ein Literal `TEXT` an einem Attribut vom Typ `ENUM` ist `PROCESS_DEFINITION_INVALID`.
 - `UPDATE_OBJECT` schreibt auf die aktuelle Version des Objekts, nicht genannte Attribute bleiben. Gleich heißt gleicher
   Wert, nicht gleiche Schreibweise: `2.0` und `2.00` sind derselbe Wert. Ein Befehl entfernt keinen Wert. Nennt er ein
   pseudonymisiertes Attribut, wirkt er stets und ist nie ohne Wirkung. Einen neuen Wert eines pseudonymisierten
@@ -336,7 +339,8 @@ wahlfreies Feld.
 - Ändert sich das Schema von `typeId` nach der Aktivierung so, dass ein genanntes Attribut fehlt oder nicht mehr passt,
   lädt das Paket nicht mehr (`RULE_SNAPSHOT_UNAVAILABLE`).
 - Fehlt bei der Ausführung der Wert eines genannten Felds oder Attributs, scheitert der Schritt mit `EVALUATION_ERROR`
-  ohne Wirkung. Lassen Sie ein nicht gewolltes Feld weg.
+  ohne Wirkung. Ein unbestimmter Wert, etwa eines noch nicht berechneten Attributs, und ein pseudonymisierter Wert
+  zählen in einem Feld außerhalb von `properties` als fehlend. Lassen Sie ein nicht gewolltes Feld weg.
 - Ein Wechsel einer Rolle sind zwei Befehle und zwei Transaktionen: erst beenden, dann zuweisen. Eine Relation mit
   höchstens einem Ziel wechseln Sie mit `REPLACE_RELATION`.
 - Alles andere ist ausgeschlossen, etwa Objekte löschen, vom Framework geführte Relationen ändern, andere Zuweisungen
