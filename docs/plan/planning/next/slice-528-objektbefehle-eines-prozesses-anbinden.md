@@ -23,7 +23,7 @@ Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-rela
 [SPEC-253](../../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) ·
 [SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-528
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 

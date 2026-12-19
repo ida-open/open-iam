@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-446` Nr. 3 g) (gelesen) · `SPEC-441` Nr. 9 (Vertragsfälle der Persistenz-Ports).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-557
 
 **Autor:** Claude (Architect). **Datum:** 2026-12-18.
 
