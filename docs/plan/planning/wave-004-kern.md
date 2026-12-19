@@ -129,7 +129,7 @@ vergessen wird.
 | [slice-362](done/slice-362-struktur-der-prueffaelle-festlegen.md) | Struktur der Prüffälle | SPEC-384 |
 | [slice-363](done/slice-363-jeden-verstoss-und-jedes-pflichtfeld-des-modells-melden.md) | Jeden Verstoß und jedes Pflichtfeld des Modells melden | SPEC-387, SPEC-384 |
 | [slice-364](done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) | Ausdrücke und Werte des Modells | SPEC-384, SPEC-186, SPEC-460 |
-| [slice-365](next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen, Datensätze und Doppel eines Prüffalls im Modell (übernimmt slice-415) | SPEC-383, SPEC-384 |
+| [slice-365](in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) | Aktionen, Datensätze und Doppel eines Prüffalls im Modell (übernimmt slice-415) | SPEC-383, SPEC-384 |
 | [slice-366](open/slice-366-principal-quellen-im-modellausdruck-lesen.md) | Quellen `principal.*` im Modellausdruck | SPEC-460, SPEC-384 |
 | [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
 | [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente, gelesene Werte und unvollständige Anfragen der Policy (übernimmt slice-378) | SPEC-385, SPEC-460 |

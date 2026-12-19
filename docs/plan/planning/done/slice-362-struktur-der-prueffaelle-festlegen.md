@@ -65,7 +65,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
 
 - Keine Struktur der Regeln — [slice-361](../done/slice-361-struktur-der-modellregeln-festlegen.md).
 - Keine Datensätze (`records`, `recordKind`) im Prüffall —
-  [slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
+  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) nimmt sie nach `SPEC-384` Nr. 4 b) an.
 - Keine Wahrheitswerte und Wertformen nach `SPEC-460` Nr. 4 — die Abweichung trägt
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Prüffälle.
@@ -136,7 +136,7 @@ Feldpfade der Doppel über mehrere Felder und des fehlenden `typeId` in `SPEC-38
 
 Abweichung, die der Satz nicht schließt: Der Leser nimmt in e) (3) nur die Aktionen seines Profils an
 (`object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*`, `policy.model.simulate`); sie trägt
-[slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md). Ebenso `RECORD` und `recordKind`, sodass
+[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md). Ebenso `RECORD` und `recordKind`, sodass
 e) (2) für `RECORD` keinen Fall hat.
 
 **Matrix der Stände** (Erwartung aus dem Satz, nicht aus dem Ist; `C` = `$.policyModel.testCases`, `S` =
@@ -231,7 +231,7 @@ Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfa
   Quellobjekt mit `relationTypeId` und `targetId` ist. Ob eine Aktion, deren Ressource ein Objekt bestimmter Art ist
   (`O` Identität, Rolle, Einheit, Angebot, Auftrag), allein an einem Typ dieser Art passt, legt (3) nicht fest. Diese
   Frage und die Struktur der Ressource `RECORD` (Felder, passende Aktionen `R(art)`) trägt
-  [slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md), sein §1 nennt sie. Einen Fall für
+  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md), sein §1 nennt sie. Einen Fall für
   `RECORD` gibt es nicht: Der Leser weist `RECORD` an `kind` ab, das ist die Abweichung im Profil, und danach hat `kind`
   keinen Wert, sodass er aus (2) und (3) nichts prüft. `SPEC-387` Nr. 9 b) (1) und die Nutzerdoku ziehen die Arten
   nach.
@@ -243,7 +243,7 @@ Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7 ändert der Diff nicht (kein Pfa
 
 **Quantoren der Klasse, Glied für Glied** (Leser: `ModelCaseReader`, `ModelPackageReader`; „hält“ = Leser und
 übrige Spec sagen dasselbe, „Profil“ = der Leser weist strenger ab, Träger
-[slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md)):
+[slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md)):
 
 | Stelle | Quantor | Gegen | Ergebnis |
 |---|---|---|---|
@@ -365,7 +365,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Risiko aus §6:** entfallen (Ausgang dort).
 - **Übergaben mit Träger:** `RECORD`, `recordKind` und die Frage, ob eine Aktion der Ressource `O` einer bestimmten Art
   allein an einem Typ dieser Art passt, an
-  [slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md); Doppel innerhalb eines Eintrags
+  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md); Doppel innerhalb eines Eintrags
   (`assignedTo`, `systemRoles`, `owners`, `permissions` von `call`, `proposedRelations`) an
   [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md); die Lese-Regeln des
   Berichts in beiden Richtungen an
