@@ -76,6 +76,10 @@ Ein Re-Evaluierungs-Trigger einer ADR nennt ein Ereignis, das eintreten kann und
 eingetreten ist; nennt er eine Messgröße, nennt er den Ort, an dem sie festgehalten wird. · seit wave-012-teststufen —
 Durchsetzung: Review; permanent.
 
+Eine ADR legst du dem Operator erst zur Annahme vor, wenn ADR und Spec-Entwurf gemeinsam reviewt sind: Den Entwurf
+committest du ohne Historie-Zeile, parallele ADRs desselben Slice liest das Review gegeneinander, und es gibt eine
+Nachschau. Die Historie-Zeile kommt mit der Annahme. · seit slice-558 — Durchsetzung: Review; permanent.
+
 Eine Wahl, die dem Menschen vorgelegt wird, ruht auf geprüften Angaben: Jede Zahl, Wirkung, Voraussetzung und
 Konsequenz, die sie für eine Option nennt, ist vor der Vorlage gegen Messung, Bestand oder Stelle nachgerechnet, auch
 gegen das Kriterium, das die Vorlage selbst setzt. Was nicht geprüft ist, steht als Annahme da, mit dem Ausgang, wenn
