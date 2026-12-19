@@ -17,16 +17,17 @@
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
-[ADR-0127](0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md).
+[ADR-0127](0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md),
+[ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
 
 **Schärft:**
 [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (1) bis (6) und j),
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (Zeilen `DELETION` und
 `OPERATION`), Nr. 7 und Nr. 8,
 [`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)
-Nr. 1, Nr. 1 c), Nr. 7 und Nr. 8,
-`SPEC-346` Nr. 7, `SPEC-386` Nr. 6,
-[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 h) und Nr. 6 i),
+Nr. 1, Nr. 1 c), Nr. 3 c), Nr. 7 und Nr. 8,
+`SPEC-338` Nr. 5, `SPEC-346` Nr. 5 g) und Nr. 7, `SPEC-349` Nr. 3 a), `SPEC-360` Nr. 10, `SPEC-386` Nr. 6,
+[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 h) und Nr. 6 i) (5),
 [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 a) und f), Nr. 5 und
 Nr. 8,
 [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 1 c), Nr. 3, Nr. 5 und
@@ -123,6 +124,9 @@ es wieder abgewiesen wird.
      unbestimmt. Der Weg zu einer Rolle für diese Identitäten bleibt die Zugriffsanfrage, die andere genehmigen. An
      Objekten, die bei der Einrichtung der Urhebermengen bestanden, tragen diese Stände `unknown` schon (SPEC-402
      Nr. 7 h)).
+     Den Ausweg aus dem dauerhaften `unknown` legt
+     [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) fest: Zwei Personen bestätigen die Stände
+     eines Objekts. Bis zu ihrer Annahme gilt b) ohne Ausweg.
 3. **Wirkung:** Der Teilnehmer führt für das Objekt den Umfang nach SPEC-125 g) aus, soweit er seine Daten betrifft:
    - `open-iam-access` beendet Zuweisungen und Zugriffsdatensätze über die Zuweisungsschranke. Die Schranke schreibt
      die Relation nicht: `role_assignment` einer beendeten `ACTIVE`-Zuweisung und die Beziehung eines beendeten Zugriffs
@@ -157,11 +161,25 @@ es wieder abgewiesen wird.
    Eintrags von vorn; die Prüfung des Bestehens sieht dann das Ergebnis des anderen.
 5. **Handelnde und Korrelation:** Jedes Audit-Ereignis der Transaktion trägt
    `actor { issuer = "system", principalId = "bootstrap" }` (g) (1)), gleich welchen Handelnden oder Systemauslöser
-   die Stelle des Ereignisses sonst nennt. Die Regel steht an g) (1); jede Stelle, die für ein dabei entstehendes
-   Ereignis einen anderen nennt, nennt die Ausnahme: `governance-scheduler` (SPEC-310 Nr. 6 d), SPEC-314 Nr. 4),
-   `lifecycle-scheduler` (SPEC-311 Nr. 4 e), SPEC-412 Nr. 7), `provisioning-worker` (SPEC-123 e1)), der Auslöser System
-   (SPEC-310 Nr. 6 a) und d)) und die Handelnden des Commands nach SPEC-440 Nr. 6 i). `correlationId` bildet das
-   Framework je angewandtem Eintrag einmal und übergibt sie; jedes Ereignis der Transaktion trägt sie.
+   die Stelle des Ereignisses sonst nennt. Die Regel steht an g) (1). Jede Stelle, die für ein Ereignis aus dem Umfang
+   nach g) und h) einen anderen `actor` festlegt, nennt das Anwenden als Ausnahme:
+   - `ROLE_ASSIGNMENT_CHANGE`, `ACCESS_GRANT_CHANGE`, `DEPUTYSHIP_CHANGE` und `PROVISIONING_DECISION` (`DISCARDED`,
+     `SOURCE_OBJECT_DELETED`): SPEC-440 Nr. 6 i) (5);
+   - `ACCESS_REQUEST_CHANGE` (`FAILED`): SPEC-310 Nr. 6 a) und d) (Auslöser System), SPEC-314 Nr. 4
+     (`governance-scheduler`);
+   - `SOD_EXCEPTION_CHANGE`: SPEC-311 Nr. 4 e); `DEPUTYSHIP_CHANGE` zudem SPEC-412 Nr. 7 (`lifecycle-scheduler`);
+   - `PROVISIONING_DECISION`: SPEC-123 e1) (`provisioning-worker`);
+   - `ORGANISATION_CHANGE` (entfernte Zugehörigkeit und Vorgesetzte) und `RESPONSIBLE_LOST`: SPEC-341 Nr. 3 c) und
+     SPEC-338 Nr. 5 (handelnder Principal bzw. Akteur des verursachenden Übergangs);
+   - `PRINCIPAL_LINK_CHANGE` `DETACHED` und `LAPSED`: SPEC-349 Nr. 3 a) (`LAPSED` mit `principal-link-scheduler`),
+     SPEC-346 Nr. 5 g) und Nr. 7;
+   - `SOURCE_RUN_CHANGE` (`EXPIRED` mit `DATA_DELETED`): SPEC-360 Nr. 10 legt keinen `actor` fest; es gilt die Regel.
+
+   Die Liste ist das Ergebnis einer Suche über die ganze Spezifikation nach `principalId = "`, „Auslöser System“ und
+   „weder `issuer`“ an den Stellen des Umfangs. Zu `PRINCIPAL_LINK_CHANGE`: „weder `issuer` noch `principalId`“ meint
+   die Felder von `principalLink`, nicht `actor`; beide entfallen auch beim Anwenden. Ereignisse aus Stellen ohne eigene
+   Festlegung tragen `bootstrap` nach der Regel. `correlationId` bildet das Framework je angewandtem Eintrag einmal und
+   übergibt sie; jedes Ereignis der Transaktion trägt sie.
 6. **Mandant:** `tenantId` ist der Mandant des Eintrags; die Transaktion gehört ihm. Ein Teilnehmer liest und schreibt
    allein darin, nach Mandant und Kennung; ein anderer Geltungsraum ist `ScopeViolation` (SPEC-441 Nr. 2 g)). Ein
    Objekt oder eine Relation der Wirkung außerhalb des Mandanten bricht nach ADR-0127 Nr. 5 ab.
@@ -171,8 +189,9 @@ es wieder abgewiesen wird.
    - a) Führt die Datenhaltung des Mandanten ein Objekt vom Typ `role` oder `access_offer`, ist `MutationParticipant`
      von `open-iam-access` und von `open-iam-governance` Pflicht: Zuweisungen, Zugriffsdatensätze und offene Anfragen
      gibt es allein zu Rollen und Angeboten. Führt sie eines vom Typ `account`, ist der von `open-iam-provisioning`
-     Pflicht, bei einem vom Typ `identity` der von `open-iam-identity`. Fehlt einer, ist das `InitializationFailed`
-     `PORT_NOT_CONFIGURED` mit dem Namen des Vertrags und `tenantId`.
+     Pflicht. Führt sie eines vom Typ `identity`, sind der von `open-iam-identity` und der von `open-iam-governance`
+     Pflicht: Vertretungen (SPEC-412 Nr. 8) legen Vorgesetzte auch ohne Rolle und Angebot fest. Fehlt einer, ist das
+     `InitializationFailed` `PORT_NOT_CONFIGURED` mit dem Namen des Vertrags und `tenantId`.
    - b) Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`: Ist der Typ des Objekts oder die Art einer
      Relation mit ihm als Quelle oder Ziel in der Komposition nicht registriert, ist das ebenso `PORT_NOT_CONFIGURED`,
      `parameter` die Kennung des Typs bzw. der Art.
@@ -214,8 +233,13 @@ Spec-Satz an SPEC-125 g) (5) mit der Markierung „Lesart der Spezifikation“.
 | Weg | Pro | Contra |
 |---|---|---|
 | **U1 — `unknown` (gewählt)** | fail-closed nach [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 6; jede Folge bleibt ausführbar (Nr. 2 a)); kein Change Request; dieselbe Behandlung wie die Ausnehmungen aus der Ablage (SPEC-364 Nr. 7) | Stände verbleibender Objekte tragen `unknown` dauerhaft (Nr. 2 b)); ein `CAUSES_UNKNOWN` und ein Alarm je angewandtem Eintrag |
-| U2 — Urheber im Eintrag des Löschprotokolls: die Löschung schreibt ihr `CauseSet` (`DELETION` mit den Handelnden) in den Eintrag, `replayDeletion` übergibt es; ein Eintrag ohne Menge ergibt `unknown` | Die Transaktion der Löschung schreibt den Eintrag (SPEC-125 f)) und kennt ihre `causes`; weniger `unknown`, wo die löschende Person zugleich die Hindernisse entfernt hat | ändert den Inhalt, den das Glossar des Lastenhefts festlegt („keine Personendaten“), also Change Request; die Ablage ist nur anhängend, die Kennungen der Löschenden blieben dort bis zur Löschung des Mandanten, während die Urheber versandter Ereignisse nach einer Frist entfallen ([LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)); trotzdem nicht fail-closed: Die entfernten Beziehungen und beendeten Zuweisungen hat im Verlustfenster jemand anderes als die löschende Person entfernt bzw. beendet, und deren Urheber führt auch der Eintrag nicht |
+| U2 — Urheber im Eintrag des Löschprotokolls: die Löschung schreibt ihr `CauseSet` (`DELETION` mit den Handelnden) in den Eintrag, `replayDeletion` übergibt es; ein Eintrag ohne Menge ergibt `unknown` | Die Transaktion der Löschung schreibt den Eintrag (SPEC-125 f)) und kennt ihre `causes`; weniger `unknown`, wo die löschende Person zugleich die Hindernisse entfernt hat | ändert den Inhalt, den das Glossar des Lastenhefts festlegt („keine Personendaten“), also Change Request; die Ablage ist nur anhängend, die Kennungen der Löschenden blieben dort bis zur Löschung des Mandanten, während die Urheber versandter Ereignisse nach einer Frist entfallen ([LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)); trotzdem nicht fail-closed: Die entfernten Beziehungen und beendeten Zuweisungen kann im Verlustfenster auch eine andere Person als die löschende entfernt bzw. beendet haben, und deren Urheber führt auch der Eintrag nicht |
 | U3 — eigener Ursprung ohne Person (`OPERATION` mit leeren `actors`, wie SPEC-402 Nr. 2 heute für den Restore) | kein `unknown`, keine Einschränkung von Prozessen | fail-open: Im Beispiel des Kontexts fehlt P in der Kantenmenge von X, der Prozess weist X die Rolle zu, und P gewinnt sie durch die eigene Entfernung, entgegen [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) |
+| U4 — Urheber aus dem, was den Restore überlebt (Audit, Outbox, Broker, Ablage, Telemetrie) | kein Change Request am Löschprotokoll | nichts davon führt die Urheber des Verlustfensters: Audit-Kette und Outbox liegen in der verlorenen Datenhaltung (SPEC-222 Nr. 5 hält nur Lücke und letzte bekannte Folgenummer), Nachrichten am Broker tragen keine Personen ([LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)), und Urheber aus Nachrichten zu übernehmen verbietet SPEC-402 Nr. 3 a); die Ablage führt keine Personen, die Telemetrie keine Principals. Das Ergebnis wäre wieder `unknown` |
+
+Der Ausweg aus dem dauerhaften `unknown` ist keine Alternative zu U1, sondern folgt ihm: die Bestätigung durch zwei
+Personen nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), vom Operator gewählt; sie
+verlangt einen Change Request und gilt für jeden Stand mit `unknown`, nicht allein für das Löschprotokoll.
 
 ## Konsequenzen
 
@@ -225,6 +249,11 @@ Spec-Satz an SPEC-125 g) (5) mit der Markierung „Lesart der Spezifikation“.
   meist leer. `RemovalEffect` trägt beim Anwenden Felder, die leer bleiben. Nach einem Restore, dessen Verlustfenster
   Löschungen enthält, tragen die Stände nach Nr. 2 b) `unknown`, und Prozesse entziehen an ihnen nur noch; das ist der
   Preis dafür, dass die Urheber des Verlustfensters verloren sind, und gilt für Objekte der Einrichtung schon heute.
+  Er wächst mit der Zahl der Betroffenen: Wird im Verlustfenster eine Rolle mit vielen Inhabern gelöscht, trägt die
+  Kantenmenge `role_assignment` jeder dieser Identitäten `unknown`, und jeder Prozess, der sie liest, entzieht an ihnen
+  nur noch. Bereinigt werden sie nach Annahme von
+  [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) objektweise durch zwei Personen, bis dahin
+  nicht.
   Ein Prozess mit weniger Modulen wird nach einem solchen Restore erst `READY`, wenn einer mit allen Modulen die
   Einträge angewandt hat (Nr. 7).
 - Grenze: Freigaben zum Löschen eines Paars ohne `account` (SPEC-125 i) (2) und (3)) entfallen in einem Prozess ohne
@@ -240,6 +269,8 @@ Spec-Satz an SPEC-125 g) (5) mit der Markierung „Lesart der Spezifikation“.
 |---|---|---|
 | Fall im Use Case, Identität | Identität mit Zuweisung in `ACTIVE`, Zugriff aus Anfrage, offener Anfrage als Begünstigte, Vertretung, Ausnahme der Funktionstrennung, offenem Provisionierungsauftrag und Konto mit Freigabe; X mit Beziehung auf eine gelöschte Gruppe; Löschen, Stand der Datenhaltung zurück, Initialisierung: Zuweisung und Zugriff `LIFECYCLE`, Anfrage `FAILED`, Ausnahme beendet, Auftrag `DISCARDED`, Vertretung, Konto, `account_of` und Freigabe entfernt; jedes Ereignis mit `bootstrap` und derselben `correlationId`; genau ein `ROLE_ASSIGNMENT_CHANGE` und genau ein `RelationChanged.v2` zur `role_assignment`, kein `RELATION_DELETE` dazu; genau ein `CAUSES_UNKNOWN`; die Kantenmenge von X und die Zuweisungslage tragen `unknown`. Rot, wenn `replayDeletion` nicht gerufen wird oder nach dem Entfernen der Relationen, wenn ein Ereignis `governance-scheduler`, `lifecycle-scheduler` oder `provisioning-worker` trägt, wenn das Entfernen ohne Vereinigung schreibt oder `OPERATION` ohne `unknown` setzt, wenn `open-iam-identity` `removeIdentity` ruft (Abbruch nach ADR-0127 Nr. 5) | `make test` |
 | Fall im Use Case, je gelöschter Typ | Rolle mit Zuweisung und offener Anfrage; Zielobjekt mit Zugriffsdatensatz und offener Anfrage; Angebot mit offener Anfrage; Organisationseinheit mit Mitglied und Untereinheit. Anwenden: `REVOKED` bzw. `TARGET_DELETED`, jede Anfrage `FAILED`, kein `ROLE_IN_USE`, Mitglied ohne `identity_unit`, Untereinheit Wurzel. Rot, wenn der Weg allein Identitäten trägt oder `open-iam-governance` Anfragen allein nach Begünstigtem, Rolle und Zielobjekt sucht | `make test` |
+| Fall im Use Case, Handelnde | Identität mit zugeordnetem Principal und offener Anforderung, als Verantwortliche einer Dienstidentität und als Mitglied einer Einheit, in einem angehaltenen Lauf; Anwenden: `PRINCIPAL_LINK_CHANGE` `DETACHED` und `LAPSED`, `RESPONSIBLE_LOST`, `ORGANISATION_CHANGE` und `SOURCE_RUN_CHANGE` `EXPIRED` mit `DATA_DELETED`, jedes mit `bootstrap`. Rot, wenn eines `principal-link-scheduler`, den Akteur eines früheren Übergangs oder einen Principal trägt |
+| Fall im Use Case, vorgemerkter Zugriff | Zielobjekt mit einem Zugriff in `SCHEDULED` einer Identität; Anwenden der Löschung des Zielobjekts: der Zugriff endet mit `TARGET_DELETED`, genau ein `ACCESS_GRANT_CHANGE` mit `bootstrap`, kein `RelationChanged.v2`, weil keine Relation besteht; die Kantenmenge der Art an der Identität trägt `unknown`. Rot, wenn der vorgemerkte Zugriff bleibt oder ohne `unknown` endet |
 | Fall im Use Case, Mandant | Identität mit derselben `objectId` in A und B, je mit Zuweisung in `ACTIVE`; Eintrag allein in A; das Anwenden gelingt: in A beendet, in B Identität, Zuweisung, Relationen und Audit unverändert. Rot, wenn ein Teilnehmer allein nach `objectId` liest oder schreibt | `make test` |
 | Fall im Use Case, Abbruch und Nebenläufigkeit | Ein Teilnehmer wirft beim Eintrag: `InitializationFailed`, nichts geschrieben; die nächste Initialisierung wendet ihn einmal an. Zwei Initialisierungen auf derselben Datenhaltung warten am Eintrag aufeinander: genau ein Satz Ereignisse, beide `READY`. Rot, wenn das Bestehen vor der Sperre geprüft wird | `make test` |
 | Initialisierungsfall, Bindung | Mandant mit einer Rolle und einem anzuwendenden Eintrag einer Identität mit Zuweisung, Komposition ohne `MutationParticipant` von `open-iam-access` bzw. `open-iam-governance`: `InitializationFailed` `PORT_NOT_CONFIGURED` ohne Schreiben, die Zuweisung bleibt bis zum Anwenden durch einen vollständigen Prozess; dieselbe Komposition ohne anzuwendenden Eintrag wird `READY`; Eintrag eines Objekts mit Relation einer nicht registrierten Art: `PORT_NOT_CONFIGURED` mit der Art. Rot, wenn eine der Prüfungen fehlt | `make test` |
@@ -252,7 +283,8 @@ Das Anwenden des Löschprotokolls läuft außerhalb der Initialisierung, etwa im
 verlangt eine Prüfung oder einen Handelnden außer `bootstrap`; ein Change Request ändert das Löschen nach
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) oder den Inhalt des Löschprotokolls,
 sodass es Urheber führt; oder eine neue Leseform von Ständen nach
-[ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 1 kommt hinzu.
+[ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 1 kommt hinzu; oder
+[ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) wird angenommen oder verworfen.
 
 ## Geschichte
 

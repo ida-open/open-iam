@@ -958,8 +958,41 @@ Prozesskern (Architect, 2026-12-18):
     Fall, Fall Angebot, `role_assignment` mit `ownAudit` von `open-iam-access` und Zahl der Ereignisse.
   - R-8: Bezug korrigiert. R-9: Lesart „Konten sind Aufzeichnungen der Identität“ an den Operator.
 
-  Empfehlung: annehmen, U1 (`unknown`) ohne CR, Lesart bestätigen. Bis zur Annahme entstehen keine Spec-Sätze und kein
-  Code für das Anwenden in den IAM-Modulen; `slice-315` wartet. **Ausgang:** offen bis zur Annahme.
+  - R-3 war nicht vollständig: Die Nachschau fand mit N-1 die Ereignisse der Principal-Zuordnung (`SPEC-349`,
+    `DETACHED` und `LAPSED`) ohne Ausnahme. Die Aussage „`Schärft:` vollständig“ hielt nicht. Jetzt führt Nr. 5
+    jedes Ereignis aus dem Umfang nach g) und h) mit der Stelle, die seinen `actor` festlegt, gefunden über die ganze
+    Spezifikation nach `principalId = "`, „Auslöser System“ und „weder `issuer`“: dazu `RESPONSIBLE_LOST` und
+    `ORGANISATION_CHANGE` (`SPEC-341` Nr. 3 c), `SPEC-338` Nr. 5) und `SOURCE_RUN_CHANGE` mit `DATA_DELETED`
+    (`SPEC-360` Nr. 10, ohne eigene Festlegung); Feld und Fall „Handelnde“ sind nachgezogen.
+  - N-2: `open-iam-governance` ist Pflicht, sobald der Mandant eine Identität führt (Vertretungen ohne Rolle). N-3:
+    Begründung gegen U2 „auch eine andere Person“. N-4: der Preis bei Rollen mit vielen Inhabern steht in den
+    Konsequenzen, mit der Bereinigung über
+    [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md). N-5: Fall mit vorgemerktem
+    Zugriff.
+  - Ausweg aus dem dauerhaften `unknown`: Der Operator hat Weg D gewählt, die Bestätigung durch zwei Personen. Er
+    steht als eigene
+    [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
+    (`Proposed`), weil er
+    [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) allgemein ändert
+    (Supersedes teils: Nr. 2 für `unknown`, „`unknown` ohne Ende“, Verwerfung von Option G) und jeden Stand mit
+    `unknown` bereinigt, auch Bestand und Übergänge ohne Urheberangabe.
+    [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md)
+    behält U1 und verweist auf ihn. Weg E (Urheber aus dem, was den Restore überlebt) steht dort als verworfene
+    Alternative U4: Nichts davon führt die Urheber des Verlustfensters.
+  - **CR-Bedarf für D:**
+    [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) zählt die entscheidenden
+    Handlungen abschließend auf, ohne das Vorlegen und Freigeben der Bestätigung;
+    [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) zählt die Ausnahmen abschließend auf,
+    ohne die, dass nach der Bestätigung durch zwei nicht betroffene Personen eine unbekannte frühere Person gewinnen
+    kann (das Gegenstück zu l) für berechnete Werte). Die ADR bleibt bis zur Annahme des CR `Proposed`.
+
+  Empfehlung:
+  [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md)
+  annehmen, U1 (`unknown`) ohne CR, Lesart bestätigen; den CR für D stellen, danach
+  [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
+  annehmen. Bis zur Annahme entstehen keine Spec-Sätze und kein Code für das Anwenden in den IAM-Modulen; `slice-315`
+  wartet. Die Zelle F77 in §3 nennt die Fälle „Handelnde“ und „vorgemerkter Zugriff“ noch nicht, und die
+  Bestätigung hat noch keine Zelle; beides folgt mit der Annahme. **Ausgang:** offen bis zur Annahme.
 - **Nachschau N-3 und N-7, Prüfung R-1 bis R-7 und Nachreview Q-1 bis Q-9**, Annahme von
   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md)
   (löst die Vorgängerin ab), angenommen am 2026-12-19; die Sätze stehen in der Satztabelle Löschen mit
