@@ -1,17 +1,13 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.testing.AbortedTransactions.catching
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 
-/** `PERS-CT-28`: die abgebrochene Transaktion nach SPEC-441 Nr. 2 a) über die Probetabellen. */
+/** `PERS-CT-28` über die Probetabellen, Ausführungen 1, 2 und 4 ([AbortedTransactions]). */
 internal object RecordStoreAbort {
-    /** Der Teil der Zeile, den der Fall nicht prüft. */
-    const val PARTIAL = "dritte Ausführung: Relation r1 und zweite Relation derselben relationId, StoreViolation " +
-        "gefangen, normale Rückkehr; r1 nicht festgeschrieben"
 
     private fun d1() = recRecord("d1", note = "eins", code = "c1")
 
@@ -24,7 +20,7 @@ internal object RecordStoreAbort {
      *    Datenhaltung am zweiten Schreiben und kehrt normal zurück.
      *
      * Jede Ausführung endet mit einer Ausnahme, die weder `TransactionFailed` noch `BlfException` ist, und d1 ist nicht
-     * festgeschrieben. Die Ausführung mit der Relation prüft der Fall nicht ([PARTIAL]).
+     * festgeschrieben.
      */
     fun abortedTransactionWritesNothing(subject: RecordStoreSubject) = with(subject) {
         expectAborted("Rückkehr nach der RecordViolation") { tx -> insertDuplicate(tx) }
@@ -51,21 +47,6 @@ internal object RecordStoreAbort {
         }
     }
 
-    /** Der Fehler von [work]; ein Befund des Falls geht weiter. */
-    private fun catching(work: () -> Unit): Throwable? = runCatching(work).exceptionOrNull()?.also {
-        if (it is ContractViolation || it is ContractError) throw it
-    }
-
-    /**
-     * `execute` mit [work] endet mit einer Ausnahme ohne Fehlercode, weder `TransactionFailed` noch `BlfException`
-     * (SPEC-441 Nr. 2 a)); danach ist d1 nicht festgeschrieben.
-     */
-    private fun RecordStoreSubject.expectAborted(what: String, work: (Transaction) -> Unit) {
-        val failure = catching { unitOfWork.inTenant(A, work) }
-        val found = failure?.let { it::class.java.simpleName } ?: "normaler Rückkehr"
-        oracle(failure != null && failure !is TransactionFailed && failure !is BlfException) {
-            "$what: execute endet mit $found statt einer Ausnahme ohne Fehlercode"
-        }
-        oracle(getRecord(A, "d1") == null) { "$what: d1 ist festgeschrieben" }
-    }
+    private fun RecordStoreSubject.expectAborted(what: String, work: (Transaction) -> Unit) =
+        AbortedTransactions.expectAborted(what, unitOfWork, work) { getRecord(A, "d1") == null }
 }

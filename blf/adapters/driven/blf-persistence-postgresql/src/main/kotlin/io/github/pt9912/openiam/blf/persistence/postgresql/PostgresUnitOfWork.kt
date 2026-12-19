@@ -162,6 +162,10 @@ internal class JdbcTransaction(
 
     fun requireOpen() = check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
 
+    fun abort() {
+        aborted = true
+    }
+
     fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
         check(!closed && policyBudget == null)
         requireOpen()
@@ -224,6 +228,12 @@ internal class JdbcTransaction(
         )
     }
 }
+
+/**
+ * Bricht die Transaktion ab und liefert [failure]: ein `CONFLICT`, das ein Speicher oder der `RecordStore` ohne Fehler
+ * der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)).
+ */
+internal fun <T : Throwable> Transaction.aborting(failure: T): T = failure.also { (this as? JdbcTransaction)?.abort() }
 
 internal fun Transaction.jdbc(tenantId: TenantId?): Connection =
     (this as? JdbcTransaction ?: error("Transaktion stammt nicht aus PostgresUnitOfWork")).connectionFor(tenantId)

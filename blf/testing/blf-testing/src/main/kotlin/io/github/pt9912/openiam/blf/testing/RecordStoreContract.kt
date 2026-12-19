@@ -82,7 +82,8 @@ object RecordStoreContract {
         ContractCase("ISO-02", RecordStoreIsolation::selectionStaysInTheTenant),
         ContractCase("ISO-03", RecordStoreIsolation::changesStayInTheTenant),
         ContractCase("ISO-04", RecordStoreIsolation::keysAreUniquePerTenant),
-        ContractCase("PERS-CT-28", RecordStoreAbort::abortedTransactionWritesNothing).partial(RecordStoreAbort.PARTIAL),
+        ContractCase("PERS-CT-28", RecordStoreAbort::abortedTransactionWritesNothing)
+            .partial(AbortedTransactions.PARTIAL_RECORD),
     )
 
     private fun key(id: String) = listOf<TypedValue>(recText(id))

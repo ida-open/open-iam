@@ -78,7 +78,8 @@ class ContractGateTest {
                 "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
                 "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
             ),
-            "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05"),
+            "relation-store" to
+                listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05", "PERS-CT-28"),
             "outbox-store" to
                 listOf(
                     "PERS-CT-01", "PERS-CT-05", "PERS-CT-13", "PERS-CT-18", "PERS-CT-23", "ISO-01", "ISO-03", "ISO-06",
@@ -95,7 +96,8 @@ class ContractGateTest {
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
             "audit-chain-store" to
                 listOf("PERS-CT-01", "PERS-CT-07", "PERS-CT-16", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
-            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "PERS-CT-15", "PERS-CT-18", "ISO-01", "ISO-03"),
+            "counter-store" to
+                listOf("PERS-CT-01", "PERS-CT-02", "PERS-CT-15", "PERS-CT-18", "ISO-01", "ISO-03", "PERS-CT-28"),
             "command-store" to
                 listOf("PERS-CT-01", "PERS-CT-08", "PERS-CT-17", "PERS-CT-18", "PERS-CT-19", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
@@ -183,7 +185,8 @@ class ContractGateTest {
         val observed = report.cases.map { it.portId to it.fixtureId }.toSet()
         val requiredPartial = setOf(
             "object-store" to "PERS-CT-04", "relation-store" to "PERS-CT-04", "object-store" to "ISO-06",
-            "relation-store" to "ISO-05",
+            "relation-store" to "ISO-05", "record-store" to "PERS-CT-28", "relation-store" to "PERS-CT-28",
+            "counter-store" to "PERS-CT-28",
         )
         assertTrue(partial.containsAll(requiredPartial.intersect(observed)), "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")

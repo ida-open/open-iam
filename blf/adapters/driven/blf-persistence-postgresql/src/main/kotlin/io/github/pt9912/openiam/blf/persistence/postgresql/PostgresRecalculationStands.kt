@@ -33,7 +33,7 @@ internal class PostgresRecalculationStands(
         val access = openAccess(tx, tenantId)
         if (attributes.isEmpty()) return
         val updated = access.record(RecalculationStandKey(tenantId, objectId, packageId), attributes, sequence)
-        if (updated != attributes.size) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        if (updated != attributes.size) throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
     }
 }
 

@@ -43,6 +43,8 @@ object RelationStoreContract {
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
         ContractCase("ISO-05", ::targetsStayInTheTenant).partial("ohne die Aussage zu Ereignissen (Anwendungsfall)"),
+        ContractCase("PERS-CT-28", AbortedTransactions::relationAfterViolation)
+            .partial(AbortedTransactions.PARTIAL_RELATION),
     )
 
     private fun relation(

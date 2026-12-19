@@ -36,7 +36,7 @@ internal class MemoryRecalculationStands(private val defect: Defect?) : Recalcul
     ) {
         val prior = completedSequences(tx, tenantId, objectId, packageId)
         if (attributes.any { prior[it]?.let { previous -> previous > sequence } == true }) {
-            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
         }
         attributes.forEach { tx.memory().put(Key(KIND, tenantId.value, StandKey(objectId, packageId, it)), sequence) }
     }

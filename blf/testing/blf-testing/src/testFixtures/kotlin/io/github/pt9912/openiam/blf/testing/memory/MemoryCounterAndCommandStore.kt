@@ -44,7 +44,7 @@ class MemoryCounterStore(private val defect: Defect?) : CounterStore {
         val afterAdvance = defect == Defect.COUNTER_EXPECTED_AFTER_ADVANCE && mode == CounterMode.ADVANCE
         val compared = if (afterAdvance) seen + 1 else seen
         if (expected != null && compared != expected && defect != Defect.COUNTER_EXPECTED_IGNORED) {
-            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
         }
         if (mode != CounterMode.ADVANCE || defect == Defect.COUNTER_NOT_ADVANCED) return seen
         tx.memory().put(key, seen + 1)
