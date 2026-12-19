@@ -141,8 +141,9 @@ class PostgresUnitOfWork private constructor(
  * daraus folgen die Verletzungen der Speicher), nach einem `CONFLICT`, das ein Speicher selbst meldet ([aborting]), und
  * wenn der Lesegang der Policy mit einer `SQLException` oder einem `TransactionFailed` endet. Was der Lesegang bis zum
  * Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, bricht nicht ab (SPEC-388 Nr. 7 e)). Danach enden
- * [connectionFor], [withinPolicyBudget] und jeder Aufruf an einem beobachteten Objekt außer dem Schließen mit einer
- * `IllegalStateException`, ohne die Verbindung zu erreichen.
+ * [connectionFor], [withinPolicyBudget] und jeder Aufruf an einem beobachteten Objekt mit einer
+ * `IllegalStateException`, ohne die Verbindung zu erreichen; ausgenommen sind `close`, `isClosed`, `free` und die
+ * Methoden von `Object`.
  */
 internal class JdbcTransaction(
     override val scope: TransactionScope,

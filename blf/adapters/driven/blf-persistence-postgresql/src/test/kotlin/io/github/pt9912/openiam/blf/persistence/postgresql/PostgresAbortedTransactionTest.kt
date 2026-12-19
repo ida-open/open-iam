@@ -25,6 +25,7 @@ class PostgresAbortedTransactionTest {
     private val events = mutableListOf<String>()
     private val reached = mutableListOf<String>()
     private val failing = mutableSetOf<String>()
+    private var failingState = "40001"
     private val savepoints = mutableListOf<Savepoint>()
     private var rolledBackTo: Any? = null
     private val unitOfWork = PostgresUnitOfWork({ fake(Connection::class.java) })
@@ -198,6 +199,45 @@ class PostgresAbortedTransactionTest {
         assertEquals(listOf("commit"), events)
     }
 
+    /**
+     * Abbruchrichtung im Lesegang der Policy je Zustand: Beim Lesen bricht jeder Zustand der Klassen `08`, `25`, `2D`,
+     * `3B`, `40` und `57` außer `57014` ab, ebenso ein `CONFLICT` außerhalb dieser Klassen (`55P03`, `23505`); ein
+     * Fehler vor dem Lesen bricht ab, auch mit einem Zustand außerhalb der Klassen. Ein solcher Zustand beim Lesen
+     * meldet `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
+     *
+     * @spec SPEC-388 Nr. 7 e)
+     * @spec SPEC-441 Nr. 2 a)
+     */
+    @Test
+    fun `die Abbruchrichtung im Lesegang der Policy folgt Zustand und Zeitpunkt`() {
+        for (state in listOf("08006", "25P02", "2D000", "3B001", "40002", "57P01", "55P03", "23505")) {
+            events.clear()
+            aborted { tx ->
+                val failure = assertThrows<SQLException>(state) {
+                    tx.withinPolicyBudget(1_000) { throw SQLException("probe", state) }
+                }
+                assertEquals(state, failure.sqlState)
+            }
+            assertEquals(listOf("rollback"), events, state)
+        }
+        events.clear()
+        failingState = "42P01"
+        aborted { tx ->
+            failing += "Statement.executeQuery"
+            val failure = assertThrows<SQLException> { tx.withinPolicyBudget(1_000) { 1 } }
+            assertEquals("42P01", failure.sqlState)
+        }
+        assertEquals(listOf("rollback"), events)
+        events.clear()
+        unitOfWork.execute(scope) { tx ->
+            val failure = assertThrows<BlfException> {
+                (tx as JdbcTransaction).withinPolicyBudget(1_000) { throw SQLException("probe", "42P01") }
+            }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        }
+        assertEquals(listOf("commit"), events)
+    }
+
     /** [work] kehrt normal zurück; `execute` endet mit einer `IllegalStateException`. */
     private fun aborted(work: (JdbcTransaction) -> Unit) {
         assertThrows<IllegalStateException> { unitOfWork.execute(scope) { tx -> work(tx as JdbcTransaction) } }
@@ -222,7 +262,7 @@ class PostgresAbortedTransactionTest {
     private fun call(type: Class<*>, method: Method, values: Array<out Any?>): Any? {
         val name = "${type.simpleName}.${method.name}"
         reached += name
-        if (failing.remove(name)) throw SQLException(name, "40001")
+        if (failing.remove(name)) throw SQLException(name, failingState)
         return if (type == Connection::class.java) connectionCall(method, values) else answerFor(method, values)
     }
 

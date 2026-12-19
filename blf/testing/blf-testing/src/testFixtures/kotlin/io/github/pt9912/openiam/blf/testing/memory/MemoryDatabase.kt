@@ -72,7 +72,8 @@ class MemoryTransaction(override val scope: TransactionScope, val database: Memo
 
     /**
      * Bricht die Transaktion ab und liefert [failure]: eine `RecordViolation`, eine `StoreViolation` von `ObjectStore`
-     * oder `RelationStore` oder ein Fehler der Datenhaltung, mit dem eine Operation endet.
+     * oder `RelationStore`, ein Fehler der Datenhaltung, mit dem eine Operation endet, oder ein `CONFLICT`, das ein
+     * Speicher selbst meldet (Zähler, Auftragskennung, Folge der Berechnungsstände, Sperre nach der Frist).
      */
     fun <T : Throwable> abort(failure: T): T {
         if (database.defect != Defect.ABORT_NOT_KEPT) aborted = true
