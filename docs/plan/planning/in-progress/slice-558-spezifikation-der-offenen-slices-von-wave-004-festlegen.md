@@ -16,15 +16,52 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (j), Lastenheft 0.110.0) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+· [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ·
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
+[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) ·
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
+[LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) ·
+[LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) ·
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ·
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
-[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Aus diesem Slice, angenommen:
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ·
+[ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) ·
+[ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ·
+[ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) ·
+[ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) ·
+[ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) ·
+[ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md);
+`ADR-0124` und `ADR-0126` sind im selben Slice abgelöst (ADR-Index). <!-- d-check:ignore (abgelöste ADR) -->
 
-**Berührte Spec-Stellen:** Die Spalte „Spec-Stelle“ der Fragentabelle in §3, je Frage. Schwerpunkte: `SPEC-401`,
-`SPEC-402`, `SPEC-457`, `SPEC-460`, `SPEC-462`, `SPEC-465` (Prozess) · `SPEC-172`, `SPEC-235`, `SPEC-236`,
-`SPEC-386`, `SPEC-388`, `SPEC-440`, `SPEC-441` (Objektpfade der Engine) · `SPEC-382` bis `SPEC-385`, `SPEC-387`
-(Policy und Modell) · `SPEC-137`, `SPEC-253`, `SPEC-339`, `SPEC-357`, `SPEC-366` (IAM) · `SPEC-087`, `SPEC-123`,
-`SPEC-128`, `SPEC-256`, `SPEC-299`, `SPEC-441` Nr. 2, 4, 6 und 9, `SPEC-446`, `SPEC-454` Nr. 12, `SPEC-455`
-(Persistenz, API, Testkit) · `spec/architecture.md`, wo eine Antwort eine Komponente oder Schnittstelle ändert.
+**Berührte Spec-Stellen** (gegen `git diff main...HEAD` am 2026-12-19 gehalten; je Frage nennt die Spalte
+„Spec-Stelle“ der Fragentabelle in §3 die Nummer):
+
+- Lastenheft 0.110.0: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j),
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) mit Kriterien, Glossar, Historie.
+- Spezifikation: `SPEC-004`, `SPEC-057`, `SPEC-082` (`ARCH-NEG-41`, `-42`), `SPEC-085`, `SPEC-087`, `SPEC-107`,
+  `SPEC-113`, `SPEC-119`, `SPEC-123` bis `SPEC-125`, `SPEC-128`, `SPEC-129`, `SPEC-137`, `SPEC-172`, `SPEC-204`,
+  `SPEC-222`, `SPEC-235`, `SPEC-236`, `SPEC-239`, `SPEC-240`, `SPEC-253`, `SPEC-256`, `SPEC-279`, `SPEC-280`,
+  `SPEC-299` bis `SPEC-301`, `SPEC-304`, `SPEC-309` bis `SPEC-311`, `SPEC-314`, `SPEC-336`, `SPEC-338` bis
+  `SPEC-341`, `SPEC-346`, `SPEC-348`, `SPEC-349`, `SPEC-356`, `SPEC-357`, `SPEC-359`, `SPEC-360`, `SPEC-362`,
+  `SPEC-365`, `SPEC-366`, `SPEC-368`, `SPEC-382` bis `SPEC-389`, `SPEC-391`, `SPEC-392`, `SPEC-399`, `SPEC-401` bis
+  `SPEC-404`, `SPEC-406`, `SPEC-411`, `SPEC-412`, `SPEC-423` bis `SPEC-425`, `SPEC-428`, `SPEC-440`, `SPEC-441`,
+  `SPEC-443`, `SPEC-445`, `SPEC-446`, `SPEC-454`, `SPEC-455`, `SPEC-457`, `SPEC-460` bis `SPEC-462`, `SPEC-483`,
+  `SPEC-486`, `SPEC-500`, `SPEC-501`, `SPEC-531`, `SPEC-982` bis `SPEC-984`, `SPEC-992`, `SPEC-993`, `SPEC-994`
+  (neu, mit `CNF-01` bis `CNF-07`), Bedrohungsregister `THR-046` und `SEC-53`, Historie.
+- Sicht: `ARC-002`, `ARC-004`, `ARC-008`, `ARC-060`, `ARC-081`, `ARC-086` bis `ARC-088`, Vertragstabelle und
+  Pflichtverträge.
+- Gelesen, nicht geändert: `SPEC-465` Nr. 4 (F02), `SPEC-061` (Modul-Abhängigkeitsregeln, CR-Abgleich).
 
 **Verantwortlich:** pt9912 mit Claude, Zweig `slice-558`
 
@@ -83,6 +120,10 @@ Slice, keine Zerlegung. Deshalb drei Bündel:
   ausgenommen.
 - Keine Änderung am Lastenheft — eine Frage, die es berührt, sammelt §6 als Operator-Frage oder als CR-Bedarf nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md); der Slice entscheidet sie nicht.
+  Planänderung 2026-12-19: Der Operator hat den Wortlaut 0.110.0 zu
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) freigegeben; er liegt als eigener,
+  reviewter Commit `cd577baff` auf diesem Zweig (Review `docs/reviews/2026-12-19-slice-558-review-cr-abgleich.md`).
 - Keine Annahme einer ADR — eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor; annehmen kann
   allein der Operator.
 - Keine Fragen außerhalb von `wave-004-kern` — die zweite Frage von
@@ -136,11 +177,17 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
       einer Zeile im [ADR-Index](../../adr/README.md). Beispiele sind neue Felder in `blf-api`, ein Zugriff von
       `blf-catalog` auf das Schema, Übergänge der Zustandsmaschine des Auftrags oder eine Ziel-Schnittstelle mit
       Feldern. Der Spec-Satz entsteht nach der Annahme durch den Operator. Ein Herkunfts-Slice baut nie gegen eine
-      `Proposed`-ADR.
+      `Proposed`-ADR. Planänderung 2026-12-19: Ab
+      [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) ist der Spec-Entwurf
+      vor der Annahme committet, ohne Historie-Zeile, und mit der ADR gemeinsam reviewt; die Historie-Zeile kam
+      mit der Annahme (Regel in §7).
 - [ ] Spec-Review: Nach dem letzten Spec-Commit prüft ein unabhängiger Reviewer die geänderten Stellen nach
       [MR-005](../../../../harness/conventions/MR-005-spec-review.md) (`.harness/skills/reviewer.md`); der Report liegt
       unter `docs/reviews/`. Es gibt höchstens eine Nachschau. Ein Befund, der danach bleibt, steht als benannte Frage
-      mit Träger in §7. Kein Self-Review (Modul 8).
+      mit Träger in §7. Kein Self-Review (Modul 8). Planänderung 2026-12-19: Je Liefer-Punkt und je ADR gab es eine
+      Nachschau; zu [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wählte
+      der Operator eine dritte Nachrunde, und für einzelne Befunde liefen gezielte
+      Prüfungen. Der Ausgang steht in §6, Risiko 3.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
       nennt es eine, fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Ändert der Diff einen Auslöser nach
@@ -172,6 +219,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Plan von `slice-557` | update nach dem Merge von `slice-555` | Verweis auf `SPEC-441` Nr. 9 |
 | `docs/plan/planning/wave-004-kern.md` | update | Halt der Bau-Claims zurücknehmen (Closure) |
 | `docs/reviews/` | neu | Report des Spec-Reviews und der Nachschau |
+| `spec/lastenheft.md` | update (Planänderung 2026-12-19, §1) | Wortlaut 0.110.0, vom Operator freigegeben, eigener Commit |
+| `slice-315`, `slice-514` in `docs/plan/planning/open/` | update | F77 bzw. F58: Verweis auf die festgelegten Stellen |
+| `docs/plan/planning/observations/BEO-ALL/` | neu / update | Closure: Register fortgeschrieben (§7) |
+| `.harness/skills/reviewer.md`, `.claude/agents/architect.md` | update | Closure: Steering-Loop-Eintrag (§7) |
+| `docs/plan/planning/open/slice-560-…` | neu | Closure: Träger für N-3 des CR-Abgleichs (§7) |
 
 Kein Pfad unter `referenzanwendung/`, kein Code, kein Test: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10
 Nr. 7.
@@ -281,7 +333,7 @@ Spezifikation lässt dort den Vertrag offen. PI damit 8 Fragen.
 | F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (angenommen 2026-12-19); `SPEC-386` Nr. 8 b) bis d) und Nr. 9 a), `SPEC-004`, `SPEC-401` Nr. 2, 3 und 4, `SPEC-402` Nr. 7 (Absatz und a) bis l)) und 8, `SPEC-406`, `SPEC-441` Nr. 4 g) und Nr. 9, `SPEC-446` Nr. 1, `SPEC-440` Nr. 2 d), 3 und 6 k), `SPEC-125` j), `SPEC-340` Nr. 1 und 5 c), `SPEC-309` Nr. 3 k), `SPEC-124`, `SPEC-462` Nr. 2 und 3, `SPEC-057` (`SEC-53`), `SPEC-113` (`THR-046`), `ARC-004` | Jede Position, Kantenmenge (vorwärts, samt Ruheeinträgen) und Zuweisungslage hat eine Urhebermenge, die seit der Anlage nur wächst; jede Transaktion, die einen Stand schreibt, auch ohne Änderung, vereinigt ihre `causes` und die Mengen aller Stände, aus denen der Wert entsteht (Command, Prozessschreibung, Zurückschreiben samt nicht gewählter Zweige); jede Lesung nimmt die Menge aus dem neuesten Stand ihres Trägers, für O und N gleich; Träger am Port mit `CauseSet` als Pflichtangabe; nicht Bestimmbares ist `unknown`, auch weitergegeben über Entzug; neue Relationsart oder neues Attribut beginnt an einem Objekt aus der Einrichtung mit `OPERATION` ohne Handelnde, weil die Schemaversion mit der Initialisierung wirksam wird; Alarm beim Entstehen; Bestand nach der Operator-Wahl in §6 | Beide Beispiele der Bedrohung, „U ändert `a`, V überschreibt `a`“, „V schreibt denselben Wert, auch pseudonymisiert“, Eigenänderung aus Pfadlesung unter O, auch mit gleichem Wert nach fremder Zwischenversion, berechnetes Attribut ohne Formänderung, eigene beendete Rolle in Funktionstrennung und Entfernen eines Ruheeintrags enden mit `OWN_ADVANTAGE_REJECTED` bzw. vereinigen; rot unter „Menge an der letzten Änderung beenden“, „Menge zur verwendeten Version lesen“, „ohne neue Version wird nicht vereinigt“ und „Träger vor den Relationen lesen“ | Lesarten „nur der Auslöser“ (A) und „nach dem Auslöser“ (C): P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (§6); Vorentwurf V (Ende an der letzten nachweislichen Änderung): jede Lesung außerhalb des Vergleichs verliert Urheber; Menge aus den Versionen, vereinigt nur bei geänderter Form: fail-open; Urheber nur der letzten Änderung: fail-open; Menge je Objekt: jede Selbstpflege sperrt; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | festgelegt |
 | F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 5, `SPEC-402` Nr. 7 e) | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt; ihre gelesenen Stände bringen ihre Mengen mit wie bei jedem Auslöser | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt |
 | F01b | [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (angenommen 2026-12-19); `SPEC-402` Nr. 7 a), b), f) bis l), `SPEC-441` Nr. 4 g) und Nr. 9, `SPEC-424` Nr. 1 g) und Nr. 2, `SPEC-423` Nr. 4 b), `SPEC-356` Nr. 7, `SPEC-362` Nr. 4 e), `SPEC-382` Nr. 5 f), `SPEC-082` `ARCH-NEG-41`/`ARCH-NEG-42`, `SEC-53` (h) bis (k), `PERS-CT-29`; Sicht `ARC-004` | Vorgemerkte Zugriffe zählen zur Kantenmenge der Quelle der Beziehung; neue Stände Verknüpfungslage (`Link`) und Angebotslage (`Offers`) mit Ersatz `$id` bzw. `OPERATION`, Einrichtung vereinigt `unknown` in die Angebotslage; je ein Schreiber von `iam_access_grant` und `iam_source_link` mit `CauseSet` als Pflichtangabe und abschließender Wegeliste; Policy-Bedingung bringt ihre Positionen und `target.path`-Kantenmengen mit, eigene Umsetzung `unknown` und gezählt; Ausnahmen (5) bis (7) mit Grund, Grundlagen der Prüfung auf eigene Vorteile | Angriffe A1 bis A3 enden `OWN_ADVANTAGE_REJECTED` (`SEC-53` (h), (j), (k)); (i) ausgeliefert abgewiesen, eigene Umsetzung `CAUSES_MISSING` und `blf.causes.unknown` +1; je Schreibweg ein Einheitsfall; `architecture-fixtures` mit den Beispielen beider Regeln; rote Mutationen: „vereinigt in die Kantenmenge der Identität statt der Quelle“, „Weg vereinigt nicht“ je Weg, „Suche nach dem Angebot ohne Menge“, „Prüfung geführter Attribute liest die Verknüpfungslage nicht“, „Positionen der Bedingung nicht vereinigt“, „`Offers` ohne Träger `unknown`“, Literal außerhalb des Schreibers ohne Befund | Bedingungen als Ausnahme lassen (A1 bis A3 offen); Prüfung der Policy ohne Mengen (fail-open); B7 (eigene Umsetzung nennt ihre Stände, Port-Änderung): vom Operator verworfen; Altbestand übernehmen statt `unknown`: fail-open | festgelegt |
-| F01c | [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) (angenommen 2026-12-19); `SPEC-402` Nr. 7 a), b), f), g), h), k), l), `SPEC-441` Nr. 4 g) und Nr. 9, `SPEC-423` Nr. 4 b), `SPEC-365` Nr. 4 g), `SPEC-125` g) (8) und (9), `SPEC-428` Nr. 8 a), `SPEC-446` Nr. 5, `SPEC-301` Nr. 5 b), `SPEC-428` Nr. 8 und 8 b), `SPEC-402` Nr. 2 und Nr. 7 i), `SPEC-984` Nr. 1 a) und Nr. 4, `SPEC-982` Nr. 1, `SPEC-994` Nr. 1 bis 3, 5 und 9, `SEC-53` (l), (m); Sicht `ARC-004` | Das Anwenden des Löschprotokolls vereinigt `unknown` in die Angebotslage jeder Art eines gelöschten Angebots; neuer Stand Schutzlage `Protection { typeId, memberId }`, geschrieben von jedem Weg, nach dem ein Mitglied den Beitrag eines Moduls verlässt, gelesen von jedem Prozessbefehl, der das Mitglied schreibt, Ersatz `OPERATION`; Kriterium für jeden Grund einer Ausnahme; Bestätigung der Schutzlage als eigener Gegenstand mit Ausschluss der Personen, deren Identität das Mitglied trägt; Aktivierung eines Regelpakets als Weg der Schutzlage (`onlyBy`); Bindung beim Anwenden des Löschprotokolls an jedes Modul des Modulverzeichnisses `blf_installation_module`, das jede Initialisierung vor dem ersten Schreiben ergänzt und kein Weg verkleinert (`SPEC-125` g) (8), `SPEC-428` Nr. 8 a)); der Löschlauf eines Mandanten läuft allein in einem Prozess mit jedem Modul des Verzeichnisses; Typregel zu `role`, `access_offer`, `identity` gestrichen; jedes Wiederanwenden eines Eintrags der Ablage führt `causes` mit `unknown`; Bindung nach dem Verzeichnis auch beim Einschränkungsprotokoll, ohne `open-iam-identity` gilt jeder Eintrag als ausstehend; Austragen eines Moduls als Werkzeuglauf, allein bei leeren Tabellen; der Kern bewertet das Einschränkungsprotokoll ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, die Pflicht der Ablage-Ports folgt aus `requiredPorts`; `requiredPorts` je IAM-Teilnehmer abschließend aufgezählt, `DurableMarkLedger` ebenso; `open-iam-identity` ohne Ablage-Port endet `PORT_NOT_CONFIGURED`, rot unter „Teilnehmer nennt den Ablage-Port nicht in `requiredPorts`“; Zonen von `ARCH-NEG-41`/`-42` mit der Schemadeklaration als Ressource; Ordnung von `list` und Geltungsbereich in `SPEC-383` | (l) Restore mit Löschprotokoll endet `CAUSES_MISSING`; (m) `source.remove` durch U endet `OWN_ADVANTAGE_REJECTED`, mit X zulässig; je Weg der Schutzlage ein Einheitsfall; rote Mutationen: „Anwenden vereinigt nicht in die Angebotslage“, „`source.remove` vereinigt nicht in die Schutzlage“, „Befehl liest die Schutzlage nur am geschützten Mitglied“, „Weg vereinigt nicht“; nach einer Komposition mit `open-iam-provisioning` und einem Auftrag zu O endet eine Komposition ohne das Modul `PORT_NOT_CONFIGURED`, ohne `account` und ohne Datensatz des Moduls ebenso, mit nicht lesbarem Verzeichnis ebenso, ohne Eintrag im Verzeichnis initialisiert sie; rot unter „Bindung allein nach Objekttypen“ und „Initialisierung trägt nicht ein“; Löschlauf mit fehlendem Modul schreibt nichts, meldet `WARN` und die Metrik, rot unter „Löschlauf ohne Prüfung des Verzeichnisses“ und „Auslassen ohne Signal“; je Art der Ablage trägt jeder geschriebene Stand `unknown`, `ACCESS_END` im Verlustfenster und Prozess für P endet `CAUSES_MISSING`, rot unter „Wiederanwenden mit leerem `OPERATION`“; ausstehendes `ASSIGNMENT_END` und Komposition ohne `open-iam-access` bzw. ohne `open-iam-identity` endet `PORT_NOT_CONFIGURED`, rot unter „Bindung allein beim Löschprotokoll“ und „ohne führenden Teilnehmer nichts ausstehend“; Kernfall mit Test-Teilnehmer ohne IAM, rot unter „Kern prüft einen Modul- oder Typnamen“; Austragen mit Datensatz `IN_USE`, ohne `DEREGISTERED`, rot unter „Austragen ohne Prüfung der Tabellen“; Aktivierung, die eine Eingabe streicht, vereinigt mit `onlyBy`, rot unter „Aktivierung vergleicht nicht“; `open-iam-access.yaml` ohne Befund, rot unter „Ressource als Zone fehlt“ | B (einmal geschützt, für Prozesse immer geschützt): trifft jeden Prozess; C (ein Träger je Mandant): sperrt jede Selbstpflege; D (Wege zu zweit): Lauf und Auftrag ohne Stand; E (Schranke liest das Löschprotokoll): zweite Quelle; G (Eintrag nennt die Teilnehmer): kennt das Modul nicht, das dem löschenden Prozess fehlte; H (Datensätze je Tabelle lesen): fail-open ohne das Modul im Classpath; J (Worker erst nach dem Anwenden): Restore ohne `RestoreNotice` nicht erkennbar, Anfragen vor dem Anwenden; K (kein Austragen): Mandantenlöschung dauerhaft aufgehalten | Entwurf, ADR Proposed |
+| F01c | [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) (angenommen 2026-12-19); `SPEC-402` Nr. 7 a), b), f), g), h), k), l), `SPEC-441` Nr. 4 g) und Nr. 9, `SPEC-423` Nr. 4 b), `SPEC-365` Nr. 4 g), `SPEC-125` g) (8) und (9), `SPEC-428` Nr. 8 a), `SPEC-446` Nr. 5, `SPEC-301` Nr. 5 b), `SPEC-428` Nr. 8 und 8 b), `SPEC-402` Nr. 2 und Nr. 7 i), `SPEC-984` Nr. 1 a) und Nr. 4, `SPEC-982` Nr. 1, `SPEC-994` Nr. 1 bis 3, 5 und 9, `SEC-53` (l), (m); Sicht `ARC-004` | Das Anwenden des Löschprotokolls vereinigt `unknown` in die Angebotslage jeder Art eines gelöschten Angebots; neuer Stand Schutzlage `Protection { typeId, memberId }`, geschrieben von jedem Weg, nach dem ein Mitglied den Beitrag eines Moduls verlässt, gelesen von jedem Prozessbefehl, der das Mitglied schreibt, Ersatz `OPERATION`; Kriterium für jeden Grund einer Ausnahme; Bestätigung der Schutzlage als eigener Gegenstand mit Ausschluss der Personen, deren Identität das Mitglied trägt; Aktivierung eines Regelpakets als Weg der Schutzlage (`onlyBy`); Bindung beim Anwenden des Löschprotokolls an jedes Modul des Modulverzeichnisses `blf_installation_module`, das jede Initialisierung vor dem ersten Schreiben ergänzt und kein Weg verkleinert (`SPEC-125` g) (8), `SPEC-428` Nr. 8 a)); der Löschlauf eines Mandanten läuft allein in einem Prozess mit jedem Modul des Verzeichnisses; Typregel zu `role`, `access_offer`, `identity` gestrichen; jedes Wiederanwenden eines Eintrags der Ablage führt `causes` mit `unknown`; Bindung nach dem Verzeichnis auch beim Einschränkungsprotokoll, ohne `open-iam-identity` gilt jeder Eintrag als ausstehend; Austragen eines Moduls als Werkzeuglauf, allein bei leeren Tabellen; der Kern bewertet das Einschränkungsprotokoll ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, die Pflicht der Ablage-Ports folgt aus `requiredPorts`; `requiredPorts` je IAM-Teilnehmer abschließend aufgezählt, `DurableMarkLedger` ebenso; `open-iam-identity` ohne Ablage-Port endet `PORT_NOT_CONFIGURED`, rot unter „Teilnehmer nennt den Ablage-Port nicht in `requiredPorts`“; Zonen von `ARCH-NEG-41`/`-42` mit der Schemadeklaration als Ressource; Ordnung von `list` und Geltungsbereich in `SPEC-383` | (l) Restore mit Löschprotokoll endet `CAUSES_MISSING`; (m) `source.remove` durch U endet `OWN_ADVANTAGE_REJECTED`, mit X zulässig; je Weg der Schutzlage ein Einheitsfall; rote Mutationen: „Anwenden vereinigt nicht in die Angebotslage“, „`source.remove` vereinigt nicht in die Schutzlage“, „Befehl liest die Schutzlage nur am geschützten Mitglied“, „Weg vereinigt nicht“; nach einer Komposition mit `open-iam-provisioning` und einem Auftrag zu O endet eine Komposition ohne das Modul `PORT_NOT_CONFIGURED`, ohne `account` und ohne Datensatz des Moduls ebenso, mit nicht lesbarem Verzeichnis ebenso, ohne Eintrag im Verzeichnis initialisiert sie; rot unter „Bindung allein nach Objekttypen“ und „Initialisierung trägt nicht ein“; Löschlauf mit fehlendem Modul schreibt nichts, meldet `WARN` und die Metrik, rot unter „Löschlauf ohne Prüfung des Verzeichnisses“ und „Auslassen ohne Signal“; je Art der Ablage trägt jeder geschriebene Stand `unknown`, `ACCESS_END` im Verlustfenster und Prozess für P endet `CAUSES_MISSING`, rot unter „Wiederanwenden mit leerem `OPERATION`“; ausstehendes `ASSIGNMENT_END` und Komposition ohne `open-iam-access` bzw. ohne `open-iam-identity` endet `PORT_NOT_CONFIGURED`, rot unter „Bindung allein beim Löschprotokoll“ und „ohne führenden Teilnehmer nichts ausstehend“; Kernfall mit Test-Teilnehmer ohne IAM, rot unter „Kern prüft einen Modul- oder Typnamen“; Austragen mit Datensatz `IN_USE`, ohne `DEREGISTERED`, rot unter „Austragen ohne Prüfung der Tabellen“; Aktivierung, die eine Eingabe streicht, vereinigt mit `onlyBy`, rot unter „Aktivierung vergleicht nicht“; `open-iam-access.yaml` ohne Befund, rot unter „Ressource als Zone fehlt“ | B (einmal geschützt, für Prozesse immer geschützt): trifft jeden Prozess; C (ein Träger je Mandant): sperrt jede Selbstpflege; D (Wege zu zweit): Lauf und Auftrag ohne Stand; E (Schranke liest das Löschprotokoll): zweite Quelle; G (Eintrag nennt die Teilnehmer): kennt das Modul nicht, das dem löschenden Prozess fehlte; H (Datensätze je Tabelle lesen): fail-open ohne das Modul im Classpath; J (Worker erst nach dem Anwenden): Restore ohne `RestoreNotice` nicht erkennbar, Anfragen vor dem Anwenden; K (kein Austragen): Mandantenlöschung dauerhaft aufgehalten | festgelegt |
 | F03 | `SPEC-486` Nr. 5, `SPEC-531` Nr. 5, `SPEC-359` Nr. 8, `SPEC-128`, `SPEC-992`, `SPEC-993`, Zeile `SOURCE_UNAVAILABLE`, Sicht `ARC-008` | `VirtualMachineError`: alle Fäden des Workers enden, Rückruf `onFatal` der Komposition, die Referenzanwendung hält die JVM mit `Runtime.halt(1)`; jeder andere `Error`: bei einer Einheit mit Zählung, deren Ablauf der Lease als Versuch zählt (abschließend Recalculation-Auftrag, Schritt mit Lease, Pseudonymisierungslauf, Provisionierungsauftrag, Gruppe oder Paar einer Neuableitung, Quellenlauf mit Lease), läuft die Arbeit in neuem Faden weiter; bei jeder anderen Einheit, auch ohne Zählung in einer dieser Arbeiten (`BRANCH`, Warteschritte, `PROCESS_WAKE`, Abgleich des Schlüsselbestands, Beginn eines Quellenlaufs vor der Lease, Probelauf), hält die Arbeit im Replikat an und meldet `blf.work.halted` bzw. `iam.work.halted`; Logzeile mit `operation` und `error`, ohne Typ, Nachricht, Stapel; Ablauf der Lease eines Quellenlaufs zählt als Versuch, erschöpft `FAILED` mit `SOURCE_UNAVAILABLE` bzw. `SOURCE_APPLY_INCOMPLETE` | `slice-290`, Fall je Fehlerart und Klasse: `OutOfMemoryError` ruft `onFatal` genau einmal, danach läuft kein Faden des Workers; `LinkageError` bei `RECALCULATION`: neuer Faden, der Auftrag endet nach `MAX_RECALC_ATTEMPTS`; bei `EVENT_DELIVERY`: Arbeit angehalten, Metrik 1 mit `work`, `RECALCULATION` läuft weiter; je ein Fall für einen `BRANCH`-Schritt, `PROCESS_WAKE`, den Abgleich des Schlüsselbestands und den Beginn eines Quellenlaufs zu einem fälligen Zeitpunkt: Arbeit angehalten, kein zweiter Aufruf der Einheit im Replikat; Quellenlauf nach erschöpften Abläufen der Lease in `FAILED`; rot unter „Faden ohne Zählung neu starten“ (der Fall mit `EVENT_DELIVERY` endet nicht), „Einheit ohne Zählung in einer Arbeit aus b) fortsetzen“ (die Fälle zu `BRANCH`, `PROCESS_WAKE`, Abgleich und Beginn enden nicht), „Typ des Fehlers im Log“ und „Ablauf zählt nicht als Versuch“ | Neustart auch ohne Zählung: Schleife ohne Ende; Zählung für jede Arbeit: neue Felder in mehreren Speichern, und der Defekt bleibt; JVM auch beim anderen `Error` beenden: Neustartschleife, die alle Arbeiten anhält statt einer; Rückruf als ADR: er ist ein Parameter des Workers aus der Komposition, ohne neuen öffentlichen Typ und ohne neue Kante (§6) | festgelegt |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
 | F05 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log | Fall Löschen mit ungültiger Form | überspringen: [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) sagt „Ist das Zusatzwissen nicht verfügbar, scheitert die Mutation“; eine ungültige Form adressiert keinen Eintrag, das Zusatzwissen ist also nicht verfügbar | festgelegt |
@@ -719,15 +771,22 @@ dasteht.
 
 - `slice-555` und `slice-556` ändern dieselbe Datei an benachbarten Stellen (`SPEC-385` Nr. 4 und 8 c), `SPEC-460`,
   `SPEC-401`, `SPEC-454`). Die Festlegungen zu F34, F37, F25 und F75 setzen auf ihrem Stand auf. Der Architect legt
-  diese Fragen nach dem Merge des jeweiligen Slice nach `main` fest. **Ausgang:** bei Closure.
+  diese Fragen nach dem Merge des jeweiligen Slice nach `main` fest. **Ausgang:** entfallen — `slice-555` und
+  `slice-556` liegen in `done/` auf `main`, `main` ist in diesen Zweig gemergt (`3f6bf7b84`), und F34 bis F40, F25 und
+  F75 sind danach auf dem gemergten Stand festgelegt.
 - Eine Antwort „der Code gilt“ schreibt das Ist als Zielbild fest, ohne es zu begründen
   (`BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt`). Deshalb nennt jede Festlegung die verworfene
-  Lesart mit Grund (DoD). **Ausgang:** bei Closure.
+  Lesart mit Grund (DoD). **Ausgang:** entfallen — jede Festlegungstabelle in §3 führt die Spalte „Verworfen, mit
+  Grund“; wo der Code galt, nennt die Zeile die verworfene Lesart, und die Reviews je Liefer-Punkt prüften das.
 - 75 Fragen in einem Durchgang ergeben viele Review-Befunde, und es gibt höchstens eine Nachschau. Ein Befund, der
   danach bleibt, darf nicht als neuer Architect-Teil in einen Herkunfts-Slice zurückfallen. Er bekommt einen Träger
-  mit Kennung (§7). **Ausgang:** bei Closure.
+  mit Kennung (§7). **Ausgang:** eingetreten — es gab mehr Runden als eine Nachschau (Planänderung an der DoD-Zeile
+  „Spec-Review“). Jeder Befund ist vor der Annahme seiner ADR geschlossen, bis auf N-3 des CR-Abgleichs (Sperre beim
+  Austragen eines Moduls gegen laufende Prozesse); Träger ist
+  [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md). Kein Befund fiel in einen
+  Herkunfts-Slice zurück.
 - Der Plan von `slice-557` liegt nur auf dem Zweig `slice-555`, und sein Nachzug wartet auf den Merge.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen — `slice-555` ist gemergt, und der Plan von `slice-557` ist in diesem Zweig nachgezogen.
 
 **Operator-Fragen und CR-Bedarf** (Pflicht der DoD; der Architect füllt die Liste beim Durchgang).
 
@@ -1146,12 +1205,64 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Entwurf des Planners vom 2026-12-19, vor der Verifikation; die Kästchen der DoD setzt die Closure nach Bestätigung
+durch den Verifier.
+
+- **Was hat funktioniert:** Der Schnitt in drei Liefer-Punkte mit je eigenem Spec-Review und Nachschau hielt jeden
+  Durchgang lesbar. Alle 75 Fragen der Fragentabelle tragen einen Ausgang. Die Fragen mit Architekturwirkung gingen als
+  ADR an den Operator, statt als Satz in die Spezifikation; angenommen sind
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
+  [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) bis
+  [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md);
+  `ADR-0124` und `ADR-0126` sind im Slice abgelöst. <!-- d-check:ignore (abgelöste ADR) -->
+  Ab [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) lag der Spec-Entwurf vor der
+  Annahme committet vor, und das gemeinsame Review fand gegen ihn, was gegen die ADR allein nicht sichtbar war
+  (`Schärft:` gegen den Diff, Zonen von `ARCH-NEG-41`/`-42`, fehlende Sperre im Port). Der Abgleich mit dem Wortlaut
+  des Lastenhefts (CR-Abgleich) fand vor der Annahme zwei Stellen, an denen der Kern eine IAM-Kennung als Bedingung las.
+- **Was ging anders als geplant:** Die Urheber-Frage (F01) wuchs von einer Festlegung zu fünf ADRs (die erste und die
+  vier ab der Folgen der Löschung, oben verlinkt): Jede Runde fand einen weiteren Weg, auf dem Urheber verloren gehen.
+  Statt „höchstens einer Nachschau“ liefen je ADR Review und Nachschau, zur ersten dieser ADRs eine dritte Nachrunde
+  nach Wahl des Operators und gezielte Prüfungen einzelner Befunde. Der Slice änderte das Lastenheft (0.110.0,
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j),
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m)), freigegeben vom Operator in einem
+  eigenen Commit. Beides steht als Planänderung an den DoD-Zeilen „Lastenheft“, „ADR“ und „Spec-Review“.
+- **Steering-Loop-Eintrag:** Eine ADR geht erst zur Annahme an den Operator, wenn ADR und Spec-Entwurf gemeinsam
+  reviewt sind; der Entwurf ist ohne Historie-Zeile committet, parallele ADRs werden gegeneinander gelesen, danach eine
+  Nachschau; die Historie-Zeile kommt mit der Annahme
+  — liegt in `.harness/skills/reviewer.md §Spec-Review` und `.claude/agents/architect.md` · seit slice-558.
+  Auslöser: `BEO-ALL/schaerft-feld-deckt-bewegte-stellen-nicht` und `BEO-ALL/urheberregeln-oeffnen-ketten` — die
+  Klassen waren erst gegen den committeten Entwurf belegbar, und die Runden gegen die ADR allein fanden sie je einzeln.
+- **Beobachtungs-Register:** fortgeschrieben mit `evidence/slice-558.md` in
+  `BEO-ALL/urheberregeln-oeffnen-ketten` (4, verkörpert; Zeile „Wirkung seit slice-558“ in `state.md`),
+  `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (26, verkörpert),
+  `BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus` (3, mit diesem Slice erreicht; Ausgang verkörpert durch die
+  Regel „Wächter-Rand“ in `.harness/skills/reviewer.md`, die den Befund fand),
+  `BEO-ALL/abschliessende-liste-unvollstaendig` (17, verkörpert),
+  `BEO-ALL/festlegung-widerspricht-architekturregel-derselben-spezifikation` (2, offen; IAM-Kennung als Bedingung im
+  BLF-Kern). Neu: `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` (1),
+  `BEO-ALL/schaerft-feld-deckt-bewegte-stellen-nicht` (1),
+  `BEO-ALL/ausnahme-steht-nicht-an-der-allgemeinen-regel` (1; die Nachschau Policy/IAM verlangte den Eintrag). Weitere
+  Klassen der Reviews („Begründung zitiert den falschen Punkt des Lastenhefts“, „Mandantenfall lässt die trennende
+  Eingabe offen“) erreichten innerhalb des Slice den Zähler zwei und stehen nicht im Register.
+- **Folge-Slices:** [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) trägt N-3
+  des CR-Abgleichs: technische Sperre beim Austragen eines Moduls gegen laufende Prozesse
+  ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 und
+  Re-Evaluierungs-Trigger). Das Schneiden von F03 aus `slice-290` und die übrige Einsortierung der offenen Slices von
+  `wave-004-kern`, darunter die Bau-Träger der Bestätigung
+  ([ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)) und der Schutzlage (die ADR oben),
+  übernimmt nach dem Merge ein eigener
+  Planner-Auftrag auf `main`: Die Einsortierung liest den Stand, den dieser Slice nach `main` bringt, und ändert Pläne
+  außerhalb seiner Datei-Tabelle. Eingang ist der Einordnungsbericht des Koordinators vom 2026-12-19
+  (`einordnung.md`, außerhalb des Repos).
+- **Risiken aus §6:** Risiko 1 entfallen, Risiko 2 entfallen, Risiko 3 eingetreten mit Träger `slice-560`, Risiko 4
+  entfallen; die Ausgänge stehen in §6.
+- **Belege der Liefer-Punkte** (Behauptung des Planners, geprüft vom Verifier): Die Festlegungstabellen in §3 tragen je
+  Frage einen Ausgang; F01c ist mit der Annahme seiner ADR auf „festgelegt“ nachgezogen. Die Herkunfts-Slices der
+  drei Liefer-Punkte sowie `slice-297`, `slice-545`, `slice-412`, `slice-557`, `slice-315` und `slice-514` sind im Diff
+  `git diff main...HEAD -- docs/plan/planning/open/` geändert. Die Reports liegen unter `docs/reviews/` mit dem Präfix
+  `2026-12-1*-slice-558-`. Offen für die Closure: der Halt in [wave-004-kern](../wave-004-kern.md) §4, `make gates`
+  nach dem Merge des aktuellen `main` und die Prüfung der DoD-Zeile „Satztabelle“ gegen die Sätze der fünf ADRs zu
+  F01 (Was ging anders), die bisher nur die Festlegungszeilen F01, F01b, F01c und F77 nennen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
