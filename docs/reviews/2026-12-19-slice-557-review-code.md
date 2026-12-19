@@ -238,3 +238,86 @@ selben Slice schließen. Kein Befund widerspricht Lastenheft oder ADR.
 Architect. F-3 und F-4 gehen an den Architect, weil Spezifikation und Satztabelle den Aufbau festlegen. F-6 bis F-9
 sind Hinweise, F-9 für den Verifier. Nach der Korrektur prüft eine Nachschau allein F-1 und F-2. Der Report ersetzt
 keine Verifikation.
+
+---
+
+## Nachschau — 2026-12-19
+
+**Gegenstand:** Commits `2eb474c8e` (Code und Fälle zu F-1 bis F-5 und F-9), `560076865` (Stempel), `382272ef0`
+(Plan §3 und §6, Aufteilung der gestellten Verbindung), `5505d084a` (Stempel) auf dem Zweig `slice-557` (nicht auf
+`main`). Geprüft sind allein F-1 und F-2 sowie neue Lücken derselben Klassen. Gelesen: die Mutationsprotokolle R1 bis
+R9 des Implementers (je `make test`, je ein roter Fall in `blf-persistence-postgresql`). Gefahren: ein gezielter Lauf
+`make test` in einer Wegwerfkopie des Stands `5505d084a` unter `systemd-run` (`MemoryMax=8G`) mit einer Mutation,
+danach entfernt (siehe N-1). d-check am Stand dieses Berichts: 0 Befunde.
+
+### Ausgang je Finding
+
+- **F-1 (Abbruchstellen ohne Fall): behoben.** `PostgresAbortedTransactionTest` hat je Auslöser einen Fall. Das sind
+  die Verbindung, jede Art von Anweisung, Ergebnis, `ResultSetMetaData`, `ParameterMetaData`, `DatabaseMetaData`,
+  Array, LOB und ein über `unwrap` geliefertes Objekt. Die Sperre nach dem Abbruch ist je Methode geprüft, ebenso der
+  Lesegang der Policy mit `40001` und gescheitertem Rückrollen (`TransactionFailed`) gegenüber `57014`
+  (`POLICY_UNAVAILABLE`, danach `commit`). R1 und R2 (Zweige in `withinPolicyBudget`), R3 (Merker), R4 (Sperre),
+  R5 (Beobachtung der Ergebnisse) und R8 (`view`) sind rot. Die Mutationstabelle steht in §3. Die Stellen der
+  Integrationseinheit dort sind nicht nachgefahren.
+- **F-2 (Proxy unvollständig): behoben.** `observed` umhüllt jedes Ergebnis mit seinen Schnittstellen aus `java.sql`,
+  ohne `Wrapper` (`SQL_INTERFACES`). Das umfasst auch Ergebnisse von `unwrap` und `getObject`. Beobachtete Argumente
+  erreichen das Ziel ausgepackt (R7 rot), und `unwrap` auf einen Typ außerhalb von `java.sql` ist abgewiesen (R6 rot).
+  Der KDoc nennt jetzt dieselbe Menge wie der Code. Er sagt nicht mehr, dass das Schließen die Verbindung nicht
+  erreicht.
+
+### Gefragte Punkte
+
+- **`close`, `isClosed` und `free` laufen durch — entspricht SPEC-441 Nr. 2 a).** Die Regel gilt für Operationen, die
+  `tx` nehmen: Speicher, `RecordStore`, Tresor, `PolicyDataSource.view` und Verträge in der Transaktion des Aufrufers.
+  Jede davon wirft weiterhin vor der Datenhaltung, über `connectionFor` bzw. `requireOpen` in `view`. Das Freigeben
+  eines JDBC-Objekts ist keine solche Operation. `use` in den Speichern schließt auch nach dem Abbruch, und der
+  ursprüngliche Fehler bleibt dabei erhalten. Freigeben kann den Server erreichen: `ResultSet.close` eines Cursors
+  schließt das Portal, `Blob.free` schließt das Large Object, `Connection.close` die Verbindung. Keine dieser Aufrufe
+  schreibt etwas fest, und den Commit verhindert `requireOpen` in `execute`. Kein Befund.
+- **Abweisen von `unwrap` bricht keinen Bestandsweg.** `git grep` über `*.kt` und `*.java` findet `unwrap`,
+  `isWrapperFor`, `PGConnection`, `PGStatement`, `PgResultSet` und `org.postgresql` allein in `PostgresUnitOfWork` und
+  dessen Test. Kein Speicher castet ein JDBC-Objekt auf eine Treiberklasse. `serverField` liest die Servermeldung an der
+  Ausnahme, die unverändert weitergeht. Werte aus `getObject` ohne Schnittstelle aus `java.sql` (etwa `PGobject`)
+  bleiben roh. Die Verhaltensänderung trifft allein künftigen Code und ist im KDoc genannt. Kein Befund.
+
+### Neue Findings
+
+#### N-1 — LOW: Das Durchlaufen des Schließens nach dem Abbruch hat keinen roten Fall — viertes Auftreten der Klasse
+
+- **quelle:** Reviewer-Skill, MEDIUM „Tragende Stelle ohne Fall“ und „Kommentar sagt mehr als der Code“ (Test-KDoc);
+  wegen des schwachen Versagens als LOW geführt
+- **pfad:** `blf/adapters/driven/blf-persistence-postgresql/src/test/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresAbortedTransactionTest.kt`
+  · `assertEquals(listOf("ResultSet.close", "Statement.close", "Array.free"), reached)` (Commit `2eb474c8e`)
+- **befund:** Der KDoc sagt „allein das Schließen und Freigeben läuft durch“. Die Prüfung dazu steht in `work` nach
+  `rows.close()`. Gefahren: Mit `RELEASING = setOf<String>()` wirft schon `rows.close()` eine
+  `IllegalStateException`. Sie verlässt `work`, und das äußere `assertThrows<IllegalStateException>` ist erfüllt.
+  `events` ist `rollback`, und die Zeile mit `reached` läuft nie. `make test` bleibt grün, für beide JDKs. Die
+  Mutationstabelle in §3 führt die Stelle nicht. Versagen: Wird das Schließen nach dem Abbruch gesperrt, schließt
+  kein Speicher mehr seine Anweisungen. Vorbereitete Anweisungen bleiben dann auf der Verbindung des Vorrats liegen,
+  bis der Treiber sie bereinigt. Ein Datenfehler folgt daraus nicht.
+- **verifizierbar:** ja — die Mutation oben, `make test` (gefahren, grün)
+- **klasse:** Tragende Stelle ohne Fall — **viertes Auftreten in diesem Slice** (F-2 und N-2 des Spec-Reviews, F-1
+  dieses Berichts)
+
+Die Klasse tritt auch in der Nachschau wieder auf. Verlangt ist weiter ihre vollständige Abdeckung: Jede Zeile der
+Mutationstabelle in §3 und jede Zusage eines Test-KDoc braucht einen Fall, dessen Prüfung unter der Mutation erreicht
+wird. Bei vier Auftreten in einem Slice greift Reviewer-Skill §Pflege: Die Klasse geht an den Architect, mit der Frage,
+ob ein Eintrag im Briefing des Implementers oder ein Prüfer der Mutationstabelle sie verhindert.
+
+Weitere Lücken der Klassen von F-1 und F-2 sind nicht gefunden. Gelesen sind dafür: das Auspacken allein auf oberster
+Ebene der Argumente (kein Bestandsaufruf reicht ein beobachtetes Objekt verschachtelt weiter), die Ausnahme der
+Methoden von `Object` und die Verbindung des Policy-Budgets, die weiter unbeobachtet ist (F-6, Hinweis).
+
+### Summary der Nachschau
+
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 0 |
+| MEDIUM | 0 |
+| LOW | 1 (N-1) |
+| INFO | 0 |
+
+F-1 und F-2 sind behoben.
+
+**Verdikt der Nachschau:** nicht blockierend. N-1 geht an den Implementer, die Klasse an den Architect. Nach dieser
+einen Nachschau wird nichts mehr korrigiert; N-1 lässt sich im selben Slice schließen oder bleibt in diesem Bericht.
