@@ -167,3 +167,77 @@ offen ist; nein für den übrigen Inhalt.
 
 **Übergabe:** Die Befunde gehen an den Architect von slice-558 (Rückkante Review → ADR). Die **Finding-Klassen** gehen
 in die Closure-Notiz von slice-558.
+
+---
+
+## Nachschau zu X-1 bis X-3 (2026-12-19)
+
+**Gegenstand:** Commit `dd96cc092` auf dem Zweig `slice-558`, gelesen mit `git show`: in
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 4 (neu), die
+Leseordnung, die Liste in Nr. 5 c), die Verweise auf `SPEC-309` und `SPEC-311`, die Folgeänderungen in Nr. 3, Nr. 6,
+Option K und Kontext; slice-558 §3 F01 und §6 F01/F02. Die Spezifikation ist am selben Stand gelesen. Geprüft sind
+allein diese Stellen.
+
+### Durchgerechnet
+
+**A-2 (hält).** Schritt 1 schreibt `wunschrolle` aus einer Pfadlesung und vereinigt nach Nr. 3 c) und 5 a)
+{V} ∪ Menge(I/`x_abteilung`) ∪ Menge(B.`zielrolle`) ∋ U in den Träger von I.`wunschrolle`. Schritt 2 `ASSIGN_ROLE`:
+O und N lesen nach Nr. 4 den neuesten Stand dieses Trägers, er enthält U. Beide Kandidaten:
+`OWN_ADVANTAGE_REJECTED`.
+
+**A-2' (hält).**
+1. W hat `wunschrolle = R` gesetzt, U setzt `zielrolle = R`, V löst aus (Ereignisversion e), X ändert `telefon`
+   (Version e+1).
+2. Schritt 1 schreibt R, keine Version; der Träger von `wunschrolle` erhält trotzdem U (Nr. 2 a), 3 c)). Eine
+   Zuordnung zu e+1 gibt es nicht mehr.
+3. Schritt 2: O verwendet den Wert zu e, liest die Menge aber aus dem neuesten Stand des Trägers, der U enthält;
+   N ebenso. Bei gleichen Kandidaten wirkt O und wird abgewiesen.
+X-1 ist geschlossen; der Fall der Fitness Function nennt jetzt die fremde Zwischenversion und die Mutation „Menge zur
+verwendeten Version lesen“.
+
+**Leseordnung und Sperre (hält).** Der Wert und der Eintrag im Träger werden in derselben Transaktion festgeschrieben,
+der Träger wächst nur, und gelesen wird er in der Transaktion des Schritts nach dem Wert. Bei einem Fremdobjekt ohne
+Sperre sieht die Lesung des Trägers mindestens den festgeschriebenen Stand, aus dem der Wert stammt, unter jeder
+Isolation ab „gelesen festgeschrieben“, auch über mehrere Seiten von `bySource`; eine später festgeschriebene
+Schreibung kann nur hinzufügen. Am auslösenden Objekt gilt dasselbe unter der Sperre; O liest einen Wert der Historie,
+dessen Urheber der neueste Stand enthält. Eine fehlende Sperre der Fremdobjekte öffnet keine Lücke.
+
+**Adapter ohne die Ordnung (hält).** Die Reihenfolge der Lesungen bestimmt der Kern; ein Adapter muss allein im selben
+Transaktionsverlauf festgeschriebene Einträge zeigen. Ein Adapter, der den Träger aus einem älteren Stand liefert,
+etwa aus einem Zwischenspeicher, wäre fail-open; diesen Fall fängt der Port-Contract-Fall „Lesen nach dem Wert in
+derselben Transaktion“, den jeder eigene Adapter besteht (`SPEC-441`). Der Satz „ist die Menge `unknown`“ greift für
+einen Adapter, der es erklärt.
+
+**Nr. 5 c) und Verweise (hält).** Jede Ausnahme steht mit Grund an der Regel: Eindeutigkeit und offene Anfrage
+(Grenze in den Konsequenzen), Kataloge und Genehmigungspflicht (`SPEC-309` Nr. 3 d), Freigabe zweier Personen),
+Ausnahmen der Funktionstrennung (`SPEC-311` Nr. 3 bis 5; genehmigt von einer getrennten Person, die
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) schon ausschließt), Zustand und Verantwortliche
+der Identität (`SPEC-309` Nr. 3 b)). Für die letzte fand die Prüfung keinen Weg, auf dem eine Person das Tor selbst
+ungeprüft öffnet: Die Benennung als Verantwortliche ist eine rechterelevante Beziehung und wird nach h) geprüft, der
+Zustand wechselt über Übergänge mit eigenen Urhebern. Die Verweise stimmen: `SPEC-309` Nr. 3 a) und g), Nr. 3 b) und
+d); `SPEC-311` Nr. 3, 4 und 5. Der Trigger ist bei der Annahme nicht mehr erfüllt. X-2 und X-3 sind geschlossen.
+
+**Folgeänderungen (hält).** Nr. 3 liest die Quellen „aus ihrem Träger nach Nr. 4“, Nr. 6 nennt „ohne Eintrag im
+Träger“ ohne Version, Option K und Kontext sprechen vom neuesten Stand, Plan §3 F01 und §6 F01/F02 sagen dasselbe.
+
+### Findings der Nachschau
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| Y-1 | LOW | §6 Frage 3 sagt, die Entscheidung lasse „Kandidatenbildung, Wahl und Fallback unverändert“. Der Ablauf des Fallbacks bleibt, seine Wirkung nicht: Weist die Prüfung N ab, weil die Begünstigte einen Stand nach dem Ereignis geschrieben hat, den auch O liest, liest O nach Nr. 4 dieselbe Menge und wird ebenfalls abgewiesen. Der Weg N → O nach [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 5 wirkt danach nur noch, wenn der abweisende Eintrag in einem Stand liegt, den allein N liest. Die Konsequenzen der ADR nennen die Folge allgemein („auch sie können abweisen“), die Frage, über die der Operator Schärfung oder Ablösung entscheidet, nennt sie nicht. Fail-closed; kein Vorteil entsteht. | Maintainability; [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 5 | slice-558 §6 · „und lässt Kandidatenbildung, Wahl“ | nein | Folge der Operator-Wahl unvollständig dargestellt |
+
+### Ergebnis der Nachschau
+
+| Befund | Ergebnis |
+|---|---|
+| X-1 | geschlossen (A-2') |
+| X-2 | geschlossen |
+| X-3 | geschlossen |
+
+**Verdikt der Nachschau:** Kein HIGH und kein MEDIUM offen.
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist vorlagefähig. Der
+neueste Stand öffnet keine neue fail-open-Lücke und widerspricht weder
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) noch
+[ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) oder
+[ADR-0124](../plan/adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md); er weist mehr ab. Y-1 ist ein Satz
+in §6 Frage 3 und kann mit der Vorlage korrigiert werden.
