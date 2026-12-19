@@ -13,15 +13,17 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ ·
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (H26, Portweg der Relationen) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
 **Berührte Spec-Stellen:** [SPEC-401](../../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 1, 3, 4
 · [SPEC-457](../../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) Nr. 1,
 3, 5 · [SPEC-460](../../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) ·
 [SPEC-462](../../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)
-Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g) ·
+Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g), Nr. 3 ·
 [SPEC-253](../../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) ·
-[SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055
+[SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055 · SPEC-463 Nr. 5
+· SPEC-001 · SPEC-441 Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-528
 
@@ -127,7 +129,7 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
 
 ### Liefer-Punkte
 
-- [ ] **Handler und Fälle in `make test`.** Die Objektkomponente stellt Handler für `CREATE_OBJECT` und `UPDATE_OBJECT`
+- [x] **Handler und Fälle in `make test`.** Die Objektkomponente stellt Handler für `CREATE_OBJECT` und `UPDATE_OBJECT`
       (SPEC-401 Nr. 1, Nr. 3 b)) in einer eigenen Klasse neben `ObjectProcessRelationCommands`; `ObjectComponent` gibt
       nur weiter (§6, Grenze `LargeClass`). Die Referenzkomposition bindet sie, ein Regelpaket mit beiden Befehlen
       wird gelesen, geprüft und aktiviert, und eines mit einem Attribut, das `typeId` nicht hat oder dessen Typ nicht
@@ -152,7 +154,7 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit je Befehl und
+- [x] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit je Befehl und
       je Werttyp den Zustandsraum aus dem Wortlaut der entschiedenen Stellen (Stände je Feld und Attribut, Paare, wo
       die Spezifikation eine Rangfolge setzt) und jeden Satz dieser Stellen mit Fall, Probe mit Träger oder Ausnahme
       mit Grund.
@@ -160,7 +162,7 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) beschreibt
+- [x] [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) beschreibt
       `properties` nach SPEC-401 Nr. 1 e), das Beispiel `UPDATE_OBJECT` dort wird gelesen und aktiviert (Fall in
       `make test`), und `harness/sensors/durchstich.md` §Grenze nennt die Objektbefehle als gebunden.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -170,14 +172,14 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       ist das erwartet), fährt die Closure jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target
       Exit und Commit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (`blf-api`, Signaturstand nach
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags (`blf-api`, Signaturstand nach
       [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -191,7 +193,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht, SPEC-401 Nr. 4 h) schärft der Architect auf diesem Zweig |
+| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read, Architect: update | Constraint; der Implementer ändert sie nicht. Der Architect schärft auf diesem Zweig SPEC-401 Nr. 4 h) (`94aafba23`), Nr. 3 e) (`3260fe871`, `02cd63117`) und die Fehlertabelle in SPEC-440 Nr. 3 (Verifikation V-7) |
 | `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt` | update | `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
 | Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` samt `ObjectProcessRelationCommandsTest.kt` | update | Typ der Felder folgt b); Vorbereiten und Schreiben laufen durch dieselbe Übersetzung der Abweisungen, `RELATION_INVALID`, `UNIQUENESS_VIOLATED` und `OBJECT_VERSION_CONFLICT` des Ports werden `CommandRejected` ohne Ereignis (H23 bis H25) |
@@ -214,6 +216,9 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt „Durchstich“ |
 | `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt „Durchstich“) |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `docs/plan/planning/open/slice-530-…`, `slice-566-…`, `slice-317-…`, `slice-308-…`, `docs/plan/planning/in-progress/roadmap.md` | update | Träger der übergebenen Sätze (slice-530 nach `3260fe871`, slice-566 F-6 des Reviews, die übrigen V-3 der Verifikation) |
+| `docs/reviews/2026-12-19-slice-528-review.md`, `docs/reviews/2026-12-19-slice-528-verifikation.md` | neu | Berichte von Review mit Nachschau und Zweitlesen und von Verifikation mit Nachprüfung |
+| `docs/plan/planning/observations/BEO-ALL/*/evidence/slice-528.md` | neu | Beobachtungs-Register (§7) |
 
 Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
 Felder weiter), mit
@@ -229,10 +234,11 @@ berührt.
 
 Gelesen wurden SPEC-401 Nr. 1 a), e) (1) bis (5), Nr. 2, Nr. 3 b), e), Nr. 4 d), SPEC-457 Nr. 1, 3, 5, SPEC-460 Nr. 5,
 SPEC-461 Nr. 2, SPEC-462 Nr. 1 a), Nr. 4, SPEC-463 Nr. 1 b), Nr. 2, Nr. 5, SPEC-440 Nr. 2 c), d), g), SPEC-123 e),
-SPEC-001 und SPEC-402 Nr. 8. Zeilen U gelten für Lesen und Typprüfung eines Pakets (Übergabe, Aktivierung, Laden),
-Zeilen A für die Auswertung eines Schritts, Zeilen H für den Handler je Befehl (C `CREATE_OBJECT`, U `UPDATE_OBJECT`),
-Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (`OBJECT_CREATE` bzw. `OBJECT_UPDATE`) mit
-`REJECTED` und dem Code, Handelnder `system`/`process`.
+SPEC-001, SPEC-402 Nr. 7 c) bis f) und Nr. 8, SPEC-386 Nr. 4 bis 6 und Nr. 8 c), SPEC-388 Nr. 1 a), SPEC-236
+Nr. 2 und SPEC-441 Nr. 4 b) und c). Zeilen U gelten für Lesen und Typprüfung eines Pakets (Übergabe, Aktivierung,
+Laden), Zeilen A für die Auswertung eines Schritts, Zeilen H für den Handler je Befehl (C `CREATE_OBJECT`,
+U `UPDATE_OBJECT`), Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (`OBJECT_CREATE` bzw.
+`OBJECT_UPDATE`) mit `REJECTED` und dem Code, Handelnder `system`/`process`.
 
 | Zelle | Stand | Erwartung | Stelle |
 |---|---|---|---|
@@ -445,7 +451,162 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+**Ergebnis.** Ein Prozess führt `CREATE_OBJECT` und `UPDATE_OBJECT` über `ObjectProcessObjectCommands` aus,
+`ObjectComponent` gibt über `ObjectProcessCommands` nur weiter, und `Basiskomposition` bindet beide Handler mit ihrer
+Sperrwahl. `properties.<attributeId>` ist je Attribut ein Feld in `StepInputs.values` und den Feldern von `execute`
+und `prepare`, Typ `Map<name, ObjectValue>` (`SPEC-401` Nr. 1 e) (4), (5)); `RuleChecker` prüft `properties` bei der
+Übergabe gegen Attribute und Typen von `typeId`. Außerhalb von `properties` lässt die Auswertung allein `TypedValue`
+ohne unbestimmten oder pseudonymisierten Wert zu, sonst `EVALUATION_ERROR`. Die Codes, die Objekt- und
+Relationsspeicher beim Prüfen oder Schreiben melden (`UNIQUENESS_VIOLATED`, `OBJECT_VERSION_CONFLICT`,
+`PSEUDONYMIZATION_UNAVAILABLE`, `RELATION_INVALID`), verlassen beide Handler als `CommandRejected` ohne Ereignis
+(`SPEC-401` Nr. 3 e), `SPEC-441` Nr. 4 c)); `ObjectRelationWriter.apply` gibt `UNIQUENESS_VIOLATED` aus
+`RelationStore.insert` auch am Objektport weiter (H26). Der Durchstich hält
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ mit
+`UPDATE_OBJECT` und die Fallback-Probe nach `SPEC-401` Nr. 4 h) mit `UPDATE_OBJECT`.
+
+**Belege.** [Review](../../../reviews/2026-12-19-slice-528-review.md) (`55876e75b` auf `f54279d6a`, mit
+Spec-Review des Architect-Commits `94aafba23`), Nachschau (`ccf156287` auf `3f9e6e654`), Zweitlesen des
+Architect-Commits `3260fe871` (`541cc046a`); [Verifikation](../../../reviews/2026-12-19-slice-528-verifikation.md)
+(`981569b79` auf `6c39ccbff`, nicht abschlussbereit wegen V-1), Nachprüfung (`988295954` auf `704de0829`, Verdikt
+BESTÄTIGT). Die Nachprüfung las den Architect-Commit `02cd63117` (Z-1 des Zweitlesens) gegen `SPEC-441` Nr. 4 c) und
+`SPEC-123` e). Mutationen: M1 bis M26 des Implementers, V1 bis V14 der Verifikation; jede rot außer V4 (äquivalent,
+V-6) und den am Endstand ersetzten oder nicht mehr greifenden Mustern, deren Gegenstand die Verifikation neu fuhr
+(Abschnitt „Mutationen“ dort).
+
+**DoD.** Gesetzt nach der Verifikation: Liefer-Punkt „Handler und Fälle“, Zustands- und Satztabelle, Nutzerdoku,
+Review, öffentlicher Vertrag, Closure-Notiz, Register, Risiken. Offen bis zu den Belegen darunter: Durchstich, Tags
+(Matrix nach dem Merge von `main`), `make stempel-check`, E2E, `make gates`; die Paarungen bleiben der Closure von
+[wave-004-kern](../wave-004-kern.md).
+
+- `make integration-test` (Verifikation V-2: `integration-blf-archive-postgresql-jdk21`,
+  `integration-blf-persistence-postgresql-jdk21`, `integration-open-iam-connector-keycloak-jdk21` mit ungültigem
+  Stempel), danach `make stempel-check` ohne Einheit ohne gültigen Stempel: Exit und Commit trägt die Closure nach.
+- `make gates` auf dem Stand nach dem letzten Merge von `main`: Exit und Commit trägt die Closure nach.
+- `make spec-abdeckung` und Matrix nach dem letzten Merge von `main`: Exit und Commit trägt die Closure nach.
+- `make e2e-embedded` (Auslöser nach `SPEC-542` Anm. 10 Nr. 7: `Basiskomposition.kt`, `src/test/`, `src/durchstich/`
+  unter `referenzanwendung/`): Exit und Commit trägt die Closure nach; ebenso die Dauer der drei neuen Fälle
+  (`background-object-other`, `background-object-own`, Fallback-Probe mit `UPDATE_OBJECT`) und des Targets.
+- `make keycloak-e2e-embedded`, nach `make e2e-embedded`, nicht zugleich: Exit und Commit trägt die Closure nach.
+
+**Validator:** n/a im Slice. Er macht eine Zusage der Nutzerdoku wahr, die die Spezifikation festlegt; einen neuen
+Bedarf führt er nicht ein.
+
+**Befunde und ihr Ausgang.**
+
+- Review F-1 (MEDIUM, Werte außerhalb von `properties` ungeprüft): geschlossen in `866bd7422` (`isFieldValue`,
+  Zeile A4, M15 bis M19 rot). Die Nachschau berichtigt den Befund: Für unbestimmte und pseudonymisierte Werte bestand
+  die Lücke schon vor dem Slice.
+- Review F-2 (Codes des Objektports nicht als Abweisung): geschlossen in `866bd7422` und `8edda9149` (H8, H21, H22;
+  M20 bis M22 rot). Nachschau N-1, dieselbe Klasse im Relationshandler aus slice-380: geschlossen in `d1d7220e6`
+  (H23, H24; M23, M24 rot). `UNIQUENESS_VIOLATED` aus `RelationStore.insert`: geschlossen in `153da6a3b` und
+  `4d58de999` (H25, H26; M25, M26, V14 rot).
+- Review F-3 (Nutzerdoku ohne Literal `typeId`), F-4 (§3), F-5 (Satzverweis in der DoD), F-8 (Nutzerdoku zu `DATE`,
+  `DATETIME`, `ENUM`): geschlossen in `866bd7422`.
+- Review F-6 (INFO, Urheber der geprüften Stände): gedeckt durch
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`): Liefer-Punkt
+  „Objektbefehle“ mit Fall je Befehl und Mutation, Zeile `ObjectProcessObjectCommands.kt` in der Datei-Tabelle.
+- Review F-7 (INFO, neuer pseudonymisierter Wert scheitert erst in `apply`): Träger
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), erster Liefer-Punkt (diese
+  Closure).
+- Review „nicht geprüft: `AssignmentGate`“ und die Frage der Verifikation zur `StoreViolation` dort: festgelegt in
+  `3260fe871` (`SPEC-401` Nr. 3 e)); Bau bei
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md), Liefer-Punkt
+  „Abweisung aus einem Handler“ mit Fall je Code und Gegenfällen.
+- Spec-Review `94aafba23`: ohne Befund außer F-5. Zweitlesen `3260fe871` Z-1 (Beispiel mit zwei Lesarten):
+  geschlossen in `02cd63117`, Nachprüfung bestätigt.
+- Verifikation V-1 (HIGH, Durchstich erwartet den Bestand statt den Zuwachs): geschlossen in `b06bd197f`, in der
+  Nachprüfung je Erwartung nachgerechnet; grün belegt erst `make e2e-embedded` oben.
+- Verifikation V-2 (MEDIUM, Integrationsstempel): Closure-Pflicht, Beleg oben.
+- Verifikation V-3 (LOW, Träger ohne konkreten Satz): in dieser Closure geschlossen.
+  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
+  Liefer-Punkt den Weg der Prozessbefehle mit neuem pseudonymisiertem Wert, den umzustellenden Fall, den fallenden
+  Satz der Nutzerdoku und den Fall der Standwahl zu F-7.
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt „Auswertung“
+  `DATE`, `DATETIME` und `ENUM` in `properties` mit Fällen und den fallenden Satz der Nutzerdoku. Die Zeile
+  `wave-005-iam` der [Roadmap](roadmap.md) nennt die Frage an den Port bei einem geschützten Merkmal (`SPEC-382` Nr. 5
+  f), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) Nr. 4) mit Fall je Befehlsart und Start; das Drift-Log
+  führt die Umplanung.
+- Verifikation V-4 (LOW, Liefer-Punkt-Nummern, `AssignmentGate` in §1): geschlossen in `b06bd197f`.
+- Verifikation V-5 (INFO, KDoc nennt `POLICY_UNAVAILABLE` nicht einzeln): ohne Aktion. Das KDoc nennt „die Prüfung auf
+  Vorteile“ als Abweisung mit Ereignis, `POLICY_UNAVAILABLE` ist ihr Ausgang bei einem aktiven Modell ohne gebundene
+  Prüfung, und der Fall dazu prüft das Ereignis.
+- Verifikation V-6 (INFO, eigene Prüfung `OBJECT_NOT_FOUND` äquivalent zu `EngineObjectWriter`): ohne Aktion; beide
+  Wege enden mit demselben Code und Ereignis, keine Lücke der Fälle.
+- Verifikation V-7 (LOW, `UNIQUENESS_VIOLATED` fehlt in der Zeile `createRelation`, `deleteRelation` der Fehlertabelle
+  in `SPEC-440` Nr. 3): Der Architect zieht die Tabelle auf diesem Zweig nach; den Commit trägt die Closure nach.
+- H19 (aktives Modell ohne gebundene Prüfung, `UPDATE_OBJECT` ohne Änderung bleibt `NO_EFFECT`): akzeptiertes
+  Negativ, vom Architect bestätigt und im Review nicht als Befund gewertet. Grund: Beide Wege ändern keinen Zustand,
+  und die ungebundene Komposition entsteht mit `blf-policy` nicht, weil `RightsChangeGuard` Pflichtvertrag ist
+  (`SPEC-386` Nr. 4 und Nr. 5, `SPEC-401` Nr. 1 und Nr. 4 d)). Keine `Proposed`-ADR trägt es.
+
+**Risiken aus §6.**
+
+1. `LargeClass` an `ObjectComponent`: *entfallen*. Die Handler liegen in `ObjectProcessObjectCommands`,
+   `ObjectComponent` führt eine Eigenschaft (`processCommands` statt `processRelations`) und ist so lang wie auf
+   `8dde550b4`; `make solid-check` grün in
+   `make gates` (Protokoll `gates12` des Implementers auf `8dc974b36`), keine Ausnahme in
+   `tools/repo/solid/ausnahmen.txt`.
+2. Typwechsel in `blf-api`: *entfallen*. Der Signaturstand ändert genau `StepInputs`, `execute` und `prepare`
+   (`make port-signaturen-check` in `make gates`); an `AssignmentGate` und der übrigen Nutzer-Gruppe ändert sich allein
+   der Typ. Die Verhaltensänderung in `ProcessStepEvaluation` ist die Prüfung nach `SPEC-401` Nr. 1 e) (5), Zeile A4
+   mit eigener Datei-Zeile; die Rückführung „zu groß“ nach §4 trat nicht ein.
+3. Schemawechsel zwischen Aktivierung und Ausführung: *entfallen*. U12 hält `RULE_SNAPSHOT_UNAVAILABLE` beim Laden
+   (Fall „ein Stand mit properties laedt nach einer Schemaaenderung nicht“).
+4. Asymmetrie bei nicht auswertbarem Modell (H19): *entfallen* als Risiko, akzeptiertes Negativ mit Grund unter
+   „Befunde“.
+5. Dauer der Durchstiche: *weiter offen*, Register
+   [`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/state.md);
+   die Dauer aus `make e2e-embedded` trägt die Closure oben und im Beleg des Registers nach.
+
+**Lerneintrag.**
+
+- *Geschärfte Regel (Vorschlag, Träger: Lese-Schritt der Closure von [wave-004-kern](../wave-004-kern.md) für
+  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`):* Die Regel zum Aufbau eines Pflichtfalls (Schritt 18, · seit
+  slice-122) verlangt den Zustand nach jedem Schritt; die Rechnung in §3 begann hier beim ersten Schritt des Falls,
+  nicht beim geteilten Aufbau, und beide neuen Durchstich-Fälle erwarteten den Bestand des Mandanten (V-1, HIGH).
+  Schärfung: Nutzt ein Fall einen geteilten Aufbau (`seed()`, Fixture eines anderen Falls), beginnt die Schritt-Tabelle
+  in §3 mit dem Aufbau und nennt den Bestand vorher; jede Erwartung über Objekte, Audits oder Ereignisse ist ein
+  Zuwachs gegen diesen Bestand.
+- *Benannte Spec-Lücke:* Die Fehlertabelle in `SPEC-440` Nr. 3 nannte für `createRelation` den Code
+  `UNIQUENESS_VIOLATED` nicht, den `SPEC-441` Nr. 4 c) verlangt (V-7); `SPEC-401` Nr. 3 e) ließ offen, ob eine
+  `StoreViolation` eines Speichers, an dem ein Handler selbst schreibt, eine Abweisung ist. Beides schloss der
+  Architect auf diesem Zweig (`3260fe871`, `02cd63117`, Commit zu V-7 oben).
+
+**Beobachtungs-Register.** `evidence/slice-528.md` angelegt in (Zählstand danach, gegen `main` vor dem Merge):
+
+- `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (Verifikation V-1), 15, verkörpert;
+- `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1: kein Fall für ein Feld außerhalb von `properties`), 163,
+  verkörpert;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Review F-1: KDoc von `ProcessStepEvaluation`), 53, verkörpert;
+- `BEO-ALL/befund-behauptet-fehlen-ohne-blick-auf-den-ausgangsstand` (Nachschau, Berichtigung zu F-1), 2, offen;
+- `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (Review F-2, Nachschau N-1), 12, verkörpert;
+- `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (F-2, N-1, `UNIQUENESS_VIOLATED` im Relationsweg), 28,
+  verkörpert;
+- `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (Review F-3, F-8), 11, verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Review F-4, Verifikation V-4, Closure: §3 ohne Pläne der Träger und
+  Berichte), 40, verkörpert;
+- `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (Verifikation V-4: §1 „bleibt unberührt“), 13,
+  verkörpert;
+- `BEO-ALL/zuordnung-nach-position-statt-gegenstand` (Review F-5: „h) letzter Satz“), 2, offen;
+- `BEO-ALL/uebergebener-befund-ohne-traeger` (Review F-6, Verifikation V-3), 57, verkörpert;
+- `BEO-ALL/praezisierung-laesst-lesart-offen` (Zweitlesen Z-1), 5, offen;
+- `BEO-ALL/abschliessende-liste-unvollstaendig` (Verifikation V-7), 19, verkörpert;
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Closure: Kopf ohne `SPEC-463` Nr. 5, `SPEC-001`, `SPEC-440` Nr. 3,
+  `SPEC-441` Nr. 4 c), `SPEC-542` Anm. 10 Nr. 7 und
+  [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)), 46, verkörpert;
+- `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (Risiko 5), 5, offen.
+
+`BEO-ALL/praezisierung-laesst-lesart-offen` steht mit 5 Belegen über 3 und ist nicht verkörpert; er erreichte 3 vor
+diesem Slice und geht mit `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (5, offen) in den Lese-Schritt der
+Closure von [wave-004-kern](../wave-004-kern.md). Kein Eintrag erreicht 3 erst mit diesem Slice.
+
+**Folge-Slices.** Keiner neu. Träger bestehen: slice-317 (F-7, V-3), slice-308 (V-3), Zeile `wave-005-iam` der
+Roadmap (V-3), slice-530 (`AssignmentGate`), slice-566 (F-6).
+
+**Was ging anders als geplant:** Die Abweisungen beim Schreiben wuchsen über drei Runden (F-2, N-1, dann
+`UNIQUENESS_VIOLATED` aus `RelationStore.insert`) vom Objekthandler auf den Relationshandler und den Portweg; dafür
+legte der Architect `SPEC-401` Nr. 3 e) im Slice zweimal fest. Die Durchstich-Fälle wurden nach der Verifikation auf
+Zuwachs umgestellt. Die Matrix wuchs um H21 bis H26 und A4.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
