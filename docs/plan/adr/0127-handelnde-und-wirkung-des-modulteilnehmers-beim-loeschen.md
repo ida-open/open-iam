@@ -1,6 +1,6 @@
 # ADR-0127: Handelnde und Wirkung des Modulteilnehmers beim Löschen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-18
 
@@ -228,3 +228,4 @@ oder ein Change Request ändert das Löschen nach
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-18 | Proposed | slice-558 |
+| 2026-12-19 | Accepted | Annahme durch den Operator |
