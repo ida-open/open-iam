@@ -93,11 +93,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 **Festgelegt vor dem Code**
 ([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
 a) und b) legt [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) fest (angenommen
-2026-12-19; die Sätze stehen in SPEC-402 Nr. 9 e), k) und l), offen ist allein die Operator-Frage zum Stand von
-`ACTIVATION` in slice-558 §6): Die Geltung von `onlyBy` liest die Prüfung beim Bezug zur Prüfzeit, ein Vertrag in
-`blf-api` mit Umsetzungen in `blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, eine Auswahl in
-`blf-api` für beide
-Pfade; keine Rolle am Eintrag, gespeicherte `causes` bleiben unverändert. c) steht in SPEC-401 Nr. 3 e) (3): Allein
+2026-12-19; die Sätze stehen in SPEC-402 Nr. 9, b), e), k) und l)): Die Geltung von `onlyBy` liest die Prüfung beim
+Bezug zur Prüfzeit, bei `ACTIVATION` allein am Stand ihrer `version`; ein Vertrag in `blf-api` mit Umsetzungen in
+`blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, Pflicht, sobald das Modul komponiert ist; eine
+Auswahl in `blf-api` für alle Aufrufer; keine Rolle am Eintrag, gespeicherte `causes` mit `OWN_ASSIGNMENT` und
+`TARGET_CHANGE` bleiben unverändert, `ACTIVATION` erhält `version`. c) steht in SPEC-401 Nr. 3 e) (3): Allein
 `CommandRejected` ist eine Abweisung; eine andere Ausnahme mit dem Code einer Abweisung ist ein gescheiterter Versuch
 nach `retryPolicy`.
 
@@ -116,9 +116,11 @@ nach `retryPolicy`.
       genannten Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit
       `checked`, Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer
       eigenen Auswahl in einem Aufrufer. Aufrufer außerhalb der zwei Pfade dieses Slice bekommen ihren Fall mit ihrem
-      Bau. Lesart k) (2) über jeden Stand: Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die
-      Ausnahme aus Stand 1 gilt nicht, bis [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md)
-      entschieden ist; nach ihrer Annahme kehrt sich der Fall um.
+      Bau. Stand nach k) (2): Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die Ausnahme aus
+      Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“.
+      `ACTIVATION` mit `version` geht durch den Codec hin und zurück, ohne `version` gilt es nicht. Komposition mit
+      `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`, rot unter „fehlende
+      Umsetzung ergibt `false`“ (k) (4)).
 - [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler ist nach SPEC-401
       Nr. 3 e) (3) ein gescheiterter Versuch nach `retryPolicy`; Fall in `make test` mit einem Handler, der den Code
       als Ausnahme wirft, gegen `CommandRejected` mit demselben Code.
@@ -167,7 +169,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (SPEC-402 Nr. 9 e), k), l) nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); `Causes.kt` und `CauseSetCodec.kt` bleiben |
+| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); `OnlyBy.Activation` und `CauseSetCodec.kt` erhalten `version` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |

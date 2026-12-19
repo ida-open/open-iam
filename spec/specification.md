@@ -4876,15 +4876,16 @@ Policy.
    Die Urhebermenge des Attributs behält `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die Einrichtung gilt
    Nr. 7 h) bis j).
 9. **Gebundene und geprüfte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)): Ein Eintrag in
-   `actors` trägt wahlweise `onlyBy { kind: OWN_ASSIGNMENT, requestId } | { kind: ACTIVATION, packageId } | { kind:
-   TARGET_CHANGE, changeId }` und wahlweise `checked`.
+   `actors` trägt wahlweise `onlyBy { kind: OWN_ASSIGNMENT, requestId } | { kind: ACTIVATION, packageId, version } |
+   { kind: TARGET_CHANGE, changeId }` und wahlweise `checked`.
    - a) `OWN_ASSIGNMENT` setzt allein die Ausführung einer Anfrage `ASSIGN` am Eintrag des `requester`, wenn ein
      Principal sie gestellt hat (keine Verarbeitung), er beim Antrag zur Person des Begünstigten gehörte, mindestens
      eine Zustimmung zählt und keine zählende Zustimmende dieselbe Person ist wie er. Zustimmende erhalten kein
      `onlyBy`.
    - b) `ACTIVATION` setzt die Aktivierung eines Regelpakets eines Mandanten an den Einträgen der Unterzeichnenden und
-     Aktivierenden, allein wenn Ersteller und Freigebender in jedem festgehaltenen Stand und im Stand der Aktivierung
-     (SPEC-041 c)) je eine zugeordnete Identität haben und nicht dieselbe Person sind. Mit einem Principal ohne
+     Aktivierenden, mit der `version` des aktivierten Stands und allein wenn in diesem Stand Ersteller und
+     Freigebender jeder festgehaltenen Unterschrift und der Aktivierung (SPEC-041 c) und g) (2)) je eine zugeordnete
+     Identität haben und nicht dieselbe Person sind, wie nach k) (2). Mit einem Principal ohne
      Identität und bei einem Paket der Installation entsteht keines. Rollenänderungen sind keine Regelpakete. Ebenso
      setzt die Freigabe einer Zieländerung (SPEC-408) `TARGET_CHANGE` an den Einträgen von Vorlegendem und Freigebendem,
      allein wenn beide eine Identität tragen und nicht dieselbe Person sind; ohne Identitätsverwaltung entsteht keines.
@@ -4946,20 +4947,20 @@ Policy.
 
      - (1) `OWN_ASSIGNMENT` (`open-iam-governance`): wahr, wenn die Anfrage `requestId` im Mandanten besteht, mindestens
        eine Zustimmung zählt und keine zählende Zustimmende dieselbe Person ist wie der `requester` (SPEC-310).
-     - (2) `ACTIVATION` (`blf-catalog`): wahr, wenn `packageId` ein Regelpaket des Mandanten nennt, mindestens ein Stand
-       des Pakets bei seiner Aktivierung ein `ACTIVATION` zu ihm gesetzt hat (seine `causes` in
-       `RulePackageLifecycle`, SPEC-027) und in jedem solchen Stand Ersteller und Freigebender jeder festgehaltenen
+     - (2) `ACTIVATION` (`blf-catalog`): wahr, wenn `packageId` und `version` einen Stand eines Regelpakets des
+       Mandanten nennen, dessen Aktivierung ein `ACTIVATION` zu ihm gesetzt hat (seine `causes` in
+       `RulePackageLifecycle`, SPEC-027), und in diesem Stand Ersteller und Freigebender jeder festgehaltenen
        Unterschrift und der Aktivierung (SPEC-041 c) und g) (2)) je eine zugeordnete Identität haben und nicht dieselbe
-       Person sind. Lesart der Spezifikation zu
-       [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) „Boundary (Aktivierung eines Regelpakets)“: Die
-       Verweisform nennt keinen Stand, deshalb gilt die Bedingung für jeden Stand, der den Bezug gesetzt hat. Das ist
-       enger als die Boundary, die allein an den aktivierten Stand knüpft: Sind Ersteller und Freigebender eines Stands
-       dieselbe Person, auch erst nach einer Zusammenführung, gilt kein `ACTIVATION` des Pakets, auch nicht der eines
-       anderen Stands mit verschiedenen Personen. Die Lesart gilt, bis die Verweisform den Stand nennt.
+       Person sind. Andere Stände desselben Pakets gehen nicht ein. Die `version` bestimmt den Stand, weil zu einer je
+       aktivierten Version kein anderer `digest` angenommen wird (SPEC-041 g) (3)). Ein `ACTIVATION` ohne `version` ist
+       ein Bezug, dem eine Angabe der Bedingung fehlt (4).
      - (3) `TARGET_CHANGE` (`open-iam-provisioning`): wahr, wenn die Zieländerung `changeId` im Mandanten besteht und
        Vorlegender und Freigebender (SPEC-408) je eine Identität tragen und nicht dieselbe Person sind.
-     - (4) Ein Bezug, der im Mandanten nicht besteht, ein Bezug, dem eine Angabe der Bedingung fehlt, und eine Art,
-       für die die Komposition keine Umsetzung bindet, ergeben `false`: Der `onlyBy` gilt nicht, und der Eintrag zählt.
+     - (4) Ist ein Modul komponiert, das eine Art setzt (`open-iam-governance` `OWN_ASSIGNMENT`, `blf-catalog`
+       `ACTIVATION`, `open-iam-provisioning` `TARGET_CHANGE`), ist die Umsetzung dieser Art Pflicht: Fehlt sie,
+       scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`. Ein Bezug, der im Mandanten nicht besteht, ein Bezug,
+       dem eine Angabe der Bedingung fehlt, und eine Art, deren Modul nicht komponiert ist, ergeben `false`: Der
+       `onlyBy` gilt nicht, und der Eintrag zählt.
        Ein Bezug eines anderen Mandanten besteht im Mandanten nicht (SPEC-300 Nr. 5). Ein `tenantId`, der nicht der
        Mandant der Transaktion ist, ist `ScopeViolation`; ein Ausfall eines Speichers ist ein Ausfall der Transaktion
        nach SPEC-441, kein `false`.
@@ -4970,8 +4971,9 @@ Policy.
      (2) mit Identität und Beziehung nennt, j). Jede Stelle, die auslösende Urheber nach dieser Nummer bestimmt, ruft
      sie, und keine wählt selbst oder wendet f), h) oder j) selbst an. Aufrufer sind jede Regel, die nach SPEC-348
      Nr. 11 einen Handelnden ausschließt, darunter die Befehle eines Prozesses (SPEC-401 Nr. 2), die Zuweisungsschranke
-     (SPEC-309 Nr. 3 h) und j)), die Anfrage der Verarbeitung (SPEC-310 Nr. 3), die Zugriffsschranke (SPEC-424 Nr. 2)
-     und das Abgleichsmerkmal (SPEC-365 Nr. 4), außerdem `RightsChangeGuard` in jedem `context` samt dem
+     (SPEC-309 Nr. 3 h) und j)), die Anfrage der Verarbeitung (SPEC-310 Nr. 3), die Zugriffsschranke (SPEC-424 Nr. 2),
+     das Abgleichsmerkmal (SPEC-365 Nr. 4) und `MutationGuard` (SPEC-366 Nr. 1 a)), außerdem `RightsChangeGuard` in
+     jedem `context` samt dem
      Zurückschreiben (SPEC-388 Nr. 1 b)) und `DerivedEffectGuard` (SPEC-404 Nr. 3).
 
 ### SPEC-382 — Policy-Port und Autorisierungsschritt
@@ -6406,7 +6408,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      vorgesehenen neuen Identitäten. Ohne Identitätsverwaltung gibt es keine Personen aus einer Zuordnung.
      `context` unterscheidet den unmittelbaren Befehl, die Verarbeitung, das Zurückschreiben berechneter Werte,
      die Entscheidung über eine Anfrage der Verarbeitung und das Bestätigen eines unbestimmten Werts. Der Guard
-     wendet den jeweils einschlägigen Zweig aus SPEC-402 Nr. 9 an. Die Vorgabe für fehlende Urheber nach SPEC-402
+     bestimmt die auslösenden Urheber je `context` über die Auswahl nach SPEC-402 Nr. 9 l), die den einschlägigen
+     Zweig anwendet, und wählt nicht selbst. Die Vorgabe für fehlende Urheber nach SPEC-402
      Nr. 8 hält der Anwendungsfall. Ein Use Case setzt
      `accessException` ausschließlich nach SPEC-425 Nr. 3 f), g) für die Personen der Zustimmenden und ihrer
      Vertretenen. Die Ausnahme begrenzt sich auf die dort bezeichneten neu hinzukommenden Erlaubnisse an der
@@ -6732,7 +6735,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    Vorlegende und Freigebende einer Zieländerung für das, was allein wegen ihrer Freigabe folgt, nicht auslösend
    (SPEC-402 Nr. 9).
 3. **Vergleich:** je Identität `i` aus `P` (SPEC-386 Nr. 3, bei der Verarbeitung die Personen der für `i` auslösenden
-   Urheber) und je Ziel der Sollzustand vor und nach der Änderung, im Speicher. Vorab bestimmt das Framework dafür in
+   Urheber, ausgewählt nach SPEC-402 Nr. 9 l)) und je Ziel der Sollzustand vor und nach der Änderung, im Speicher.
+   Vorab bestimmt das Framework dafür in
    der Transaktion des Commands jeden berechneten Wert, der nach Nr. 1 Eingabe ist, direkt oder transitiv, auch den
    eines in der Änderung angelegten Objekts und jeden gelesenen mit ausstehender Neuberechnung (SPEC-386 Nr. 4 g),
    `CalculatedValuePreview`, SPEC-388 Nr. 1 d)), mit dem Filter und der gemeinsamen Aufwandsgrenze nach Nr. 4,
@@ -22291,7 +22295,8 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    Identitätsverwaltung den Principal (SPEC-554 Nr. 4 b)).
 4. **Stand einer Handlung:** `ActorRecord { issuer, principalId, identityId?, personId?, causes[]?, onlyBy?, checked? }`
    hält in der Transaktion der Handlung den Principal, die ihm zugeordnete Identität und deren Person; `causes` steht
-   allein bei Handlungen der Verarbeitung (Nr. 11). Ein Bezug auf einen Betroffenen hält entsprechend dessen Person.
+   allein bei Handlungen der Verarbeitung (Nr. 11). `onlyBy` und `checked` folgen SPEC-402 Nr. 9, `onlyBy` in seiner
+   Verweisform, bei `ACTIVATION` mit `version`. Ein Bezug auf einen Betroffenen hält entsprechend dessen Person.
 5. **Person und dieselbe Person:** Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität
    das Ziel von `identity_responsible`, auch während die Verantwortung nicht wirksam ist, ohne diese Relation sie
    selbst. Zur Person gehören alle Identitäten mit derselben Person und alle ihnen zugeordneten Principals. Zwei
@@ -22406,7 +22411,8 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
     principalId = "process" bzw. "recalculation", causes[] }` mit den `actors` des `CauseSet` (SPEC-402) als `causes`.
     Im Audit-Ereignis einer Wirkung oder Abweisung der Verarbeitung ist er der `actor` (SPEC-123), ohne `causes`.
     Jede Regel dieser Spezifikation, die einen Handelnden ausschließt, vergleicht damit auch jeden für die Wirkung
-    auslösenden Urheber (Nr. 5, SPEC-402 Nr. 9), und `MutationGuard.check` erhält sie (SPEC-366 Nr. 1 a)). Außerdem
+    auslösenden Urheber (Nr. 5), ausgewählt nach SPEC-402 Nr. 9 l), und `MutationGuard.check` erhält sie (SPEC-366
+    Nr. 1 a)). Außerdem
     gilt:
     - a) Die Verarbeitung weist keiner Identität der Person eines für sie auslösenden Urhebers eine Rolle zu
       (`OWN_ADVANTAGE_REJECTED`, SPEC-309 Nr. 3 h)). Eine Zugriffsanfrage für eine solche legt sie allein an, wenn die
@@ -28495,3 +28501,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Löschen mit Teilnehmer, nachgeschärft: Vereinigung mit Abbruch auch in der Wirkung von `open-iam-identity` (SPEC-341 Nr. 1 c) (4), Nr. 10 d), SPEC-440 Nr. 6 i) (2)); entfernte Objekte und Relationen gehören zur Änderung an `apply` (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 l), Nr. 6 i) (3)), kein Auftrag daraus (SPEC-125 i)); Stand und Gleichheitsformen des Vorher vor dem Entfernen gelesen, `beforeEqualityForms` (SPEC-440 Nr. 5 g), Nr. 6 i) (4), SPEC-388 Nr. 1 b)); `lifecycle-scheduler` beim Löschen (SPEC-440 Nr. 6 i) (5), SPEC-311 Nr. 4 e), SPEC-412 Nr. 7); `auditEvents` als `AuditEventDraft`; durchreichende Funktionen ohne Stellengrenze (SPEC-460 Nr. 7 a)); Lastenheft-Punkte zum Ziel einer Frage `relation.*` (SPEC-382 Nr. 1 h)) | — |
 | 2026-12-19 | Lesart der Bedingung bei `ACTIVATION` über jeden Stand des Pakets (SPEC-402 Nr. 9 k) (2)); Auswahl mit Weg und den Ausnahmen beim Zurückschreiben, Entscheiden, Bestätigen und bei Zugriffen, alle Aufrufer genannt (SPEC-402 Nr. 9 l)); `Error` im Worker je Einheit: Fortsetzen allein bei Zählung, sonst Anhalten (SPEC-486 Nr. 5 b), c)) |
 | 2026-12-19 | Urhebermengen gelesener Stände: Lesart zu den auslösenden Personen, Stände, Wachsen auch ohne Änderung, Fortpflanzung über jeden Schreibweg, Lesen aus dem neuesten Stand für O und N, Prüfungen eines Befehls mit ihren Ausnahmen, `StandCauseStore` und Pflichtangaben der Schreibwege, fehlender Träger, Einrichtung (SPEC-402 Nr. 7 und 8; SPEC-004 j), SPEC-124, SPEC-125 j), SPEC-309 Nr. 3 k), SPEC-340 Nr. 1 und 5 c), SPEC-386 Nr. 8 b) bis d) und Nr. 9 a), SPEC-401 Nr. 2, 3 a) und 4 a), b), d), SPEC-406, SPEC-440 Nr. 2, 3 und 6 k), SPEC-441 Nr. 4 g), SPEC-462 Nr. 2 und 3, SEC-53, THR-046) | — |
+| 2026-12-19 | `onlyBy` der Aktivierung am aktivierten Stand: Verweisform `ACTIVATION` mit `version`, Bedingung allein an diesem Stand (SPEC-402 Nr. 9, b), k) (2)); `OnlyByCondition` Pflicht, sobald ein Modul komponiert ist, das die Art setzt, sonst `PORT_NOT_CONFIGURED` (k) (4)); `MutationGuard` unter den Aufrufern der Auswahl (l)); die Auswahl nennen `ActorRecord` und die auslösenden Urheber (SPEC-348 Nr. 4 und Nr. 11), `RightsChangeGuard` (SPEC-388 Nr. 1 b)) und `DerivedEffectGuard` (SPEC-404 Nr. 3) |

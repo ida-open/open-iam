@@ -427,7 +427,7 @@ Braucht ein Modul, etwa die Object-Komponente oder `open-iam-identity`, eine Lei
 abhängen darf, ruft es einen Vertrag auf, den jenes Modul implementiert; so bleibt die Compile-Richtung erhalten. Diese
 Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
-[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1 und [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6.
+[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 k) (`OnlyByCondition`) und [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6.
 
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
