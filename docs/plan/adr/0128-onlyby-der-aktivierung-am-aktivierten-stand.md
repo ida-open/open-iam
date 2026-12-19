@@ -74,12 +74,14 @@ Wir wählen **B — Stand in der Verweisform, Pflicht der Bedingung, alle Aufruf
    Initialisierung mit `PORT_NOT_CONFIGURED`. Ein Bezug, der im Mandanten nicht besteht oder dem eine Angabe der
    Bedingung fehlt, und eine Art, deren Modul nicht komponiert ist, ergeben `false`: Der Eintrag zählt. Ein Ausfall
    eines Speichers ist ein Ausfall der Transaktion.
-3. Die Auswahl der auslösenden Urheber nach SPEC-402 Nr. 9 e) und g) ist eine Funktion in `blf-api`. Sie rufen alle
-   Stellen, die auslösende Urheber bestimmen, und keine wählt selbst: der Anwendungsfall, der sie nach SPEC-348 Nr. 11
+3. Die Auswahl der auslösenden Urheber ist eine Funktion in `blf-api` über die Einträge, die Identität, den Weg der
+   Prüfung und die Antworten des Vertrags. Sie wendet SPEC-402 Nr. 9 e) und g) an und je Weg die Ausnahmen f)
+   (Zurückschreiben), h) (Entscheiden und Bestätigen: jeder Eintrag zählt) und j) (für eine Erlaubnis, die der Aufrufer
+   mit Identität und Beziehung nennt). Sie rufen alle Stellen, die auslösende Urheber bestimmen, und keine wählt selbst
+   oder wendet f), h) oder j) selbst an: der Anwendungsfall, der sie nach SPEC-348 Nr. 11
    für jede Regel bestimmt, die einen Handelnden ausschließt (darunter Prozessbefehle, Zuweisungsschranke, Anfrage der
    Verarbeitung, Zugriffsschranke, Abgleichsmerkmal, `MutationGuard`), `RightsChangeGuard` in jedem Weg nach
-   SPEC-388 Nr. 1 b) und `DerivedEffectGuard` nach SPEC-404 Nr. 3. Die Ausnahmen nach SPEC-402 Nr. 9 f), h) und j)
-   wendet der Aufrufer nach seinem Weg auf das Ergebnis an; beim Entscheiden und Bestätigen (h)) wählt er nicht aus.
+   SPEC-388 Nr. 1 b) und `DerivedEffectGuard` nach SPEC-404 Nr. 3.
 4. Gespeicherte `causes` mit `OWN_ASSIGNMENT` und `TARGET_CHANGE` behalten ihre Kodierung; allein `ACTIVATION` erhält
    `version`.
 
@@ -109,7 +111,7 @@ Wir wählen **B — Stand in der Verweisform, Pflicht der Bedingung, alle Aufruf
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | a-check | Vertrag und Auswahl liegen in `blf-api`; die bestehenden Importregeln (SPEC-061) halten, dass kein Kern-Modul ein IAM-Modul importiert | `make architecture-check` |
-| Fälle je Aufrufer | eine Matrix Aufrufer (Prozessbefehl, Zuweisungsschranke, `RightsChangeGuard` je Weg samt Zurückschreiben, `DerivedEffectGuard`) × Art × Personenstand; rot unter einer eigenen Auswahl in einem Aufrufer. Fall zu Nr. 1: Paket mit Stand 1 (A, B) und Stand 2 (C, D), C und D danach zusammengeführt; die Ausnahme aus Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“. Codec: `ACTIVATION` mit `version` hin und zurück, ohne `version` gilt nicht | `make test`, `make contract-test` |
+| Fälle je Aufrufer | eine Matrix Aufrufer (Prozessbefehl, Zuweisungsschranke, Anfrage der Verarbeitung, Zugriffsschranke, Abgleichsmerkmal, `MutationGuard`, `RightsChangeGuard` je Weg, `DerivedEffectGuard`) × Art × Personenstand mit denselben Erwartungen; rot unter einer eigenen Auswahl in einem Aufrufer. Je Weg der Ausnahmen ein Fall: Zurückschreiben mit `checked` nach f), rot unter „f) auch außerhalb des Zurückschreibens“; Entscheiden und Bestätigen mit jedem Eintrag nach h), rot unter „h) wählt aus“; Zugriff mit `exemptAt` nach j), rot unter „j) für eine nicht genannte Erlaubnis“ und unter „Aufrufer wendet f), h) oder j) selbst an“. Fall zu Nr. 1: Paket mit Stand 1 (A, B) und Stand 2 (C, D), C und D danach zusammengeführt; die Ausnahme aus Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“. Codec: `ACTIVATION` mit `version` hin und zurück, ohne `version` gilt nicht | `make test`, `make contract-test` |
 | Fall der Initialisierung | Komposition mit `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`; rot unter „fehlende Umsetzung ergibt `false`“ | `make test` |
 
 ## Re-Evaluierungs-Trigger
@@ -124,3 +126,4 @@ aktivierten Stand nicht mehr allein bestimmt.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-19 | Proposed, nach dem Spec-Review der Sätze zu ADR-0124 (Befunde B-1, B-2, B-3, B-6) | slice-558 |
+| 2026-12-19 | Proposed, nach der Nachschau: Nr. 3 an die Auswahl mit Weg angeglichen, Fitness Function mit jedem Aufrufer und den Wegen nach f), h) und j) | slice-558 |
