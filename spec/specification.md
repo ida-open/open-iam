@@ -1487,12 +1487,14 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
 
      - (1) **Anlegen mit der Ersatzmenge:** Fehlt der Träger eines Stands, liefert `read` dessen Ersatzmenge nach
        SPEC-402 Nr. 7 h), und jeder Weg, der den Träger anlegt, beginnt ihn mit dieser Ersatzmenge und vereinigt erst
-       danach: `unite`, `ObjectStore.insert` und `update` nach (2), `RelationStore.insert` und `delete` nach (3), und
-       damit jeder Aufrufer dieser Operationen (`ObjectWriter`, Zurückschreiben, `DormantRelationWriter`,
-       Zuweisungsschranke). Vereinigt wird nach SPEC-402 Nr. 1; kein Weg ersetzt oder entfernt einen Eintrag. Den
-       Träger von `$id`, den die Einrichtung anlegt (SPEC-402 Nr. 7 j)), kennzeichnet der Speicher als solchen.
-       `recordSetup` hält den Einrichtungsstand je Mandant und Typ fest; ein zweiter Aufruf für denselben Typ ändert
-       ihn nicht.
+       danach: `unite`, `ObjectStore.update` nach (2), `RelationStore.insert` und `delete` nach (3), und damit jeder
+       Aufrufer dieser Operationen (`ObjectWriter`, Zurückschreiben, `DormantRelationWriter`, Zuweisungsschranke).
+       `ObjectStore.insert` legt die Träger von `$id` und jeder Position aus `causes` mit deren Einträgen an, ohne
+       Ersatzmenge. Vereinigt wird nach SPEC-402 Nr. 1; kein Weg ersetzt oder entfernt einen Eintrag.
+       `recordSetup` schreibt für jedes Objekt des Typs ohne Träger von `$id` diesen Träger mit `unknown` und
+       kennzeichnet ihn als Träger der Einrichtung, und es hält im selben Aufruf den Einrichtungsstand des Typs im
+       Mandanten fest (SPEC-402 Nr. 7 j)); kein anderer Weg kennzeichnet. Besteht der Einrichtungsstand des Typs
+       schon, ändert ein Aufruf nichts.
      - (2) `ObjectStore.insert` und `update` vereinigen je Eintrag von `causes` den Träger dieser Position im selben
        Commit; `causes` nennt jede Position, die die Transaktion nennt, auch eine mit gleichem Wert, bei `insert`
        auch `$id`. Eine geschriebene Position ohne Eintrag ist ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446
@@ -1806,7 +1808,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten legt es eine Relation r1 an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1 bzw. r1 | Jede der vier Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1 und r1 sind nicht festgeschrieben |
-   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb), an einem später angelegten Objekt und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, sonst die Menge von `$id`), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; rot unter „Anlegen ohne Ersatzmenge“ |
+   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; rot unter „Anlegen ohne Ersatzmenge“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -4848,29 +4850,37 @@ Policy.
      Ruheeinträge der Art `RELATION` allein `DormantRelationWriter` (SPEC-340 Nr. 1); Zuweisungen allein die
      Zuweisungsschranke (SPEC-309 Nr. 3 k)).
    - h) **Ersatzmenge eines fehlenden Trägers:** Fehlt der Träger eines Stands, gilt seine Ersatzmenge:
-     - (1) für eine Position oder Kantenmenge die Menge von `$id` des Objekts. Hat die Einrichtung den Träger von
-       `$id` angelegt (j)) und nennt der Einrichtungsstand des Mandanten das Attribut bzw. die Relationsart für den Typ
-       nicht, gilt `{ origins: [OPERATION], actors: [] }`: Die Schemaversion, die sie hinzufügt, wird mit der
-       Initialisierung ohne bekannten Principal wirksam (SPEC-255 Nr. 4; `OPERATION` nach Nr. 2), und vorher konnte
-       kein Wert und keine Relation bestehen;
+     - (1) für eine Position oder Kantenmenge die Menge von `$id` des Objekts. Ist der Träger von `$id` ein Träger
+       der Einrichtung (j)), besteht für den Typ im Mandanten ein Einrichtungsstand und nennt er das Attribut bzw. die
+       Relationsart nicht, gilt `{ origins: [OPERATION], actors: [] }`: Die Schemaversion, die sie hinzufügt, wird mit
+       der Initialisierung ohne bekannten Principal wirksam (SPEC-255 Nr. 4; `OPERATION` nach Nr. 2), und vorher
+       konnte kein Wert und keine Relation bestehen. Fehlt der Einrichtungsstand des Typs, bleibt es bei der Menge von
+       `$id`, also `unknown`;
      - (2) für eine Zuweisungslage die Menge von `$id` der Identität;
      - (3) `unknown`, wenn auch der Träger von `$id` fehlt.
 
      Die Ersatzmenge liefert jede Lesung eines fehlenden Trägers, und mit ihr beginnt jeder Schreibweg einen Träger,
-     den er anlegt, bevor er nach c) vereinigt (SPEC-441 Nr. 4 g) (1)). An einem Objekt der Einrichtung beginnt so
-     jede Position und Kantenmenge des Einrichtungsstands mit `unknown`, an einem später angelegten Objekt mit den
-     Urhebern seiner Anlage.
+     den er anlegt, bevor er nach c) vereinigt (SPEC-441 Nr. 4 g) (1)). Ausgenommen ist die Anlage eines Objekts: Sie
+     legt die Träger von `$id` und jeder genannten Position mit den Urhebern der Anlage an, ohne Ersatzmenge, weil
+     vorher kein Stand des Objekts bestand. An einem Objekt der Einrichtung beginnt so jede Position und Kantenmenge
+     des Einrichtungsstands mit `unknown`, an einem später angelegten Objekt mit den Urhebern seiner Anlage, auch für
+     ein Attribut außerhalb eines Einrichtungsstands.
    - i) **Unbestimmbar und Weitergabe:** `unknown` ist außerdem die Menge eines Regelresultats ohne Menge, eines
      Eintrags, dessen Person die Prüfung nicht bestimmen kann, und nach d). Scheitert ein Schritt schon nach
      SPEC-401 Nr. 4 g), bleibt es dabei. `unknown` wandert wie jeder Eintrag: Entzieht eine Instanz mit `unknown`
      nach Nr. 8, vereinigt ihr Befehl `unknown` in den geschriebenen Stand, auch eines nach der Einrichtung
      angelegten Objekts. `CAUSES_UNKNOWN` und `blf.causes.unknown` zählen beim Entstehen von `unknown` (Nr. 8 und
      j)), nicht bei seiner Weitergabe durch Lesen, Vereinigen oder einen Befehl.
-   - j) **Einrichtung:** Ein Upgrade wie das der Versionsherkunft (SPEC-441 Nr. 4 f) (4)) schreibt je Mandant für
-     jedes bestehende Objekt den Träger von `$id` mit `unknown`, als Träger der Einrichtung gekennzeichnet, und hält
-     über `StandCauseStore.recordSetup` je Typ die Attribute und Relationsarten seines Snapshots fest
-     (Einrichtungsstand). Regelresultate laufender Instanzen bleiben ohne Menge. Je Mandant
-     entsteht ein Audit-Ereignis `CAUSES_UNKNOWN`, und `blf.causes.unknown` zählt einmal. Kein Urheber wird gesetzt.
+   - j) **Einrichtung:** Die Einrichtung ist ein Upgrade der Datenhaltung wie das der Versionsherkunft (SPEC-256
+     Nr. 2 c)). Nachdem es den Speicher der Träger angelegt hat, ruft es je Mandant in einer Transaktion für jeden Typ
+     des Snapshots `StandCauseStore.recordSetup` (SPEC-441 Nr. 4 g) (1)); kein anderer Weg kennzeichnet einen Träger.
+     Der Aufruf schreibt für jedes Objekt des Typs ohne Träger von `$id` diesen Träger mit `unknown`, als Träger der
+     Einrichtung gekennzeichnet, und hält die Attribute und Relationsarten des Typs im Snapshot fest
+     (Einrichtungsstand); Kennzeichnung und Einrichtungsstand werden so zusammen festgeschrieben oder gar nicht. Ein
+     Typ oder Mandant, der erst danach entsteht, hat keinen Einrichtungsstand; seine Objekte tragen die Menge ihrer
+     Anlage. Regelresultate laufender Instanzen bleiben ohne Menge. Je Mandant, in dem die Einrichtung ein Objekt
+     kennzeichnet, entsteht ein Audit-Ereignis `CAUSES_UNKNOWN`, und `blf.causes.unknown` zählt einmal. Kein Urheber
+     wird gesetzt.
    - k) **Folgen:** Wer einen gelesenen Stand je selbst geschrieben hat, auch ohne ihn zu ändern, wird als
      Begünstigter einer Wirkung, die ihn liest, abgewiesen, auch nachdem andere den Wert überschrieben haben; das
      gilt für eigene Zuweisungen auch nach dem Beenden, Verkürzen oder Ablauf, und Einträge späterer Schreibungen
@@ -26116,7 +26126,7 @@ Anforderung hinzu.
 
    | Port | `portId` | Vertragsfälle |
    |---|---|---|
-   | `UnitOfWork`, `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CommandStore`, `RecordStore`, `TenantRegistry` | `unit-of-work`, `counter-store`, `object-store`, `relation-store`, `outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`, `record-store`, `tenant-registry` | `PERS-CT` (SPEC-441 Nr. 9) |
+   | `UnitOfWork`, `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `StandCauseStore` | `unit-of-work`, `counter-store`, `object-store`, `relation-store`, `outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`, `record-store`, `tenant-registry`, `stand-cause-store` | `PERS-CT` (SPEC-441 Nr. 9) |
    | `MessagePublisher` | `messaging` | `MSG-CT` (SPEC-429 Nr. 11) |
    | `ObservabilityPort` | `observability` | `OBS-CT` (SPEC-455) |
    | `ProcessExecution` | `process-execution` | `PRC-CT` (SPEC-454) |
@@ -28525,3 +28535,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | `onlyBy` der Aktivierung am aktivierten Stand: Verweisform `ACTIVATION` mit `version`, Bedingung allein an diesem Stand (SPEC-402 Nr. 9, b), k) (2)); `OnlyByCondition` Pflicht, sobald ein Modul komponiert ist, das die Art setzt, sonst `PORT_NOT_CONFIGURED` (k) (4)); `MutationGuard` unter den Aufrufern der Auswahl (l)); die Auswahl nennen `ActorRecord` und die auslösenden Urheber (SPEC-348 Nr. 4 und Nr. 11), `RightsChangeGuard` (SPEC-388 Nr. 1 b)) und `DerivedEffectGuard` (SPEC-404 Nr. 3) |
 | 2026-12-19 | `ActorRecord` führt `exemptAt` in seiner Typzeile (SPEC-348 Nr. 4) |
 | 2026-12-19 | Urhebermengen gelesener Stände: jeder angelegte Träger beginnt mit der Ersatzmenge, Einrichtungsstand über den Port der Träger, allgemeine Regel für Bedingungen eines Befehls mit Zuordnung von Zugriffsschranke und Antrag, Fälle zu Bestand, `NO_EFFECT`, Ruheeinträgen, Schranke ohne Wirkung, `max` und `$id`, Ersatz und Einrichtung, Vertragsfall in der Tabelle der Persistenz (SPEC-402 Nr. 7 b), f), h), j), l); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-446 Nr. 1; SPEC-340 Nr. 1; SEC-53) | — |
+| 2026-12-19 | Urhebermengen gelesener Stände: Anlage eines Objekts legt seine Träger mit den Urhebern der Anlage an, `OPERATION` nur mit Einrichtungsstand des Typs, Kennzeichnung allein über `recordSetup` im Upgrade der Einrichtung zusammen mit dem Einrichtungsstand, Fälle mit Objekt ohne Träger und gekennzeichnetem Objekt ohne Einrichtungsstand, Port der Träger in der Liste der Vertragsfälle (SPEC-402 Nr. 7 h) und j); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-299 Nr. 6) |
