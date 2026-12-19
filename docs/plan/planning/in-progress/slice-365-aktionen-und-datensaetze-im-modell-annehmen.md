@@ -127,14 +127,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Aktionen nach `SPEC-383`, Ressource `{ recordKind }` |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelActions.kt` | create | Aktionen nach `SPEC-383` mit ihrer Ressource und Passung zur Ressource einer Regel |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Aktionen über `ModelActions`, Ressource `{ recordKind }`, `attributes` je Aktion |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReader.kt` | update | `records` mit `fields` und `links`; jedes Doppel in den sieben Listen abweisen, statt zusammenzulegen |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseRecords.kt` | create | Eintrag von `records`: Felder je Art, Verweise in `links`, `reviewers` als Menge |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Entscheidung über Datensätze nach `SPEC-385` |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | nur, wenn [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) Frage 1 die Auswertung nicht mitbenutzt (§1, Gleichlauf) |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReadTest.kt` | update | Fälle zu Aktionen und Ressourcen |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReadTest.kt` | update | Fälle zu `records` und zu den Doppeln |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Entscheidung über Datensätze, Proben C05 und C44 |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt` | update | Felder eines Datensatzes im Vergleich, falls nicht mitbenutzt |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelActionsTest.kt` | create | jede Aktion an jeder Ressource von Regel und Anfrage |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseReadTest.kt` | update | KDoc des Aktionsfalls verweist auf `ModelActionsTest` |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseRecordsTest.kt` | create | `records`, Ressource `RECORD`, Prüffälle über Datensätze |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseSetsTest.kt` | create | die sieben Listen als Mengen, `LIST`-Wert ausgenommen |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Regel `{ recordKind }` gegen Datensätze gleicher und anderer Art, Objekt und Mandant |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -201,6 +203,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `LIST`-Attribut in `attributes` und `proposed` mit gleichen Elementen | kein Verstoß (Nr. 4 e) (5)) | Mengenprüfung auf Listenwerte ausdehnen |
 | Regel `{ recordKind }` × Anfrage `RECORD` gleicher Art · anderer Art · Objekt | `ALLOW` · `DENY` · `DENY` (`SPEC-385` Nr. 1) | Vergleich der Art entfernen |
 | Prüffälle mit `records` und `links`, `ALLOW` und `DENY` | Fälle bestehen (`SPEC-384` Nr. 4) | C05: `records` abweisen; C44: `RECORD` abweisen |
+
+- Mutationslauf (Implementer, 2026-12-19, Wegwerfkopie von Commit `09685593e`, `:blf-policy:test`): 29 Mutationen,
+  jede rot. Je Zelle mindestens eine: Aktion gestrichen; `R` ohne Art (Regel und Anfrage); `O` an `TENANT`;
+  `tenant.manage` als `T`; `pseudonym.query` ohne `ALL_OF_TYPE`; Attributfragen allein `attribute.*`; Feldprüfung je
+  Art; Nebeneinander von `requestedRole`; Verweisprüfung; `requestedTarget` nur gegen `objects`; `recordId` ohne Art;
+  `recordKind` bei anderer Art; `targetRef` bei `RECORD`; Doppel der `records` (ohne Prüfung, ohne Art); `toSet`;
+  `owners` allein nach `issuer`; `proposedRelations` allein nach `relationTypeId` und ohne Leser-Regel; `reviewers`
+  ohne Doppel; Mengenprüfung auf `LIST`-Werte; Vollständigkeit der `objects` nicht gelesen; Auswertung ohne Art, mit
+  Mandantenregel auf Datensatz und `{ recordKind }` auf jede Ressource; C05 und C44; Regel `{ recordKind }` abweisen.
+  Die Zelle „`O` an einem Objekt eines anderen Typs“ hat keine eigene Mutation: Keine Stelle prüft den Typ je Aktion,
+  eine Typprüfung müsste erst gebaut werden; der Fall `OBJECT eines anderen Typs` in `ModelActionsTest` hält sie.
 
 ### Benannt statt gebaut
 
