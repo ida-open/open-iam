@@ -249,6 +249,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) und
+[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) liegen in `done/` — beide ändern die
+Doubles und Verträge in `blf-testing`, die auch dieser Slice ändert. Dazu:
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in
 `done/` und ist auf
 `main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)

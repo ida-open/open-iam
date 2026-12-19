@@ -47,7 +47,8 @@ Träger führt `confirmedFrom`. Danach sind beide auslösend für jede Wirkung, 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Stände selbst und die Ersatzmengen — `slice-061` (Positionen, Kantenmengen, Zuweisungslagen), `slice-561`
+- Die Stände selbst und die Ersatzmengen — `slice-061` (Positionen, Kantenmengen, Zuweisungslagen; die Lesungen im
+  Schritt `slice-566`), `slice-561`
   (`Offers`, `Link`) und `slice-563` (`Protection`); dieser Slice bestätigt, was sie schreiben (§4).
 - Eine Oberfläche oder ein Kommandozeilenwerkzeug für die Bestätigung — der Port ist der Vertrag; eine Bedienung gehört
   zur Referenzanwendung und ist nicht Teil von

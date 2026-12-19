@@ -126,8 +126,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
-weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht. Kein Slice, der `blf-model` oder `blf-policy`
-ändert, liegt in `in-progress/`; aus `wave-011-testabdeckung` hält weder slice-330 noch slice-331 `in-progress/`.
+weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht, und
+[slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) liegt in `done/` (der Strang in
+`blf-policy` läuft nacheinander: slice-365, slice-375, slice-377, dieser). Kein Slice, der `blf-model` oder
+`blf-policy` ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -69,13 +69,14 @@ Teilen a) bis e) und nennt diesen Slice als Träger; die DoD unten übernimmt si
   [slice-317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der Fall
   nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
-  [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) und
-  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md). Dieser Slice führt die Werttypen nach b) durch
+  [slice-308](slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
+  [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
 - Validierungsregeln am Objektpfad — [slice-302](slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
   Objektbefehl geht durch den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md), wie bei den Relationsbefehlen.
+  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) und [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  (Lesungen des Schritts), wie bei den Relationsbefehlen.
 - Formaler Bericht zu E2E-055 im E2E-Katalog —
   [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) schneidet die formalen Nachweise
   der Prozessfälle zu. E2E-055 nennt nach e) `title` unter `properties`; dieser Slice belegt die Abweisung
