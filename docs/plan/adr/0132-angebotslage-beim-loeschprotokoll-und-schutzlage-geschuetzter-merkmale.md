@@ -33,6 +33,9 @@ und 6,
 [`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4,
 [`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
 (Freigabe einer Abbildung),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (9),
+[`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern)
+Nr. 1 bis 3, 5 und 9,
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
 [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) (`ARCH-NEG-41`, `ARCH-NEG-42`);
 Sicht [`ARC-004`](../../../spec/architecture.md#arc-004) (Stände der Urhebermengen).
@@ -97,7 +100,12 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
      außerdem `Link { I }`, weil Nr. 4 e) nur an einer mit keiner Quelle verknüpften Identität gilt.
    - c) **Ersatzmenge** eines fehlenden Trägers: `{ origins: [OPERATION], actors: [] }`; seit der Einrichtung hat kein
      Weg den Schutz des Mitglieds beendet. Die Einrichtung schreibt keinen Träger `Protection`.
-   - d) Die Prüfung selbst (SPEC-365 Nr. 4 c), SPEC-382 Nr. 5 f)) bleibt, wie sie ist: Ein geschütztes Mitglied
+   - d) **Bestätigung:** `unknown` in der Schutzlage (aus dem Löschprotokoll) bestätigen zwei Personen wie jeden
+     anderen Stand nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md); die Schutzlage ist
+     ein eigener Gegenstand `{ typeId, memberId }`, der keinem Objekt gehört. Ein Ausschluss eigener Personen entfällt
+     dort, weil Vorlegende und Freigebende Urheber des Stands werden und kein Prozess das Mitglied danach an einer
+     Identität ihrer Person schreibt.
+   - e) Die Prüfung selbst (SPEC-365 Nr. 4 c), SPEC-382 Nr. 5 f)) bleibt, wie sie ist: Ein geschütztes Mitglied
      verlangt die ausdrückliche Erlaubnis. Die Menge aus `Protection` geht in die Prüfung auf eigene Vorteile ein wie
      jede andere Menge eines gelesenen Stands.
 3. **Kriterium für jeden Grund einer Ausnahme.** Eine Prüfung ohne Stand bleibt Ausnahme nur, wenn jeder Weg, der ihre
