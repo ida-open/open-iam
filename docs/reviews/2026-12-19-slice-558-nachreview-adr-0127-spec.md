@@ -103,3 +103,44 @@ und gehen an den Verfasser oder einen Folge-Slice; R-6 bis R-9 an den Verfasser.
 
 **Übergabe:** Findings gehen an den Architect als Verfasser der Sätze; die Finding-Klassen gehen in die
 Slice-Closure §7. Der Report ersetzt keine Verifikation.
+
+## Nachschau 2026-12-19
+
+**Gegenstand:** Commit `0e3149b7a` auf dem Zweig `slice-558` (liegt nicht auf `main`), gelesen mit `git show`; dazu
+`18cfb61c7` auf demselben Zweig, soweit er SPEC-385, SPEC-460 und SPEC-461 berührt. Eine Runde, geprüft werden die
+Korrekturen zu R-1 bis R-7 und R-9; R-8 liegt beim Operator. Gleicher Skill, gleiches Modell.
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| R-1 | geschlossen | SPEC-341 Nr. 1 c) (4) und Nr. 10 d) vereinigen nach SPEC-440 Nr. 6 i) (1) und (2), mit Abbruch auch zwischen den Wirkungen von `open-iam-access` und `open-iam-governance`; Fall (i) mit roter Mutation |
+| R-2 | geschlossen | `lifecycle-scheduler` für das Ende von Ausnahme und Vertretung, `provisioning-worker` mit voller Form, an der allgemeinen Regel in SPEC-311 Nr. 4 e) und SPEC-412 Nr. 7; Fall (l) mit roter Mutation |
+| R-3 | geschlossen | Stand und Formen werden in SPEC-440 Nr. 5 g) vor dem Entfernen gelesen und als `beforeEqualityForms` geführt; die Ausnahme steht an der Vorherbild-Regel in SPEC-388 Nr. 1 b); Fall (m) mit roter Mutation |
+| R-4 | geschlossen | `apply` erhält das gelöschte und jedes entfernte Objekt und jede entfernte Relation (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 l), Nr. 6 i) (3)); SPEC-125 i) schließt einen Auftrag daraus aus; Fälle (j) und (k) |
+| R-5 | geschlossen | SPEC-460 Nr. 7 a) nimmt durchreichende Funktionen aus; der Fall zu F35 führt `coalesce` und `if` mit Mutation |
+| R-6 | geschlossen | Verweis auf SPEC-440 Nr. 6 i) |
+| R-7 | geschlossen | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und i) |
+| R-9 | geschlossen | `auditEvents: List<AuditEventDraft>` |
+
+**`beforeEqualityForms` und
+[ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md):** Die ADR legt in Nr. 4 fest,
+dass die Lesesicht für kein Vorher eines geführten Eintrags Quelle ist, und ihr `Schärft:` nennt SPEC-388 Nr. 1 b) und
+SPEC-440 Nr. 5 g). Gleichheitsformen gehören nach SPEC-388 Nr. 1 b) zum Vorherbild und stehen nicht in
+`ObjectInstance`; ein Vorher ohne Lesesicht braucht sie also in der Änderung. Das Feld setzt Nr. 4 um und trifft keine
+neue Entscheidung; die abgewiesene Alternative F der ADR (Entfernen erst nach k)) bleibt abgewiesen. Eine Folge-ADR
+ist nicht nötig. Die Konsequenzen der ADR nennen als Vertragsänderung allein `pending`; das ist eine
+Unvollständigkeit der Begründung, kein Widerspruch (N-2).
+
+**Neue Widersprüche:** keine gefunden. `18cfb61c7` ändert in SPEC-461 Nr. 2 das Schreiben eines `INTEGER` als
+`DECIMAL` und in SPEC-460 Nr. 3 c) den Typ einer Sammlung über einen Pfad; die Ausnahme „auch nach `DECIMAL`
+gewandelt“ in SPEC-460 Nr. 7 a) passt dazu, und Nr. 7 c) gilt für den geschriebenen Wert unverändert. SPEC-385 Nr. 7 d)
+aus `18cfb61c7` berührt die Sätze dieses Berichts nicht. Die Vorherbild-Regel nach slice-556 nennt die Formen der
+Lesesicht weiter für jeden Erzeuger ohne `beforeEqualityForms`; der Vergleich nach SPEC-386 Nr. 4 a) liest `before`,
+`after` und `afterEqualityForms` wie bisher.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | INFO | Die Spalte „Festlegung“ zu F35 im Plan nennt weiter „Ergebnisse von Funktionen“; die Spezifikation sagt „Werte, die eine Funktion berechnet“ und nimmt durchreichende Funktionen aus. Die Spalte „Fall“ folgt der Spezifikation. Zuständig: Verfasser. | slice-558 §3 F35 | slice-558 · „die Grenze von 38 Stellen gilt für Ergebnisse von Funktionen“ | nein | — |
+| N-2 | INFO | `beforeEqualityForms` ändert den Vertrag `RightsChangeGuard`; die Konsequenzen von [ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) nennen allein `pending`. Ein Guard, der das Feld außerhalb des Löschens erhält, ist nicht als Vorbedingung abgewiesen; jeder andere Erzeuger lässt es weg. Zuständig: Architect, bei der nächsten Berührung. | [ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md) Konsequenzen | `spec/specification.md` · „jeder andere Erzeuger lässt es weg“ (SPEC-388 Nr. 1 b)) | nein | — |
+
+**Verdikt der Nachschau:** nicht mehr merge-blockierend. R-1 bis R-7 und R-9 sind geschlossen, R-8 liegt beim
+Operator, N-1 und N-2 sind INFO. Nach der Regel für Nachschauen wird nichts mehr korrigiert.
