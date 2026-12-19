@@ -168,7 +168,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test/kotlin/io/github/pt9912/openiam/blf/api/PolicyRequestTest.kt` | create | Bilden einer `PolicyRequest` je Aktionsart mit und ohne `explicit` und je fehlender Angabe der Relationsfrage (`SPEC-382` Nr. 1 h)) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelFixture.kt` | update | Attribut `total` (`DECIMAL`, `precision` 45) am Dokument für gelesene Werte über 38 Stellen innerhalb von `precision` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“; die Zahl 182 im Fall wird 224 |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen; der Fall „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ (`DENY` oder `FAILED`) geht in den Fall mit genauer Erwartung auf (Fall → Ziel) |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Der Fall „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ (`DENY` oder `FAILED`) geht in den Fall mit genauer Erwartung in `ModelInputDecisionTest.kt` auf (Fall → Ziel); die Klasse bleibt unter der Schwelle von `make solid-check` (`MAX_LINES_PER_CLASS`) |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelInputDecisionTest.kt` | create | Fälle zu fehlendem Wert in geschachtelten Funktionen, zu 38 und 39 Stellen und zu den Zellen der unvollständigen Anfragen; eigene Klasse, weil `ModelDecisionTest.kt` mit ihnen die Schwelle von `make solid-check` überschritt (erster Lauf von `make gates`). Die Mutationen liefen, als die Fälle noch in `ModelDecisionTest.kt` standen; ihr Wortlaut ist unverändert |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `MutationConditionReaderTest.kt`, `ChangeEvaluationGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2, neben einem offenen Teil und unter `eq` im Leser folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und für den gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` in `ChangeEvaluationGuardTest.kt`, das die Zellen des Wächters über das Delta führt (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `RightsChangeGuardTest.kt` ändert sich nicht |
 | `docs/developer/bauen-und-testen.md` | update | Öffentlicher Vertrag des Testkits: Identität der Anfragen als Objekt des Typs `identity`, Ziel der Relationsfrage vom Typ der Ressource, `POL-CT-24` und `POL-CT-25` |
@@ -203,7 +204,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
-| `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
+| `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
 
 ### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
 
@@ -298,17 +299,17 @@ c6aa6f0d4 bzw. cfe20e40d behoben, `ART-UNGEPRUEFT` auf cfe20e40d. Je Mutation di
 
 | Kennung | Mutation | Rot |
 |---|---|---|
-| E80-`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `containsItem` (je einzeln) | in `ExpressionValues.operation` ergibt die Funktion bei fehlendem Argument unbestimmt statt fehlend | je `ModelConditionNestingTest` „Schachtelungsmatrix“; dazu `eq`: `ModelDecisionTest` „fehlender Wert reicht durch geschachtelte Funktionen“, `MutationConditionReaderTest`, Wächter; `gt`: Matrix B7; `and`: B1, Wächter; `or`: B1; `not`: B2; `containsItem`: Wächter |
+| E80-`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `containsItem` (je einzeln) | in `ExpressionValues.operation` ergibt die Funktion bei fehlendem Argument unbestimmt statt fehlend | je `ModelConditionNestingTest` „Schachtelungsmatrix“; dazu `eq`: `ModelInputDecisionTest` „fehlender Wert reicht durch geschachtelte Funktionen“, `MutationConditionReaderTest`, Wächter; `gt`: Matrix B7; `and`: B1, Wächter; `or`: B1; `not`: B2; `containsItem`: Wächter |
 | `LOG-NULL` | `logical`: fehlendes Glied ergibt unbestimmt | `MutationConditionMatrixTest` B1, „offener Teil neben fehlendem und unbestimmtem Wert“ |
 | `LOG-ORDER` | `logical`: fehlend vor unbestimmt geprüft | „offener Teil neben fehlendem und unbestimmtem Wert“ (Fall mit `and(O, M, U)` und `or(O, U, M)`) |
 | `EVAL-NULL` | `evaluate`: fehlendes Argument neben offenem Teil ergibt unbestimmt | „offener Teil …“, `MutationConditionReaderTest` „if bleibt mit offener Bedingung stehen …“ |
 | `UNBESTIMMT-NACH-FEHLEND` | `operation` prüft das fehlende Argument vor dem unbestimmten | `MutationConditionMatrixTest` B1 |
-| Q6 | `checked` prüft die Stellen des gelesenen Werts | `ModelDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“, Wächter „gelesener DECIMAL …“ |
+| Q6 | `checked` prüft die Stellen des gelesenen Werts | `ModelInputDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“, Wächter „gelesener DECIMAL …“ |
 | `MINMAX-RECHNET` | `min`/`max` über `NumericExpressions` (Stellenprüfung am Ergebnis) | dieselben drei |
-| `WAHL-GEPRUEFT` | Stellenprüfung am Ergebnis von `if` und `coalesce` | `ModelDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“ |
-| E07 | `inputs`: unbekannte Identität wie fehlende | `ModelDecisionTest` „unbekannte Identitaet ergibt DENY bei jedem active“, `TenantModelPolicyTest` `POL-CT-24` |
-| `ZIEL-UNGEPRUEFT` | `inputs`: Ziel nicht in der Sicht wie ohne Werte | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel …“, `TenantModelPolicyTest` `POL-CT-25` |
-| `ART-UNGEPRUEFT` | nicht registrierte Art liest das Ziel als `org_unit` | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel …“ |
+| `WAHL-GEPRUEFT` | Stellenprüfung am Ergebnis von `if` und `coalesce` | `ModelInputDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“ |
+| E07 | `inputs`: unbekannte Identität wie fehlende | `ModelInputDecisionTest` „unbekannte Identitaet ergibt DENY bei jedem active“, `TenantModelPolicyTest` `POL-CT-24` |
+| `ZIEL-UNGEPRUEFT` | `inputs`: Ziel nicht in der Sicht wie ohne Werte | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel …“, `TenantModelPolicyTest` `POL-CT-25` |
+| `ART-UNGEPRUEFT` | nicht registrierte Art liest das Ziel als `org_unit` | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel …“ |
 | `ZIELTYP-GLIED` | eigene Zeile „`relation.*` ohne Art“ entfernt | grün, gleichwertig; Zeile entfernt (Datei-Tabelle) |
 | E35 | `explicit` außerhalb der Aktionen angenommen (`require(true)`) | `PolicyRequestTest` „explicit allein bei attribute und relation“ |
 | `EXPLICIT-OHNE-RELATION`, `EXPLICIT-OHNE-ATTRIBUTE` | je ein Glied der Ausnahme entfernt | `PolicyRequestTest` „explicit …“ (bei `relation` auch „Relationsfrage ohne Art oder Ziel …“) |
