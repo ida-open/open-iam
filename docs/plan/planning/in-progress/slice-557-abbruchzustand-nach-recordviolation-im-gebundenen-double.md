@@ -78,8 +78,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       **Nachgezogen** (Architect, 2026-12-19, Satztabelle in §3): Auch ein `CONFLICT`, das ein Speicher oder der
       `RecordStore` ohne Fehler der Datenhaltung selbst meldet, bricht die Transaktion ab (`SPEC-441` Nr. 2 a) (1)).
       `PERS-CT-28` hat sieben Ausführungen: die dritte im Aufbau von `relation-store`, die fünfte in `counter-store`,
-      die sechste und siebte in `recalculation-store`; zwei Stellen halten Tests der Bindung. Nach Ablauf von
-      `withinPolicyBudget` bleibt die Transaktion fortsetzbar; das hält ein Fall der Integrationseinheit.
+      die sechste und siebte in `recalculation-store`; zwei Stellen halten Tests der Bindung. Nach einem Fehler der
+      Datenhaltung, den `withinPolicyBudget` bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet,
+      bleibt die Transaktion fortsetzbar ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b),
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)); das halten zwei Fälle der
+      Integrationseinheit.
 - [ ] Der Vertragsfall läuft in `make contract-test` grün gegen PostgreSQL und das gebundene Double; eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
@@ -124,12 +127,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|
 | Nr. 2 a), Auslöser | Abgebrochen nach `RecordViolation`, `StoreViolation` eines Speichers, Fehler der Datenhaltung oder einem `CONFLICT`, das ein Speicher oder der `RecordStore` selbst meldet | Abbruch an jeder Stelle, an der ein Speicher oder der `RecordStore` selbst `TransactionFailed` wirft, dazu bei jeder `SQLException` einer Anweisung; die Stellen je Zeile darunter | je Stelle die Zeile darunter |
 | Nr. 2 a), Zähler | `CONFLICT` bei abweichendem `expected` | `PostgresCounterStore.lock`, `MemoryCounterStore.lock` | `PERS-CT-28` Ausführung 5 (`counter-store`), beide Bindungen: `RIGHTS` von A steht auf 1 |
-| Nr. 2 a), Auftragskennung | `CONFLICT` bei belegter Kennung eines Auftrags | `PostgresRecalculationStore.insert` (über `checkReplayedJobId`), `MemoryRecalculationStoreJobs.insert` | `PERS-CT-28` Ausführung 6 (`recalculation-store`), beide Bindungen: j3 ist festgeschrieben. Der Aufbau trifft unter PostgreSQL den selbst gemeldeten Weg, weil die Ursache von j2 schon belegt ist und das Einfügen nichts schreibt (Vorbild `jobIdentity` in `RecalculationStoreContract`) |
+| Nr. 2 a), Auftragskennung | `CONFLICT` bei belegter Kennung eines Auftrags | `PostgresRecalculationStore.insert` (über `checkReplayedJobId`), `MemoryRecalculationStoreJobs.insert` | `PERS-CT-28` Ausführung 6 (`recalculation-store`), beide Bindungen: j3 ist festgeschrieben. Aufbau nach der Spec: j2 gleicht j1 in Objekt, Regelversion und `causeVersion`, hat eine eigene Kennung und eine Aktivierung als Ursache; die Kopie von j2 mit der Kennung von j1 trifft unter PostgreSQL `ON CONFLICT` der Ursache und damit `checkReplayedJobId`, nicht `23505` (Vorbild `jobIdentity` in `RecalculationStoreContract`) |
 | Nr. 2 a), Folge der Neuberechnung | `CONFLICT`, wenn eine höhere Folge gespeichert ist | `PostgresRecalculationStands.recordCompletedSequence`, `MemoryRecalculationStands.recordCompletedSequence` | `PERS-CT-28` Ausführung 7 (`recalculation-store`), beide Bindungen: o2 hat die Folge 1 |
 | Nr. 9, Absatz nach der Tabelle | `CONFLICT` des Adapters bei `find` mit Sperre, wenn sich die Schlüssel bei jedem Versuch ändern | `PostgresRecordStore.find` (über `RecordLocks.page`) | Test der Bindung in `make test` neben `PostgresRecordLocksTest`: Lesung, die bei jedem Versuch eine andere Schlüsselfolge liefert, nach einem Schreiben in `work` gefangen; erwartet die Ausnahme ohne Fehlercode beim Abschluss |
 | Nr. 9, Absatz nach der Tabelle | Sperre, die das Double nach seiner Frist nicht gewährt | `MemoryLocks.acquire` (`MemoryDatabase.kt`) | Test der Bindung in `make test` (Test-Task von `blf-testing`): zweite Transaktion hält den Schlüssel, die Uhr des Doubles überschreitet die Frist, `CONFLICT` nach einem Schreiben gefangen; Ausnahme ohne Fehlercode, nichts festgeschrieben |
 | Nr. 2 a), Ausnahme Tresor | Nach der `StoreViolation` des Tresors fortsetzbar | unverändert | `VLT-CT-02` (bestehend) |
-| Nr. 2 a), Ausnahme Frist; SPEC-388 Nr. 7 e) | Nach Ablauf von `withinPolicyBudget` stellt der Adapter den Zustand her, liefert `POLICY_UNAVAILABLE`, die Transaktion bleibt fortsetzbar; jeder andere Fehler der Datenhaltung in `withinPolicyBudget` bricht ab | `PostgresPolicyBudget.read`: allein `57014` und die schon vor dem Lesen verstrichene Frist lassen die Transaktion fortsetzbar; jeder andere Fehler, auch einer, den `isPolicyReadFailure` als `POLICY_UNAVAILABLE` meldet, bricht ab. Das Double hat keine blockierende Sicht und keine Frist | Fall der Integrationseinheit von `blf-persistence-postgresql`: Datensatz schreiben, Frist ablaufen lassen, während eine zweite Verbindung eine gelesene Tabelle mit `LOCK TABLE` sperrt, `POLICY_UNAVAILABLE`, zweiten Datensatz schreiben, Commit, beide festgeschrieben; rot, wenn `57014` abbricht |
+| Nr. 2 a), Ausnahme Frist; SPEC-388 Nr. 7 e) | Ein Fehler der Datenhaltung in `withinPolicyBudget`, den der Adapter bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet (Ablauf und jeder Lesefehler außer den Klassen `08`, `25`, `2D`, `3B`, `40`, `57` und `CONFLICT`), lässt die Transaktion fortsetzbar; jeder andere bricht ab | `PostgresPolicyBudget.read` wie im Bestand vor dem Slice: Was `isPolicyReadFailure` als `POLICY_UNAVAILABLE` meldet, setzt keinen Abbruch; scheitert `recover`, bricht die Transaktion ab. Das Double hat keine blockierende Sicht und keine Frist | Zwei Fälle der Integrationseinheit von `blf-persistence-postgresql`, je Datensatz schreiben, Fehler beim Lesen, `POLICY_UNAVAILABLE`, zweiten Datensatz schreiben, Commit, beide festgeschrieben: (a) Frist läuft ab, während eine zweite Verbindung eine gelesene Tabelle mit `LOCK TABLE` sperrt (`57014`; der Adapter setzt kein `lock_timeout`); (b) eine zweite Verbindung benennt vor der Entscheidung eine Tabelle der Sicht um, die die Transaktion noch nicht gelesen hat, sonst wartet das Umbenennen (`42P01`), danach zurückbenannt. Rot, wenn `57014` bzw. `42P01` abbricht |
 | Nr. 2 a), intern aufgefangen | Ein Fehler, den ein Speicher in seiner Operation auffängt, ohne dass sie mit ihm endet, ist kein Auslöser | `blf_vault.insert_entry` und `reseal_entry` (`EXCEPTION`-Block), Rückroll auf den Sicherungspunkt in `RecordLocks.page` vor einem weiteren Versuch | `VLT-CT-02` (Tresor); für `RecordLocks.page` der Test der Bindung oben, wenn er vor dem dritten Versuch eine gleichbleibende Folge liefert und ohne Abbruch festschreibt |
 | Nr. 2 a), Folge | Danach wirft jede Operation mit `tx`, die normale Rückkehr von `work` ist eine Ausnahme ohne Fehlercode, nichts ist festgeschrieben | unverändert gegenüber dem Start | `ABORT_NOT_KEPT` (bestehend) |
 | Nr. 2 a) (1) | Lesart: `CONFLICT` heißt nach d), dass nichts festgeschrieben ist; die Herkunft ändert daran nichts | keine eigene Stelle im Code | — (Begründung) |
@@ -142,18 +145,32 @@ Die Menge der Stellen, an denen ein Speicher oder der `RecordStore` selbst `Tran
 Modulen. `StandCauseStore.confirm` (Nr. 4 g) (6)) hat keine Umsetzung; die erste bekommt ihre Ausführung in
 `PERS-CT-28`. Gesucht nach Stellen der Spezifikation, die nach einem Fehler der Datenhaltung in derselben Transaktion
 weiterarbeiten (Fortsetzung, Sicherungspunkt, Frist, Tresor): Treffer allein Tresor und Frist; die Sicherungspunkte
-des JDBC-Connectors (`SPEC-148` Nr. 4) gelten einer Transaktion der Zieldatenbank, nicht der
-`UnitOfWork`.
+des JDBC-Connectors (`SPEC-148` Nr. 4) gelten einer Transaktion der Zieldatenbank, nicht der `UnitOfWork`.
+
+Wege, auf denen ein Fehler der Datenhaltung in `work` zu einem Ergebnis mit Fehlerkennung wird und `work` danach
+normal zurückkehren kann (Nachschau N-1, Stand 2026-12-19): `decide` und `decideBatch` (`TenantModelPolicy`: jede
+Entscheidung in `withinPolicyBudget`, `FAILED` mit `POLICY_UNAVAILABLE` nach SPEC-382 Nr. 1 b)) — Ausnahme greift. Die
+Wege der Berechtigungsabfragen (`check`, `simulate` mit `draft` `DENY`, Erklärung, Listen, Vorschau nach SPEC-387)
+haben im Hauptcode noch keine Umsetzung; ihre Einträge sind Entscheidungen unter `POLICY_MAX_DURATION` (SPEC-385
+Nr. 6) und fallen, sobald sie gebaut sind, unter dieselbe Ausnahme. Der Guard (`ModelRightsChangeGuard`, SPEC-388
+Nr. 1 a)) liest ohne `withinPolicyBudget`: Ein Fehler der Datenhaltung erreicht ihn als `SQLException` bzw.
+`TransactionFailed` und verlässt `work`; `Reject(POLICY_UNAVAILABLE)` entsteht dort nur aus Fehlern ohne Datenhaltung.
+Er fällt nicht unter die Ausnahme und braucht sie nicht, weil kein Ergebnis mit Fehlerkennung aus einem Fehler der
+Datenhaltung entsteht. Das Double hat keine Frist; seine eingespielten Ausfälle der Policy sind keine Fehler der
+Datenhaltung.
 
 Verworfen, mit Grund: `RecordStoreSubject` um `RelationStore` und `ObjectStore` erweitern und `satztabellen` um Objekt-
 und Relationstabellen — der Aufbau von `relation-store` führt beide Speicher samt Schema schon. Abbruch allein nach
 einem Fehler der Datenhaltung — das Double meldet Fälle selbst, die unter PostgreSQL ein Fehler der Datenhaltung sind
 (nicht gewährte Sperre, doppelte Auftragskennung); eine Unterscheidung nach Herkunft ließe die Bindungen dort
-auseinanderlaufen. Fortsetzung nach jedem Lesefehler unter der Frist — SPEC-388 Nr. 7 e) sagt die Wiederherstellung
-allein für den Ablauf zu. Ein Port-Vertrag für die Seitenwiederholung und die Frist des Doubles — er lässt sich ohne
-Eingriff in die Bindung nicht gezielt herbeiführen. Akzeptiertes Negativ: Ein `TransactionFailed`, das ein Modul in
-eigenem Code wirft (etwa `IdentityRevisions`), sieht keine Bindung. Grund: Kein Bestandscode fängt `TransactionFailed`
-innerhalb von `work` und arbeitet weiter (jeder Fänger steht außerhalb von `execute` oder wirft weiter).
+auseinanderlaufen. Fortsetzung allein nach Ablauf der Frist — sie widerspricht
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g): `check` mit mehreren Einträgen gäbe statt
+der Antwort je Eintrag eine Ausnahme. Ein Port-Vertrag für die Seitenwiederholung und die Frist des Doubles — er lässt
+sich ohne Eingriff in die Bindung nicht gezielt herbeiführen. Akzeptiertes Negativ: Ein `TransactionFailed`, das ein
+Modul in eigenem Code wirft (etwa `IdentityRevisions`), sieht keine Bindung. Grund: Kein Bestandscode fängt
+`TransactionFailed` innerhalb von `work` und arbeitet weiter (jeder Fänger steht außerhalb von `execute` oder wirft
+weiter).
 
 ## 4. Trigger
 
