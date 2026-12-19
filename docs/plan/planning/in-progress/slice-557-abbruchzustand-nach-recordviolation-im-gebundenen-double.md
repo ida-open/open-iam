@@ -184,6 +184,7 @@ Integrationseinheit in einer Wegwerfkopie des committeten Stands, rot heißt: de
 | `withinPolicyBudget`, `TransactionFailed` aus `recover` | Zweig entfernt | derselbe Fall, gescheitertes Rückrollen auf den Sicherungspunkt |
 | `SQLException` an einem beobachteten Objekt | Merker entfernt | „jede SQLException an einem beobachteten Objekt …“ und „nach dem Abbruch erreicht kein Aufruf …“ |
 | Sperre nach dem Abbruch | `requireOpen` im Beobachter entfernt | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ |
+| Schließen, `isClosed` und Freigeben nach dem Abbruch | `RELEASING` leer | „nach dem Abbruch erreicht kein Aufruf die Verbindung“ (Ergebnis und erreichte Aufrufe außerhalb des erwarteten Wurfs) |
 | Beobachtung der Ergebnisse aus `java.sql` | allein die Verbindung beobachtet | „jede SQLException …“ und „nach dem Abbruch …“ |
 | `unwrap` außerhalb von `java.sql` | Prüfung entfernt | „beobachtete Argumente erreichen die Verbindung als sie selbst …“ |
 | Argumente als ihr Ziel | Auspacken entfernt | derselbe Fall |
