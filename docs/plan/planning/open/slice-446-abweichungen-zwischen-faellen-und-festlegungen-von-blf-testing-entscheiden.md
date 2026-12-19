@@ -113,7 +113,7 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    einen braucht, ist ein fehlgeschlagener Aufruf: `PSEUDONYMIZATION_UNAVAILABLE`, Historie unverändert. Der Fall trägt
    den Tag `SPEC-236`.
    Dieselbe Stelle `SPEC-236` Nr. 5 entscheidet
-   [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und Nr. 13,
+   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 2 und Nr. 13,
    Tresor in den Objektpfaden der Engine); beide Entscheidungen fallen zusammen.
 6. **Pflichtteilnehmer und Löschung:** `ObjectPortMutationBoundaryTest` „pflichtiger Modulteilnehmer lässt die
    Objektlöschung bis zur Löschanbindung offen“ erwartet für einen Typ mit `participantRequired`
@@ -284,7 +284,7 @@ dasteht.
   ändern sich die Stempel jeder Einheit, die diese Module im Klassenpfad nennt.
 - Nr. 1, 4, 7, 8, 9 und 10 ändern `blf/testing/blf-testing/src/main/` oder die Doubles; dann ändern sich die Stempel
   der Einheiten, die `blf-testing` im Klassenpfad nennen.
-- Nr. 5 und [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und
+- Nr. 5 und [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 2 und
   Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Gemeinsam
   festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
 - Nr. 2 und

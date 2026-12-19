@@ -1,4 +1,4 @@
-# Slice slice-434: Reaktionen der Objektpfade der Engine nach der Spezifikation bauen und belegen
+# Slice slice-434: Speicherantworten und Sperren der Objektpfade der Engine bauen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -43,8 +43,18 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Fall belegt jede Reaktion und Portzusage, die die Spezifikation an den folgenden Stellen der Objektpfade
-festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus
+**Schnitt** (2026-12-19, Planner, Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md); Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-434): Die achtzehn
+Stellen sind drei Liefer-Punkte zu groß für einen Lauf. Dieser Slice baut die Stellen zu Antworten der Speicher und
+Sperren, **Nr. 3, 4, 5, 7 und 17**;
+[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) baut Nr. 6, 8, 9, 11 und 18
+(Rechte und Prüfungen), [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
+Nr. 1, 2, 10 und 12 bis 16 (Auswertung, Tresor, Pseudonyme). Tabelle und Liste unten bleiben hier vollständig, weil
+beide Folge-Slices auf sie zeigen.
+
+**Ziel:** Ein Fall belegt jede Reaktion und Portzusage, die die Spezifikation an den Stellen Nr. 3, 4, 5, 7 und 17 der
+Objektpfade festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus
 slice-438 und Nr. 18 aus slice-439. Die Liste beschreibt die Frage und das Ist bei Aufnahme; die Antwort steht an der
 Stelle in der Tabelle darunter
 ([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18).
@@ -146,6 +156,10 @@ Stelle in der Tabelle darunter
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Stellen Nr. 6, 8, 9, 11 und 18 —
+  [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); die Stellen Nr. 1, 2, 10 und
+  12 bis 16 — [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md). Schnitt vom
+  2026-12-19, je Gruppe ein Lauf.
 - Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — wo die Spezifikation das Ist
   bestätigt, bleibt der Code.
 - Keine Änderung der Spezifikation — die Stellen sind festgelegt; eine Lücke, die der Bau findet, geht als Frage an die
@@ -161,13 +175,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je festgelegter Stelle aus der Tabelle in §1 folgt der Code ihr, auch Nr. 14, 15 und 16 (festgelegt
-      2026-12-19).
-- [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation. Zu Nr. 4 trägt
+- [ ] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr.
+- [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
+      Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 17 legen sich `RelationRowsOfForeignTenantTest` und der Fall zum
+      Delta in `ObjectMutationRightsTest` auf die festgelegte Form fest (§1 Nr. 17). Zu Nr. 4 trägt
       der Testkit-Fall `RecalculationStoreBlockCases.blocksCompareAndSet` die Kennung `PERS-CT-25` im KDoc (heute nennt
       er `PERS-CT-12`), weil die Zeile `PERS-CT-25` des Katalogs `removeBlock` mit veralteter und passender `version`
       und ohne Vermerk führt; rot unter einer Mutation, die `removeBlock` ohne Versionsvergleich entfernen lässt.
-- [ ] `make gates` grün.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
+- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
+      `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -184,9 +204,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/test/` | update | Fälle zu den festgelegten Reaktionen |
-| `blf/core/blf-engine/src/main/` | update | Code nach der Spalte „Erwartung für den Bau“ der Tabelle in §1; eine Zeile, die das Ist bestätigt (etwa Nr. 1), ändert ihn nicht |
+| `blf/core/blf-engine/src/test/` | update | Fälle zu Nr. 3, 5, 7 und 17, darunter `RelationRowsOfForeignTenantTest` und `ObjectMutationRightsTest` |
+| `blf/core/blf-engine/src/main/` | update | Code nach der Spalte „Erwartung für den Bau“ der Tabelle in §1 für Nr. 3, 4, 5, 7 und 17, darunter `ObjectMutationRights`, `RelationExpressionReads`, `ReverseRelationReads` (Nr. 17) |
+| `blf/testing/blf-testing/src/main/` (`RecalculationStoreBlockCases`) | update | Kennung `PERS-CT-25` zu Nr. 4 |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+Vor `next → in-progress` nennt §3 je Stelle die Zustandsmatrix aus ihrem Wortlaut (etwa Nr. 17: Weg — Kennung, Liste,
+Seite, Delta, Kante, Zielobjekt — × Zeile des eigenen oder eines fremden Mandanten) mit Erwartung und Mutation je
+Zelle und die Satztabelle der zitierten Stellen.
 
 **Bestandsfall zu Nr. 18** `ObjectMutationCommandRightsTest` „eine Aktualisierung mit Relationen gibt die verglichenen
 Pseudonyme an den Guard“ sichert das vorhandene Guard-Argument ab. Nach der Präzisierung bestimmt das Orakel, ob der
@@ -200,10 +225,20 @@ Identitätswächters bestimmt der Plan vor dem Code anhand des Orakels und der v
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`):
-[slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
-liegt in `done/`, und
-[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegt in `done/`.
+**Start** (`next` → `in-progress`): [slice-528](slice-528-objektbefehle-eines-prozesses-anbinden.md),
+[slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) und
+[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/` — alle drei ändern die
+Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Kein Slice in
+`in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`). Die Bedingung für
+`open` → `next` ([slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+und [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/`) ist erfüllt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Eine Stelle verlangt eine Änderung an einem Port in `blf-api`; sie geht in einen
+  eigenen Slice davor.
+- `in-progress` → `open` (blockiert): Der Bau findet eine Lücke an einer der Stellen; sie geht als Frage an die
+  Spezifikation.
 
 ## 5. Closure-Trigger
 
