@@ -147,6 +147,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Vor dem ersten Fall nennt §3 die Matrix der Stände (Aktion × Ressourcenart × passend · unpassend; Liste × einfach ·
   doppelt · im Wert eines `LIST`-Attributs) mit Erwartung und Mutation je Zelle und die Satztabelle der Stellen im Kopf.
+### Messung beim Start (Implementer, 2026-12-19)
+
+- Der Befehl oben zählt acht Dateien; die vier Testklassen führen 109 Fälle (`ModelCaseReadTest` 27,
+  `ModelDecisionTest` 33, `ModelPackageReadTest` 34, `MutationConditionReaderTest` 15).
+- Aktionen: `ModelPackageReader` nimmt allein `object.*`, `attribute.*`, `relation.*`, `schema.read`, `rulepackage.*`
+  und `policy.model.simulate` (`OBJECT_ACTIONS`, `TENANT_ACTIONS`); `ModelCaseReader.checkAction` prüft gegen dieselben
+  Mengen. Die Ressource einer Regel ist `TENANT` oder `{ typeId }`; `{ recordKind }` ist ein unbekanntes Feld.
+- Datensätze: `ModelCaseReader.state` weist jede nicht leere Liste `records` ab, `kindAndType` die Art `RECORD`.
+- Auswertung: `ModelRules.matchesResource` kennt `TENANT` und den Typ; `Resource` aus `blf-api` trägt `recordKind`,
+  `recordId`, `fields` und `links` schon. Eine Regel ohne `path` und ohne `resource.*` entscheidet über jede Ressource
+  mit derselben Auswertung; für Datensätze fehlt allein die Passung.
+- Doppel: `permissions` einer Rolle weist ein Doppel ab; `assignedTo`, `systemRoles` und `permissions` von `call`
+  legen zusammen (`toSet`), `owners` und `proposedRelations` vergleichen nichts, `reviewers` gibt es nicht.
+- Modelle im Repo mit Prüffällen, die ein Doppel tragen (Risiko 2 in §6): Gesucht in allen Dateien mit `testCases`
+  außerhalb von `build/`; Treffer allein die Testquellen von `blf-policy`, keine Doppel in den sieben Listen.
+- Gleichlauf (§1): [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md)
+  hat die Auswertung über `ExpressionValues` geteilt (mitbenutzt). Felder eines Datensatzes als `resource.<field>`
+  liest dieser Slice nicht (Frage G1 unten), daher bleiben `MutationCondition.kt` und `MutationConditionReaderTest.kt`
+  unverändert.
+
+### Satztabelle der Stellen im Kopf
+
+| Stelle | Satz | gebaut in | Fall |
+|---|---|---|---|
+| `SPEC-383` | Menge der Aktionen, Passung `O` (jeder Typ), `R(art)`, `T`; `tenant.manage` in keinem Modell eines Mandanten | `ModelActions.kt` | `ModelActionsTest` |
+| `SPEC-384` Nr. 1, Nr. 3 | `resource: { recordKind }`; Aktion außerhalb von `SPEC-383` oder unpassend | `ModelPackageReader.ruleResource`, `actions` | `ModelActionsTest` |
+| `SPEC-384` Nr. 2 e) | `attributes` bei `attribute.*`, `calculated.value.*`, `pseudonym.query` | `ModelPackageReader.attributes` | `ModelActionsTest` |
+| `SPEC-384` Nr. 4 b) | Felder von `fields` und `links` je Art, `requestedRole` neben `requestedTarget`, `offerId`, `relationTypeId`, Verweise | `ModelCaseRecords.kt` | `ModelCaseRecordsTest` |
+| `SPEC-384` Nr. 4 d) | `recordKind` außerhalb `SPEC-383` Nr. 2, `recordId` ohne Eintrag, Verweis in `links` ohne Ziel | `ModelCaseRecords.kt`, `ModelCaseReader.resource` | `ModelCaseRecordsTest` |
+| `SPEC-384` Nr. 4 e) (2) | Felder bei `RECORD` und bei den übrigen Arten | `ModelCaseReader.resource` | `ModelCaseRecordsTest` |
+| `SPEC-384` Nr. 4 e) (3) | Aktion bei `RECORD`, `O` bei jedem Typ | `ModelCaseReader.checkAction` | `ModelActionsTest` |
+| `SPEC-384` Nr. 4 e) (5) | Datensatz gleicher Art und Kennung; sieben Listen als Mengen; `LIST`-Wert ausgenommen | `ModelCaseReader`, `ModelCaseRecords.kt` | `ModelCaseSetsTest`, `ModelCaseRecordsTest` |
+| `SPEC-387` Nr. 9 b) (4) | Leser von `recordKind`, `recordId`, `action`, `fields`, `links` und der Doppel | wie oben | `ModelCaseRecordsTest`, `ModelCaseSetsTest` |
+| `SPEC-385` Nr. 1, Nr. 2 | Regel über Datensätze trifft bei gleicher Art; Entscheidung | `ModelEvaluation.matchesResource` | `ModelDecisionTest`, `ModelCaseRecordsTest` |
+
+### Matrix der Stände
+
+| Zelle | Erwartung (Stelle) | Mutation, die rot macht |
+|---|---|---|
+| Aktion × Regel `{ typeId }`, `{ recordKind }` je Art, `TENANT` × passend | kein Verstoß (`SPEC-383`, `SPEC-384` Nr. 3) | Aktion aus der Tabelle in `ModelActions` streichen |
+| dieselbe Aktion × jede andere Ressource | Verstoß an `actions[i]` (`SPEC-384` Nr. 3) | Passung `R` ohne Vergleich der Art; `O` passt auch an `TENANT` |
+| `tenant.manage` × jede Ressource | Verstoß (`SPEC-383` Nr. 1) | `tenant.manage` als `T` führen |
+| Aktion × Anfrage `OBJECT` ohne Frage, mit `attributeId`, mit `relationTypeId`; `TENANT`; `RECORD` je Art; `pseudonym.query` bei `ALL_OF_TYPE` × passend · unpassend | kein Verstoß bzw. Verstoß an `action` (`SPEC-384` Nr. 4 e) (3)) | Klasse einer Aktion tauschen; `pseudonym.query` ohne `ALL_OF_TYPE` |
+| `O`-Aktion an einem Objekt eines anderen Typs (`role.read` an `document`) | kein Verstoß (`SPEC-383`, F33) | Typprüfung je Art |
+| `attributes` bei `calculated.value.*` und `pseudonym.query` · bei `object.read` | kein Verstoß · Verstoß (`SPEC-384` Nr. 2 e)) | Menge der Attributfragen auf `attribute.*` beschränken |
+| `records` je Art mit erlaubten `fields` und `links` · fremdes Feld · `requestedRole` neben `requestedTarget`, `offerId`, `relationTypeId` | kein Verstoß · Verstoß am Feld (`SPEC-384` Nr. 4 b)) | Feldprüfung je Art entfernen; Prüfung des Nebeneinanders entfernen |
+| Verweis in `links` (`beneficiary`, `requestedRole`, `requestedTarget`, `reviewers[].identityId`) geführt · nicht geführt | kein Verstoß · Verstoß am Feld (Nr. 4 d)) | Verweisprüfung entfernen; `requestedTarget` nur gegen `objects` |
+| `recordKind` außerhalb Nr. 2 · `recordId` ohne Eintrag gleicher Art | Verstoß am Feld (Nr. 4 d)) | Art beim Verweis nicht vergleichen |
+| Felder bei `RECORD` (`typeId`, `objectId`, `proposed`, `proposedRelations`, `attributeId`, `relationTypeId`, `targetRef`) und `recordKind`/`recordId` bei anderer Art | Verstoß am Feld (Nr. 4 e) (2)) | Prüfung je Feld entfernen |
+| zweiter Datensatz gleicher Art und Kennung · gleiche Kennung anderer Art | Verstoß im späteren Eintrag · kein Verstoß (Nr. 4 e) (5)) | Art nicht vergleichen; Doppel nicht prüfen |
+| je Liste der sieben × einfach · doppelt | kein Verstoß · Verstoß am späteren Element (Nr. 4 e) (5)) | Zusammenlegen statt Abweisen (`toSet`); Vergleich nur nach einem der Felder von `owners` bzw. `proposedRelations` |
+| `LIST`-Attribut in `attributes` und `proposed` mit gleichen Elementen | kein Verstoß (Nr. 4 e) (5)) | Mengenprüfung auf Listenwerte ausdehnen |
+| Regel `{ recordKind }` × Anfrage `RECORD` gleicher Art · anderer Art · Objekt | `ALLOW` · `DENY` · `DENY` (`SPEC-385` Nr. 1) | Vergleich der Art entfernen |
+| Prüffälle mit `records` und `links`, `ALLOW` und `DENY` | Fälle bestehen (`SPEC-384` Nr. 4) | C05: `records` abweisen; C44: `RECORD` abweisen |
+
+### Benannt statt gebaut
+
+- Die eingebauten Schritte `reviewer`, `beneficiary`, `requestedRole`, `requestedTarget` und `roleOwner`
+  (`SPEC-384` Nr. 2 c), `SPEC-385` Nr. 5 und Nr. 9) und damit `owners` und `dormant` eines Prüfers in der
+  Auswertung: Träger `wave-005-iam` (Out-of-Scope von [wave-004-kern](../wave-004-kern.md) §6,
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) §1). Ein Weg an einer Regel
+  `{ recordKind }` bleibt ein Verstoß am ersten Schritt; `links` werden gelesen und geprüft, entscheiden aber nichts.
+- `resource.<field>` eines Datensatzes in einer Bedingung und die Form eines Werts in `fields`: Frage G1 unten. Eine
+  Bedingung einer Regel `{ recordKind }`, die `resource.*` liest, bleibt ein Verstoß am Knoten; ein Wert in `fields`
+  wird nicht geprüft und geht nicht in die Anfrage.
+
+### Fragen an den Architect (Lauf hält an diesen Stellen an)
+
+- **G1:** `SPEC-384` Nr. 2 d) lässt `resource.<field>` eines Datensatzes zu, legt aber weder dessen Typ (`offerId`,
+  `relationTypeId`, `kind`, `state`) noch die Form eines Werts in `fields` eines Prüffalls fest (gelesen: `SPEC-382`
+  Nr. 1, `SPEC-383` Nr. 2, `SPEC-384` Nr. 4 a) und b), `SPEC-460` Nr. 3 und Nr. 4).
+- **G2:** `organisation.read`: Die Spalte „Ressource“ nennt `O` Einheit bzw. Identität, die Spalte „Anwendungsfall“
+  „Liste ohne Vorgesetzte `T`“. Gebaut ist die Spalte „Ressource“ (`SPEC-383`: „passt zu der Ressource, die ihre
+  Spalte nennt“).
+- **G3:** `causes.*`: Die Ressource „`O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des
+  Mitglieds“ sagt nicht, ob die Aktion nach `SPEC-384` Nr. 4 e) (3) eine mit „`O` mit `attributeId`“ ist. Gebaut ist
+  `O` ohne Frage; mit `attributeId` ist sie ein Verstoß.
+- **G4:** Feldpfad eines zweiten Datensatzes mit gleichem `recordKind` und `recordId`: `SPEC-387` Nr. 9 b) (1) nennt
+  den Eintrag selbst für `principals`, `objects` und `relations`, für `records` nichts. Gebaut ist der Eintrag; der
+  Fall prüft allein, dass der Verstoß im späteren Eintrag liegt.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
