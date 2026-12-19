@@ -60,7 +60,7 @@ Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; deshalb geh
 - Keine Änderung an der Tiefe auf dem kürzesten Weg und ihrer Schranke — slice-330 belegt sie (`SPEC-385` Nr. 5).
 - Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand nach Nr. 6 ist Gegenstand.
 - Keine Änderung an Lastenheft und Spezifikation — `SPEC-385` Nr. 6 und Nr. 8 c) sind festgelegt.
-- Keine Relationsfrage ohne Ziel — [slice-378](slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md).
+- Keine Relationsfrage ohne Ziel — [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md).
 
 ## 2. Definition of Done
 

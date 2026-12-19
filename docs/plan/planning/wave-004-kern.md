@@ -135,7 +135,7 @@ vergessen wird.
 | [slice-375](open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente und gelesene Werte der Modellauswertung | SPEC-385, SPEC-460 |
 | [slice-376](done/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
 | [slice-377](open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege und Aufwand der Relationsauswertung | SPEC-385 |
-| [slice-378](open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
+| [slice-378](done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen | SPEC-382, SPEC-385 |
 | [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 | [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |
 | [slice-528](open/slice-528-objektbefehle-eines-prozesses-anbinden.md) | Objektbefehle eines Prozesses | SPEC-401, SPEC-457, SPEC-460, SPEC-462 |

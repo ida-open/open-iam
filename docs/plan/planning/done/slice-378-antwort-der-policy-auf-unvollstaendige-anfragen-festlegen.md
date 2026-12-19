@@ -74,7 +74,7 @@ einer Bedingung, entfällt der Abgleich; §7 nennt das.
   eine solche Anfrage stellen darf, ist nicht Gegenstand.
 - Keine Änderung an Lastenheft und Spezifikation — alle drei Punkte sind festgelegt (`SPEC-382` Nr. 1 c), h) und
   Nr. 8, `SPEC-385` Nr. 7 c)).
-- Kein Aufwand der Relationsauswertung — [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+- Kein Aufwand der Relationsauswertung — [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 
 ## 2. Definition of Done
 
@@ -169,7 +169,7 @@ dasteht.
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
   einen Fall unter einem Verbot.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
 
 ## 7. Closure-Notiz
 
@@ -186,7 +186,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
+  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
   — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide ändern
   `ModelEvaluation` und `ModelDecisionTest`, zusammen elf Dateien. Ziel, Zustandsraum und Herkunft bleiben in §1

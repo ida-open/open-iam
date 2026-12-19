@@ -399,7 +399,7 @@ dasteht.
   [slice-365](../open/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md),
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
-  [slice-378](../open/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
+  [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
   nach diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als
   Start-Bedingung: Benutzt der Vergleich die Auswertung nach Frage 1 mit, wirkt seine Änderung auch im Wächter, und die
   Fälle dieses Slice laufen mit; sonst gleicht er `MutationConditionReader` im selben Diff an. Fällt Frage 1 gegen die
